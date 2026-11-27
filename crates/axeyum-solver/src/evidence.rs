@@ -27,9 +27,11 @@
 //!   independent [`FarkasCertificate::verify`] (the exact-arithmetic dual of the
 //!   DRAT route).
 //! - Boolean-structured pure-real `unsat` carries an [`LraDpllRefutation`];
-//!   `check` re-runs [`LraDpllRefutation::verify`].
+//!   `check` re-runs [`LraDpllRefutation::verify_for`] (bound to the checked
+//!   assertions, ADR-2170).
 //! - Boolean-structured linear-arithmetic `unsat` carries an
-//!   [`ArithDpllRefutation`]; `check` re-runs [`ArithDpllRefutation::verify`].
+//!   [`ArithDpllRefutation`]; `check` re-runs [`ArithDpllRefutation::verify_for`]
+//!   (bound to the checked assertions, ADR-2170).
 //! - a **bare `unsat`** ([`Evidence::Unsat(None)`](Evidence::Unsat)) and an
 //!   `unknown` carry **nothing to check**.
 //!
@@ -534,11 +536,11 @@ pub enum Evidence {
     UnsatFarkas(FarkasCertificate),
     /// Unsatisfiable (Boolean-structured pure-real `QF_LRA`): a lazy-SMT
     /// refutation (skeleton + Farkas-certified theory lemmas) whose
-    /// [`LraDpllRefutation::verify`] is the evidence.
+    /// [`LraDpllRefutation::verify_for`] is the evidence.
     UnsatLraDpll(LraDpllRefutation),
     /// Unsatisfiable (Boolean-structured `QF_LIA`/`QF_LRA`): a lazy-SMT
     /// refutation (Boolean skeleton plus exact-theory checked lemmas) whose
-    /// [`ArithDpllRefutation::verify`] is the evidence.
+    /// [`ArithDpllRefutation::verify_for`] is the evidence.
     UnsatArithDpll(ArithDpllRefutation),
     /// Unsatisfiable (`NRA`): a self-checking degree-2 sum-of-squares / PSD
     /// refutation of a STRICT quadratic inequality atom. The `certificate`'s
@@ -1172,8 +1174,13 @@ impl Evidence {
                 )
             }
             Evidence::UnsatFarkas(certificate) => Ok(certificate.verify()),
-            Evidence::UnsatLraDpll(refutation) => refutation.verify(arena),
-            Evidence::UnsatArithDpll(refutation) => refutation.verify(arena),
+            // Bound to the checked problem (ADR-2170): `verify_for` rebuilds the
+            // abstraction of `assertions` and requires the skeleton AND every
+            // lemma literal to match it before running `verify`. Bare `verify`
+            // never reads `assertions`, so a refutation of one problem passed
+            // for any other in the same arena.
+            Evidence::UnsatLraDpll(refutation) => refutation.verify_for(arena, assertions),
+            Evidence::UnsatArithDpll(refutation) => refutation.verify_for(arena, assertions),
             // Degree-2 SOS/PSD refutation: re-validate the self-contained
             // certificate (rebuilds the Gram matrix from its own terms and confirms
             // the carried LDLᵀ factors reconstruct it with D ≥ 0). When a Lean module

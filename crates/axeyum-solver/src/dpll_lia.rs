@@ -449,8 +449,23 @@ impl ArithDpllRefutation {
         Ok(())
     }
 
-    /// Verifies this refutation and binds its propositional skeleton to the
-    /// exact source assertions by independently rebuilding the abstraction.
+    /// Verifies this refutation **as evidence for `assertions`** (ADR-2170): it
+    /// independently rebuilds the Boolean abstraction of `assertions` and
+    /// requires
+    ///
+    /// 1. the carried skeleton to be exactly that abstraction, and
+    /// 2. every lemma literal to be the literal of *its own proposition's* atom
+    ///    in that abstraction — same atom term, same polarity, same theory —
+    ///
+    /// and only then runs [`Self::verify`].
+    ///
+    /// Both bindings are needed. [`Self::verify`] alone never reads the
+    /// assertions. The skeleton alone is not enough either: propositions are
+    /// named by first-seen order, so `[x >= 1, x <= 0]` and `[x >= 1, y <= 0]`
+    /// abstract to the same skeleton, and the first one's lemma (theory-unsat
+    /// over `1 <= x, x <= 0`) would close the second one's skeleton. Condition 2
+    /// is what makes the propositional clause `¬p0 ∨ ¬p1` a consequence of the
+    /// checked problem rather than of some other one.
     ///
     /// # Errors
     ///
@@ -469,6 +484,27 @@ impl ArithDpllRefutation {
             .collect::<Result<Vec<_>, _>>()?;
         if expected != self.skeleton {
             return Ok(false);
+        }
+        let atom_of_prop: HashMap<SymbolId, &ArithAtom> = abstractor
+            .atoms
+            .iter()
+            .map(|atom| (atom.prop, atom))
+            .collect();
+        for literal in self.lemmas.iter().flatten() {
+            let Some(atom) = atom_of_prop.get(&literal.prop) else {
+                return Ok(false);
+            };
+            if literal.theory != atom.theory {
+                return Ok(false);
+            }
+            let expected_literal = if literal.truth {
+                atom.term
+            } else {
+                scratch.not(atom.term)?
+            };
+            if literal.literal != expected_literal {
+                return Ok(false);
+            }
         }
         self.verify(arena)
     }
@@ -5169,6 +5205,61 @@ fn is_known_nonzero_real(arena: &TermArena, term: TermId) -> bool {
 mod tests {
     use super::*;
     use crate::lra::check_with_lia_simplex;
+
+    /// ADR-2170: the lemma theory picks the decider that re-checks the lemma,
+    /// and an integer decider refutes `0 < x < 1` where a real one does not.
+    /// A real lemma relabelled `Int` must not verify for the satisfiable real
+    /// problem it was forged against; the identical lemma labelled `Real` is
+    /// the control (it fails only because it is theory-satisfiable).
+    ///
+    /// Not a mutation guard for the `theory` comparison in `verify_for`: with
+    /// that comparison deleted this still passes, because the integer decider
+    /// declines real-sorted literals on its own. The comparison is kept so the
+    /// rejection does not rest on that decider's input check.
+    #[test]
+    fn verify_for_binds_the_lemma_theory_to_the_atom() {
+        let mut arena = TermArena::new();
+        let x = arena.declare("x", Sort::Real).unwrap();
+        let x = arena.var(x);
+        let zero = arena.real_const(axeyum_ir::Rational::integer(0));
+        let one = arena.real_const(axeyum_ir::Rational::integer(1));
+        let x_gt_0 = arena.real_gt(x, zero).unwrap();
+        let x_lt_1 = arena.real_lt(x, one).unwrap();
+        let assertions = vec![x_gt_0, x_lt_1];
+
+        let mut scratch = arena.clone();
+        let mut abstractor = ArithAbstractor::default();
+        let skeleton = assertions
+            .iter()
+            .map(|&a| abstractor.abstract_term(&mut scratch, a).unwrap())
+            .collect::<Vec<_>>();
+        assert_eq!(abstractor.atoms.len(), 2);
+        let forged = |arena: &mut TermArena, theory: Theory| ArithDpllRefutation {
+            skeleton: skeleton.clone(),
+            lemmas: vec![
+                abstractor
+                    .atoms
+                    .iter()
+                    .map(|atom| ArithLemmaLiteral {
+                        prop: atom.prop,
+                        truth: false,
+                        literal: arena.not(atom.term).unwrap(),
+                        theory,
+                    })
+                    .collect(),
+            ],
+            propositional_proof: None,
+        };
+        let honest_label = forged(&mut scratch, Theory::Real);
+        let relabelled = forged(&mut scratch, Theory::Int);
+        assert!(!honest_label.verify_for(&scratch, &assertions).unwrap());
+        assert!(
+            !relabelled
+                .verify_for(&scratch, &assertions)
+                .unwrap_or(false),
+            "an Int-labelled lemma over real atoms must not refute a satisfiable real problem"
+        );
+    }
 
     #[test]
     fn abstractor_survives_a_deep_boolean_spine() {
