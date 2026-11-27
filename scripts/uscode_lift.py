@@ -21,8 +21,11 @@ text states explicitly so that a human-authored rule model can be checked
 against it (see `scripts/rules_ir.py`). Usage:
 
     python3 scripts/uscode_lift.py SOURCE.htm OUT.json [--check]
+    python3 scripts/uscode_lift.py SOURCE.xml|SOURCE.zip OUT.json [--section ID] [--check]
 
-`--check` exits nonzero when OUT.json differs from a fresh lift.
+`--check` exits nonzero when OUT.json differs from a fresh lift. A `.xml` or
+`.zip` source is OLRC USLM and is lifted by `scripts/uscode_uslm.py` into the
+v2 shape (outline, status, tables, footnotes and notes from markup).
 """
 
 from __future__ import annotations
@@ -90,8 +93,19 @@ def candidate_levels(token: str) -> list[str]:
     return levels
 
 
+# Inline elements whose text is statute text in the GovInfo rendering.
+# `cap-smallcap` is the publisher's small-capitals element (OLRC XHTML); its
+# text is kept. Any other element fails the lift instead of being stripped
+# silently: an unknown element may carry meaning (a table, a marker) that
+# tag-stripping would fuse into the text or drop.
+INLINE_TAGS = frozenset({"a", "sup", "cap-smallcap", "i", "em", "b", "strong", "span", "br"})
+
+
 def clean_inline(fragment: str, footnotes: dict[str, str]) -> tuple[str, list[str]]:
     """Strip markup, returning visible text and the footnote ids it anchors."""
+    unknown = sorted({tag for tag in re.findall(r"</?([A-Za-z][\w-]*)", fragment)} - INLINE_TAGS)
+    if unknown:
+        raise LiftError(f"unknown inline element(s) {unknown} in statutory text")
     anchored = re.findall(r'<sup><a href="#([^"]+)_target"', fragment)
     fragment = re.sub(r"<sup>.*?</sup>", "", fragment, flags=re.S)
     text = html.unescape(re.sub(r"<[^>]+>", "", fragment))
@@ -555,7 +569,18 @@ def main() -> int:
     parser.add_argument("source", type=Path)
     parser.add_argument("out", type=Path)
     parser.add_argument("--check", action="store_true", help="fail if OUT differs")
+    parser.add_argument("--section", help="USLM section identifier (USLM sources only)")
     args = parser.parse_args()
+    if args.source.suffix in (".xml", ".zip"):
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import uscode_uslm
+
+        argv = ["section", str(args.source), str(args.out)]
+        argv += ["--section", args.section] if args.section else []
+        argv += ["--check"] if args.check else []
+        return uscode_uslm.main(argv)
+    if args.section:
+        parser.error("--section applies to USLM sources only")
     try:
         lifted = lift(args.source)
     except LiftError as error:
