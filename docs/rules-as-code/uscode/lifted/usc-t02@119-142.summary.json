@@ -1,0 +1,128 @@
+{
+  "schema": "axeyum.uscode.title-lift/v1#summary",
+  "source": {
+    "publisher": "Office of the Law Revision Counsel (OLRC), U.S. House of Representatives",
+    "format": "USLM XML",
+    "title": "/us/usc/t2",
+    "publication": "Online@119-142",
+    "release_point": "119-142",
+    "converter": "USCConverter 1.7.2",
+    "created": "2026-04-17T11:05:21",
+    "file": "xml_usc02@119-142.zip",
+    "sha256": "81ced535645eaf25e4375ce740a24e019f82c4ed41a435b19b92fb7352013b7a",
+    "member": "usc02.xml",
+    "member_sha256": "69f83ed2ed02fe66755420157f20db3b47fe31c40ba87fa5d618a4884d48a046"
+  },
+  "summary": {
+    "sections": 1612,
+    "by_status": {
+      "current": 1028,
+      "omitted": 61,
+      "repealed": 153,
+      "transferred": 370
+    },
+    "current_with_text": 1028,
+    "current_with_notes": 905,
+    "removed_with_transfer_target": 369,
+    "removed_without_transfer_target": [
+      "/us/usc/t2/s701...709"
+    ],
+    "redirect_chains_longer_than_one": 0,
+    "provisions": 6899,
+    "sections_with_tables": [
+      "/us/usc/t2/s631",
+      "/us/usc/t2/s904"
+    ],
+    "statute_tables": 2,
+    "sections_with_footnotes": 102,
+    "footnotes": 124,
+    "footnote_anchors": 195,
+    "notes_by_topic": {
+      "amendments": 422,
+      "changeOfName": 104,
+      "codification": 1076,
+      "constitutionality": 1,
+      "crossReferences": 2,
+      "definitions": 4,
+      "effectiveDate": 242,
+      "effectiveDateOfAmendment": 417,
+      "executiveOrder": 3,
+      "footnote": 124,
+      "miscellaneous": 381,
+      "priorProvisions": 66,
+      "referencesInText": 241,
+      "removalDescription": 383,
+      "repeals": 6,
+      "savings": 12,
+      "separability": 2,
+      "shortTitle": 24,
+      "shortTitleOfAmendment": 46,
+      "similarProvisions": 5,
+      "transferOfFunctions": 23
+    },
+    "notes_by_group": {
+      "None": 384,
+      "editorialNotes": 1812,
+      "execDoc": 18,
+      "footnote": 124,
+      "statutoryNotes": 1246
+    },
+    "statute_references": 1639,
+    "statute_references_by_scope": {
+      "law": 199,
+      "statute": 195,
+      "title": 747,
+      "usc": 498
+    },
+    "statute_references_dangling": [],
+    "statute_references_to_removed_sections": {
+      "omitted": 1,
+      "repealed": 6,
+      "transferred": 1
+    },
+    "note_references": 12262,
+    "note_references_dangling": 56,
+    "source_credit": {
+      "sections_with_credit": 1028,
+      "linked": 1004,
+      "unlinked": [
+        "/us/usc/t2/s1a",
+        "/us/usc/t2/s1b",
+        "/us/usc/t2/s6",
+        "/us/usc/t2/s21",
+        "/us/usc/t2/s22",
+        "/us/usc/t2/s27",
+        "/us/usc/t2/s132",
+        "/us/usc/t2/s134",
+        "/us/usc/t2/s135",
+        "/us/usc/t2/s137",
+        "/us/usc/t2/s144",
+        "/us/usc/t2/s145",
+        "/us/usc/t2/s146",
+        "/us/usc/t2/s151",
+        "/us/usc/t2/s152",
+        "/us/usc/t2/s2133",
+        "/us/usc/t2/s2141",
+        "/us/usc/t2/s2142",
+        "/us/usc/t2/s2183",
+        "/us/usc/t2/s4521",
+        "/us/usc/t2/s4522",
+        "/us/usc/t2/s5302",
+        "/us/usc/t2/s5561",
+        "/us/usc/t2/s6111"
+      ],
+      "with_enacting_act": 992,
+      "enacting_act_kinds": {
+        "act": 155,
+        "public_law": 837
+      },
+      "distinct_enacting_acts": 251
+    },
+    "diagnostics_by_kind": {
+      "transfer_target_ambiguous": 4,
+      "transfer_target_missing": 1,
+      "unmatched_sup": 2
+    },
+    "unknown_elements": {}
+  }
+}

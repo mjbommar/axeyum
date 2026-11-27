@@ -7,6 +7,7 @@
     python3 scripts/uscode_query.py LIFTED.json term "protected computer"
     python3 scripts/uscode_query.py LIFTED.json quantities [--kind money_usd]
     python3 scripts/uscode_query.py LIFTED.json summary
+    python3 scripts/uscode_query.py LIFTED.json notes [--kind amendments]   (v2 / USLM lifts)
 
 Provision arguments are paths below the section (`c/4/A/i`) or full
 identifiers (`/us/usc/t18/s1030/c/4/A/i`). `cited-by` includes references to
@@ -48,12 +49,37 @@ def within(provision_id: str, root: str) -> bool:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("lifted", type=Path)
-    parser.add_argument("command", choices=["show", "cited-by", "cites", "term", "quantities", "summary"])
+    parser.add_argument("command", choices=["show", "cited-by", "cites", "term", "quantities", "summary", "notes"])
     parser.add_argument("arg", nargs="?")
     parser.add_argument("--kind")
     args = parser.parse_args()
     lifted = load(args.lifted)
     nodes = {node["id"]: node for node in lifted["provisions"]}
+
+    v2 = lifted["schema"] == "axeyum.uscode.lifted/v2"
+    if v2 and args.command in ("term", "quantities"):
+        print(f"error: {args.command} reads prose-derived fields that the USLM (v2) lift does not produce",
+              file=sys.stderr)
+        return 2
+
+    if args.command == "summary" and v2:
+        section, source = lifted["section"], lifted["source"]
+        print(f"{section['citation']}: {section['heading']}")
+        print(f"  source: {source['format']} {source['publication']} ({source['file']})")
+        print(f"  status: {section['status']}" + (f" -> {', '.join(section['transferred_to'])}" if section["transferred_to"] else ""))
+        if lifted["enacting_act"]:
+            act = lifted["enacting_act"]
+            print(f"  enacted by: {act['raw']} ({act['act']}, unit {act['unit']})")
+        print("  " + json.dumps(lifted["summary"], ensure_ascii=False))
+        return 0
+
+    if args.command == "notes":
+        for note in lifted.get("notes", []):
+            if args.kind and note["topic"] != args.kind:
+                continue
+            where = note["anchor"]["provision"] if note.get("anchor") else lifted["section"]["id"]
+            print(f"[{note['topic']}] {cite(lifted, where)}: {note['heading'] or ''} {note['text']}".rstrip())
+        return 0
 
     if args.command == "summary":
         summary = lifted["summary"]
@@ -105,6 +131,9 @@ def main() -> int:
         def emit(node_id: str, depth: int) -> None:
             node = nodes[node_id]
             print("  " * depth + f"({node['enumerator']}) {node['text'] or '—'}")
+            for table in node.get("tables", []):
+                for row in table["rows"]:
+                    print("  " * (depth + 1) + " | ".join(cell["text"] for cell in row["cells"]))
             for child in node["children"]:
                 emit(child, depth + 1)
             if node.get("continuation"):
@@ -133,7 +162,8 @@ def main() -> int:
                     names = ", ".join(cite(lifted, t).split(" ")[-1] for t in ref["targets"])
                     print(f'  {cite(lifted, ref["from"])}  "{ref["raw"]}"  -> {names}')
                 else:
-                    print(f'  {cite(lifted, ref["from"])}  "{ref["raw"]}"  -> {ref["citation"]} (external)')
+                    target_name = ref.get("citation") or ref.get("href")
+                    print(f'  {cite(lifted, ref["from"])}  "{ref["raw"]}"  -> {target_name} ({ref["scope"]})')
         return 0
     return 2
 

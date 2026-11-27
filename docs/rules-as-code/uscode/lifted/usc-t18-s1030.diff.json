@@ -1,0 +1,173 @@
+{
+  "govinfo": {
+    "file": "USCODE-2023-title18-partI-chap47-sec1030.htm",
+    "current_through": "2024-01-03"
+  },
+  "uslm": {
+    "file": "usc18@119-142-s1030.xml",
+    "release_point": "119-142"
+  },
+  "provisions": {
+    "govinfo": 104,
+    "uslm": 104,
+    "common": 104
+  },
+  "only_govinfo": [],
+  "only_uslm": [],
+  "level_mismatches": [],
+  "parent_mismatches": [],
+  "text_mismatches": [
+    {
+      "provision": "/us/usc/t18/s1030/e/1",
+      "quotes_only": true,
+      "govinfo": "the term \"computer\" means an electronic, magnetic, optical, electrochemical, or other high speed data processing device performing logical, arithmetic, or storage functions, and includes any data storage facility or communications facility directly related to or operating in conjunction with such device, but such term does not include an automated typewriter or typesetter, a portable hand held calculator, or other similar device;",
+      "uslm": "the term “computer” means an electronic, magnetic, optical, electrochemical, or other high speed data processing device performing logical, arithmetic, or storage functions, and includes any data storage facility or communications facility directly related to or operating in conjunction with such device, but such term does not include an automated typewriter or typesetter, a portable hand held calculator, or other similar device;"
+    },
+    {
+      "provision": "/us/usc/t18/s1030/e/2",
+      "quotes_only": true,
+      "govinfo": "the term \"protected computer\" means a computer—",
+      "uslm": "the term “protected computer” means a computer—"
+    },
+    {
+      "provision": "/us/usc/t18/s1030/e/3",
+      "quotes_only": true,
+      "govinfo": "the term \"State\" includes the District of Columbia, the Commonwealth of Puerto Rico, and any other commonwealth, possession or territory of the United States;",
+      "uslm": "the term “State” includes the District of Columbia, the Commonwealth of Puerto Rico, and any other commonwealth, possession or territory of the United States;"
+    },
+    {
+      "provision": "/us/usc/t18/s1030/e/4",
+      "quotes_only": true,
+      "govinfo": "the term \"financial institution\" means—",
+      "uslm": "the term “financial institution” means—"
+    },
+    {
+      "provision": "/us/usc/t18/s1030/e/5",
+      "quotes_only": true,
+      "govinfo": "the term \"financial record\" means information derived from any record held by a financial institution pertaining to a customer's relationship with the financial institution;",
+      "uslm": "the term “financial record” means information derived from any record held by a financial institution pertaining to a customer’s relationship with the financial institution;"
+    },
+    {
+      "provision": "/us/usc/t18/s1030/e/6",
+      "quotes_only": true,
+      "govinfo": "the term \"exceeds authorized access\" means to access a computer with authorization and to use such access to obtain or alter information in the computer that the accesser is not entitled so to obtain or alter;",
+      "uslm": "the term “exceeds authorized access” means to access a computer with authorization and to use such access to obtain or alter information in the computer that the accesser is not entitled so to obtain or alter;"
+    },
+    {
+      "provision": "/us/usc/t18/s1030/e/7",
+      "quotes_only": true,
+      "govinfo": "the term \"department of the United States\" means the legislative or judicial branch of the Government or one of the executive departments enumerated in section 101 of title 5;",
+      "uslm": "the term “department of the United States” means the legislative or judicial branch of the Government or one of the executive departments enumerated in section 101 of title 5;"
+    },
+    {
+      "provision": "/us/usc/t18/s1030/e/8",
+      "quotes_only": true,
+      "govinfo": "the term \"damage\" means any impairment to the integrity or availability of data, a program, a system, or information;",
+      "uslm": "the term “damage” means any impairment to the integrity or availability of data, a program, a system, or information;"
+    },
+    {
+      "provision": "/us/usc/t18/s1030/e/9",
+      "quotes_only": true,
+      "govinfo": "the term \"government entity\" includes the Government of the United States, any State or political subdivision of the United States, any foreign country, and any state, province, municipality, or other political subdivision of a foreign country;",
+      "uslm": "the term “government entity” includes the Government of the United States, any State or political subdivision of the United States, any foreign country, and any state, province, municipality, or other political subdivision of a foreign country;"
+    },
+    {
+      "provision": "/us/usc/t18/s1030/e/10",
+      "quotes_only": true,
+      "govinfo": "the term \"conviction\" shall include a conviction under the law of any State for a crime punishable by imprisonment for more than 1 year, an element of which is unauthorized access, or exceeding authorized access, to a computer;",
+      "uslm": "the term “conviction” shall include a conviction under the law of any State for a crime punishable by imprisonment for more than 1 year, an element of which is unauthorized access, or exceeding authorized access, to a computer;"
+    },
+    {
+      "provision": "/us/usc/t18/s1030/e/11",
+      "quotes_only": true,
+      "govinfo": "the term \"loss\" means any reasonable cost to any victim, including the cost of responding to an offense, conducting a damage assessment, and restoring the data, program, system, or information to its condition prior to the offense, and any revenue lost, cost incurred, or other consequential damages incurred because of interruption of service;",
+      "uslm": "the term “loss” means any reasonable cost to any victim, including the cost of responding to an offense, conducting a damage assessment, and restoring the data, program, system, or information to its condition prior to the offense, and any revenue lost, cost incurred, or other consequential damages incurred because of interruption of service;"
+    },
+    {
+      "provision": "/us/usc/t18/s1030/e/12",
+      "quotes_only": true,
+      "govinfo": "the term \"person\" means any individual, firm, corporation, educational institution, financial institution, governmental entity, or legal or other entity;",
+      "uslm": "the term “person” means any individual, firm, corporation, educational institution, financial institution, governmental entity, or legal or other entity;"
+    },
+    {
+      "provision": "/us/usc/t18/s1030/e/13",
+      "quotes_only": true,
+      "govinfo": "the term \"Federal election\" means any election (as defined in section 301(1) of the Federal Election Campaign Act of 1971 (52 U.S.C. 30101(1))) for Federal office (as defined in section 301(3) of the Federal Election Campaign Act of 1971 (52 U.S.C. 30101(3))); and",
+      "uslm": "the term “Federal election” means any election (as defined in section 301(1) of the Federal Election Campaign Act of 1971 (52 U.S.C. 30101(1))) for Federal office (as defined in section 301(3) of the Federal Election Campaign Act of 1971 (52 U.S.C. 30101(3))); and"
+    },
+    {
+      "provision": "/us/usc/t18/s1030/e/14",
+      "quotes_only": true,
+      "govinfo": "the term \"voting system\" has the meaning given the term in section 301(b) of the Help America Vote Act of 2002 (52 U.S.C. 21081(b)).",
+      "uslm": "the term “voting system” has the meaning given the term in section 301(b) of the Help America Vote Act of 2002 (52 U.S.C. 21081(b))."
+    },
+    {
+      "provision": "/us/usc/t18/s1030/i/1/A",
+      "quotes_only": true,
+      "govinfo": "such person's interest in any personal property that was used or intended to be used to commit or to facilitate the commission of such violation; and",
+      "uslm": "such person’s interest in any personal property that was used or intended to be used to commit or to facilitate the commission of such violation; and"
+    }
+  ],
+  "continuation": {
+    "govinfo": {
+      "/us/usc/t18/s1030/a": "shall be punished as provided in subsection (c) of this section."
+    },
+    "uslm": {
+      "/us/usc/t18/s1030/a": "shall be punished as provided in subsection (c) of this section."
+    },
+    "same": true
+  },
+  "footnotes": {
+    "govinfo": {
+      "/us/usc/t18/s1030/a/2/A": 1,
+      "/us/usc/t18/s1030/a/5/C": 1,
+      "/us/usc/t18/s1030/a/6/B": 1,
+      "/us/usc/t18/s1030/c/3/B": 1,
+      "/us/usc/t18/s1030/e/4/I": 1,
+      "/us/usc/t18/s1030/g": 1,
+      "/us/usc/t18/s1030/j/2": 1
+    },
+    "uslm": {
+      "/us/usc/t18/s1030/a/2/A": 1,
+      "/us/usc/t18/s1030/a/5/C": 1,
+      "/us/usc/t18/s1030/a/6/B": 1,
+      "/us/usc/t18/s1030/c/3/B": 1,
+      "/us/usc/t18/s1030/e/4/I": 1,
+      "/us/usc/t18/s1030/g": 1,
+      "/us/usc/t18/s1030/j/2": 1
+    },
+    "same_placement": true,
+    "same_text_up_to_quote_style": true
+  },
+  "references": {
+    "govinfo_internal_from_prose": 29,
+    "govinfo_external_citations_from_prose": [
+      "15 U.S.C. § 1602(n)",
+      "18 U.S.C. § 1029",
+      "18 U.S.C. § 3056(a)",
+      "5 U.S.C. § 101",
+      "Atomic Energy Act of 1954 § 11",
+      "Atomic Energy Act of 1954 § 11y",
+      "Comprehensive Drug Abuse Prevention and Control Act of 1970 § 413",
+      "Federal Election Campaign Act of 1971 § 301(1)",
+      "Federal Election Campaign Act of 1971 § 301(3)",
+      "Federal Reserve Act § 25",
+      "Federal Reserve Act § 25(a)",
+      "Help America Vote Act of 2002 § 301(b)",
+      "International Banking Act of 1978 § 1(b)",
+      "Securities Exchange Act of 1934 § 15"
+    ],
+    "uslm_ref_hrefs": [
+      "/us/usc/t15/s1681",
+      "/us/usc/t18/s3056/a",
+      "/us/usc/t21/s853",
+      "/us/usc/t42/s2014/y",
+      "/us/usc/t5/s101",
+      "/us/usc/t52/s21081/b",
+      "/us/usc/t52/s30101/1",
+      "/us/usc/t52/s30101/3"
+    ],
+    "note": "USLM marks up references that leave the section; references between units of the section (\"subsection (c)\") carry no href, so the v1 prose resolver has no markup counterpart."
+  },
+  "text_mismatches_not_quotes_only": 0
+}

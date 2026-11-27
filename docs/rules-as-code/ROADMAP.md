@@ -395,8 +395,14 @@ transcription bug. All eight are checked.
 
 Next slices on this track:
 
-1. Lift the OLRC USLM XML for Title 18 so the outline comes from markup instead
-   of enumerator inference, and diff it against the GovInfo lift of § 1030.
+1. ~~Lift the OLRC USLM XML for Title 18 so the outline comes from markup instead
+   of enumerator inference, and diff it against the GovInfo lift of § 1030.~~
+   Done: `scripts/uscode_uslm.py` lifts sections and whole titles (status,
+   transfers, tables, footnotes, typed notes, enacting Acts, linked references);
+   the § 1030 outline agrees with GovInfo on all 104 provisions
+   ([uscode/README.md](uscode/README.md#lifting-from-uslm-olrc-release-points)).
+   Next on this item: resolve Act-relative words ("this title", "this Act") to
+   the recorded enacting Act's unit.
 2. Model § 1030(b) attempts and conspiracies and the attempt clauses of (c),
    which the lift already resolves.
 3. Model the (g) limitations period ("within 2 years of the date of the act
