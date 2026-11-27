@@ -1,0 +1,38 @@
+{
+  "schema": "axeyum.rules-quantities/v1",
+  "source": {
+    "kind": "manual",
+    "by": "rules-IR regression fixtures (ADR-2160)",
+    "note": "listed by hand from the provision text; moved out of lifted.json so lifted.json carries only lifter output"
+  },
+  "quantities": [
+    {
+      "provision": "/us/usc/t2/s6314/b/1/A",
+      "quote": "one-half",
+      "kind": "fraction",
+      "value": "1/2",
+      "comparator": "eq"
+    },
+    {
+      "provision": "/us/usc/t2/s6314/b/1/A",
+      "quote": "twenty percent",
+      "kind": "percent",
+      "value": "20",
+      "comparator": "eq"
+    },
+    {
+      "provision": "/us/usc/t2/s6314/b/1/A",
+      "quote": "rounded to the next higher multiple of $1,000",
+      "kind": "money",
+      "value": "$1000",
+      "comparator": "eq"
+    },
+    {
+      "provision": "/us/usc/t2/s6314/b/1/A",
+      "quote": "calendar year 1977 or any calendar year thereafter",
+      "kind": "year",
+      "value": "1977",
+      "comparator": "ge"
+    }
+  ]
+}

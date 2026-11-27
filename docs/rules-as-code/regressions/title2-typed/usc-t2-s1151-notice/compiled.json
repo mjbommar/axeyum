@@ -1,0 +1,319 @@
+{
+  "schema": "axeyum.rules-ir.compiled/v2",
+  "generated_by": "python3 scripts/rules_ir.py",
+  "rules": "docs/rules-as-code/regressions/title2-typed/usc-t2-s1151-notice/rules.json",
+  "lifted": "docs/rules-as-code/regressions/title2-typed/usc-t2-s1151-notice/lifted.json",
+  "quantities": {
+    "path": "quantities.json",
+    "source": {
+      "kind": "manual",
+      "by": "rules-IR regression fixtures (ADR-2160)",
+      "note": "listed by hand from the provision text; moved out of lifted.json so lifted.json carries only lifter output"
+    }
+  },
+  "source_sha256": "4153d36e4cbcd636ec5b00296d3a5072a036878c5bceb4cf463e6640e989ed82",
+  "counts": {
+    "facts": 3,
+    "choices": 0,
+    "predicates": 2,
+    "implementations": 0,
+    "anchored_quotes": 5,
+    "literal_checks": 1,
+    "dependency_edges": 1,
+    "cross_provision_edges": 0,
+    "references_checked": 0,
+    "obligations": 3,
+    "smt2_files": 39,
+    "cases": 3,
+    "sidecar_quantities": 1,
+    "sidecar_only_literals": 1,
+    "exceptions": 0,
+    "gaps": 0,
+    "deadline_met": 1,
+    "time_limited": 0,
+    "partial_rules": 0,
+    "gate_obligations": 4,
+    "gate_warnings": 0
+  },
+  "rules_summary": [
+    {
+      "name": "notice_lead_time",
+      "sort": "Duration:days",
+      "needs": []
+    },
+    {
+      "name": "designation_notice_requirement_satisfied",
+      "sort": "Bool",
+      "needs": [],
+      "deadline_met": true,
+      "depends_on": [
+        "notice_date",
+        "designation_effective_date"
+      ]
+    }
+  ],
+  "dependency_edges": [
+    {
+      "from": "designation_notice_requirement_satisfied",
+      "to": "notice_lead_time",
+      "from_provision": "/j/3",
+      "to_provision": "/j/3",
+      "justification": "structure"
+    }
+  ],
+  "references": [],
+  "literal_provenance": [
+    {
+      "predicate": "designation_notice_requirement_satisfied",
+      "provision": "/j/3",
+      "literal": "(days 90)",
+      "comparators": [
+        ">="
+      ],
+      "grounds": [
+        {
+          "from": "sidecar",
+          "source": "manual",
+          "index": 0,
+          "quote": "at least 90 days before",
+          "comparator": "ge"
+        }
+      ],
+      "sidecar_only": true
+    }
+  ],
+  "obligations": [
+    {
+      "id": "audit-47-day-notice-unsat",
+      "expected": "unsat",
+      "files": [
+        {
+          "smt2": "smt2/audit-47-day-notice-unsat.smt2",
+          "expected": "unsat"
+        }
+      ],
+      "provisions": [
+        "/j/3"
+      ]
+    },
+    {
+      "id": "short-notice-never-satisfies-unsat",
+      "expected": "unsat",
+      "files": [
+        {
+          "smt2": "smt2/short-notice-never-satisfies-unsat.smt2",
+          "expected": "unsat"
+        }
+      ],
+      "provisions": [
+        "/j/3"
+      ]
+    },
+    {
+      "id": "exact-90-day-notice-sat",
+      "expected": "sat",
+      "files": [
+        {
+          "smt2": "smt2/exact-90-day-notice-sat.smt2",
+          "expected": "sat"
+        }
+      ],
+      "provisions": [
+        "/j/3"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "audit-47-days",
+      "outputs": {
+        "notice_lead_time": "47 days",
+        "designation_notice_requirement_satisfied": false
+      }
+    },
+    {
+      "id": "exactly-90-days",
+      "outputs": {
+        "notice_lead_time": "90 days",
+        "designation_notice_requirement_satisfied": true
+      }
+    },
+    {
+      "id": "89-days-across-a-year",
+      "outputs": {
+        "notice_lead_time": "89 days",
+        "designation_notice_requirement_satisfied": false
+      }
+    }
+  ],
+  "semantic_gates": [
+    {
+      "gate": "vacuity",
+      "predicate": "notice_lead_time",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "notice_lead_time",
+      "input": "designation_effective_date",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "notice_lead_time",
+      "input": "notice_date",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "vacuity",
+      "predicate": "designation_notice_requirement_satisfied",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "designation_notice_requirement_satisfied",
+      "input": "notice_date",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "designation_notice_requirement_satisfied",
+      "input": "designation_effective_date",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "designation_notice_requirement_satisfied",
+      "input": "notice_sent",
+      "by": "witness",
+      "verdict": "sat"
+    }
+  ],
+  "gate_warnings": [],
+  "differential": {
+    "seed": 1151,
+    "samples": 16,
+    "files": [
+      "smt2/differential-01-consistent.smt2",
+      "smt2/differential-01-agree.smt2",
+      "smt2/differential-02-consistent.smt2",
+      "smt2/differential-02-agree.smt2",
+      "smt2/differential-03-consistent.smt2",
+      "smt2/differential-03-agree.smt2",
+      "smt2/differential-04-consistent.smt2",
+      "smt2/differential-04-agree.smt2",
+      "smt2/differential-05-consistent.smt2",
+      "smt2/differential-05-agree.smt2",
+      "smt2/differential-06-consistent.smt2",
+      "smt2/differential-06-agree.smt2",
+      "smt2/differential-07-consistent.smt2",
+      "smt2/differential-07-agree.smt2",
+      "smt2/differential-08-consistent.smt2",
+      "smt2/differential-08-agree.smt2",
+      "smt2/differential-09-consistent.smt2",
+      "smt2/differential-09-agree.smt2",
+      "smt2/differential-10-consistent.smt2",
+      "smt2/differential-10-agree.smt2",
+      "smt2/differential-11-consistent.smt2",
+      "smt2/differential-11-agree.smt2",
+      "smt2/differential-12-consistent.smt2",
+      "smt2/differential-12-agree.smt2",
+      "smt2/differential-13-consistent.smt2",
+      "smt2/differential-13-agree.smt2",
+      "smt2/differential-14-consistent.smt2",
+      "smt2/differential-14-agree.smt2",
+      "smt2/differential-15-consistent.smt2",
+      "smt2/differential-15-agree.smt2",
+      "smt2/differential-16-consistent.smt2",
+      "smt2/differential-16-agree.smt2"
+    ],
+    "rows": [
+      {
+        "notice_sent": true,
+        "notice_date": "2012-12-19",
+        "designation_effective_date": "2012-09-21"
+      },
+      {
+        "notice_sent": true,
+        "notice_date": "2030-04-24",
+        "designation_effective_date": "2030-07-22"
+      },
+      {
+        "notice_sent": true,
+        "notice_date": "2014-05-02",
+        "designation_effective_date": "2018-02-28"
+      },
+      {
+        "notice_sent": false,
+        "notice_date": "2032-12-15",
+        "designation_effective_date": "2029-12-15"
+      },
+      {
+        "notice_sent": true,
+        "notice_date": "2017-12-16",
+        "designation_effective_date": "2017-09-17"
+      },
+      {
+        "notice_sent": false,
+        "notice_date": "2033-06-02",
+        "designation_effective_date": "2036-02-28"
+      },
+      {
+        "notice_sent": false,
+        "notice_date": "2039-03-14",
+        "designation_effective_date": "2032-08-18"
+      },
+      {
+        "notice_sent": false,
+        "notice_date": "2036-01-31",
+        "designation_effective_date": "2036-04-30"
+      },
+      {
+        "notice_sent": false,
+        "notice_date": "2017-02-28",
+        "designation_effective_date": "2017-05-04"
+      },
+      {
+        "notice_sent": false,
+        "notice_date": "2021-07-22",
+        "designation_effective_date": "2030-03-20"
+      },
+      {
+        "notice_sent": true,
+        "notice_date": "2037-02-28",
+        "designation_effective_date": "2005-02-28"
+      },
+      {
+        "notice_sent": true,
+        "notice_date": "2011-02-28",
+        "designation_effective_date": "2014-04-14"
+      },
+      {
+        "notice_sent": true,
+        "notice_date": "2028-12-14",
+        "designation_effective_date": "2029-03-15"
+      },
+      {
+        "notice_sent": false,
+        "notice_date": "2032-12-15",
+        "designation_effective_date": "2035-11-08"
+      },
+      {
+        "notice_sent": true,
+        "notice_date": "2023-10-01",
+        "designation_effective_date": "2023-10-01"
+      },
+      {
+        "notice_sent": false,
+        "notice_date": "2016-03-07",
+        "designation_effective_date": "2019-12-14"
+      }
+    ]
+  }
+}

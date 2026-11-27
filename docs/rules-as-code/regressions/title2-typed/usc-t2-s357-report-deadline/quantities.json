@@ -1,0 +1,17 @@
+{
+  "schema": "axeyum.rules-quantities/v1",
+  "source": {
+    "kind": "manual",
+    "by": "rules-IR regression fixtures (ADR-2160)",
+    "note": "listed by hand from the provision text; moved out of lifted.json so lifted.json carries only lifter output"
+  },
+  "quantities": [
+    {
+      "provision": "/us/usc/t2/s357",
+      "quote": "not later than December 15 next following",
+      "kind": "date",
+      "value": "12-15",
+      "comparator": "le"
+    }
+  ]
+}

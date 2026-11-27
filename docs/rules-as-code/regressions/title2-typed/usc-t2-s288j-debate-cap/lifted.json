@@ -1,0 +1,64 @@
+{
+  "schema": "axeyum.uscode.lifted/v1",
+  "generated_by": "hand-built excerpt for rules-IR regression fixtures (provision text verbatim from the OLRC release); quantities are scripts/uscode_lift.py extract_quantities() over this text, and the statutory quantities it does not extract are in the pack's quantities.json",
+  "source": {
+    "publisher": "Office of the Law Revision Counsel (uscode.house.gov)",
+    "edition": "United States Code, release point 118-41 (2024-03-08)",
+    "current_through": "2024-03-08",
+    "file": "PRELIMusc02.htm",
+    "sha256": "4153d36e4cbcd636ec5b00296d3a5072a036878c5bceb4cf463e6640e989ed82"
+  },
+  "section": {
+    "id": "/us/usc/t2/s288j",
+    "citation": "2 U.S.C. § 288j",
+    "heading": "Consideration of resolutions to direct counsel",
+    "top_level": [
+      "/us/usc/t2/s288j/a"
+    ]
+  },
+  "provisions": [
+    {
+      "id": "/us/usc/t2/s288j/a",
+      "parent": "/us/usc/t2/s288j",
+      "level": "subsection",
+      "enumerator": "a",
+      "citation": "2 U.S.C. § 288j(a)",
+      "text": "",
+      "footnotes": [],
+      "children": [
+        "/us/usc/t2/s288j/a/2"
+      ]
+    },
+    {
+      "id": "/us/usc/t2/s288j/a/2",
+      "parent": "/us/usc/t2/s288j/a",
+      "level": "paragraph",
+      "enumerator": "2",
+      "citation": "2 U.S.C. § 288j(a)(2)",
+      "text": "With respect to a resolution pursuant to section 288b(a) of this title, the following rules apply:",
+      "footnotes": [],
+      "children": [
+        "/us/usc/t2/s288j/a/2/A"
+      ]
+    },
+    {
+      "id": "/us/usc/t2/s288j/a/2/A",
+      "parent": "/us/usc/t2/s288j/a/2",
+      "level": "subparagraph",
+      "enumerator": "A",
+      "citation": "2 U.S.C. § 288j(a)(2)(A)",
+      "text": "If the motion to proceed to the consideration of the resolution is agreed to, debate thereon shall be limited to not more than ten hours, which shall be divided equally between, and controlled by, those favoring and those opposing the resolution. A motion further to limit debate shall not be debatable. No amendment to the resolution shall be in order. No motion to recommit the resolution shall be in order, and it shall not be in order to reconsider the vote by which the resolution is agreed to.",
+      "footnotes": [],
+      "children": []
+    }
+  ],
+  "cross_references": [],
+  "definitions": [],
+  "term_uses": [],
+  "quantities": [],
+  "summary": {
+    "provisions": 3,
+    "quantities": 0,
+    "excerpt": true
+  }
+}

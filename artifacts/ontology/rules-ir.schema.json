@@ -1,0 +1,237 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://axeyum.local/schemas/rules-ir.schema.json",
+  "title": "Axeyum provision-keyed rule model (rules.json)",
+  "description": "Input to scripts/rules_ir.py. Schema axeyum.rules-ir/v1 is Bool/Int only; axeyum.rules-ir/v2 adds typed sorts (Date, Duration with a unit, Money in cents, Year), exact rationals, unknown gaps and partial rules, choices, exceptions, lists, time-limit rules (deadline_met, time_limited), declared constants and depends_on, fact roles, recorded cases, and a differential corpus (ADR-2160, docs/rules-as-code/typed-ir.md). Structure only: types, units, literals, and the structural gates are checked by the compiler.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "title", "lifted", "facts", "predicates", "obligations"],
+  "properties": {
+    "schema": {"enum": ["axeyum.rules-ir/v1", "axeyum.rules-ir/v2"]},
+    "id": {"type": "string", "pattern": "^[a-z0-9_]+$"},
+    "title": {"type": "string", "minLength": 1},
+    "lifted": {"type": "string", "minLength": 1, "description": "Repository-relative path of the lifted section JSON."},
+    "quantities": {"type": "string", "minLength": 1, "description": "v2 only: path, relative to this rules file, of a quantity sidecar (rules-quantities.schema.json). Its quantities join the lifter's in the literal gate after the compiler checks each quote verbatim against its provision."},
+    "scope": {"type": "string"},
+    "facts": {"type": "array", "items": {"$ref": "#/$defs/fact"}},
+    "constants": {"type": "array", "items": {"$ref": "#/$defs/constant"}},
+    "choices": {"type": "array", "items": {"$ref": "#/$defs/choice"}},
+    "lists": {"type": "array", "items": {"$ref": "#/$defs/list"}},
+    "gaps": {"type": "array", "items": {"$ref": "#/$defs/gap"}},
+    "exceptions": {"type": "array", "items": {"$ref": "#/$defs/exception"}},
+    "constraints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["expr"],
+        "properties": {"expr": {"type": "string"}, "description": {"type": "string"}}
+      }
+    },
+    "predicates": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/predicate"}},
+    "implementations": {"type": "array", "items": {"$ref": "#/$defs/implementation"}},
+    "out_of_scope_refs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["from", "target", "reason"],
+        "properties": {"from": {"type": "string"}, "target": {"type": "string"}, "reason": {"type": "string", "minLength": 1}}
+      }
+    },
+    "obligations": {"type": "array", "items": {"$ref": "#/$defs/obligation"}},
+    "cases": {"type": "array", "items": {"$ref": "#/$defs/case"}},
+    "differential": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seed", "samples"],
+      "properties": {
+        "seed": {"type": "integer"},
+        "samples": {"type": "integer", "minimum": 1},
+        "per_file": {"type": "integer", "minimum": 1}
+      }
+    },
+    "source_extract": {"type": "array"}
+  },
+  "$defs": {
+    "name": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*$"},
+    "sort": {"enum": ["Bool", "Int", "Year", "Date", "Money", "Duration"]},
+    "unit": {"enum": ["seconds", "minutes", "hours", "days", "weeks", "months", "years"]},
+    "typed_value": {
+      "description": "Bool, integer (Int/Year), 'YYYY-MM-DD' (Date), '$1234.56' (Money), '<n> <unit>' (Duration). A YYYYMMDD integer is rejected for a Date.",
+      "type": ["boolean", "integer", "string"]
+    },
+    "anchored": {
+      "type": "object",
+      "properties": {
+        "provision": {"type": "string", "minLength": 1},
+        "anchor": {"type": "string", "minLength": 1}
+      }
+    },
+    "fact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "sort"],
+      "properties": {
+        "name": {"$ref": "#/$defs/name"},
+        "sort": {"$ref": "#/$defs/sort"},
+        "unit": {"$ref": "#/$defs/unit"},
+        "provision": {"type": "string"},
+        "anchor": {"type": "string"},
+        "role": {"enum": ["circumstance", "existence", "performance"], "description": "v2: the fact's role in the vocabulary (as the pipeline declares it). A fact with a role that some predicate reads but that can never change that predicate's value is a compile error (input-sensitivity gate); without a role it is a warning."},
+        "domain": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["min", "max"],
+          "properties": {"min": {"$ref": "#/$defs/typed_value"}, "max": {"$ref": "#/$defs/typed_value"}}
+        },
+        "description": {"type": "string"}
+      },
+      "if": {"properties": {"sort": {"const": "Duration"}}},
+      "then": {"required": ["unit"]}
+    },
+    "constant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "sort", "value"],
+      "properties": {
+        "name": {"$ref": "#/$defs/name"},
+        "sort": {"$ref": "#/$defs/sort"},
+        "unit": {"$ref": "#/$defs/unit"},
+        "value": {"$ref": "#/$defs/typed_value"},
+        "out_of_scope": {"type": "string", "minLength": 1, "description": "Why an unused parameter is unused (else the parameter gate fails)."},
+        "description": {"type": "string"}
+      }
+    },
+    "choice": {
+      "description": "An open question the text leaves to the reader. A selector is an Int input 1..len(readings); a flag is a Bool input. It must be read by some predicate or carry out_of_scope.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "kind", "provision", "anchor"],
+      "properties": {
+        "name": {"$ref": "#/$defs/name"},
+        "kind": {"enum": ["selector", "flag"]},
+        "readings": {"type": "array", "items": {"type": "string"}, "minItems": 2},
+        "provision": {"type": "string"},
+        "anchor": {"type": "string"},
+        "out_of_scope": {"type": "string", "minLength": 1},
+        "description": {"type": "string"}
+      }
+    },
+    "list": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "sort", "items"],
+      "properties": {
+        "name": {"$ref": "#/$defs/name"},
+        "sort": {"$ref": "#/$defs/sort"},
+        "unit": {"$ref": "#/$defs/unit"},
+        "items": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/name"}},
+        "description": {"type": "string"}
+      }
+    },
+    "gap": {
+      "description": "A capability the model lacks. (unknown GAP [SORT [UNIT]]) and partial rules name one; every rule that can reach it lists it in needs.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "why"],
+      "properties": {
+        "name": {"$ref": "#/$defs/name"},
+        "why": {"type": "string", "minLength": 1},
+        "provision": {"type": "string"},
+        "out_of_scope": {"type": "string"}
+      }
+    },
+    "exception": {
+      "description": "An exception or override. Its Bool helper (a predicate, fact, or flag) must be reached by every predicate in qualifies, directly or through other rules, and toggling the helper must change each of them for some input (decided by a witness or the solver). A predicate that references the helper directly must be listed or lie on the route from a listed predicate to the helper.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "helper", "qualifies", "provision", "anchor"],
+      "properties": {
+        "name": {"$ref": "#/$defs/name"},
+        "helper": {"$ref": "#/$defs/name"},
+        "qualifies": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/name"}},
+        "provision": {"type": "string"},
+        "anchor": {"type": "string"},
+        "description": {"type": "string"}
+      }
+    },
+    "predicate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "sort", "provision", "anchor", "expr"],
+      "properties": {
+        "name": {"$ref": "#/$defs/name"},
+        "sort": {"$ref": "#/$defs/sort"},
+        "unit": {"$ref": "#/$defs/unit"},
+        "provision": {"type": "string"},
+        "anchor": {"type": "string"},
+        "expr": {"type": "string", "minLength": 1},
+        "needs": {"type": "array", "items": {"$ref": "#/$defs/name"}, "uniqueItems": true},
+        "partial": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode", "gap"],
+          "properties": {"mode": {"enum": ["necessary", "sufficient"]}, "gap": {"$ref": "#/$defs/name"}}
+        },
+        "deadline_met": {"const": true, "description": "v2: this Bool rule decides whether a time limit is met (timely, within the period). Gate: it reads a Date or Duration input and orders Date or Duration values."},
+        "time_limited": {"$ref": "#/$defs/name", "description": "v2: this duty is owed under a time limit that another rule checks; names that rule, which must exist and pass the deadline_met check. 'Is the duty owed' itself needs no time."},
+        "constant": {"type": "string", "minLength": 1, "description": "v2: why this rule's value never changes. Without it, a rule no input can change fails the vacuity gate; with it, the gate's obligation must be unsat."},
+        "depends_on": {"type": "array", "items": {"$ref": "#/$defs/name"}, "uniqueItems": true, "description": "v2: inputs (facts or choices) the rule's question is about. Each must be reached and, with every other input fixed, able to change the value (the solver decides when no witness is found)."},
+        "justify": {"type": "object", "additionalProperties": {"type": "string"}},
+        "description": {"type": "string"}
+      }
+    },
+    "implementation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "sort", "expr"],
+      "properties": {
+        "name": {"$ref": "#/$defs/name"},
+        "sort": {"$ref": "#/$defs/sort"},
+        "unit": {"$ref": "#/$defs/unit"},
+        "expr": {"type": "string", "minLength": 1},
+        "needs": {"type": "array", "items": {"$ref": "#/$defs/name"}},
+        "description": {"type": "string"}
+      }
+    },
+    "obligation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "expected", "question", "provisions", "assert"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z0-9-]+$"},
+        "expected": {"enum": ["sat", "unsat", "unknown"]},
+        "question": {"type": "string", "minLength": 1},
+        "provisions": {"type": "array", "items": {"type": "string"}},
+        "assert": {"type": "string", "minLength": 1},
+        "copies": {"type": "array", "items": {"type": "string"}},
+        "given": {"type": "object", "additionalProperties": {"$ref": "#/$defs/typed_value"}},
+        "witness": {"type": "object"},
+        "report": {"type": "array", "items": {"type": "string"}},
+        "logic": {"type": "string"}
+      }
+    },
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "facts", "expect"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "facts": {"type": "object", "additionalProperties": {"$ref": "#/$defs/typed_value"}},
+        "expect": {"type": "object", "additionalProperties": {"$ref": "#/$defs/typed_value"}},
+        "audit": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["section", "outcome", "rule_value", "old_expr"],
+          "properties": {
+            "section": {"type": "string"},
+            "outcome": {"type": "string"},
+            "rule_value": {"$ref": "#/$defs/typed_value"},
+            "old_expr": {"type": "string"}
+          }
+        }
+      }
+    }
+  }
+}

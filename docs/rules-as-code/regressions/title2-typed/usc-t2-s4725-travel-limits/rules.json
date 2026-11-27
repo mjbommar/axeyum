@@ -1,0 +1,40 @@
+{
+  "schema": "axeyum.rules-ir/v2",
+  "id": "usc_t2_s4725_travel_limits",
+  "title": "2 U.S.C. § 4725(b): necessary travel expenses exclude periods over 3 days (domestic) or 7 days (foreign) unless approved",
+  "lifted": "docs/rules-as-code/regressions/title2-typed/usc-t2-s4725-travel-limits/lifted.json",
+  "quantities": "quantities.json",
+  "scope": "Regression fixture for the Title 2 audit (2/4725 overlong_travel_excluded_from_necessary_expenses and is_necessary_expense_for_travel_limits, high): the period fact was in microseconds and the limits in days, both encoders dropped the comparison, and a one-day domestic stay was excluded. The Ethics Committee approval is modeled as an exception that qualifies both outcomes. The accompanying-person sentence is out of scope.",
+  "facts": [
+    {"name": "reasonable_expense", "sort": "Bool", "provision": "/b", "anchor": "reasonable expenses for food, lodging, or transportation", "description": "A reasonable expense for food, lodging, or transportation."},
+    {"name": "connected_to_sponsor", "sort": "Bool", "provision": "/b", "anchor": "in connection with services provided to (or participation in an event sponsored by) the organization", "description": "Incurred in connection with services to, or an event sponsored by, the reimbursing organization."},
+    {"name": "within_united_states", "sort": "Bool", "provision": "/b", "anchor": "within the United States", "description": "The stay is within the United States."},
+    {"name": "continuous_period", "sort": "Duration", "unit": "days", "provision": "/b", "anchor": "for a continuous period in excess of 3 days exclusive of travel time", "domain": {"min": "0 days", "max": "60 days"}, "description": "The continuous period, exclusive of travel time, in days."},
+    {"name": "ethics_committee_approval", "sort": "Bool", "provision": "/b", "anchor": "unless such travel is approved by the Committee on Ethics as necessary for participation in a conference, seminar, meeting or similar matter", "description": "The Committee on Ethics approved the travel as necessary."}
+  ],
+  "exceptions": [
+    {"name": "ethics_approval_waiver", "helper": "ethics_committee_approval", "provision": "/b", "anchor": "unless such travel is approved by the Committee on Ethics", "qualifies": ["overlong_travel_excluded_from_necessary_expenses", "is_necessary_expense_for_travel_limits"], "description": "Approval lifts the period exclusion for both outcomes."}
+  ],
+  "predicates": [
+    {"name": "period_over_limit", "sort": "Bool", "deadline_met": true, "provision": "/b", "anchor": "for a continuous period in excess of 3 days exclusive of travel time within the United States or 7 days exclusive of travel time outside of the United States", "expr": "(ite within_united_states (> continuous_period (days 3)) (> continuous_period (days 7)))", "description": "The stay exceeds the domestic or foreign limit."},
+    {"name": "overlong_travel_excluded_from_necessary_expenses", "sort": "Bool", "depends_on": ["continuous_period"], "provision": "/b", "anchor": "Necessary expenses do not include the provision of food, lodging, or transportation", "expr": "(and period_over_limit (not ethics_committee_approval))", "description": "The excess-period exclusion applies."},
+    {"name": "is_necessary_expense_for_travel_limits", "sort": "Bool", "time_limited": "period_over_limit", "provision": "/b", "anchor": "means reasonable expenses for food, lodging, or transportation", "expr": "(and reasonable_expense connected_to_sponsor (or (not period_over_limit) ethics_committee_approval))", "description": "A necessary expense under the travel limits."}
+  ],
+  "cases": [
+    {"id": "audit-one-day-domestic", "facts": {"reasonable_expense": true, "connected_to_sponsor": true, "within_united_states": true, "continuous_period": "1 days", "ethics_committee_approval": false},
+     "expect": {"overlong_travel_excluded_from_necessary_expenses": false, "is_necessary_expense_for_travel_limits": true},
+     "audit": {"section": "2/4725", "outcome": "overlong_travel_excluded_from_necessary_expenses", "rule_value": true, "old_expr": "(and (> continuous_period 0) (not ethics_committee_approval))"}},
+    {"id": "four-days-domestic", "facts": {"reasonable_expense": true, "connected_to_sponsor": true, "within_united_states": true, "continuous_period": "4 days", "ethics_committee_approval": false},
+     "expect": {"overlong_travel_excluded_from_necessary_expenses": true, "is_necessary_expense_for_travel_limits": false}},
+    {"id": "four-days-foreign", "facts": {"reasonable_expense": true, "connected_to_sponsor": true, "within_united_states": false, "continuous_period": "4 days", "ethics_committee_approval": false},
+     "expect": {"overlong_travel_excluded_from_necessary_expenses": false, "is_necessary_expense_for_travel_limits": true}},
+    {"id": "ten-days-domestic-approved", "facts": {"reasonable_expense": true, "connected_to_sponsor": true, "within_united_states": true, "continuous_period": "10 days", "ethics_committee_approval": true},
+     "expect": {"overlong_travel_excluded_from_necessary_expenses": false, "is_necessary_expense_for_travel_limits": true}}
+  ],
+  "obligations": [
+    {"id": "audit-one-day-excluded-unsat", "expected": "unsat", "question": "On the audited fact pattern (a one-day domestic stay, no approval), can the excess-period exclusion apply?", "provisions": ["/b"], "given": {"reasonable_expense": true, "connected_to_sponsor": true, "within_united_states": true, "continuous_period": "1 days", "ethics_committee_approval": false}, "assert": "overlong_travel_excluded_from_necessary_expenses"},
+    {"id": "exclusion-and-necessity-disjoint-unsat", "expected": "unsat", "question": "Can an expense be both excluded for its period and a necessary expense?", "provisions": ["/b"], "assert": "(and overlong_travel_excluded_from_necessary_expenses is_necessary_expense_for_travel_limits)"},
+    {"id": "four-to-seven-days-foreign-sat", "expected": "sat", "question": "Is a foreign stay of more than 3 but at most 7 days a necessary expense without approval?", "provisions": ["/b"], "assert": "(and (not within_united_states) (> continuous_period (days 3)) (not ethics_committee_approval) is_necessary_expense_for_travel_limits)"}
+  ],
+  "differential": {"seed": 4725, "samples": 16, "per_file": 1}
+}

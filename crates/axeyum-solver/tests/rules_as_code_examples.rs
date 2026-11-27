@@ -397,6 +397,141 @@ fn cfaa_1030_buggy_implementation_counterexample_sat_replays_model() {
     );
 }
 
+// Typed rules-IR regression fixtures (schema axeyum.rules-ir/v2, ADR-2160).
+//
+// `python3 scripts/rules_ir.py` writes each fixture's obligations, and its
+// differential corpus (evaluate() pinned against the emitted definitions), to
+// `docs/rules-as-code/regressions/title2-typed/<fixture>/smt2/`. The first line
+// of every file records the result the compiler expects, `; <id> for <pack>
+// (<sat|unsat>).`; these tests decide every file found and require that result
+// with checked evidence. A fixture directory with fewer files than its floor
+// fails, so a deleted or unregenerated corpus cannot pass by running nothing.
+
+const TYPED_REGRESSIONS: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../docs/rules-as-code/regressions/title2-typed"
+);
+
+fn typed_fixture_files(fixture: &str) -> Vec<std::path::PathBuf> {
+    let dir = std::path::Path::new(TYPED_REGRESSIONS)
+        .join(fixture)
+        .join("smt2");
+    let mut files: Vec<_> = std::fs::read_dir(&dir)
+        .unwrap_or_else(|error| panic!("{}: {error}", dir.display()))
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| path.extension().is_some_and(|ext| ext == "smt2"))
+        .collect();
+    files.sort();
+    files
+}
+
+fn expected_status(label: &str, smt2: &str) -> &'static str {
+    let first = smt2.lines().next().unwrap_or_default();
+    if first.ends_with("(sat).") {
+        "sat"
+    } else if first.ends_with("(unsat).") {
+        "unsat"
+    } else {
+        panic!("{label}: first line records no expected result: {first:?}")
+    }
+}
+
+/// Decide every emitted file of one fixture against its recorded result.
+fn decide_typed_fixture(fixture: &str, min_files: usize) {
+    let files = typed_fixture_files(fixture);
+    assert!(
+        files.len() >= min_files,
+        "{fixture}: {} SMT-LIB files, expected at least {min_files}; run scripts/rules_ir.py",
+        files.len()
+    );
+    let (mut sat, mut unsat, mut differential) = (0, 0, 0);
+    for path in files {
+        let name = path.file_name().unwrap().to_string_lossy().into_owned();
+        let label = format!("{fixture}/{name}");
+        let text = std::fs::read_to_string(&path).unwrap();
+        if name.starts_with("differential-") {
+            differential += 1;
+        }
+        match expected_status(&label, &text) {
+            "sat" => {
+                assert_rule_sat_model(&label, &text);
+                sat += 1;
+            }
+            _ => {
+                assert_rule_unsat_evidence(&label, &text);
+                unsat += 1;
+            }
+        }
+    }
+    assert!(
+        sat > 0 && unsat > 0 && differential > 0,
+        "{fixture}: {sat} sat, {unsat} unsat, {differential} differential"
+    );
+}
+
+#[test]
+fn typed_rules_ir_1151_ninety_day_notice() {
+    decide_typed_fixture("usc-t2-s1151-notice", 3 + 2 * 16);
+}
+
+#[test]
+fn typed_rules_ir_288j_ten_hour_cap_in_seconds() {
+    decide_typed_fixture("usc-t2-s288j-debate-cap", 2 + 2 * 16);
+}
+
+#[test]
+fn typed_rules_ir_357_fiscal_year_deadline() {
+    decide_typed_fixture("usc-t2-s357-report-deadline", 3 + 2 * 12);
+}
+
+#[test]
+fn typed_rules_ir_4579_percent_maximum() {
+    decide_typed_fixture("usc-t2-s4579-percent-maximum", 6 + 2 * 16);
+}
+
+#[test]
+fn typed_rules_ir_4725_three_and_seven_day_limits() {
+    decide_typed_fixture("usc-t2-s4725-travel-limits", 3 + 2 * 16);
+}
+
+#[test]
+fn typed_rules_ir_6314_equals_the_limit() {
+    decide_typed_fixture("usc-t2-s6314-equals-limit", 6 + 2 * 16);
+}
+
+/// An `unknown` obligation is the pair (definite: unsat, possible: sat): the
+/// solver certifies that the partial model never makes the goal definitely
+/// true, and replays a model where it is unknown. Neither a yes nor a no is
+/// certifiable, which is what the partial model must produce.
+#[test]
+fn typed_rules_ir_unknown_obligations_certify_neither_answer() {
+    for (label, definite, possible) in [
+        (
+            "4579 insufficient-funding-allocation-unknown",
+            include_str!(
+                "../../../docs/rules-as-code/regressions/title2-typed/usc-t2-s4579-percent-maximum/smt2/insufficient-funding-allocation-unknown.definite.smt2"
+            ),
+            include_str!(
+                "../../../docs/rules-as-code/regressions/title2-typed/usc-t2-s4579-percent-maximum/smt2/insufficient-funding-allocation-unknown.possible.smt2"
+            ),
+        ),
+        (
+            "6314 partial-year-unknown",
+            include_str!(
+                "../../../docs/rules-as-code/regressions/title2-typed/usc-t2-s6314-equals-limit/smt2/partial-year-unknown.definite.smt2"
+            ),
+            include_str!(
+                "../../../docs/rules-as-code/regressions/title2-typed/usc-t2-s6314-equals-limit/smt2/partial-year-unknown.possible.smt2"
+            ),
+        ),
+    ] {
+        assert_eq!(expected_status(label, definite), "unsat");
+        assert_eq!(expected_status(label, possible), "sat");
+        assert_rule_unsat_evidence(&format!("{label} (definite)"), definite);
+        assert_rule_sat_model(&format!("{label} (possible)"), possible);
+    }
+}
+
 /// A `sat` rule finding (an overlap, a gap, a counterexample) is accepted only
 /// when the produced model replays against the parsed obligation.
 fn assert_rule_sat_model(label: &str, smt2: &str) {

@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://axeyum.local/schemas/rules-quantities.schema.json",
+  "title": "Axeyum rules-IR quantity sidecar (quantities.json)",
+  "description": "Statutory quantities read from provision text by a model (or listed by hand), each with the exact words it was read from. Referenced from a v2 rules.json as \"quantities\". scripts/rules_ir.py checks every entry: the quote occurs verbatim in the named provision of the lifted section, the value parses for its kind, the comparator is in the closed set, and no (provision, kind, value, comparator) repeats. Checked entries join the lifter's quantities in the literal gate; compiled.json records which literals rest on a sidecar entry (literal_provenance). See docs/rules-as-code/typed-ir.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "source", "quantities"],
+  "properties": {
+    "schema": {"const": "axeyum.rules-quantities/v1"},
+    "source": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": {"enum": ["model", "manual"], "description": "model: produced by a model extraction run; manual: listed by hand."},
+        "model": {"type": "string", "minLength": 1, "description": "Required when kind is model."},
+        "run": {"type": "string"},
+        "extracted_at": {"type": "string"},
+        "by": {"type": "string"},
+        "note": {"type": "string"}
+      },
+      "if": {"properties": {"kind": {"const": "model"}}},
+      "then": {"required": ["kind", "model"]}
+    },
+    "quantities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["provision", "quote", "kind", "value", "comparator"],
+        "properties": {
+          "provision": {"type": "string", "minLength": 1, "description": "Full provision id as in lifted.json, e.g. /us/usc/t2/s4725/b."},
+          "quote": {"type": "string", "minLength": 1, "description": "Exact contiguous text of that provision."},
+          "kind": {"enum": ["date", "duration", "money", "percent", "count", "year", "fraction"]},
+          "value": {
+            "type": "string",
+            "description": "date: 'YYYY-MM-DD', or 'MM-DD' for a recurring month-day; duration: '<n> <plural unit>' (seconds..years); money: '$5000' or '$25.50'; percent: decimal '2.5'; count and year: integer '7', '1977'; fraction: 'NUM/DEN' ('1/2')."
+          },
+          "comparator": {"enum": ["le", "lt", "ge", "gt", "eq", null], "description": "How the text compares a fact with this quantity; null when it states none."},
+          "note": {"type": "string"}
+        }
+      }
+    }
+  }
+}

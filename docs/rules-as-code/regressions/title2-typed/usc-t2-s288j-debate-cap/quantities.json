@@ -1,0 +1,17 @@
+{
+  "schema": "axeyum.rules-quantities/v1",
+  "source": {
+    "kind": "manual",
+    "by": "rules-IR regression fixtures (ADR-2160)",
+    "note": "listed by hand from the provision text; moved out of lifted.json so lifted.json carries only lifter output"
+  },
+  "quantities": [
+    {
+      "provision": "/us/usc/t2/s288j/a/2/A",
+      "quote": "not more than ten hours",
+      "kind": "duration",
+      "value": "10 hours",
+      "comparator": "le"
+    }
+  ]
+}

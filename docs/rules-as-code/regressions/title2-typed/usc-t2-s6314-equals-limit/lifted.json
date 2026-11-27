@@ -1,0 +1,83 @@
+{
+  "schema": "axeyum.uscode.lifted/v1",
+  "generated_by": "hand-built excerpt for rules-IR regression fixtures (provision text verbatim from the OLRC release); quantities are scripts/uscode_lift.py extract_quantities() over this text, and the statutory quantities it does not extract are in the pack's quantities.json",
+  "source": {
+    "publisher": "Office of the Law Revision Counsel (uscode.house.gov)",
+    "edition": "United States Code, release point 118-41 (2024-03-08)",
+    "current_through": "2024-03-08",
+    "file": "PRELIMusc02.htm",
+    "sha256": "4153d36e4cbcd636ec5b00296d3a5072a036878c5bceb4cf463e6640e989ed82"
+  },
+  "section": {
+    "id": "/us/usc/t2/s6314",
+    "citation": "2 U.S.C. § 6314",
+    "heading": "Mail, telegraph, telephone, stationery, office supplies, and home State office and travel expenses for Senators",
+    "top_level": [
+      "/us/usc/t2/s6314/b"
+    ]
+  },
+  "provisions": [
+    {
+      "id": "/us/usc/t2/s6314/b",
+      "parent": "/us/usc/t2/s6314",
+      "level": "subsection",
+      "enumerator": "b",
+      "citation": "2 U.S.C. § 6314(b)",
+      "text": "",
+      "footnotes": [],
+      "children": [
+        "/us/usc/t2/s6314/b/1"
+      ]
+    },
+    {
+      "id": "/us/usc/t2/s6314/b/1",
+      "parent": "/us/usc/t2/s6314/b",
+      "level": "paragraph",
+      "enumerator": "1",
+      "citation": "2 U.S.C. § 6314(b)(1)",
+      "text": "",
+      "footnotes": [],
+      "children": [
+        "/us/usc/t2/s6314/b/1/A",
+        "/us/usc/t2/s6314/b/1/B"
+      ]
+    },
+    {
+      "id": "/us/usc/t2/s6314/b/1/A",
+      "parent": "/us/usc/t2/s6314/b/1",
+      "level": "subparagraph",
+      "enumerator": "A",
+      "citation": "2 U.S.C. § 6314(b)(1)(A)",
+      "text": "Except as is otherwise provided in the succeeding paragraphs of this subsection and subject to subparagraph (B) of this paragraph, the total amount of expenses authorized to be paid to or on behalf of a Senator under this section shall not exceed for calendar year 1977 or any calendar year thereafter an amount equal to one-half of the sum of the amounts authorized to be paid under this section on the day before August 5, 1977, to or on behalf of both of the Senators from the State which he represents, increased by an amount equal to twenty percent thereof and rounded to the next higher multiple of $1,000.",
+      "footnotes": [],
+      "children": []
+    },
+    {
+      "id": "/us/usc/t2/s6314/b/1/B",
+      "parent": "/us/usc/t2/s6314/b/1",
+      "level": "subparagraph",
+      "enumerator": "B",
+      "citation": "2 U.S.C. § 6314(b)(1)(B)",
+      "text": "In the event that the term of office of a Senator begins after the first month of any such calendar year or ends (except by reason of death, resignation, or expulsion) before the last month of any such calendar year, the aggregate amount available to such Senator for such year shall be the aggregate amount computed under paragraph (1) of this subsection, divided by 12, and multiplied by the number of months in such year which are included in the Senator's term of office, counting any fraction of a month as a full month.",
+      "footnotes": [],
+      "children": []
+    }
+  ],
+  "cross_references": [],
+  "definitions": [],
+  "term_uses": [],
+  "quantities": [
+    {
+      "provision": "/us/usc/t2/s6314/b/1/A",
+      "kind": "money_usd",
+      "comparator": "eq",
+      "value": 1000,
+      "raw": "$1,000"
+    }
+  ],
+  "summary": {
+    "provisions": 4,
+    "quantities": 1,
+    "excerpt": true
+  }
+}

@@ -34,8 +34,8 @@ use axeyum_ir::{
 use crate::backend::{CheckResult, SolverConfig, SolverError, UnknownKind, UnknownReason};
 use crate::lra::{
     check_with_lia_opaque_apps, check_with_lia_opaque_apps_within_node_cap,
-    check_with_lia_simplex_within, check_with_lra, check_with_lra_within,
-    lia_lp_relaxation_unsat_core,
+    check_with_lia_opaque_apps_within_nodes, check_with_lia_simplex_within, check_with_lra,
+    check_with_lra_within, lia_lp_relaxation_unsat_core,
 };
 use crate::model::Model;
 use crate::proof::{UnsatProof, UnsatProofOutcome, export_qf_bv_unsat_proof};
@@ -2023,6 +2023,28 @@ fn int_theory_oracle(
     check_with_lia_opaque_apps_within_node_cap(arena, conj, deadline)
 }
 
+/// Branch-and-bound node budget for one deletion-minimization trial.
+///
+/// A trial asks whether the core minus one literal is still `unsat`; `unknown`
+/// keeps the literal, so a smaller budget only ever costs core quality, never
+/// soundness. Dropping a literal often removes the only bound on a column, and
+/// the remainder is then an LP-feasible, integer-infeasible slab over unbounded
+/// columns that branch-and-bound cannot close at any budget: measured on the
+/// `usc-t2-s6314` readings-differ obligation, every such trial spent the full
+/// 50,000-node theory budget (about 1 s each) before saying `unknown`, and the
+/// trials were 90% of a 30 s solve.
+const MINIMIZATION_TRIAL_BNB_NODES: u64 = 2_000;
+
+/// The integer oracle for deletion-minimization trials: [`int_theory_oracle`]
+/// under [`MINIMIZATION_TRIAL_BNB_NODES`].
+fn int_minimization_trial_oracle(
+    arena: &TermArena,
+    conj: &[TermId],
+    deadline: Option<Instant>,
+) -> Result<CheckResult, SolverError> {
+    check_with_lia_opaque_apps_within_nodes(arena, conj, deadline, MINIMIZATION_TRIAL_BNB_NODES)
+}
+
 /// The integer oracle used for **sat-model reconstruction**: the plain conjunctive
 /// `QF_LIA` decision (which returns a model), deadline-bounded. Distinct from
 /// [`int_theory_oracle`], which tolerates opaque UF applications and therefore
@@ -2094,6 +2116,8 @@ fn past_deadline(deadline: Option<Instant>) -> bool {
 struct TheoryProbe {
     theory: Theory,
     oracle: DeadlinedTheoryOracle,
+    /// The oracle a deletion-minimization trial asks (see [`minimize_core`]).
+    trial_oracle: DeadlinedTheoryOracle,
     enable_affine_bound_cores: bool,
     deadline: Option<Instant>,
 }
@@ -2104,6 +2128,7 @@ impl TheoryProbe {
         Self {
             theory: Theory::Int,
             oracle: int_theory_oracle,
+            trial_oracle: int_minimization_trial_oracle,
             enable_affine_bound_cores,
             deadline,
         }
@@ -2114,6 +2139,7 @@ impl TheoryProbe {
         Self {
             theory: Theory::Real,
             oracle: real_theory_oracle,
+            trial_oracle: real_theory_oracle,
             enable_affine_bound_cores,
             deadline,
         }
@@ -2147,6 +2173,7 @@ fn theory_conflicts_for_indices(
     let TheoryProbe {
         theory,
         oracle,
+        trial_oracle,
         enable_affine_bound_cores,
         deadline,
     } = probe;
@@ -2217,7 +2244,7 @@ fn theory_conflicts_for_indices(
     }
     Ok(vec![ArithConflictCore::new(
         ArithCoreSource::Minimized,
-        minimize_core(arena, &indices, lits, oracle, deadline, budget)?,
+        minimize_core(arena, &indices, lits, trial_oracle, deadline, budget)?,
     )])
 }
 

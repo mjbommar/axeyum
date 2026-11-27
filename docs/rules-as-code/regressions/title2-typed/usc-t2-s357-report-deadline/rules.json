@@ -1,0 +1,49 @@
+{
+  "schema": "axeyum.rules-ir/v2",
+  "id": "usc_t2_s357_report_deadline",
+  "title": "2 U.S.C. § 357: report due not later than December 15 next following the close of the fiscal year",
+  "lifted": "docs/rules-as-code/regressions/title2-typed/usc-t2-s357-report-deadline/lifted.json",
+  "quantities": "quantities.json",
+  "scope": "Regression fixture for the Title 2 audit (2/357 candidate_is_outside_deadline, submission_timely, report_submission_duty_satisfied, high): the old IR only tested 'fiscal-year close < candidate date', so a FY2024 report submitted in 2029 was timely, and its selector for a review spanning fiscal years was declared but never read. Models the deadline; what counts as a 'review' or a 'report' is out of scope.",
+  "facts": [
+    {"name": "report_submitted", "sort": "Bool", "provision": "/us/usc/t2/s357", "anchor": "The Commission shall submit to the President a report of the results of each review", "description": "The Commission submitted the report to the President."},
+    {"name": "review_start_date", "sort": "Date", "provision": "/us/usc/t2/s357", "anchor": "the fiscal year in which the review is conducted", "domain": {"min": "1990-01-01", "max": "2035-12-31"}, "description": "Date the review began."},
+    {"name": "review_end_date", "sort": "Date", "provision": "/us/usc/t2/s357", "anchor": "the fiscal year in which the review is conducted", "domain": {"min": "1990-01-01", "max": "2035-12-31"}, "description": "Date the review was completed."},
+    {"name": "president_designated", "sort": "Bool", "provision": "/us/usc/t2/s357", "anchor": "on such date as the President may designate", "description": "The President designated a submission date."},
+    {"name": "president_designated_date", "sort": "Date", "provision": "/us/usc/t2/s357", "anchor": "on such date as the President may designate", "domain": {"min": "1990-01-01", "max": "2040-12-31"}, "description": "The designated date (ignored when none was designated)."},
+    {"name": "submission_date", "sort": "Date", "provision": "/us/usc/t2/s357", "anchor": "Each such report shall be submitted", "domain": {"min": "1990-01-01", "max": "2040-12-31"}, "description": "Date the report was submitted."}
+  ],
+  "choices": [
+    {"name": "spanning_review_fiscal_year", "kind": "selector", "provision": "/us/usc/t2/s357", "anchor": "the close of the fiscal year in which the review is conducted", "readings": ["the fiscal year in which the review began", "the fiscal year in which the review was completed"], "description": "The text names one fiscal year; a review that spans two leaves open which one."}
+  ],
+  "constraints": [
+    {"expr": "(<= review_start_date review_end_date)", "description": "A review ends on or after the day it begins."}
+  ],
+  "predicates": [
+    {"name": "review_fiscal_year", "sort": "Year", "provision": "/us/usc/t2/s357", "anchor": "the fiscal year in which the review is conducted", "expr": "(ite (= spanning_review_fiscal_year 1) (fiscal_year_of review_start_date) (fiscal_year_of review_end_date))", "description": "The federal fiscal year (October 1 start) in which the review is conducted, per the selected reading."},
+    {"name": "statutory_deadline", "sort": "Date", "provision": "/us/usc/t2/s357", "anchor": "not later than December 15 next following the close of the fiscal year", "expr": "(next_date_after (fiscal_year_end review_fiscal_year) 12 15)", "description": "December 15 next following the close of that fiscal year."},
+    {"name": "report_deadline", "sort": "Date", "provision": "/us/usc/t2/s357", "anchor": "on such date as the President may designate but not later than December 15", "expr": "(ite president_designated (min president_designated_date statutory_deadline) statutory_deadline)", "description": "The designated date, capped at the statutory deadline."},
+    {"name": "report_submission_duty_satisfied", "sort": "Bool", "depends_on": ["submission_date", "spanning_review_fiscal_year"], "deadline_met": true, "provision": "/us/usc/t2/s357", "anchor": "Each such report shall be submitted", "expr": "(and report_submitted (<= submission_date report_deadline))", "description": "The report was submitted by its deadline."}
+  ],
+  "cases": [
+    {"id": "audit-fy2024-report-in-2029", "facts": {"report_submitted": true, "review_start_date": "2024-02-01", "review_end_date": "2024-06-30", "president_designated": false, "president_designated_date": "2024-12-15", "submission_date": "2029-12-31", "spanning_review_fiscal_year": 1},
+     "expect": {"review_fiscal_year": 2024, "statutory_deadline": "2024-12-15", "report_submission_duty_satisfied": false},
+     "audit": {"section": "2/357", "outcome": "report_submission_duty_satisfied", "rule_value": true, "old_expr": "(and report_submitted (< (fiscal_year_end review_fiscal_year) submission_date))"}},
+    {"id": "on-december-15", "facts": {"report_submitted": true, "review_start_date": "2024-02-01", "review_end_date": "2024-06-30", "president_designated": false, "president_designated_date": "2024-12-15", "submission_date": "2024-12-15", "spanning_review_fiscal_year": 1},
+     "expect": {"report_submission_duty_satisfied": true}},
+    {"id": "review-in-october-is-next-fiscal-year", "facts": {"report_submitted": true, "review_start_date": "2024-10-01", "review_end_date": "2024-11-30", "president_designated": false, "president_designated_date": "2024-12-15", "submission_date": "2024-12-16", "spanning_review_fiscal_year": 1},
+     "expect": {"review_fiscal_year": 2025, "statutory_deadline": "2025-12-15", "report_submission_duty_satisfied": true}},
+    {"id": "spanning-review-readings-differ", "facts": {"report_submitted": true, "review_start_date": "2024-08-01", "review_end_date": "2024-11-30", "president_designated": false, "president_designated_date": "2024-12-15", "submission_date": "2025-06-01", "spanning_review_fiscal_year": 1},
+     "expect": {"statutory_deadline": "2024-12-15", "report_submission_duty_satisfied": false}},
+    {"id": "spanning-review-second-reading", "facts": {"report_submitted": true, "review_start_date": "2024-08-01", "review_end_date": "2024-11-30", "president_designated": false, "president_designated_date": "2024-12-15", "submission_date": "2025-06-01", "spanning_review_fiscal_year": 2},
+     "expect": {"statutory_deadline": "2025-12-15", "report_submission_duty_satisfied": true}},
+    {"id": "president-designates-earlier", "facts": {"report_submitted": true, "review_start_date": "2024-02-01", "review_end_date": "2024-06-30", "president_designated": true, "president_designated_date": "2024-11-01", "submission_date": "2024-11-15", "spanning_review_fiscal_year": 1},
+     "expect": {"report_deadline": "2024-11-01", "report_submission_duty_satisfied": false}}
+  ],
+  "obligations": [
+    {"id": "audit-2029-submission-unsat", "expected": "unsat", "question": "On the audited fact pattern (a review conducted in FY2024, a report submitted 2029-12-31), can the submission duty be satisfied?", "provisions": ["/us/usc/t2/s357"], "given": {"report_submitted": true, "review_start_date": "2024-02-01", "review_end_date": "2024-06-30", "president_designated": false, "president_designated_date": "2024-12-15", "submission_date": "2029-12-31", "spanning_review_fiscal_year": 1}, "assert": "report_submission_duty_satisfied"},
+    {"id": "deadline-is-76-days-after-close-unsat", "expected": "unsat", "question": "Is there a review whose statutory deadline is not exactly 76 days (September 30 to December 15) after the close of its fiscal year?", "provisions": ["/us/usc/t2/s357"], "assert": "(distinct (days_between (fiscal_year_end review_fiscal_year) statutory_deadline) (days 76))"},
+    {"id": "late-by-a-day-never-timely-unsat", "expected": "unsat", "question": "Can a report submitted after December 15 next following the close of the review's fiscal year ever be timely?", "provisions": ["/us/usc/t2/s357"], "assert": "(and report_submission_duty_satisfied (> submission_date statutory_deadline))"}
+  ],
+  "differential": {"seed": 357, "samples": 12, "per_file": 1}
+}

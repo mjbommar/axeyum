@@ -91,7 +91,13 @@ GovInfo section ──uscode_lift.py──▶ lifted provision graph ──rules
   lifted section (`cited-by`, `cites`, `term`, `quantities`, `show`).
 - [`scripts/rules_ir.py`](../../scripts/rules_ir.py): compiles a
   provision-keyed `rules.json` against the lifted section, refuses untraceable
-  rules, evaluates fact patterns, and emits SMT-LIB obligations.
+  rules, evaluates fact patterns, and emits SMT-LIB obligations. Schema v2
+  adds typed dates, durations, money, unit checking, `unknown` results,
+  exception/choice/time-limit gates, and solver-decided vacuity,
+  `depends_on`, input-sensitivity, and exception-effect gates
+  ([typed IR](typed-ir.md), ADR-2160), with six Title 2 regression packs under
+  `regressions/title2-typed/` and three rejected audited encodings under
+  `regressions/title2-vacuous/`.
 - `cargo run -q -p axeyum-solver --features full --example rules_check -- FILE.smt2…`:
   decides obligations and prints the evidence kind and re-check result.
 

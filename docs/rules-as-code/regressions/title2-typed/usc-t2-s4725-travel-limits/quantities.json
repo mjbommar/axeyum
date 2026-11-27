@@ -1,0 +1,24 @@
+{
+  "schema": "axeyum.rules-quantities/v1",
+  "source": {
+    "kind": "manual",
+    "by": "rules-IR regression fixtures (ADR-2160)",
+    "note": "listed by hand from the provision text; moved out of lifted.json so lifted.json carries only lifter output"
+  },
+  "quantities": [
+    {
+      "provision": "/us/usc/t2/s4725/b",
+      "quote": "in excess of 3 days",
+      "kind": "duration",
+      "value": "3 days",
+      "comparator": "gt"
+    },
+    {
+      "provision": "/us/usc/t2/s4725/b",
+      "quote": "in excess of 3 days exclusive of travel time within the United States or 7 days",
+      "kind": "duration",
+      "value": "7 days",
+      "comparator": "gt"
+    }
+  ]
+}
