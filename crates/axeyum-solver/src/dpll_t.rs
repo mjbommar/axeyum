@@ -834,7 +834,7 @@ pub fn certify_lra_dpll_unsat(
                     skeleton: skeleton.clone(),
                     lemmas,
                 };
-                return finish_certified_unsat(arena, refutation);
+                return finish_certified_unsat(arena, assertions, refutation);
             }
             CheckResult::Unknown(reason) => return Ok(LraDpllOutcome::Unknown(reason)),
         };
@@ -912,6 +912,7 @@ pub fn certify_lra_dpll_unsat(
 /// Size-gates and self-verifies a freshly built refutation.
 fn finish_certified_unsat(
     arena: &TermArena,
+    assertions: &[TermId],
     refutation: LraDpllRefutation,
 ) -> Result<LraDpllOutcome, SolverError> {
     let bools = refutation.bool_symbols(arena);
@@ -924,7 +925,10 @@ fn finish_certified_unsat(
             ),
         }));
     }
-    if !refutation.verify(arena)? {
+    // The producer runs the consumer's bound check, so a refutation that the
+    // abstraction re-derivation would not bind is a soundness alarm here rather
+    // than a silent `Failed` at `Evidence::check` time.
+    if !refutation.verify_for(arena, assertions)? {
         return Err(SolverError::Backend(
             "lra-dpll refutation failed its own self-check (lazy-SMT bug)".to_owned(),
         ));
@@ -933,6 +937,65 @@ fn finish_certified_unsat(
 }
 
 impl LraDpllRefutation {
+    /// Verifies this refutation **as evidence for `assertions`** (ADR-2170).
+    ///
+    /// [`Self::verify`] re-checks the refutation's internal consistency and
+    /// never reads the assertions. This independently rebuilds the Boolean
+    /// abstraction of `assertions` and requires (1) the carried skeleton to be
+    /// exactly that abstraction and (2) every lemma literal to be the literal of
+    /// its own proposition's atom there (same atom term, same polarity) before
+    /// running [`Self::verify`]. Condition (2) is not implied by (1): atom
+    /// propositions are named by first-seen order, so two problems with the same
+    /// Boolean shape over different atoms share a skeleton, and a lemma about
+    /// one problem's atoms would otherwise close the other's.
+    ///
+    /// Assertions outside the pure Boolean/real fragment the certificate covers
+    /// are a clean `Ok(false)`.
+    ///
+    /// # Errors
+    ///
+    /// The same errors as [`Self::verify`], or [`SolverError`] from the
+    /// abstraction.
+    pub fn verify_for(
+        &self,
+        arena: &TermArena,
+        assertions: &[TermId],
+    ) -> Result<bool, SolverError> {
+        if !assertions
+            .iter()
+            .all(|&assertion| is_pure_bool_real(arena, assertion))
+        {
+            return Ok(false);
+        }
+        let mut scratch = arena.clone();
+        let mut ctx = Abstractor::default();
+        let Some(expected) = ctx.abstract_assertions(&mut scratch, assertions)? else {
+            return Ok(false);
+        };
+        if expected != self.skeleton {
+            return Ok(false);
+        }
+        let atom_of_prop: HashMap<SymbolId, TermId> = ctx
+            .atoms
+            .iter()
+            .map(|atom| (atom.prop, atom.term))
+            .collect();
+        for literal in self.lemmas.iter().flatten() {
+            let Some(&atom) = atom_of_prop.get(&literal.prop) else {
+                return Ok(false);
+            };
+            let expected_literal = if literal.truth {
+                atom
+            } else {
+                scratch.not(atom)?
+            };
+            if literal.literal != expected_literal {
+                return Ok(false);
+            }
+        }
+        self.verify(arena)
+    }
+
     /// The Boolean symbols (atom propositions and original Boolean variables)
     /// the refutation ranges over, in deterministic order.
     fn bool_symbols(&self, arena: &TermArena) -> Vec<SymbolId> {

@@ -103,6 +103,7 @@ measured after it are **not ledger entries** and are listed separately:
 | 2026-11-27 | `94f9d37ee` | USLM lifter (`scripts/uscode_uslm.py`): § 1030 v2 lift and GovInfo diff, Title 2 summary, 18 tests, 14 mutation guards. |
 | 2026-11-27 | `aa4fc941c` | Typed rules IR v2 (ADR-2160): dates, units, money, unknown; six Title 2 regression packs decided with checked evidence. |
 | 2026-11-27 | `d33ec68a4` | LIA: top-level `and` flattening, unit-equality elimination, extended Gomory, bounded minimization trials (s6314 31 s to 0.17 s). |
+| 2026-11-27 | `a50579397` | Lazy-SMT unsat evidence bound to the checked assertions (ADR-2170): a refutation of P no longer certifies Q. |
 | 2026-11-09 | `d0db9a442` | Real-statute rules-as-code: § 1030 lift, provision-keyed rule IR, CFAA pack with 8 checked obligations. |
 
 Rows come from active lane files; with none active the table is empty. The
@@ -151,6 +152,17 @@ deletion-minimization trials. Still open: the 3 s evidence on 357 comes from
 arith-DPLL search (10,412 lemmas), not preprocessing; 4579 Diophantine evidence
 takes 5 s; unbounded slabs still spend the full 50k-node budget first. Detail:
 [`docs/rules-as-code/typed-ir.md`](docs/rules-as-code/typed-ir.md).
+
+**Evidence binding (`WIP`, evidence-verify, 2026-11-27).** `Evidence::check`
+for `UnsatArithDpll` and `UnsatLraDpll` now runs `verify_for`: the carried
+skeleton must equal the rebuilt abstraction of the checked assertions, and every
+lemma literal must be its own proposition's atom (term, polarity, theory).
+Before, a refutation of P was accepted for any satisfiable Q in the same arena
+(ADR-2170, proposed; 7 tests in `tests/evidence_assertion_binding.rs`, 5 failed
+before). Next, still unbound to the checked assertions: DRAT `Unsat(Some)` (a
+bound `recheck_for_bool_terms` exists), Alethe and arith-Alethe `assume` steps,
+`UnsatFarkas` atoms, and Sos/Diophantine evidence without a Lean module. Detail:
+[ADR-2170](docs/research/09-decisions/adr-2170-lazy-smt-evidence-is-bound-to-the-checked-assertions.md).
 
 ### SOL — Solver parity
 
