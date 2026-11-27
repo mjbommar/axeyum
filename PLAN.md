@@ -100,6 +100,7 @@ measured after it are **not ledger entries** and are listed separately:
 
 | Date | Commit | Result |
 |---|---|---|
+| 2026-11-27 | `a50579397` | Lazy-SMT unsat evidence bound to the checked assertions (ADR-2170): a refutation of P no longer certifies Q. |
 | 2026-11-09 | `d0db9a442` | Real-statute rules-as-code: § 1030 lift, provision-keyed rule IR, CFAA pack with 8 checked obligations. |
 
 Rows come from active lane files; with none active the table is empty. The
@@ -122,6 +123,17 @@ order: lift the OLRC USLM XML for Title 18 and diff it against the GovInfo lift;
 model § 1030(b) and the attempt clauses; model the (g) limitations period as date
 arithmetic; lift § 1029 and check a rule spanning both sections. Detail:
 [`docs/rules-as-code/ROADMAP.md`](docs/rules-as-code/ROADMAP.md).
+
+**Evidence binding (`WIP`, evidence-verify, 2026-11-27).** `Evidence::check`
+for `UnsatArithDpll` and `UnsatLraDpll` now runs `verify_for`: the carried
+skeleton must equal the rebuilt abstraction of the checked assertions, and every
+lemma literal must be its own proposition's atom (term, polarity, theory).
+Before, a refutation of P was accepted for any satisfiable Q in the same arena
+(ADR-2170, proposed; 7 tests in `tests/evidence_assertion_binding.rs`, 5 failed
+before). Next, still unbound to the checked assertions: DRAT `Unsat(Some)` (a
+bound `recheck_for_bool_terms` exists), Alethe and arith-Alethe `assume` steps,
+`UnsatFarkas` atoms, and Sos/Diophantine evidence without a Lean module. Detail:
+[ADR-2170](docs/research/09-decisions/adr-2170-lazy-smt-evidence-is-bound-to-the-checked-assertions.md).
 
 ### SOL — Solver parity
 
