@@ -1,0 +1,522 @@
+{
+  "schema": "axeyum.rules-ir.compiled/v2",
+  "generated_by": "python3 scripts/rules_ir.py",
+  "rules": "docs/rules-as-code/regressions/title2-typed/usc-t2-s6314-equals-limit/rules.json",
+  "lifted": "docs/rules-as-code/regressions/title2-typed/usc-t2-s6314-equals-limit/lifted.json",
+  "quantities": {
+    "path": "quantities.json",
+    "source": {
+      "kind": "manual",
+      "by": "rules-IR regression fixtures (ADR-2160)",
+      "note": "listed by hand from the provision text; moved out of lifted.json so lifted.json carries only lifter output"
+    }
+  },
+  "source_sha256": "4153d36e4cbcd636ec5b00296d3a5072a036878c5bceb4cf463e6640e989ed82",
+  "counts": {
+    "facts": 4,
+    "choices": 1,
+    "predicates": 4,
+    "implementations": 0,
+    "anchored_quotes": 9,
+    "literal_checks": 10,
+    "dependency_edges": 3,
+    "cross_provision_edges": 0,
+    "references_checked": 0,
+    "obligations": 4,
+    "smt2_files": 47,
+    "cases": 6,
+    "sidecar_quantities": 4,
+    "sidecar_only_literals": 3,
+    "exceptions": 0,
+    "gaps": 1,
+    "deadline_met": 0,
+    "time_limited": 0,
+    "partial_rules": 2,
+    "gate_obligations": 9,
+    "gate_warnings": 0
+  },
+  "rules_summary": [
+    {
+      "name": "full_year_limit",
+      "sort": "Money",
+      "needs": []
+    },
+    {
+      "name": "calendar_limit",
+      "sort": "Money",
+      "needs": [
+        "proration_rounding"
+      ]
+    },
+    {
+      "name": "limit_applies",
+      "sort": "Bool",
+      "needs": []
+    },
+    {
+      "name": "calendar_limit_equals_candidate",
+      "sort": "Bool",
+      "needs": [
+        "proration_rounding"
+      ],
+      "depends_on": [
+        "candidate_limit",
+        "prior_state_authorizations"
+      ]
+    }
+  ],
+  "dependency_edges": [
+    {
+      "from": "calendar_limit",
+      "to": "full_year_limit",
+      "from_provision": "/b/1/B",
+      "to_provision": "/b/1/A",
+      "justification": "structure"
+    },
+    {
+      "from": "calendar_limit_equals_candidate",
+      "to": "calendar_limit",
+      "from_provision": "/b/1/B",
+      "to_provision": "/b/1/B",
+      "justification": "structure"
+    },
+    {
+      "from": "calendar_limit_equals_candidate",
+      "to": "limit_applies",
+      "from_provision": "/b/1/B",
+      "to_provision": "/b/1/A",
+      "justification": "structure"
+    }
+  ],
+  "references": [],
+  "literal_provenance": [
+    {
+      "predicate": "limit_applies",
+      "provision": "/b/1/A",
+      "literal": "(year_number 1977)",
+      "comparators": [
+        ">="
+      ],
+      "grounds": [
+        {
+          "from": "sidecar",
+          "source": "manual",
+          "index": 3,
+          "quote": "calendar year 1977 or any calendar year thereafter",
+          "comparator": "ge"
+        }
+      ],
+      "sidecar_only": true
+    },
+    {
+      "predicate": "full_year_limit",
+      "provision": "/b/1/A",
+      "literal": "1/2",
+      "grounds": [
+        {
+          "from": "sidecar",
+          "source": "manual",
+          "index": 0,
+          "quote": "one-half",
+          "comparator": "eq"
+        }
+      ],
+      "sidecar_only": true
+    },
+    {
+      "predicate": "full_year_limit",
+      "provision": "/b/1/A",
+      "literal": "20%",
+      "grounds": [
+        {
+          "from": "sidecar",
+          "source": "manual",
+          "index": 1,
+          "quote": "twenty percent",
+          "comparator": "eq"
+        }
+      ],
+      "sidecar_only": true
+    },
+    {
+      "predicate": "full_year_limit",
+      "provision": "/b/1/A",
+      "literal": "(usd 1000)",
+      "grounds": [
+        {
+          "from": "lifter",
+          "raw": "$1,000",
+          "comparator": "eq"
+        },
+        {
+          "from": "sidecar",
+          "source": "manual",
+          "index": 2,
+          "quote": "rounded to the next higher multiple of $1,000",
+          "comparator": "eq"
+        }
+      ],
+      "sidecar_only": false
+    }
+  ],
+  "obligations": [
+    {
+      "id": "audit-one-cent-unsat",
+      "expected": "unsat",
+      "files": [
+        {
+          "smt2": "smt2/audit-one-cent-unsat.definite.smt2",
+          "expected": "unsat"
+        },
+        {
+          "smt2": "smt2/audit-one-cent-unsat.possible.smt2",
+          "expected": "unsat"
+        }
+      ],
+      "provisions": [
+        "/b/1/A"
+      ]
+    },
+    {
+      "id": "readings-differ-sat",
+      "expected": "sat",
+      "files": [
+        {
+          "smt2": "smt2/readings-differ-sat.smt2",
+          "expected": "sat"
+        }
+      ],
+      "provisions": [
+        "/b/1/A"
+      ]
+    },
+    {
+      "id": "partial-year-unknown",
+      "expected": "unknown",
+      "files": [
+        {
+          "smt2": "smt2/partial-year-unknown.definite.smt2",
+          "expected": "unsat"
+        },
+        {
+          "smt2": "smt2/partial-year-unknown.possible.smt2",
+          "expected": "sat"
+        }
+      ],
+      "provisions": [
+        "/b/1/B"
+      ]
+    },
+    {
+      "id": "limit-at-least-sixty-percent-unsat",
+      "expected": "unsat",
+      "files": [
+        {
+          "smt2": "smt2/limit-at-least-sixty-percent-unsat.smt2",
+          "expected": "unsat"
+        }
+      ],
+      "provisions": [
+        "/b/1/A"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "audit-one-cent",
+      "outputs": {
+        "full_year_limit": "$600000.00",
+        "calendar_limit_equals_candidate": false
+      }
+    },
+    {
+      "id": "exact-multiple-first-reading",
+      "outputs": {
+        "calendar_limit_equals_candidate": true
+      }
+    },
+    {
+      "id": "exact-multiple-second-reading",
+      "outputs": {
+        "full_year_limit": "$601000.00",
+        "calendar_limit_equals_candidate": false
+      }
+    },
+    {
+      "id": "odd-cents-round-up",
+      "outputs": {
+        "full_year_limit": "$200000.00",
+        "calendar_limit_equals_candidate": true
+      }
+    },
+    {
+      "id": "partial-year-is-unknown",
+      "outputs": {
+        "calendar_limit": "unknown",
+        "calendar_limit_equals_candidate": "unknown"
+      }
+    },
+    {
+      "id": "before-1977-definitely-false",
+      "outputs": {
+        "calendar_limit_equals_candidate": false
+      }
+    }
+  ],
+  "semantic_gates": [
+    {
+      "gate": "vacuity",
+      "predicate": "limit_applies",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "limit_applies",
+      "input": "calendar_year",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "vacuity",
+      "predicate": "full_year_limit",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "full_year_limit",
+      "input": "next_higher_multiple_reading",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "full_year_limit",
+      "input": "prior_state_authorizations",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "vacuity",
+      "predicate": "calendar_limit",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "calendar_limit",
+      "input": "next_higher_multiple_reading",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "calendar_limit",
+      "input": "prior_state_authorizations",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "calendar_limit",
+      "input": "term_covers_whole_year",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "vacuity",
+      "predicate": "calendar_limit_equals_candidate",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "calendar_limit_equals_candidate",
+      "input": "candidate_limit",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "calendar_limit_equals_candidate",
+      "input": "prior_state_authorizations",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "calendar_limit_equals_candidate",
+      "input": "calendar_year",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "calendar_limit_equals_candidate",
+      "input": "next_higher_multiple_reading",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "calendar_limit_equals_candidate",
+      "input": "term_covers_whole_year",
+      "by": "witness",
+      "verdict": "sat"
+    }
+  ],
+  "gate_warnings": [],
+  "differential": {
+    "seed": 6314,
+    "samples": 16,
+    "files": [
+      "smt2/differential-01-consistent.smt2",
+      "smt2/differential-01-agree.smt2",
+      "smt2/differential-02-consistent.smt2",
+      "smt2/differential-02-agree.smt2",
+      "smt2/differential-03-consistent.smt2",
+      "smt2/differential-03-agree.smt2",
+      "smt2/differential-04-consistent.smt2",
+      "smt2/differential-04-agree.smt2",
+      "smt2/differential-05-consistent.smt2",
+      "smt2/differential-05-agree.smt2",
+      "smt2/differential-06-consistent.smt2",
+      "smt2/differential-06-agree.smt2",
+      "smt2/differential-07-consistent.smt2",
+      "smt2/differential-07-agree.smt2",
+      "smt2/differential-08-consistent.smt2",
+      "smt2/differential-08-agree.smt2",
+      "smt2/differential-09-consistent.smt2",
+      "smt2/differential-09-agree.smt2",
+      "smt2/differential-10-consistent.smt2",
+      "smt2/differential-10-agree.smt2",
+      "smt2/differential-11-consistent.smt2",
+      "smt2/differential-11-agree.smt2",
+      "smt2/differential-12-consistent.smt2",
+      "smt2/differential-12-agree.smt2",
+      "smt2/differential-13-consistent.smt2",
+      "smt2/differential-13-agree.smt2",
+      "smt2/differential-14-consistent.smt2",
+      "smt2/differential-14-agree.smt2",
+      "smt2/differential-15-consistent.smt2",
+      "smt2/differential-15-agree.smt2",
+      "smt2/differential-16-consistent.smt2",
+      "smt2/differential-16-agree.smt2"
+    ],
+    "rows": [
+      {
+        "calendar_year": 2021,
+        "prior_state_authorizations": "$1203000.00",
+        "term_covers_whole_year": false,
+        "candidate_limit": "$0.00",
+        "next_higher_multiple_reading": 2
+      },
+      {
+        "calendar_year": 1983,
+        "prior_state_authorizations": "$4409016.72",
+        "term_covers_whole_year": true,
+        "candidate_limit": "$881803.35",
+        "next_higher_multiple_reading": 1
+      },
+      {
+        "calendar_year": 1987,
+        "prior_state_authorizations": "$0.00",
+        "term_covers_whole_year": false,
+        "candidate_limit": "$499000.00",
+        "next_higher_multiple_reading": 2
+      },
+      {
+        "calendar_year": 1991,
+        "prior_state_authorizations": "$1000.01",
+        "term_covers_whole_year": false,
+        "candidate_limit": "$9530964.15",
+        "next_higher_multiple_reading": 2
+      },
+      {
+        "calendar_year": 2035,
+        "prior_state_authorizations": "$1000.00",
+        "term_covers_whole_year": true,
+        "candidate_limit": "$321000.00",
+        "next_higher_multiple_reading": 1
+      },
+      {
+        "calendar_year": 2004,
+        "prior_state_authorizations": "$0.00",
+        "term_covers_whole_year": false,
+        "candidate_limit": "$0.00",
+        "next_higher_multiple_reading": 1
+      },
+      {
+        "calendar_year": 2010,
+        "prior_state_authorizations": "$67000.00",
+        "term_covers_whole_year": false,
+        "candidate_limit": "$13400.00",
+        "next_higher_multiple_reading": 2
+      },
+      {
+        "calendar_year": 2034,
+        "prior_state_authorizations": "$1914950.16",
+        "term_covers_whole_year": true,
+        "candidate_limit": "$382990.03",
+        "next_higher_multiple_reading": 2
+      },
+      {
+        "calendar_year": 2001,
+        "prior_state_authorizations": "$1305704.48",
+        "term_covers_whole_year": true,
+        "candidate_limit": "$1000.01",
+        "next_higher_multiple_reading": 2
+      },
+      {
+        "calendar_year": 1989,
+        "prior_state_authorizations": "$1443717.88",
+        "term_covers_whole_year": true,
+        "candidate_limit": "$288743.57",
+        "next_higher_multiple_reading": 1
+      },
+      {
+        "calendar_year": 1984,
+        "prior_state_authorizations": "$1141000.00",
+        "term_covers_whole_year": false,
+        "candidate_limit": "$904000.00",
+        "next_higher_multiple_reading": 1
+      },
+      {
+        "calendar_year": 1971,
+        "prior_state_authorizations": "$0.00",
+        "term_covers_whole_year": true,
+        "candidate_limit": "$9577399.43",
+        "next_higher_multiple_reading": 2
+      },
+      {
+        "calendar_year": 1992,
+        "prior_state_authorizations": "$0.00",
+        "term_covers_whole_year": false,
+        "candidate_limit": "$999.99",
+        "next_higher_multiple_reading": 1
+      },
+      {
+        "calendar_year": 2033,
+        "prior_state_authorizations": "$999.99",
+        "term_covers_whole_year": true,
+        "candidate_limit": "$199.98",
+        "next_higher_multiple_reading": 2
+      },
+      {
+        "calendar_year": 2010,
+        "prior_state_authorizations": "$8435273.83",
+        "term_covers_whole_year": false,
+        "candidate_limit": "$1000.01",
+        "next_higher_multiple_reading": 1
+      },
+      {
+        "calendar_year": 1996,
+        "prior_state_authorizations": "$3702524.72",
+        "term_covers_whole_year": false,
+        "candidate_limit": "$740504.94",
+        "next_higher_multiple_reading": 2
+      }
+    ]
+  }
+}

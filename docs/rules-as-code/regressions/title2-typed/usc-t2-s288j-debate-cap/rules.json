@@ -1,0 +1,27 @@
+{
+  "schema": "axeyum.rules-ir/v2",
+  "id": "usc_t2_s288j_debate_cap",
+  "title": "2 U.S.C. § 288j(a)(2)(A): debate limited to not more than ten hours",
+  "lifted": "docs/rules-as-code/regressions/title2-typed/usc-t2-s288j-debate-cap/lifted.json",
+  "quantities": "quantities.json",
+  "scope": "Regression fixture for the Title 2 audit (2/288j debate_length_exceeding_cap_prohibited and debate_length_permitted_by_cap, high): the old IR compared the constant 10 (hours) with a debate plan in seconds, so a one-hour debate 'exceeded' the cap. Only the length cap of (a)(2)(A) is modeled.",
+  "facts": [
+    {"name": "motion_to_proceed_agreed", "sort": "Bool", "provision": "/a/2/A", "anchor": "If the motion to proceed to the consideration of the resolution is agreed to", "description": "The motion to proceed was agreed to."},
+    {"name": "debate_plan_total", "sort": "Duration", "unit": "seconds", "provision": "/a/2/A", "anchor": "debate thereon", "domain": {"min": "0 seconds", "max": "360000 seconds"}, "description": "Total planned debate, in seconds."}
+  ],
+  "predicates": [
+    {"name": "debate_length_permitted_by_cap", "sort": "Bool", "deadline_met": true, "provision": "/a/2/A", "anchor": "debate thereon shall be limited to not more than ten hours", "expr": "(=> motion_to_proceed_agreed (<= debate_plan_total (to_unit (hours 10) seconds)))", "description": "The planned debate fits within the ten-hour cap (or the cap is not engaged)."},
+    {"name": "debate_length_exceeding_cap_prohibited", "sort": "Bool", "depends_on": ["debate_plan_total"], "time_limited": "debate_length_permitted_by_cap", "provision": "/a/2/A", "anchor": "debate thereon shall be limited to not more than ten hours", "expr": "(and motion_to_proceed_agreed (not debate_length_permitted_by_cap))", "description": "The plan exceeds the cap, so it is prohibited."}
+  ],
+  "cases": [
+    {"id": "audit-one-hour", "facts": {"motion_to_proceed_agreed": true, "debate_plan_total": "3600 seconds"}, "expect": {"debate_length_permitted_by_cap": true, "debate_length_exceeding_cap_prohibited": false},
+     "audit": {"section": "2/288j", "outcome": "debate_length_exceeding_cap_prohibited", "rule_value": true, "old_expr": "(and motion_to_proceed_agreed (> debate_plan_total 10))"}},
+    {"id": "exactly-ten-hours", "facts": {"motion_to_proceed_agreed": true, "debate_plan_total": "36000 seconds"}, "expect": {"debate_length_permitted_by_cap": true, "debate_length_exceeding_cap_prohibited": false}},
+    {"id": "ten-hours-one-second", "facts": {"motion_to_proceed_agreed": true, "debate_plan_total": "36001 seconds"}, "expect": {"debate_length_permitted_by_cap": false, "debate_length_exceeding_cap_prohibited": true}}
+  ],
+  "obligations": [
+    {"id": "audit-one-hour-exceeds-unsat", "expected": "unsat", "question": "On the audited fact pattern (one hour of planned debate), can the plan exceed the ten-hour cap?", "provisions": ["/a/2/A"], "given": {"motion_to_proceed_agreed": true, "debate_plan_total": "3600 seconds"}, "assert": "debate_length_exceeding_cap_prohibited"},
+    {"id": "cap-is-36000-seconds-unsat", "expected": "unsat", "question": "Is any plan of at most 36,000 seconds (ten hours) prohibited, or any longer plan permitted once the motion is agreed to?", "provisions": ["/a/2/A"], "assert": "(or (and debate_length_exceeding_cap_prohibited (<= debate_plan_total (seconds 36000))) (and motion_to_proceed_agreed debate_length_permitted_by_cap (> debate_plan_total (seconds 36000))))"}
+  ],
+  "differential": {"seed": 288, "samples": 16, "per_file": 1}
+}

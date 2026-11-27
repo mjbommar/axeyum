@@ -1,0 +1,471 @@
+{
+  "schema": "axeyum.rules-ir.compiled/v2",
+  "generated_by": "python3 scripts/rules_ir.py",
+  "rules": "docs/rules-as-code/regressions/title2-typed/usc-t2-s4579-percent-maximum/rules.json",
+  "lifted": "docs/rules-as-code/regressions/title2-typed/usc-t2-s4579-percent-maximum/lifted.json",
+  "quantities": {
+    "path": "quantities.json",
+    "source": {
+      "kind": "manual",
+      "by": "rules-IR regression fixtures (ADR-2160)",
+      "note": "listed by hand from the provision text; moved out of lifted.json so lifted.json carries only lifter output"
+    }
+  },
+  "source_sha256": "4153d36e4cbcd636ec5b00296d3a5072a036878c5bceb4cf463e6640e989ed82",
+  "counts": {
+    "facts": 7,
+    "choices": 0,
+    "predicates": 3,
+    "implementations": 0,
+    "anchored_quotes": 10,
+    "literal_checks": 1,
+    "dependency_edges": 1,
+    "cross_provision_edges": 0,
+    "references_checked": 0,
+    "obligations": 4,
+    "smt2_files": 45,
+    "cases": 5,
+    "sidecar_quantities": 2,
+    "sidecar_only_literals": 1,
+    "exceptions": 0,
+    "gaps": 1,
+    "deadline_met": 0,
+    "time_limited": 0,
+    "partial_rules": 1,
+    "gate_obligations": 7,
+    "gate_warnings": 0
+  },
+  "rules_summary": [
+    {
+      "name": "funding_insufficient",
+      "sort": "Bool",
+      "needs": []
+    },
+    {
+      "name": "candidate_office_allocation_owed",
+      "sort": "Bool",
+      "needs": [
+        "proportional_share"
+      ],
+      "depends_on": [
+        "candidate_office_allocation",
+        "office_maximum"
+      ]
+    },
+    {
+      "name": "is_maximum_amount",
+      "sort": "Bool",
+      "needs": [],
+      "depends_on": [
+        "candidate_maximum_amount",
+        "appropriated_salaries"
+      ]
+    }
+  ],
+  "dependency_edges": [
+    {
+      "from": "candidate_office_allocation_owed",
+      "to": "funding_insufficient",
+      "from_provision": "/g/2",
+      "to_provision": "/g/2/B",
+      "justification": "structure"
+    }
+  ],
+  "references": [],
+  "literal_provenance": [
+    {
+      "predicate": "is_maximum_amount",
+      "provision": "/h/1/A",
+      "literal": "2.5%",
+      "grounds": [
+        {
+          "from": "sidecar",
+          "source": "manual",
+          "index": 0,
+          "quote": "2.5 percent",
+          "comparator": "eq"
+        }
+      ],
+      "sidecar_only": true
+    }
+  ],
+  "obligations": [
+    {
+      "id": "audit-999-is-maximum-unsat",
+      "expected": "unsat",
+      "files": [
+        {
+          "smt2": "smt2/audit-999-is-maximum-unsat.smt2",
+          "expected": "unsat"
+        }
+      ],
+      "provisions": [
+        "/h/1/A"
+      ]
+    },
+    {
+      "id": "audit-allocation-5-unsat",
+      "expected": "unsat",
+      "files": [
+        {
+          "smt2": "smt2/audit-allocation-5-unsat.definite.smt2",
+          "expected": "unsat"
+        },
+        {
+          "smt2": "smt2/audit-allocation-5-unsat.possible.smt2",
+          "expected": "unsat"
+        }
+      ],
+      "provisions": [
+        "/g/2"
+      ]
+    },
+    {
+      "id": "insufficient-funding-allocation-unknown",
+      "expected": "unknown",
+      "files": [
+        {
+          "smt2": "smt2/insufficient-funding-allocation-unknown.definite.smt2",
+          "expected": "unsat"
+        },
+        {
+          "smt2": "smt2/insufficient-funding-allocation-unknown.possible.smt2",
+          "expected": "sat"
+        }
+      ],
+      "provisions": [
+        "/g/2/B"
+      ]
+    },
+    {
+      "id": "maximum-is-one-fortieth-unsat",
+      "expected": "unsat",
+      "files": [
+        {
+          "smt2": "smt2/maximum-is-one-fortieth-unsat.smt2",
+          "expected": "unsat"
+        }
+      ],
+      "provisions": [
+        "/h/1/A"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "audit-999-of-1000",
+      "outputs": {
+        "is_maximum_amount": false
+      }
+    },
+    {
+      "id": "exact-2.5-percent",
+      "outputs": {
+        "is_maximum_amount": true,
+        "candidate_office_allocation_owed": true
+      }
+    },
+    {
+      "id": "fractional-cent-maximum",
+      "outputs": {
+        "is_maximum_amount": false
+      }
+    },
+    {
+      "id": "audit-allocation-5-of-25",
+      "outputs": {
+        "funding_insufficient": false,
+        "candidate_office_allocation_owed": false
+      }
+    },
+    {
+      "id": "insufficient-funding-is-unknown",
+      "outputs": {
+        "funding_insufficient": true,
+        "candidate_office_allocation_owed": "unknown"
+      }
+    }
+  ],
+  "semantic_gates": [
+    {
+      "gate": "vacuity",
+      "predicate": "is_maximum_amount",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "is_maximum_amount",
+      "input": "candidate_maximum_amount",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "is_maximum_amount",
+      "input": "appropriated_salaries",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "vacuity",
+      "predicate": "funding_insufficient",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "funding_insufficient",
+      "input": "office_maximum",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "funding_insufficient",
+      "input": "other_office_maximum_1",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "funding_insufficient",
+      "input": "other_office_maximum_2",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "funding_insufficient",
+      "input": "total_program_funding",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "vacuity",
+      "predicate": "candidate_office_allocation_owed",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "candidate_office_allocation_owed",
+      "input": "candidate_office_allocation",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "candidate_office_allocation_owed",
+      "input": "office_maximum",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "candidate_office_allocation_owed",
+      "input": "other_office_maximum_1",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "candidate_office_allocation_owed",
+      "input": "other_office_maximum_2",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "candidate_office_allocation_owed",
+      "input": "total_program_funding",
+      "by": "witness",
+      "verdict": "sat"
+    }
+  ],
+  "gate_warnings": [],
+  "differential": {
+    "seed": 4579,
+    "samples": 16,
+    "files": [
+      "smt2/differential-01-consistent.smt2",
+      "smt2/differential-01-agree.smt2",
+      "smt2/differential-02-consistent.smt2",
+      "smt2/differential-02-agree.smt2",
+      "smt2/differential-03-consistent.smt2",
+      "smt2/differential-03-agree.smt2",
+      "smt2/differential-04-consistent.smt2",
+      "smt2/differential-04-agree.smt2",
+      "smt2/differential-05-consistent.smt2",
+      "smt2/differential-05-agree.smt2",
+      "smt2/differential-06-consistent.smt2",
+      "smt2/differential-06-agree.smt2",
+      "smt2/differential-07-consistent.smt2",
+      "smt2/differential-07-agree.smt2",
+      "smt2/differential-08-consistent.smt2",
+      "smt2/differential-08-agree.smt2",
+      "smt2/differential-09-consistent.smt2",
+      "smt2/differential-09-agree.smt2",
+      "smt2/differential-10-consistent.smt2",
+      "smt2/differential-10-agree.smt2",
+      "smt2/differential-11-consistent.smt2",
+      "smt2/differential-11-agree.smt2",
+      "smt2/differential-12-consistent.smt2",
+      "smt2/differential-12-agree.smt2",
+      "smt2/differential-13-consistent.smt2",
+      "smt2/differential-13-agree.smt2",
+      "smt2/differential-14-consistent.smt2",
+      "smt2/differential-14-agree.smt2",
+      "smt2/differential-15-consistent.smt2",
+      "smt2/differential-15-agree.smt2",
+      "smt2/differential-16-consistent.smt2",
+      "smt2/differential-16-agree.smt2"
+    ],
+    "rows": [
+      {
+        "appropriated_salaries": "$0.00",
+        "candidate_maximum_amount": "$488000.00",
+        "total_program_funding": "$1802000.00",
+        "office_maximum": "$12199.99",
+        "other_office_maximum_1": "$12200.00",
+        "other_office_maximum_2": "$304.98",
+        "candidate_office_allocation": "$0.01"
+      },
+      {
+        "appropriated_salaries": "$0.00",
+        "candidate_maximum_amount": "$0.01",
+        "total_program_funding": "$0.00",
+        "office_maximum": "$0.00",
+        "other_office_maximum_1": "$1703885.81",
+        "other_office_maximum_2": "$1533000.00",
+        "candidate_office_allocation": "$0.00"
+      },
+      {
+        "appropriated_salaries": "$0.00",
+        "candidate_maximum_amount": "$0.00",
+        "total_program_funding": "$0.00",
+        "office_maximum": "$0.00",
+        "other_office_maximum_1": "$0.00",
+        "other_office_maximum_2": "$0.00",
+        "candidate_office_allocation": "$0.00"
+      },
+      {
+        "appropriated_salaries": "$1966679.47",
+        "candidate_maximum_amount": "$49166.98",
+        "total_program_funding": "$49166.97",
+        "office_maximum": "$709000.00",
+        "other_office_maximum_1": "$61000.00",
+        "other_office_maximum_2": "$1229.18",
+        "candidate_office_allocation": "$1525.00"
+      },
+      {
+        "appropriated_salaries": "$87078956.57",
+        "candidate_maximum_amount": "$0.00",
+        "total_program_funding": "$2176973.91",
+        "office_maximum": "$606000.00",
+        "other_office_maximum_1": "$15150.00",
+        "other_office_maximum_2": "$1378000.00",
+        "candidate_office_allocation": "$0.00"
+      },
+      {
+        "appropriated_salaries": "$0.00",
+        "candidate_maximum_amount": "$0.00",
+        "total_program_funding": "$0.00",
+        "office_maximum": "$1697000.00",
+        "other_office_maximum_1": "$1618000.00",
+        "other_office_maximum_2": "$0.00",
+        "candidate_office_allocation": "$42424.99"
+      },
+      {
+        "appropriated_salaries": "$46194321.08",
+        "candidate_maximum_amount": "$505000.00",
+        "total_program_funding": "$0.00",
+        "office_maximum": "$9346983.99",
+        "other_office_maximum_1": "$0.00",
+        "other_office_maximum_2": "$1154858.03",
+        "candidate_office_allocation": "$0.00"
+      },
+      {
+        "appropriated_salaries": "$0.00",
+        "candidate_maximum_amount": "$0.00",
+        "total_program_funding": "$0.00",
+        "office_maximum": "$3989301.09",
+        "other_office_maximum_1": "$0.00",
+        "other_office_maximum_2": "$0.00",
+        "candidate_office_allocation": "$0.01"
+      },
+      {
+        "appropriated_salaries": "$0.00",
+        "candidate_maximum_amount": "$1232000.00",
+        "total_program_funding": "$1354000.00",
+        "office_maximum": "$2207556.22",
+        "other_office_maximum_1": "$1803000.00",
+        "other_office_maximum_2": "$0.00",
+        "candidate_office_allocation": "$45075.00"
+      },
+      {
+        "appropriated_salaries": "$1989000.00",
+        "candidate_maximum_amount": "$19022228.82",
+        "total_program_funding": "$0.00",
+        "office_maximum": "$350000.00",
+        "other_office_maximum_1": "$8324143.80",
+        "other_office_maximum_2": "$0.00",
+        "candidate_office_allocation": "$0.01"
+      },
+      {
+        "appropriated_salaries": "$0.00",
+        "candidate_maximum_amount": "$0.01",
+        "total_program_funding": "$0.00",
+        "office_maximum": "$0.00",
+        "other_office_maximum_1": "$0.00",
+        "other_office_maximum_2": "$0.00",
+        "candidate_office_allocation": "$95000.00"
+      },
+      {
+        "appropriated_salaries": "$0.00",
+        "candidate_maximum_amount": "$0.00",
+        "total_program_funding": "$0.00",
+        "office_maximum": "$0.00",
+        "other_office_maximum_1": "$465564.12",
+        "other_office_maximum_2": "$0.00",
+        "candidate_office_allocation": "$0.00"
+      },
+      {
+        "appropriated_salaries": "$1157000.00",
+        "candidate_maximum_amount": "$0.00",
+        "total_program_funding": "$0.00",
+        "office_maximum": "$1743000.00",
+        "other_office_maximum_1": "$43574.99",
+        "other_office_maximum_2": "$0.00",
+        "candidate_office_allocation": "$0.00"
+      },
+      {
+        "appropriated_salaries": "$1298000.00",
+        "candidate_maximum_amount": "$94021786.02",
+        "total_program_funding": "$2350544.64",
+        "office_maximum": "$1319000.00",
+        "other_office_maximum_1": "$1695000.00",
+        "other_office_maximum_2": "$0.00",
+        "candidate_office_allocation": "$0.00"
+      },
+      {
+        "appropriated_salaries": "$1282000.00",
+        "candidate_maximum_amount": "$31633838.68",
+        "total_program_funding": "$870000.00",
+        "office_maximum": "$0.00",
+        "other_office_maximum_1": "$1030000.00",
+        "other_office_maximum_2": "$32050.00",
+        "candidate_office_allocation": "$9839947.18"
+      },
+      {
+        "appropriated_salaries": "$0.00",
+        "candidate_maximum_amount": "$15370551.94",
+        "total_program_funding": "$18336190.37",
+        "office_maximum": "$0.00",
+        "other_office_maximum_1": "$384263.79",
+        "other_office_maximum_2": "$0.00",
+        "candidate_office_allocation": "$710000.00"
+      }
+    ]
+  }
+}

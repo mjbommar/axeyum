@@ -1,0 +1,132 @@
+{
+  "schema": "axeyum.uscode.lifted/v1",
+  "generated_by": "hand-built excerpt for rules-IR regression fixtures (provision text verbatim from the OLRC release); quantities are scripts/uscode_lift.py extract_quantities() over this text, and the statutory quantities it does not extract are in the pack's quantities.json",
+  "source": {
+    "publisher": "Office of the Law Revision Counsel (uscode.house.gov)",
+    "edition": "United States Code, release point 118-41 (2024-03-08)",
+    "current_through": "2024-03-08",
+    "file": "PRELIMusc02.htm",
+    "sha256": "4153d36e4cbcd636ec5b00296d3a5072a036878c5bceb4cf463e6640e989ed82"
+  },
+  "section": {
+    "id": "/us/usc/t2/s4579",
+    "citation": "2 U.S.C. § 4579",
+    "heading": "Student loan repayment program for Senate employees",
+    "top_level": [
+      "/us/usc/t2/s4579/g",
+      "/us/usc/t2/s4579/h"
+    ]
+  },
+  "provisions": [
+    {
+      "id": "/us/usc/t2/s4579/g",
+      "parent": "/us/usc/t2/s4579",
+      "level": "subsection",
+      "enumerator": "g",
+      "citation": "2 U.S.C. § 4579(g)",
+      "text": "",
+      "footnotes": [],
+      "children": [
+        "/us/usc/t2/s4579/g/1",
+        "/us/usc/t2/s4579/g/2"
+      ]
+    },
+    {
+      "id": "/us/usc/t2/s4579/g/1",
+      "parent": "/us/usc/t2/s4579/g",
+      "level": "paragraph",
+      "enumerator": "1",
+      "citation": "2 U.S.C. § 4579(g)(1)",
+      "text": "In this subsection, the term \"maximum amount\", used with respect to a fiscal year, means—",
+      "footnotes": [],
+      "children": []
+    },
+    {
+      "id": "/us/usc/t2/s4579/g/2",
+      "parent": "/us/usc/t2/s4579/g",
+      "level": "paragraph",
+      "enumerator": "2",
+      "citation": "2 U.S.C. § 4579(g)(2)",
+      "text": "From the total amount made available to carry out this section for a fiscal year, there shall be allocated to each employing office for that fiscal year—",
+      "footnotes": [],
+      "children": [
+        "/us/usc/t2/s4579/g/2/A",
+        "/us/usc/t2/s4579/g/2/B"
+      ]
+    },
+    {
+      "id": "/us/usc/t2/s4579/g/2/A",
+      "parent": "/us/usc/t2/s4579/g/2",
+      "level": "subparagraph",
+      "enumerator": "A",
+      "citation": "2 U.S.C. § 4579(g)(2)(A)",
+      "text": "the maximum amount for that employing office for that fiscal year; or",
+      "footnotes": [],
+      "children": []
+    },
+    {
+      "id": "/us/usc/t2/s4579/g/2/B",
+      "parent": "/us/usc/t2/s4579/g/2",
+      "level": "subparagraph",
+      "enumerator": "B",
+      "citation": "2 U.S.C. § 4579(g)(2)(B)",
+      "text": "if the total amount is not sufficient to provide the maximum amount to each employing office, an amount that bears the same relationship to the total amount as the maximum amount for that employing office for that fiscal year bears to the total of the maximum amounts for all employing offices for that fiscal year.",
+      "footnotes": [],
+      "children": []
+    },
+    {
+      "id": "/us/usc/t2/s4579/h",
+      "parent": "/us/usc/t2/s4579",
+      "level": "subsection",
+      "enumerator": "h",
+      "citation": "2 U.S.C. § 4579(h)",
+      "text": "",
+      "footnotes": [],
+      "children": [
+        "/us/usc/t2/s4579/h/1"
+      ]
+    },
+    {
+      "id": "/us/usc/t2/s4579/h/1",
+      "parent": "/us/usc/t2/s4579/h",
+      "level": "paragraph",
+      "enumerator": "1",
+      "citation": "2 U.S.C. § 4579(h)(1)",
+      "text": "There are authorized to be appropriated (or otherwise made available from appropriations) to carry out this section the following amounts for each fiscal year:",
+      "footnotes": [],
+      "children": [
+        "/us/usc/t2/s4579/h/1/A",
+        "/us/usc/t2/s4579/h/1/B"
+      ]
+    },
+    {
+      "id": "/us/usc/t2/s4579/h/1/A",
+      "parent": "/us/usc/t2/s4579/h/1",
+      "level": "subparagraph",
+      "enumerator": "A",
+      "citation": "2 U.S.C. § 4579(h)(1)(A)",
+      "text": "For each employing office that is the personal office of a Senator, an amount equal to 2.5 percent of the total sums appropriated for the fiscal year involved for administrative and clerical salaries for such office.",
+      "footnotes": [],
+      "children": []
+    },
+    {
+      "id": "/us/usc/t2/s4579/h/1/B",
+      "parent": "/us/usc/t2/s4579/h/1",
+      "level": "subparagraph",
+      "enumerator": "B",
+      "citation": "2 U.S.C. § 4579(h)(1)(B)",
+      "text": "For each other employing office, an amount equal to 2.5 percent of the total sums appropriated for the fiscal year involved for salaries for such office.",
+      "footnotes": [],
+      "children": []
+    }
+  ],
+  "cross_references": [],
+  "definitions": [],
+  "term_uses": [],
+  "quantities": [],
+  "summary": {
+    "provisions": 9,
+    "quantities": 0,
+    "excerpt": true
+  }
+}

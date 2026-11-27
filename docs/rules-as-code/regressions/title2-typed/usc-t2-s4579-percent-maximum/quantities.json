@@ -1,0 +1,24 @@
+{
+  "schema": "axeyum.rules-quantities/v1",
+  "source": {
+    "kind": "manual",
+    "by": "rules-IR regression fixtures (ADR-2160)",
+    "note": "listed by hand from the provision text; moved out of lifted.json so lifted.json carries only lifter output"
+  },
+  "quantities": [
+    {
+      "provision": "/us/usc/t2/s4579/h/1/A",
+      "quote": "2.5 percent",
+      "kind": "percent",
+      "value": "2.5",
+      "comparator": "eq"
+    },
+    {
+      "provision": "/us/usc/t2/s4579/h/1/B",
+      "quote": "2.5 percent",
+      "kind": "percent",
+      "value": "2.5",
+      "comparator": "eq"
+    }
+  ]
+}

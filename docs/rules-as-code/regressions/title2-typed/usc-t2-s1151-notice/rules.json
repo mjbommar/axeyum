@@ -1,0 +1,29 @@
+{
+  "schema": "axeyum.rules-ir/v2",
+  "id": "usc_t2_s1151_notice",
+  "title": "2 U.S.C. § 1151(j)(3): 90-day notice before a Board designation takes effect",
+  "lifted": "docs/rules-as-code/regressions/title2-typed/usc-t2-s1151-notice/lifted.json",
+  "quantities": "quantities.json",
+  "scope": "Regression fixture for the audit of the Title 2 LLM encodings (axeyum-legal-data experiments/0003-title2/review/audit.json, 2/1151 designation_notice_requirement_satisfied, high). The old IR added 90 to a YYYYMMDD integer, so a 47-day notice passed. Only the notice timing of (j)(3) is modeled.",
+  "facts": [
+    {"name": "notice_sent", "sort": "Bool", "provision": "/j/3", "anchor": "the Board shall notify the Committees on Appropriations", "description": "The Board notified both Appropriations Committees of the designation."},
+    {"name": "notice_date", "sort": "Date", "provision": "/j/3", "anchor": "shall notify the Committees on Appropriations of the Senate and the House of Representatives of the designation", "domain": {"min": "2000-12-21", "max": "2040-12-31"}, "description": "Date of the notice."},
+    {"name": "designation_effective_date", "sort": "Date", "provision": "/j/3", "anchor": "before the designation is to take effect", "domain": {"min": "2000-12-21", "max": "2040-12-31"}, "description": "Date the designation is to take effect."}
+  ],
+  "predicates": [
+    {"name": "notice_lead_time", "sort": "Duration", "unit": "days", "provision": "/j/3", "anchor": "at least 90 days before the designation is to take effect", "expr": "(days_between notice_date designation_effective_date)", "description": "Calendar days from the notice to the effective date."},
+    {"name": "designation_notice_requirement_satisfied", "sort": "Bool", "depends_on": ["notice_date", "designation_effective_date"], "deadline_met": true, "provision": "/j/3", "anchor": "at least 90 days before the designation is to take effect", "expr": "(and notice_sent (>= notice_lead_time (days 90)))", "description": "The notice duty of (j)(3) is met."}
+  ],
+  "cases": [
+    {"id": "audit-47-days", "facts": {"notice_sent": true, "notice_date": "2024-10-15", "designation_effective_date": "2024-12-01"}, "expect": {"notice_lead_time": "47 days", "designation_notice_requirement_satisfied": false},
+     "audit": {"section": "2/1151", "outcome": "designation_notice_requirement_satisfied", "rule_value": true, "old_expr": "(and notice_sent (>= designation_effective_date (+ notice_date 90)))"}},
+    {"id": "exactly-90-days", "facts": {"notice_sent": true, "notice_date": "2024-09-02", "designation_effective_date": "2024-12-01"}, "expect": {"notice_lead_time": "90 days", "designation_notice_requirement_satisfied": true}},
+    {"id": "89-days-across-a-year", "facts": {"notice_sent": true, "notice_date": "2024-10-04", "designation_effective_date": "2025-01-01"}, "expect": {"notice_lead_time": "89 days", "designation_notice_requirement_satisfied": false}}
+  ],
+  "obligations": [
+    {"id": "audit-47-day-notice-unsat", "expected": "unsat", "question": "On the audited fact pattern (notice 2024-10-15, designation effective 2024-12-01), can the notice requirement be satisfied?", "provisions": ["/j/3"], "given": {"notice_sent": true, "notice_date": "2024-10-15", "designation_effective_date": "2024-12-01"}, "assert": "designation_notice_requirement_satisfied"},
+    {"id": "short-notice-never-satisfies-unsat", "expected": "unsat", "question": "Is there any notice with less than 90 days' lead that satisfies the requirement?", "provisions": ["/j/3"], "assert": "(and designation_notice_requirement_satisfied (< notice_lead_time (days 90)))"},
+    {"id": "exact-90-day-notice-sat", "expected": "sat", "question": "Does a notice exactly 90 days before the effective date satisfy the requirement?", "provisions": ["/j/3"], "assert": "(and designation_notice_requirement_satisfied (= notice_lead_time (days 90)))"}
+  ],
+  "differential": {"seed": 1151, "samples": 16, "per_file": 1}
+}

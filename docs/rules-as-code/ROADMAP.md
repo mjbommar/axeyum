@@ -401,7 +401,11 @@ Next slices on this track:
    which the lift already resolves.
 3. Model the (g) limitations period ("within 2 years of the date of the act
    complained of or the date of the discovery of the damage") as date
-   arithmetic, with the "or" reading stated as a modeling choice.
+   arithmetic, with the "or" reading stated as a modeling choice. The typed IR
+   now expresses it (`add_years`, a `choice` for the "or" reading; see
+   [typed-ir.md](typed-ir.md), ADR-2160); the CFAA pack is still v1, so this
+   slice is a v2 migration of that pack plus the lifter extracting "within 2
+   years" with its anchor date.
 4. Lift a second section that cross-references § 1030 (for example 18 U.S.C.
    § 1029, which (a)(6) cites) and check a rule that spans both.
 5. Connect the ALEA statute datasets that already encode real provisions

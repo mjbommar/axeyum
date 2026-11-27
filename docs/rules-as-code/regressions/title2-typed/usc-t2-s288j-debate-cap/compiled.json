@@ -1,0 +1,283 @@
+{
+  "schema": "axeyum.rules-ir.compiled/v2",
+  "generated_by": "python3 scripts/rules_ir.py",
+  "rules": "docs/rules-as-code/regressions/title2-typed/usc-t2-s288j-debate-cap/rules.json",
+  "lifted": "docs/rules-as-code/regressions/title2-typed/usc-t2-s288j-debate-cap/lifted.json",
+  "quantities": {
+    "path": "quantities.json",
+    "source": {
+      "kind": "manual",
+      "by": "rules-IR regression fixtures (ADR-2160)",
+      "note": "listed by hand from the provision text; moved out of lifted.json so lifted.json carries only lifter output"
+    }
+  },
+  "source_sha256": "4153d36e4cbcd636ec5b00296d3a5072a036878c5bceb4cf463e6640e989ed82",
+  "counts": {
+    "facts": 2,
+    "choices": 0,
+    "predicates": 2,
+    "implementations": 0,
+    "anchored_quotes": 4,
+    "literal_checks": 1,
+    "dependency_edges": 1,
+    "cross_provision_edges": 0,
+    "references_checked": 0,
+    "obligations": 2,
+    "smt2_files": 37,
+    "cases": 3,
+    "sidecar_quantities": 1,
+    "sidecar_only_literals": 1,
+    "exceptions": 0,
+    "gaps": 0,
+    "deadline_met": 1,
+    "time_limited": 1,
+    "partial_rules": 0,
+    "gate_obligations": 3,
+    "gate_warnings": 0
+  },
+  "rules_summary": [
+    {
+      "name": "debate_length_permitted_by_cap",
+      "sort": "Bool",
+      "needs": [],
+      "deadline_met": true
+    },
+    {
+      "name": "debate_length_exceeding_cap_prohibited",
+      "sort": "Bool",
+      "needs": [],
+      "time_limited": "debate_length_permitted_by_cap",
+      "depends_on": [
+        "debate_plan_total"
+      ]
+    }
+  ],
+  "dependency_edges": [
+    {
+      "from": "debate_length_exceeding_cap_prohibited",
+      "to": "debate_length_permitted_by_cap",
+      "from_provision": "/a/2/A",
+      "to_provision": "/a/2/A",
+      "justification": "structure"
+    }
+  ],
+  "references": [],
+  "literal_provenance": [
+    {
+      "predicate": "debate_length_permitted_by_cap",
+      "provision": "/a/2/A",
+      "literal": "(hours 10)",
+      "comparators": [
+        "<="
+      ],
+      "grounds": [
+        {
+          "from": "sidecar",
+          "source": "manual",
+          "index": 0,
+          "quote": "not more than ten hours",
+          "comparator": "le"
+        }
+      ],
+      "sidecar_only": true
+    }
+  ],
+  "obligations": [
+    {
+      "id": "audit-one-hour-exceeds-unsat",
+      "expected": "unsat",
+      "files": [
+        {
+          "smt2": "smt2/audit-one-hour-exceeds-unsat.smt2",
+          "expected": "unsat"
+        }
+      ],
+      "provisions": [
+        "/a/2/A"
+      ]
+    },
+    {
+      "id": "cap-is-36000-seconds-unsat",
+      "expected": "unsat",
+      "files": [
+        {
+          "smt2": "smt2/cap-is-36000-seconds-unsat.smt2",
+          "expected": "unsat"
+        }
+      ],
+      "provisions": [
+        "/a/2/A"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "audit-one-hour",
+      "outputs": {
+        "debate_length_permitted_by_cap": true,
+        "debate_length_exceeding_cap_prohibited": false
+      }
+    },
+    {
+      "id": "exactly-ten-hours",
+      "outputs": {
+        "debate_length_permitted_by_cap": true,
+        "debate_length_exceeding_cap_prohibited": false
+      }
+    },
+    {
+      "id": "ten-hours-one-second",
+      "outputs": {
+        "debate_length_permitted_by_cap": false,
+        "debate_length_exceeding_cap_prohibited": true
+      }
+    }
+  ],
+  "semantic_gates": [
+    {
+      "gate": "vacuity",
+      "predicate": "debate_length_permitted_by_cap",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "debate_length_permitted_by_cap",
+      "input": "debate_plan_total",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "debate_length_permitted_by_cap",
+      "input": "motion_to_proceed_agreed",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "vacuity",
+      "predicate": "debate_length_exceeding_cap_prohibited",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "debate_length_exceeding_cap_prohibited",
+      "input": "debate_plan_total",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "debate_length_exceeding_cap_prohibited",
+      "input": "motion_to_proceed_agreed",
+      "by": "witness",
+      "verdict": "sat"
+    }
+  ],
+  "gate_warnings": [],
+  "differential": {
+    "seed": 288,
+    "samples": 16,
+    "files": [
+      "smt2/differential-01-consistent.smt2",
+      "smt2/differential-01-agree.smt2",
+      "smt2/differential-02-consistent.smt2",
+      "smt2/differential-02-agree.smt2",
+      "smt2/differential-03-consistent.smt2",
+      "smt2/differential-03-agree.smt2",
+      "smt2/differential-04-consistent.smt2",
+      "smt2/differential-04-agree.smt2",
+      "smt2/differential-05-consistent.smt2",
+      "smt2/differential-05-agree.smt2",
+      "smt2/differential-06-consistent.smt2",
+      "smt2/differential-06-agree.smt2",
+      "smt2/differential-07-consistent.smt2",
+      "smt2/differential-07-agree.smt2",
+      "smt2/differential-08-consistent.smt2",
+      "smt2/differential-08-agree.smt2",
+      "smt2/differential-09-consistent.smt2",
+      "smt2/differential-09-agree.smt2",
+      "smt2/differential-10-consistent.smt2",
+      "smt2/differential-10-agree.smt2",
+      "smt2/differential-11-consistent.smt2",
+      "smt2/differential-11-agree.smt2",
+      "smt2/differential-12-consistent.smt2",
+      "smt2/differential-12-agree.smt2",
+      "smt2/differential-13-consistent.smt2",
+      "smt2/differential-13-agree.smt2",
+      "smt2/differential-14-consistent.smt2",
+      "smt2/differential-14-agree.smt2",
+      "smt2/differential-15-consistent.smt2",
+      "smt2/differential-15-agree.smt2",
+      "smt2/differential-16-consistent.smt2",
+      "smt2/differential-16-agree.smt2"
+    ],
+    "rows": [
+      {
+        "motion_to_proceed_agreed": false,
+        "debate_plan_total": "36000 seconds"
+      },
+      {
+        "motion_to_proceed_agreed": false,
+        "debate_plan_total": "35999 seconds"
+      },
+      {
+        "motion_to_proceed_agreed": false,
+        "debate_plan_total": "15272 seconds"
+      },
+      {
+        "motion_to_proceed_agreed": true,
+        "debate_plan_total": "240225 seconds"
+      },
+      {
+        "motion_to_proceed_agreed": true,
+        "debate_plan_total": "36000 seconds"
+      },
+      {
+        "motion_to_proceed_agreed": false,
+        "debate_plan_total": "36001 seconds"
+      },
+      {
+        "motion_to_proceed_agreed": false,
+        "debate_plan_total": "36000 seconds"
+      },
+      {
+        "motion_to_proceed_agreed": true,
+        "debate_plan_total": "36001 seconds"
+      },
+      {
+        "motion_to_proceed_agreed": true,
+        "debate_plan_total": "36000 seconds"
+      },
+      {
+        "motion_to_proceed_agreed": true,
+        "debate_plan_total": "78430 seconds"
+      },
+      {
+        "motion_to_proceed_agreed": true,
+        "debate_plan_total": "35999 seconds"
+      },
+      {
+        "motion_to_proceed_agreed": false,
+        "debate_plan_total": "35999 seconds"
+      },
+      {
+        "motion_to_proceed_agreed": true,
+        "debate_plan_total": "35999 seconds"
+      },
+      {
+        "motion_to_proceed_agreed": true,
+        "debate_plan_total": "35999 seconds"
+      },
+      {
+        "motion_to_proceed_agreed": true,
+        "debate_plan_total": "276465 seconds"
+      },
+      {
+        "motion_to_proceed_agreed": true,
+        "debate_plan_total": "257347 seconds"
+      }
+    ]
+  }
+}

@@ -2248,6 +2248,52 @@ def validate_pack(pack_dir: Path) -> str:
     return metadata["id"]
 
 
+# ---------------------------------------------------------------------------
+# Typed rules-IR regression packs (schema axeyum.rules-ir/v2, ADR-2160).
+#
+# Each pack under docs/rules-as-code/regressions/ compiles through
+# scripts/rules_ir.py: the type, unit, literal, unknown, exception, choice, and
+# deadline gates, the recorded cases, and freshness of every generated file.
+
+REGRESSIONS_ROOT = ROOT / "docs" / "rules-as-code" / "regressions"
+RULES_IR_SCHEMA = ROOT / "artifacts" / "ontology" / "rules-ir.schema.json"
+
+
+def validate_rules_ir_regressions() -> list[str]:
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import rules_ir  # noqa: PLC0415 - sibling script module
+
+    paths = sorted(REGRESSIONS_ROOT.glob("*/*/rules.json"))
+    if not paths:
+        fail("no typed rules-IR regression packs found")
+    schema = load_json(RULES_IR_SCHEMA)
+    try:
+        import jsonschema  # noqa: PLC0415
+    except ImportError:
+        jsonschema = None
+    ids = []
+    for path in paths + [EXAMPLES_ROOT / "cfaa-1030-v0" / "rules.json"]:
+        if jsonschema is not None:
+            try:
+                jsonschema.validate(load_json(path), schema)
+            except jsonschema.ValidationError as error:
+                fail(f"{path.relative_to(ROOT)} does not match rules-ir.schema.json: {error.message}")
+    for path in paths:
+        try:
+            rules = rules_ir.Rules(path)
+            outputs, _ = rules_ir.compile_rules(rules)
+        except rules_ir.RulesError as error:
+            fail(f"{path.relative_to(ROOT)}: {error}")
+        if rules.schema != rules_ir.SCHEMA_V2:
+            fail(f"{path.relative_to(ROOT)}: regression packs use {rules_ir.SCHEMA_V2}")
+        for rel, text in outputs.items():
+            generated = path.parent / rel
+            if not generated.exists() or generated.read_text(encoding="utf-8") != text:
+                fail(f"{generated.relative_to(ROOT)} is stale; run python3 scripts/rules_ir.py {path.relative_to(ROOT)}")
+        ids.append(rules.data["id"])
+    return ids
+
+
 def main() -> int:
     load_json(SCHEMA)
     pack_dirs = sorted(path.parent for path in EXAMPLES_ROOT.glob("*/metadata.json"))
@@ -2255,6 +2301,8 @@ def main() -> int:
         fail("no rules-as-code example packs found")
     pack_ids = [validate_pack(pack_dir) for pack_dir in pack_dirs]
     print(f"validated {len(pack_ids)} rules-as-code pack(s): {', '.join(pack_ids)}")
+    regression_ids = validate_rules_ir_regressions()
+    print(f"compiled {len(regression_ids)} typed rules-IR regression pack(s): {', '.join(regression_ids)}")
     return 0
 
 
