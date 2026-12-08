@@ -136,11 +136,11 @@ Current WASM: 225 shared Node/Chromium checks and 36 playground checks pass.
 Binding 20 tests, dependency clippy pass. Earlier native CAS release: 2,149
 passed, 11 ignored; solver release 2,007; CNF 646. All five front-door suites
 passed 158 tests. Debug solver timing failures remain a separate frame.
-Workspace release661017 failed compiling WASM against its pre-evidence cached
-Cargo dependency graph (missing direct axeyum_cnf extern); it is still waiting
-for other build jobs. Current binding/WASM builds resolve the dependency.
-Re-run aggregate after terminal state with stable manifest. SMT-LIB/session
-release68891 waits on its artifact lock. No workspace aggregate pass claimed.
+Configuration committed 0991fd111. Workspace release661017 exited101 after
+using its pre-evidence Cargo graph (missing axeyum_cnf extern). Current binding
+and target builds resolve it. Fresh workspace supervisor696266 now uses the
+committed manifest; `/var/tmp/axeyum-wasm-workspace-retry.{log,exit}` records it.
+SMT-LIB/session68891 is live. No workspace aggregate pass claimed.
 Next: finalize configuration increment; finish gates and CNF recursion audit;
 expand remaining CAS domains and perform comprehensive capability review.
 [Review and measurements](docs/plan/notes/wasm-runtime.md).

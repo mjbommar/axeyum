@@ -266,3 +266,9 @@ other build jobs; do not restart it until terminal. Re-run aggregate after that
 with stable manifest. SMT-LIB/session68891 remains behind its artifact lock.
 No current workspace aggregate pass exists. Old workspace debug terminal143
 also remains not green. Keep dispatch frontier isolated from competing tests.
+
+- Workspace661017 is terminal with exit101. Retry supervisor696266 started
+  after configuration commit0991fd111 with the committed stable manifest.
+  Its script/log/exit use `/var/tmp/axeyum-wasm-workspace-retry` (script suffix
+  `-run.py`). SMT-LIB/session68891 acquired the artifact lock and is compiling.
+  Do not conflate the retry with the preserved failed first-run log.
