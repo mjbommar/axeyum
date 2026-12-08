@@ -791,23 +791,15 @@ impl TheorySolver for StringTheory<'_> {
 }
 
 /// The word-search / refuter [`SearchBudget`]: an absolute deadline from
-/// `config.timeout` (native targets) plus the [`WORD_MAX_NODES`] node cap. Mirrors
+/// `config.timeout` plus the [`WORD_MAX_NODES`] node cap. Mirrors
 /// `smtlib::word_route_budget`.
 fn word_budget(config: &SolverConfig) -> SearchBudget {
-    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(t) = config.timeout
+        && let Some(deadline) = Instant::now().checked_add(t)
     {
-        if let Some(t) = config.timeout
-            && let Some(deadline) = Instant::now().checked_add(t)
-        {
-            return SearchBudget::with_deadline(WORD_MAX_NODES, deadline);
-        }
-        SearchBudget::new(WORD_MAX_NODES)
+        return SearchBudget::with_deadline(WORD_MAX_NODES, deadline);
     }
-    #[cfg(target_arch = "wasm32")]
-    {
-        let _ = config;
-        SearchBudget::new(WORD_MAX_NODES)
-    }
+    SearchBudget::new(WORD_MAX_NODES)
 }
 
 fn unknown(detail: &str) -> UnknownReason {
@@ -1899,6 +1891,16 @@ pub fn check_qf_slia_length(
 mod tests {
     use super::*;
     use crate::cdclt::{CdclT, Outcome};
+
+    #[test]
+    fn online_string_budget_preserves_configured_deadline() {
+        let config = SolverConfig::new().with_timeout(std::time::Duration::ZERO);
+        let budget = word_budget(&config);
+        assert!(budget.deadline.is_some());
+        assert!(budget.past_deadline());
+        assert_eq!(budget.max_nodes, WORD_MAX_NODES);
+        assert!(word_budget(&SolverConfig::new()).deadline.is_none());
+    }
 
     fn seq_sort() -> Sort {
         Sort::Seq(ArraySortKey::BitVec(8))

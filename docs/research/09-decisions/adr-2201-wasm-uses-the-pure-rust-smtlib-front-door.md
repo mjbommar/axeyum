@@ -57,3 +57,10 @@ The shared real-runtime suite includes a free-Boolean model refinement that
 returned unknown on the prior release bundle and a contradictory query requiring
 multiple positive-universal source instances. Native certificate tampering,
 expired-deadline and admission-boundary tests accompany these browser cases.
+
+String `SearchBudget` also carries its absolute deadline on wasm32, using the
+same web-time clock as its solver callers. Word-route, regex-membership and
+online-theory budgets propagate the configured timeout on every target, and
+per-candidate budgets clone that deadline. The independent deterministic node
+caps and no-timeout default remain unchanged. This requires a wasm32-only
+web-time dependency in axeyum-strings; native dependency selection is unchanged.

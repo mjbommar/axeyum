@@ -484,3 +484,28 @@ Logs: `/var/tmp/axeyum-wasm-clock-*`, target release clippy log remains
   its deadline field, constructor and polling on wasm32. Two source string
   front-door budgets and the online theory budget accordingly ignore timeout.
   Port the budget type and all three call sites together; retain node caps.
+
+
+### String search deadlines on wasm32
+
+Ported SearchBudget's deadline field, constructor and polling to web-time on
+wasm32 (target-only dependency; native remains std Instant). Removed the three
+solver-side deadline-disabling branches for word search, regex membership and
+online string theory. Node caps remain independent; candidate budgets clone the
+same deadline. Deadline integration-test clocks now match each target.
+
+- Current WASM check/build pass; target debug clippy passes with -D warnings.
+-357 real-WASM checks pass in Node and Chromium against current debug output
+  (target/wasm-string-clock-smoke and target/wasm-string-clock-web).
+- Full axeyum-strings package:173 passed/0 failed/1 ignored across19 nonempty
+  binaries; doc tests0. Separate deadline suites:18 passed/1 ignored (subset).
+- Two new solver budget-propagation tests each ran1 and passed; each reported
+  2009 filtered tests. Cover absent versus zero timeout, all three call sites,
+  preserved per-candidate deadline, and retained online node cap.
+- Optimized native solver --lib --features full is running with2 test threads,
+  8G ceiling, log /var/tmp/axeyum-wasm-string-clock-solver-release.log. Previous
+  debug solver population predates these string changes, remains live, and has
+  now reported a second failure in the heavy QF_UF timeout test. Do not claim
+  its full gate passed or infer the cause without terminal diagnostics.
+- Current optimized WASM artifact still predates this string increment; release
+  rebuild/runtime and full string front-door required populations remain next.

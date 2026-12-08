@@ -508,9 +508,27 @@ fn enum_candidate_budget(budget: &SearchBudget) -> SearchBudget {
     b
 }
 
-#[cfg(all(test, not(target_arch = "wasm32")))]
+#[cfg(test)]
 mod enum_candidate_budget_tests {
     use super::{SearchBudget, WORD_INT_COUPLE_MAX_NODES_PER_CANDIDATE, enum_candidate_budget};
+
+    #[test]
+    fn configured_string_deadlines_reach_every_source_budget() {
+        let config = crate::SolverConfig::new().with_timeout(std::time::Duration::ZERO);
+        for budget in [
+            super::word_route_budget(&config),
+            super::membership_budget(&config),
+        ] {
+            assert!(budget.deadline.is_some());
+            assert!(budget.past_deadline());
+            let candidate = enum_candidate_budget(&budget);
+            assert_eq!(candidate.deadline, budget.deadline);
+            assert!(candidate.past_deadline());
+        }
+        let unlimited = crate::SolverConfig::new();
+        assert!(super::word_route_budget(&unlimited).deadline.is_none());
+        assert!(super::membership_budget(&unlimited).deadline.is_none());
+    }
 
     #[test]
     fn default_budget_has_no_load_sensitive_implicit_deadline() {
@@ -667,22 +685,14 @@ fn substr_at(literal: &[u32], offset: i128, len: i128) -> Vec<u32> {
 }
 
 /// The word-route [`SearchBudget`]: an absolute deadline from `config.timeout`
-/// (native targets) plus the [`WORD_ROUTE_MAX_NODES`] node cap.
+/// plus the [`WORD_ROUTE_MAX_NODES`] node cap.
 fn word_route_budget(config: &SolverConfig) -> SearchBudget {
-    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(t) = config.timeout
+        && let Some(deadline) = crate::MonotonicInstant::now().checked_add(t)
     {
-        if let Some(t) = config.timeout
-            && let Some(deadline) = crate::MonotonicInstant::now().checked_add(t)
-        {
-            return SearchBudget::with_deadline(WORD_ROUTE_MAX_NODES, deadline);
-        }
-        SearchBudget::new(WORD_ROUTE_MAX_NODES)
+        return SearchBudget::with_deadline(WORD_ROUTE_MAX_NODES, deadline);
     }
-    #[cfg(target_arch = "wasm32")]
-    {
-        let _ = config;
-        SearchBudget::new(WORD_ROUTE_MAX_NODES)
-    }
+    SearchBudget::new(WORD_ROUTE_MAX_NODES)
 }
 
 /// Runs the source-level string decision ladder without consulting the packed
@@ -885,22 +895,14 @@ pub fn online_string_verdict(script: &mut Script, config: &SolverConfig) -> Opti
 const MEMBERSHIP_MAX_STATES: u64 = 60_000;
 
 /// The regex-membership [`SearchBudget`]: an absolute deadline from
-/// `config.timeout` (native targets) plus the [`MEMBERSHIP_MAX_STATES`] cap.
+/// `config.timeout` plus the [`MEMBERSHIP_MAX_STATES`] cap.
 fn membership_budget(config: &SolverConfig) -> SearchBudget {
-    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(t) = config.timeout
+        && let Some(deadline) = crate::MonotonicInstant::now().checked_add(t)
     {
-        if let Some(t) = config.timeout
-            && let Some(deadline) = crate::MonotonicInstant::now().checked_add(t)
-        {
-            return SearchBudget::with_deadline(MEMBERSHIP_MAX_STATES, deadline);
-        }
-        SearchBudget::new(MEMBERSHIP_MAX_STATES)
+        return SearchBudget::with_deadline(MEMBERSHIP_MAX_STATES, deadline);
     }
-    #[cfg(target_arch = "wasm32")]
-    {
-        let _ = config;
-        SearchBudget::new(MEMBERSHIP_MAX_STATES)
-    }
+    SearchBudget::new(MEMBERSHIP_MAX_STATES)
 }
 
 /// Builds a `Seq(BitVec(18))` model value from a witness's Unicode code points.

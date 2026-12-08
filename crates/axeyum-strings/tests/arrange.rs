@@ -9,6 +9,10 @@ mod common;
 use axeyum_ir::{Assignment, TermArena, TermId, Value, eval};
 use axeyum_strings::{SearchBudget, SearchOutcome, UnknownReason, solve_word_equations};
 use common::{cat, ch, empty, seq_var, unit};
+#[cfg(not(target_arch = "wasm32"))]
+use std::time::Instant;
+#[cfg(target_arch = "wasm32")]
+use web_time::Instant;
 
 /// A generous default budget for the decidable hand cases.
 fn budget() -> SearchBudget {
@@ -237,7 +241,7 @@ fn past_deadline_is_immediate_unknown() {
     let y = seq_var(&mut arena, "y");
     let xy = cat(&mut arena, x, y);
     let ab = string(&mut arena, "ab");
-    let past = std::time::Instant::now()
+    let past = Instant::now()
         .checked_sub(std::time::Duration::from_secs(1))
         .expect("past instant");
     let b = SearchBudget::with_deadline(100_000, past);

@@ -54,15 +54,16 @@
 //!
 //! # WebAssembly
 //!
-//! The absolute-deadline field is `#[cfg]`-gated to native targets (the crate
-//! depends only on [`axeyum_ir`]; it pulls in no wall-clock shim). Under
-//! `wasm32` termination rests entirely on the node budget, which every node
-//! decrements unconditionally.
+//! Absolute deadlines use `web_time::Instant` on wasm32 and
+//! `std::time::Instant` on native targets. Every node checks the deadline and
+//! decrements the independent node budget on both targets.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 #[cfg(not(target_arch = "wasm32"))]
 use std::time::Instant;
+#[cfg(target_arch = "wasm32")]
+use web_time::Instant;
 
 use axeyum_ir::{ArraySortKey, Assignment, Op, Sort, SymbolId, TermArena, TermId, TermNode, Value};
 
@@ -88,19 +89,16 @@ pub const MAX_SKOLEMS: usize = 48;
 /// exhausted search is `unknown`).
 const MAX_MODEL_ATTEMPTS: u64 = 8_192;
 
-/// The budget every arrangement search honors: a hard cap on branch nodes and,
-/// on native targets, an absolute wall-clock deadline. Both are checked at every
+/// The budget every arrangement search honors: a hard cap on branch nodes and
+/// an absolute monotonic-clock deadline. Both are checked at every
 /// node (ADR-0053: the deadline-hole bug class is designed out).
 #[derive(Debug, Clone)]
 pub struct SearchBudget {
     /// The maximum number of branch nodes to visit before returning
-    /// [`UnknownReason::NodeBudget`]. This is the sole termination guard under
-    /// `wasm32`.
+    /// [`UnknownReason::NodeBudget`].
     pub max_nodes: u64,
     /// An absolute deadline; the search returns [`UnknownReason::Deadline`] at
-    /// the first node reached at or after it. Native-only — see the module docs
-    /// for the WebAssembly story.
-    #[cfg(not(target_arch = "wasm32"))]
+    /// the first node reached at or after it.
     pub deadline: Option<Instant>,
 }
 
@@ -110,14 +108,11 @@ impl SearchBudget {
     pub fn new(max_nodes: u64) -> Self {
         Self {
             max_nodes,
-            #[cfg(not(target_arch = "wasm32"))]
             deadline: None,
         }
     }
 
-    /// A budget of `max_nodes` branch nodes with an absolute `deadline` (native
-    /// targets only).
-    #[cfg(not(target_arch = "wasm32"))]
+    /// A budget of `max_nodes` branch nodes with an absolute `deadline`.
     #[must_use]
     pub fn with_deadline(max_nodes: u64, deadline: Instant) -> Self {
         Self {
@@ -126,20 +121,12 @@ impl SearchBudget {
         }
     }
 
-    /// Whether the deadline has passed. Always `false` under `wasm32` (no
-    /// deadline field there — node budget governs termination). Public so the
+    /// Whether the deadline has passed. Public so the
     /// T-B.7 [`refute_word_equations`](crate::refute_word_equations) arm honors
     /// the same deadline discipline every solve does.
     #[must_use]
     pub fn past_deadline(&self) -> bool {
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            self.deadline.is_some_and(|d| Instant::now() >= d)
-        }
-        #[cfg(target_arch = "wasm32")]
-        {
-            false
-        }
+        self.deadline.is_some_and(|d| Instant::now() >= d)
     }
 }
 
@@ -152,7 +139,7 @@ pub enum UnknownReason {
     Exhausted,
     /// The node budget ([`SearchBudget::max_nodes`]) was exhausted.
     NodeBudget,
-    /// The absolute deadline passed (native targets only).
+    /// The absolute deadline passed.
     Deadline,
     /// The [T-B.3 inference fixpoint](mod@crate::infer) hit its own round budget on
     /// some branch, so propagation was incomplete.
