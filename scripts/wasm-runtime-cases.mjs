@@ -206,5 +206,21 @@ export function checkRuntime(wasm) {
   equal(JSON.parse(wasm.check_lean_export_json(leanStream, 1000000, 1)).category, 'resource_limit', 'record count ceiling');
   equal(JSON.parse(wasm.check_lean_export_json('invalid JSON', 1000000, 10000)).status, 'error', 'invalid export syntax');
   equal(JSON.parse(wasm.check_lean_export_json(leanStream, 0, 10000)).category, 'configuration', 'positive import limits');
+  const evidence = request => JSON.parse(wasm.check_cnf_evidence_json(JSON.stringify(request)));
+  const unsatCnf = 'p cnf 1 2\n1 0\n-1 0\n';
+  const satCnf = 'p cnf 1 1\n1 0\n';
+  for (const [op, proof] of [['drat', '0\n'], ['drat_binary', [97, 0]], ['lrat', '3 0 1 2 0\n']]) {
+    const accepted = evidence({op, formula: unsatCnf, proof, max_steps: 1});
+    equal(accepted.status, 'verified', `${op} independently verified`);
+    equal(accepted.claim, 'unsat', `${op} empty-clause claim`);
+    equal(accepted.formula_sha256, 'ac42a371b5a124286c410ed5dfa2e3be7ee7d5b1feac6f08e7e1715f0c3669a8', `${op} exact premise digest`);
+    equal(evidence({op, formula: satCnf, proof, max_steps: 1}).status, 'rejected', `${op} wrong premises rejected`);
+    equal(evidence({op, formula: unsatCnf, proof, max_steps: 0}).reason, 'step_limit', `${op} resource decline`);
+  }
+  equal(evidence({op: 'drat', formula: unsatCnf, proof: '', max_steps: 1}).status, 'unknown', 'no empty clause is not evidence');
+  equal(evidence({op: 'drat', formula: unsatCnf, proof: '0\ngarbage\n', max_steps: 2}).status, 'error', 'unreadable proof tail is not verified');
+  equal(evidence({op: 'model', formula: satCnf, assignment: [true]}).claim, 'sat', 'full CNF model checked');
+  equal(evidence({op: 'model', formula: satCnf, assignment: [false]}).status, 'rejected', 'false model rejected');
+  equal(evidence({op: 'model', formula: satCnf, assignment: []}).status, 'error', 'incomplete assignment rejected');
   return checks;
 }

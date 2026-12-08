@@ -317,3 +317,30 @@ publish no partial declaration manifest or footprint. No kernel handles escape.
 A successful receipt checks the **delivered bytes**: format 3.1 has no footer,
 and authenticating the producer's intended whole export needs an externally
 known digest or manifest. Producer metadata alone does not authenticate it.
+
+### Independent CNF evidence checking
+
+`check_cnf_evidence_json(JSON.stringify(request))` accepts these strict requests:
+
+| `op` | Fields besides `op` |
+|---|---|
+| `model` | `formula`: DIMACS text, `assignment`: Boolean array |
+| `drat` | `formula`, `proof`: DRAT text, `max_steps`: u32 |
+| `drat_binary` | `formula`, `proof`: byte array, `max_steps`: u32 |
+| `lrat` | `formula`, `proof`: LRAT text, `max_steps`: u32 |
+
+Assignment index zero is DIMACS variable 1; every declared variable needs a
+value. A successful receipt has schema `axeyum.cnf-evidence.v1`, status
+`verified`, and claim `sat` for a checked model or `unsat` for a checked proof
+that derives the empty clause. Invalid candidates are `rejected`; malformed
+input is `error`; incomplete proofs and exhausted step budgets are `unknown`.
+An incorrect model does not imply UNSAT, and an incomplete proof does not imply
+SAT. Zero is a valid step budget and permits no proof steps.
+
+Receipts name `evidence_kind` and bind the exact DIMACS bytes and evidence using SHA-256. Evidence bytes
+are UTF-8 proof text, raw binary proof bytes, or the compact JSON Boolean array.
+These receipts check the supplied CNF; they do not supply an SMT lowering/lift
+map or authenticate a producer. Text DRAT streams through the native checker;
+binary DRAT and LRAT parse before applying their step budgets. Step budgets are
+neither time nor hard memory budgets. Use a worker for cancellation; the
+playground's **DRAT proof check** example does this and displays the receipt.

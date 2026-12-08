@@ -4,21 +4,7 @@ use std::io::Cursor;
 
 use axeyum_lean_import::{ImportError, ImportLimits, canonical_declaration_sha256, import_ndjson};
 use serde_json::{Value, json};
-use sha2::{Digest, Sha256};
 use wasm_bindgen::prelude::*;
-
-fn input_digest(input: &str) -> String {
-    const HEX: &[u8; 16] = b"0123456789abcdef";
-    Sha256::digest(input.as_bytes())
-        .iter()
-        .flat_map(|byte| {
-            [
-                char::from(HEX[usize::from(byte >> 4)]),
-                char::from(HEX[usize::from(byte & 15)]),
-            ]
-        })
-        .collect()
-}
 
 /// Independently admit a complete lean4export 3.1.0 NDJSON stream and report
 /// structural declaration identities and actual kernel axiom footprints.
@@ -105,7 +91,7 @@ fn check(input: &str, max_line_bytes: u32, max_records: u32) -> Value {
         })
         .collect();
     json!({"status":"checked", "assurance":"kernel_admitted",
-        "input_sha256":input_digest(input),
+        "input_sha256":crate::byte_digest(input.as_bytes()),
         "identity_version":report.identity_version,
         "provenance":{"format_version":report.format_version, "lean_version":report.lean_version,
             "lean_githash":report.lean_githash, "exporter_version":report.exporter_version},

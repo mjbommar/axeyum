@@ -30,3 +30,7 @@ per-query ceiling, and a worker is needed for a responsive UI during long runs.
 admits an in-memory lean4export stream and returns declaration identities and
 actual kernel axiom footprints. No arena handles escape; see the
 [WASM guide](../../docs/user-guide/wasm.md) for limits and completion semantics.
+
+`check_cnf_evidence_json(request)` independently checks full CNF models and
+text/binary DRAT or textual LRAT against explicit DIMACS premises. Proof step
+limits decline as unknown; incomplete proofs never certify UNSAT.

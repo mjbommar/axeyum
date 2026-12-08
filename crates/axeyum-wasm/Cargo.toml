@@ -22,6 +22,7 @@ description = "WebAssembly binding exposing Axeyum's pure-Rust multi-theory solv
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+axeyum-cnf = { path = "../axeyum-cnf" }
 axeyum-cas = { path = "../axeyum-cas" }
 axeyum-ir = { path = "../axeyum-ir" }
 axeyum-lean-import = { path = "../axeyum-lean-import" }

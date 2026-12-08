@@ -206,3 +206,31 @@ is still live. Workspace release --lib starts through detached supervisor
 `/var/tmp/axeyum-wasm-workspace-release-run.py`; log/exit share that stem without
 -run.py. This avoids treating an observer timeout as job termination. These
 broader gates remain pending; native feature-gated tests must have nonzero counts.
+
+
+### Explicit-premise CNF evidence checking (2026-12-08, ADR-2209)
+
+Added strict `check_cnf_evidence_json` model/text DRAT/binary DRAT/text LRAT
+requests. Native independent checkers establish only the supplied DIMACS CNF;
+no SMT lift map is implied. Receipts bind exact formula/evidence digests and
+the evidence format. Models must be total; wrong candidates are rejected.
+Verified-false and exhausted-budget proofs are unknown, never UNSAT evidence.
+Text DRAT streams; binary DRAT/LRAT parse before applying their step ceiling.
+No hard memory or time budget is claimed; the playground uses worker cancellation.
+Shared byte digest implementation now serves both Lean and CNF receipts.
+
+Current checks: 176 shared Node and Chromium runtime assertions, 30 playground
+interactions, 18 binding unit tests and dependency clippy pass. Text/binary DRAT
+and LRAT accepted examples are each rejected against changed SAT premises;
+empty proofs, zero-step budgets, malformed proof tails, false/incomplete models
+have explicit controls. Out-of-tree `wasm-cnf-evidence` mutation removes the
+verified-true/false distinction; supervisor666611 is running, not yet green.
+Its log/exit are `/var/tmp/axeyum-wasm-evidence-mutation.{log,exit}`.
+
+Front-door release gate58213 completed exit0 with nonzero counts: corpus2,
+online_string_front_door48, qf_slia_fixed_splice82, stoi_len_abstraction13,
+word_first_fallback13 = 158 passed. Workspace release supervisor661015 remains
+live, compiling tests; SMT-LIB/session release gate68891 is queued behind the
+artifact lock. Their current logs do not prove an aggregate pass. Dispatch
+frontier must run later with a quiet host. Native differential prerequisites
+and remaining CNF recursion/configuration/breadth audit remain open.

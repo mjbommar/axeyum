@@ -1086,3 +1086,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [2206](adr-2206-cas-derivative-order-overflow-declines-instead-of-saturating.md) | CAS derivative-order overflow declines instead of saturating | accepted |
 | [2207](adr-2207-wasm-calculus-certificates-carry-normalization-context.md) | WASM calculus certificates carry normalization context | accepted |
 | [2208](adr-2208-wasm-import-receipts-bind-completed-kernel-state.md) | WASM import receipts bind completed kernel state | accepted |
+| [2209](adr-2209-wasm-cnf-evidence-is-checked-against-explicit-premises.md) | WASM CNF evidence is checked against explicit premises | accepted |

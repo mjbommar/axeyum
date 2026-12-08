@@ -13805,5 +13805,11 @@ SUITES["cas-derivative-replay"] = (
       "    let derivative = expr.try_differentiate(var)?;")],
 )
 
+SUITES["wasm-cnf-evidence"] = (
+    "crates/axeyum-wasm/src/evidence.rs",
+    Cargo(("-p", "axeyum-wasm", "--lib", "evidence::tests::"), "wasm-cas"),
+    [("drop empty-clause distinction", "Ok(DratCheckOutcome::Verified(true))", "Ok(DratCheckOutcome::Verified(_))")],
+)
+
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv))

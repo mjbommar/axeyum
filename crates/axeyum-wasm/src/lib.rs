@@ -2,9 +2,11 @@
 //! SAT replay and proof checking remain in the native solver implementation.
 
 mod cas;
+mod evidence;
 mod lean;
 
 pub use cas::cas_json;
+pub use evidence::check_cnf_evidence_json;
 pub use lean::check_lean_export_json;
 
 use std::time::Duration;
@@ -14,7 +16,21 @@ use axeyum_solver::{
     optimize_smtlib_lexicographic, solve_smtlib, solve_smtlib_session,
 };
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use wasm_bindgen::prelude::*;
+
+fn byte_digest(input: &[u8]) -> String {
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    Sha256::digest(input)
+        .iter()
+        .flat_map(|byte| {
+            [
+                char::from(HEX[usize::from(byte >> 4)]),
+                char::from(HEX[usize::from(byte & 15)]),
+            ]
+        })
+        .collect()
+}
 
 /// The crate version, for the playground footer / cache-busting.
 #[wasm_bindgen]

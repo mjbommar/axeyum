@@ -46,6 +46,9 @@ try {
   assert(imported.status === 'checked', 'Lean import admitted');
   assert(imported.footprints.find(d => d.name === 'identity').assumptions[0].name === 'P', 'Lean actual axiom footprint');
   assert(get('timeout').disabled, 'import uses record limits and worker cancellation');
+  const checkedProof = await runExample('evidence');
+  assert(checkedProof.status === 'verified' && checkedProof.claim === 'unsat', 'independent DRAT check');
+  assert(get('timeout').disabled, 'proof checking uses step limit and worker cancellation');
   doc.querySelector('[data-ex="sat"]').click();
   get('solve').click();
   get('cancel').click();
