@@ -38,3 +38,8 @@ limits decline as unknown; incomplete proofs never certify UNSAT.
 `solver_json(request)` adds strict configured solve/session/box/lex requests,
 with budget strings, native BV policies, model preferences and replayable
 effective configuration. Request `{"op":"capabilities"}` for its control catalog.
+
+The CAS `matrix` domain adds exact symbolic/rational matrix operations,
+elimination and decompositions with explicit zero-dimensional shapes and an
+adjustable materialization ceiling. Its operation catalog is available through
+`{op: "matrix", request: {operation: {op: "capabilities"}}}`.

@@ -310,3 +310,42 @@ DAG model lifting and reachable-node traversal already avoid recursive walks.
 - Full current CNF debug sweep88268 completed exit0:648 passed,0 failed,0
   ignored in223.33s. This includes both new depth regressions. Log
   `/var/tmp/axeyum-wasm-tree-cnf-lib.log`. CNF lib/test clippy both passed.
+
+
+### Exact matrix domain (2026-12-08, ADR-2212)
+
+Added 24 macro-catalogued matrix operations to cas_json through a nested strict
+request. Explicit u32 rows/cols plus row-major structured entries preserve zero
+shapes. Exact rationals/variables reuse CAS conversion and hygiene. Default
+max_cells1M bounds each axis/grid and conservative augmented/null/QR workspace
+shapes before native allocation. Target dimensions use u32 on all hosts; malformed
+data length uses a u64 product for consistent native/wasm classification. Axis
+bounds cover zero-cell grids that could otherwise allocate enormous row tables.
+Native results are computed, not kernel proofs; properties are *_recognized,
+with false meaning failure to recognize rather than mathematical refutation.
+
+Runtime checks:262 shared assertions in Node/Chromium,40 playground interactions;
+22 binding tests and dependency clippy pass. All24 catalogued operations have
+runtime controls. Known inverse/determinant/rank, inverse and exact solve replay,
+LU (including actual pivot), null-space, QR and Cholesky reconstruction, both
+zero/positive powers, constructors, ring operations, cofactors/adjugate/trace,
+malformed/zero shapes, cell/axis/target overflow and variable hygiene are covered.
+The first LU reconstruction failed because the binding labeled native(P,L,U)
+as(L,U,P); fixed before these passing runs, and native known-factor assertions
+now pin each label. No native matrix algorithm changed. Temporary HTTP server
+was restarted after a connection-refused browser observation, then both actual
+browser harnesses passed; no failed launch was counted as coverage.
+
+Workspace retry696267 is terminal: supervisor records-15 (SIGTERM) during kernel
+unit tests. No final suite summary or established termination cause. Do not call
+it green. Earlier successful package summaries predate some current source edits.
+Started non-kernel workspace release supervisor724685 with explicit log/exit
+`/var/tmp/axeyum-wasm-workspace-nonkernel.{log,exit}` and script -run.py. It is live.
+Kernel supervisor726797 runs exact32-test batches from the actual2655-name binary
+list, records the binary SHA-256 and full population in
+`/var/tmp/axeyum-wasm-kernel-partition.json`, verifies each batch's passed+ignored
+count, stops on any failure, and preserves one log per batch. RUST_MIN_STACK is
+explicit16MiB to match Cargo configuration; jobs retain serialized16G ceilings.
+Script `/var/tmp/axeyum-wasm-kernel-partition-run.py`, log/exit same stem without
+-run.py. First two batches (64 tests) pass; no full kernel gate claimed. Do not
+restart a live runner. Preserve completed populations before any future retry.

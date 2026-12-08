@@ -261,5 +261,55 @@ export function checkRuntime(wasm) {
   const wideOrInput = `(set-logic QF_BV) ${orNames.map(n => `(declare-const ${n} Bool)`).join(' ')}
     (declare-const wide_or_z Bool) (assert (not (and (or ${orNames.join(' ')}) wide_or_z))) (check-sat)`;
   equal(configured('solve', wideOrInput, {timeout_ms: 10000, preprocess: false}).status, 'sat', 'wide OR front door with preprocessing disabled');
+  const matrix = (operation, max_cells = 1000000) => cas({op: 'matrix', request: {operation, max_cells}});
+  const grid = rows => ({rows: rows.length, cols: rows[0]?.length || 0, data: rows.flat().map(n => rational(n))});
+  const aMatrix = grid([[1, 2], [3, 5]]);
+  const matrixCatalog = matrix({op: 'capabilities'});
+  equal(matrixCatalog.operations.includes('inverse'), true, 'matrix catalog authority');
+  equal(matrix({op: 'transpose', input: aMatrix}).matrix, grid([[1, 3], [2, 5]]), 'matrix transpose');
+  equal(matrix({op: 'add', left: aMatrix, right: grid([[1, 0], [0, 1]])}).matrix, grid([[2, 2], [3, 6]]), 'matrix addition');
+  equal(matrix({op: 'sub', left: aMatrix, right: grid([[1, 0], [0, 1]])}).matrix, grid([[0, 2], [3, 4]]), 'matrix subtraction');
+  equal(matrix({op: 'hadamard', left: aMatrix, right: grid([[1, 0], [0, 1]])}).matrix, grid([[1, 0], [0, 5]]), 'Hadamard product');
+  equal(matrix({op: 'kronecker', left: grid([[1], [2]]), right: grid([[3, 4]])}).matrix, grid([[3, 4], [6, 8]]), 'Kronecker product');
+  equal(matrix({op: 'trace', input: aMatrix}).expr, rational(6), 'matrix trace');
+  equal(matrix({op: 'cofactor', input: aMatrix, row: 0, col: 1}).expr, rational(-3), 'matrix cofactor');
+  equal(matrix({op: 'adjugate', input: aMatrix}).matrix, grid([[5, -2], [-3, 1]]), 'matrix adjugate');
+  equal(matrix({op: 'properties', input: grid([[1, 0], [0, 1]])}).identity_recognized, true, 'identity recognition');
+  const inverseMatrix = matrix({op: 'inverse', input: aMatrix});
+  equal(inverseMatrix.status, 'computed', 'exact matrix inverse');
+  equal(inverseMatrix.matrix, grid([[-5, 2], [3, -1]]), 'inverse rational entries');
+  equal(matrix({op: 'mul', left: aMatrix, right: inverseMatrix.matrix}).matrix, grid([[1, 0], [0, 1]]), 'inverse reconstructs identity');
+  equal(matrix({op: 'determinant', input: aMatrix}).expr, rational(-1), 'symbolic determinant');
+  equal(matrix({op: 'bareiss_determinant', input: aMatrix}).expr, rational(-1), 'Bareiss determinant');
+  equal(matrix({op: 'rank', input: aMatrix}).rank, 2, 'exact rank');
+  equal(matrix({op: 'rref', input: aMatrix}).matrix, grid([[1, 0], [0, 1]]), 'rational row reduction');
+  equal(matrix({op: 'solve', left: aMatrix, right: grid([[5], [13]])}).matrix, grid([[1], [2]]), 'multiple-row exact solve');
+  const luMatrix = matrix({op: 'lu', input: aMatrix});
+  equal(matrix({op: 'mul', left: luMatrix.lower, right: luMatrix.upper}).matrix,
+    matrix({op: 'mul', left: luMatrix.permutation, right: aMatrix}).matrix, 'LU reconstruction with permutation');
+  const pivotInput = grid([[0, 1], [1, 0]]);
+  const pivotLu = matrix({op: 'lu', input: pivotInput});
+  equal(matrix({op: 'mul', left: pivotLu.lower, right: pivotLu.upper}).matrix,
+    matrix({op: 'mul', left: pivotLu.permutation, right: pivotInput}).matrix, 'LU replay with an actual row swap');
+  const nullMatrix = grid([[1, 2, 3], [2, 4, 6]]);
+  const nullBasis = matrix({op: 'null_space', input: nullMatrix});
+  equal(nullBasis.basis.length, 2, 'null-space dimension');
+  for (const vector of nullBasis.basis) equal(matrix({op: 'mul', left: nullMatrix, right: vector}).matrix, grid([[0], [0]]), 'null-space vector replay');
+  equal(matrix({op: 'identity', size: 2}).matrix, grid([[1, 0], [0, 1]]), 'identity constructor');
+  equal(matrix({op: 'pow', input: aMatrix, exponent: 2}).matrix, grid([[7, 12], [18, 31]]), 'positive matrix power');
+  equal(matrix({op: 'pow', input: aMatrix, exponent: 0}).matrix, grid([[1, 0], [0, 1]]), 'zero matrix power');
+  equal(matrix({op: 'identity', size: 2}, 3).status, 'unknown', 'constructor cell ceiling');
+  equal(matrix({op: 'transpose', input: {rows: 2, cols: 2, data: []}}).status, 'error', 'malformed matrix shape');
+  equal(matrix({op: 'transpose', input: {rows: 4294967295, cols: 4294967295, data: []}}).status, 'error', 'shape validation agrees across target widths');
+  equal(matrix({op: 'zeros', rows: 0, cols: 3}).matrix, {rows: 0, cols: 3, data: []}, 'zero-row shape preserved');
+  equal(matrix({op: 'zeros', rows: 4294967295, cols: 0}, 100).status, 'unknown', 'zero-cell axis ceiling');
+  equal(matrix({op: 'kronecker', left: {rows: 4294967295, cols: 0, data: []}, right: {rows: 2, cols: 0, data: []}}, 4294967295).status, 'unknown', 'Kronecker target dimension overflow');
+  equal(matrix({op: 'rref', input: {rows: 1, cols: 1, data: [{kind: 'var', name: 'I'}]}}).status, 'unknown', 'symbolic elimination decline');
+  equal(matrix({op: 'transpose', input: {rows: 1, cols: 1, data: [{kind: 'var', name: 'I'}]}}).matrix.data, [{kind: 'var', name: 'I'}], 'matrix variable hygiene');
+  const diagonalMatrix = grid([[4, 0], [0, 9]]);
+  const choleskyMatrix = matrix({op: 'cholesky', input: diagonalMatrix}).matrix;
+  equal(matrix({op: 'mul', left: choleskyMatrix, right: matrix({op: 'transpose', input: choleskyMatrix}).matrix}).matrix, diagonalMatrix, 'Cholesky reconstruction');
+  const qrMatrix = matrix({op: 'qr', input: grid([[1, 0], [0, 1], [0, 0]])});
+  equal(matrix({op: 'mul', left: qrMatrix.orthogonal, right: qrMatrix.upper}).matrix, grid([[1, 0], [0, 1], [0, 0]]), 'QR reconstruction');
   return checks;
 }

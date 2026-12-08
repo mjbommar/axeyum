@@ -1089,3 +1089,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [2209](adr-2209-wasm-cnf-evidence-is-checked-against-explicit-premises.md) | WASM CNF evidence is checked against explicit premises | accepted |
 | [2210](adr-2210-wasm-solver-controls-preserve-native-budget-contracts.md) | WASM solver controls preserve native budget contracts | accepted |
 | [2211](adr-2211-cnf-or-and-parity-collectors-use-explicit-stacks.md) | CNF OR and parity collectors use explicit stacks | accepted |
+| [2212](adr-2212-wasm-matrices-preserve-shape-and-bound-materialization.md) | WASM matrices preserve shape and bound materialization | accepted |

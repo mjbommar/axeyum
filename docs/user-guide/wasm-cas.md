@@ -101,3 +101,45 @@ as identities; they may coincide at particular arguments. Inspect the inner
 certificate status and `equal` flag on integration results: a computed candidate
 alone does not assert a certified antiderivative. Unknown never becomes a
 certificate merely because a checker received no decided claim.
+
+## Exact matrices
+
+The `matrix` domain uses the same structured expression entries and variable
+hygiene. Matrices are `{rows, cols, data}` with u32 dimensions and row-major
+entries. Explicit dimensions preserve shapes such as zero-by-three.
+
+```js
+const entry = n => ({kind: "rational", numerator: String(n), denominator: "1"});
+const a = {rows: 2, cols: 2, data: [1, 2, 3, 5].map(entry)};
+const result = JSON.parse(cas_json(JSON.stringify({
+  op: "matrix", request: {max_cells: 1000000, operation: {op: "inverse", input: a}}
+})));
+// result.matrix.data is [-5, 2, 3, -1], as structured exact entries.
+```
+
+Discover names with `{op: "matrix", request: {operation: {op: "capabilities"}}}`.
+
+| Operations | Operation fields |
+|---|---|
+| `identity` | `size` |
+| `zeros` | `rows`, `cols` |
+| `transpose`, `determinant`, `bareiss_determinant`, `adjugate`, `trace`, `rref`, `rank`, `inverse`, `null_space`, `lu`, `properties`, `qr`, `cholesky` | `input` matrix |
+| `add`, `sub`, `mul`, `hadamard`, `kronecker`, `solve` | `left`, `right` matrices |
+| `pow` | `input`, u32 `exponent` |
+| `cofactor` | `input`, u32 `row`, u32 `col` |
+
+Matrix results use `matrix`; determinants/cofactors/trace use `expr`; rank uses
+`rank`; null space uses `basis`. LU returns `lower`, `upper`, `permutation`,
+with `P A = L U`; QR returns `orthogonal`, `upper`, with `A = Q R`. Properties
+return Boolean `*_recognized` fields. False means not recognized by native CAS,
+not a refutation. Results are `computed`, without a kernel or certificate claim.
+Rational elimination declines on unsupported symbolic entries or arithmetic
+limits. Singular inverse/unique-solve requests return `unknown`.
+
+`max_cells` defaults to one million. It bounds grid cell counts **and each axis**,
+including zero-cell matrices, plus conservative workspace/output shapes for
+augmented elimination, null-space bases and QR. Oversized requests return
+`unknown`; malformed data lengths return `error`. Dimensions must fit u32 on
+all targets. The ceiling is adjustable and is neither a hard byte-memory nor
+a time budget; symbolic determinants can be expensive even on small grids.
+Use the worker's Cancel control. The playground includes an exact inverse example.

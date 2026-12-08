@@ -1,6 +1,9 @@
 //! Structured projection of the native CAS. No rendered-expression parser or
 //! new proof calculus: certificates cross only after native revalidation.
 
+#[path = "cas_matrix.rs"]
+mod matrix;
+
 use std::collections::BTreeMap;
 
 use axeyum_cas::{self as cas, CasExpr, UnaryFunc, ZeroTest};
@@ -266,6 +269,7 @@ macro_rules! requests {
 }
 requests! {
     Capabilities => "capabilities" {},
+    Matrix => "matrix" { request: matrix::Request },
     Normalize => "normalize" {
         expr: Expr,
     },
@@ -515,6 +519,7 @@ fn derivative_certificate(
 #[allow(clippy::too_many_lines)] // One exhaustive dispatch over the wire operations.
 fn run(request: Request) -> Result<Value, String> {
     Ok(match request {
+        Request::Matrix { request } => matrix::run(request),
         Request::Capabilities {} => json!({"status":"ok", "operations":OPERATIONS,
             "unary_functions":function_examples(), "rational_input_components":"i128 decimal strings",
             "variables":"injectively renamed UTF-8; named constants are explicit",
