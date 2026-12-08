@@ -49,6 +49,11 @@ try {
   const checkedProof = await runExample('evidence');
   assert(checkedProof.status === 'verified' && checkedProof.claim === 'unsat', 'independent DRAT check');
   assert(get('timeout').disabled, 'proof checking uses step limit and worker cancellation');
+  const configured = await runExample('configured');
+  assert(configured.responses[0].status === 'sat', 'configured solver session');
+  assert(configured.responses.some(r => r.kind === 'values'), 'configured value output');
+  assert(configured.effective_config.node_budget === '10000', 'effective config displayed');
+  assert(get('timeout').disabled, 'configured mode uses JSON budgets');
   doc.querySelector('[data-ex="sat"]').click();
   get('solve').click();
   get('cancel').click();

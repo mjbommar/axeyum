@@ -34,3 +34,7 @@ actual kernel axiom footprints. No arena handles escape; see the
 `check_cnf_evidence_json(request)` independently checks full CNF models and
 text/binary DRAT or textual LRAT against explicit DIMACS premises. Proof step
 limits decline as unknown; incomplete proofs never certify UNSAT.
+
+`solver_json(request)` adds strict configured solve/session/box/lex requests,
+with budget strings, native BV policies, model preferences and replayable
+effective configuration. Request `{"op":"capabilities"}` for its control catalog.

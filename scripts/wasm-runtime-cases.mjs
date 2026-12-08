@@ -222,5 +222,40 @@ export function checkRuntime(wasm) {
   equal(evidence({op: 'model', formula: satCnf, assignment: [true]}).claim, 'sat', 'full CNF model checked');
   equal(evidence({op: 'model', formula: satCnf, assignment: [false]}).status, 'rejected', 'false model rejected');
   equal(evidence({op: 'model', formula: satCnf, assignment: []}).status, 'error', 'incomplete assignment rejected');
+  const configured = (mode, input, config = {}) => JSON.parse(wasm.solver_json(JSON.stringify({op: 'run', mode, input, config})));
+  const solverCatalog = JSON.parse(wasm.solver_json('{"op":"capabilities"}'));
+  equal(solverCatalog.modes, ['solve', 'session', 'box', 'lex'], 'configured solver modes');
+  const configInput = '(set-logic QF_BV) (declare-const x (_ BitVec 8)) (assert (= x #x2a)) (check-sat)';
+  const limitedConfig = configured('solve', configInput, {node_budget: '0', preprocess: false});
+  equal(limitedConfig.status, 'unknown', 'configured node budget actually enforced');
+  equal(limitedConfig.detail.includes('NodeBudget'), true, 'configured node budget classified');
+  equal(configured('solve', configInput, {node_budget: '18446744073709551615'}).effective_config.node_budget,
+    '18446744073709551615', 'u64 limit preserved beyond JS number precision');
+  for (const option of solverCatalog.boolean_fields) {
+    const result = configured('solve', configInput, {[option]: true});
+    equal(result.status, 'sat', `${option} native config route`);
+    equal(result.effective_config[option], true, `${option} recorded value`);
+  }
+  for (const kind of solverCatalog.bit_lowering) {
+    const result = configured('solve', configInput, {bit_lowering: {kind}});
+    equal(result.status, 'sat', `${kind} lowering`);
+    equal(result.effective_config.bit_lowering.kind, kind, `${kind} recorded lowering`);
+  }
+  for (const model_preference of solverCatalog.model_preferences) {
+    const result = configured('session', `${configInput} (get-value (x))`, {model_preference});
+    equal(result.responses[0].status, 'sat', `${model_preference} model preference`);
+    equal(result.effective_config.model_preference, model_preference, 'recorded preference');
+  }
+  for (const config of [{node_budget: 1}, {node_budget: '18446744073709551616'}, {unknown_option: true},
+    {bit_lowering: {kind: 'range_sliced', policy: {min_exact_avoided_percent: 101}}}]) {
+    equal(configured('solve', configInput, config).status, 'error', 'invalid config rejected');
+  }
+  const optInput = '(set-logic QF_BV) (declare-const x (_ BitVec 8)) (assert (bvule x #x0a)) (minimize x)';
+  for (const mode of ['box', 'lex']) {
+    equal(configured(mode, optInput, {node_budget: '0', preprocess: false}).objectives[0].status, 'unknown', `${mode} propagates configured node budget`);
+    equal(configured(mode, optInput, {timeout_ms: 2000}).objectives[0].value, '0', `${mode} configured optimum`);
+  }
+  const effectiveConfig = configured('solve', configInput, {timeout_ms: 2000}).effective_config;
+  equal(configured('solve', configInput, effectiveConfig).status, 'sat', 'effective config is replayable');
   return checks;
 }

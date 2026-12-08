@@ -344,3 +344,48 @@ map or authenticate a producer. Text DRAT streams through the native checker;
 binary DRAT and LRAT parse before applying their step budgets. Step budgets are
 neither time nor hard memory budgets. Use a worker for cancellation; the
 playground's **DRAT proof check** example does this and displays the receipt.
+
+### Configured solver requests
+
+`solver_json('{"op":"capabilities"}')` lists the supported controls. To run:
+
+```js
+const result = JSON.parse(solver_json(JSON.stringify({
+  op: "run", mode: "session", input: smtlib,
+  config: {timeout_ms: 2000, node_budget: "100000", model_preference: "zero"}
+})));
+```
+
+Modes are `solve`, `session`, `box`, and `lex`, with the same result fields as
+the simpler entry points, plus schema `axeyum.solver.v1` and `effective_config`.
+The effective object can be reused as `config` for another request. The
+playground's **configured solver** example uses its JSON budgets and disables
+the separate timeout input. Cancel still terminates its worker.
+
+Budget fields `resource_limit`, `memory_limit_mb`, `node_budget`,
+`cnf_variable_budget`, and `cnf_clause_budget` accept **u64 decimal strings**.
+`timeout_ms` accepts a u32 number. Omitted/null limits inherit native defaults;
+omitted/null timeout means no clock budget. Zero values pass through unchanged.
+Unknown fields, numeric budgets supplied as JSON numbers, overflows, and bad
+enums are errors. The catalog lists all Boolean fields, including proof,
+preprocessing, inprocessing, lazy BV, profiling and warm-session controls.
+
+`model_preference` is `any`, `zero`, or `least-unsigned`; preferences are
+heuristics. `bit_lowering` is `{kind: "eager"}`, `{kind: "demand_sliced"}`, or
+`{kind: "range_sliced", policy: {...}}`. Policy fields are optional; defaults
+come from the native range-demand policy. Four fields use u64 strings:
+`min_term_bits_available`, `min_estimated_bits_avoided`,
+`min_exact_bits_avoided`, and `analysis_work_budget`. The other two,
+`min_estimated_avoided_percent` and `min_exact_avoided_percent`, are numbers
+from 0 through 100.
+
+Controls retain native scope: resource limits count conflicts on native CDCL
+routes; node/encoding budgets apply at their native admission boundaries.
+Memory MB controls the portable encoding estimate, without a WASM RSS probe
+or hard heap cap. Timeouts remain cooperative and per query/objective, with
+parsing outside the budget. Child options can be inert when their parent
+feature is disabled. `prove_unsat` requests the native SAT-BV proof discipline,
+not universal kernel proofs. Inprocessing retains its existing local-check and
+equisatisfiability accounting. `xor_cdcl_fallback` can use trusted Gaussian
+UNSAT reasoning; its SAT models still replay. Channel progress hooks and the
+retired `native_cdcl` no-op are excluded from this JSON API.

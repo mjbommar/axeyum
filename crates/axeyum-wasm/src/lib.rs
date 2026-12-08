@@ -2,10 +2,12 @@
 //! SAT replay and proof checking remain in the native solver implementation.
 
 mod cas;
+mod configuration;
 mod evidence;
 mod lean;
 
 pub use cas::cas_json;
+pub use configuration::solver_json;
 pub use evidence::check_cnf_evidence_json;
 pub use lean::check_lean_export_json;
 
@@ -59,17 +61,20 @@ fn verdict(result: &CheckResult) -> Value {
 #[wasm_bindgen]
 #[must_use]
 pub fn solve_smtlib_json(input: &str, timeout_ms: u32) -> String {
-    match solve_smtlib(input, &config(timeout_ms)) {
+    solve_response(input, &config(timeout_ms)).to_string()
+}
+
+fn solve_response(input: &str, config: &SolverConfig) -> Value {
+    match solve_smtlib(input, config) {
         Ok(outcome) => {
             let mut response = verdict(&outcome.result);
             response["logic"] = json!(outcome.logic);
             response["expected"] = json!(outcome.expected_status);
-            response.to_string()
+            response
         }
         Err(error) => json!({
             "status": "error", "logic": null, "expected": null, "detail": error.to_string(),
-        })
-        .to_string(),
+        }),
     }
 }
 
@@ -81,12 +86,15 @@ pub fn solve_smtlib_json(input: &str, timeout_ms: u32) -> String {
 #[wasm_bindgen]
 #[must_use]
 pub fn solve_smtlib_session_json(input: &str, timeout_ms: u32) -> String {
-    match solve_smtlib_session(input, &config(timeout_ms)) {
+    session_result(input, &config(timeout_ms)).to_string()
+}
+
+fn session_result(input: &str, config: &SolverConfig) -> Value {
+    match solve_smtlib_session(input, config) {
         Ok(responses) => json!({
             "status": "ok", "responses": responses.iter().map(session_response).collect::<Vec<_>>(),
-        })
-        .to_string(),
-        Err(error) => json!({"status": "error", "detail": error.to_string()}).to_string(),
+        }),
+        Err(error) => json!({"status": "error", "detail": error.to_string()}),
     }
 }
 
@@ -97,19 +105,21 @@ pub fn solve_smtlib_session_json(input: &str, timeout_ms: u32) -> String {
 #[wasm_bindgen]
 #[must_use]
 pub fn optimize_smtlib_json(input: &str, timeout_ms: u32, lexicographic: bool) -> String {
-    let config = config(timeout_ms);
+    optimization_result(input, &config(timeout_ms), lexicographic).to_string()
+}
+
+fn optimization_result(input: &str, config: &SolverConfig, lexicographic: bool) -> Value {
     let result = if lexicographic {
-        optimize_smtlib_lexicographic(input, &config)
+        optimize_smtlib_lexicographic(input, config)
     } else {
-        optimize_smtlib(input, &config)
+        optimize_smtlib(input, config)
     };
     match result {
         Ok(outcomes) => json!({
             "status": "ok", "mode": if lexicographic { "lex" } else { "box" },
             "objectives": outcomes.iter().map(optimization_response).collect::<Vec<_>>(),
-        })
-        .to_string(),
-        Err(error) => json!({"status": "error", "detail": error.to_string()}).to_string(),
+        }),
+        Err(error) => json!({"status": "error", "detail": error.to_string()}),
     }
 }
 

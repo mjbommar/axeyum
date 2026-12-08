@@ -234,3 +234,35 @@ live, compiling tests; SMT-LIB/session release gate68891 is queued behind the
 artifact lock. Their current logs do not prove an aggregate pass. Dispatch
 frontier must run later with a quiet host. Native differential prerequisites
 and remaining CNF recursion/configuration/breadth audit remain open.
+
+
+### Typed configured solver API (2026-12-08, ADR-2210)
+
+Added `solver_json` strict capabilities/run requests with solve/session/box/lex
+modes. Limits are u64 decimal strings; timeout is u32; range-policy percentages
+are checked. Exposes all non-channel, non-retired native controls. Budget/switch
+catalog and field wiring share a macro; exhaustive native struct and enum
+patterns force review of future native additions. Effective configuration is
+returned and replayable, including all six range policy values. Legacy
+functions use the same response helpers. Playground configured mode displays
+the full receipt and uses JSON budgets with worker cancellation.
+
+Current checks: 225 Node/Chromium assertions each, 36 playground interactions,
+20 binding tests and dependency clippy. Includes actual zero-node admission
+failure, u64::MAX beyond JS precision, all switches/lowerings/preferences,
+both optimization budgets/optima and effective-config replay. The large request
+variant was boxed after clippy identified the enum-size difference. Controls
+retain native assurance/resource scope, including estimated memory and trusted
+Gaussian fallback semantics, all documented rather than overstated.
+
+Evidence mutation completed exit0: three baseline tests, removing the empty-
+clause distinction killed exactly the incomplete-proof test. Log/exit are
+`/var/tmp/axeyum-wasm-evidence-mutation.{log,exit}`.
+Workspace release661017 encountered an unresolved axeyum_cnf extern while
+compiling evidence.rs: it started at the Lean increment before the direct CNF
+dependency was added, so its cached graph predates the current manifest. Current
+host binding20 and real target builds resolve it. It remains alive waiting for
+other build jobs; do not restart it until terminal. Re-run aggregate after that
+with stable manifest. SMT-LIB/session68891 remains behind its artifact lock.
+No current workspace aggregate pass exists. Old workspace debug terminal143
+also remains not green. Keep dispatch frontier isolated from competing tests.
