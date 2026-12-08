@@ -18,7 +18,6 @@ use axeyum_ir::{
 
 use crate::auto::check_auto;
 use crate::proof::UnsatProofOutcome;
-#[cfg(not(target_arch = "wasm32"))]
 use crate::proof::export_qf_bv_unsat_proof_within;
 use crate::quant_bv_instance_set_cert::{
     BvPositiveUniversalInstanceSetCertificate, BvPositiveUniversalSourceInstance,
@@ -563,7 +562,6 @@ fn assess_positive_universal_bv_candidate(
     }
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 fn export_positive_universal_bv_proof(
     arena: &TermArena,
     residual: TermId,
@@ -572,33 +570,12 @@ fn export_positive_universal_bv_proof(
     export_qf_bv_unsat_proof_within(arena, &[residual], deadline)
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 fn export_positive_universal_bv_instance_set_proof(
     arena: &TermArena,
     residual: &[TermId],
     deadline: Option<Instant>,
 ) -> Result<UnsatProofOutcome, SolverError> {
     export_qf_bv_unsat_proof_within(arena, residual, deadline)
-}
-
-#[cfg(target_arch = "wasm32")]
-fn export_positive_universal_bv_instance_set_proof(
-    _arena: &TermArena,
-    _residual: &[TermId],
-    _deadline: Option<Instant>,
-) -> Result<UnsatProofOutcome, SolverError> {
-    Ok(UnsatProofOutcome::Inconclusive)
-}
-
-#[cfg(target_arch = "wasm32")]
-fn export_positive_universal_bv_proof(
-    _arena: &TermArena,
-    _residual: TermId,
-    _deadline: Option<Instant>,
-) -> Result<UnsatProofOutcome, SolverError> {
-    // The proof exporter currently uses `std::time::Instant`; preserve the
-    // existing browser-safe search clock and decline this new route instead.
-    Ok(UnsatProofOutcome::Inconclusive)
 }
 
 #[derive(Debug, Clone)]

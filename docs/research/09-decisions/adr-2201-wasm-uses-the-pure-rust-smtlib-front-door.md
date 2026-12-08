@@ -42,3 +42,18 @@ must supplement host tests and target compilation: compilation cannot detect
 unsupported runtime clocks. This increment does not claim every logic is
 complete or every UNSAT has an exportable proof. Further runtime interfaces
 require an inventory and independent boundary tests.
+
+## Portability follow-up
+
+The target audit found two remaining platform branches: local search ignored
+its timeout on wasm32, and positive-universal BV reconstruction declined proof
+export because of an obsolete native-clock restriction. Local search now uses
+the same target-aware clock, and both single-residual and query-scoped instance
+proof exports use their existing portable exporter on every target. The native
+source-binding and independent replay checks remain mandatory. This extends
+existing routes without adding a new proof format or trust claim.
+
+The shared real-runtime suite includes a free-Boolean model refinement that
+returned unknown on the prior release bundle and a contradictory query requiring
+multiple positive-universal source instances. Native certificate tampering,
+expired-deadline and admission-boundary tests accompany these browser cases.

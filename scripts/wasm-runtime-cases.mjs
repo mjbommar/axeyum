@@ -35,6 +35,15 @@ export function checkRuntime(wasm) {
     ['FP NaN totality', `(set-logic QF_FP) (assert (fp.eq (_ NaN 8 24) (_ NaN 8 24))) (check-sat)`, 'unsat'],
     ['string witness', `(set-logic QF_S) (declare-const s String) (assert (= (str.++ s "b") "ab")) (check-sat)`, 'sat'],
     ['quantified BV', `(set-logic BV) (assert (forall ((x (_ BitVec 4))) (= (bvadd x #x0) x))) (check-sat)`, 'sat'],
+    ['quantified BV free-Boolean model refinement', `(set-logic BV)
+      (declare-const p Bool)
+      (assert (forall ((b Bool) (x (_ BitVec 13)))
+        (=> (or b (not p)) (= (ite b x (_ bv0 13)) x)))) (check-sat)`, 'sat'],
+    ['quantified BV multiple source instances', `(set-logic BV)
+      (declare-const p Bool) (declare-const q Bool)
+      (assert (forall ((x (_ BitVec 13)))
+        (and (=> (= x (_ bv0 13)) p) (=> (= x (_ bv1 13)) q))))
+      (assert (not (and p q))) (check-sat)`, 'unsat'],
     ['BV division by zero', `(set-logic QF_BV) (declare-const x (_ BitVec 8))
       (assert (distinct (bvudiv x #x00) #xff)) (check-sat)`, 'unsat'],
     ['FP symbolic witness', `(set-logic QF_FP) (declare-const f (_ FloatingPoint 5 11))

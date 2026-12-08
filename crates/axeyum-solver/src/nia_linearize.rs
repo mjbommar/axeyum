@@ -2176,6 +2176,7 @@ const MAX_ORDER_ABS_VALUE: i128 = 1 << 40;
 struct CheckedLemma {
     lemma: TermId,
     /// Indices into the refinement loop's `triples`.
+    #[cfg(any(debug_assertions, test))]
     depends_on: Vec<usize>,
 }
 
@@ -2443,6 +2444,7 @@ fn other_operand(triple: (TermId, TermId, TermId), c: TermId) -> TermId {
 /// which the lemma does not ground-evaluate to a boolean is SKIPPED and
 /// counted; if every point is skipped the result is `Err`, because a checker
 /// that silently examined nothing is worse than no checker.
+#[cfg(any(debug_assertions, test))]
 fn lemma_holds_at_faithful_points(
     arena: &TermArena,
     lemma: TermId,
@@ -2635,6 +2637,7 @@ fn append_monotone_lemmas(
         for lemma in monotone_lemmas_at_model(arena, (a, b, r), (av, bv, rv), zero)? {
             out.push(CheckedLemma {
                 lemma,
+                #[cfg(any(debug_assertions, test))]
                 depends_on: vec![i],
             });
             emitted += 1;
@@ -2698,6 +2701,7 @@ fn append_order_lemmas(
                 if let Some(lemma) = built {
                     out.push(CheckedLemma {
                         lemma,
+                        #[cfg(any(debug_assertions, test))]
                         depends_on: vec![i, j],
                     });
                     emitted += 1;

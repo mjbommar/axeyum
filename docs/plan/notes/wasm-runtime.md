@@ -441,3 +441,46 @@ Do not restart a live runner or overwrite the failed evidence.
 - Kernel resume manifest now covers832 distinct exact names of2655, through
   valid batch800. This is still partial and the binary dependency-frame caveat
   remains. User progress summary did not claim a whole-workspace pass.
+
+
+### Portable local-search deadlines and quantified BV reconstruction
+
+Target clippy exposed remaining wasm32 branches: PBLS replaced its deadline
+with None and `past` with false; positive-universal BV proof helpers returned
+Inconclusive despite the proof exporter already using web-time. PBLS now uses
+`MonotonicInstant`, and both residual proof helpers call the portable exporter
+on all targets. Source binding and independent certificate checks are unchanged.
+The Linux RSS parser is compiled only for Linux or tests. NIA faithful-point
+sampling metadata is compiled in debug builds and tests, including release
+tests; unused production-release allocations are omitted, with no checker-body
+or guard changes.
+
+- New zero-timeout local-search test:1 passed,0 failed,2007 filtered out.
+- Quantified certificate integration suites:8 passed/1 ignored and15 passed;
+  include source/proof/model tampering, admission and expired-deadline controls.
+- Both WASM-target clippy profiles pass with `-D warnings` (release1m41s,
+  debug1m13s including build-lock wait). Current debug target build passes.
+- Shared runtime357 checks passed under Node and Chromium against the new debug
+  artifact. The free-Boolean refinement case returns unknown on the previous
+  optimized bundle, so this regression distinguishes the removed refusal.
+  A second case requires multiple positive-universal source instances.
+- Optimized rebuild and full native solver gate remain running. The latter has
+  reported a failure in pathological_overbound_stays_terminal_under_every_policy;
+  its terminal diagnostics are still pending, so no full-gate pass is claimed.
+- Kernel supervisor790584 remains live:1088 distinct names covered through valid
+  batch1056 of2655; same original dependency-frame caveat applies.
+Logs: `/var/tmp/axeyum-wasm-clock-*`, target release clippy log remains
+`/var/tmp/axeyum-wasm-target-release-clippy.log`.
+
+- Optimized rebuild completed3m11s without warnings;357 shared checks pass under
+  Node and Chromium;48 playground checks pass. Web binary12,954,010 bytes,
+  deterministic gzip3,823,395 bytes, SHA-256
+  a12322a776c9e5c3e81bf8070600ab0f7b34d4e9adbca0a0299e0d278610df44.
+  Matching Node output target/wasm-clock-release; ignored playground/pkg updated.
+- The pathological-overbound test passes alone (1 passed/2007 filtered,11.88s).
+  The full debug solver gate still runs; this does not erase its reported failure.
+- Format, links, Node syntax, diff whitespace and generated PLAN checks pass.
+- Next portability defect confirmed: axeyum-strings::SearchBudget itself omits
+  its deadline field, constructor and polling on wasm32. Two source string
+  front-door budgets and the online theory budget accordingly ignore timeout.
+  Port the budget type and all three call sites together; retain node caps.

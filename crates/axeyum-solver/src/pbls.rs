@@ -24,9 +24,8 @@
 //! — anything the ground evaluator cannot evaluate over a plain variable
 //! assignment — yields `Unknown` rather than a wrong answer.
 
+use crate::MonotonicInstant as Instant;
 use std::collections::{HashMap, HashSet};
-#[cfg(not(target_arch = "wasm32"))]
-use std::time::Instant;
 
 use axeyum_ir::{
     Assignment, Op, Sort, SymbolId, TermArena, TermId, TermNode, Value, eval, eval_with_memo,
@@ -1204,13 +1203,8 @@ fn model_from(asg: &Assignment, vars: &[Var]) -> Model {
     model
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 fn past(deadline: Option<Instant>) -> bool {
     deadline.is_some_and(|d| Instant::now() >= d)
-}
-#[cfg(target_arch = "wasm32")]
-fn past(_deadline: Option<()>) -> bool {
-    false
 }
 
 /// Runs word-level local search on `assertions` (see module docs).
@@ -1224,10 +1218,7 @@ pub fn solve_local_search(
     assertions: &[TermId],
     config: &SolverConfig,
 ) -> Result<LocalSearchOutcome, SolverError> {
-    #[cfg(not(target_arch = "wasm32"))]
     let deadline = config.timeout.and_then(|t| Instant::now().checked_add(t));
-    #[cfg(target_arch = "wasm32")]
-    let deadline: Option<()> = None;
 
     let unknown = |reason: &str, flips, restarts| LocalSearchOutcome {
         result: CheckResult::Unknown(UnknownReason {
@@ -1387,6 +1378,25 @@ impl SolverBackend for PblsBackend {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn local_search_zero_timeout_stops_before_any_flip() {
+        let mut arena = TermArena::new();
+        let p = arena.declare("p", Sort::Bool).unwrap();
+        let p = arena.var(p);
+        let not_p = arena.not(p).unwrap();
+        let config = SolverConfig {
+            timeout: Some(std::time::Duration::ZERO),
+            ..SolverConfig::default()
+        };
+        let outcome = solve_local_search(&arena, &[p, not_p], &config).unwrap();
+        let CheckResult::Unknown(reason) = outcome.result else {
+            panic!("contradiction must not produce a local-search model");
+        };
+        assert_eq!(reason.detail, "local search: timeout");
+        assert_eq!(outcome.flips, 0);
+        assert_eq!(outcome.restarts, 0);
+    }
 
     #[test]
     fn local_search_finds_integer_model_from_constants() {

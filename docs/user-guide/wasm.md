@@ -22,6 +22,9 @@ with the solver's `full` feature and no native oracle dependencies. This enables
 existing routes for Bool/BV, arithmetic, UF, arrays, strings, floating point,
 datatypes and quantifiers. Coverage is uneven: well-formed unsupported goals
 may return `unknown`; malformed or unsupported syntax returns `error`.
+Positive-universal Bool/BV routes can reconstruct checked residual proofs and
+query-scoped instance sets in the browser. Local search uses the browser clock
+for its cooperative solver timeout, as do the other search routes.
 
 `solve_smtlib_json` accepts one query and preserves the original status,
 logic, expected and detail fields. `solve_smtlib_session_json` accepts multiple

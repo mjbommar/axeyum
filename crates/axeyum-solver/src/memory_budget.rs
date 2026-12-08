@@ -262,6 +262,7 @@ pub fn resident_bytes() -> Option<u64> {
 ///
 /// Split out from [`resident_bytes`] so it is testable on every target, not
 /// only the one that has the file.
+#[cfg(any(target_os = "linux", test))]
 #[must_use]
 pub(crate) fn parse_vm_rss_kb(status: &str) -> Option<u64> {
     for line in status.lines() {
