@@ -1,0 +1,833 @@
+//! Structured projection of the native CAS. No rendered-expression parser or
+//! new proof calculus: certificates cross only after native revalidation.
+
+use std::collections::BTreeMap;
+
+use axeyum_cas::{self as cas, CasExpr, UnaryFunc, ZeroTest};
+use axeyum_ir::Rational;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use wasm_bindgen::prelude::*;
+
+macro_rules! functions {
+    ($($unit:ident),*; $($param:ident),*) => {
+        #[derive(Clone, Debug, Deserialize, Serialize)]
+        #[serde(rename_all = "snake_case")]
+        enum Function { $($unit,)* $($param(u32),)* }
+        fn function_examples() -> Vec<Value> {
+            vec![ $(json!(Function::$unit),)* $(json!(Function::$param(2)),)* ]
+        }
+        impl From<Function> for UnaryFunc {
+            fn from(value: Function) -> Self {
+                match value { $(Function::$unit => Self::$unit,)* $(Function::$param(n) => Self::$param(n),)* }
+            }
+        }
+        impl From<UnaryFunc> for Function {
+            fn from(value: UnaryFunc) -> Self {
+                match value { $(UnaryFunc::$unit => Self::$unit,)* $(UnaryFunc::$param(n) => Self::$param(n),)* }
+            }
+        }
+    };
+}
+functions! {
+    Ln, Exp, Sin, Cos, Tan, Atan, Sqrt, Abs, Sign, Floor, Ceiling, Erf, Si, Ci,
+    Ei, Li, Shi, Chi, FresnelS, FresnelC, Asin, Acos, Asinh, Acosh, Gamma, Ai,
+    AiPrime, Bi, BiPrime, LambertW;
+    BesselJ, BesselI, NthRoot, PolyGamma
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct Fraction {
+    numerator: String,
+    denominator: String,
+}
+
+impl Fraction {
+    fn native(self) -> Result<Rational, String> {
+        let n = self
+            .numerator
+            .parse::<i128>()
+            .map_err(|_| "rational numerator must fit i128")?;
+        let d = self
+            .denominator
+            .parse::<i128>()
+            .map_err(|_| "rational denominator must fit i128")?;
+        if d == 0 {
+            return Err("rational denominator must be nonzero".to_owned());
+        }
+        Rational::checked_new(n, d).ok_or_else(|| {
+            "invalid exact rational (zero denominator or unrepresentable normalization)".to_owned()
+        })
+    }
+}
+
+impl From<Rational> for Fraction {
+    fn from(value: Rational) -> Self {
+        Self {
+            numerator: value.numerator_big().to_string(),
+            denominator: value.denominator_big().to_string(),
+        }
+    }
+}
+
+// Injective renaming keeps arbitrary JSON variable names out of the CAS's
+// reserved constant/atom namespaces and its unescaped canonical atom renderings.
+const VARIABLE_PREFIX: &str = "_axeyum_wasm_var_";
+fn encode_variable(name: &str) -> String {
+    use std::fmt::Write as _;
+    let mut encoded = String::from(VARIABLE_PREFIX);
+    for byte in name.bytes() {
+        write!(encoded, "{byte:02x}").expect("String write");
+    }
+    encoded
+}
+fn decode_variable(name: &str) -> Option<String> {
+    let hex = name.strip_prefix(VARIABLE_PREFIX)?;
+    if hex.len() % 2 != 0 {
+        return None;
+    }
+    let bytes = (0..hex.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(hex.get(i..i + 2)?, 16).ok())
+        .collect::<Option<Vec<_>>>()?;
+    String::from_utf8(bytes).ok()
+}
+
+#[derive(Debug)]
+struct Variable(String);
+impl<'de> Deserialize<'de> for Variable {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let name = String::deserialize(deserializer)?;
+        Ok(Self(encode_variable(&name)))
+    }
+}
+impl std::ops::Deref for Variable {
+    type Target = str;
+    fn deref(&self) -> &str {
+        &self.0
+    }
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum Constant {
+    Pi,
+    ImaginaryUnit,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+enum Expr {
+    NamedConstant {
+        name: Constant,
+    },
+    CanonicalAtom {
+        label: String,
+    },
+    Rational {
+        numerator: String,
+        denominator: String,
+    },
+    Var {
+        name: String,
+    },
+    Add {
+        args: Vec<Self>,
+    },
+    Mul {
+        args: Vec<Self>,
+    },
+    Neg {
+        arg: Box<Self>,
+    },
+    Div {
+        numerator: Box<Self>,
+        denominator: Box<Self>,
+    },
+    Pow {
+        base: Box<Self>,
+        exponent: u32,
+    },
+    Call {
+        function: Function,
+        arg: Box<Self>,
+    },
+}
+
+impl Expr {
+    fn native(self) -> Result<CasExpr, String> {
+        Ok(match self {
+            Self::NamedConstant { name } => match name {
+                Constant::Pi => CasExpr::var("pi"),
+                Constant::ImaginaryUnit => CasExpr::imaginary_unit(),
+            },
+            Self::CanonicalAtom { .. } => {
+                return Err(
+                    "canonical atoms are certificate output, not input variables".to_owned(),
+                );
+            }
+            Self::Rational {
+                numerator,
+                denominator,
+            } => CasExpr::Const(
+                Fraction {
+                    numerator,
+                    denominator,
+                }
+                .native()?,
+            ),
+            Self::Var { name } => CasExpr::Var(encode_variable(&name)),
+            Self::Add { args } => CasExpr::Add(
+                args.into_iter()
+                    .map(Self::native)
+                    .collect::<Result<_, _>>()?,
+            ),
+            Self::Mul { args } => CasExpr::Mul(
+                args.into_iter()
+                    .map(Self::native)
+                    .collect::<Result<_, _>>()?,
+            ),
+            Self::Neg { arg } => CasExpr::Neg(Box::new(arg.native()?)),
+            Self::Div {
+                numerator,
+                denominator,
+            } => CasExpr::Div(
+                Box::new(numerator.native()?),
+                Box::new(denominator.native()?),
+            ),
+            Self::Pow { base, exponent } => CasExpr::Pow(Box::new(base.native()?), exponent),
+            Self::Call { function, arg } => {
+                let function = UnaryFunc::from(function);
+                match function {
+                    UnaryFunc::NthRoot(n) if n < 2 => {
+                        return Err("root degree must be at least two".to_owned());
+                    }
+                    _ => {}
+                }
+                CasExpr::Unary(function, Box::new(arg.native()?))
+            }
+        })
+    }
+}
+
+impl From<&CasExpr> for Expr {
+    fn from(value: &CasExpr) -> Self {
+        match value {
+            CasExpr::Const(value) => {
+                let f = Fraction::from(*value);
+                Self::Rational {
+                    numerator: f.numerator,
+                    denominator: f.denominator,
+                }
+            }
+            CasExpr::Var(name) if name == "I" => Self::NamedConstant {
+                name: Constant::ImaginaryUnit,
+            },
+            CasExpr::Var(name) if name == "pi" => Self::NamedConstant { name: Constant::Pi },
+            CasExpr::Var(name) if name.contains(['\0', '\u{1}']) => Self::CanonicalAtom {
+                label: name.clone(),
+            },
+            CasExpr::Var(name) => Self::Var {
+                name: decode_variable(name).unwrap_or_else(|| name.clone()),
+            },
+            CasExpr::Add(args) => Self::Add {
+                args: args.iter().map(Self::from).collect(),
+            },
+            CasExpr::Mul(args) => Self::Mul {
+                args: args.iter().map(Self::from).collect(),
+            },
+            CasExpr::Neg(arg) => Self::Neg {
+                arg: Box::new(Self::from(arg.as_ref())),
+            },
+            CasExpr::Div(numerator, denominator) => Self::Div {
+                numerator: Box::new(Self::from(numerator.as_ref())),
+                denominator: Box::new(Self::from(denominator.as_ref())),
+            },
+            CasExpr::Pow(base, exponent) => Self::Pow {
+                base: Box::new(Self::from(base.as_ref())),
+                exponent: *exponent,
+            },
+            CasExpr::Unary(function, arg) => Self::Call {
+                function: (*function).into(),
+                arg: Box::new(Self::from(arg.as_ref())),
+            },
+        }
+    }
+}
+
+macro_rules! requests {
+    ($( $name:ident => $wire:literal { $( $field:ident : $ty:ty ),* $(,)? } ),* $(,)?) => {
+        #[derive(Debug, Deserialize)]
+        #[serde(tag = "op", deny_unknown_fields)]
+        enum Request { $( #[serde(rename = $wire)] $name { $( $field: $ty ),* } ),* }
+        const OPERATIONS: &[&str] = &[ $( $wire ),* ];
+    };
+}
+requests! {
+    Capabilities => "capabilities" {},
+    Normalize => "normalize" {
+        expr: Expr,
+    },
+    Simplify => "simplify" {
+        expr: Expr,
+    },
+    Trigsimp => "trigsimp" {
+        expr: Expr,
+    },
+    SimplifyRadicals => "simplify_radicals" {
+        expr: Expr,
+    },
+    ExpandTrig => "expand_trig" {
+        expr: Expr,
+    },
+    EvaluateTrig => "evaluate_trig" {
+        expr: Expr,
+    },
+    ExpandLog => "expand_log" {
+        expr: Expr,
+    },
+    Logcombine => "logcombine" {
+        expr: Expr,
+    },
+    Conjugate => "conjugate" {
+        expr: Expr,
+    },
+    Expand => "expand" {
+        expr: Expr,
+    },
+    Cancel => "cancel" {
+        expr: Expr,
+    },
+    RealPart => "real_part" {
+        expr: Expr,
+    },
+    ImaginaryPart => "imaginary_part" {
+        expr: Expr,
+    },
+    Modulus => "modulus" {
+        expr: Expr,
+    },
+    Argument => "argument" {
+        expr: Expr,
+    },
+    Factor => "factor" {
+        expr: Expr,
+        var: Variable,
+    },
+    Apart => "apart" {
+        expr: Expr,
+        var: Variable,
+    },
+    SumPolynomial => "sum_polynomial" {
+        expr: Expr,
+        var: Variable,
+    },
+    LeadingCoeff => "leading_coeff" {
+        expr: Expr,
+        var: Variable,
+    },
+    Content => "content" {
+        expr: Expr,
+        var: Variable,
+    },
+    PrimitivePart => "primitive_part" {
+        expr: Expr,
+        var: Variable,
+    },
+    Discriminant => "discriminant" {
+        expr: Expr,
+        var: Variable,
+    },
+    Differentiate => "differentiate" {
+        expr: Expr,
+        var: Variable,
+    },
+    DifferentiateN => "differentiate_n" {
+        expr: Expr,
+        var: Variable,
+        order: u32,
+    },
+    ForwardDifference => "forward_difference" {
+        expr: Expr,
+        var: Variable,
+    },
+    BackwardDifference => "backward_difference" {
+        expr: Expr,
+        var: Variable,
+    },
+    PolyGcd => "poly_gcd" {
+        left: Expr,
+        right: Expr,
+        var: Variable,
+    },
+    PolyLcm => "poly_lcm" {
+        left: Expr,
+        right: Expr,
+        var: Variable,
+    },
+    Resultant => "resultant" {
+        left: Expr,
+        right: Expr,
+        var: Variable,
+    },
+    Equal => "equal" {
+        left: Expr,
+        right: Expr,
+    },
+    ProveDerivative => "prove_derivative" {
+        expr: Expr,
+        var: Variable,
+        claimed: Expr,
+    },
+    Integrate => "integrate" {
+        expr: Expr,
+        var: Variable,
+    },
+    PolyDiv => "poly_div" {
+        left: Expr,
+        right: Expr,
+        var: Variable,
+    },
+    Degree => "degree" {
+        expr: Expr,
+        var: Variable,
+    },
+    Coeff => "coeff" {
+        expr: Expr,
+        var: Variable,
+        power: u32,
+    },
+    Series => "series" {
+        expr: Expr,
+        var: Variable,
+        order: u32,
+    },
+    Solve => "solve" {
+        expr: Expr,
+        var: Variable,
+    },
+    RealRootIntervals => "real_root_intervals" {
+        expr: Expr,
+        var: Variable,
+    },
+    Substitute => "substitute" {
+        expr: Expr,
+        var: Variable,
+        replacement: Expr,
+    },
+    Eval => "eval" {
+        expr: Expr,
+        bindings: BTreeMap<String, Fraction>,
+    },
+}
+
+/// Compute with structured native CAS expressions. The JSON `op` chooses an
+/// operation; expression nodes have a `kind` tag. Exact rational components and
+/// certificate coefficients are decimal strings. Native declines remain unknown.
+/// Calls are synchronous; execute in a worker when cancellation is needed.
+#[wasm_bindgen]
+#[must_use]
+pub fn cas_json(request: &str) -> String {
+    let result = serde_json::from_str::<Request>(request)
+        .map_err(|e| e.to_string())
+        .and_then(run);
+    let mut response = match result {
+        Ok(value) => value,
+        Err(detail) => json!({"status":"error", "detail":detail}),
+    };
+    response["schema"] = json!("axeyum.cas.v1");
+    response.to_string()
+}
+
+fn index(value: u32) -> Result<usize, String> {
+    usize::try_from(value).map_err(|_| "index exceeds this target's width".to_owned())
+}
+
+fn unknown() -> Value {
+    json!({"status":"unknown", "detail":"native CAS declined: outside the supported fragment or exact arithmetic limits"})
+}
+
+fn computed(expr: Option<CasExpr>) -> Value {
+    expr.map_or_else(
+        unknown,
+        |expr| json!({"status":"computed", "expr":Expr::from(&expr)}),
+    )
+}
+
+fn value(result: Option<Value>) -> Value {
+    result.map_or_else(
+        unknown,
+        |result| json!({"status":"computed", "value":result}),
+    )
+}
+
+fn certificate(left: &CasExpr, right: &CasExpr, verdict: &ZeroTest) -> Result<Value, String> {
+    if matches!(verdict, ZeroTest::Unknown) {
+        return Ok(unknown());
+    }
+    if !cas::recheck_zero_test(left, right, verdict) {
+        return Err("native CAS equality certificate failed independent revalidation".to_owned());
+    }
+    Ok(match verdict {
+        ZeroTest::Certified { equal, witness } => json!({
+            "status":"certified", "assurance":"cas_rechecked", "equal":equal,
+            "witness":{"kind":"canonical_expression", "expr":Expr::from(&witness.to_expr())},
+        }),
+        ZeroTest::CertifiedBig { equal, witness } => {
+            let terms: Vec<_> = witness.terms().into_iter().map(|(powers, coefficient)|
+                json!({"powers":powers.into_iter().map(|(name, exponent)|
+                        json!({"symbol":Expr::from(&CasExpr::Var(name)), "exponent":exponent})).collect::<Vec<_>>(),
+                        "coefficient":coefficient.to_string()})).collect();
+            json!({"status":"certified", "assurance":"cas_rechecked", "equal":equal,
+                "witness":{"kind":"integer_monomials", "terms":terms}})
+        }
+        ZeroTest::Unknown => unreachable!("unknown is handled before revalidation"),
+    })
+}
+
+fn derivative_certificate(
+    source: &CasExpr,
+    var: &str,
+    claimed: &CasExpr,
+    verdict: &ZeroTest,
+) -> Result<Value, String> {
+    if matches!(verdict, ZeroTest::Unknown) {
+        return Ok(unknown());
+    }
+    let replay =
+        cas::replay_derivative_certificate(source, var, claimed, verdict).ok_or_else(|| {
+            "native CAS derivative certificate failed context revalidation".to_owned()
+        })?;
+    let mut result = certificate(&replay.left, &replay.right, verdict)?;
+    let normalization = match replay.normalization {
+        cas::DerivativeNormalization::Direct => "direct",
+        cas::DerivativeNormalization::Radicals => "radicals",
+        cas::DerivativeNormalization::HalfAngle => "half_angle",
+    };
+    result["derivative_reference"] = json!({"normalization":normalization, "left":Expr::from(&replay.left), "right":Expr::from(&replay.right)});
+    result["source"] = json!(Expr::from(source));
+    result["claimed"] = json!(Expr::from(claimed));
+    result["variable"] = json!(decode_variable(var).unwrap_or_else(|| var.to_owned()));
+    Ok(result)
+}
+
+#[allow(clippy::too_many_lines)] // One exhaustive dispatch over the wire operations.
+fn run(request: Request) -> Result<Value, String> {
+    Ok(match request {
+        Request::Capabilities {} => json!({"status":"ok", "operations":OPERATIONS,
+            "unary_functions":function_examples(), "rational_input_components":"i128 decimal strings",
+            "variables":"injectively renamed UTF-8; named constants are explicit",
+            "cancellation":"terminate the worker; no native CAS wall-clock timeout"}),
+        Request::Normalize { expr } => {
+            computed(cas::normalize(&expr.native()?).map(|p| p.to_expr()))
+        }
+        Request::Simplify { expr } => computed(Some(cas::simplify(&expr.native()?))),
+        Request::Trigsimp { expr } => computed(Some(cas::trigsimp(&expr.native()?))),
+        Request::SimplifyRadicals { expr } => {
+            computed(Some(cas::simplify_radicals(&expr.native()?)))
+        }
+        Request::ExpandTrig { expr } => computed(Some(cas::expand_trig(&expr.native()?))),
+        Request::EvaluateTrig { expr } => computed(Some(cas::evaluate_trig(&expr.native()?))),
+        Request::ExpandLog { expr } => computed(Some(cas::expand_log(&expr.native()?))),
+        Request::Logcombine { expr } => computed(Some(cas::logcombine(&expr.native()?))),
+        Request::Conjugate { expr } => computed(Some(cas::conjugate(&expr.native()?))),
+        Request::Expand { expr } => computed(cas::expand(&expr.native()?)),
+        Request::Cancel { expr } => computed(cas::cancel(&expr.native()?)),
+        Request::RealPart { expr } => computed(cas::real_part(&expr.native()?)),
+        Request::ImaginaryPart { expr } => computed(cas::imaginary_part(&expr.native()?)),
+        Request::Modulus { expr } => computed(cas::modulus(&expr.native()?)),
+        Request::Argument { expr } => computed(cas::argument(&expr.native()?)),
+        Request::Factor { expr, var } => computed(cas::factor(&expr.native()?, &var)),
+        Request::Apart { expr, var } => computed(cas::apart(&expr.native()?, &var)),
+        Request::SumPolynomial { expr, var } => {
+            computed(cas::sum_polynomial(&expr.native()?, &var))
+        }
+        Request::LeadingCoeff { expr, var } => computed(cas::leading_coeff(&expr.native()?, &var)),
+        Request::Content { expr, var } => computed(cas::content(&expr.native()?, &var)),
+        Request::PrimitivePart { expr, var } => {
+            computed(cas::primitive_part(&expr.native()?, &var))
+        }
+        Request::Discriminant { expr, var } => computed(cas::discriminant(&expr.native()?, &var)),
+        Request::Differentiate { expr, var } => computed(expr.native()?.try_differentiate(&var)),
+        Request::DifferentiateN { expr, var, order } => {
+            computed(expr.native()?.try_differentiate_n(&var, index(order)?))
+        }
+        Request::ForwardDifference { expr, var } => {
+            computed(Some(cas::forward_difference(&expr.native()?, &var)))
+        }
+        Request::BackwardDifference { expr, var } => {
+            computed(Some(cas::backward_difference(&expr.native()?, &var)))
+        }
+        Request::PolyGcd { left, right, var } => {
+            computed(cas::poly_gcd(&left.native()?, &right.native()?, &var))
+        }
+        Request::PolyLcm { left, right, var } => {
+            computed(cas::poly_lcm(&left.native()?, &right.native()?, &var))
+        }
+        Request::Resultant { left, right, var } => {
+            computed(cas::resultant(&left.native()?, &right.native()?, &var))
+        }
+        Request::Equal { left, right } => {
+            let (left, right) = (left.native()?, right.native()?);
+            certificate(&left, &right, &cas::equal(&left, &right))?
+        }
+        Request::ProveDerivative { expr, var, claimed } => {
+            let expr = expr.native()?;
+            let claimed = claimed.native()?;
+            derivative_certificate(
+                &expr,
+                &var,
+                &claimed,
+                &cas::prove_derivative(&expr, &var, &claimed),
+            )?
+        }
+        Request::Integrate { expr, var } => {
+            let expr = expr.native()?;
+            if !expr.derivative_orders_fit() {
+                return Ok(unknown());
+            }
+            match cas::integrate(&expr, &var) {
+                None => unknown(),
+                Some(result) => {
+                    let check = derivative_certificate(
+                        &result.antiderivative,
+                        &var,
+                        &expr,
+                        &result.certificate,
+                    )?;
+                    json!({"status":"computed", "antiderivative":Expr::from(&result.antiderivative), "certificate":check})
+                }
+            }
+        }
+        Request::PolyDiv { left, right, var } => {
+            match cas::poly_div(&left.native()?, &right.native()?, &var) {
+                None => unknown(),
+                Some((quotient, remainder)) => {
+                    json!({"status":"computed", "quotient":Expr::from(&quotient), "remainder":Expr::from(&remainder)})
+                }
+            }
+        }
+        Request::Degree { expr, var } => {
+            value(cas::degree(&expr.native()?, &var).map(|n| json!(n)))
+        }
+        Request::Coeff { expr, var, power } => {
+            computed(cas::coeff(&expr.native()?, &var, index(power)?))
+        }
+        Request::Series { expr, var, order } => {
+            computed(cas::series(&expr.native()?, &var, index(order)?))
+        }
+        Request::Solve { expr, var } => {
+            let expr = expr.native()?;
+            if !expr.derivative_orders_fit() {
+                return Ok(unknown());
+            }
+            cas::solve(&expr, &var).map_or_else(unknown, |roots|
+                json!({"status":"computed", "roots":roots.iter().map(Expr::from).collect::<Vec<_>>()}))
+        }
+        Request::RealRootIntervals { expr, var } => value(
+            cas::real_root_intervals(&expr.native()?, &var).map(|intervals| {
+                json!(
+                    intervals
+                        .into_iter()
+                        .map(|(lo, hi)| [Fraction::from(lo), Fraction::from(hi)])
+                        .collect::<Vec<_>>()
+                )
+            }),
+        ),
+        Request::Substitute {
+            expr,
+            var,
+            replacement,
+        } => computed(Some(
+            expr.native()?.substitute(&var, &replacement.native()?),
+        )),
+        Request::Eval { expr, bindings } => {
+            let env = bindings
+                .into_iter()
+                .map(|(key, rational)| rational.native().map(|r| (encode_variable(&key), r)))
+                .collect::<Result<BTreeMap<_, _>, _>>()?;
+            value(expr.native()?.eval(&env).map(|r| json!(Fraction::from(r))))
+        }
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn call(request: Value) -> Value {
+        serde_json::from_str(&cas_json(&request.to_string())).unwrap()
+    }
+    fn x() -> Value {
+        json!({"kind":"var", "name":"x"})
+    }
+    fn integer(n: i128) -> Value {
+        json!({"kind":"rational", "numerator":n.to_string(), "denominator":"1"})
+    }
+
+    #[test]
+    fn calculus_round_trips_through_exact_evaluation() {
+        let square = json!({"kind":"pow", "base":x(), "exponent":2});
+        let derivative = call(json!({"op":"differentiate", "expr":square, "var":"x"}));
+        assert_eq!(derivative["status"], "computed");
+        let evaluated = call(
+            json!({"op":"eval", "expr":derivative["expr"], "bindings":{"x":{"numerator":"3", "denominator":"2"}}}),
+        );
+        assert_eq!(
+            evaluated["value"],
+            json!({"numerator":"3", "denominator":"1"})
+        );
+        let integrated = call(json!({"op":"integrate", "expr":square, "var":"x"}));
+        assert_eq!(integrated["certificate"]["status"], "certified");
+        assert_eq!(integrated["certificate"]["equal"], true);
+    }
+
+    #[test]
+    fn equality_distinguishes_true_false_and_unknown() {
+        for (right, expected) in [(x(), true), (integer(0), false)] {
+            let result = call(json!({"op":"equal", "left":x(), "right":right}));
+            assert_eq!(result["status"], "certified", "{result}");
+            assert_eq!(result["equal"], expected);
+        }
+        let result = call(
+            json!({"op":"normalize", "expr":{"kind":"div", "numerator":x(), "denominator":integer(0)}}),
+        );
+        assert_eq!(result["status"], "unknown");
+    }
+
+    #[test]
+    fn forged_equality_certificate_is_rejected() {
+        let left = CasExpr::var("x");
+        let right = CasExpr::zero();
+        let unrelated = cas::equal(&left, &left);
+        assert!(certificate(&left, &right, &unrelated).is_err());
+    }
+
+    #[test]
+    fn invalid_wire_data_is_an_error() {
+        for request in [
+            json!({"op":"differentiate", "expr":x(), "var":"x", "typo":true}),
+            json!({"op":"normalize", "expr":{"kind":"rational", "numerator":"1", "denominator":"0"}}),
+            json!({"op":"normalize", "expr":{"kind":"call", "function":{"nth_root":0}, "arg":x()}}),
+        ] {
+            assert_eq!(call(request)["status"], "error");
+        }
+    }
+    #[test]
+    fn variable_names_cannot_impersonate_constants_or_canonical_atoms() {
+        for name in ["I", "pi", "2", "\0sqrt:2", "_axeyum_wasm_var_78", "λ x"] {
+            let var = json!({"kind":"var", "name":name});
+            let result = call(json!({"op":"eval", "expr":var,
+                "bindings":{name:{"numerator":"7", "denominator":"2"}}}));
+            assert_eq!(
+                result["value"],
+                json!({"numerator":"7", "denominator":"2"}),
+                "{name:?}: {result}"
+            );
+            let result = call(json!({"op":"differentiate", "expr":var, "var":name}));
+            assert_eq!(result["expr"], integer(1));
+        }
+        let result = call(
+            json!({"op":"equal", "left":{"kind":"pow", "base":{"kind":"var","name":"I"}, "exponent":2}, "right":integer(-1)}),
+        );
+        assert_eq!(
+            result["equal"], false,
+            "ordinary I is not the imaginary constant"
+        );
+        let result = call(
+            json!({"op":"equal", "left":{"kind":"pow", "base":{"kind":"named_constant","name":"imaginary_unit"}, "exponent":2}, "right":integer(-1)}),
+        );
+        assert_eq!(result["equal"], true);
+        let result = call(
+            json!({"op":"equal", "left":{"kind":"call","function":"sqrt", "arg":{"kind":"var","name":"2"}},
+            "right":{"kind":"call","function":"sqrt","arg":integer(2)}}),
+        );
+        assert_ne!(
+            result["equal"], true,
+            "numeric variable spelling must not collide with rational atom arguments"
+        );
+    }
+
+    #[test]
+    fn large_equality_witness_keeps_exact_coefficients_and_symbol_roles() {
+        let power =
+            json!({"kind":"pow", "base":{"kind":"add", "args":[x(), integer(1)]}, "exponent":160});
+        let result = call(
+            json!({"op":"equal", "left":{"kind":"mul", "args":[integer(2),power.clone()]}, "right":power}),
+        );
+        assert_eq!(result["status"], "certified", "{result}");
+        assert_eq!(result["equal"], false);
+        assert_eq!(result["witness"]["kind"], "integer_monomials");
+        let terms = result["witness"]["terms"].as_array().unwrap();
+        assert!(
+            terms
+                .iter()
+                .any(|term| term["coefficient"].as_str().unwrap().len() > 39)
+        );
+        assert!(terms.iter().any(|term| {
+            term["powers"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|p| p["symbol"] == x())
+        }));
+    }
+    #[test]
+    fn every_native_unary_head_round_trips_through_the_wire() {
+        for function in function_examples() {
+            let request = json!({"kind":"call", "function":function, "arg":x()});
+            let native = serde_json::from_value::<Expr>(request)
+                .unwrap()
+                .native()
+                .unwrap();
+            let wire = serde_json::to_value(Expr::from(&native)).unwrap();
+            assert_eq!(
+                serde_json::from_value::<Expr>(wire)
+                    .unwrap()
+                    .native()
+                    .unwrap(),
+                native
+            );
+        }
+        let catalog = call(json!({"op":"capabilities"}));
+        assert_eq!(
+            catalog["operations"].as_array().unwrap().len(),
+            OPERATIONS.len()
+        );
+        assert!(
+            catalog["operations"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|op| op == "integrate")
+        );
+    }
+    #[test]
+    fn integration_replays_radical_and_half_angle_contexts() {
+        for (integrand, normalization) in [
+            (
+                json!({"kind":"call", "function":"exp", "arg":{"kind":"mul", "args":[integer(-2), {"kind":"pow","base":x(),"exponent":2}]}}),
+                "radicals",
+            ),
+            (
+                json!({"kind":"div", "numerator":integer(1), "denominator":{"kind":"add", "args":[integer(1), {"kind":"call","function":"cos","arg":x()}]}}),
+                "half_angle",
+            ),
+        ] {
+            let result = call(json!({"op":"integrate", "expr":integrand, "var":"x"}));
+            assert_eq!(result["certificate"]["status"], "certified", "{result}");
+            assert_eq!(result["certificate"]["equal"], true);
+            assert_eq!(
+                result["certificate"]["derivative_reference"]["normalization"],
+                normalization
+            );
+            let replay = call(
+                json!({"op":"prove_derivative", "expr":result["antiderivative"], "var":"x", "claimed":integrand}),
+            );
+            assert_eq!(replay["status"], "certified", "{replay}");
+            assert_eq!(replay["equal"], true);
+            assert_eq!(replay["variable"], "x");
+        }
+    }
+}

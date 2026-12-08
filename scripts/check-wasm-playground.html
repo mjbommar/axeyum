@@ -39,6 +39,9 @@ try {
   assert(proof.some(r => r.kind === 'proof' && r.text.includes('(cl)')), 'proof output');
   const optimum = await runExample('optimize');
   assert(JSON.stringify(optimum.map(r => r.value)) === '["10","0"]', 'priority optima');
+  const integral = await runExample('cas');
+  assert(integral.certificate.status === 'certified' && integral.certificate.equal === true, 'CAS integral certificate');
+  assert(get('timeout').disabled, 'CAS does not pretend to honor a solver timeout');
   doc.querySelector('[data-ex="sat"]').click();
   get('solve').click();
   get('cancel').click();
@@ -46,6 +49,7 @@ try {
   await waitFor(() => get('status').textContent.startsWith('engine ready'), 'fresh worker ready');
   const unsat = await runExample('unsat');
   assert(unsat[0].status === 'unsat', 'new worker solves after cancellation');
+  assert(!get('timeout').disabled, 'solver budget restored after CAS mode');
   result.textContent = JSON.stringify({status: 'passed', checks});
   document.title = 'Playground checks: passed';
 } catch (error) {

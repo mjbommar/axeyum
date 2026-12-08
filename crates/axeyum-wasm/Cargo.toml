@@ -22,6 +22,9 @@ description = "WebAssembly binding exposing Axeyum's pure-Rust multi-theory solv
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+axeyum-cas = { path = "../axeyum-cas" }
+axeyum-ir = { path = "../axeyum-ir" }
+serde = { version = "1", features = ["derive"] }
 axeyum-smtlib = { path = "../axeyum-smtlib" }
 axeyum-solver = { path = "../axeyum-solver", default-features = false, features = ["full"] }
 wasm-bindgen = "0.2"

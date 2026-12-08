@@ -4,19 +4,20 @@
 
 **WASM runtime expansion (`WIP`, wasm-runtime, 2026-12-08; CON consumer work, user-directed).**
 Full pure-Rust SMT-LIB, sessions and exact box/lex optimization are exposed.
-Fixed optimization config loss and invalid lex continuation. Playground now
-uses a cancellable worker with model/proof/optimization display. Real WASM:
-42 shared Node/Chromium checks pass; 16 playground interaction checks pass.
-Wide-query probes found and repaired an unbounded preprocessing cost lowering
-and a recursive CNF AND-tree stack overflow (ADRs 2202–2204). Original wide
-product now gets a replayed SAT witness; the bounded variant returns encoding
-budget unknown, preserving both capability and resource classification.
-Focused native: 5 optimizer tests, 4 binding tests, 1 cost-probe test passed.
-Broader gates are NOT green: SMT-LIB sweep had a Float128 FMA timeout (and a
-now-corrected stale wide-query expectation). Full solver session 56921 is still
-running with a UF timeout test failure; workspace session 48409 terminated
-with exit 143 during kernel tests (not a pass). Current CNF library: all 646
-tests passed, including the 20,000-depth regression. Logs `/var/tmp/axeyum-wasm-{solver-lib,workspace-lib,cnf-lib}.log`.
-Next: resolve gate failures, finish CNF recursion audit and remaining required
-front-door/dispatch gates, then expose CAS/kernel/evidence/configuration APIs.
-[Review](../notes/wasm-runtime.md).
+Playground uses a cancellable worker with verdict, session, optimization and
+structured CAS modes. CAS exposes 41 catalogued operations with exact rational
+strings, injective variable names and independently rechecked certificates.
+Found and repaired native polygamma derivative-order saturation, which could
+certify a false self-derivative. Calculus receipts carry their independently
+replayed radical/half-angle normalization context (ADRs 2205–2207).
+Latest real WASM: 143 shared checks passed in both Node and Chromium;
+21 playground interaction checks passed. Native binding: 12 passed. Current
+CAS release library: 2,149 passed, 11 ignored. Earlier full solver release:
+2,007 passed; CNF: 646 passed. Debug full solver had three timing failures;
+workspace debug terminated 143 during kernel tests, so no aggregate pass.
+Dependency clippy, link checking and generated plan/ADR checks pass. Final
+CAS mutation controls and front-door release gates are still running.
+Next: finish current gates and commit CAS increment; expose in-memory kernel
+import/checking and evidence/configuration APIs; finish CNF recursion audit
+and remaining workspace/dispatch gates. No blocker.
+[Review and measurements](../notes/wasm-runtime.md).

@@ -1082,3 +1082,6 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [2202](adr-2202-wasm-optimization-preserves-configuration-and-priority.md) | WASM optimization preserves configuration and priority | accepted |
 | [2203](adr-2203-preprocessing-cost-probes-respect-encoding-and-time-limits.md) | Preprocessing cost probes respect encoding and time limits | accepted |
 | [2204](adr-2204-cnf-and-tree-planning-uses-an-explicit-stack.md) | CNF AND-tree planning uses an explicit stack | accepted |
+| [2205](adr-2205-structured-wasm-cas-preserves-symbol-and-certificate-identity.md) | Structured WASM CAS preserves symbol and certificate identity | accepted |
+| [2206](adr-2206-cas-derivative-order-overflow-declines-instead-of-saturating.md) | CAS derivative-order overflow declines instead of saturating | accepted |
+| [2207](adr-2207-wasm-calculus-certificates-carry-normalization-context.md) | WASM calculus certificates carry normalization context | accepted |

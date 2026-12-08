@@ -438,7 +438,10 @@ impl UnaryFunc {
             }
             // d/du ψ⁽ⁿ⁾(u) = ψ⁽ⁿ⁺¹⁾(u) — the order increments, staying in the fragment.
             UnaryFunc::PolyGamma(order) => {
-                CasExpr::Unary(UnaryFunc::PolyGamma(order.saturating_add(1)), Box::new(u()))
+                let successor = order
+                    .checked_add(1)
+                    .expect("polygamma derivative order exceeds u32; use try_differentiate");
+                CasExpr::Unary(UnaryFunc::PolyGamma(successor), Box::new(u()))
             }
             // Airy tower closes: Ai′=AiPrime, AiPrime′=u·Ai; Bi′=BiPrime, BiPrime′=u·Bi.
             UnaryFunc::Ai => CasExpr::Unary(UnaryFunc::AiPrime, Box::new(u())),
@@ -708,6 +711,11 @@ impl CasExpr {
     /// — returning a new (un-simplified) expression. Differentiation over the
     /// polynomial fragment is decidable and complete; the result is made
     /// canonical by [`normalize`] and checked by [`equal`].
+    ///
+    /// # Panics
+    ///
+    /// A polygamma head at `u32::MAX` has no representable successor order.
+    /// Use [`Self::try_differentiate`] on inputs that can contain that head.
     #[must_use]
     pub fn differentiate(&self, var: &str) -> CasExpr {
         match self {
@@ -764,8 +772,58 @@ impl CasExpr {
         }
     }
 
+    /// A symbolic derivative that declines unrepresentable special-function
+    /// orders rather than saturating them or panicking. Invalid root degrees
+    /// also decline. Bessel heads retain their full u32 range via the native
+    /// backward recurrence at the maximum order.
+    #[must_use]
+    pub fn try_differentiate(&self, var: &str) -> Option<CasExpr> {
+        self.derivative_orders_fit()
+            .then(|| self.differentiate(var))
+    }
+
+    /// Whether the special-function indices needed by one symbolic derivative
+    /// fit the native representation. This is a representation predicate,
+    /// independent of analytic differentiability or branch/domain conditions.
+    #[must_use]
+    pub fn derivative_orders_fit(&self) -> bool {
+        let mut pending = vec![self];
+        while let Some(expr) = pending.pop() {
+            match expr {
+                CasExpr::Unary(UnaryFunc::PolyGamma(u32::MAX), _) => return false,
+                CasExpr::Unary(UnaryFunc::NthRoot(degree), _) if *degree < 2 => return false,
+                CasExpr::Unary(_, arg) | CasExpr::Neg(arg) | CasExpr::Pow(arg, _) => {
+                    pending.push(arg);
+                }
+                CasExpr::Add(args) | CasExpr::Mul(args) => pending.extend(args),
+                CasExpr::Div(left, right) => {
+                    pending.push(right);
+                    pending.push(left);
+                }
+                CasExpr::Const(_) | CasExpr::Var(_) => {}
+            }
+        }
+        true
+    }
+
+    /// Repeated symbolic differentiation with an honest decline if any
+    /// intermediate needs an unrepresentable special-function successor.
+    #[must_use]
+    pub fn try_differentiate_n(&self, var: &str, n: usize) -> Option<CasExpr> {
+        let mut result = self.clone();
+        for _ in 0..n {
+            result = fold_trivial(&result.try_differentiate(var)?);
+        }
+        Some(result)
+    }
+
     /// The `n`-th derivative with respect to `var` (`differentiate` applied `n`
     /// times; `n = 0` returns a clone).
+    ///
+    /// # Panics
+    ///
+    /// Panics when an intermediate needs an unrepresentable derivative order.
+    /// Use [`Self::try_differentiate_n`] for a fallible computation.
     #[must_use]
     pub fn differentiate_n(&self, var: &str, n: usize) -> CasExpr {
         let mut result = self.clone();
@@ -5344,7 +5402,7 @@ pub fn solve_linear_system(equations: &[CasExpr], vars: &[&str]) -> Option<Vec<(
         // Coefficient of each variable = ∂/∂var (constant iff the equation is affine).
         let mut row = Vec::with_capacity(n);
         for var in vars {
-            let coeff = equation.differentiate(var);
+            let coeff = equation.try_differentiate(var)?;
             row.push(expand(&coeff)?);
         }
         a_rows.push(row);
@@ -5506,7 +5564,7 @@ fn solve_power_equation(expr: &CasExpr, var: &str) -> Option<Vec<CasExpr>> {
         }
         let argument = argument?;
         // The coefficient of `var` in the exponent is `ln(a)`; recover `a = exp(·)`.
-        let ln_base = simplify(&argument.differentiate(var));
+        let ln_base = simplify(&argument.try_differentiate(var)?);
         if expr_contains_var(&ln_base, var) {
             return None; // exponent not linear in `var`
         }
@@ -10347,7 +10405,7 @@ pub fn matrix_exp(matrix: &Matrix, t: &str) -> Option<Matrix> {
             }
             // d/dt M = A·M.
             if !matches!(
-                equal(&entry.differentiate(t), a_times_m.get(i, j)?),
+                equal(&entry.try_differentiate(t)?, a_times_m.get(i, j)?),
                 ZeroTest::Certified { equal: true, .. }
             ) {
                 return None;
@@ -11106,7 +11164,7 @@ pub fn discriminant(p: &CasExpr, var: &str) -> Option<CasExpr> {
     if degree == 1 {
         return Some(CasExpr::one());
     }
-    let derivative = univariate_coeffs(&p.differentiate(var), var)?;
+    let derivative = univariate_coeffs(&p.try_differentiate(var)?, var)?;
     let resultant = resultant_of_coeffs(&coeffs, &derivative)?;
     let leading = coeffs[degree];
     let signed = if (degree * (degree - 1) / 2) % 2 == 0 {
@@ -13735,7 +13793,7 @@ fn limit_lhopital(expr: &CasExpr, var: &str, a: Rational, depth: u32) -> Option<
     if !vanishes(numerator) || !vanishes(denominator) {
         return None;
     }
-    let ratio = numerator.differentiate(var) / denominator.differentiate(var);
+    let ratio = numerator.try_differentiate(var)? / denominator.try_differentiate(var)?;
     // Try to evaluate the derivative ratio directly at `a`; if that is again `0/0`,
     // recurse. Substitution (folded) resolves the common `f′(a)/g′(a)` closed form.
     let direct = simplify(&fold_elementary_constants(
@@ -14875,8 +14933,14 @@ fn exact_exp_rate(expr: &CasExpr, var: &str, sign: Rational, rate: &mut CasExpr)
         CasExpr::Unary(UnaryFunc::Exp, arg) => {
             // The argument must be exactly linear in `var`: its second derivative
             // certifies as zero and its first derivative contains no `var`.
-            let derivative = simplify(&arg.differentiate(var));
-            let second = simplify(&derivative.differentiate(var));
+            let Some(derivative) = arg.try_differentiate(var) else {
+                return false;
+            };
+            let derivative = simplify(&derivative);
+            let Some(second) = derivative.try_differentiate(var) else {
+                return false;
+            };
+            let second = simplify(&second);
             if !matches!(
                 equal(&second, &CasExpr::zero()),
                 ZeroTest::Certified { equal: true, .. }
@@ -16565,7 +16629,9 @@ pub fn cancel(expr: &CasExpr) -> Option<CasExpr> {
 /// a proof (over the polynomial fragment) that the claimed derivative is correct.
 #[must_use]
 pub fn prove_derivative(expr: &CasExpr, var: &str, claimed: &CasExpr) -> ZeroTest {
-    let derivative = expr.differentiate(var);
+    let Some(derivative) = expr.try_differentiate(var) else {
+        return ZeroTest::Unknown;
+    };
     let direct = equal(&derivative, claimed);
     if matches!(direct, ZeroTest::Certified { equal: true, .. }) {
         return direct;
@@ -16600,6 +16666,72 @@ pub fn prove_derivative(expr: &CasExpr, var: &str, claimed: &CasExpr) -> ZeroTes
         }
     }
     direct
+}
+
+/// The existing equivalence normalization used to replay a derivative witness.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DerivativeNormalization {
+    /// The original symbolic derivative and claimed expression.
+    Direct,
+    /// Exact radical normalization on both sides.
+    Radicals,
+    /// Multiple-angle expansion followed by the existing half-angle rewrite.
+    HalfAngle,
+}
+
+/// The exact pair against which a derivative certificate was independently
+/// accepted. This is replay context, not a kernel theorem or a certificate alone.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DerivativeReplay {
+    /// Equivalence normalization replayed from the original statement.
+    pub normalization: DerivativeNormalization,
+    /// The reference derivative after the named equivalence normalization.
+    pub left: CasExpr,
+    /// The claimed expression after the same equivalence normalization.
+    pub right: CasExpr,
+}
+
+/// Independently rechecks a derivative certificate against its original source,
+/// variable and claim, replaying the exact normalization families the producer
+/// uses. Unknown claims and unrepresentable reference derivatives never count
+/// as evidence. Returns the checked reference pair on acceptance.
+#[must_use]
+pub fn replay_derivative_certificate(
+    expr: &CasExpr,
+    var: &str,
+    claimed: &CasExpr,
+    certificate: &ZeroTest,
+) -> Option<DerivativeReplay> {
+    if matches!(certificate, ZeroTest::Unknown) {
+        return None;
+    }
+    let derivative = expr.try_differentiate(var)?;
+    if recheck_zero_test(&derivative, claimed, certificate) {
+        return Some(DerivativeReplay {
+            normalization: DerivativeNormalization::Direct,
+            left: derivative,
+            right: claimed.clone(),
+        });
+    }
+    let left = simplify_radicals(&derivative);
+    let right = simplify_radicals(claimed);
+    if (left != derivative || right != *claimed) && recheck_zero_test(&left, &right, certificate) {
+        return Some(DerivativeReplay {
+            normalization: DerivativeNormalization::Radicals,
+            left,
+            right,
+        });
+    }
+    let left = rewrite_double_angle(&expand_trig(&derivative), var);
+    let right = rewrite_double_angle(&expand_trig(claimed), var);
+    if (left != derivative || right != *claimed) && recheck_zero_test(&left, &right, certificate) {
+        return Some(DerivativeReplay {
+            normalization: DerivativeNormalization::HalfAngle,
+            left,
+            right,
+        });
+    }
+    None
 }
 
 /// Rewrite `sin`/`cos`/`tan` of **exactly `var`** to the double-angle form in
@@ -19492,7 +19624,10 @@ fn prove_gaussian_antiderivative(
         return Some(direct);
     }
     let settle = |e: &CasExpr| simplify_radicals(&simplify(&simplify_radicals(e)));
-    let certificate = equal(&settle(&candidate.differentiate(var)), &settle(integrand));
+    let certificate = equal(
+        &settle(&candidate.try_differentiate(var)?),
+        &settle(integrand),
+    );
     matches!(certificate, ZeroTest::Certified { equal: true, .. }).then_some(certificate)
 }
 
@@ -36725,5 +36860,124 @@ mod fallback_entry_gate {
             UnaryFunc::BiPrime,
             UnaryFunc::LambertW,
         ]
+    }
+}
+
+#[cfg(test)]
+mod polygamma_order_boundary_tests {
+    use super::*;
+
+    #[test]
+    fn an_unrepresentable_polygamma_derivative_is_not_certified() {
+        let expression =
+            CasExpr::Unary(UnaryFunc::PolyGamma(u32::MAX), Box::new(CasExpr::var("x")));
+        assert!(
+            matches!(
+                prove_derivative(&expression, "x", &expression),
+                ZeroTest::Unknown
+            ),
+            "saturating the order would certify the false claim that this head is its own derivative"
+        );
+    }
+    #[test]
+    fn representable_and_repeated_polygamma_derivatives_keep_their_orders() {
+        let argument = Box::new(CasExpr::var("x"));
+        let expr = CasExpr::Unary(UnaryFunc::PolyGamma(u32::MAX - 1), argument.clone());
+        let next = CasExpr::Unary(UnaryFunc::PolyGamma(u32::MAX), argument);
+        assert!(matches!(
+            prove_derivative(&expr, "x", &next),
+            ZeroTest::Certified { equal: true, .. }
+        ));
+        assert!(expr.try_differentiate_n("x", 2).is_none());
+        assert_eq!(next.try_differentiate_n("x", 0), Some(next.clone()));
+    }
+
+    #[test]
+    fn maximum_bessel_orders_use_the_exact_backward_derivative() {
+        let x = CasExpr::var("x");
+        for function in [UnaryFunc::BesselJ, UnaryFunc::BesselI] {
+            let expr = CasExpr::Unary(function(u32::MAX), Box::new(x.clone()));
+            let previous = CasExpr::Unary(function(u32::MAX - 1), Box::new(x.clone()));
+            let expected = previous - CasExpr::int(i128::from(u32::MAX)) * expr.clone() / x.clone();
+            assert!(matches!(
+                prove_derivative(&expr, "x", &expected),
+                ZeroTest::Certified { equal: true, .. }
+            ));
+        }
+    }
+    #[test]
+    #[should_panic(expected = "polygamma derivative order exceeds u32")]
+    fn legacy_derivative_refuses_to_saturate_maximum_polygamma_order() {
+        let expression =
+            CasExpr::Unary(UnaryFunc::PolyGamma(u32::MAX), Box::new(CasExpr::var("x")));
+        let _ = expression.differentiate("x");
+    }
+}
+
+#[cfg(test)]
+mod derivative_replay_tests {
+    use super::*;
+
+    #[test]
+    fn direct_derivative_context_rechecks() {
+        let source = CasExpr::var("x").pow(2);
+        let claim = CasExpr::int(2) * CasExpr::var("x");
+        let verdict = prove_derivative(&source, "x", &claim);
+        let replay = replay_derivative_certificate(&source, "x", &claim, &verdict).unwrap();
+        assert_eq!(replay.normalization, DerivativeNormalization::Direct);
+    }
+
+    #[test]
+    fn radical_and_half_angle_producer_witnesses_replay_in_their_context() {
+        let x = CasExpr::var("x");
+        for (integrand, expected) in [
+            (
+                (CasExpr::int(-2) * x.clone().pow(2)).exp(),
+                DerivativeNormalization::Radicals,
+            ),
+            (
+                CasExpr::one() / (CasExpr::one() + x.clone().cos()),
+                DerivativeNormalization::HalfAngle,
+            ),
+        ] {
+            let result = integrate(&integrand, "x").unwrap();
+            let replay = replay_derivative_certificate(
+                &result.antiderivative,
+                "x",
+                &integrand,
+                &result.certificate,
+            )
+            .unwrap();
+            assert_eq!(replay.normalization, expected);
+            assert!(recheck_zero_test(
+                &replay.left,
+                &replay.right,
+                &result.certificate
+            ));
+        }
+    }
+
+    #[test]
+    fn unknown_derivative_claim_is_not_replayed_as_evidence() {
+        let x = CasExpr::var("x");
+        assert!(
+            replay_derivative_certificate(&x, "x", &CasExpr::one(), &ZeroTest::Unknown).is_none()
+        );
+    }
+
+    #[test]
+    fn derivative_witness_for_another_statement_is_rejected() {
+        let x = CasExpr::var("x");
+        let unrelated = equal(&x, &x);
+        assert!(
+            replay_derivative_certificate(&x.pow(2), "x", &CasExpr::one(), &unrelated).is_none()
+        );
+    }
+
+    #[test]
+    fn unrepresentable_reference_derivative_cannot_replay() {
+        let source = CasExpr::var("x").polygamma(u32::MAX);
+        let unrelated = equal(&source, &source);
+        assert!(replay_derivative_certificate(&source, "x", &source, &unrelated).is_none());
     }
 }

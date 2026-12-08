@@ -51,6 +51,7 @@
     <button class="chip" data-ex="model">integer model</button>
     <button class="chip" data-ex="proof">arithmetic proof</button>
     <button class="chip" data-ex="optimize">optimization</button>
+    <button class="chip" data-ex="cas">symbolic integral</button>
   </div>
 
   <textarea id="query" spellcheck="false"></textarea>
@@ -63,9 +64,11 @@
       <option value="verdict">Single verdict</option>
       <option value="box">Independent optima</option>
       <option value="lex">Priority optima</option>
+      <option value="cas">Computer algebra (JSON)</option>
     </select></label>
     <label>timeout <input id="timeout" type="number" value="5000" min="0" max="4294967295" step="100" /> ms</label>
     <span id="status" class="tag"></span>
+    <span id="budget-note" class="tag">Timeout applies per query or objective.</span>
   </div>
 
   <div id="result"><span class="meta">Press <b>Solve</b> to run the query.</span></div>
@@ -78,6 +81,9 @@
 
 <script type="module">
 const EXAMPLES = {
+  cas: JSON.stringify({op: "integrate", var: "x", expr: {
+    kind: "pow", base: {kind: "var", name: "x"}, exponent: 2,
+  }}, null, 2),
   sat: `(set-logic QF_BV)
 (declare-const x (_ BitVec 8))
 (assert (= (bvadd x #x01) #x00))
@@ -124,9 +130,18 @@ $("query").value = EXAMPLES.sat;
 for (const c of document.querySelectorAll(".chip"))
   c.onclick = () => {
     $("query").value = EXAMPLES[c.dataset.ex];
-    $("mode").value = c.dataset.ex === "optimize" ? "lex" : "session";
+    $("mode").value = c.dataset.ex === "optimize" ? "lex" : c.dataset.ex === "cas" ? "cas" : "session";
+    updateMode();
   };
 
+function updateMode() {
+  const cas = $("mode").value === "cas";
+  $("timeout").disabled = cas;
+  $("budget-note").textContent = cas
+    ? "CAS has no time budget; Cancel stops the worker."
+    : "Timeout applies per query or objective.";
+}
+$("mode").onchange = updateMode;
 let worker = null;
 let nextId = 0;
 let pending = null;
@@ -155,9 +170,9 @@ function showPayload(payload, ms) {
   const last = verdicts.at(-1);
   const status = payload.status === "ok" ? (last?.status || "ok") : payload.status;
   showResult(status, payload.detail, payload.logic, ms);
-  if (payload.responses || payload.objectives) {
+  if (payload.responses || payload.objectives || payload.schema === "axeyum.cas.v1") {
     const output = document.createElement("pre");
-    output.textContent = JSON.stringify(payload.responses || payload.objectives, null, 2);
+    output.textContent = JSON.stringify(payload.responses || payload.objectives || payload, null, 2);
     $("result").appendChild(output);
   }
 }
@@ -200,7 +215,7 @@ function boot() {
 
 $("solve").onclick = () => {
   if (!worker || pending !== null) return;
-  const timeout = Number($("timeout").value);
+  const timeout = $("mode").value === "cas" ? 0 : Number($("timeout").value);
   if (!Number.isInteger(timeout) || timeout < 0 || timeout > 4294967295) {
     showResult("error", "Timeout must be an integer from 0 to 4294967295 ms.");
     return;

@@ -1,6 +1,10 @@
 //! Browser bindings for the pure-Rust multi-theory SMT-LIB front door.
 //! SAT replay and proof checking remain in the native solver implementation.
 
+mod cas;
+
+pub use cas::cas_json;
+
 use std::time::Duration;
 
 use axeyum_solver::{

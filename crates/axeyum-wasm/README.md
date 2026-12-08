@@ -18,6 +18,10 @@ scripts/cargo-serialized.sh test -p axeyum-wasm
 scripts/cargo-serialized.sh build -p axeyum-wasm --target wasm32-unknown-unknown
 ```
 
+`cas_json` adds structured native CAS operations, exact rational values, and
+independently rechecked equality/integration witnesses. See the
+[WASM CAS guide](../../docs/user-guide/wasm-cas.md) for the wire format.
+
 See the [WebAssembly user guide](../../docs/user-guide/wasm.md) for packaging.
 Generated `pkg/` output is not committed. Calls are synchronous; timeout is a
 per-query ceiling, and a worker is needed for a responsive UI during long runs.

@@ -13782,5 +13782,28 @@ SUITES["cindergraph-defects"] = (
     ],
 )
 
+# WASM CAS certification must not accept a producer result for another input.
+SUITES["wasm-cas"] = (
+    "crates/axeyum-wasm/src/cas.rs",
+    Cargo(("-p", "axeyum-wasm", "--lib", "cas::tests::"), "wasm-cas"),
+    [("drop certificate revalidation", "if !cas::recheck_zero_test(left, right, verdict) {", "if false {")],
+)
+
+SUITES["cas-polygamma-order-boundary"] = (
+    "crates/axeyum-cas/src/lib.rs",
+    Cargo(("-p", "axeyum-cas", "--lib", "polygamma_order_boundary_tests"), "cas-polygamma-order-boundary"),
+    [("drop derivative representation guard",
+      "    let Some(derivative) = expr.try_differentiate(var) else {\n        return ZeroTest::Unknown;\n    };",
+      "    let derivative = expr.differentiate(var);")],
+)
+
+SUITES["cas-derivative-replay"] = (
+    "crates/axeyum-cas/src/lib.rs",
+    Cargo(("-p", "axeyum-cas", "--lib", "derivative_replay_tests"), "cas-derivative-replay"),
+    [("drop unknown-evidence guard",
+      "    if matches!(certificate, ZeroTest::Unknown) {\n        return None;\n    }\n    let derivative = expr.try_differentiate(var)?;",
+      "    let derivative = expr.try_differentiate(var)?;")],
+)
+
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv))

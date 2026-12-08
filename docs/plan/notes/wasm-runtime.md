@@ -144,3 +144,36 @@ None of those domains is exposed merely by linking full solver dependencies.
   in 217.04 seconds. This covers the iterative traversal and depth regression.
   Full solver session 56921 remains live (2,002 successes reported so far, one
   known failure, no terminal suite summary yet).
+
+
+### Structured CAS and native certificate corrections (2026-12-08)
+
+Added `cas_json` with a shared typed request/catalog authority (41 operations),
+exact decimal rational/witness serialization, all native unary heads, UTF-8
+variable encoding and explicit named constants. Unsupported mathematics returns
+unknown; malformed wire data returns error. CAS runs synchronously without a
+clock budget; the playground worker provides cancellation.
+
+Review reproduced a native wrong certificate: polygamma order u32::MAX saturated
+its derivative order and certified its own derivative. Fallible differentiation
+now declines unrepresentable intermediates; the legacy API fails explicitly.
+The negative reproduction failed before repair. Four native boundary tests pass.
+Derivative certificates also retain the producer's direct/radical/half-angle
+reference pair, checked by a native replay entry point; five replay tests pass.
+Unknown is rejected before the native equality checker, which otherwise treats
+Unknown vacuously. See ADRs 2205–2207 and the WASM CAS user guide.
+
+Current verification: binding 12/12; native CAS release 2,149 passed, 11 ignored;
+real WASM 143 checks in Node and Chromium; playground 21 interactions. The first
+WASM certificate mutation run measured seven green tests then exactly one killed
+forged-certificate test; its clean retry exited zero. Current three-suite mutation
+revalidation is running out of tree and not yet claimed. Full solver release
+previously passed all 2,007 tests, resolving the earlier debug timing failures in
+the release reference frame. Float128 FMA passed its isolated release test (1),
+and all 14 overbound debug tests passed isolated; full front-door release sweep
+is pending. The old workspace debug run remains terminal143, not green.
+
+Dependency clippy previously passed after removing three trivial tail let/return
+bindings in kernel proof constructors, with exact proof calls unchanged. Latest
+CAS code introduced a semicolon lint; repaired and rerunning. CAS trust registry
+passes: 1,284 public functions, 151 certified, 111 checker, 1,022 uncertified.

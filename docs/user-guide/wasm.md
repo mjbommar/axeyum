@@ -67,6 +67,14 @@ return `error`. The timeout is cooperative and per objective; parsing is outside
 that search budget. Feasibility probes retain native replay checks. This API
 does not export an optimality certificate or an associated optimal model.
 
+## Computer algebra
+
+`cas_json(request)` exposes structured symbolic algebra and calculus, polynomial
+operations, exact evaluation and rechecked CAS equality/integration witnesses.
+The [WASM CAS guide](wasm-cas.md) defines requests, symbol handling and assurance.
+Use the playground's Computer algebra mode for JSON requests; its worker can
+be cancelled and the solver timeout input is disabled for these calls.
+
 ## Prerequisites
 
 - Rust 1.88 or newer;
@@ -168,6 +176,7 @@ The generated module exports:
 solve_smtlib_json(input: string, timeout_ms: number) -> string
 solve_smtlib_session_json(input: string, timeout_ms: number) -> string
 optimize_smtlib_json(input: string, timeout_ms: number, lexicographic: boolean) -> string
+cas_json(request: string) -> string
 version() -> string
 ```
 

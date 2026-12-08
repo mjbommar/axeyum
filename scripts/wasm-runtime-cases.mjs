@@ -2,7 +2,10 @@
 export function checkRuntime(wasm) {
   let checks = 0;
   function equal(actual, expected, label) {
-    if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+    const canonical = value => Array.isArray(value) ? value.map(canonical)
+      : value !== null && typeof value === 'object'
+        ? Object.fromEntries(Object.keys(value).sort().map(key => [key, canonical(value[key])])) : value;
+    if (JSON.stringify(canonical(actual)) !== JSON.stringify(canonical(expected))) {
       throw new Error(`${label}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
     }
     checks++;
@@ -99,5 +102,93 @@ export function checkRuntime(wasm) {
   const limited = JSON.parse(wasm.optimize_smtlib_json(`(declare-const x (_ BitVec 8))
     (assert (bvule x #x64)) (maximize x)`, 0, false));
   equal(limited.objectives[0].status, 'unknown', 'optimizer budget propagation');
+  const cas = request => JSON.parse(wasm.cas_json(JSON.stringify(request)));
+  const variable = name => ({kind: 'var', name});
+  const rational = (numerator, denominator = '1') => ({kind: 'rational', numerator: String(numerator), denominator: String(denominator)});
+  const x = variable('x');
+  const square = {kind: 'pow', base: x, exponent: 2};
+  const catalog = cas({op: 'capabilities'});
+  equal(catalog.status, 'ok', 'CAS capabilities');
+  equal(catalog.operations.includes('integrate') && catalog.operations.includes('poly_div'), true, 'CAS operation discovery');
+  for (const func of catalog.unary_functions) {
+    const result = cas({op: 'differentiate', var: 'x', expr: {kind: 'call', function: func, arg: x}});
+    equal(result.status, 'computed', `CAS unary derivative ${JSON.stringify(func)}: ${JSON.stringify(result)}`);
+  }
+  const derivative = cas({op: 'differentiate', expr: square, var: 'x'});
+  const atThreeHalves = cas({op: 'eval', expr: derivative.expr, bindings: {x: {numerator: '3', denominator: '2'}}});
+  equal(atThreeHalves.value, {denominator: '1', numerator: '3'}, 'exact symbolic derivative');
+  const integral = cas({op: 'integrate', expr: square, var: 'x'});
+  equal([integral.certificate.status, integral.certificate.equal, integral.certificate.assurance], ['certified', true, 'cas_rechecked'], 'rechecked CAS integral');
+  const polynomial = {kind: 'add', args: [square, rational('-1')]};
+  const factored = cas({op: 'factor', expr: polynomial, var: 'x'});
+  equal(factored.expr.kind, 'mul', 'polynomial factors remain factored');
+  equal(cas({op: 'eval', expr: factored.expr, bindings: {x: {numerator: '3', denominator: '1'}}}).value,
+    {denominator: '1', numerator: '8'}, 'factorization value');
+  const division = cas({op: 'poly_div', left: polynomial, right: {kind: 'add', args: [x, rational('-1')]}, var: 'x'});
+  equal(division.remainder, rational('0'), 'polynomial remainder');
+  equal(cas({op: 'eval', expr: division.quotient, bindings: {x: {numerator: '3', denominator: '1'}}}).value,
+    {denominator: '1', numerator: '4'}, 'polynomial quotient');
+  for (const name of ['I', 'pi', '2', '\u0000sqrt:2', '_axeyum_wasm_var_78', 'λ x']) {
+    equal(cas({op: 'eval', expr: variable(name), bindings: {[name]: {numerator: '7', denominator: '2'}}}).value,
+      {denominator: '2', numerator: '7'}, `CAS variable hygiene ${JSON.stringify(name)}`);
+  }
+  equal(cas({op: 'equal', left: {kind: 'pow', base: variable('I'), exponent: 2}, right: rational('-1')}).equal,
+    false, 'ordinary I is not the imaginary constant');
+  equal(cas({op: 'equal', left: {kind: 'pow', base: {kind: 'named_constant', name: 'imaginary_unit'}, exponent: 2}, right: rational('-1')}).equal,
+    true, 'explicit imaginary unit');
+  const pow160 = {kind: 'pow', base: {kind: 'add', args: [x, rational('1')]}, exponent: 160};
+  const big = cas({op: 'equal', left: {kind: 'mul', args: [rational('2'), pow160]}, right: pow160});
+  equal([big.status, big.equal, big.witness.kind], ['certified', false, 'integer_monomials'], 'large CAS witness');
+  equal(big.witness.terms.some(term => term.coefficient.length > 39), true, 'large coefficients remain strings');
+  equal(cas({op: 'normalize', expr: {kind: 'div', numerator: x, denominator: rational('0')}}).status, 'unknown', 'CAS partial division declines');
+  equal(cas({op: 'normalize', expr: rational('1', '0')}).status, 'error', 'invalid rational is not a trap');
+  equal(cas({op: 'differentiate', expr: x, var: 'x', typo: true}).status, 'error', 'CAS rejects ignored fields');
+  equal(cas({op: 'differentiate', expr: {kind: 'call', function: {poly_gamma: 4294967295}, arg: x}, var: 'x'}).status,
+    'unknown', 'unrepresentable derivative successor declines');
+  for (const head of ['bessel_j', 'bessel_i']) {
+    equal(cas({op: 'differentiate', expr: {kind: 'call', function: {[head]: 4294967295}, arg: x}, var: 'x'}).status,
+      'computed', `maximum ${head} order retains the backward derivative`);
+  }
+  const maximumPsi = {kind: 'call', function: {poly_gamma: 4294967295}, arg: x};
+  equal(cas({op: 'equal', left: maximumPsi, right: maximumPsi}).equal, true, 'maximum polygamma still supports identity checks');
+  equal(cas({op: 'prove_derivative', expr: maximumPsi, var: 'x', claimed: maximumPsi}).status,
+    'unknown', 'maximum polygamma cannot certify its own derivative');
+  const nextToMaximumPsi = {kind: 'call', function: {poly_gamma: 4294967294}, arg: x};
+  equal(cas({op: 'differentiate_n', expr: nextToMaximumPsi, var: 'x', order: 2}).status,
+    'unknown', 'repeated derivative checks every intermediate order');
+  const cubic = {kind: 'pow', base: x, exponent: 3};
+  const third = cas({op: 'differentiate_n', expr: cubic, var: 'x', order: 3});
+  equal(cas({op: 'eval', expr: third.expr, bindings: {}}).value,
+    {denominator: '1', numerator: '6'}, 'higher polynomial derivative');
+  for (const [integrand, normalization] of [
+    [{kind: 'call', function: 'exp', arg: {kind: 'mul', args: [rational('-2'), square]}}, 'radicals'],
+    [{kind: 'div', numerator: rational('1'), denominator: {kind: 'add', args: [rational('1'), {kind: 'call', function: 'cos', arg: x}]}}, 'half_angle'],
+  ]) {
+    const computed = cas({op: 'integrate', expr: integrand, var: 'x'});
+    equal([computed.certificate.status, computed.certificate.equal], ['certified', true], `${normalization} integral certificate`);
+    equal(computed.certificate.derivative_reference.normalization, normalization, 'normalization context is explicit');
+    const rechecked = cas({op: 'prove_derivative', expr: computed.antiderivative, var: 'x', claimed: integrand});
+    equal([rechecked.status, rechecked.equal, rechecked.variable], ['certified', true, 'x'], 'full native derivative certification and name lifting');
+  }
+  // Fixed seed classes include zero denominators deliberately, not by chance.
+  let rationalSeed = 0xc45abc;
+  let zeroDenominators = 0;
+  for (let i = 0; i < 32; i++) {
+    rationalSeed = (Math.imul(rationalSeed, 1664525) + 1013904223) >>> 0;
+    let numerator = BigInt(rationalSeed % 201 - 100);
+    let denominator = i % 8 === 0 ? 0n : [1n, -1n, 2n, -2n, 7n][rationalSeed % 5];
+    const result = cas({op: 'eval', expr: rational(numerator, denominator), bindings: {}});
+    if (denominator === 0n) {
+      zeroDenominators++;
+      equal(result.status, 'error', 'seeded zero-denominator class');
+    } else {
+      if (denominator < 0n) { numerator = -numerator; denominator = -denominator; }
+      let a = numerator < 0n ? -numerator : numerator;
+      let b = denominator;
+      while (b !== 0n) { const remainder = a % b; a = b; b = remainder; }
+      equal(result.value, {numerator: String(numerator / a), denominator: String(denominator / a)}, 'independent exact rational normalization');
+    }
+  }
+  equal(zeroDenominators, 4, 'degenerate rational seed class actually executed');
   return checks;
 }
