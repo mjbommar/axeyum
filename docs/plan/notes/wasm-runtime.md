@@ -428,3 +428,16 @@ and uses40G with one test thread. It passed the previously failed batch448;
 480 names are now covered. Resume log/exit use kernel-resume stem. No full pass
 is claimed; the static kernel binary predates CAS integer dependency fixes.
 Do not restart a live runner or overwrite the failed evidence.
+
+
+- Optimized WASM build93019 completed exit0 in5m56s. Generated matching Node and
+  web glue from the release artifact; all355 shared checks pass in both runtimes,
+  and all48 playground interactions pass against the release bundle. Web binary
+  is12,931,511 bytes; deterministic gzip(mtime0) is3,808,993 bytes. SHA-256:
+  11f62f3d58895d6e39cc96091bd6ebbdc8b753f9800c4bd0996900c7f7844844.
+  Node output target/wasm-smoke-release; ignored playground/pkg now holds release
+  web output. Logs `/var/tmp/axeyum-wasm-release-{build,browser,ui-browser}*`.
+  Build emitted four solver warnings; target-warning audit remains open.
+- Kernel resume manifest now covers832 distinct exact names of2655, through
+  valid batch800. This is still partial and the binary dependency-frame caveat
+  remains. User progress summary did not claim a whole-workspace pass.
