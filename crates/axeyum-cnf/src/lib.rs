@@ -4821,54 +4821,58 @@ fn collect_private_and_leaf(
     gate: &mut AndTreeGate,
     allow_equal_leaves: bool,
 ) {
-    let node = lit.node();
-    if allow_equal_leaves
-        && !lit.is_inverted()
-        && node.index() != 0
-        && let Some(parity) = collect_private_xor_parity(context, lit)
-    {
-        gate.helper_nodes.extend(parity.helper_nodes);
-        gate.leaves.push(AndTreeLeaf::Parity {
-            lits: parity.lits,
-            expected: parity.expected,
-        });
-        return;
-    }
-    if allow_equal_leaves
-        && lit.is_inverted()
-        && node.index() != 0
-        && context.use_counts[node.index()] == 1
-        && !context.skip_nodes[node.index()]
-        && context.xor_gates[node.index()].is_none()
-        && context.not_ite_gates[node.index()].is_none()
-        && context.not_and_gates[node.index()].is_none()
-        && let Some(AigNode::And(lhs, rhs)) = context.aig.node(node)
-        && lit_has_cnf_var_or_const(lhs, context.skip_nodes)
-        && lit_has_cnf_var_or_const(rhs, context.skip_nodes)
-    {
-        gate.helper_nodes.push(node);
-        gate.leaves.push(AndTreeLeaf::NotAnd { lhs, rhs });
-        return;
-    }
-    if lit.is_inverted()
-        || node.index() == 0
-        || context.use_counts[node.index()] != 1
-        || context.skip_nodes[node.index()]
-        || context.xor_gates[node.index()].is_some()
-        || context.not_ite_gates[node.index()].is_some()
-        || context.not_and_gates[node.index()].is_some()
-    {
-        gate.leaves.push(AndTreeLeaf::Lit(lit));
-        return;
-    }
+    let mut pending = vec![lit];
+    while let Some(lit) = pending.pop() {
+        let node = lit.node();
+        if allow_equal_leaves
+            && !lit.is_inverted()
+            && node.index() != 0
+            && let Some(parity) = collect_private_xor_parity(context, lit)
+        {
+            gate.helper_nodes.extend(parity.helper_nodes);
+            gate.leaves.push(AndTreeLeaf::Parity {
+                lits: parity.lits,
+                expected: parity.expected,
+            });
+            continue;
+        }
+        if allow_equal_leaves
+            && lit.is_inverted()
+            && node.index() != 0
+            && context.use_counts[node.index()] == 1
+            && !context.skip_nodes[node.index()]
+            && context.xor_gates[node.index()].is_none()
+            && context.not_ite_gates[node.index()].is_none()
+            && context.not_and_gates[node.index()].is_none()
+            && let Some(AigNode::And(lhs, rhs)) = context.aig.node(node)
+            && lit_has_cnf_var_or_const(lhs, context.skip_nodes)
+            && lit_has_cnf_var_or_const(rhs, context.skip_nodes)
+        {
+            gate.helper_nodes.push(node);
+            gate.leaves.push(AndTreeLeaf::NotAnd { lhs, rhs });
+            continue;
+        }
+        if lit.is_inverted()
+            || node.index() == 0
+            || context.use_counts[node.index()] != 1
+            || context.skip_nodes[node.index()]
+            || context.xor_gates[node.index()].is_some()
+            || context.not_ite_gates[node.index()].is_some()
+            || context.not_and_gates[node.index()].is_some()
+        {
+            gate.leaves.push(AndTreeLeaf::Lit(lit));
+            continue;
+        }
 
-    let Some(AigNode::And(lhs, rhs)) = context.aig.node(node) else {
-        gate.leaves.push(AndTreeLeaf::Lit(lit));
-        return;
-    };
-    gate.helper_nodes.push(node);
-    collect_private_and_leaf(context, lhs, gate, allow_equal_leaves);
-    collect_private_and_leaf(context, rhs, gate, allow_equal_leaves);
+        let Some(AigNode::And(lhs, rhs)) = context.aig.node(node) else {
+            gate.leaves.push(AndTreeLeaf::Lit(lit));
+            continue;
+        };
+        gate.helper_nodes.push(node);
+        // LIFO preserves the old recursive left-before-right traversal order.
+        pending.push(rhs);
+        pending.push(lhs);
+    }
 }
 
 struct ParityLeaf {
@@ -5716,6 +5720,20 @@ p cnf 2 3
                 }
             }
         }
+    }
+
+    #[test]
+    fn tseitin_handles_a_deep_private_and_tree_without_recursion() {
+        let mut aig = Aig::new();
+        let mut root = aig.input("x0");
+        let depth = 20_000;
+        for i in 1..=depth {
+            let input = aig.input(format!("x{i}"));
+            root = aig.and(root, input);
+        }
+        let encoding = tseitin_encode(&aig, &[root]).expect("deep chain encodes");
+        assert_eq!(encoding.variable_bindings().len(), depth + 1);
+        assert_eq!(encoding.formula().clauses().len(), depth + 1);
     }
 
     #[test]

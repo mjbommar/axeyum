@@ -6,8 +6,8 @@ send the SMT-LIB query to a solver service.
 
 The checked-in playground has two pages:
 
-- [`index.html`](../playground/index.html) accepts a free-form QF_BV query and
-  displays `sat`, `unsat`, `unknown`, or `error`;
+- [`index.html`](../playground/index.html) accepts SMT-LIB queries and sessions, displays models/proofs and
+  optimization results, and supports cancellation;
 - [`exercises.html`](../playground/exercises.html) substitutes learner answers
   or checks the negation of a claim, then gives solver-checked feedback.
 
@@ -46,6 +46,26 @@ native exporter supports the route; a bare UNSAT is not itself a proof artifact.
 SAT models retain native replay. Models with no supported SMT-LIB rendering
 return an explicit unsupported response. Native session limitations apply:
 declarations are global, and `(exit)` does not truncate the parsed script.
+
+## Optimization
+
+`optimize_smtlib_json(input, timeout_ms, lexicographic)` optimizes `(maximize t)`
+and `(minimize t)` objectives using the existing Int/unsigned-BV optimizers
+(BV widths up to 127 bits). `false` selects independent (`box`) objectives;
+`true` selects priority (`lex`) order. Lexicographic results stop at the first
+objective without a finite optimum; later objectives are omitted.
+
+```json
+{"status":"ok","mode":"box","objectives":[{"status":"optimal","value":"100"}]}
+```
+
+Objective statuses are `optimal`, `unbounded`, `infeasible`, and `unknown`.
+Exact values are decimal strings, preserving integers beyond JavaScript's
+safe integer range. Top-level `ok` reports successful execution, not that every
+objective has an optimum. Parse, unsupported-objective and backend failures
+return `error`. The timeout is cooperative and per objective; parsing is outside
+that search budget. Feasibility probes retain native replay checks. This API
+does not export an optimality certificate or an associated optimal model.
 
 ## Prerequisites
 
@@ -132,8 +152,8 @@ The free-form page includes four useful boundaries:
 
 1. `x + 1 = 0` over eight bits returns `sat`;
 2. `x = 0` and `x = 1` returns `unsat`;
-3. the 8,192-bit multiplication example returns `unknown` with an encoding
-   budget classification;
+3. the 8,192-bit multiplication example returns replay-checked `sat` through
+   preprocessing without constructing the oversized multiplication circuit;
 4. malformed SMT-LIB returns `error`; arithmetic scripts use the full dispatcher.
 
 The first result establishes that a model exists and has passed internal replay;
@@ -147,6 +167,7 @@ The generated module exports:
 ```text
 solve_smtlib_json(input: string, timeout_ms: number) -> string
 solve_smtlib_session_json(input: string, timeout_ms: number) -> string
+optimize_smtlib_json(input: string, timeout_ms: number, lexicographic: boolean) -> string
 version() -> string
 ```
 
@@ -165,10 +186,12 @@ Parse the first result as JSON:
 solving. Treat `status` as a four-way result. In particular, never turn
 `unknown` or `error` into `unsat`.
 
-The exported call is synchronous. Long solves occupy the page's main thread
-until the solver returns; the current playground does not use a Web Worker or
-provide cancellation. The timeout is a ceiling per query, rather than a total session deadline.
-Use a Web Worker when embedding long solves in an interactive application.
+The exported calls are synchronous. The playground runs them in a dedicated
+module Web Worker, so the page remains responsive. Cancel terminates the worker
+and loads a new engine; cancellation produces no solver verdict. Session
+timeouts apply per query and optimization timeouts per objective. Neither is a
+hard interruption or total-script deadline. Custom integrations can use the
+same worker approach.
 
 ## CI-equivalent Node smoke
 
@@ -202,7 +225,11 @@ python3 -m http.server --bind 127.0.0.1 8765
 
 A successful page reports a nonzero check count and `status: passed`. These
 checks cover theory routes, scoped sessions, models, cores, proof output,
-command errors, and zero-budget unknown.
+command errors, zero-budget unknown, and optimization. To verify the playground
+worker, generate the web bundle into `docs/playground/pkg` and open
+`/scripts/check-wasm-playground.html` from the same repository-root server.
+That page checks model/proof display, priority optima, cancellation and a fresh
+worker solving after cancellation.
 
 This validates Node-target glue and real solver calls. The `wasm-pack --target
 web` build plus an HTTP page load is a separate browser-packaging check; neither

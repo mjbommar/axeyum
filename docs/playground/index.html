@@ -24,6 +24,8 @@
           padding:5px 12px; font-size:12px; cursor:pointer; }
   .chip:hover { border-color:var(--accent); }
   label { color:var(--muted); font-size:13px; }
+  select { background:var(--panel); color:var(--ink); padding:7px; border-radius:8px; }
+  pre { white-space:pre-wrap; overflow-wrap:anywhere; }
   input[type=number] { width:90px; background:var(--panel); color:var(--ink); border:1px solid #2a2f3a; border-radius:8px; padding:7px; }
   #result { margin-top:16px; padding:16px; border-radius:10px; background:var(--panel); border:1px solid #2a2f3a; min-height:54px; }
   .verdict { font-size:26px; font-weight:800; letter-spacing:.5px; }
@@ -45,14 +47,24 @@
     <span class="tag">Examples:</span>
     <button class="chip" data-ex="sat">sat (x + 1 = 0)</button>
     <button class="chip" data-ex="unsat">unsat (x = 0 ∧ x = 1)</button>
-    <button class="chip" data-ex="unknown">unknown (wide multiply)</button>
+    <button class="chip" data-ex="wide">wide product</button>
+    <button class="chip" data-ex="model">integer model</button>
+    <button class="chip" data-ex="proof">arithmetic proof</button>
+    <button class="chip" data-ex="optimize">optimization</button>
   </div>
 
   <textarea id="query" spellcheck="false"></textarea>
 
   <div class="row">
-    <button id="solve">Solve</button>
-    <label>timeout <input id="timeout" type="number" value="5000" min="100" step="100" /> ms</label>
+    <button id="solve" disabled>Solve</button>
+    <button id="cancel" disabled>Cancel</button>
+    <label>output <select id="mode">
+      <option value="session">Session (models and proofs)</option>
+      <option value="verdict">Single verdict</option>
+      <option value="box">Independent optima</option>
+      <option value="lex">Priority optima</option>
+    </select></label>
+    <label>timeout <input id="timeout" type="number" value="5000" min="0" max="4294967295" step="100" /> ms</label>
     <span id="status" class="tag"></span>
   </div>
 
@@ -61,7 +73,7 @@
 <footer>
   Built from <code>crates/axeyum-wasm</code> via wasm-pack. Not live yet? See the
   <a href="README.md">playground README</a> to build the bundle. The same
-  replay-checked scalar QF_BV backend used by native consumers runs here.
+  pure-Rust multi-theory dispatcher used by native consumers runs here.
 </footer>
 
 <script type="module">
@@ -75,11 +87,34 @@ const EXAMPLES = {
 (assert (= x #x00))
 (assert (= x #x01))
 (check-sat)`,
-  unknown: `(set-logic QF_BV)
+  model: `(set-logic QF_LIA)
+(declare-const x Int)
+(assert (> x 5))
+(assert (< x 10))
+(check-sat)
+(get-model)
+(get-value (x))`,
+  proof: `(set-logic QF_LIA)
+(set-option :produce-proofs true)
+(declare-const x Int)
+(assert (> x 5))
+(assert (< x 3))
+(check-sat)
+(get-proof)`,
+  optimize: `(set-logic QF_LIA)
+(declare-const x Int)
+(declare-const y Int)
+(assert (>= x 0))
+(assert (>= y 0))
+(assert (<= (+ x y) 10))
+(maximize y)
+(maximize x)
+(check-sat)`,
+  wide: `(set-logic QF_BV)
 (declare-const p (_ BitVec 8192))
 (declare-const q (_ BitVec 8192))
-; a constrained 8192-bit multiply is too large to encode →
-; Axeyum refuses it deterministically as a graceful "unknown"
+; The full dispatcher can find a replay-checked reduced witness
+; without constructing the enormous multiplication circuit.
 (assert (= (bvmul p q) (_ bv1 8192)))
 (check-sat)`,
 };
@@ -87,9 +122,14 @@ const EXAMPLES = {
 const $ = (id) => document.getElementById(id);
 $("query").value = EXAMPLES.sat;
 for (const c of document.querySelectorAll(".chip"))
-  c.onclick = () => { $("query").value = EXAMPLES[c.dataset.ex]; };
+  c.onclick = () => {
+    $("query").value = EXAMPLES[c.dataset.ex];
+    $("mode").value = c.dataset.ex === "optimize" ? "lex" : "session";
+  };
 
-let solveFn = null;
+let worker = null;
+let nextId = 0;
+let pending = null;
 
 function showResult(status, detail, logic, ms) {
   const cls = { sat: "v-sat", unsat: "v-unsat", unknown: "v-unknown", error: "v-error" }[status] || "v-unknown";
@@ -110,37 +150,73 @@ function showResult(status, detail, logic, ms) {
   }
 }
 
-async function boot() {
-  try {
-    const mod = await import("./pkg/axeyum_wasm.js");
-    await mod.default();              // init the wasm
-    solveFn = mod.solve_smtlib_json;
-    $("status").textContent = "engine ready · axeyum-wasm " + (mod.version ? mod.version() : "");
-  } catch (e) {
-    const b = $("banner");
-    b.style.display = "block";
-    b.innerHTML = "Live solving is not enabled yet — the WASM bundle isn't built. " +
-      "See <a href='README.md'>README</a> (<code>wasm-pack build</code>). " +
-      "You can still read and edit the example queries.";
-    $("solve").disabled = true;
-    $("status").textContent = "demo mode (no engine)";
+function showPayload(payload, ms) {
+  const verdicts = (payload.responses || []).filter(response => response.kind === "check-sat");
+  const last = verdicts.at(-1);
+  const status = payload.status === "ok" ? (last?.status || "ok") : payload.status;
+  showResult(status, payload.detail, payload.logic, ms);
+  if (payload.responses || payload.objectives) {
+    const output = document.createElement("pre");
+    output.textContent = JSON.stringify(payload.responses || payload.objectives, null, 2);
+    $("result").appendChild(output);
   }
 }
 
+function boot() {
+  if (worker) worker.terminate();
+  pending = null;
+  $("solve").disabled = true;
+  $("cancel").disabled = true;
+  $("status").textContent = "loading engine…";
+  $("banner").style.display = "none";
+  const current = new Worker("./solver-worker.js", {type: "module"});
+  worker = current;
+  function failed(detail) {
+    if (worker !== current) return;
+    $("banner").style.display = "block";
+    $("banner").textContent = "Engine unavailable. Build the WASM bundle as described in the playground README. " + detail;
+    $("status").textContent = "demo mode (no engine)";
+    $("solve").disabled = true;
+    $("cancel").disabled = true;
+    pending = null;
+  }
+  current.onerror = event => failed(event.message || "Worker failed");
+  current.onmessage = ({data}) => {
+    if (worker !== current) return;
+    if (data.type === "ready") {
+      $("status").textContent = "engine ready · axeyum-wasm " + data.version;
+      $("solve").disabled = false;
+    } else if (data.type === "init-error") {
+      failed(data.detail);
+    } else if (data.type === "result" && data.id === pending) {
+      showPayload(data.payload, data.elapsed);
+      $("status").textContent = "done";
+      $("solve").disabled = false;
+      $("cancel").disabled = true;
+      pending = null;
+    }
+  };
+}
+
 $("solve").onclick = () => {
-  if (!solveFn) return;
+  if (!worker || pending !== null) return;
+  const timeout = Number($("timeout").value);
+  if (!Number.isInteger(timeout) || timeout < 0 || timeout > 4294967295) {
+    showResult("error", "Timeout must be an integer from 0 to 4294967295 ms.");
+    return;
+  }
+  pending = ++nextId;
   $("status").textContent = "solving…";
-  // defer so the UI repaints before the (synchronous) solve runs
-  setTimeout(() => {
-    const t0 = performance.now();
-    let out;
-    try { out = JSON.parse(solveFn($("query").value, parseInt($("timeout").value, 10) || 5000)); }
-    catch (e) { out = { status: "error", detail: String(e) }; }
-    const ms = performance.now() - t0;
-    showResult(out.status, out.detail, out.logic, ms);
-    $("status").textContent = "done";
-  }, 10);
+  $("solve").disabled = true;
+  $("cancel").disabled = false;
+  worker.postMessage({id: pending, input: $("query").value, timeout, mode: $("mode").value});
 };
+$("cancel").onclick = () => {
+  if (pending === null) return;
+  showResult("cancelled", "The worker was terminated; no solver verdict was returned.");
+  boot();
+};
+window.addEventListener("pagehide", () => worker?.terminate());
 
 boot();
 </script>

@@ -70,3 +70,72 @@ Several fully-qualified std Instant calls would compile but panic in WASM.
 Do not treat this inventory as a claim that every named theory is complete.
 Do not turn unsupported or unknown into unsat. Preserve original-term model
 replay and explicit proof verification. ADR-2201 records the API decision.
+
+## Optimization, workers and resource-boundary review
+
+- Added optimize_smtlib_json with exact string-valued optima, independent and
+  priority modes. Fixed native SolverConfig being discarded; lex stops at the
+  first non-optimal predecessor (ADR-2202). Native optimization filter: 5 passed;
+  binding suite including exact >2^53 values: 4 passed.
+- Playground worker executes verdict/session/optimization calls and supports
+  cancellation by termination. The dedicated interaction page passed 16 checks
+  in Chromium, including model/proof display, priority optima, cancellation and
+  solving again after reload. Raw ABI remains synchronous.
+- A real 8,192-bit multiply probe exceeded 30 seconds and ~2.7 GB RSS under a
+  one-second budget; terminated. The optional reduction circuit-size comparison
+  bypassed backend resource preflight and used unbounded lowering. It now skips
+  above the existing absolute encoding ceiling and uses deadline-aware lowering
+  otherwise (ADR-2203). The original example now decides SAT with a replayed
+  reduced witness; its old unknown expectation and UI label were corrected.
+- Additional unsigned bounds on the wide product exposed a real WASM stack
+  overflow in CNF collect_private_and_leaf. Replaced recursive AND-tree descent
+  with an explicit stack preserving traversal/encoding order (ADR-2204). The
+  same query now returns Unknown(EncodingBudget), projected 1,610,686,473 clauses
+  versus the existing 64,000,000 ceiling. Other recursive planner helpers still
+  need review. A 20,000-deep AND-chain regression is in the CNF suite.
+- Updated bundle: 42 shared runtime checks pass in Node and Chromium. Browser
+  page output explicitly reports passed and checks=42; worker page reports
+  passed and checks=16. The worker was tested again after the CNF rebuild.
+- Current native cost-probe regression: 1 passed (101 filtered). Initial full
+  SMT-LIB sweep: 100 passed, 2 failed; one was the stale unknown expectation
+  now corrected and passing. Remaining failure is decides_symbolic_float128_fma
+  returning timeout under its existing 30-second budget; unresolved.
+- Full solver library (2,007 tests) is still running in session 56921 and has
+  reported check_qf_uf_with_config_is_bounded_by_timeout FAILED; failure detail
+  awaits the terminal report. This binary predates the last resource fixes.
+- Workspace session 48409 continues through the earlier-clock baseline; this
+  is not evidence for every later edit. CNF library session 12220 tests the
+  iterative traversal. Do not restart a live job based on elapsed observation.
+- WASM build was deliberately rescheduled from a queued 24 GB job to an 8 GB
+  ceiling: host has ~61 GB RAM, two 24 GB test jobs occupy the default slots,
+  and measured compile memory fits the smaller ceiling. Focused native jobs use
+  4 GB ceilings, keeping combined declared ceilings within host RAM.
+
+Remaining exported-domain inventory: the Python CAS modules already separate
+expressions, exact rationals/polynomials, transforms, number theory, matrices,
+finite fields and producer/checker pairs. Reuse those Rust contracts rather
+than inventing a parser from rendered CasExpr text. Kernel handles require
+provenance checks; kernel trust comes from actual axiom footprints, not names.
+The lean4export NDJSON importer accepts BufRead and explicit record/line limits,
+so an in-memory stream is a viable WASM route; no filesystem bridge is needed.
+None of those domains is exposed merely by linking full solver dependencies.
+
+### Latest verification state
+
+- Final shared runtime population: **42 checks passed**, both Node and Chromium,
+  against the rebuilt debug WASM with the iterative CNF traversal. Includes both
+  wide-query regressions and 8 optimization assertions. The playground page was
+  re-run against that bundle: **16 interaction checks passed**.
+- The corrected native wide-witness regression passed; it checks SAT, not a
+  deliberately narrower unknown. The CNF 20,000-depth test has passed inside
+  the still-running full CNF suite (session 12220).
+- Workspace session 48409 is now terminal, exit **143**, during Lean-kernel
+  tests. No cargo/kernel process from that invocation remains. The log has
+  successful summaries for CAS (2,140), CNF (645, before the iterative change),
+  IR (104), importer (146), and other crates, but no final workspace pass.
+  Termination cause is not established by the log. A current-tree aggregate
+  retry remains required; do not report the earlier baseline sweep as green.
+- Full solver session 56921 is still live and has a UF timeout test failure.
+  Await its final failure report before deciding cause. The Float128 timeout
+  from the integration sweep also needs isolation/revalidation. Neither failure
+  is dismissed as pre-existing or as contention without evidence.

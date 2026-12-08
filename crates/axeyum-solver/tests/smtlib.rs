@@ -2623,3 +2623,58 @@ fn verdict_label(result: &CheckResult) -> &'static str {
         CheckResult::Unknown(_) => "unknown",
     }
 }
+
+/// The text optimizer must not silently replace its caller's resource limits.
+#[test]
+fn optimize_front_doors_honor_zero_budget() {
+    use axeyum_solver::{OptOutcome, optimize_smtlib, optimize_smtlib_lexicographic};
+    let script = "(declare-const x (_ BitVec 8)) (assert (bvule x #x64))
+                  (maximize x) (minimize x) (check-sat)";
+    let zero = config().with_timeout(std::time::Duration::ZERO);
+    let boxed = optimize_smtlib(script, &zero).expect("bounded optimization");
+    assert_eq!(boxed.len(), 2);
+    assert!(
+        boxed
+            .iter()
+            .all(|outcome| matches!(outcome, OptOutcome::Unknown(_))),
+        "{boxed:?}"
+    );
+    let lex = optimize_smtlib_lexicographic(script, &zero).expect("bounded lex optimization");
+    assert_eq!(
+        lex.len(),
+        1,
+        "a stopped predecessor cannot constrain its successors"
+    );
+    assert!(matches!(lex[0], OptOutcome::Unknown(_)), "{lex:?}");
+    assert_eq!(
+        optimize_smtlib(script, &config()).unwrap(),
+        vec![OptOutcome::Optimal(100), OptOutcome::Optimal(0)]
+    );
+}
+
+#[test]
+fn lex_optimization_stops_at_an_unbounded_predecessor() {
+    use axeyum_solver::{OptOutcome, optimize_smtlib, optimize_smtlib_lexicographic};
+    let script = "(declare-const x Int) (declare-const y Int)
+                  (assert (<= y 3)) (maximize x) (maximize y) (check-sat)";
+    assert_eq!(
+        optimize_smtlib_lexicographic(script, &config()).unwrap(),
+        vec![OptOutcome::Unbounded]
+    );
+    assert_eq!(
+        optimize_smtlib(script, &config()).unwrap(),
+        vec![OptOutcome::Unbounded, OptOutcome::Optimal(3)]
+    );
+}
+
+/// The optional preprocessor cost comparison must not construct an oversized
+/// original circuit when the reduced query has an inexpensive replayed witness.
+#[test]
+fn oversized_cost_comparison_does_not_starve_a_reduced_witness() {
+    let text = "(set-logic QF_BV) (declare-const p (_ BitVec 8192))
+                (declare-const q (_ BitVec 8192))
+                (assert (= (bvmul p q) (_ bv1 8192))) (check-sat)";
+    let result = solve_smtlib(text, &config().with_timeout(Duration::from_secs(1)))
+        .expect("oversized encoding is a classified result");
+    assert!(matches!(result.result, CheckResult::Sat(_)), "{result:?}");
+}

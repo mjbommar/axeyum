@@ -1,0 +1,55 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Playground checks: running</title>
+<pre id="result">running</pre>
+<iframe id="playground" title="Solver playground" src="../docs/playground/index.html"></iframe>
+<script type="module">
+let checks = 0;
+const frame = document.querySelector('#playground');
+const result = document.querySelector('#result');
+function assert(condition, message) {
+  if (!condition) throw new Error(message);
+  checks++;
+}
+async function waitFor(predicate, label) {
+  const deadline = performance.now() + 60000;
+  while (!predicate()) {
+    if (performance.now() >= deadline) throw new Error(`Timed out: ${label}`);
+    await new Promise(resolve => setTimeout(resolve, 25));
+  }
+}
+try {
+  await waitFor(() => frame.contentDocument?.querySelector('#status')?.textContent.startsWith('engine ready'), 'worker initialized');
+  const doc = frame.contentDocument;
+  const get = id => doc.getElementById(id);
+  async function runExample(name) {
+    doc.querySelector(`[data-ex="${name}"]`).click();
+    get('solve').click();
+    assert(get('solve').disabled && !get('cancel').disabled, 'busy controls');
+    await waitFor(() => get('status').textContent === 'done', `${name} completed`);
+    assert(!get('solve').disabled && get('cancel').disabled, 'idle controls');
+    return JSON.parse(get('result').querySelector('pre').textContent);
+  }
+  const model = await runExample('model');
+  assert(model[0].status === 'sat', 'integer model verdict');
+  assert(model.some(r => r.kind === 'model' && r.text.includes('define-fun')), 'model output');
+  assert(model.some(r => r.kind === 'values' && r.values[0][0] === 'x'), 'value output');
+  const proof = await runExample('proof');
+  assert(proof[0].status === 'unsat', 'proof verdict');
+  assert(proof.some(r => r.kind === 'proof' && r.text.includes('(cl)')), 'proof output');
+  const optimum = await runExample('optimize');
+  assert(JSON.stringify(optimum.map(r => r.value)) === '["10","0"]', 'priority optima');
+  doc.querySelector('[data-ex="sat"]').click();
+  get('solve').click();
+  get('cancel').click();
+  assert(get('result').querySelector('.verdict').textContent === 'cancelled', 'cancellation is not a verdict');
+  await waitFor(() => get('status').textContent.startsWith('engine ready'), 'fresh worker ready');
+  const unsat = await runExample('unsat');
+  assert(unsat[0].status === 'unsat', 'new worker solves after cancellation');
+  result.textContent = JSON.stringify({status: 'passed', checks});
+  document.title = 'Playground checks: passed';
+} catch (error) {
+  result.textContent = JSON.stringify({status: 'failed', checks, detail: String(error), stack: error.stack});
+  document.title = 'Playground checks: failed';
+}
+</script>

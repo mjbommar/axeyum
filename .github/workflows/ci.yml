@@ -173,7 +173,7 @@ jobs:
         run: |
           wasm-bindgen --target nodejs --out-dir target/wasm-smoke \
             target/wasm32-unknown-unknown/debug/axeyum_wasm.wasm
-          node scripts/check-wasm-runtime.cjs target/wasm-smoke/axeyum_wasm.js
+          timeout 120s node scripts/check-wasm-runtime.cjs target/wasm-smoke/axeyum_wasm.js
           AXEYUM_WASM_BUILD_PROFILE=debug \
             node scripts/measure-wasm-qfbv.cjs target/wasm-smoke/axeyum_wasm.js 1
 

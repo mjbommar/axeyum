@@ -4,7 +4,8 @@
 use std::time::Duration;
 
 use axeyum_solver::{
-    CheckResult, SmtLibResponse, SolverConfig, solve_smtlib, solve_smtlib_session,
+    CheckResult, OptOutcome, SmtLibResponse, SolverConfig, optimize_smtlib,
+    optimize_smtlib_lexicographic, solve_smtlib, solve_smtlib_session,
 };
 use serde_json::{Value, json};
 use wasm_bindgen::prelude::*;
@@ -64,6 +65,40 @@ pub fn solve_smtlib_session_json(input: &str, timeout_ms: u32) -> String {
         })
         .to_string(),
         Err(error) => json!({"status": "error", "detail": error.to_string()}).to_string(),
+    }
+}
+
+/// Optimize SMT-LIB Int or unsigned BitVec objectives. `lexicographic` selects
+/// priority order (stopping at the first non-optimal result); false optimizes
+/// each objective independently. Exact optimum values are decimal strings.
+/// Timeout is cooperative and per objective; parsing is outside that budget.
+#[wasm_bindgen]
+#[must_use]
+pub fn optimize_smtlib_json(input: &str, timeout_ms: u32, lexicographic: bool) -> String {
+    let config = config(timeout_ms);
+    let result = if lexicographic {
+        optimize_smtlib_lexicographic(input, &config)
+    } else {
+        optimize_smtlib(input, &config)
+    };
+    match result {
+        Ok(outcomes) => json!({
+            "status": "ok", "mode": if lexicographic { "lex" } else { "box" },
+            "objectives": outcomes.iter().map(optimization_response).collect::<Vec<_>>(),
+        })
+        .to_string(),
+        Err(error) => json!({"status": "error", "detail": error.to_string()}).to_string(),
+    }
+}
+
+fn optimization_response(outcome: &OptOutcome) -> Value {
+    match outcome {
+        OptOutcome::Optimal(value) => json!({"status": "optimal", "value": value.to_string()}),
+        OptOutcome::Unbounded => json!({"status": "unbounded"}),
+        OptOutcome::Infeasible => json!({"status": "infeasible"}),
+        OptOutcome::Unknown(reason) => {
+            json!({"status": "unknown", "detail": format!("{reason:?}")})
+        }
     }
 }
 
@@ -146,5 +181,29 @@ mod tests {
             serde_json::from_str(&solve_smtlib_session_json("(get-model)", 1_000)).unwrap();
         assert_eq!(response["status"], "ok");
         assert_eq!(response["responses"][0]["kind"], "error");
+    }
+    #[test]
+    fn optimization_modes_and_exact_values() {
+        let script = "(declare-const x Int) (declare-const y Int)
+                      (assert (<= (+ x y) 10)) (assert (>= x 0)) (assert (>= y 0))
+                      (maximize y) (maximize x) (check-sat)";
+        for (lex, expected) in [(true, ["10", "0"]), (false, ["10", "10"])] {
+            let result: Value =
+                serde_json::from_str(&optimize_smtlib_json(script, 2_000, lex)).unwrap();
+            assert_eq!(result["status"], "ok", "{result}");
+            for (i, value) in expected.into_iter().enumerate() {
+                assert_eq!(
+                    result["objectives"][i],
+                    json!({"status": "optimal", "value": value})
+                );
+            }
+        }
+        let result: Value = serde_json::from_str(&optimize_smtlib_json(
+            "(declare-const x (_ BitVec 64)) (assert (= x (_ bv9007199254740993 64))) (maximize x)",
+            2_000,
+            false,
+        ))
+        .unwrap();
+        assert_eq!(result["objectives"][0]["value"], "9007199254740993");
     }
 }

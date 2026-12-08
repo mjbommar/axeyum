@@ -34,7 +34,10 @@ use crate::backend::{
     CheckResult, ModelPreference, SolverConfig, SolverError, UnknownKind, UnknownReason,
 };
 use crate::model::Model;
-use crate::optimize::{OptOutcome, maximize_bv, maximize_lia, minimize_bv, minimize_lia};
+use crate::optimize::{
+    OptOutcome, maximize_bv_with_config, maximize_lia_with_config, minimize_bv_with_config,
+    minimize_lia_with_config,
+};
 use crate::route_trace::{front_door_stage, record_front_door_result};
 
 /// The branch-node budget the word-equation route (ADR-0053, T-B.4b) spends per
@@ -3053,7 +3056,9 @@ fn apply_bounded_completeness_unsat(input: &str, result: CheckResult) -> CheckRe
 /// independent interpretation). The objective sort selects the engine — `Int`
 /// uses the simplex-bounded integer optimizer, `BitVec` the unsigned bit-vector
 /// optimizer — and each `Optimal` value is anchored by the underlying optimizer's
-/// model checks (ADR-0020 / the optimize module).
+/// model checks (ADR-0020 / the optimize module). Each objective receives the
+/// caller's configuration, including its cooperative timeout. Parsing is outside
+/// that per-objective search budget.
 ///
 /// # Errors
 ///
@@ -3061,7 +3066,6 @@ fn apply_bounded_completeness_unsat(input: &str, result: CheckResult) -> CheckRe
 /// for an objective outside the supported (`Int`/`BitVec`) optimization
 /// fragment, or any [`SolverError`] from the optimizer.
 pub fn optimize_smtlib(input: &str, config: &SolverConfig) -> Result<Vec<OptOutcome>, SolverError> {
-    let _ = config;
     let mut script = parse_script(input).map_err(|error| SolverError::Parse(error.to_string()))?;
     let query = smtlib_single_query(&script)?;
     let objectives = std::mem::take(&mut script.objectives);
@@ -3072,6 +3076,7 @@ pub fn optimize_smtlib(input: &str, config: &SolverConfig) -> Result<Vec<OptOutc
             &query.assertions,
             objective,
             is_max,
+            config,
         )?);
     }
     Ok(outcomes)
@@ -3081,7 +3086,10 @@ pub fn optimize_smtlib(input: &str, config: &SolverConfig) -> Result<Vec<OptOutc
 /// optimized subject to the previous ones being **fixed at their optima**. The
 /// first objective is optimized over the assertions; if it has an exact optimum,
 /// the constraint `objective = optimum` is added before optimizing the next, and
-/// so on. Returns the optima in priority (declaration) order. (Z3's `lex` mode;
+/// so on. Stops at the first non-optimal outcome, returning the finite optimum
+/// prefix and that stopping outcome. Each objective receives the caller's
+/// configuration and cooperative timeout, with parsing outside that budget.
+/// Returns the optima in priority (declaration) order. (Z3's `lex` mode;
 /// [`optimize_smtlib`] gives the independent/`box` interpretation.)
 ///
 /// # Errors
@@ -3092,14 +3100,13 @@ pub fn optimize_smtlib_lexicographic(
     input: &str,
     config: &SolverConfig,
 ) -> Result<Vec<OptOutcome>, SolverError> {
-    let _ = config;
     let mut script = parse_script(input).map_err(|error| SolverError::Parse(error.to_string()))?;
     let query = smtlib_single_query(&script)?;
     let objectives = std::mem::take(&mut script.objectives);
     let mut assertions = query.assertions;
     let mut outcomes = Vec::with_capacity(objectives.len());
     for (objective, is_max) in objectives {
-        let outcome = optimize_one(&mut script.arena, &assertions, objective, is_max)?;
+        let outcome = optimize_one(&mut script.arena, &assertions, objective, is_max, config)?;
         // Pin this objective at its optimum for the lower-priority ones.
         if let OptOutcome::Optimal(value) = outcome {
             let pin = match script.arena.sort_of(objective) {
@@ -3125,7 +3132,13 @@ pub fn optimize_smtlib_lexicographic(
                 .map_err(|e| SolverError::Backend(e.to_string()))?;
             assertions.push(eq);
         }
+        let stopped = !matches!(outcome, OptOutcome::Optimal(_));
         outcomes.push(outcome);
+        if stopped {
+            // A lower-priority optimum is undefined until every predecessor
+            // has a finite optimum. Return the completed prefix and its stop.
+            break;
+        }
     }
     Ok(outcomes)
 }
@@ -3137,12 +3150,13 @@ fn optimize_one(
     assertions: &[axeyum_ir::TermId],
     objective: axeyum_ir::TermId,
     is_max: bool,
+    config: &SolverConfig,
 ) -> Result<OptOutcome, SolverError> {
     match (arena.sort_of(objective), is_max) {
-        (Sort::Int, true) => maximize_lia(arena, assertions, objective),
-        (Sort::Int, false) => minimize_lia(arena, assertions, objective),
-        (Sort::BitVec(_), true) => maximize_bv(arena, assertions, objective),
-        (Sort::BitVec(_), false) => minimize_bv(arena, assertions, objective),
+        (Sort::Int, true) => maximize_lia_with_config(arena, assertions, objective, config),
+        (Sort::Int, false) => minimize_lia_with_config(arena, assertions, objective, config),
+        (Sort::BitVec(_), true) => maximize_bv_with_config(arena, assertions, objective, config),
+        (Sort::BitVec(_), false) => minimize_bv_with_config(arena, assertions, objective, config),
         (other, _) => Err(SolverError::Unsupported(format!(
             "optimization objective of sort {other:?} (only Int and BitVec are supported)"
         ))),

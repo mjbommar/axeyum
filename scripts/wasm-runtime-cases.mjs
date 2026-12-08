@@ -42,6 +42,13 @@ export function checkRuntime(wasm) {
       (assert (forall ((x U)) (= (f x) x))) (assert (distinct (f a) a)) (check-sat)`, 'unsat'],
     ['quantified nonlinear BV witness', `(set-logic BV)
       (assert (exists ((x (_ BitVec 4))) (= (bvmul x x) #x9))) (check-sat)`, 'sat'],
+    ['wide reduced multiplication witness', `(set-logic QF_BV)
+      (declare-const p (_ BitVec 8192)) (declare-const q (_ BitVec 8192))
+      (assert (= (bvmul p q) (_ bv1 8192))) (check-sat)`, 'sat'],
+    ['bounded wide product encoding refusal', `(set-logic QF_BV)
+      (declare-const p (_ BitVec 8192)) (declare-const q (_ BitVec 8192))
+      (assert (= (bvmul p q) (_ bv1 8192)))
+      (assert (bvugt p (_ bv1 8192))) (assert (bvugt q (_ bv1 8192))) (check-sat)`, 'unknown'],
     ['malformed input', '(assert', 'error'],
   ]) solve(label, script, expected);
   const zero = JSON.parse(wasm.solve_smtlib_json('(declare-const x Int) (assert (> x 0)) (check-sat)', 0));
@@ -72,5 +79,25 @@ export function checkRuntime(wasm) {
   equal(proof.responses[1].text.includes('(cl)'), true, 'empty clause');
   const errors = JSON.parse(wasm.solve_smtlib_session_json('(get-model) (set-option :not-an-option true)', 2000));
   equal(errors.responses.map(x => x.kind), ['error', 'unsupported'], 'command errors');
+  const objectives = `(declare-const x Int) (declare-const y Int)
+    (assert (<= (+ x y) 10)) (assert (>= x 0)) (assert (>= y 0))
+    (maximize y) (maximize x) (check-sat)`;
+  for (const [lex, expected] of [[true, ['10', '0']], [false, ['10', '10']]]) {
+    const result = JSON.parse(wasm.optimize_smtlib_json(objectives, 2000, lex));
+    equal(result.status, 'ok', 'optimization completed');
+    equal(result.objectives.map(x => [x.status, x.value]), expected.map(v => ['optimal', v]), 'objective priority');
+  }
+  const exact = JSON.parse(wasm.optimize_smtlib_json(`(declare-const x (_ BitVec 64))
+    (assert (= x (_ bv9007199254740993 64))) (maximize x)`, 2000, false));
+  equal(exact.objectives[0], {status: 'optimal', value: '9007199254740993'}, 'exact optimum beyond 2^53');
+  const stopped = JSON.parse(wasm.optimize_smtlib_json(`(declare-const x Int) (declare-const y Int)
+    (assert (<= y 3)) (maximize x) (maximize y)`, 2000, true));
+  equal(stopped.objectives, [{status: 'unbounded'}], 'lex stops after unbounded predecessor');
+  const impossible = JSON.parse(wasm.optimize_smtlib_json(`(declare-const x Int)
+    (assert (> x 5)) (assert (< x 3)) (maximize x)`, 2000, false));
+  equal(impossible.objectives, [{status: 'infeasible'}], 'infeasible objective');
+  const limited = JSON.parse(wasm.optimize_smtlib_json(`(declare-const x (_ BitVec 8))
+    (assert (bvule x #x64)) (maximize x)`, 0, false));
+  equal(limited.objectives[0].status, 'unknown', 'optimizer budget propagation');
   return checks;
 }

@@ -4802,10 +4802,21 @@ fn reduction_shrinks_encoding(
     if !bit_blastable(original) || !bit_blastable(reduced) {
         return true;
     }
-    let Ok(reduced_lowering) = axeyum_bv::lower_terms(arena, reduced) else {
+    // This optional cost comparison must not construct circuits the backend
+    // itself refuses before lowering. Keep the reduction and let normal
+    // dispatch decide/refuse it, preserving its model reconstruction trail.
+    if [original, reduced].into_iter().any(|terms| {
+        crate::sat_bv_backend::estimate_blast_clauses(arena, terms)
+            > crate::sat_bv_backend::ABSOLUTE_CLAUSE_CEILING
+    }) {
+        return true;
+    }
+    let Ok(reduced_lowering) = axeyum_bv::lower_terms_with_deadline(arena, reduced, deadline)
+    else {
         return true;
     };
-    let Ok(original_lowering) = axeyum_bv::lower_terms(arena, original) else {
+    let Ok(original_lowering) = axeyum_bv::lower_terms_with_deadline(arena, original, deadline)
+    else {
         return true;
     };
     reduced_lowering.aig().node_count() <= original_lowering.aig().node_count()

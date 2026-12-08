@@ -11,13 +11,16 @@ code. See the rationale in [internals/documentation.md](../internals/documentati
 
 ## Two pages
 
-- **[`index.html`](index.html)** — the free-form QF_BV solver: paste an SMT-LIB
-  bit-vector query.
+- **[`index.html`](index.html)** — the free-form multi-theory solver: paste an
+  SMT-LIB query or session, inspect model/proof responses, or optimize integer
+  and unsigned-bit-vector objectives. Solving runs in a dedicated worker;
+  Cancel terminates the current computation and reloads the engine.
 - **[`exercises.html`](exercises.html)** — the **self-checking exercise widget**
   for the [K-12 curriculum](../curriculum/k12/README.md): pose → student answers →
   the real solver grades by *replay* ("find x") or *assert-the-negation*
   ("is it always true?"), with solver-checked verdict feedback. The current
-  browser API does not display a model or export a proof artifact.
+  exercise page displays verdict feedback; the free-form page also exposes
+  session models and proof output.
 
 ## Try it
 
@@ -32,9 +35,11 @@ A starter query is pre-loaded:
 ```
 
 Expected: **`sat`** (the internally replayed witness is `x = #xff`, although
-the current browser JSON surface displays only the verdict). Toggle to the
-contradictory variant for **`unsat`**, and try a wide multiply for an honest
-**`unknown`**.
+the single-verdict mode displays only the verdict). Select Session and add
+`(get-model)` or `(get-value (x))` to see the witness. Toggle to the
+contradictory variant for **`unsat`**. The wide product also has a replayed
+witness through preprocessing. Set the timeout to zero for a classified
+**`unknown`** resource outcome.
 
 ## Status
 
@@ -42,8 +47,9 @@ The playground UI ([`index.html`](index.html)) is complete and ships with a
 graceful fallback: until the WASM bundle is built, it explains how to enable
 live solving and still lets you read/edit examples. The binding crate
 ([`crates/axeyum-wasm`](../../crates/axeyum-wasm)) is a workspace member. Host
-tests exercise real SAT/UNSAT queries and CI compiles the minimal solver
-profile for `wasm32-unknown-unknown`.
+tests exercise real SAT/UNSAT queries, models, and optimization. CI compiles the
+full pure-Rust solver for `wasm32-unknown-unknown` and executes shared runtime
+checks under Node. The same cases have a browser smoke page in `scripts/`.
 
 ## Build the bundle (activation)
 
@@ -72,8 +78,10 @@ CI-equivalent smoke, and troubleshooting, see the
 ```mermaid
 flowchart LR
     ta["SMT-LIB textarea"] --> js["index.html (JS)"]
-    js -->|"solve_smtlib_json(text, timeout)"| wasm["axeyum_wasm.wasm<br/>(axeyum-solver compiled to WASM)"]
-    wasm -->|"{status, logic, detail}"| js
+    js -->|"request"| worker["solver-worker.js"]
+    worker -->|"verdict / session / optimization"| wasm["axeyum_wasm.wasm<br/>(pure-Rust full solver)"]
+    wasm -->|"JSON response"| worker
+    worker -->|"response"| js
     js --> out["verdict panel<br/>sat / unsat / unknown"]
     classDef a fill:#eef,stroke:#557;
     classDef w fill:#e7f6e7,stroke:#2e7d32;
@@ -81,12 +89,18 @@ flowchart LR
     class wasm w;
 ```
 
-The binding parses SMT-LIB but deliberately admits only the scalar QF_BV
-profile, then calls the same replay-checked `SatBvBackend` used by native
-consumers. A `sat` is still verified against the original query before it is
-shown. Broader logics fail closed instead of pulling the full solver surface
-into the browser artifact. The page does not currently expose the replayed
-model or an UNSAT certificate; use the native evidence APIs for those artifacts.
+The binding uses the native full pure-Rust SMT-LIB front door. A `sat` retains
+original-query replay checks. Session mode displays ordered models, values,
+cores, checked Alethe proofs and explicit unsupported/error responses. Enable
+`:produce-proofs` or `:produce-unsat-cores` before requesting those artifacts.
+An UNSAT verdict without an artifact is not itself a portable proof.
+
+Optimization has independent (`box`) and priority (`lex`) modes. Priority mode
+stops after the first objective without a finite optimum. Values are exact
+decimal strings; the API does not return an optimality certificate or model.
+Search budgets are cooperative and per query/objective. Cancel terminates the
+worker, discarding the computation, and starts a fresh engine. Query text stays
+in the page. See the [WASM guide](../user-guide/wasm.md) for API contracts.
 
 ## Why this is the right interactivity for Axeyum
 
@@ -94,7 +108,6 @@ model or an UNSAT certificate; use the native evidence APIs for those artifacts.
   the native fit, and it runs entirely client-side (great for static docs / CI).
 - **Real engine over canned output** — examples execute the committed solver, so
   they stay correct by construction (the Verso spirit, solver-flavored).
-- **Pure Rust** — the default `qfbv` solver build is wasm-compatible (ADR-0017),
-  so this adds no C/C++ dependency. The text parser retains its own pure-Rust
-  FP/string parsing dependencies; bundle size and latency remain measured
-  deployment questions rather than inferred claims.
+- **Pure Rust** — the `full` solver feature includes no native oracle or C/C++
+  dependency. Browser clock handling follows ADR-0017 and ADR-2201. Bundle size
+  and latency remain measured deployment questions.

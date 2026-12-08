@@ -124,17 +124,22 @@ arithmetic; lift § 1029 and check a rule spanning both sections. Detail:
 [`docs/rules-as-code/ROADMAP.md`](docs/rules-as-code/ROADMAP.md).
 
 **WASM runtime expansion (`WIP`, wasm-runtime, 2026-12-08; CON consumer work, user-directed).**
-Full pure-Rust SMT-LIB dispatcher and ordered sessions replace scalar-only WASM.
-Real debug WASM passes 32 shared checks under Node and Chromium: theory routes,
-quantified UF/BV, models/values, scopes, assumptions, reset, cores, checked proof
-output, command errors and zero-budget unknown. Existing QF_BV smoke passes.
-CI now runs the broader Node suite. Browser page shares the exact cases.
-IR library: 104 passed; broader workspace build found two missing test-module
-clock imports, now repaired. Workspace library retry is running, not a pass
-(tool session 48409; `/var/tmp/axeyum-wasm-workspace-lib.log`).
-Next: finish regressions; fix native SMT-LIB optimization helpers discarding
-SolverConfig before exposing optimization; audit CAS/kernel/evidence exports;
-update playground and worker handling. [Review](docs/plan/notes/wasm-runtime.md).
+Full pure-Rust SMT-LIB, sessions and exact box/lex optimization are exposed.
+Fixed optimization config loss and invalid lex continuation. Playground now
+uses a cancellable worker with model/proof/optimization display. Real WASM:
+42 shared Node/Chromium checks pass; 16 playground interaction checks pass.
+Wide-query probes found and repaired an unbounded preprocessing cost lowering
+and a recursive CNF AND-tree stack overflow (ADRs 2202–2204). Original wide
+product now gets a replayed SAT witness; the bounded variant returns encoding
+budget unknown, preserving both capability and resource classification.
+Focused native: 5 optimizer tests, 4 binding tests, 1 cost-probe test passed.
+Broader gates are NOT green: SMT-LIB sweep had a Float128 FMA timeout (and a
+now-corrected stale wide-query expectation). Full solver session 56921 is still
+running with a UF timeout test failure; workspace session 48409 terminated
+with exit 143 during kernel tests (not a pass); CNF session 12220 is running. Logs `/var/tmp/axeyum-wasm-{solver-lib,workspace-lib,cnf-lib}.log`.
+Next: resolve gate failures, finish CNF recursion audit and remaining required
+front-door/dispatch gates, then expose CAS/kernel/evidence/configuration APIs.
+[Review](docs/plan/notes/wasm-runtime.md).
 
 ### SOL — Solver parity
 

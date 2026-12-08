@@ -6,6 +6,9 @@ solver or server is required. The single-query API returns JSON with distinct
 
 `solve_smtlib_session_json` also exposes ordered incremental queries, assumptions,
 models, values, assertion queries, unsat cores and checked Alethe proof output.
+`optimize_smtlib_json` exposes independent and lexicographic Int/unsigned-BV
+objectives with exact decimal-string optima and per-objective search budgets.
+
 Unsupported commands and command-state errors remain explicit in the response
 stream. Models and proofs retain the native solver's replay/checking boundaries
 and representability limitations.

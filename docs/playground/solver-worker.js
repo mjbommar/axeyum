@@ -1,0 +1,26 @@
+// Each worker owns its WASM instance. Terminating it cancels the current call.
+const engine = import('./pkg/axeyum_wasm.js').then(async wasm => {
+  await wasm.default();
+  return wasm;
+});
+engine.then(wasm => self.postMessage({type: 'ready', version: wasm.version()}))
+  .catch(error => self.postMessage({type: 'init-error', detail: String(error)}));
+self.onmessage = async ({data}) => {
+  const started = performance.now();
+  let payload;
+  try {
+    const wasm = await engine;
+    let text;
+    switch (data.mode) {
+      case 'verdict': text = wasm.solve_smtlib_json(data.input, data.timeout); break;
+      case 'session': text = wasm.solve_smtlib_session_json(data.input, data.timeout); break;
+      case 'box': text = wasm.optimize_smtlib_json(data.input, data.timeout, false); break;
+      case 'lex': text = wasm.optimize_smtlib_json(data.input, data.timeout, true); break;
+      default: throw new Error('Unknown solve mode');
+    }
+    payload = JSON.parse(text);
+  } catch (error) {
+    payload = {status: 'error', detail: String(error)};
+  }
+  self.postMessage({type: 'result', id: data.id, payload, elapsed: performance.now() - started});
+};
