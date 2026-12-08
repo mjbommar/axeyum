@@ -184,6 +184,26 @@ AXEYUM_WASM_BUILD_PROFILE=debug \
   node scripts/measure-wasm-qfbv.cjs target/wasm-smoke/axeyum_wasm.js 1
 ```
 
+Run the broader runtime checks against that same generated module:
+
+```sh
+node scripts/check-wasm-runtime.cjs target/wasm-smoke/axeyum_wasm.js
+```
+
+The shared cases also run in a browser. Generate web-target glue, serve the
+repository root, then open the smoke page:
+
+```sh
+wasm-bindgen --target web --out-dir target/wasm-browser \
+  target/wasm32-unknown-unknown/debug/axeyum_wasm.wasm
+python3 -m http.server --bind 127.0.0.1 8765
+# http://127.0.0.1:8765/scripts/check-wasm-runtime-browser.html?module=../target/wasm-browser/axeyum_wasm.js
+```
+
+A successful page reports a nonzero check count and `status: passed`. These
+checks cover theory routes, scoped sessions, models, cores, proof output,
+command errors, and zero-budget unknown.
+
 This validates Node-target glue and real solver calls. The `wasm-pack --target
 web` build plus an HTTP page load is a separate browser-packaging check; neither
 one alone proves the other.

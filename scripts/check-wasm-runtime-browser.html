@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>WASM runtime checks: running</title>
+<pre id="result">running</pre>
+<script type="module">
+import {checkRuntime} from './wasm-runtime-cases.mjs';
+try {
+  const argument = new URLSearchParams(location.search).get('module');
+  if (!argument) throw new Error('module must name generated web-target glue');
+  const url = new URL(argument, location.href);
+  if (url.origin !== location.origin) throw new Error('module must have the same origin');
+  const wasm = await import(url.href);
+  await wasm.default();
+  const checks = checkRuntime(wasm);
+  document.querySelector('#result').textContent = JSON.stringify({status: 'passed', checks});
+  document.title = 'WASM runtime checks: passed';
+} catch (error) {
+  document.querySelector('#result').textContent = JSON.stringify({status: 'failed', detail: String(error), stack: error.stack});
+  document.title = 'WASM runtime checks: failed';
+}
+</script>

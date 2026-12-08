@@ -158,7 +158,7 @@ jobs:
       - run: cargo check --workspace
 
   wasm-qfbv:
-    name: build and smoke-test (wasm32 QF_BV profile)
+    name: build and smoke-test (wasm32 multi-theory runtime)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -169,10 +169,11 @@ jobs:
       - run: cargo build -p axeyum-wasm --target wasm32-unknown-unknown
       - name: install matching wasm-bindgen CLI
         run: cargo install wasm-bindgen-cli --version 0.2.123 --locked
-      - name: execute SAT and UNSAT smoke cases in Node WebAssembly
+      - name: execute multi-theory and evidence checks in Node WebAssembly
         run: |
           wasm-bindgen --target nodejs --out-dir target/wasm-smoke \
             target/wasm32-unknown-unknown/debug/axeyum_wasm.wasm
+          node scripts/check-wasm-runtime.cjs target/wasm-smoke/axeyum_wasm.js
           AXEYUM_WASM_BUILD_PROFILE=debug \
             node scripts/measure-wasm-qfbv.cjs target/wasm-smoke/axeyum_wasm.js 1
 

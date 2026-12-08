@@ -21689,7 +21689,7 @@ mod string_escape_tests {
     use std::collections::BTreeSet;
 
     use super::{
-        ExactEqualityFacts, ExactFixedWordLanguage, ExactRewriteTerm, SourceValue,
+        ExactEqualityFacts, ExactFixedWordLanguage, ExactRewriteTerm, Instant, SourceValue,
         build_source_string_sat_problem, decimal_code_points, decode_string_code_points,
         eval_pinned_word_semantics, exact_affine_equalities_equal, exact_affine_orderings_equal,
         exact_affine_zero_forces_nonpositive, exact_affine_zero_forces_positive,

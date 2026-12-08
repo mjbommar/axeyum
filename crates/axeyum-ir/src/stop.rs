@@ -164,7 +164,7 @@ pub fn past_deadline(deadline: Option<Instant>) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{StopScope, StopToken, stop_requested};
+    use super::{Instant, StopScope, StopToken, stop_requested};
 
     #[test]
     fn a_thread_with_no_token_never_reports_a_stop() {

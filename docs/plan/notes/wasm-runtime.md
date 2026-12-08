@@ -21,7 +21,21 @@ Several fully-qualified std Instant calls would compile but panic in WASM.
 - Target-aware clocks in solver, parser and shared stop/deadline helper.
 - Host tests for multi-theory verdicts, metadata independence, session scopes,
   model/value responses and distinction between fatal and command-state errors.
-- Real-WASM Node script, not yet executed; this is not runtime evidence yet.
+- Real debug WASM built successfully and generated with wasm-bindgen 0.2.123.
+  `node scripts/check-wasm-runtime.cjs target/wasm-smoke/axeyum_wasm.js`: 32
+  checks passed. Shared cases include symbolic FP and datatype witnesses,
+  quantified UF instantiation, nonlinear BV existential witnesses, array
+  read-over-write, UF congruence, integer integrality, real intervals, strings,
+  partial-operator totality, session outputs and zero-budget unknown.
+- The same 32 cases passed in Chromium headless through HTTP with web-target
+  glue; page result `{"status":"passed","checks":32}`. Browser executable:
+  ms-playwright chromium_headless_shell-1254 (preinstalled). The reproducible
+  page is `scripts/check-wasm-runtime-browser.html`, documented in the guide.
+- The existing QF_BV smoke ran 3 workloads, 100 warmups plus 1 measured call
+  each, successfully. CI now also executes the broader Node gate.
+- IR library: 104 tests passed. Initial workspace compilation exposed missing
+  Instant imports in IR/parser test modules after the clock repair. Both are
+  repaired; the workspace library retry is running, with no pass claimed.
 - `check -p axeyum-wasm --target wasm32-unknown-unknown`: passed after repairs
   (two existing target-specific warnings remain).
 - `test -p axeyum-wasm --lib`: 3 passed, 0 failed. The first run exposed the
@@ -36,7 +50,9 @@ Several fully-qualified std Instant calls would compile but panic in WASM.
 2. Exercise assumptions, reset, unsupported commands, JSON escaping, cores,
    checked proof output, unknown and explicit resource bounds. Integrate a
    nonempty runtime gate into CI alongside the existing QF_BV smoke.
-3. Review and expose useful existing optimization/model-preference interfaces;
+3. Review and expose useful existing optimization/model-preference interfaces.
+   Audit found both optimize_smtlib helpers explicitly discard SolverConfig and
+   call default-config optimizers; repair and regress budget propagation first;
    session support does not automatically expose native optimization APIs.
 4. Inventory standalone CAS, Lean kernel/import, rewriting, and evidence
    checking interfaces for useful browser exports. Full solver linkage alone

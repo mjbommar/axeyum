@@ -11,7 +11,7 @@ rg -n 'QF_LRA' docs/plan/archive/lanes/      # every archived lane that mentions
 rg -n '<lane-or-topic>' docs/plan/CATALOG.md  # find the file, then open it
 ```
 
-Counts: 770 archived lanes (177 not DONE when archived), 55 older archive files, 341 dated plan notes, 72 lane notes, 508 strand and planning documents.
+Counts: 770 archived lanes (177 not DONE when archived), 55 older archive files, 341 dated plan notes, 73 lane notes, 508 strand and planning documents.
 
 ## Lanes that were not DONE when archived
 
@@ -1212,6 +1212,7 @@ Result notes, designs, handoffs and earlier queues. Evidence for claims; never t
 
 | Date | File | Title |
 |---|---|---|
+| 2026-12-08 | [`docs/plan/notes/wasm-runtime.md`](notes/wasm-runtime.md) | WASM runtime expansion review — 2026-12-08 |
 | 2026-09-06 | [`docs/plan/notes/coordinator-math-five-topics-2026-09-06.md`](notes/coordinator-math-five-topics-2026-09-06.md) | coordinator-math, 2026-09-06 — detail behind the five topics |
 | 2026-08-25 | [`docs/plan/notes/126-top-three-focus.md`](notes/126-top-three-focus.md) | Notes: top-three-focus |
 | 2026-08-24 | [`docs/plan/notes/python-layer.md`](notes/python-layer.md) | Notes: python-layer |

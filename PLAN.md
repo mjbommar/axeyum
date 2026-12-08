@@ -124,15 +124,17 @@ arithmetic; lift § 1029 and check a rule spanning both sections. Detail:
 [`docs/rules-as-code/ROADMAP.md`](docs/rules-as-code/ROADMAP.md).
 
 **WASM runtime expansion (`WIP`, wasm-runtime, 2026-12-08; CON consumer work, user-directed).**
-Baseline exposed scalar QF_BV only. Expanding to the existing pure-Rust full
-SMT-LIB dispatcher and ordered sessions (models, values, cores, checked proofs).
-The first full wasm32 check exposed 50 clock/type errors. Target-aware clock
-repairs now pass `check -p axeyum-wasm --target wasm32-unknown-unknown`; all
-3 binding host tests pass (multi-theory verdicts, session/model/value handling,
-error boundaries). Real WASM execution and aggregate regressions are unverified.
-Next: execute the Node gate, broaden runtime theory/evidence cases; audit
-optimization, CAS and kernel interfaces; update playground and CI. Detailed
-remaining requirements: [review](docs/plan/notes/wasm-runtime.md).
+Full pure-Rust SMT-LIB dispatcher and ordered sessions replace scalar-only WASM.
+Real debug WASM passes 32 shared checks under Node and Chromium: theory routes,
+quantified UF/BV, models/values, scopes, assumptions, reset, cores, checked proof
+output, command errors and zero-budget unknown. Existing QF_BV smoke passes.
+CI now runs the broader Node suite. Browser page shares the exact cases.
+IR library: 104 passed; broader workspace build found two missing test-module
+clock imports, now repaired. Workspace library retry is running, not a pass
+(tool session 48409; `/var/tmp/axeyum-wasm-workspace-lib.log`).
+Next: finish regressions; fix native SMT-LIB optimization helpers discarding
+SolverConfig before exposing optimization; audit CAS/kernel/evidence exports;
+update playground and worker handling. [Review](docs/plan/notes/wasm-runtime.md).
 
 ### SOL — Solver parity
 
