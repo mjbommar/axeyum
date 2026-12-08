@@ -1,7 +1,7 @@
 //! Untrusted outer-witness search for ADR-0124/0125 BV quantifier alternation.
 
+use crate::MonotonicInstant as Instant;
 use std::collections::HashMap;
-use std::time::Instant;
 
 use axeyum_ir::{Sort, SymbolId, TermArena, TermId, Value, well_founded_default};
 use axeyum_rewrite::replace_subterms;

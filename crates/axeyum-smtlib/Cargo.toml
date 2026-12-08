@@ -16,6 +16,9 @@ axeyum-fp.workspace = true
 axeyum-ir.workspace = true
 axeyum-strings.workspace = true
 
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+web-time.workspace = true
+
 [dev-dependencies]
 criterion.workspace = true
 serde_json = "1"

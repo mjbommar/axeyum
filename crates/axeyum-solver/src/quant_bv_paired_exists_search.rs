@@ -1,7 +1,7 @@
 //! Untrusted search for paired-existential witness transfer (ADR-0129).
 
+use crate::MonotonicInstant as Instant;
 use std::collections::BTreeSet;
-use std::time::Instant;
 
 use axeyum_ir::{SymbolId, TermArena, TermId, TermNode};
 

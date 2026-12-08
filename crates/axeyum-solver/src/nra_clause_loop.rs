@@ -95,8 +95,8 @@
 //! calls. Both are refusals, not failures: past either the loop declines with
 //! its own cause and decides nothing.
 
+use crate::MonotonicInstant as Instant;
 use std::collections::BTreeMap;
-use std::time::Instant;
 
 use axeyum_cnf::{
     CnfClause, CnfLit, CnfVar, IncrementalSat, ProofSolveOutcome, SatResult,

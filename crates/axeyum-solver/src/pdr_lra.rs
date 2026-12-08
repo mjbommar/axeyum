@@ -54,7 +54,7 @@
 //! `config.timeout`) degrades to `Unknown`; the engine never hangs and never
 //! panics on adversarial input.
 
-use std::time::Instant;
+use crate::MonotonicInstant as Instant;
 
 use axeyum_ir::{Op, SymbolId, TermArena, TermId, TermNode};
 

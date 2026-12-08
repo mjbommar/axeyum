@@ -54,11 +54,12 @@
 //! a conservative [`CheckResult::Unknown`] verdict. Caller deadlines cover atom
 //! normalization, feasibility, propagation, and model reconstruction.
 
+use crate::MonotonicInstant as Instant;
 use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use axeyum_ir::{
     Assignment, Op, Rational, Sort, SymbolId, TermArena, TermId, TermNode, Value, eval,

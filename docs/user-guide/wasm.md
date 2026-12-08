@@ -1,6 +1,6 @@
 # WebAssembly and the Browser Playground
 
-Axeyum's browser binding runs the pure-Rust scalar QF_BV backend client-side.
+Axeyum's browser binding runs the pure-Rust multi-theory dispatcher client-side.
 The browser downloads static JavaScript and WebAssembly files; solving does not
 send the SMT-LIB query to a solver service.
 
@@ -17,24 +17,35 @@ is active.
 
 ## Current boundary
 
-The `axeyum-wasm` surface is deliberately smaller than the native `full`
-solver API:
+The binding uses the same pure-Rust SMT-LIB front door as native consumers,
+with the solver's `full` feature and no native oracle dependencies. This enables
+existing routes for Bool/BV, arithmetic, UF, arrays, strings, floating point,
+datatypes and quantifiers. Coverage is uneven: well-formed unsupported goals
+may return `unknown`; malformed or unsupported syntax returns `error`.
 
-| Property | Browser binding |
+`solve_smtlib_json` accepts one query and preserves the original status,
+logic, expected and detail fields. `solve_smtlib_session_json` accepts multiple
+queries and returns `{"status":"ok","responses":[...]}` in command order.
+Responses have a `kind` field:
+
+| Kind | Payload |
 |---|---|
-| Accepted logic | scalar `QF_BV` (Bool and fixed-width bit-vectors) |
-| Query shape | one result; at most one `check-sat` or `check-sat-assuming` |
-| Output | JSON status, declared logic/status, and diagnostic detail |
-| SAT assurance | lifted model is replayed against the active original assertions before `sat` |
-| Model display | not exposed by the current JSON API |
-| UNSAT proof export | not exposed by the current JSON API |
-| Unsupported logic | fail-closed `error` |
-| Budget exhaustion | classified `unknown`, never `unsat` |
+| `check-sat` | `status` (`sat`, `unsat`, `unknown`) and `detail` |
+| `model`, `proof`, `echo` | `text` |
+| `values` | `values`: ordered `[term, value]` string pairs |
+| `unsat-core` | `labels` |
+| `assertions` | `assertions`: rendered terms |
+| `unsupported`, `error` | `command` and `detail` |
+| `success` | no additional payload |
 
-Use the native [model](models-and-replay.md) and
-[UNSAT evidence](unsat-evidence.md) APIs when an integration needs the actual
-model or a portable proof artifact. The playground's `unsat` verdict is not a
-substitute for exporting and independently checking that artifact.
+Fatal parse/solver errors return top-level `status: error` and `detail`.
+A top-level `ok` means the session completed; inspect each response for command
+errors and undecided queries. Enable `:produce-proofs` and `:produce-unsat-cores`
+when requesting these artifacts. Proof output is checked Alethe text when the
+native exporter supports the route; a bare UNSAT is not itself a proof artifact.
+SAT models retain native replay. Models with no supported SMT-LIB rendering
+return an explicit unsupported response. Native session limitations apply:
+declarations are global, and `(exit)` does not truncate the parsed script.
 
 ## Prerequisites
 
@@ -123,11 +134,11 @@ The free-form page includes four useful boundaries:
 2. `x = 0` and `x = 1` returns `unsat`;
 3. the 8,192-bit multiplication example returns `unknown` with an encoding
    budget classification;
-4. a non-QF_BV script returns `error`.
+4. malformed SMT-LIB returns `error`; arithmetic scripts use the full dispatcher.
 
 The first result establishes that a model exists and has passed internal replay;
-the current page does not render `x = #xff`. Use the native named-model helper
-when the value itself is required.
+the page does not render `x = #xff`. The session API exposes `(get-model)`
+and `(get-value (x))` when the value itself is required.
 
 ## JSON embedding surface
 
@@ -135,6 +146,7 @@ The generated module exports:
 
 ```text
 solve_smtlib_json(input: string, timeout_ms: number) -> string
+solve_smtlib_session_json(input: string, timeout_ms: number) -> string
 version() -> string
 ```
 
@@ -155,8 +167,8 @@ solving. Treat `status` as a four-way result. In particular, never turn
 
 The exported call is synchronous. Long solves occupy the page's main thread
 until the solver returns; the current playground does not use a Web Worker or
-provide cancellation. Keep explicit time and encoding budgets, and do not use
-this minimal UI as an untrusted public multi-tenant solver endpoint.
+provide cancellation. The timeout is a ceiling per query, rather than a total session deadline.
+Use a Web Worker when embedding long solves in an interactive application.
 
 ## CI-equivalent Node smoke
 
@@ -216,7 +228,7 @@ directory.
 
 ### A query returns `error`
 
-The minimal binding rejects non-QF_BV logic and malformed/unsupported syntax.
+The binding reports malformed/unsupported syntax and fatal solver failures.
 That is distinct from `unknown`, which means a well-formed admitted query was
 not decided within the active procedure or budget.
 

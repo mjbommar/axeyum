@@ -21,8 +21,9 @@
 //! This is the congruence core that the full lazy CDCL(T) loop (boolean search +
 //! theory propagation, the rest of P1.5) and theory combination (P1.6) build on.
 
+use crate::MonotonicInstant as Instant;
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use axeyum_egraph::{EGraph, ENodeId, check_congruence};
 use axeyum_ir::{

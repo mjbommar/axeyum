@@ -787,8 +787,9 @@ mod end_to_end_recheck {
     use super::{
         EndToEndUnsatOutcome, certify_qf_bv_unsat_end_to_end, certify_qf_bv_unsat_end_to_end_within,
     };
+    use crate::MonotonicInstant as Instant;
     use axeyum_ir::TermArena;
-    use std::time::{Duration, Instant};
+    use std::time::Duration;
 
     #[test]
     fn certified_end_to_end_unsat_rechecks_independently() {

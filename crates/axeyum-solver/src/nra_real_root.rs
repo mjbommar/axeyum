@@ -62,8 +62,8 @@
 
 use core::cmp::Ordering;
 
+use crate::MonotonicInstant as Instant;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::time::Instant;
 
 use axeyum_ir::{
     Assignment, Op, Rational, RealAlgebraic, Sign, Sort, SymbolId, TermArena, TermId, TermNode,

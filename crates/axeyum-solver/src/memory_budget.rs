@@ -694,8 +694,8 @@ fn watchdog_loop() {
 #[cfg(all(test, feature = "full"))]
 pub(crate) fn wait_for_watchdog_sample(timeout: Duration) -> bool {
     let before = WATCHDOG_SAMPLES.load(Ordering::Relaxed);
-    let deadline = std::time::Instant::now() + timeout;
-    while std::time::Instant::now() < deadline {
+    let deadline = crate::MonotonicInstant::now() + timeout;
+    while crate::MonotonicInstant::now() < deadline {
         if WATCHDOG_SAMPLES.load(Ordering::Relaxed) > before {
             return true;
         }

@@ -2420,7 +2420,7 @@ mod tests {
             let v = arena.real_var(&format!("d{i}")).unwrap();
             assertions.push(arena.real_lt(v, zero).unwrap());
         }
-        let expired = std::time::Instant::now()
+        let expired = crate::MonotonicInstant::now()
             .checked_sub(std::time::Duration::from_secs(1))
             .expect("an instant one second ago");
         let mut ctx = super::Abstractor::with_deadline(Some(expired));
@@ -2456,7 +2456,7 @@ mod tests {
     fn a_shared_subterm_is_abstracted_once_not_once_per_path() {
         let mut arena = TermArena::new();
         let deep = shared_conjunction(&mut arena, 40);
-        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        let deadline = crate::MonotonicInstant::now() + std::time::Duration::from_secs(5);
         let mut ctx = super::Abstractor::with_deadline(Some(deadline));
         let skeleton = ctx.abstract_assertions(&mut arena, &[deep]).unwrap();
         assert!(

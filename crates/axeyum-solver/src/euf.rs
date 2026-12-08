@@ -7,8 +7,8 @@
 //! interpretations and replays it against the original assertions with the
 //! ground evaluator. Pure `QF_BV` queries pass straight through unchanged.
 
+use crate::MonotonicInstant as Instant;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
-use std::time::Instant;
 
 use axeyum_ir::{
     Assignment, FuncId, Op, Sort, SymbolId, TermArena, TermId, TermNode, TermStats, Value, eval,
@@ -2727,7 +2727,7 @@ mod tests {
 
         let mut backend = SatBvBackend::new();
         let config = SolverConfig::default();
-        let started = std::time::Instant::now();
+        let started = crate::MonotonicInstant::now();
         let result = check_qf_ufbv_lazy(&mut backend, &mut arena, &assertions, &config).unwrap();
         match result {
             CheckResult::Unknown(reason) => {
@@ -3346,7 +3346,8 @@ mod tests {
         // The verdict matches the known-good oracle (congruence: a = b ⇒ f(a) = f(b)
         // contradicts f(a) ≠ f(b)).
         use super::{MAX_ACKERMANN_CONGRUENCE_PAIRS, ackermann_congruence_pairs};
-        use std::time::{Duration, Instant};
+        use crate::MonotonicInstant as Instant;
+        use std::time::Duration;
 
         // 20 padding applications => C(20,2) = 190 congruence pairs, comfortably above
         // the 64 eager bound, plus the 2-app refutation => well over-bound.
@@ -3392,8 +3393,9 @@ mod tests {
             MAX_LAZY_ACKERMANN_CONGRUENCE_PAIRS, ackermann_congruence_pairs,
             check_with_uf_arithmetic,
         };
+        use crate::MonotonicInstant as Instant;
         use crate::backend::{UnknownKind, UnknownReason};
-        use std::time::{Duration, Instant};
+        use std::time::Duration;
 
         // A pathologically large pair count — above the SECONDARY (lazy) bound — must
         // be refused *before* even the lazy route's single eager abstraction build.
@@ -3436,7 +3438,8 @@ mod tests {
 
     #[test]
     fn uf_arith_blowup_via_check_auto_stays_bounded() {
-        use std::time::{Duration, Instant};
+        use crate::MonotonicInstant as Instant;
+        use std::time::Duration;
         // The full `check_auto` dispatch must stay bounded on a large over-bound
         // instance: a 600-app flat instance (179_700 pairs — under the secondary
         // lazy bound, so it is routed to lazy) must return a verdict or a graceful

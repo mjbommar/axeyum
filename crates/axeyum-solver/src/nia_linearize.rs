@@ -1743,7 +1743,7 @@ fn timed_relaxation_solve(
     relaxed: &[TermId],
     round_config: &SolverConfig,
 ) -> Result<CheckResult, SolverError> {
-    let started = crate::lazy_smt_counters::enabled().then(std::time::Instant::now);
+    let started = crate::lazy_smt_counters::enabled().then(crate::MonotonicInstant::now);
     let outcome = check_with_lia_dpll(arena, relaxed, round_config);
     if let Some(started) = started {
         let stage_outcome = match &outcome {
@@ -1764,7 +1764,7 @@ fn timed_relaxation_solve(
 /// decides whether the round's model is real, and its outcome is the round's
 /// verdict on the cube.
 fn timed_replay(arena: &TermArena, assertions: &[TermId], model: &Model) -> Option<CheckResult> {
-    let started = crate::lazy_smt_counters::enabled().then(std::time::Instant::now);
+    let started = crate::lazy_smt_counters::enabled().then(crate::MonotonicInstant::now);
     let replayed = replay_sat(arena, assertions, model);
     if let Some(started) = started {
         crate::lazy_smt_counters::record_theory(
@@ -1800,7 +1800,7 @@ fn timed_refine(
     emitted: &mut BTreeSet<TermId>,
     relaxed: &mut Vec<TermId>,
 ) -> Result<usize, SolverError> {
-    let started = crate::lazy_smt_counters::enabled().then(std::time::Instant::now);
+    let started = crate::lazy_smt_counters::enabled().then(crate::MonotonicInstant::now);
     let mut added = refine_with_tangents(arena, triples, model, emitted, relaxed)?;
     // ADR-2136, SHIPPED DISARMED: `order_index` is `None` unless the lever is
     // armed, so with it off this call does not happen and the round is byte
@@ -1846,7 +1846,7 @@ fn solve_with_refinement(
     let order_index =
         (order_lemmas.order() || order_lemmas.monotone()).then(|| shared_factor_index(triples));
     let mut relaxed = base.to_vec();
-    let slice_deadline = std::time::Instant::now() + capped.timeout.unwrap_or_default();
+    let slice_deadline = crate::MonotonicInstant::now() + capped.timeout.unwrap_or_default();
     let debug = std::env::var_os("AXEYUM_NIA_DEBUG").is_some();
     let mut emitted: BTreeSet<TermId> = relaxed.iter().copied().collect();
     let mut round = 0usize;
@@ -1857,7 +1857,7 @@ fn solve_with_refinement(
     // much a round of refinement can learn.
     crate::lazy_smt_counters::record_entry(LazySmtLoop::Nia, triples.len() as u64);
     loop {
-        let remaining = slice_deadline.checked_duration_since(std::time::Instant::now());
+        let remaining = slice_deadline.checked_duration_since(crate::MonotonicInstant::now());
         let Some(remaining) = remaining.filter(|d| !d.is_zero()) else {
             *why = Some(DeclineReason::Budget(Budget::NiaRelaxationSliceExpired));
             return Ok(None);

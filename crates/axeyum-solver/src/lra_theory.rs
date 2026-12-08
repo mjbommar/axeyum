@@ -61,8 +61,8 @@
 //! 2026-07-09 update). Budget exhaustion is terminal for that query; structural
 //! or arithmetic-incompleteness declines retain the established mixed fallback.
 
+use crate::MonotonicInstant as Instant;
 use std::collections::HashSet;
-use std::time::Instant;
 
 use axeyum_ir::{Sort, TermArena, TermId, TermNode, Value};
 

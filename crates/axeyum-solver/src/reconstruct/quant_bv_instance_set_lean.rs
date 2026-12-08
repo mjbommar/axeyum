@@ -135,7 +135,7 @@ fn with_lean_max_rec_depth(mut source: String, depth: u32) -> String {
 fn trace_reconstruction(
     route: &str,
     stage: &str,
-    started: std::time::Instant,
+    started: crate::MonotonicInstant,
     count: Option<usize>,
 ) {
     if std::env::var_os("AXEYUM_LEAN_RECON_TRACE").is_none() {
@@ -1509,7 +1509,7 @@ fn refute_alternation_exists_suffix(
     antecedent: TermId,
     consequent: TermId,
     outer_bindings: &[(SymbolId, Value)],
-    started: std::time::Instant,
+    started: crate::MonotonicInstant,
     scoped_binders: &mut Vec<(ExprId, u64)>,
     index: usize,
     major: ExprId,
@@ -3239,7 +3239,7 @@ fn reconstruct_bv_alternation_counterexample_to_lean_module_impl(
     assertions: &[TermId],
     certificate: &BvAlternationCounterexampleCertificate,
 ) -> Result<String, ReconstructError> {
-    let started = std::time::Instant::now();
+    let started = crate::MonotonicInstant::now();
     trace_reconstruction("bv-alternation", "start", started, None);
     if !check_bv_alternation_counterexample(arena, assertions, certificate)
         .map_err(|error| decline(format!("certificate replay failed: {error}")))?
@@ -3342,7 +3342,7 @@ fn reconstruct_bv_alternation_counterexample_to_lean_module_impl(
 fn finish_bv_alternation_module(
     mut ctx: ReconstructCtx,
     proof: ExprId,
-    started: std::time::Instant,
+    started: crate::MonotonicInstant,
 ) -> Result<String, ReconstructError> {
     ctx.gate_bound_bools.clear();
     ctx.gate_bound_bvs.clear();
@@ -3590,7 +3590,7 @@ fn reconstruct_bv_conjunctive_universal_instance_to_lean_module_impl(
     assertions: &[TermId],
     certificate: &BvConjunctiveUniversalInstanceCertificate,
 ) -> Result<String, ReconstructError> {
-    let started = std::time::Instant::now();
+    let started = crate::MonotonicInstant::now();
     trace_reconstruction("bv-conjunctive", "start", started, None);
     if !check_bv_conjunctive_universal_instance(arena, assertions, certificate)
         .map_err(|error| decline(format!("certificate replay failed: {error}")))?

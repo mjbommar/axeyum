@@ -40,7 +40,7 @@
 
 use std::collections::HashMap;
 
-use std::time::Instant;
+use crate::MonotonicInstant as Instant;
 
 use axeyum_ir::{Op, Sort, TermArena, TermId, TermNode, TermStats, Value};
 use z3::ast::{BV, Bool};

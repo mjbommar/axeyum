@@ -9,6 +9,11 @@
 //! (ADR-0009 lifecycle). Term conversion is iterative, so deep benchmark terms
 //! cannot overflow the stack.
 
+#[cfg(not(target_arch = "wasm32"))]
+use std::time::Instant;
+#[cfg(target_arch = "wasm32")]
+use web_time::Instant;
+
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use axeyum_fp::{FloatFormat, RoundingMode};
@@ -753,10 +758,7 @@ pub fn parse_script(input: &str) -> Result<Script, SmtError> {
 ///
 /// As [`parse_script`], plus [`SmtError::DeadlineExceeded`]. A caller must map
 /// both resource variants to `unknown` — neither is a verdict.
-pub fn parse_script_within(
-    input: &str,
-    deadline: Option<std::time::Instant>,
-) -> Result<Script, SmtError> {
+pub fn parse_script_within(input: &str, deadline: Option<Instant>) -> Result<Script, SmtError> {
     parse_script_bounded_inner(input, STRING_MAX_LEN, deadline, DistinctLinear::from_env())
 }
 
@@ -785,9 +787,9 @@ pub fn parse_script_with_distinct_lever(
 }
 
 /// Returns `Err(DeadlineExceeded)` when `deadline` has passed.
-fn check_deadline(deadline: Option<std::time::Instant>, phase: &str) -> Result<(), SmtError> {
+fn check_deadline(deadline: Option<Instant>, phase: &str) -> Result<(), SmtError> {
     if let Some(d) = deadline
-        && std::time::Instant::now() >= d
+        && Instant::now() >= d
     {
         return Err(SmtError::DeadlineExceeded(phase.to_string()));
     }
@@ -840,7 +842,7 @@ pub fn parse_script_with_string_bound(input: &str, floor: u32) -> Result<Script,
 pub fn parse_script_with_string_bound_within(
     input: &str,
     floor: u32,
-    deadline: Option<std::time::Instant>,
+    deadline: Option<Instant>,
 ) -> Result<Script, SmtError> {
     let floor = floor.clamp(STRING_MAX_LEN, STRING_BOUND_CAP);
     match parse_script_bounded_inner(input, floor, deadline, DistinctLinear::from_env()) {
@@ -938,7 +940,7 @@ fn word_only_fallback_within_stack_budget(input: &str) -> bool {
 fn parse_script_bounded_inner(
     input: &str,
     floor: u32,
-    deadline: Option<std::time::Instant>,
+    deadline: Option<Instant>,
     distinct_linear: DistinctLinear,
 ) -> Result<Script, SmtError> {
     let mut exprs = read_all(input)?;
@@ -23289,7 +23291,7 @@ mod string_escape_tests {
             .pop()
             .expect("one nested rewrite term");
 
-        let started = std::time::Instant::now();
+        let started = Instant::now();
         let normalized = exact_rewrite_term(&nested, 0);
         let elapsed = started.elapsed();
 

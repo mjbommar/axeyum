@@ -72,7 +72,7 @@
 //! for Recursive Programs* (Spacer, 2014). The integer predecessor generalizer is
 //! Cooper-style model-based projection (see [`mbp_lia`](crate::mbp_lia)).
 
-use std::time::Instant;
+use crate::MonotonicInstant as Instant;
 
 use axeyum_ir::{Op, SymbolId, TermArena, TermId, TermNode};
 

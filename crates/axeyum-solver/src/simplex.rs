@@ -63,8 +63,8 @@
 //!   [`check_farkas`] here in tests): a bad certificate cannot masquerade as a
 //!   sound `unsat`.
 
+use crate::MonotonicInstant as Instant;
 use std::cell::Cell;
-use std::time::Instant;
 
 use axeyum_ir::Rational;
 

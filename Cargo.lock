@@ -172,6 +172,7 @@ dependencies = [
  "axeyum-arith",
  "criterion",
  "rustc-hash 2.1.2",
+ "web-time",
 ]
 
 [[package]]
@@ -295,6 +296,7 @@ dependencies = [
  "criterion",
  "serde_json",
  "sha2",
+ "web-time",
 ]
 
 [[package]]
@@ -354,6 +356,7 @@ version = "0.1.0"
 dependencies = [
  "axeyum-smtlib",
  "axeyum-solver",
+ "serde_json",
  "wasm-bindgen",
 ]
 

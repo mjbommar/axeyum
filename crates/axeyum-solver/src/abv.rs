@@ -7,9 +7,10 @@
 //! assertions with the ground evaluator. Pure `QF_BV` queries pass straight
 //! through unchanged.
 
+use crate::MonotonicInstant as Instant;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Write as _;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use axeyum_ir::{
     ArraySortKey, ArrayValue, Assignment, FuncValue, GenericArrayValue, Op, Sort, SymbolId,

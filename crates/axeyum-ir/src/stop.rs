@@ -44,6 +44,11 @@
 //! used to choose between two verdicts; see `axeyum_solver::portfolio` for the
 //! fixed priority rule that does the choosing.
 
+#[cfg(not(target_arch = "wasm32"))]
+use std::time::Instant;
+#[cfg(target_arch = "wasm32")]
+use web_time::Instant;
+
 use std::cell::{Cell, RefCell};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -153,8 +158,8 @@ pub fn stop_requested() -> bool {
 /// convenient -- see the module docs.
 #[inline]
 #[must_use]
-pub fn past_deadline(deadline: Option<std::time::Instant>) -> bool {
-    stop_requested() || deadline.is_some_and(|d| std::time::Instant::now() >= d)
+pub fn past_deadline(deadline: Option<Instant>) -> bool {
+    stop_requested() || deadline.is_some_and(|d| Instant::now() >= d)
 }
 
 #[cfg(test)]
@@ -218,7 +223,7 @@ mod tests {
         let worker_token = token.clone();
         let handle = std::thread::spawn(move || {
             let _scope = StopScope::install(&worker_token);
-            let start = std::time::Instant::now();
+            let start = Instant::now();
             while !stop_requested() {
                 if start.elapsed() > std::time::Duration::from_secs(10) {
                     return false;

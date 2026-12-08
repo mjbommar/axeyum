@@ -54,8 +54,9 @@
 //! door that hands back the parsed [`axeyum_smtlib::Script`] with the report, so
 //! a consumer can re-check its own result without re-parsing.
 
+use crate::MonotonicInstant as Instant;
 use std::collections::BTreeSet;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use axeyum_cnf::{AletheCommand, check_alethe};
 use axeyum_ir::{Op, Sort, SymbolId, TermArena, TermId, TermNode, TermStats};

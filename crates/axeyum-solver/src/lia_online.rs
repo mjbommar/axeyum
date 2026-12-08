@@ -65,9 +65,9 @@
 //! (treated as feasible — never a wrong `unsat`), which the driver carries to a
 //! conservative [`CheckResult::Unknown`].
 
+use crate::MonotonicInstant as Instant;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
-use std::time::Instant;
 
 use axeyum_ir::{
     Assignment, Op, Rational, Sort, SymbolId, TermArena, TermId, TermNode, Value, eval,

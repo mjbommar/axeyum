@@ -5,10 +5,8 @@
 //! source checker accepts every original universal and returns one certificate
 //! per assertion.
 
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    time::Instant,
-};
+use crate::MonotonicInstant as Instant;
+use std::collections::{BTreeMap, BTreeSet};
 
 use axeyum_ir::{FuncId, FuncValue, Rational, Sort, TermArena, TermId, TermNode, Value, eval};
 

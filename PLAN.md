@@ -123,6 +123,17 @@ model § 1030(b) and the attempt clauses; model the (g) limitations period as da
 arithmetic; lift § 1029 and check a rule spanning both sections. Detail:
 [`docs/rules-as-code/ROADMAP.md`](docs/rules-as-code/ROADMAP.md).
 
+**WASM runtime expansion (`WIP`, wasm-runtime, 2026-12-08; CON consumer work, user-directed).**
+Baseline exposed scalar QF_BV only. Expanding to the existing pure-Rust full
+SMT-LIB dispatcher and ordered sessions (models, values, cores, checked proofs).
+The first full wasm32 check exposed 50 clock/type errors. Target-aware clock
+repairs now pass `check -p axeyum-wasm --target wasm32-unknown-unknown`; all
+3 binding host tests pass (multi-theory verdicts, session/model/value handling,
+error boundaries). Real WASM execution and aggregate regressions are unverified.
+Next: execute the Node gate, broaden runtime theory/evidence cases; audit
+optimization, CAS and kernel interfaces; update playground and CI. Detailed
+remaining requirements: [review](docs/plan/notes/wasm-runtime.md).
+
 ### SOL — Solver parity
 
 Close the measured gap to the named reference division by division, never

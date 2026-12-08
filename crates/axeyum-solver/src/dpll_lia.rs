@@ -23,8 +23,9 @@
 //! plus learned lemmas is propositionally unsatisfiable. A round budget bounds
 //! the search (`unknown`, never wrong).
 
+use crate::MonotonicInstant as Instant;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use axeyum_cnf::{CnfClause, CnfLit, CnfVar, IncrementalSat, SatError, SatResult};
 use axeyum_ir::{

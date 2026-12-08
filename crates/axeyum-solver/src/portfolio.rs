@@ -90,8 +90,9 @@
 //!   verdict — and it is why a group is kept to two or three arms rather than
 //!   sized to the core count.
 
+use crate::MonotonicInstant as Instant;
 use std::sync::mpsc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use axeyum_ir::budget::{Budget, WorkMeter};
 use axeyum_ir::stop::{StopScope, StopToken};
@@ -656,7 +657,7 @@ mod tests {
     ) -> Result<CheckResult, SolverError> {
         // Polls the same predicate every route polls, so this arm is stopped by
         // exactly the mechanism a real one is.
-        let deadline = config.timeout.map(|t| std::time::Instant::now() + t);
+        let deadline = config.timeout.map(|t| crate::MonotonicInstant::now() + t);
         while !super::stop_or_past_deadline(deadline) {
             std::thread::yield_now();
         }
@@ -934,8 +935,8 @@ mod tests {
         _: &[TermId],
         _: &SolverConfig,
     ) -> Result<CheckResult, SolverError> {
-        let until = std::time::Instant::now() + Duration::from_millis(400);
-        while std::time::Instant::now() < until {
+        let until = crate::MonotonicInstant::now() + Duration::from_millis(400);
+        while crate::MonotonicInstant::now() < until {
             if axeyum_ir::stop::stop_requested() {
                 return Ok(undecided("stopped by another arm"));
             }

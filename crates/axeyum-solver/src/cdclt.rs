@@ -72,9 +72,10 @@
 //!   forever on a pathological theory. Exhaustion is *sound* — `Unknown` is always a
 //!   permitted verdict — never a wrong sat/unsat.
 
+use crate::MonotonicInstant as Instant;
 use std::cell::Cell;
 use std::collections::VecDeque;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use crate::euf_egraph::{
     ExplanationId, FinalCheckOutcome, PropagationQueue, TheoryExplanation, TheoryLit, TheorySolver,

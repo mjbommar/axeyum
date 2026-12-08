@@ -59,8 +59,8 @@
 //! probe, retaining the established arithmetic-DPLL route on `Unknown`
 //! (ADR-0060's 2026-07-09 update).
 
+use crate::MonotonicInstant as Instant;
 use std::collections::HashSet;
-use std::time::Instant;
 
 use axeyum_ir::{Sort, TermArena, TermId, TermNode, Value};
 

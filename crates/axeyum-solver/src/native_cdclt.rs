@@ -42,9 +42,9 @@
 //! happens once per literal. Nothing downstream of it sees the asserted form
 //! and nothing upstream of it sees the clause form.
 
+use crate::MonotonicInstant as Instant;
 use std::cell::RefCell;
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::Instant;
 
 use axeyum_cnf::theory::{
     ExplanationId as NativeExplanationId, FinalCheckOutcome as NativeFinalCheck, NativeTheory,

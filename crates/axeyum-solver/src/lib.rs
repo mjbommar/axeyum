@@ -45,6 +45,12 @@ pub use axeyum_bv::{
 };
 pub use axeyum_ir::Value;
 
+// One target-aware clock for fully-qualified deadlines as well as backend timers.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) use std::time::Instant as MonotonicInstant;
+#[cfg(target_arch = "wasm32")]
+pub(crate) use web_time::Instant as MonotonicInstant;
+
 mod backend;
 mod config_registry;
 mod error;

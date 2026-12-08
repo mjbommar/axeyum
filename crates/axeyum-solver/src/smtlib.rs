@@ -669,7 +669,7 @@ fn word_route_budget(config: &SolverConfig) -> SearchBudget {
     #[cfg(not(target_arch = "wasm32"))]
     {
         if let Some(t) = config.timeout
-            && let Some(deadline) = std::time::Instant::now().checked_add(t)
+            && let Some(deadline) = crate::MonotonicInstant::now().checked_add(t)
         {
             return SearchBudget::with_deadline(WORD_ROUTE_MAX_NODES, deadline);
         }
@@ -887,7 +887,7 @@ fn membership_budget(config: &SolverConfig) -> SearchBudget {
     #[cfg(not(target_arch = "wasm32"))]
     {
         if let Some(t) = config.timeout
-            && let Some(deadline) = std::time::Instant::now().checked_add(t)
+            && let Some(deadline) = crate::MonotonicInstant::now().checked_add(t)
         {
             return SearchBudget::with_deadline(MEMBERSHIP_MAX_STATES, deadline);
         }
@@ -2000,10 +2000,10 @@ pub fn solve_smtlib_with_model(
     // One deadline for the WHOLE front door, taken before the first attempt: the
     // ladder below must share `config.timeout` with the default rung, never start a
     // fresh full budget of its own.
-    let started = std::time::Instant::now();
+    let started = crate::MonotonicInstant::now();
     let deadline = config
         .timeout
-        .and_then(|t| std::time::Instant::now().checked_add(t));
+        .and_then(|t| crate::MonotonicInstant::now().checked_add(t));
     let solved = solve_smtlib_at_string_bound(input, config, DEFAULT_STRING_BOUND)?;
     let mut solved = apply_string_bound_ladder(input, config, deadline, solved);
     // ADR-2140: a preference other than `Any` finishes the model here -- the
@@ -2033,8 +2033,8 @@ pub use crate::incremental::{MODEL_SHRINK_EVALUATIONS, MODEL_SHRINK_MIN_BUDGET, 
 fn apply_model_preference(
     solved: &mut SmtLibSolved,
     config: &SolverConfig,
-    deadline: Option<std::time::Instant>,
-    started: std::time::Instant,
+    deadline: Option<crate::MonotonicInstant>,
+    started: crate::MonotonicInstant,
 ) {
     match config.model_preference {
         ModelPreference::Any => {}
@@ -2104,13 +2104,13 @@ fn shrink_model_toward_zero(
     assertions: &[TermId],
     symbols: &[SymbolId],
     model: &mut Model,
-    deadline: Option<std::time::Instant>,
+    deadline: Option<crate::MonotonicInstant>,
 ) -> usize {
     let mut evaluations = 0usize;
     let mut cleared = 0usize;
     let out_of_budget = |evaluations: usize| {
         evaluations >= MODEL_SHRINK_EVALUATIONS
-            || deadline.is_some_and(|at| std::time::Instant::now() >= at)
+            || deadline.is_some_and(|at| crate::MonotonicInstant::now() >= at)
     };
     for &symbol in symbols {
         match model.get(symbol) {
@@ -2230,7 +2230,7 @@ pub fn solve_smtlib_least_witness(
 ) -> Result<LeastWitness, SolverError> {
     let deadline = config
         .timeout
-        .and_then(|t| std::time::Instant::now().checked_add(t));
+        .and_then(|t| crate::MonotonicInstant::now().checked_add(t));
     // The unbounded solve runs under `Any`/`PreferZero` as configured, but
     // never under `LeastUnsigned` -- that would run the ladder inside
     // `solve_smtlib_with_model` over ALL symbols and then again here over the
@@ -2242,7 +2242,7 @@ pub fn solve_smtlib_least_witness(
     } else {
         config.clone()
     };
-    let started = std::time::Instant::now();
+    let started = crate::MonotonicInstant::now();
     let mut solved = solve_smtlib_with_model(input, &inner)?;
     let chosen: Vec<SymbolId> = if symbols.is_empty() {
         default_least_witness_symbols(&solved.script)
@@ -2276,8 +2276,8 @@ fn apply_least_witness(
     solved: &mut SmtLibSolved,
     symbols: &[SymbolId],
     config: &SolverConfig,
-    deadline: Option<std::time::Instant>,
-    started: std::time::Instant,
+    deadline: Option<crate::MonotonicInstant>,
+    started: crate::MonotonicInstant,
 ) -> Option<u128> {
     if !matches!(solved.outcome.result, CheckResult::Sat(_)) || solved.assertions.is_empty() {
         // Not `sat`, or decided by a route that never built the flat view
@@ -2325,8 +2325,8 @@ fn least_witness_ladder(
     assertions: &[TermId],
     symbols: &[SymbolId],
     config: &SolverConfig,
-    deadline: Option<std::time::Instant>,
-    started: std::time::Instant,
+    deadline: Option<crate::MonotonicInstant>,
+    started: crate::MonotonicInstant,
 ) -> Option<(Model, u128)> {
     // The rungs themselves solve under `PreferZero`: a rung is a search for a
     // small witness, and `LeastUnsigned` here would recurse into nothing (the
@@ -2337,7 +2337,7 @@ fn least_witness_ladder(
     for &bound in &LEAST_WITNESS_BOUNDS {
         let rung = match deadline {
             Some(at) => {
-                let remaining = at.saturating_duration_since(std::time::Instant::now());
+                let remaining = at.saturating_duration_since(crate::MonotonicInstant::now());
                 if remaining < MIN_RUNG_BUDGET {
                     return None;
                 }
@@ -2460,7 +2460,7 @@ const MIN_RUNG_BUDGET: std::time::Duration = std::time::Duration::from_millis(25
 fn apply_string_bound_ladder(
     input: &str,
     config: &SolverConfig,
-    deadline: Option<std::time::Instant>,
+    deadline: Option<crate::MonotonicInstant>,
     solved: SmtLibSolved,
 ) -> SmtLibSolved {
     if !is_string_window_decline(&solved.outcome.result) {
@@ -2471,7 +2471,7 @@ fn apply_string_bound_ladder(
         // never run past `config.timeout`. An exhausted budget ends the ladder.
         let remaining = match deadline {
             None => None,
-            Some(at) => match at.checked_duration_since(std::time::Instant::now()) {
+            Some(at) => match at.checked_duration_since(crate::MonotonicInstant::now()) {
                 Some(left) if left >= MIN_RUNG_BUDGET => Some(left),
                 _ => return solved,
             },
@@ -2569,7 +2569,7 @@ fn solve_smtlib_at_string_bound(
     // first-class result and an abort is not.
     let parse_deadline = config
         .timeout
-        .and_then(|t| std::time::Instant::now().checked_add(t));
+        .and_then(|t| crate::MonotonicInstant::now().checked_add(t));
     // Front-door stage timing (`--trace`'s `; front-door …` line, opt-in —
     // see `FrontDoorStatsGuard`): parse is a stage every division pays and no
     // instrument in this tree measured before 2026-09-07
@@ -2588,7 +2588,7 @@ fn solve_smtlib_at_string_bound(
     // string-bound ladder re-parses at wider rungs;
     // `apply_string_bound_ladder`), and every rung's parse cost is real cost
     // paid on this thread for this one `solve_smtlib` call.
-    let parse_start = front_door_stats_collecting().then(std::time::Instant::now);
+    let parse_start = front_door_stats_collecting().then(crate::MonotonicInstant::now);
     let parse_result =
         axeyum_smtlib::parse_script_with_string_bound_within(input, string_bound, parse_deadline);
     if let Some(start) = parse_start {
@@ -4187,7 +4187,7 @@ fn run_session(
                 stack_dirty_since_check = true;
             }
             ScriptCommand::CheckSat => {
-                let started = std::time::Instant::now();
+                let started = crate::MonotonicInstant::now();
                 let result = solve(&mut script.arena, &stack, &effective)?;
                 let result = gate.confirm(&mut script.arena, &stack, &effective, result)?;
                 let proof_eligible = !gate.active || matches!(result, CheckResult::Unsat);
@@ -4207,7 +4207,7 @@ fn run_session(
                 // do not retain them: solve a temporary stack, then discard.
                 let mut with = stack.clone();
                 with.extend_from_slice(assumptions);
-                let started = std::time::Instant::now();
+                let started = crate::MonotonicInstant::now();
                 let result = solve(&mut script.arena, &with, &effective)?;
                 let result = gate.confirm(&mut script.arena, &with, &effective, result)?;
                 let proof_eligible = !gate.active || matches!(result, CheckResult::Unsat);
@@ -4417,7 +4417,7 @@ fn session_model_preference(
     assertions: &[TermId],
     config: &SolverConfig,
     result: CheckResult,
-    started: std::time::Instant,
+    started: crate::MonotonicInstant,
 ) -> CheckResult {
     let CheckResult::Sat(mut model) = result else {
         return result;
@@ -4426,7 +4426,7 @@ fn session_model_preference(
     // what that solve spent.
     let deadline = config
         .timeout
-        .and_then(|t| std::time::Instant::now().checked_add(t));
+        .and_then(|t| crate::MonotonicInstant::now().checked_add(t));
     match config.model_preference {
         ModelPreference::Any => CheckResult::Sat(model),
         ModelPreference::PreferZero => {

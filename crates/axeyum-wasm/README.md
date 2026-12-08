@@ -1,14 +1,20 @@
 # axeyum-wasm
 
-Minimal WebAssembly binding for the browser playground. It accepts one scalar
-`QF_BV` SMT-LIB script and returns JSON with distinct `sat`, `unsat`, `unknown`,
-and `error` statuses. A returned SAT model has crossed the same source replay
-boundary as native `SatBvBackend` use.
+WebAssembly binding for Axeyum's full pure-Rust SMT-LIB dispatcher. No native
+solver or server is required. The single-query API returns JSON with distinct
+`sat`, `unsat`, `unknown`, and `error` statuses and declared logic/status metadata.
 
-Use the pinned build, Node smoke, static-server preview, and exact boundary in
-the [WebAssembly user guide](../../docs/user-guide/wasm.md). Generated `pkg/`
-output is not committed.
+`solve_smtlib_session_json` also exposes ordered incremental queries, assumptions,
+models, values, assertion queries, unsat cores and checked Alethe proof output.
+Unsupported commands and command-state errors remain explicit in the response
+stream. Models and proofs retain the native solver's replay/checking boundaries
+and representability limitations.
 
 ```sh
-cargo test -p axeyum-wasm
+scripts/cargo-serialized.sh test -p axeyum-wasm
+scripts/cargo-serialized.sh build -p axeyum-wasm --target wasm32-unknown-unknown
 ```
+
+See the [WebAssembly user guide](../../docs/user-guide/wasm.md) for packaging.
+Generated `pkg/` output is not committed. Calls are synchronous; timeout is a
+per-query ceiling, and a worker is needed for a responsive UI during long runs.

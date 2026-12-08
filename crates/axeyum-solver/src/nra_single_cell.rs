@@ -113,8 +113,8 @@
 //! accepted. So the A/B between the two arms now prices an `unsat` half whose
 //! justification carries no sample at all.
 
+use crate::MonotonicInstant as Instant;
 use std::collections::{BTreeMap, BTreeSet};
-use std::time::Instant;
 
 use axeyum_ir::poly::eval_int_poly;
 use axeyum_ir::{

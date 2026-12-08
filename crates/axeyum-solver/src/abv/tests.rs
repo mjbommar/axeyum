@@ -15,6 +15,7 @@ use super::{
     replay_last_ext_candidate, results_differ, select_value, store_chain_readback_refutation,
     store_value, violated_congruence_pairs,
 };
+use crate::MonotonicInstant as Instant;
 use crate::backend::{CheckResult, SolverConfig, SolverError};
 use crate::sat_bv_backend::SatBvBackend;
 use axeyum_ir::{
@@ -22,7 +23,6 @@ use axeyum_ir::{
 };
 use axeyum_smtlib::parse_script;
 use std::collections::HashSet;
-use std::time::Instant;
 
 fn bv_value(width: u32, value: u128) -> Value {
     Value::Bv { width, value }

@@ -87,7 +87,7 @@
 //!
 //! [ADR-2124]: ../../../docs/research/09-decisions/adr-2124-incremental-ground-closure-for-quantifier-instances.md
 
-use std::time::Instant;
+use crate::MonotonicInstant as Instant;
 
 use axeyum_ir::{Op, TermArena, TermId, TermNode};
 

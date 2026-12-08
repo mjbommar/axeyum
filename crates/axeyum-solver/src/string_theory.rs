@@ -66,8 +66,8 @@
 //!   theory). This is correct but not cheap; a backtrackable word core is the
 //!   incrementality TODO.
 
+use crate::MonotonicInstant as Instant;
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::time::Instant;
 
 use axeyum_ir::{ArraySortKey, Op, Sort, SymbolId, TermArena, TermId, TermNode, Value};
 use axeyum_strings::regex::{Regex, matches};

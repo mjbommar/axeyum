@@ -29,7 +29,8 @@
 //! model handed back from here silently dropped every function interpretation.
 //! One home means the witness set has one answer and one test.
 
-use std::time::{Duration, Instant};
+use crate::MonotonicInstant as Instant;
+use std::time::Duration;
 
 use axeyum_ir::{Assignment, TermArena, TermId, Value, eval};
 use axeyum_rewrite::{

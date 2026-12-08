@@ -31,8 +31,8 @@
 //! per call, exactly as the cold core does), so only the `LraTheory` construction is
 //! warmed in slice 1.
 
+use crate::MonotonicInstant as Instant;
 use std::collections::{BTreeMap, BTreeSet};
-use std::time::Instant;
 
 use axeyum_ir::{TermArena, TermId};
 

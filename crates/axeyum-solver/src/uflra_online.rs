@@ -57,8 +57,8 @@
 //! interface split is bounded (finitely many shared pairs) and the recursion depth
 //! capped, so a resource cap degrades to [`CheckResult::Unknown`].
 
+use crate::MonotonicInstant as Instant;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::time::Instant;
 
 use axeyum_ir::{
     Assignment, FuncValue, Op, Rational, Sort, TermArena, TermId, TermNode, Value, eval,

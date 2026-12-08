@@ -65,8 +65,8 @@
 //!   candidate-true symbol equality class, and every original assertion replays;
 //! - unsupported/resource-bound states degrade to `Unknown`.
 
+use crate::MonotonicInstant as Instant;
 use std::collections::{HashMap, HashSet};
-use std::time::Instant;
 
 use axeyum_egraph::ENodeId;
 use axeyum_ir::{

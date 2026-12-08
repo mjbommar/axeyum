@@ -83,9 +83,10 @@
 //!   atoms in collection order, and every container is a `Vec`/`BTreeMap`.
 //!   Deadlines are polled in the detection and propagation loops.
 
+use crate::MonotonicInstant as Instant;
 use std::cmp::{Ordering, Reverse};
 use std::collections::{BTreeMap, BinaryHeap, HashMap, HashSet};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use axeyum_ir::{Op, Rational, Sort, SymbolId, TermArena, TermId, TermNode, Value, eval};
 

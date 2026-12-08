@@ -37,8 +37,8 @@
 //! carriers (failing closed on any out-of-carrier token) and every ground
 //! assertion replays through the trust-anchor evaluator.
 
+use crate::MonotonicInstant as Instant;
 use std::collections::{BTreeMap, BTreeSet};
-use std::time::Instant;
 
 use axeyum_ir::{
     FuncId, FuncValue, Op, Sort, SortId, SymbolId, TermArena, TermId, TermNode, Value, eval,

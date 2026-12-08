@@ -1,7 +1,7 @@
 //! Untrusted candidate search for ADR-0127 conjunctive universal instances.
 
+use crate::MonotonicInstant as Instant;
 use std::collections::BTreeSet;
-use std::time::Instant;
 
 use axeyum_ir::{TermArena, TermId, TermNode, Value, well_founded_default};
 
