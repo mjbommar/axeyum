@@ -257,5 +257,9 @@ export function checkRuntime(wasm) {
   }
   const effectiveConfig = configured('solve', configInput, {timeout_ms: 2000}).effective_config;
   equal(configured('solve', configInput, effectiveConfig).status, 'sat', 'effective config is replayable');
+  const orNames = Array.from({length: 1000}, (_, i) => `wide_or_${i}`);
+  const wideOrInput = `(set-logic QF_BV) ${orNames.map(n => `(declare-const ${n} Bool)`).join(' ')}
+    (declare-const wide_or_z Bool) (assert (not (and (or ${orNames.join(' ')}) wide_or_z))) (check-sat)`;
+  equal(configured('solve', wideOrInput, {timeout_ms: 10000, preprocess: false}).status, 'sat', 'wide OR front door with preprocessing disabled');
   return checks;
 }

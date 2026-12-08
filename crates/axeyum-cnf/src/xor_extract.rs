@@ -611,18 +611,23 @@ fn flatten_xor_chain(
     leaves: &mut Vec<AigLit>,
     inverted: &mut bool,
 ) -> bool {
-    if leaves.len() > 3 {
-        return false;
+    let mut pending = vec![lit];
+    while let Some(lit) = pending.pop() {
+        if leaves.len() > 3 {
+            return false;
+        }
+        let index = lit.node().index();
+        if node_var[index].is_none()
+            && let Some(gate) = recognized[index]
+        {
+            *inverted ^= lit.is_inverted();
+            // Preserve short-circuit visitation and inversion accounting.
+            pending.push(gate.rhs);
+            pending.push(gate.lhs);
+            continue;
+        }
+        leaves.push(lit);
     }
-    let index = lit.node().index();
-    if node_var[index].is_none()
-        && let Some(gate) = recognized[index]
-    {
-        *inverted ^= lit.is_inverted();
-        return flatten_xor_chain(gate.lhs, node_var, recognized, leaves, inverted)
-            && flatten_xor_chain(gate.rhs, node_var, recognized, leaves, inverted);
-    }
-    leaves.push(lit);
     true
 }
 
@@ -700,6 +705,35 @@ fn recognize_gate(k: usize, masks: &[u32]) -> Option<bool> {
 mod tests {
     use super::*;
     use crate::{CnfClause, CnfLit, CnfVar};
+
+    #[test]
+    fn deep_xor_chain_declines_on_a_small_stack() {
+        std::thread::Builder::new()
+            .stack_size(256 * 1024)
+            .spawn(|| {
+                let mut aig = Aig::new();
+                let mut root = aig.input("x0");
+                for i in 1..=20_000 {
+                    let input = aig.input(format!("x{i}"));
+                    root = aig.xor(root, input);
+                }
+                let node_var = vec![None; aig.node_count()];
+                let recognized = recognized_xor_gates(&aig, &node_var);
+                let mut leaves = Vec::new();
+                let mut inverted = false;
+                assert!(!flatten_xor_chain(
+                    root,
+                    &node_var,
+                    &recognized,
+                    &mut leaves,
+                    &mut inverted
+                ));
+                assert_eq!(leaves.len(), 4, "existing arity cutoff remains unchanged");
+            })
+            .unwrap()
+            .join()
+            .unwrap();
+    }
 
     /// Builds a clause from `(var_index, negated)` pairs.
     fn clause(lits: &[(usize, bool)]) -> CnfClause {

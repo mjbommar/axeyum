@@ -1088,3 +1088,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [2208](adr-2208-wasm-import-receipts-bind-completed-kernel-state.md) | WASM import receipts bind completed kernel state | accepted |
 | [2209](adr-2209-wasm-cnf-evidence-is-checked-against-explicit-premises.md) | WASM CNF evidence is checked against explicit premises | accepted |
 | [2210](adr-2210-wasm-solver-controls-preserve-native-budget-contracts.md) | WASM solver controls preserve native budget contracts | accepted |
+| [2211](adr-2211-cnf-or-and-parity-collectors-use-explicit-stacks.md) | CNF OR and parity collectors use explicit stacks | accepted |

@@ -4736,27 +4736,31 @@ fn collect_private_or_tree_plan_lit(
     lit: AigLit,
     tree: &mut DistributableNegativeAnd,
 ) -> Option<()> {
-    let node = lit.node();
-    if lit.is_inverted()
-        && node.index() != 0
-        && context.use_counts[node.index()] == 1
-        && !context.skip_nodes[node.index()]
-        && context.xor_gates[node.index()].is_none()
-        && context.not_ite_gates[node.index()].is_none()
-        && context.not_and_gates[node.index()].is_none()
-        && let Some(AigNode::And(lhs, rhs)) = context.aig.node(node)
-    {
-        tree.helper_nodes.push(node);
-        collect_private_or_tree_plan_lit(context, lhs.negated(), tree)?;
-        collect_private_or_tree_plan_lit(context, rhs.negated(), tree)?;
-        return Some(());
+    let mut pending = vec![lit];
+    while let Some(lit) = pending.pop() {
+        let node = lit.node();
+        if lit.is_inverted()
+            && node.index() != 0
+            && context.use_counts[node.index()] == 1
+            && !context.skip_nodes[node.index()]
+            && context.xor_gates[node.index()].is_none()
+            && context.not_ite_gates[node.index()].is_none()
+            && context.not_and_gates[node.index()].is_none()
+            && let Some(AigNode::And(lhs, rhs)) = context.aig.node(node)
+        {
+            tree.helper_nodes.push(node);
+            // LIFO preserves the recursive left-before-right order.
+            pending.push(rhs.negated());
+            pending.push(lhs.negated());
+            continue;
+        }
+        if lit_has_cnf_var_or_const(lit, context.skip_nodes) {
+            tree.or_leaves.push(lit);
+        } else {
+            return None;
+        }
     }
-    if lit_has_cnf_var_or_const(lit, context.skip_nodes) {
-        tree.or_leaves.push(lit);
-        Some(())
-    } else {
-        None
-    }
+    Some(())
 }
 
 fn collect_skipped_or_tree(
@@ -4779,23 +4783,27 @@ fn collect_skipped_or_tree_lit(
     skip_nodes: &[bool],
     tree: &mut DistributableNegativeAnd,
 ) -> Option<()> {
-    let node = lit.node();
-    if lit.is_inverted()
-        && node.index() != 0
-        && skip_nodes[node.index()]
-        && let Some(AigNode::And(lhs, rhs)) = aig.node(node)
-    {
-        tree.helper_nodes.push(node);
-        collect_skipped_or_tree_lit(aig, lhs.negated(), skip_nodes, tree)?;
-        collect_skipped_or_tree_lit(aig, rhs.negated(), skip_nodes, tree)?;
-        return Some(());
+    let mut pending = vec![lit];
+    while let Some(lit) = pending.pop() {
+        let node = lit.node();
+        if lit.is_inverted()
+            && node.index() != 0
+            && skip_nodes[node.index()]
+            && let Some(AigNode::And(lhs, rhs)) = aig.node(node)
+        {
+            tree.helper_nodes.push(node);
+            // LIFO preserves the recursive left-before-right order.
+            pending.push(rhs.negated());
+            pending.push(lhs.negated());
+            continue;
+        }
+        if lit_has_cnf_var_or_const(lit, skip_nodes) {
+            tree.or_leaves.push(lit);
+        } else {
+            return None;
+        }
     }
-    if lit_has_cnf_var_or_const(lit, skip_nodes) {
-        tree.or_leaves.push(lit);
-        Some(())
-    } else {
-        None
-    }
+    Some(())
 }
 
 fn collect_private_and_tree(
@@ -4925,7 +4933,7 @@ fn collect_private_xor_parity(context: &SparsePlanContext<'_>, lit: AigLit) -> O
     let mut lits = Vec::new();
     let mut inverted = false;
     let mut helper_nodes = Vec::new();
-    collect_private_xor_parity_lit(context, lit, &mut lits, &mut inverted, &mut helper_nodes)?;
+    collect_private_xor_parity_lit(context, lit, &mut lits, &mut inverted, &mut helper_nodes);
     if lits.is_empty() || lits.len() > 3 || helper_nodes.is_empty() {
         return None;
     }
@@ -4942,23 +4950,26 @@ fn collect_private_xor_parity_lit(
     lits: &mut Vec<AigLit>,
     inverted: &mut bool,
     helper_nodes: &mut Vec<AigNodeId>,
-) -> Option<()> {
-    let node = lit.node();
-    if node.index() != 0
-        && context.use_counts[node.index()] == 1
-        && !context.skip_nodes[node.index()]
-        && let Some(xor_gate) = context.xor_gates[node.index()]
-    {
-        helper_nodes.push(node);
-        if lit.is_inverted() {
-            *inverted = !*inverted;
+) {
+    let mut pending = vec![lit];
+    while let Some(lit) = pending.pop() {
+        let node = lit.node();
+        if node.index() != 0
+            && context.use_counts[node.index()] == 1
+            && !context.skip_nodes[node.index()]
+            && let Some(xor_gate) = context.xor_gates[node.index()]
+        {
+            helper_nodes.push(node);
+            if lit.is_inverted() {
+                *inverted = !*inverted;
+            }
+            // Preserve both helper and leaf visitation order.
+            pending.push(xor_gate.rhs);
+            pending.push(xor_gate.lhs);
+            continue;
         }
-        collect_private_xor_parity_lit(context, xor_gate.lhs, lits, inverted, helper_nodes)?;
-        collect_private_xor_parity_lit(context, xor_gate.rhs, lits, inverted, helper_nodes)?;
-        return Some(());
+        lits.push(lit);
     }
-    lits.push(lit);
-    Some(())
 }
 
 fn unordered_pair_eq(lhs: [AigLit; 2], rhs: [AigLit; 2]) -> bool {
@@ -5905,6 +5916,48 @@ p cnf 2 3
                 assert_eq!(aig_lit_value(root, &aig_values).unwrap(), expected_root);
             }
         }
+    }
+
+    #[test]
+    fn deep_private_or_collectors_preserve_order_without_recursion() {
+        std::thread::Builder::new()
+            .stack_size(256 * 1024)
+            .spawn(|| {
+                let mut aig = Aig::new();
+                let mut root = aig.input("x0");
+                let mut expected = vec![root];
+                for i in 1..=20_000 {
+                    let input = aig.input(format!("x{i}"));
+                    expected.push(input);
+                    root = aig.or(root, input);
+                }
+                let reachable = super::reachable_node_mask(&aig, &[root]);
+                let use_counts = super::node_use_counts(&aig, &[root], &reachable);
+                let mut skip_nodes = vec![false; aig.node_count()];
+                let xor_gates = vec![None; aig.node_count()];
+                let not_ite_gates = vec![None; aig.node_count()];
+                let not_and_gates = vec![None; aig.node_count()];
+                let context = super::SparsePlanContext {
+                    aig: &aig,
+                    use_counts: &use_counts,
+                    skip_nodes: &skip_nodes,
+                    xor_gates: &xor_gates,
+                    not_ite_gates: &not_ite_gates,
+                    not_and_gates: &not_and_gates,
+                };
+                let planned = super::collect_private_or_tree_plan(&context, root).unwrap();
+                assert_eq!(planned.or_leaves, expected);
+                assert_eq!(planned.helper_nodes.len(), 20_000);
+                for node in &planned.helper_nodes {
+                    skip_nodes[node.index()] = true;
+                }
+                let encoded = super::collect_skipped_or_tree(&aig, root, &skip_nodes).unwrap();
+                assert_eq!(encoded.or_leaves, expected);
+                assert_eq!(encoded.helper_nodes, planned.helper_nodes);
+            })
+            .unwrap()
+            .join()
+            .unwrap();
     }
 
     #[test]

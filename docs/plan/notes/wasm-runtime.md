@@ -272,3 +272,41 @@ also remains not green. Keep dispatch frontier isolated from competing tests.
   Its script/log/exit use `/var/tmp/axeyum-wasm-workspace-retry` (script suffix
   `-run.py`). SMT-LIB/session68891 acquired the artifact lock and is compiling.
   Do not conflate the retry with the preserved failed first-run log.
+
+
+### Sparse OR/parity traversal stack audit (2026-12-08, ADR-2211)
+
+Converted private OR planning, skipped OR encoding, private XOR parity collection
+and XOR extraction chain traversal to explicit worklists. Push right before
+left; keep all admission conditions, helper/leaf order, inversion accumulation
+and the existing arity cutoff. The private parity helper's always-Some return
+became unit; the outer acceptance tests are unchanged.
+
+A 20,000-depth OR test initially passed under .cargo/config.toml's 16 MiB
+RUST_MIN_STACK, then aborted with stack overflow when run on an explicit
+256 KiB thread. Source was repaired after that failure; the identical controlled
+stack test passes and compares exact leaves/helper order for both collectors.
+Before/after logs `/var/tmp/axeyum-wasm-or-{before,after}.log`. Added a 20,000-
+depth recognized XOR-chain test on the same stack; its arity decline is honest.
+All three depth tests pass (two new plus prior deep AND); full population648
+CNF debug suite88268 is running with two threads. CNF lib and test clippy pass.
+
+Rebuilt actual WASM: 226 shared Node/Chromium checks pass, including a new
+1,000-variable OR query with preprocessing disabled. A separate20,000-variable
+Node probe took5753ms and returned Timeout (combined-theory timeout after scalar
+backend), not a trap. Its configured2000ms is cooperative and parsing is outside
+that budget; this is not a hard deadline claim or a decided SAT result.
+Probe source `/var/tmp/axeyum-wasm-or-probe.cjs`.
+
+SMT-LIB release suite102 and session34 completed exit0; all158 required string
+front-door tests remain passed. Workspace retry696267 is alive in kernel tests;
+its earlier CNF646 summary predates these two tests and traversal changes, so
+an eventual whole-run pass is not automatically a current-tree aggregate gate.
+The audit's remaining recursive CNF candidates include Alethe S-expression
+parsing, interpolation expressions and cube-tree checking; those have distinct
+entry points/contracts. No crate-wide recursion-free claim is made. Forward
+DAG model lifting and reachable-node traversal already avoid recursive walks.
+
+- Full current CNF debug sweep88268 completed exit0:648 passed,0 failed,0
+  ignored in223.33s. This includes both new depth regressions. Log
+  `/var/tmp/axeyum-wasm-tree-cnf-lib.log`. CNF lib/test clippy both passed.

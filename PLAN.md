@@ -124,25 +124,24 @@ arithmetic; lift § 1029 and check a rule spanning both sections. Detail:
 [`docs/rules-as-code/ROADMAP.md`](docs/rules-as-code/ROADMAP.md).
 
 **WASM runtime expansion (`WIP`, wasm-runtime, 2026-12-08; CON consumer work, user-directed).**
-Exposed full pure-Rust SMT-LIB, sessions, box/lex optimization, 41 structured
-CAS operations, in-memory Lean admission and explicit-premise CNF evidence.
-CAS derivative-order and replay-context soundness repairs are committed;
-all four CAS/evidence mutation controls pass (one intended kill per guard).
-New `solver_json` exposes native budgets, switches, model preferences and
-complete BV range policies, with exact u64 strings, strict validation and
-replayable effective configuration (ADR-2210). Legacy functions share its
-native response helpers. Cancellable playground worker covers every API.
-Current WASM: 225 shared Node/Chromium checks and 36 playground checks pass.
-Binding 20 tests, dependency clippy pass. Earlier native CAS release: 2,149
-passed, 11 ignored; solver release 2,007; CNF 646. All five front-door suites
-passed 158 tests. Debug solver timing failures remain a separate frame.
-Configuration committed 0991fd111. Workspace release661017 exited101 after
-using its pre-evidence Cargo graph (missing axeyum_cnf extern). Current binding
-and target builds resolve it. Fresh workspace supervisor696266 now uses the
-committed manifest; `/var/tmp/axeyum-wasm-workspace-retry.{log,exit}` records it.
-SMT-LIB/session68891 is live. No workspace aggregate pass claimed.
-Next: finalize configuration increment; finish gates and CNF recursion audit;
-expand remaining CAS domains and perform comprehensive capability review.
+Exposed full SMT-LIB, sessions, box/lex optimization, 41 CAS operations,
+in-memory Lean admission, CNF evidence and typed native solver configuration.
+Exact integers, actual kernel footprints, independent replay and explicit
+unknowns cross the boundary. Four CAS/evidence mutation controls pass.
+Current stack audit reproduced a 20,000-depth OR collector overflow with a
+256 KiB stack (the repo's 16 MiB default hid it). Replaced both OR collectors,
+private parity collection and XOR extraction traversal with explicit stacks,
+preserving order, inversion and cutoff semantics (ADR-2211). Three depth tests
+pass; CNF library/tests clippy pass. Full current CNF suite:648 passed.
+Current rebuilt WASM: 226 shared Node/Chromium checks pass; earlier playground
+36 checks. Binding20, dependency clippy passed before this CNF-only repair.
+SMT-LIB/session release gates passed102+34; five front-door suites passed158.
+Earlier native CAS release2149 (11 ignored), solver release2007, CNF646.
+Workspace retry696267 is live in kernel tests; its compiled CNF population646
+predates this repair. No final current-tree aggregate pass claimed. Preserve
+first workspace failure101 and its pre-evidence dependency graph separately.
+Next: finish remaining gates; complete remaining reachable
+recursion audit, expand CAS domains and perform final capability/gate review.
 [Review and measurements](docs/plan/notes/wasm-runtime.md).
 
 ### SOL — Solver parity
