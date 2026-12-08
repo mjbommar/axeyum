@@ -15,7 +15,8 @@ Focused native: 5 optimizer tests, 4 binding tests, 1 cost-probe test passed.
 Broader gates are NOT green: SMT-LIB sweep had a Float128 FMA timeout (and a
 now-corrected stale wide-query expectation). Full solver session 56921 is still
 running with a UF timeout test failure; workspace session 48409 terminated
-with exit 143 during kernel tests (not a pass); CNF session 12220 is running. Logs `/var/tmp/axeyum-wasm-{solver-lib,workspace-lib,cnf-lib}.log`.
+with exit 143 during kernel tests (not a pass). Current CNF library: all 646
+tests passed, including the 20,000-depth regression. Logs `/var/tmp/axeyum-wasm-{solver-lib,workspace-lib,cnf-lib}.log`.
 Next: resolve gate failures, finish CNF recursion audit and remaining required
 front-door/dispatch gates, then expose CAS/kernel/evidence/configuration APIs.
 [Review](../notes/wasm-runtime.md).

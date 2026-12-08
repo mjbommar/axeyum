@@ -139,3 +139,8 @@ None of those domains is exposed merely by linking full solver dependencies.
   Await its final failure report before deciding cause. The Float128 timeout
   from the integration sweep also needs isolation/revalidation. Neither failure
   is dismissed as pre-existing or as contention without evidence.
+
+- CNF session 12220 completed successfully: **646 passed, 0 failed, 0 ignored**
+  in 217.04 seconds. This covers the iterative traversal and depth regression.
+  Full solver session 56921 remains live (2,002 successes reported so far, one
+  known failure, no terminal suite summary yet).
