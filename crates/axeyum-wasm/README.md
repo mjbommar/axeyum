@@ -47,3 +47,8 @@ adjustable materialization ceiling. Its operation catalog is available through
 `integer_gcd` in the CAS API produces arbitrary-precision, statement-bound
 Bézout receipts checked by the shared arithmetic verifier. Integer inputs,
 gcd and cofactors are decimal strings, including values beyond i128.
+
+`check_geometry_certificate_json(input, max_bytes)` independently replays native
+geometry cofactor artifacts, preserving exact JSON integer bytes and reporting
+actual checker coverage. Its scope is the artifact's formal polynomial context;
+prose labels and kernel admission are separate.

@@ -124,23 +124,24 @@ arithmetic; lift § 1029 and check a rule spanning both sections. Detail:
 [`docs/rules-as-code/ROADMAP.md`](docs/rules-as-code/ROADMAP.md).
 
 **WASM runtime expansion (`WIP`, wasm-runtime, 2026-12-08; CON consumer work, user-directed).**
-Exposed full SMT-LIB/sessions/optimization, scalar CAS,24 matrix operations,
-Lean admission, CNF evidence and typed solver controls. Added arbitrary-size
-integer_gcd with statement-bound, independently verified Bézout receipts.
-Number-theory review reproduced/fixed MIN/-1 extended-GCD panic and a primality
-range mismatch (12 bases implementing the 13-base bound); base41 now matches
-the documented exclusive range (ADR-2213). Ordinary GCD fast path preserved.
-Current WASM347 Node/Chromium checks; playground44; binding25; clippy pass.
-Current native CAS release2151 passed,11 ignored; ntheory18 passed. Four new
-mutants each killed one intended test; earlier four controls also passed.
-Prior CNF648/depth3, SMT-LIB/session102+34 and string gates158 passed.
-Non-kernel workspace release completed exit0:5889 passed across25 binaries,
-15 ignored; its CAS/binding artifacts predate this integer increment.
-Kernel exact-name batches have352/2655 tests covered so far; runner726797 is
-live. Its static binary predates the new CAS dependency fixes. Whole workspace
-retries terminated earlier, not green; no current aggregate pass claimed.
-Next: commit integer increment; finish remaining capability/recursion review,
-release-artifact/runtime audit and required gate populations including dispatch.
+Exposed full SMT-LIB/sessions/optimization, scalar and matrix CAS, checked
+BigInt GCD, Lean import, CNF evidence and solver controls. Added native geometry
+cofactor artifact replay with exact byte binding, depth/byte admission and
+actual native report counts (ADR-2250). Scope is stated generator/saturation
+identities, not prose interpretation or kernel admission.
+Current WASM355 Node/Chromium checks; playground48; binding28; clippy pass.
+Geometry mutations each killed one intended test (verdict and exact-number
+transport); all earlier controls remain recorded. Prior current native CAS
+release2151 (11 ignored), CNF648, SMT-LIB/session136, string gates158 passed.
+Optimized WASM build93019 is running with16G ceiling; not yet a runtime pass.
+Non-kernel workspace:5889 passed/15 ignored, before integer/geometry increments.
+Journal now proves the16G workspace retry and kernel batch448 were OOM-killed;
+previous SIGTERM observations were not test passes. First448 kernel tests were
+preserved. Resume supervisor790584 uses40G/one thread, rechecks binary digest,
+and has passed batch448 (at least480 covered). Native binary predates CAS integer fixes.
+Logs/manifests remain `/var/tmp/axeyum-wasm-kernel-*`; no full current aggregate
+pass claimed. Next: continue capability/recursion and release-artifact audits,
+then finish required gate populations, including dispatch and differentials.
 [Review and measurements](docs/plan/notes/wasm-runtime.md).
 
 ### SOL — Solver parity

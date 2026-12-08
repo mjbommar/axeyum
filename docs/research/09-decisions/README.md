@@ -1091,3 +1091,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [2211](adr-2211-cnf-or-and-parity-collectors-use-explicit-stacks.md) | CNF OR and parity collectors use explicit stacks | accepted |
 | [2212](adr-2212-wasm-matrices-preserve-shape-and-bound-materialization.md) | WASM matrices preserve shape and bound materialization | accepted |
 | [2213](adr-2213-wasm-integer-gcd-reuses-exact-arithmetic-and-checks-its-statement.md) | WASM integer GCD reuses exact arithmetic and checks its statement | accepted |
+| [2250](adr-2250-wasm-geometry-replay-preserves-exact-certificate-bytes.md) | WASM geometry replay preserves exact certificate bytes | accepted |

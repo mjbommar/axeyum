@@ -13828,5 +13828,14 @@ SUITES["wasm-integer-gcd"] = (
       "    if !certificate.verify()")],
 )
 
+SUITES["wasm-geometry-evidence"] = (
+    "crates/axeyum-wasm/src/geometry.rs",
+    Cargo(("-p", "axeyum-wasm", "--lib", "geometry::tests::"), "wasm-cas"),
+    [("ignore geometry verdict", 'if valid { "verified" } else { "rejected" }', 'if true { "verified" } else { "rejected" }'),
+     ("round trip exact geometry through numbers",
+      "geometry_json::from_json(input)",
+      "geometry_json::from_json(&serde_json::from_str::<Value>(input).unwrap().to_string())")],
+)
+
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv))

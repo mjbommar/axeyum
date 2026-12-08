@@ -387,3 +387,44 @@ has eleven valid32-test batches (352 names) of2655; it is live and its static
 binary predates these CAS dependency changes. Keep the binary/population digest
 qualification and completed logs, and do not restart a live runner. Whole-run
 SIGTERM failures remain preserved, with no aggregate pass assertion.
+
+
+### Geometry artifact replay (2026-12-08, ADR-2250)
+
+Added `check_geometry_certificate_json(input,max_bytes)` over native exact codec
+and independent checker. Validate bounded JSON nesting first, then pass original
+bytes unchanged to native reader: general JSON Number serialization loses exact
+large rational coefficients. Require at least one conclusion. Receipt binds
+raw input SHA-256 and reports actual conclusion/condition/witness/numeric counts.
+Its scope is cofactor identities in stated generators/saturation relations;
+prose labels, coordinate-elimination interpretations and kernel admission are
+not silently inferred. Native rejection does not refute the mathematical theorem.
+
+Current checks:355 shared Node/Chromium assertions,48 playground interactions,
+28 binding tests, dependency clippy. Real committed Thales artifact checks in
+host tests and playground worker; synthetic cases reject forged cofactor,
+malformed/deep/empty claims and byte ceilings. A cancellation pair near10^36
+requires exact integer bytes and catches floating transport. Two out-of-tree
+mutations each kill exactly one test; supervisor788099 completed exit0. Log/exit
+`/var/tmp/axeyum-wasm-geometry-mutations.{log,exit}`. No native geometry algorithm
+changed. Optimized WASM build93019 is live,16G ceiling, log
+`/var/tmp/axeyum-wasm-release-build.log`; kernel40G plus build16G stays within
+host61G. Generated glue/runtime validation is still required on that artifact.
+
+### Kernel regression termination diagnosis and resume
+
+System journal now resolves earlier uncertainty for workspace retry696267:
+run-p696267-i700669.scope was OOM-killed at16G on2026-12-08 17:46:58. It also
+records run-p785010-i788214.scope OOM at16G on18:23:25, matching batch448's
+return-9/no summary. Source journal captured at
+`/var/tmp/axeyum-wasm-kernel-oom-journal.log`. Do not generalize this diagnosis
+to older invocations without their scope identities.
+
+Original kernel runner is terminal after14 valid32-test batches (448 names).
+Preserved its failed log/manifest entry. Resume supervisor790584/script
+`/var/tmp/axeyum-wasm-kernel-resume-run.py` loads the same manifest, verifies
+binary SHA-256, skips only completed valid batches, writes retry-specific logs,
+and uses40G with one test thread. It passed the previously failed batch448;
+480 names are now covered. Resume log/exit use kernel-resume stem. No full pass
+is claimed; the static kernel binary predates CAS integer dependency fixes.
+Do not restart a live runner or overwrite the failed evidence.

@@ -48,6 +48,9 @@ try {
   const gcd = await runExample('integer-gcd');
   assert(gcd.status === 'certified', 'integer GCD certificate displayed');
   assert(gcd.gcd === '170141183460469231731687303715884105728', 'full minimum-integer GCD magnitude');
+  const geometry = await runExample('geometry');
+  assert(geometry.status === 'verified', 'geometry certificate checked');
+  assert(geometry.report.conclusions_checked === 1 && geometry.report.generic_witnesses_checked === 1, 'geometry report displayed');
   const imported = await runExample('lean');
   assert(imported.status === 'checked', 'Lean import admitted');
   assert(imported.footprints.find(d => d.name === 'identity').assumptions[0].name === 'P', 'Lean actual axiom footprint');

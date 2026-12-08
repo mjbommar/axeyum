@@ -4,11 +4,13 @@
 mod cas;
 mod configuration;
 mod evidence;
+mod geometry;
 mod lean;
 
 pub use cas::cas_json;
 pub use configuration::solver_json;
 pub use evidence::check_cnf_evidence_json;
+pub use geometry::check_geometry_certificate_json;
 pub use lean::check_lean_export_json;
 
 use std::time::Duration;

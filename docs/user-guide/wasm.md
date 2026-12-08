@@ -389,3 +389,30 @@ not universal kernel proofs. Inprocessing retains its existing local-check and
 equisatisfiability accounting. `xor_cdcl_fallback` can use trusted Gaussian
 UNSAT reasoning; its SAT models still replay. Channel progress hooks and the
 retired `native_cdcl` no-op are excluded from this JSON API.
+
+### Geometry certificate replay
+
+`check_geometry_certificate_json(originalJsonText, max_bytes)` replays native
+`axeyum-geometry-certificate` artifacts without running their producer. The
+playground's **geometry certificate** example checks the committed Thales
+artifact in a cancellable worker with a 16 MiB input ceiling.
+
+A successful receipt has schema `axeyum.geometry-evidence.v1`, status `verified`,
+assurance `geometry_polynomial_rechecked`, the exact input SHA-256, and native
+report counts for conclusions, used conditions, generic/degenerate witnesses,
+and numeric checks. These are cofactor identities in the supplied generators
+and saturation relations. English labels are not interpreted and kernel
+admission is separate. Inspect the formal artifact context rather than treating
+a title as a proved theorem.
+
+Pass the **original JSON string**. Coefficients are native integer rational
+pairs and can exceed JavaScript Number precision; parsing and reserializing
+through Numbers can change the statement. The wrapper bounds JSON nesting
+before the native codec and preserves the exact original bytes.
+
+Malformed/profile or empty-claim input returns `error`; oversized input returns
+`unknown`. Native failure returns `rejected`, which means the proof candidate
+was not accepted, not that the mathematical theorem is false. Native arithmetic
+limits can also cause rejection. The byte ceiling is not a heap or time bound;
+use worker cancellation for long checks. Native numeric defaults are retained,
+and the receipt reports the number of points actually checked.

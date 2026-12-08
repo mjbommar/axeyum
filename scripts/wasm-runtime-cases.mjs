@@ -332,5 +332,35 @@ export function checkRuntime(wasm) {
     equal([result.left, result.right], [String(a), String(b)], 'integer receipt input binding');
   }
   equal(cas({op: 'integer_gcd', left: '1.5', right: '1'}).status, 'error', 'invalid integer syntax');
+  const poly = (power, coefficient = 1) => ({terms: [{monomial: power === 0 ? [] : [['x', power]], coefficient: [coefficient, 1]}]});
+  const geometryDoc = {
+    format: 'axeyum-geometry-certificate', version: 1, id: 'wasm-identity', title: 'unverified label', statement: 'unverified label',
+    coordinate_gloss: [['x', 'coordinate']], coordinates: ['x'],
+    hypotheses: [{id: 'h', description: 'x=0', poly: poly(1)}], saturations: [], generators: [poly(1)],
+    conclusions: [{id: 'c', description: 'x squared=0', poly: poly(2), cofactors: [poly(1)]}],
+    degenerate_witnesses: [], generic_witnesses: [{description: 'origin', assignment: [['x', [0, 1]]]}],
+  };
+  const geometryCheck = text => JSON.parse(wasm.check_geometry_certificate_json(text, 16 * 1024 * 1024));
+  const geometryText = JSON.stringify(geometryDoc);
+  const geometry = geometryCheck(geometryText);
+  equal(geometry.status, 'verified', 'geometry cofactor identity');
+  equal(geometry.report.conclusions_checked, 1, 'geometry conclusion population');
+  equal(geometry.report.numeric_points_checked, 24, 'geometry numeric controls');
+  const forgedGeometry = structuredClone(geometryDoc);
+  forgedGeometry.conclusions[0].cofactors[0] = {terms: []};
+  equal(geometryCheck(JSON.stringify(forgedGeometry)).status, 'rejected', 'forged geometry cofactor');
+  equal(JSON.parse(wasm.check_geometry_certificate_json(geometryText, 1)).status, 'unknown', 'geometry byte admission');
+  equal(geometryCheck('invalid JSON').status, 'error', 'malformed geometry JSON');
+  equal(geometryCheck('['.repeat(1000) + '0' + ']'.repeat(1000)).status, 'error', 'geometry nesting is bounded before recursive codec');
+  const exactGeometry = structuredClone(geometryDoc);
+  const hugePoly = {terms: [
+    {monomial: [['x', 1]], coefficient: ['BIG_A', 1]},
+    {monomial: [['x', 1]], coefficient: ['BIG_B', 1]},
+  ]};
+  exactGeometry.hypotheses[0].poly = hugePoly;
+  exactGeometry.generators = [hugePoly];
+  exactGeometry.conclusions[0] = {id: 'c', description: 'x=0', poly: poly(1), cofactors: [poly(0)]};
+  const exactGeometryText = JSON.stringify(exactGeometry).replaceAll('"BIG_A"', '1000000000000000000000000000000000001').replaceAll('"BIG_B"', '-1000000000000000000000000000000000000');
+  equal(geometryCheck(exactGeometryText).status, 'verified', 'exact native integer codec bypasses floating round trips');
   return checks;
 }
