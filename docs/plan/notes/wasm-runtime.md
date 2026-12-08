@@ -349,3 +349,41 @@ explicit16MiB to match Cargo configuration; jobs retain serialized16G ceilings.
 Script `/var/tmp/axeyum-wasm-kernel-partition-run.py`, log/exit same stem without
 -run.py. First two batches (64 tests) pass; no full kernel gate claimed. Do not
 restart a live runner. Preserve completed populations before any future retry.
+
+
+### Exact integer GCD and boundary review (2026-12-08, ADR-2213)
+
+Added arbitrary-precision integer_gcd to CAS JSON. Reuse and re-export the existing
+shared arithmetic Bézout producer/certificate. Bind both normalized inputs to
+the request and independently verify sign, identity and divisibility before
+publishing certified/integer_bezout_rechecked. No new arithmetic algorithm or
+kernel theorem credit. All values/cofactors are strings, including magnitude
+2^127 and200-digit inputs. Forged cofactor and other-statement controls are separate.
+
+Native ntheory review found two reproducible defects before exposure: extended_gcd
+panicked at MIN/-1 despite its contract, and is_prime accepted the factored
+composite318665857834031151167461 inside its documented exactness range. Before
+logs `/var/tmp/axeyum-wasm-{ntheory,prime}-before.log` each show one failed test.
+The MIN boundary delegates to existing exact arithmetic; ordinary inputs retain
+their algorithm and coefficients. Legacy unrepresentable gcd sign stays negative,
+while WASM exact GCD has no i128 restriction. Corrected saturation documentation
+for MIN/0 and0/MIN. Primality now includes base41; public exclusive range constant
+matches thirteen bases. Known passing composites at/above that bound remain
+probable-only. Primary source Sorenson–Webster Theorem1.1 is linked in ADR2213.
+
+Current checks:347 shared Node/Chromium runtime assertions,44 playground checks,
+25 binding tests,18 native number-theory tests, native CAS release2151 passed
+with11 ignored, dependency clippy and CAS trust registry pass (151 certified,
+111 checker,1022 uncertified; no inflated credit for re-exports). Current four
+mutation controls completed exit0, each killing exactly one intended test:
+MIN fallback, thirteenth base, integer witness verification, input binding.
+Baselines18 and3. `/var/tmp/axeyum-wasm-gcd-mutations.{log,exit}`; release log
+`/var/tmp/axeyum-wasm-gcd-cas-release.log`. Prior four guards remain recorded.
+
+Non-kernel workspace supervisor724685 completed exit0:5889 passed,0 failed,
+15 ignored across25 binaries. It predates the integer fixes and three new
+binding tests; do not call it a complete current-tree gate. Kernel runner726797
+has eleven valid32-test batches (352 names) of2655; it is live and its static
+binary predates these CAS dependency changes. Keep the binary/population digest
+qualification and completed logs, and do not restart a live runner. Whole-run
+SIGTERM failures remain preserved, with no aggregate pass assertion.

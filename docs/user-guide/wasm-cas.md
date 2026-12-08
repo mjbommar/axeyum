@@ -143,3 +143,19 @@ augmented elimination, null-space bases and QR. Oversized requests return
 all targets. The ceiling is adjustable and is neither a hard byte-memory nor
 a time budget; symbolic determinants can be expensive even on small grids.
 Use the worker's Cancel control. The playground includes an exact inverse example.
+
+## Certified integer GCD
+
+`{op: "integer_gcd", left: "...", right: "..."}` accepts arbitrary-size decimal
+integer strings. It returns `status: "certified"` with assurance
+`integer_bezout_rechecked`, normalized `left`/`right`, non-negative `gcd`, and
+`cofactor_left`/`cofactor_right`, all as decimal strings. The receipt satisfies
+`left * cofactor_left + right * cofactor_right = gcd`; the checker also verifies
+common divisibility and sign. Both request inputs are bound to the certificate.
+The zero/zero convention returns gcd zero. This is independently checked exact
+arithmetic, without a kernel theorem claim. It represents magnitudes beyond
+i128 and JavaScript Number, including gcd(-2^127, 0) = 2^127.
+
+The playground includes an integer GCD certificate example. Malformed integer
+text returns `error`; run calls in a worker for cancellation. No time or hard
+memory ceiling is implied by arbitrary-precision arithmetic.

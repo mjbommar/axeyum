@@ -45,6 +45,9 @@ try {
   const inverse = await runExample('matrix');
   assert(inverse.status === 'computed', 'exact matrix example computed');
   assert(inverse.matrix.data[0].numerator === '-5', 'exact matrix inverse entry');
+  const gcd = await runExample('integer-gcd');
+  assert(gcd.status === 'certified', 'integer GCD certificate displayed');
+  assert(gcd.gcd === '170141183460469231731687303715884105728', 'full minimum-integer GCD magnitude');
   const imported = await runExample('lean');
   assert(imported.status === 'checked', 'Lean import admitted');
   assert(imported.footprints.find(d => d.name === 'identity').assumptions[0].name === 'P', 'Lean actual axiom footprint');

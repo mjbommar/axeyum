@@ -53,6 +53,7 @@
     <button class="chip" data-ex="optimize">optimization</button>
     <button class="chip" data-ex="cas">symbolic integral</button>
     <button class="chip" data-ex="matrix">exact matrix inverse</button>
+    <button class="chip" data-ex="integer-gcd">integer GCD certificate</button>
     <button class="chip" data-ex="lean">Lean kernel import</button>
     <button class="chip" data-ex="evidence">DRAT proof check</button>
     <button class="chip" data-ex="configured">configured solver</button>
@@ -88,6 +89,7 @@
 
 <script type="module">
 const EXAMPLES = {
+  "integer-gcd": JSON.stringify({op: "integer_gcd", left: "-170141183460469231731687303715884105728", right: "0"}, null, 2),
   matrix: JSON.stringify({op: "matrix", request: {operation: {op: "inverse", input: {rows: 2, cols: 2, data: [1, 2, 3, 5].map(n => ({kind: "rational", numerator: String(n), denominator: "1"}))}}}}, null, 2),
   configured: JSON.stringify({op: "run", mode: "session", input: "(set-logic QF_BV) (declare-const x (_ BitVec 8)) (assert (= x #x2a)) (check-sat) (get-value (x))", config: {timeout_ms: 2000, node_budget: "10000", model_preference: "zero"}}, null, 2),
   evidence: JSON.stringify({op: "drat", formula: "p cnf 1 2\n1 0\n-1 0\n", proof: "0\n", max_steps: 100000}, null, 2),
@@ -141,7 +143,7 @@ $("query").value = EXAMPLES.sat;
 for (const c of document.querySelectorAll(".chip"))
   c.onclick = () => {
     $("query").value = EXAMPLES[c.dataset.ex];
-    $("mode").value = c.dataset.ex === "optimize" ? "lex" : c.dataset.ex === "matrix" ? "cas" : ["cas", "lean", "evidence", "configured"].includes(c.dataset.ex) ? c.dataset.ex : "session";
+    $("mode").value = c.dataset.ex === "optimize" ? "lex" : ["matrix", "integer-gcd"].includes(c.dataset.ex) ? "cas" : ["cas", "lean", "evidence", "configured"].includes(c.dataset.ex) ? c.dataset.ex : "session";
     updateMode();
   };
 

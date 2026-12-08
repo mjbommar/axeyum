@@ -13811,5 +13811,22 @@ SUITES["wasm-cnf-evidence"] = (
     [("drop empty-clause distinction", "Ok(DratCheckOutcome::Verified(true))", "Ok(DratCheckOutcome::Verified(_))")],
 )
 
+SUITES["cas-integer-boundaries"] = (
+    "crates/axeyum-cas/src/ntheory.rs",
+    Cargo(("-p", "axeyum-cas", "--lib", "ntheory::tests::"), "cas-polygamma-order-boundary"),
+    [("drop minimum-input fallback", "if a == i128::MIN || b == i128::MIN {", "if false {"),
+     ("drop thirteenth prime witness",
+      "const MILLER_RABIN_WITNESSES: [u128; 13] = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41];",
+      "const MILLER_RABIN_WITNESSES: [u128; 12] = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37];")],
+)
+SUITES["wasm-integer-gcd"] = (
+    "crates/axeyum-wasm/src/cas.rs",
+    Cargo(("-p", "axeyum-wasm", "--lib", "cas::tests::integer_gcd"), "wasm-cas"),
+    [("drop integer witness recheck", "        || !certificate.verify()", ""),
+     ("drop integer input binding",
+      "    if certificate.input_a.to_string() != left\n        || certificate.input_b.to_string() != right\n        || !certificate.verify()",
+      "    if !certificate.verify()")],
+)
+
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv))

@@ -311,5 +311,26 @@ export function checkRuntime(wasm) {
   equal(matrix({op: 'mul', left: choleskyMatrix, right: matrix({op: 'transpose', input: choleskyMatrix}).matrix}).matrix, diagonalMatrix, 'Cholesky reconstruction');
   const qrMatrix = matrix({op: 'qr', input: grid([[1, 0], [0, 1], [0, 0]])});
   equal(matrix({op: 'mul', left: qrMatrix.orthogonal, right: qrMatrix.upper}).matrix, grid([[1, 0], [0, 1], [0, 0]]), 'QR reconstruction');
+  const minimumI128 = -(1n << 127n);
+  const hugeInteger = 10n ** 200n;
+  const gcdPairs = [[0n, 0n], [minimumI128, 0n], [minimumI128, -1n],
+    [-minimumI128, minimumI128], [hugeInteger * 6n, hugeInteger * 9n]];
+  let gcdSeed = 0x2213;
+  for (let i = 0; i < 16; i++) {
+    gcdSeed = (Math.imul(gcdSeed, 1664525) + 1013904223) >>> 0;
+    const a = (BigInt(gcdSeed) - (1n << 31n)) * hugeInteger;
+    gcdSeed = (Math.imul(gcdSeed, 1664525) + 1013904223) >>> 0;
+    gcdPairs.push([a, BigInt(gcdSeed) * (i % 2 === 0 ? -1n : 1n)]);
+  }
+  for (const [a, b] of gcdPairs) {
+    const result = cas({op: 'integer_gcd', left: String(a), right: String(b)});
+    equal(result.status, 'certified', 'integer GCD independently checked');
+    let x = a < 0n ? -a : a, y = b < 0n ? -b : b;
+    while (y !== 0n) [x, y] = [y, x % y];
+    equal(result.gcd, String(x), 'independent BigInt GCD');
+    equal(String(a * BigInt(result.cofactor_left) + b * BigInt(result.cofactor_right)), result.gcd, 'independent Bezout identity');
+    equal([result.left, result.right], [String(a), String(b)], 'integer receipt input binding');
+  }
+  equal(cas({op: 'integer_gcd', left: '1.5', right: '1'}).status, 'error', 'invalid integer syntax');
   return checks;
 }

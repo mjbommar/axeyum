@@ -269,6 +269,7 @@ macro_rules! requests {
 }
 requests! {
     Capabilities => "capabilities" {},
+    IntegerGcd => "integer_gcd" { left: String, right: String },
     Matrix => "matrix" { request: matrix::Request },
     Normalize => "normalize" {
         expr: Expr,
@@ -490,6 +491,24 @@ fn certificate(left: &CasExpr, right: &CasExpr, verdict: &ZeroTest) -> Result<Va
     })
 }
 
+fn integer_gcd_receipt(
+    left: &str,
+    right: &str,
+    certificate: &cas::ntheory::BezoutCertificate,
+) -> Result<Value, String> {
+    if certificate.input_a.to_string() != left
+        || certificate.input_b.to_string() != right
+        || !certificate.verify()
+    {
+        return Err("integer GCD certificate failed statement-bound revalidation".to_owned());
+    }
+    Ok(
+        json!({"status":"certified", "assurance":"integer_bezout_rechecked",
+        "left":left, "right":right, "gcd":certificate.gcd.to_string(),
+        "cofactor_left":certificate.cofactor_a.to_string(), "cofactor_right":certificate.cofactor_b.to_string()}),
+    )
+}
+
 fn derivative_certificate(
     source: &CasExpr,
     var: &str,
@@ -519,6 +538,16 @@ fn derivative_certificate(
 #[allow(clippy::too_many_lines)] // One exhaustive dispatch over the wire operations.
 fn run(request: Request) -> Result<Value, String> {
     Ok(match request {
+        Request::IntegerGcd { left, right } => {
+            let left = left
+                .parse()
+                .map_err(|error| format!("invalid left integer: {error}"))?;
+            let right = right
+                .parse()
+                .map_err(|error| format!("invalid right integer: {error}"))?;
+            let certificate = cas::ntheory::extended_gcd_exact(&left, &right);
+            integer_gcd_receipt(&left.to_string(), &right.to_string(), &certificate)?
+        }
         Request::Matrix { request } => matrix::run(request),
         Request::Capabilities {} => json!({"status":"ok", "operations":OPERATIONS,
             "unary_functions":function_examples(), "rational_input_components":"i128 decimal strings",
@@ -669,6 +698,34 @@ mod tests {
     }
     fn integer(n: i128) -> Value {
         json!({"kind":"rational", "numerator":n.to_string(), "denominator":"1"})
+    }
+
+    #[test]
+    fn integer_gcd_represents_full_magnitudes_and_zero() {
+        let result = call(json!({"op":"integer_gcd", "left":i128::MIN.to_string(), "right":"0"}));
+        assert_eq!(result["status"], "certified");
+        assert_eq!(result["gcd"], (1u128 << 127).to_string());
+        assert_eq!(
+            call(json!({"op":"integer_gcd","left":"0","right":"0"}))["gcd"],
+            "0"
+        );
+        assert_eq!(
+            call(json!({"op":"integer_gcd","left":"invalid","right":"1"}))["status"],
+            "error"
+        );
+    }
+    #[test]
+    fn integer_gcd_rejects_forged_identity() {
+        let mut certificate = cas::ntheory::extended_gcd_exact(&6.into(), &4.into());
+        assert!(integer_gcd_receipt("6", "4", &certificate).is_ok());
+        certificate.cofactor_a += 1;
+        assert!(integer_gcd_receipt("6", "4", &certificate).is_err());
+    }
+    #[test]
+    fn integer_gcd_rejects_valid_witness_for_other_inputs() {
+        let certificate = cas::ntheory::extended_gcd_exact(&8.into(), &2.into());
+        assert!(certificate.verify());
+        assert!(integer_gcd_receipt("6", "4", &certificate).is_err());
     }
 
     #[test]

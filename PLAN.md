@@ -124,23 +124,23 @@ arithmetic; lift § 1029 and check a rule spanning both sections. Detail:
 [`docs/rules-as-code/ROADMAP.md`](docs/rules-as-code/ROADMAP.md).
 
 **WASM runtime expansion (`WIP`, wasm-runtime, 2026-12-08; CON consumer work, user-directed).**
-Exposed full SMT-LIB, sessions, optimization, scalar CAS, Lean admission, CNF
-evidence and typed solver controls. Added 24 matrix-domain operations with
-exact row-major entries, explicit zero shapes and adjustable cell/axis/workspace
-admission (ADR-2212). Results remain computed; property flags mean recognized,
-not refuted. Runtime reconstruction caught and corrected LU tuple labeling.
-Current WASM:262 shared Node/Chromium checks; playground40; binding22 pass.
-Dependency clippy passes. Stack repair18a949266: CNF648, constrained depth3,
-CNF lib/test clippy passed. Prior SMT-LIB/session102+34, string gates158,
-CAS release2149 (11 ignored), solver release2007 passed. Four mutations pass.
-Workspace retry exited-15 (SIGTERM) in kernel tests, with no final summary.
-Termination cause is unestablished; no workspace aggregate pass claimed.
-Non-kernel workspace release supervisor724685 is running separately. Kernel
-supervisor726797 derives 2655 exact names from the compiled binary and runs
-32-test batches, validating counts and preserving logs/results; first64 passed.
-Sources/logs: `/var/tmp/axeyum-wasm-{workspace-nonkernel,kernel-partition}*`.
-Next: commit matrix increment; finish gate populations and remaining reachable
-recursion/capability audit; expand remaining native CAS domains as warranted.
+Exposed full SMT-LIB/sessions/optimization, scalar CAS,24 matrix operations,
+Lean admission, CNF evidence and typed solver controls. Added arbitrary-size
+integer_gcd with statement-bound, independently verified Bézout receipts.
+Number-theory review reproduced/fixed MIN/-1 extended-GCD panic and a primality
+range mismatch (12 bases implementing the 13-base bound); base41 now matches
+the documented exclusive range (ADR-2213). Ordinary GCD fast path preserved.
+Current WASM347 Node/Chromium checks; playground44; binding25; clippy pass.
+Current native CAS release2151 passed,11 ignored; ntheory18 passed. Four new
+mutants each killed one intended test; earlier four controls also passed.
+Prior CNF648/depth3, SMT-LIB/session102+34 and string gates158 passed.
+Non-kernel workspace release completed exit0:5889 passed across25 binaries,
+15 ignored; its CAS/binding artifacts predate this integer increment.
+Kernel exact-name batches have352/2655 tests covered so far; runner726797 is
+live. Its static binary predates the new CAS dependency fixes. Whole workspace
+retries terminated earlier, not green; no current aggregate pass claimed.
+Next: commit integer increment; finish remaining capability/recursion review,
+release-artifact/runtime audit and required gate populations including dispatch.
 [Review and measurements](docs/plan/notes/wasm-runtime.md).
 
 ### SOL — Solver parity

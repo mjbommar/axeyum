@@ -25,6 +25,11 @@
 use axeyum_arith::{ModularRing, PlainModRing};
 use num_bigint::BigUint;
 
+/// Exact, non-negative integer GCD with Bézout cofactors and independent
+/// verification, reused from the shared arithmetic layer. Unlike [`gcd`] and
+/// [`extended_gcd`], its `BigInt` result represents `gcd(i128::MIN, 0)` exactly.
+pub use axeyum_arith::{BezoutCertificate, extended_gcd as extended_gcd_exact};
+
 // ---------------------------------------------------------------------------
 // Internal `u128` arithmetic core
 // ---------------------------------------------------------------------------
@@ -109,9 +114,14 @@ fn gcd_u128(mut first: u128, mut second: u128) -> u128 {
     first
 }
 
-/// The 12-witness base set that makes `Miller–Rabin` deterministic well beyond
+/// The 13-witness base set that makes `Miller–Rabin` exact well beyond
 /// the full `u64` range (see [`is_prime`]).
-const MILLER_RABIN_WITNESSES: [u128; 12] = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37];
+const MILLER_RABIN_WITNESSES: [u128; 13] = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41];
+
+/// Exclusive exactness bound for the first thirteen prime Miller–Rabin bases.
+/// At or above this value a passing test is only a probable-prime result.
+/// See Sorenson–Webster, Theorem 1.1: <https://arxiv.org/html/1509.00864v1>.
+pub const DETERMINISTIC_PRIME_LIMIT: i128 = 3_317_044_064_679_887_385_961_981;
 
 /// A single `Miller–Rabin` strong-probable-prime round for base `witness`.
 ///
@@ -131,7 +141,7 @@ fn miller_rabin_round(n: u128, witness: u128, odd_part: u128, shift_count: u32) 
     false
 }
 
-/// Deterministic primality test on `u128` using the fixed witness set.
+/// Fixed-base Miller–Rabin on `u128`; exact only below the documented bound.
 fn is_prime_u128(candidate: u128) -> bool {
     if candidate < 2 {
         return false;
@@ -297,8 +307,9 @@ fn factor_u128(n: u128) -> Vec<(u128, u32)> {
 /// # Overflow
 ///
 /// The only value whose true gcd is not representable as an `i128` is `2^127`,
-/// which can arise solely when both inputs equal `i128::MIN`. In that unique
-/// case the result saturates to `i128::MAX`; the function never panics.
+/// which arises when both inputs are drawn from `{i128::MIN, 0}` and at least
+/// one is `i128::MIN`. In those cases the result saturates to `i128::MAX`;
+/// the function never panics. Use [`extended_gcd_exact`] for an exact magnitude.
 ///
 /// # Examples
 ///
@@ -345,6 +356,13 @@ pub fn lcm(a: i128, b: i128) -> Option<i128> {
 /// fall back to returning the coefficients with an unnormalized sign rather than
 /// panicking.
 ///
+/// # Panics
+///
+/// An internal invariant check fails if the shared exact producer violates the
+/// Euclidean cofactor bounds. Its valid results for `i128` inputs fit the
+/// returned coefficients; an unrepresentable positive gcd uses the documented
+/// negative sign convention instead.
+///
 /// # Examples
 ///
 /// ```
@@ -355,6 +373,26 @@ pub fn lcm(a: i128, b: i128) -> Option<i128> {
 /// ```
 #[must_use]
 pub fn extended_gcd(a: i128, b: i128) -> (i128, i128, i128) {
+    if a == i128::MIN || b == i128::MIN {
+        // Signed division MIN / -1 and intermediate coefficient updates are
+        // not representable. Reuse the shared exact producer at this boundary;
+        // keep the ordinary-input fast path and its deterministic coefficients.
+        let exact = extended_gcd_exact(&a.into(), &b.into());
+        if let Ok(gcd) = i128::try_from(&exact.gcd) {
+            return (
+                gcd,
+                i128::try_from(exact.cofactor_a).expect("Euclidean cofactor fits i128"),
+                i128::try_from(exact.cofactor_b).expect("Euclidean cofactor fits i128"),
+            );
+        }
+        // Only gcd magnitude 2^127 is outside i128. Preserve the legacy
+        // unnormalized-sign convention while keeping the Bézout identity exact.
+        return (
+            i128::MIN,
+            i128::try_from(-exact.cofactor_a).expect("degenerate cofactor fits i128"),
+            i128::try_from(-exact.cofactor_b).expect("degenerate cofactor fits i128"),
+        );
+    }
     let (mut old_remainder, mut remainder) = (a, b);
     let (mut old_x, mut coeff_x) = (1i128, 0i128);
     let (mut old_y, mut coeff_y) = (0i128, 1i128);
@@ -443,15 +481,16 @@ pub fn mod_inverse(a: i128, modulus: i128) -> Option<i128> {
 ///
 /// Values below `2` (including `0`, `1` and every negative integer) are not
 /// prime. For positive inputs this is a deterministic `Miller–Rabin` test using
-/// the witness set `{2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37}`.
+/// the witness set `{2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41}`.
 ///
 /// # Correctness range
 ///
 /// That witness set is **proven** to give the exact answer for all `n` below
-/// `3_317_044_064_679_887_385_961_981` (≈ `3.3 * 10^24`, comfortably past the
-/// whole `u64` range). Above that bound the test remains an extremely strong
-/// probabilistic check but is no longer a proof; no known composite up to
-/// `i128::MAX` is misclassified by these bases.
+/// [`DETERMINISTIC_PRIME_LIMIT`] (comfortably past the whole `u64` range).
+/// At or above that bound a passing result is only a probable-prime test,
+/// not a proof. The bound itself is a known composite passing these bases.
+/// Sorenson–Webster's Theorem 1.1 distinguishes the twelve- and thirteen-base
+/// bounds: <https://arxiv.org/html/1509.00864v1>.
 ///
 /// # Examples
 ///
@@ -780,6 +819,40 @@ mod tests {
         assert_eq!(lcm(21, 6), Some(42));
         assert_eq!(lcm(0, 99), Some(0));
         assert_eq!(lcm(i128::MAX, i128::MAX - 1), None);
+    }
+
+    #[test]
+    fn documented_primality_range_rejects_twelve_base_pseudoprime() {
+        let composite = 318_665_857_834_031_151_167_461i128;
+        assert_eq!(399_165_290_221i128 * 798_330_580_441i128, composite);
+        assert!(!is_prime(composite));
+    }
+
+    #[test]
+    fn extended_gcd_minimum_inputs_do_not_overflow() {
+        use num_bigint::BigInt;
+        for (a, b) in [
+            (i128::MIN, -1),
+            (i128::MIN, 1),
+            (-1, i128::MIN),
+            (0, i128::MIN),
+            (i128::MIN, 0),
+            (i128::MIN, i128::MIN),
+            (i128::MIN, i128::MAX),
+            (i128::MAX, i128::MIN),
+            (i128::MIN, 17),
+            (17, i128::MIN),
+        ] {
+            let (g, x, y) = extended_gcd(a, b);
+            assert_eq!(
+                BigInt::from(a) * BigInt::from(x) + BigInt::from(b) * BigInt::from(y),
+                BigInt::from(g)
+            );
+            assert_eq!(
+                g.unsigned_abs(),
+                gcd_u128(a.unsigned_abs(), b.unsigned_abs())
+            );
+        }
     }
 
     #[test]

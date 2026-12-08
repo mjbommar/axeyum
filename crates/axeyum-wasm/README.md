@@ -43,3 +43,7 @@ The CAS `matrix` domain adds exact symbolic/rational matrix operations,
 elimination and decompositions with explicit zero-dimensional shapes and an
 adjustable materialization ceiling. Its operation catalog is available through
 `{op: "matrix", request: {operation: {op: "capabilities"}}}`.
+
+`integer_gcd` in the CAS API produces arbitrary-precision, statement-bound
+Bézout receipts checked by the shared arithmetic verifier. Integer inputs,
+gcd and cofactors are decimal strings, including values beyond i128.
