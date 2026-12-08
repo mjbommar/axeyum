@@ -190,5 +190,21 @@ export function checkRuntime(wasm) {
     }
   }
   equal(zeroDenominators, 4, 'degenerate rational seed class actually executed');
+  const leanStream = "{\"meta\":{\"exporter\":{\"name\":\"lean4export\",\"version\":\"3.1.0\"},\"format\":{\"version\":\"3.1.0\"},\"lean\":{\"githash\":\"example-untrusted-provenance\",\"version\":\"4.30.0\"}}}\n{\"in\":1,\"str\":{\"pre\":0,\"str\":\"P\"}}\n{\"in\":2,\"str\":{\"pre\":0,\"str\":\"identity\"}}\n{\"in\":3,\"str\":{\"pre\":0,\"str\":\"h\"}}\n{\"ie\":0,\"sort\":0}\n{\"axiom\":{\"isUnsafe\":false,\"levelParams\":[],\"name\":1,\"type\":0}}\n{\"ie\":1,\"const\":{\"name\":1,\"us\":[]}}\n{\"ie\":2,\"bvar\":0}\n{\"ie\":3,\"forallE\":{\"binderInfo\":\"default\",\"body\":1,\"name\":3,\"type\":1}}\n{\"ie\":4,\"lam\":{\"binderInfo\":\"default\",\"body\":2,\"name\":3,\"type\":1}}\n{\"thm\":{\"all\":[2],\"levelParams\":[],\"name\":2,\"type\":3,\"value\":4}}\n";
+  const lean = JSON.parse(wasm.check_lean_export_json(leanStream, 1000000, 10000));
+  equal(lean.status, 'checked', 'Lean kernel admission');
+  equal(lean.counts.admitted_declarations, 2, 'completed declaration population');
+  equal(lean.footprints.length, lean.declarations.length, 'footprints cover admitted population');
+  equal(lean.footprints.find(row => row.name === 'identity').assumptions.map(a => a.name), ['P'], 'actual theorem assumptions');
+  equal(lean.input_sha256, '8a1efec5b2d8917d548fdffad4d8d376b2ceeeb46251c2aae248112268fb372d', 'independent delivered byte digest');
+  equal(JSON.parse(wasm.check_lean_export_json(leanStream, 1000000, 10000)), lean, 'deterministic import receipt');
+  const badLean = JSON.parse(wasm.check_lean_export_json(leanStream.replace('"value":4', '"value":1'), 1000000, 10000));
+  equal(badLean.status, 'rejected', 'forged Lean proof rejected');
+  equal(badLean.category, 'kernel', 'kernel rejection classification');
+  equal(Object.hasOwn(badLean, 'declarations'), false, 'failed import publishes no partial state');
+  equal(JSON.parse(wasm.check_lean_export_json(leanStream, 32, 10000)).category, 'resource_limit', 'record byte ceiling');
+  equal(JSON.parse(wasm.check_lean_export_json(leanStream, 1000000, 1)).category, 'resource_limit', 'record count ceiling');
+  equal(JSON.parse(wasm.check_lean_export_json('invalid JSON', 1000000, 10000)).status, 'error', 'invalid export syntax');
+  equal(JSON.parse(wasm.check_lean_export_json(leanStream, 0, 10000)).category, 'configuration', 'positive import limits');
   return checks;
 }

@@ -293,3 +293,27 @@ not decided within the active procedure or budget.
 Read `detail`. Timeouts and deterministic encoding limits are expected bounded
 outcomes. Reduce the query/width or use the native APIs with an explicitly
 reviewed budget; do not relabel the result.
+
+### In-memory Lean kernel admission
+
+`check_lean_export_json(ndjson, max_line_bytes, max_records)` checks a
+lean4export 3.1.0 stream in a fresh independent kernel. Both limits are positive
+u32 values; newline bytes and the metadata record count toward the limits.
+The playground's **Lean kernel import** example uses 16 MiB per record and
+two million records. Import has no clock timeout; Cancel terminates the worker.
+
+Success returns schema `axeyum.lean-import.v1`, status `checked`, assurance
+`kernel_admitted`, exact input SHA-256, untrusted exporter provenance, counts,
+structural declaration/dependency identities, and actual per-declaration kernel
+`footprints`. Each footprint root and assumption has a name and content SHA-256.
+Check the assumptions before treating an admitted theorem as axiom-free; opaque
+and quotient declarations count according to the kernel's native convention.
+Display names are labels; structural identities distinguish declaration content.
+
+Resource or unsupported-profile declines return `unknown` with category
+`resource_limit` or `unsupported`. Invalid JSON/topology returns `error`;
+a rejected declaration returns `rejected` with category `kernel`. Failures
+publish no partial declaration manifest or footprint. No kernel handles escape.
+A successful receipt checks the **delivered bytes**: format 3.1 has no footer,
+and authenticating the producer's intended whole export needs an externally
+known digest or manifest. Producer metadata alone does not authenticate it.

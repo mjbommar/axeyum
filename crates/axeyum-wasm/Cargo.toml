@@ -24,8 +24,10 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 axeyum-cas = { path = "../axeyum-cas" }
 axeyum-ir = { path = "../axeyum-ir" }
+axeyum-lean-import = { path = "../axeyum-lean-import" }
 serde = { version = "1", features = ["derive"] }
 axeyum-smtlib = { path = "../axeyum-smtlib" }
 axeyum-solver = { path = "../axeyum-solver", default-features = false, features = ["full"] }
 wasm-bindgen = "0.2"
 serde_json = "1"
+sha2 = "0.11"

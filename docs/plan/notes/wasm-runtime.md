@@ -177,3 +177,32 @@ Dependency clippy previously passed after removing three trivial tail let/return
 bindings in kernel proof constructors, with exact proof calls unchanged. Latest
 CAS code introduced a semicolon lint; repaired and rerunning. CAS trust registry
 passes: 1,284 public functions, 151 certified, 111 checker, 1,022 uncertified.
+
+
+### In-memory kernel admission (2026-12-08, ADR-2208)
+
+Added stateless `check_lean_export_json` with explicit positive line-byte and
+record ceilings. Native completed import is the only publication boundary.
+Receipts carry the exact byte SHA-256, untrusted producer provenance, structural
+declaration/dependency manifests and actual per-declaration kernel footprints.
+Enumerate NameIds directly; do not resolve declarations by displayed spelling.
+No cross-instance IDs or partial state escape. Unsupported/resource declines
+remain unknown, kernel rejection is rejected, malformed input is error.
+Completion covers delivered bytes only; no authenticated footer exists.
+
+Host binding suite: 15 passed, including three import controls with the official
+eight-declaration fixture and forged theorem rejection. Actual WASM Node and
+Chromium: 156 shared checks each, including an independently Python-hashed input
+digest and bad proof. Playground: 26 interactions, including import receipt and
+its actual assumption P. Dependency clippy passes. Initial miniature runtime
+fixture used one-based expression indices; actual WASM rejected its topology,
+and the sample was corrected to the native dense zero-based format before the
+reported checks. SHA2 0.11 output needs explicit hexadecimal rendering.
+
+Final CAS mutations completed exit0: baselines 4 (order), 5 (replay), 8 (binding),
+each mutation killed exactly one intended test. Log and exit:
+`/var/tmp/axeyum-wasm-mutations-final.{log,exit}`. Front-door release gate58213
+is still live. Workspace release --lib starts through detached supervisor
+`/var/tmp/axeyum-wasm-workspace-release-run.py`; log/exit share that stem without
+-run.py. This avoids treating an observer timeout as job termination. These
+broader gates remain pending; native feature-gated tests must have nonzero counts.

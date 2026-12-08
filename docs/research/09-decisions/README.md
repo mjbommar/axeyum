@@ -1085,3 +1085,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [2205](adr-2205-structured-wasm-cas-preserves-symbol-and-certificate-identity.md) | Structured WASM CAS preserves symbol and certificate identity | accepted |
 | [2206](adr-2206-cas-derivative-order-overflow-declines-instead-of-saturating.md) | CAS derivative-order overflow declines instead of saturating | accepted |
 | [2207](adr-2207-wasm-calculus-certificates-carry-normalization-context.md) | WASM calculus certificates carry normalization context | accepted |
+| [2208](adr-2208-wasm-import-receipts-bind-completed-kernel-state.md) | WASM import receipts bind completed kernel state | accepted |

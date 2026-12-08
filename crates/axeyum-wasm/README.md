@@ -25,3 +25,8 @@ independently rechecked equality/integration witnesses. See the
 See the [WebAssembly user guide](../../docs/user-guide/wasm.md) for packaging.
 Generated `pkg/` output is not committed. Calls are synchronous; timeout is a
 per-query ceiling, and a worker is needed for a responsive UI during long runs.
+
+`check_lean_export_json(ndjson, max_line_bytes, max_records)` independently
+admits an in-memory lean4export stream and returns declaration identities and
+actual kernel axiom footprints. No arena handles escape; see the
+[WASM guide](../../docs/user-guide/wasm.md) for limits and completion semantics.

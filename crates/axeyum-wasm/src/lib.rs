@@ -2,8 +2,10 @@
 //! SAT replay and proof checking remain in the native solver implementation.
 
 mod cas;
+mod lean;
 
 pub use cas::cas_json;
+pub use lean::check_lean_export_json;
 
 use std::time::Duration;
 
