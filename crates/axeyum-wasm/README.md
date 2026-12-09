@@ -108,3 +108,9 @@ The CAS `permutation` domain exposes exact native bijections, composition,
 inverse, cycles, parity, order, point application and full-u64 powers. Degree
 and nominal point-work admission are configurable; large orders are decimal
 strings. See the [CAS guide](../../docs/user-guide/wasm-cas.md#exact-permutations).
+
+The CAS `statistics` domain adds exact mean, median, modes, population/sample
+variance and population covariance over rational data. Dataset count, decimal
+component width and nominal bit work have explicit admission. Native checked
+arithmetic declines remain distinct from undefined statistics and resource
+limits. See the [CAS guide](../../docs/user-guide/wasm-cas.md#exact-statistics).

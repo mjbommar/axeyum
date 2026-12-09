@@ -601,3 +601,66 @@ types are errors. Invalid `max_point_work` text is a configuration error.
 This work metric is a scoped estimate, not a hard heap/time limit. The enclosing
 CAS controls request-byte admission; use a worker for responsiveness and
 termination. The playground's **permutation power** example runs there.
+
+
+## Exact statistics
+
+```json
+{"op":"statistics","request":{"operation":{"op":"mean","input":[{"numerator":"1","denominator":"2"},{"numerator":"3","denominator":"2"}]}}}
+```
+
+This returns `status: "computed"`, `value: {numerator: "1", denominator: "1"}`
+and `effective_limits`. Components are decimal integer strings, normalized by
+the shared rational decoder; denominators must be nonzero. Query
+`operation: {op: "capabilities"}` for the catalog and defaults.
+
+| Operation | Data fields | Result |
+|---|---|---|
+| `mean` | `input`: Fraction array | `value`: Fraction |
+| `median` | `input` | `value`: Fraction |
+| `mode` | `input` | `values`: sorted array of all tied modes |
+| `variance` | `input` | `value`: population variance, divisor n |
+| `sample_variance` | `input` | `value`: Bessel-corrected variance, divisor n-1 |
+| `covariance` | `xs`, `ys`: equal-length Fraction arrays | `value`: population covariance |
+
+Empty mode is defined as `[]`; when all values are distinct, every value is a
+mode. Other empty statistics and sample variance with fewer than two values
+return `unknown` with reason `statistics_undefined`. Unequal covariance lengths
+are `invalid`; malformed exact data is `error`.
+
+These operations invoke native checked rational algorithms. Arithmetic
+intermediates must fit i128 numerator/denominator components; a declined
+intermediate returns `unknown/statistics_native_arithmetic_decline`, even when
+a different algorithm could represent the final answer. Mode and odd median
+can retain arbitrary-precision inputs; even median can cancel wide values to
+a representable result. Results are computations without a proof claim.
+Promoted inputs share the existing append-only rational pool; exhaustion returns
+`unknown/rational_literal_pool_capacity`, including when later arithmetic would
+decline. A fresh worker owns a fresh pool.
+
+Optional `request.limits` has these strict fields:
+
+| Field | Default | Scope |
+|---|---:|---|
+| `max_values` | 100000 | Total values, including both covariance datasets |
+| `max_component_bits` | 1048576 | Conservative raw decimal component-width estimate |
+| `max_estimated_work_bits` | `"67108864"` | u64 string; nominal bit volume before native work |
+
+Resource reasons are `statistics_value_budget`,
+`statistics_component_bit_budget` and `statistics_work_budget`. They are
+separate from undefined/arithmetic declines. Unknown fields and incorrect
+JSON types are errors; invalid work-limit text is a configuration error.
+The returned effective limits can be reused or raised to replay a request.
+
+For significant decimal length d, component width is estimated by
+max(1,ceil(d*3322/1000)). Given total values N, largest estimated width B and
+raw component bytes T, work is N*F*(4*B+4)+4*T. F is 8 for mean, 16 for
+variance/sample variance/covariance, and 6+2*ceil(log2(max(N,1))) for median/mode.
+Signs and leading zeros are ignored for width but included in raw byte work.
+For example, mean of integer Fractions 1 and 2 requires 336 nominal units.
+These are conservative volume estimates, not gcd/comparison, CPU or heap caps.
+
+The enclosing CAS request-byte/literal-digit controls still apply. Scalar
+evaluation growth/node/work controls have their own scope; statistics controls
+live inside the domain request. Use a worker for responsiveness and termination.
+The playground's **exact statistics** example computes sample variance.

@@ -1546,3 +1546,73 @@ individual names against manifest ranges with no duplication. This is partial
 evidence, not a completed gate. Native source fingerprint remains
 251c6809f5cb6675234367a3a371b3466e71f08e642babdde70194a5e20f08fd.
 Preserve the same40G job, isolated target and authority artifacts.
+
+
+### Native exact statistics domain (2026-12-09, ADR-3000)
+
+Added all six algorithms in stats.rs to CAS statistics: mean, median, mode,
+population variance, sample variance and population covariance. Calls use the
+native algorithms and shared Fraction decoder, with no copied formulas or
+symbolic normalization. Computed outputs retain exact decimal components;
+undefined statistics, invalid covariance shapes, malformed data, native
+arithmetic declines and resource refusals remain distinct. Arithmetic still
+requires i128-demotable intermediate components. Wide mode/odd median values
+and even-wide-median cancellation are preserved; no blanket wide rejection.
+
+Domain admission precedes native conversion: total values across datasets,
+raw significant-decimal component width and nominal bit volume plus raw text
+bytes (including leading-zero padding). Defaults 100,000 values, 1,048,576
+component bits and 67,108,864 nominal work bits; work controls are u64 strings.
+The native sorting/gcd paths are not literal CPU/heap capped. Enclosing CAS
+byte/literal limits still apply; scalar evaluator limits are a separate scope.
+Promoted data shares the append-only rational pool, even if a later arithmetic
+step declines; typed pool exhaustion and worker reset semantics remain those
+of the shared decoder. Persistent pool lifecycle remains an open audit item.
+
+Current host 88 and all-target clippy pass. Actual debug/release WASM builds and
+target clippy pass. Node/Chromium 2963 each and UI 94 each pass in both profiles.
+Independent exact BigInt rational references exhaust 121 arrays through length 4
+over {-1/2,0,3/2}: compare variance by cross moments, covariance with different
+means, frequency-map modes, medians and Bessel correction. Empty/singleton,
+constant, tied and negative data occur in the population. Wide canonical modes,
+odd/even medians, reused outputs, native overflow, invalid/zero denominators,
+strict controls, exact 336-work boundary, raised profiles and padded literals
+are additional cases. Mutation baseline 4 passes; each of value-count,
+component-bit and nominal-work guard deletion kills exactly 1 test. Foreground
+release workspace excluding kernel completed exit0:5970 passed/0 failed/
+15 ignored across25 binaries (21 nonempty/4 zero-library), including CAS2161,
+solver2010 and WASM88. Counts independently recomputed from the log.
+
+Release web 13,972,017 bytes; deterministic gzip 4,070,710 bytes; SHA256
+8107852b699d65784f4b1cdec62917b21641defdc68b3e4d1e5b107449fbbd94.
+Playground package byte-matches release; glue target/wasm-statistics-
+{debug,release}-{node,web}. Log prefix/var/tmp/axeyum-wasm-statistics- includes
+host,target,mutation,workspace,debug/release-browser,debug/release-ui,fmt,links.
+No native source/manifests/dependencies changed; preserve the live normalization
+kernel job and its reserved 40G runtime rather than duplicating it.
+
+Follow-up family review: fps.rs is a first-class arbitrary-precision BigRational
+series API, not the existing machine-width expression series operation. Its
+ring operations and shifts are computed; inverse, reversion and rational-function
+expansion carry TruncationIdentity with independent verify, and recurrence
+certificates check every supplied term. Dense order+1 allocation, order mismatch
+semantics, per-operation coefficient growth and producer/checker work require
+admission before exposure. Direct BigRational wire conversion can avoid the IR
+promotion pool. Stats wide arithmetic and symbolic standard deviation/correlation
+remain additional scope; this domain does not complete them or probability.
+
+
+Post-statistics kernel handoff: supervisor1410676 remains live; 59 valid
+batches cover 1888/2655 distinct authority names. Independent partial audit
+compares actual binary --list, original SHA and every batch's individual names
+against manifest ranges, without duplicates. Native source fingerprint still
+251c6809f5cb6675234367a3a371b3466e71f08e642babdde70194a5e20f08fd.
+This is partial evidence, not a full gate; preserve the same40G reservation.
+
+FPS boundary follow-up: add/sub/mul use the minimum input order; integral raises
+order and derivative drops it with saturating subtraction. Review derivative
+precision at order0 before claiming a general formal-series derivative. Native
+mul_by_x_pow uses i+k, so a WASM bridge must not pass a full-u32 shift directly
+through unchecked target-width index addition; shifts beyond truncation should
+produce zero under an explicit contract. Constructors/order increments and
+certificate copies likewise need checked target-size admission.

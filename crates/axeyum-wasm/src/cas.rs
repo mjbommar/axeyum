@@ -15,6 +15,8 @@ mod number_theory;
 mod permutation;
 #[path = "cas_resources.rs"]
 mod resources;
+#[path = "cas_statistics.rs"]
+mod statistics;
 
 use std::collections::BTreeMap;
 
@@ -370,6 +372,7 @@ requests! {
     Gf2 => "gf2" { request: gf2::Request },
     NumberTheory => "number_theory" { request: number_theory::Request },
     Permutation => "permutation" { request: permutation::Request },
+    Statistics => "statistics" { request: statistics::Request },
     Normalize => "normalize" {
         expr: Expr,
     },
@@ -688,6 +691,7 @@ fn run(request: Request, limits: &resources::Limits) -> Result<Value, Failure> {
         Request::Gf2 { request } => gf2::run(request)?,
         Request::NumberTheory { request } => number_theory::run(request)?,
         Request::Permutation { request } => permutation::run(request),
+        Request::Statistics { request } => statistics::run(request, limits),
         Request::Capabilities {} => json!({"status":"ok", "operations":OPERATIONS,
             "unary_functions":function_examples(), "rational_input_components":"arbitrary-precision decimal strings",
             "rational_pool_capacity":Rational::big_pool_capacity(),

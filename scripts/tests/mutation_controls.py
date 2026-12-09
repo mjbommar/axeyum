@@ -14008,5 +14008,19 @@ SUITES["wasm-permutation-admission"] = (
       "            .checked_sub((work as u64).min(0))")],
 )
 
+SUITES["wasm-statistics-admission"] = (
+    "crates/axeyum-wasm/src/cas_statistics.rs",
+    Cargo(("-p", "axeyum-wasm", "--lib", "statistics::tests::"), "wasm-cas"),
+    [("drop value count admission",
+      "    if count > u64::from(limits.max_values) {",
+      "    if false && count > u64::from(limits.max_values) {"),
+     ("drop component bit admission",
+      "            if bits > u64::from(limits.max_component_bits) {",
+      "            if false && bits > u64::from(limits.max_component_bits) {"),
+     ("drop nominal bit work admission",
+      "    if work > work_limit {",
+      "    if false && work > work_limit {")],
+)
+
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv))

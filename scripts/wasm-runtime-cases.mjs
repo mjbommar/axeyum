@@ -416,6 +416,82 @@ export function checkRuntime(wasm) {
   const twentyOne = {kind: 'or', args: Array.from({length: 21}, (_, i) => bv(`v${i}`))};
   equal(boolean({op: 'properties', expr: twentyOne}, {max_rows: 4294967295}).reason, 'boolean_variable_limit', 'Boolean native cap');
   equal(boolean({op: 'evaluate', expr: {...bp, unexpected: 1}, assignment: {p: true}}).status, 'error', 'Boolean AST unknown fields');
+  const statistics = (operation, limits = {}) => cas({op: 'statistics', request: {operation, limits}});
+  equal(statistics({op: 'capabilities'}).operations, ['capabilities', 'mean', 'median', 'mode', 'variance', 'sample_variance', 'covariance'], 'native rational statistics catalog');
+  function q(n, d = 1n) {
+    if (d < 0n) { n = -n; d = -d; }
+    let a = n < 0n ? -n : n, b = d;
+    while (b) [a, b] = [b, a % b];
+    return [n / a, d / a];
+  }
+  const qAdd = (a, b) => q(a[0] * b[1] + b[0] * a[1], a[1] * b[1]);
+  const qMul = (a, b) => q(a[0] * b[0], a[1] * b[1]);
+  const qNeg = a => [-a[0], a[1]];
+  const qScale = (a, divisor) => q(a[0], a[1] * BigInt(divisor));
+  const qWire = a => ({numerator: String(a[0]), denominator: String(a[1])});
+  const qSum = values => values.reduce(qAdd, [0n, 1n]);
+  const qCompare = (a, b) => a[0] * b[1] < b[0] * a[1] ? -1 : a[0] * b[1] > b[0] * a[1] ? 1 : 0;
+  const statAlphabet = [q(-1n, 2n), q(0n), q(3n, 2n)];
+  function sequences(length) { return length ? sequences(length - 1).flatMap(xs => statAlphabet.map(x => [...xs, x])) : [[]]; }
+  for (let length = 0; length <= 4; length++) for (const xs of sequences(length)) {
+    const input = xs.map(qWire), sorted = [...xs].sort(qCompare);
+    const mean = length ? qScale(qSum(xs), length) : null;
+    // E[X²]-E[X]², independently of the native squared-deviation loop.
+    const variance = length ? qAdd(qScale(qSum(xs.map(x => qMul(x, x))), length), qNeg(qMul(mean, mean))) : null;
+    const median = !length ? null : length % 2 ? sorted[Math.floor(length / 2)] : qScale(qAdd(sorted[length / 2 - 1], sorted[length / 2]), 2);
+    const sampleVariance = length < 2 ? null : qScale(qMul(variance, [BigInt(length), 1n]), length - 1);
+    for (const [op, expected] of [['mean', mean], ['median', median], ['variance', variance], ['sample_variance', sampleVariance]]) {
+      const result = statistics({op, input});
+      equal(expected ? [result.status, result.value] : [result.status, result.reason],
+        expected ? ['computed', qWire(expected)] : ['unknown', 'statistics_undefined'], `exact ${op} matches independent rational reference`);
+    }
+    const counts = new Map();
+    xs.forEach(x => { const key = JSON.stringify(qWire(x)); counts.set(key, (counts.get(key) || 0) + 1); });
+    const highest = Math.max(0, ...counts.values());
+    const modes = statAlphabet.filter(x => counts.get(JSON.stringify(qWire(x))) === highest).map(qWire);
+    const modeResult = statistics({op: 'mode', input});
+    equal([modeResult.status, modeResult.values], ['computed', modes], 'exact modes match independent frequency map');
+    const ys = xs.map((x, i) => qAdd(qMul(x, q(2n)), q(BigInt(i + 1))));
+    const meanY = length ? qScale(qSum(ys), length) : null;
+    const covariance = length ? qAdd(qScale(qSum(xs.map((x, i) => qMul(x, ys[i]))), length), qNeg(qMul(mean, meanY))) : null;
+    const covResult = statistics({op: 'covariance', xs: input, ys: ys.map(qWire)});
+    equal(covariance ? [covResult.status, covResult.value] : [covResult.status, covResult.reason],
+      covariance ? ['computed', qWire(covariance)] : ['unknown', 'statistics_undefined'], 'population covariance matches independent cross-moment reference');
+  }
+  const statMean = {op: 'mean', input: [qWire(q(1n)), qWire(q(2n))]};
+  for (const [operation, limits, reason] of [
+    [statMean, {max_values: 1}, 'statistics_value_budget'],
+    [{op: 'covariance', xs: [qWire(q(1n))], ys: [qWire(q(2n))]}, {max_values: 1}, 'statistics_value_budget'],
+    [statMean, {max_component_bits: 3}, 'statistics_component_bit_budget'],
+    [statMean, {max_estimated_work_bits: '335'}, 'statistics_work_budget'],
+    [{op: 'mean', input: [{numerator: '0'.repeat(5000) + '1', denominator: '1'}]}, {max_estimated_work_bits: '1000'}, 'statistics_work_budget'],
+  ]) {
+    const result = statistics(operation, limits);
+    equal([result.status, result.reason], ['unknown', reason], 'statistics admission is distinct from arithmetic decline');
+    equal(statistics(operation, result.effective_limits), result, 'statistics effective profile replays');
+    equal(statistics(operation).status, 'computed', 'raised statistics limits admit the same data');
+  }
+  equal(statistics(statMean, {max_values: 2, max_component_bits: 4, max_estimated_work_bits: '336'}).value, qWire(q(3n, 2n)), 'exact nominal statistics boundary');
+  equal(statistics({op: 'mode', input: []}, {max_values: 0, max_component_bits: 0, max_estimated_work_bits: '0'}).values, [], 'empty mode is defined under zero admission');
+  const statBig = 10n ** 100n + 7n;
+  const statWideInput = [qWire(q(statBig)), qWire(q(statBig + 1n)), {numerator: String(statBig * 2n), denominator: '2'}];
+  const wideMode = statistics({op: 'mode', input: statWideInput});
+  equal(wideMode.values, [qWire(q(statBig))], 'wide mode counts canonical rational values');
+  equal(statistics({op: 'median', input: statWideInput}).value, qWire(q(statBig)), 'odd median retains arbitrary-precision values');
+  equal(statistics({op: 'mode', input: wideMode.values}).values, wideMode.values, 'wide statistical output is reusable input');
+  equal(statistics({op: 'median', input: [qWire(q(-statBig)), qWire(q(statBig))]}).value, qWire(q(0n)), 'even wide median can cancel to a native result');
+  equal(statistics({op: 'median', input: [qWire(q(0n)), qWire(q(1n, statBig)), qWire(q(1n))]}).value, qWire(q(1n, statBig)), 'wide denominators retain exact ordering');
+  for (const operation of [
+    {op: 'mean', input: [qWire(q(statBig))]},
+    {op: 'median', input: [qWire(q(statBig)), qWire(q(statBig))]},
+    {op: 'mean', input: [qWire(q((1n << 127n) - 1n)), qWire(q((1n << 127n) - 1n))]},
+  ]) equal(statistics(operation, {max_estimated_work_bits: '18446744073709551615'}).reason, 'statistics_native_arithmetic_decline', 'native checked arithmetic decline is preserved even with raised work');
+  equal(statistics({op: 'covariance', xs: [], ys: [qWire(q(1n))]}).status, 'invalid', 'covariance requires equal lengths');
+  for (const input of [[{numerator: '1', denominator: '0'}], [{numerator: 'bad', denominator: '1'}], [{numerator: 1, denominator: '1'}]]) equal(statistics({op: 'mean', input}).status, 'error', 'invalid exact data rejected');
+  for (const limits of [{max_values: -1}, {typo: 1}, {max_estimated_work_bits: 10}, {max_estimated_work_bits: 'bad'}]) equal(statistics({op: 'capabilities'}, limits).status, 'error', 'strict statistics profile');
+  equal(statistics({op: 'capabilities'}, {max_estimated_work_bits: '18446744073709551615'}).effective_limits.max_estimated_work_bits, '18446744073709551615', 'statistics work precision survives JS');
+  const statLiteralLimited = JSON.parse(wasm.cas_json_with_limits(JSON.stringify({op: 'statistics', request: {operation: {op: 'mean', input: [qWire(q(10n))]}}}), JSON.stringify({max_literal_digits: 1})));
+  equal(statLiteralLimited.reason, 'cas_integer_literal_digits', 'enclosing literal admission applies before statistics parse');
   const permutation = (operation, limits = {}) => cas({op: 'permutation', request: {operation, limits}});
   const permutationCatalog = permutation({op: 'capabilities'});
   equal(permutationCatalog.operations, ['capabilities', 'identity', 'from_cycles', 'compose', 'inverse', 'cycles', 'order', 'sign', 'apply', 'power'], 'complete native permutation operation catalog');
