@@ -169,7 +169,7 @@ use crate::enclosure::BigInterval;
 use crate::fps::{CertificateError as SeriesError, FormalPowerSeries};
 use crate::fps_analytic::{
     AnalyticDecline, AnalyticError, RadiusCertificate, RadiusOfConvergence, cauchy_upper_bound,
-    count_roots_in, pairwise_product_resultant, radius_of_convergence,
+    count_roots_in, machine_rational, pairwise_product_resultant, radius_of_convergence,
 };
 use crate::numberfield::{Element, NumberField};
 use crate::partial_fractions::{partial_fractions, verify_partial_fraction_certificate};
@@ -1256,7 +1256,7 @@ impl AmplitudeCertificate {
 /// Narrow a rational polynomial to the machine width, or `None` when a
 /// coefficient does not fit.
 fn to_machine(poly: &[BigRational]) -> Option<Vec<Rational>> {
-    poly.iter().map(Rational::from_big_rational).collect()
+    poly.iter().map(machine_rational).collect()
 }
 
 // ---------------------------------------------------------------------------

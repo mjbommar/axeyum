@@ -182,7 +182,7 @@ use axeyum_arith::QPoly;
 use axeyum_ir::Rational;
 use num_bigint::BigInt;
 use num_rational::BigRational;
-use num_traits::{One, Signed, Zero};
+use num_traits::{One, Signed, ToPrimitive, Zero};
 
 use crate::fps::{CertificateError as SeriesError, FormalPowerSeries};
 
@@ -807,8 +807,14 @@ fn rational_sqrt(value: &BigRational) -> Option<BigRational> {
 // Reused root counting
 // ---------------------------------------------------------------------------
 
+/// Convert only when both normalized components fit the checked machine path.
+/// Unlike the promoting IR constructor, this never allocates a shared pool slot.
+pub(crate) fn machine_rational(value: &BigRational) -> Option<Rational> {
+    Rational::checked_new(value.numer().to_i128()?, value.denom().to_i128()?)
+}
+
 fn to_machine_poly(poly: &[BigRational]) -> Option<Vec<Rational>> {
-    poly.iter().map(Rational::from_big_rational).collect()
+    poly.iter().map(machine_rational).collect()
 }
 
 /// A Sturm root counter for one fixed polynomial.
@@ -857,8 +863,8 @@ impl RootCounter {
     fn count(&self, lower: &BigRational, upper: &BigRational) -> Option<usize> {
         match self {
             RootCounter::Machine { machine, poly } => {
-                let narrowed = Rational::from_big_rational(lower)
-                    .zip(Rational::from_big_rational(upper))
+                let narrowed = machine_rational(lower)
+                    .zip(machine_rational(upper))
                     .and_then(|(low, high)| crate::sturm::count_real_roots_in(machine, low, high));
                 match narrowed {
                     Some(count) => Some(count),
@@ -915,11 +921,14 @@ pub(crate) fn count_roots_in(
     RootCounter::new(poly)?.count(lower, upper)
 }
 
-/// The number of distinct real roots of `poly`, by
-/// [`crate::sturm::isolate_real_roots`]. `None` when that reuse declines.
+/// Count all distinct real roots inside a strict Cauchy bound. Reuse the
+/// arbitrary-precision fallback rather than narrowing merely to isolate roots.
 fn distinct_real_root_count(poly: &[BigRational]) -> Option<usize> {
-    let machine = to_machine_poly(poly)?;
-    crate::sturm::isolate_real_roots(&machine).map(|intervals| intervals.len())
+    if poly_degree(poly)? == 0 {
+        return Some(0);
+    }
+    let bound = cauchy_upper_bound(poly)?;
+    count_roots_in(poly, &-&bound, &bound)
 }
 
 // ---------------------------------------------------------------------------
@@ -1616,7 +1625,10 @@ type FactorizationOverQ = (BigRational, Vec<(Vec<BigRational>, u32)>);
 /// Factor over ℚ by reusing `crate::factor_int::factor_univariate_over_q`, and
 /// recover the leading content the factorizer normalizes away.
 fn factor_with_content(poly: &[BigRational]) -> Result<FactorizationOverQ, AnalyticDecline> {
-    let machine = to_machine_poly(poly).ok_or(AnalyticDecline::FactorizationDeclined)?;
+    // Factorization ignores scalar content, which is recovered below from the
+    // original polynomial. Cancel it at full width before checked narrowing.
+    let machine =
+        to_machine_poly(&poly_monic(poly)).ok_or(AnalyticDecline::FactorizationDeclined)?;
     let factored = crate::factor_int::factor_univariate_over_q(&machine)
         .ok_or(AnalyticDecline::FactorizationDeclined)?;
     let mut factors: Vec<(Vec<BigRational>, u32)> = Vec::new();
@@ -2144,11 +2156,11 @@ pub fn coefficient_asymptotics(
 mod tests {
     use super::{
         AlgebraicRadius, AnalyticDecline, AnalyticError, FactorModulusBound, ModulusRoute,
-        RadiusCertificate, RadiusOfConvergence, accept_pairwise_resultant, cauchy_upper_bound,
-        coefficient_asymptotics, count_roots_in, one, pairwise_product_resultant, poly_add,
-        poly_degree, poly_divrem, poly_eval, poly_ext_gcd, poly_gcd, poly_monic, poly_mul,
-        poly_squarefree, poly_trim, radius_of_convergence, resultant_modulus_polynomial,
-        sign_variations_big, sturm_chain_big, zero,
+        RadiusCertificate, RadiusOfConvergence, RootCounter, accept_pairwise_resultant,
+        cauchy_upper_bound, coefficient_asymptotics, count_roots_in, int, machine_rational, one,
+        pairwise_product_resultant, poly_add, poly_degree, poly_divrem, poly_eval, poly_ext_gcd,
+        poly_gcd, poly_monic, poly_mul, poly_squarefree, poly_trim, radius_of_convergence,
+        resultant_modulus_polynomial, sign_variations_big, sturm_chain_big, to_machine_poly, zero,
     };
     use axeyum_arith::QPoly;
     use axeyum_ir::Rational;
@@ -2572,6 +2584,94 @@ mod tests {
 
     fn rats(values: &[i64]) -> Vec<BigRational> {
         values.iter().map(|&v| r(v)).collect()
+    }
+
+    #[test]
+    fn machine_routes_preserve_wide_results_without_interning() {
+        const CHILD: &str = "AXEYUM_ANALYTIC_MACHINE_POOL_CONTROL";
+        if std::env::var_os(CHILD).is_none() {
+            // The pool is process-global: parallel tests cannot establish a
+            // before/after allocation claim. Run this control alone instead.
+            let output = std::process::Command::new(std::env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "fps_analytic::tests::machine_routes_preserve_wide_results_without_interning",
+                    "--nocapture",
+                ])
+                .env(CHILD, "1")
+                .output()
+                .unwrap();
+            assert!(
+                output.status.success(),
+                "child stdout={:?}; child stderr={:?}",
+                String::from_utf8_lossy(&output.stdout),
+                String::from_utf8_lossy(&output.stderr)
+            );
+            assert!(String::from_utf8_lossy(&output.stdout).contains("1 passed; 0 failed"));
+            return;
+        }
+        let before = Rational::big_pool_len();
+        for value in [
+            int(0),
+            int(-1),
+            BigRational::new(1.into(), 3.into()),
+            BigRational::from_integer(i128::MIN.into()),
+            BigRational::from_integer(i128::MAX.into()),
+        ] {
+            assert_eq!(machine_rational(&value).unwrap().to_big_rational(), value);
+        }
+        let large = BigInt::one() << 192usize;
+        let wide = BigRational::from_integer(large.clone());
+        let wide_ratio = BigRational::new(&large + 1, &large - 1);
+        assert!(machine_rational(&wide).is_none());
+        assert!(machine_rational(&wide_ratio).is_none());
+        let wide_denominator = BigRational::new(1.into(), large);
+        assert!(machine_rational(&wide_denominator).is_none());
+        assert!(to_machine_poly(&[one(), wide.clone()]).is_none());
+
+        // A coefficient outside the fast path still has its exact big root
+        // counter, and wide interval endpoints use that same fallback.
+        let counter = RootCounter::new(&[-wide.clone(), wide.clone()]).unwrap();
+        assert!(matches!(counter, RootCounter::Big(_)));
+        assert_eq!(counter.count(&zero(), &int(2)), Some(1));
+        let counter = RootCounter::new(&[int(-1), one()]).unwrap();
+        assert_eq!(counter.count(&zero(), &wide), Some(1));
+        assert_eq!(counter.count(&zero(), &wide_denominator), Some(0));
+        assert_eq!(
+            super::distinct_real_root_count(&[-wide.clone(), wide.clone()]),
+            Some(1)
+        );
+        assert_eq!(
+            super::distinct_real_root_count(&[wide.clone(), zero(), wide.clone()]),
+            Some(0)
+        );
+        assert_eq!(super::distinct_real_root_count(&[one()]), Some(0));
+        assert_eq!(super::distinct_real_root_count(&[]), None);
+        let radius = radius_of_convergence(&[one()], &[wide.clone(), -wide.clone()]).unwrap();
+        assert_eq!(radius.radius, RadiusOfConvergence::Exact(one()));
+        assert!(radius.verify().is_ok());
+        let rational_radius = radius_of_convergence(
+            &[one()],
+            &[wide_denominator.clone(), -wide_denominator.clone()],
+        )
+        .unwrap();
+        assert_eq!(rational_radius.radius, RadiusOfConvergence::Exact(one()));
+        assert!(rational_radius.verify().is_ok());
+
+        // The optional machine partial-fraction cross-check must not consume
+        // a pool slot for an amplitude already checked at arbitrary precision.
+        let amplitude = crate::fps_amplitude::dominant_pole_amplitude(
+            std::slice::from_ref(&wide),
+            &[one(), int(-1)],
+            8,
+        )
+        .unwrap();
+        assert_eq!(
+            amplitude.amplitude,
+            crate::fps_amplitude::Amplitude::Rational(wide)
+        );
+        assert!(amplitude.verify().is_ok());
+        assert_eq!(Rational::big_pool_len(), before);
     }
 
     #[test]

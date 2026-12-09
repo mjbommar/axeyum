@@ -14079,5 +14079,13 @@ SUITES["cas-fps-radius-factor-support"] = (
       "        if false && self.multiplicity == 0 {")],
 )
 
+SUITES["cas-fps-machine-conversions"] = (
+    "crates/axeyum-cas/src/fps_analytic.rs",
+    Cargo(("-p", "axeyum-cas", "--lib", "fps_analytic::"), "wasm-cas"),
+    [("restore shared-pool promotion in machine conversion",
+      "    Rational::checked_new(value.numer().to_i128()?, value.denom().to_i128()?)",
+      "    Rational::from_big_rational(value)")],
+)
+
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv))

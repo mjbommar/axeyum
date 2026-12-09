@@ -1868,3 +1868,90 @@ Factorization already has degree32, prime2000, Hensel256 and recombination500000
 native caps; these do not bound all preceding arbitrary-precision polynomial
 gcd, nested replay, root refinement or conversion work. Wrapper admission must
 cover actual carried populations and derived work before entering these paths.
+
+
+## Analytic machine conversion admission (2026-12-09, ADR-3200)
+
+Current work removes implicit shared-pool promotion from analytic machine
+paths. A crate-private conversion checks both normalized components for i128
+representation before calling Rational::checked_new. Polynomial vectors and
+root interval endpoints use it; amplitude's optional partial-fraction check
+shares it. Full-width root counting remains available through the existing
+BigRational Sturm fallback. All-real route selection now counts inside the
+shared strict Cauchy bound instead of narrowing solely for root isolation.
+Factorization removes scalar content with existing BigRational monic
+normalization, then recovers content from the original input as before.
+
+The new regression is isolated in a child test process because a shared pool
+before/after count is otherwise invalid under parallel tests. It covers native
+width boundaries, wide numerator/denominator declines, wide root coefficients
+and interval endpoints, integer/rational scalar-wide radii and wide amplitudes.
+This adds only valid mathematical examples, with no reproduction procedure for
+the earlier checker defect. The expected pool population is unchanged.
+
+An intermediate63-test analytic run passed before adding the wide scalar/root
+controls. Final current-source validation is queued/running under
+/var/tmp/axeyum-wasm-analytic-machine-bound-tests.log (tool74191); do not treat
+the intermediate frame as the final result. Amplitude/Clippy tool95743 and
+isolated promoting-conversion mutation tool99499 are also in progress. Source
+edits have finished pending findings. Prior radius-support workspace/kernel
+frames are historical after this native change and must be refreshed.
+
+The first conversion mutation was NOT MEASURED: when the parent reported its
+child's failure using raw multiline stdout, the mutation harness counted the
+child's nested libtest summary as a second population (64 versus baseline63).
+The parent now formats child stdout/stderr with escaped Debug strings while
+retaining status and nonzero-test assertions. This preserves diagnostics and
+keeps nested summaries out of the outer test population. No guard deletion
+result is claimed from `/var/tmp/axeyum-wasm-analytic-machine-mutation.log`.
+Corrected rerun tool16821 uses prefix analytic-machine-isolated-mutation. Final
+source receipt/gates must include this test diagnostic change.
+
+Clippy then found cloned_ref_to_slice_refs in the new test. Fixed it with
+std::slice::from_ref. Broad workspace/kernel/target jobs started before that
+Clippy result were intentionally stopped: their source fingerprints were
+superseded by a known correction, not an observation timeout. No completed
+result is claimed from those unsuffixed analytic-machine broad jobs. Current
+all-target CAS Clippy passes in analytic-machine-bound-clippy.log. Focused
+analytic63 and amplitude43 passed; corrected isolated mutation baseline63/kill1
+passed before the final test-only Clippy correction, and a frozen-frame rerun
+is live under analytic-machine-bound-mutation.log.
+
+Current frozen gates: workspace supervisor1871696/tool46324, prefix
+/var/tmp/axeyum-wasm-analytic-machine-bound-workspace; source fingerprint
+`b4a5bd23e60d830b7abbf6a44fdf112cc5831d704104c0b053ff55b71e634d7e`.
+Kernel supervisor1871745/tool80489, prefix
+/var/tmp/axeyum-wasm-kernel-analytic-machine-bound; native source fingerprint
+`09f4f242811b15fc85474a22389dd2fee132d4b8bd9562012420fe77b5295334`.
+Kernel build reuses the incomplete analytic-machine target cache; no valid old
+artifact is overwritten. Preserve one40G runtime reservation when it reaches
+the partition phase. Source-freeze all Rust/manifests until workspace AND target
+compatibility complete; preserve native kernel/CAS/IR/arith Rust/manifests until
+the full kernel audit is terminal. Documentation edits are fine.
+
+Target supervisor1873240/tool39466 waits for the exact live workspace supervisor
+and terminal exit0, checks its unchanged sources, then runs both WASM profiles,
+Node/Chromium3196 each and UI100 each, and restores the validated release
+playground package. Prefix analytic-machine-bound-target; failures are not
+restarted automatically. Workspace/kernel completion auditors are waiting on
+those exact live jobs (tools2056/48429) and validate names, hashes and sources
+before writing completion receipts. Inspect live state before reporting any
+of these as completed.
+
+Static admission review: radius replay rebuilds factor powers before per-factor
+validation, so bridge degree/multiplicity admission must precede the entire
+native replay call. Radius split identities and Bezout data bind cancellation
+and coprimality; per-factor routes and final root counts support the radius
+conclusion. Coefficient-asymptotic replay separately recomputes three coefficient
+samples, ratios and shrinking finite errors; that finite population does not
+prove a limit. Checked sample-index products are required before entering native
+replay. These source observations guide admission and assurance labels; they
+are not new kernel proofs or claims of exhaustive checker correctness.
+
+Frozen-source conversion mutation completed exit0: baseline63 and restoring
+promotion kills exactly1 intended test. Current all-target CAS Clippy, read-only
+formatting, links and generated ADR/PLAN checks pass. Full workspace, native
+kernel and deferred target compatibility remain live at checkpoint; do not
+report these as completed. Commit includes only the stabilized conversion and
+root/factorization changes, tests, ADR and lane records. All source freezes and
+actual current gate handles above remain in force after the commit.

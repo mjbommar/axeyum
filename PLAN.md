@@ -124,40 +124,46 @@ arithmetic; lift § 1029 and check a rule spanning both sections. Detail:
 [`docs/rules-as-code/ROADMAP.md`](docs/rules-as-code/ROADMAP.md).
 
 **WASM runtime expansion (`WIP`, wasm-runtime, 2026-12-09; CON consumer work, user-directed).**
-Broad pure-Rust solver/session/optimization, CAS and evidence routes exposed.
-Latest361b6c81e adds finite-prefix sequence producers/replay and wasm32 shape
-controls. Full scope and historical measurements in [notes](docs/plan/notes/wasm-runtime.md).
+Broad solver/session/optimization, CAS and evidence routes exposed. Sequence
+361b6c81e; positive factor support f6eba0df3. Full scope/receipts in
+[notes](docs/plan/notes/wasm-runtime.md).
 
-Current analytic pre-exposure repair requires positive factor multiplicity in
-FactorModulusBound::verify, with typed ZeroFactorMultiplicity error. The review
-established that zero-multiplicity data could alter radius inference without
-changing the product identity. Standalone and enclosing checks share the guard;
-nested analytic routes inherit it. ADR3150 records the support obligation.
-No new analytic WASM API is exposed yet; no kernel admission defect is claimed.
+Current prerequisite: analytic machine conversions never intern wide values.
+Shared checked conversion covers polynomial coefficients/root endpoints and
+optional amplitude cross-checks. Preserve BigRational root fallback; count all
+roots inside a strict Cauchy bound. Factorization removes scalar content at
+full width before narrowing its monic shape. ADR3200 records the contract.
+No direct analytic WASM API exposed yet.
 
-Analytic release62 and CAS Clippy pass. Isolated mutation baseline62 passes;
-deleting the guard kills exactly1 regression. Current-source workspace5982/0/15
-across25 audited Cargo-authority library populations; source fingerprint
-e19ee6347b08904c8eeba8a2a71cd4e274a11fe3dae4755f5292401fb5ee8866.
-Prefix/var/tmp/axeyum-wasm-radius-support-workspace; exact test-name/binary/source
-audit rerun succeeds.
+Process-isolated control covers native boundaries, wide numerator/denominator
+declines, wide root coefficients/endpoints, scalar-wide radii and wide amplitude
+production/replay with unchanged pool population. Analytic63/amplitude43 pass;
+current all-target CAS Clippy passes. Frozen-frame mutation baseline63 passes;
+restoring promotion kills exactly1 intended test (tool56815 completed).
+First mutation attempt was unmeasurable (nested summaries); recorded, not counted.
 
-Refreshed full native dependency kernel gate COMPLETED:83 batches,2655 authority
-names,2654/0/1. Independent audit validates every name/range/summary, binary hash
-and current native source fingerprint
-716a97326c25985520b678d54c0404b419602193dcf84dba926d1424308ec5bf.
-Prefix/var/tmp/axeyum-wasm-kernel-radius-support; no40G job remains live.
-Prior normalization kernel and sequence workspace frames are historical.
+FROZEN current gates: workspace1871696/tool46324, prefix
+/var/tmp/axeyum-wasm-analytic-machine-bound-workspace; source
+b4a5bd23e60d830b7abbf6a44fdf112cc5831d704104c0b053ff55b71e634d7e.
+Kernel1871745/tool80489, prefix/var/tmp/axeyum-wasm-kernel-analytic-machine-bound;
+native source09f4f242811b15fc85474a22389dd2fee132d4b8bd9562012420fe77b5295334.
+Reserve one40G kernel runtime after compilation. Auditors tools2056/48429 wait
+on exact supervisors and require actual names/hashes/unchanged sources.
+Target1873240/tool39466 waits for workspace success, then validates both WASM
+profiles/Node/Chromium/UI and restores release playground; prefix
+/var/tmp/axeyum-wasm-analytic-machine-bound-target.
 
-Actual debug/release WASM builds/target Clippy pass. Node/Chromium3196 each and
-UI100 each pass in both profiles; release playground package matches. Format,
-links and generated indexes pass. Receipts/var/tmp/axeyum-wasm-radius-zero-.
+No Rust/manifest edits until workspace+target terminal; native kernel/CAS/IR/arith
+freeze lasts through kernel completion. Earlier unsuffixed broad jobs were
+intentionally stopped for the known Clippy correction, not a timeout. Prior
+radius-support workspace/kernel passes are historical for this source frame.
 
-Next: expose full analytic radius/asymptotic/
-amplitude evidence with actual sample products, factor-degree/multiplicity,
-root-analysis work and conversion allocation admission. Preserve finite-sample
-claim boundaries. Retain wide statistics/groups, incremental CNF and remaining
-rational/group/checker/elimination/cloning/pool routes in the full goal.
+Formatting, links and generated-index checks pass.
+
+Next: finish current gates; expose full analytic evidence with actual
+sample products, factor-degree/multiplicity and root-work admission. Preserve
+finite-sample labels. Retain wide statistics/groups, incremental CNF and all
+remaining rational/group/checker/elimination/cloning/pool routes.
 
 ### SOL — Solver parity
 
