@@ -559,6 +559,40 @@ export function checkRuntime(wasm) {
   const emptyInnerProduct = {op: 'matrix', request: {operation: {op: 'mul', left: {rows: 2, cols: 0, data: []}, right: {rows: 0, cols: 2, data: []}}}};
   equal(limitedCas(emptyInnerProduct, {max_evaluation_nodes: 3}).reason, 'cas_evaluation_node_budget', 'empty inner product still admits output cells');
   equal(limitedCas(emptyInnerProduct, {max_evaluation_nodes: 4}).matrix.data.map(x => x.numerator), ['0', '0', '0', '0'], 'empty inner product admission positive control');
+  const structuralMatrix = {rows: 3, cols: 3, data: [1, 2, 3, 0, 4, 5, 1, 0, 6].map(budgetRational)};
+  const limitedMatrix = (operation, nodes) => limitedCas({op: 'matrix', request: {operation}}, {max_evaluation_nodes: nodes});
+  for (const [operation, cost, expected] of [
+    [{op: 'determinant', input: structuralMatrix}, 10, '22'],
+    [{op: 'cofactor', input: structuralMatrix, row: 1, col: 0}, 3, '-12'],
+    [{op: 'adjugate', input: structuralMatrix}, 27, ['24', '-12', '-2', '5', '3', '-5', '-4', '2', '4']],
+  ]) {
+    equal(limitedMatrix(operation, cost - 1).reason, 'cas_evaluation_node_budget', `${operation.op} recursion admission`);
+    const r = limitedMatrix(operation, cost);
+    equal(operation.op === 'adjugate' ? r.matrix.data.map(x => x.numerator) : r.expr.numerator, expected, `${operation.op} raised-budget exact result`);
+  }
+  const nineIdentity = {rows: 9, cols: 9, data: Array.from({length: 81}, (_, i) => budgetRational(Math.floor(i / 9) === i % 9 ? 1 : 0))};
+  equal(cas({op: 'matrix', request: {operation: {op: 'determinant', input: nineIdentity}}}).reason, 'cas_evaluation_node_budget', 'default admission covers factorial recursion');
+  equal(cas({op: 'matrix', request: {operation: {op: 'bareiss_determinant', input: nineIdentity}}}).expr.numerator, '1', 'native Bareiss remains available for larger numeric determinants');
+  const structuralEmpty = {rows: 0, cols: 0, data: []};
+  equal(limitedMatrix({op: 'determinant', input: structuralEmpty}, 1).expr.numerator, '1', 'empty determinant convention survives structural admission');
+  equal(limitedMatrix({op: 'adjugate', input: structuralEmpty}, 0).matrix, structuralEmpty, 'empty adjugate needs no cofactor visits');
+  const negativeUnit = {rows: 1, cols: 1, data: [budgetRational(-1)]};
+  equal(limitedMatrix({op: 'cofactor', input: negativeUnit, row: 0, col: 0}, 1).expr.numerator, '1', 'one-by-one cofactor is empty determinant');
+  const invalidCofactor = limitedMatrix({op: 'cofactor', input: negativeUnit, row: 1, col: 0}, 0);
+  equal([invalidCofactor.status, invalidCofactor.reason], ['unknown', undefined], 'out-of-range cofactor keeps native unknown');
+  const structuralRectangle = {rows: 1, cols: 2, data: [budgetRational(1), budgetRational(2)]};
+  for (const op of ['determinant', 'adjugate', 'pow']) {
+    const r = limitedMatrix({op, input: structuralRectangle, ...(op === 'pow' ? {exponent: 4} : {})}, 0);
+    equal([r.status, r.reason], ['unknown', undefined], `nonsquare ${op} keeps native unknown`);
+  }
+  equal(limitedMatrix({op: 'pow', input: negativeUnit, exponent: 4}, 15).reason, 'cas_evaluation_node_budget', 'matrix linear exponent loop admission');
+  equal(limitedMatrix({op: 'pow', input: negativeUnit, exponent: 4}, 16).matrix.data.map(x => x.numerator), ['1'], 'matrix linear power raised-budget positive control');
+  equal(limitedMatrix({op: 'pow', input: negativeUnit, exponent: 0}, 0).matrix.data.map(x => x.numerator), ['1'], 'zero exponent needs no multiplication visits');
+  equal(limitedMatrix({op: 'pow', input: structuralEmpty, exponent: 4}, 3).reason, 'cas_evaluation_node_budget', 'empty power still admits every exponent step');
+  equal(limitedMatrix({op: 'pow', input: structuralEmpty, exponent: 4}, 4).matrix, structuralEmpty, 'empty power step admission positive control');
+  const symbolicDeterminant = {op: 'determinant', input: {rows: 2, cols: 2, data: [{kind: 'var', name: 'x'}, budgetRational(0), budgetRational(0), budgetRational(1)]}};
+  equal(limitedMatrix(symbolicDeterminant, 2).reason, 'cas_evaluation_node_budget', 'symbolic determinants share structural admission');
+  equal(limitedMatrix(symbolicDeterminant, 3).expr, {kind: 'var', name: 'x'}, 'symbolic determinant retains native result');
   const gf2 = (operation, limits = {}) => cas({op: 'gf2', request: {operation, limits}});
   equal(gf2({op: 'capabilities'}).operations.length, 11, 'GF2 operation catalog');
   equal(gf2({op: 'capabilities'}).checkers, ['packed_rabin', 'dense_coefficients'], 'GF2 distinct arithmetic checkers');

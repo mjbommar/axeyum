@@ -138,9 +138,12 @@ struct Admission<'a> {
 }
 impl Admission<'_> {
     fn node(&mut self) -> Result<(), Failure> {
-        self.remaining = self
-            .remaining
-            .checked_sub(1)
+        self.nodes(1)
+    }
+    fn nodes(&mut self, count: u64) -> Result<(), Failure> {
+        self.remaining = u64::from(self.remaining)
+            .checked_sub(count)
+            .and_then(|n| u32::try_from(n).ok())
             .ok_or(Failure::Resource("cas_evaluation_node_budget"))?;
         Ok(())
     }
@@ -237,6 +240,43 @@ impl<'a> Evaluation<'a> {
                 work_remaining: limits.work_bits()?,
             },
         })
+    }
+    /// Raw Laplace recursion visits: T(0)=T(1)=1, T(n)=1+n*T(n-1).
+    /// This covers structural recursion, not symbolic canonicalization cost.
+    pub(super) fn cofactor_expansion(
+        &mut self,
+        dimension: usize,
+        copies: usize,
+    ) -> Result<(), Failure> {
+        let copies = u64::try_from(copies).unwrap_or(u64::MAX);
+        if copies == 0 {
+            return Ok(());
+        }
+        let per_copy = u64::from(self.admission.remaining) / copies;
+        let mut visits = 1_u64;
+        if visits > per_copy {
+            return Err(Failure::Resource("cas_evaluation_node_budget"));
+        }
+        for size in 2..=dimension {
+            visits = visits
+                .saturating_mul(u64::try_from(size).unwrap_or(u64::MAX))
+                .saturating_add(1);
+            if visits > per_copy {
+                return Err(Failure::Resource("cas_evaluation_node_budget"));
+            }
+        }
+        self.admission.nodes(visits.saturating_mul(copies))
+    }
+    /// Native Matrix::pow multiplies linearly in the exponent. Charge each
+    /// loop and a dot-product visit estimate without constructing any matrices.
+    pub(super) fn matrix_power(&mut self, size: usize, exponent: u32) -> Result<(), Failure> {
+        let size = u64::try_from(size).unwrap_or(u64::MAX);
+        let per_step = size
+            .saturating_mul(size)
+            .saturating_mul(size.saturating_mul(2).saturating_add(1))
+            .saturating_add(1);
+        self.admission
+            .nodes(per_step.saturating_mul(u64::from(exponent)))
     }
     /// Admit fully constant dot products before native arithmetic. Symbolic
     /// products retain their existing route and are outside this estimate.

@@ -208,12 +208,33 @@ fn execute(request: Request, limits: &super::resources::Limits) -> Result<Value,
             shape(rows,cols,limit)?;
             matrix(Some(a.kronecker(&b)))
         }
-        Operation::Pow { input, exponent } => matrix(input.native(limit,limits)?.pow(exponent)),
-        Operation::Determinant { input } => computed(input.native(limit,limits)?.determinant()),
+        Operation::Pow { input, exponent } => {
+            let a = input.native(limit,limits)?;
+            if a.rows() == a.cols() { evaluation.matrix_power(a.rows(), exponent)?; }
+            matrix(a.pow(exponent))
+        }
+        Operation::Determinant { input } => {
+            let a = input.native(limit,limits)?;
+            if a.rows() == a.cols() { evaluation.cofactor_expansion(a.rows(), 1)?; }
+            computed(a.determinant())
+        },
         Operation::BareissDeterminant { input } => computed(input.native(limit,limits)?.bareiss_determinant()),
-        Operation::Cofactor { input, row, col } => computed(input.native(limit,limits)?.cofactor(
-            usize::try_from(row).map_err(|_| Fault::Cells)?, usize::try_from(col).map_err(|_| Fault::Cells)?)),
-        Operation::Adjugate { input } => matrix(input.native(limit,limits)?.adjugate()),
+        Operation::Cofactor { input, row, col } => {
+            let a = input.native(limit,limits)?;
+            let row = usize::try_from(row).map_err(|_| Fault::Cells)?;
+            let col = usize::try_from(col).map_err(|_| Fault::Cells)?;
+            if a.rows() == a.cols() && row < a.rows() && col < a.cols() {
+                evaluation.cofactor_expansion(a.rows() - 1, 1)?;
+            }
+            computed(a.cofactor(row,col))
+        }
+        Operation::Adjugate { input } => {
+            let a = input.native(limit,limits)?;
+            if a.rows() == a.cols() {
+                evaluation.cofactor_expansion(a.rows().saturating_sub(1), a.rows().checked_mul(a.cols()).ok_or(Fault::Cells)?)?;
+            }
+            matrix(a.adjugate())
+        },
         Operation::Trace { input } => computed(cas::trace(&input.native(limit,limits)?)),
         Operation::Rref { input } => matrix(input.native(limit,limits)?.rref()),
         Operation::Rank { input } => cas::matrix_rank(&input.native(limit,limits)?).map_or_else(unknown, |rank| json!({"status":"computed", "rank":rank})),
@@ -264,6 +285,109 @@ mod tests {
     fn m() -> Value {
         json!({"rows":2,"cols":2,"data":[entry(1),entry(2),entry(3),entry(5)]})
     }
+    fn limited_operation(operation: Value, nodes: u32) -> Value {
+        serde_json::from_str(&crate::cas_json_with_limits(
+            &json!({"op":"matrix","request":{"operation":operation}}).to_string(),
+            &json!({"max_evaluation_nodes":nodes}).to_string(),
+        ))
+        .unwrap()
+    }
+    #[test]
+    fn cofactor_work_has_configurable_admission_and_native_edge_semantics() {
+        let a = json!({"rows":3,"cols":3,"data":([1,2,3,0,4,5,1,0,6].map(entry))});
+        for (operation, cost, expected) in [
+            (json!({"op":"determinant","input":a}), 10, json!(22)),
+            (
+                json!({"op":"cofactor","input":a,"row":1,"col":0}),
+                3,
+                json!(-12),
+            ),
+            (json!({"op":"adjugate","input":a}), 27, Value::Null),
+        ] {
+            assert_eq!(
+                limited_operation(operation.clone(), cost - 1)["reason"],
+                "cas_evaluation_node_budget"
+            );
+            let r = limited_operation(operation, cost);
+            assert_eq!(r["status"], "computed");
+            if expected.is_null() {
+                assert_eq!(
+                    r["matrix"]["data"],
+                    json!([24, -12, -2, 5, 3, -5, -4, 2, 4].map(entry))
+                );
+            } else {
+                assert_eq!(
+                    r["expr"]["numerator"],
+                    expected.as_i64().unwrap().to_string()
+                );
+            }
+        }
+        let empty = json!({"rows":0,"cols":0,"data":[]});
+        assert_eq!(
+            limited_operation(json!({"op":"determinant","input":empty}), 1)["expr"],
+            entry(1)
+        );
+        assert_eq!(
+            limited_operation(json!({"op":"adjugate","input":empty}), 0)["matrix"],
+            empty
+        );
+        let one = json!({"rows":1,"cols":1,"data":[entry(7)]});
+        assert_eq!(
+            limited_operation(json!({"op":"cofactor","input":one,"row":0,"col":0}), 1)["expr"],
+            entry(1)
+        );
+        assert_eq!(
+            limited_operation(json!({"op":"cofactor","input":one,"row":1,"col":0}), 0)["reason"],
+            Value::Null
+        );
+        let rectangle = json!({"rows":1,"cols":2,"data":[entry(1),entry(2)]});
+        for op in ["determinant", "adjugate"] {
+            let r = limited_operation(json!({"op":op,"input":rectangle}), 0);
+            assert_eq!(r["status"], "unknown");
+            assert_eq!(r["reason"], Value::Null);
+        }
+    }
+    #[test]
+    fn linear_power_work_has_configurable_admission() {
+        let unit = json!({"rows":1,"cols":1,"data":[entry(-1)]});
+        let op = json!({"op":"pow","input":unit,"exponent":4});
+        assert_eq!(
+            limited_operation(op.clone(), 15)["reason"],
+            "cas_evaluation_node_budget"
+        );
+        assert_eq!(
+            limited_operation(op, 16)["matrix"]["data"],
+            json!([entry(1)])
+        );
+        assert_eq!(
+            limited_operation(json!({"op":"pow","input":unit,"exponent":0}), 0)["matrix"]["data"],
+            json!([entry(1)])
+        );
+        let empty = json!({"rows":0,"cols":0,"data":[]});
+        assert_eq!(
+            limited_operation(json!({"op":"pow","input":empty,"exponent":4}), 3)["reason"],
+            "cas_evaluation_node_budget"
+        );
+        assert_eq!(
+            limited_operation(json!({"op":"pow","input":empty,"exponent":4}), 4)["matrix"],
+            empty
+        );
+        // Check the catastrophic exponent only in the arithmetic-free estimator.
+        let limits = super::super::resources::Limits::default();
+        assert!(
+            super::super::resources::Evaluation::new(&limits)
+                .unwrap()
+                .matrix_power(0, u32::MAX)
+                .is_err()
+        );
+        assert!(
+            super::super::resources::Evaluation::new(&limits)
+                .unwrap()
+                .cofactor_expansion(1000, 1)
+                .is_err()
+        );
+    }
+
     #[test]
     fn numeric_product_admits_intermediates_before_native_work() {
         use axeyum_arith::big::BigInt;

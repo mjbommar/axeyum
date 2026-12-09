@@ -23,8 +23,9 @@ independently rechecked equality/integration witnesses. See the
 [WASM CAS guide](../../docs/user-guide/wasm-cas.md) for the wire format.
 
 See the [WebAssembly user guide](../../docs/user-guide/wasm.md) for packaging.
-Generated `pkg/` output is not committed. Calls are synchronous; timeout is a
-per-query ceiling, and a worker is needed for a responsive UI during long runs.
+Generated `pkg/` output is not committed. Calls are synchronous; solver timeouts
+are cooperative query budgets. Use a worker for a responsive UI and cancellation
+during long runs.
 
 `check_lean_export_json(ndjson, max_line_bytes, max_records)` independently
 admits an in-memory lean4export stream and returns declaration identities and
@@ -85,4 +86,6 @@ See the [CAS guide](../../docs/user-guide/wasm-cas.md#canonical-binary-polynomia
 `cas_json_with_limits(request_json, limits_json)` configures request/literal and
 exact-evaluation admission. The original `cas_json` uses documented defaults.
 Conservative growth and volume estimates decline as unknown before native
-wide evaluation. See the [resource guide](../../docs/user-guide/wasm-cas.md#cas-resource-admission).
+wide evaluation. Laplace recursion and linear matrix-power work also consume
+the node budget; larger numeric determinants can use the separate Bareiss route.
+See the [resource guide](../../docs/user-guide/wasm-cas.md#cas-resource-admission).

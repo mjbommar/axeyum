@@ -1104,3 +1104,104 @@ admission aggregate5941 remains historical; no pending non-kernel check.
 Post-CRT kernel supervisor1102694 confirmed live after110min:55 valid batches,
 1759 passed/0 failed/1 ignored of2655 authority names. Current kernel aggregate
 remains incomplete, with one40G reservation. No native source/dependency change.
+
+### Matrix structural admission (ADR-2700)
+
+Added raw Laplace-recursion admission for determinant/cofactor/adjugate and
+linear exponent-work admission for native matrix powers. All share configurable
+max_evaluation_nodes; no fixed dimension/exponent cutoff was introduced.
+Recurrence T(0)=T(1)=1, T(n)=1+n*T(n-1); determinant T(n), cofactor T(n-1),
+adjugate n*n*T(n-1). Empty adjugate costs0. Powers charge
+exponent*(1+n*n*(1+2*n)), including a loop visit for empty matrices; exponent0
+costs0. Native invalid-shape/index unknowns bypass unexecuted work. Arithmetic
+and symbolic results remain native; this is not a symbolic-expansion or heap cap.
+
+Host67 passes; host all-target clippy and WASM debug/release build/clippy pass.
+Actual debug/release Node1531 and Chromium1531 pass; debug playground80 passes.
+Small 3x3 cases independently pin determinant22, signed cofactor-12 and the
+complete adjugate; symbolic determinant and invalid/empty/unit/zero-power edges
+retain native semantics. Default9x9 Laplace declines while numeric Bareiss still
+returns1. Extreme1000-dimension/u32-max parameters are tested only in the
+arithmetic-free estimator, never through native catastrophic computation in
+mutation populations. Native/kernel dependency frame remains765d58da1.
+Logs /var/tmp/axeyum-wasm-structural-{host,build-gate,debug-node,release-node,
+debug-browser,release-browser,debug-ui,release-ui,mutation,workspace,links}.log.
+
+### Source-derived capability review during the structural gates
+
+Current native CAS registry report passes its ratchet:1287 public functions,
+151 whose return signature names certificate vocabulary,111 checker names and
+1025 other signatures. These are signature classifications, not kernel-proof
+counts or percentages of WASM coverage. Authority: current scan via
+python3 scripts/check-cas-trust-registry.py --report; log
+/var/tmp/axeyum-wasm-capability-cas-inventory.log. Full CAS compilation does not
+expose these functions to JavaScript. Current root bindings are version,
+solve_smtlib_json, solve_smtlib_session_json, optimize_smtlib_json, solver_json,
+cas_json, cas_json_with_limits, check_lean_export_json,
+check_cnf_evidence_json and check_geometry_certificate_json (10 functions).
+
+| Native family | Current direct WASM surface | Source-backed remaining scope |
+|---|---|---|
+| SMT/IR/query/rewrite | Full pure-Rust SMT-LIB/configured solver, sessions and optimization | Structured IR/circuit manipulation and rewrite artifacts are not standalone bindings; parser reachability is distinct from native API coverage. |
+| CNF/CDCL | Explicit-premise model/DRAT/LRAT checking; search through solver | Native solve_with_native_core_limits and NativeIncrementalCdcl are not a direct DIMACS search/session API. |
+| Scalar CAS | Structured expressions and selected calculus/polynomial operations | Multivariate ideals/Groebner/cofactor producers, richer algebraic fields and many symbolic transforms have no direct domain bridge. |
+| Matrices | 24 native operations, numeric wide multiply/solve/inverse, structural admission | Hermite/Smith, matrix groups and homology are separate native modules without direct bridges; elimination/symbolic expansion remain unmetered here. |
+| Finite arithmetic | Prime-field polynomials, GF(2), canonical artifacts, selected number-theory certificates and BigInt GCD | GF(2) extensions/tensors/search/shards, advanced number theory and number-field ideals/class groups remain outside the exposed subsets. |
+| Groups/combinatorics | No permutation/group domain | permutation.rs and permgroup.rs expose exact permutations, Schreier-Sims order/membership and separately verifiable certificates; higher group routes have native enumeration bounds. |
+| Interval/analytic/statistical | Scalar heads, selected series/root intervals | interval_arith, enclosure*, real sets, probability/stats and formal-power-series APIs need explicit wire domains and boundary review. |
+| Kernel/evidence | In-memory lean4export admission and actual axiom footprints; CNF, geometry, GF(2), number-theory replay | Direct kernel construction/prelude orchestration and additional CAS certificate families are not implied by importing Lean or compiling their crates. |
+
+Group review: from_generators checks every degree and uses checked u128 order
+multiplication; order/membership receipts have separate verify methods. Native
+Cayley/enumeration/derived-subgroup bounds are explicit. BSGS construction still
+needs its own input/work/output admission before browser exposure. Older module
+prose saying isomorphism is absent is stale: permgroup_iso is re-exported in the
+current implementation, so review actual methods before selecting the bridge.
+Interval review: width and midpoint explicitly panic on bounded overflow; a
+browser bridge must preserve a typed decline before invoking those paths.
+These source reviews do not claim runtime validation for unexposed functions.
+
+Capability follow-up for matrix powers: a resource guard on the existing linear
+algorithm prevents runaway work but does not exploit what the runtime can do.
+A numeric-only exponentiation-by-squaring orchestration can reuse native
+mul_wide plus the existing per-product preflight, sharing all request budgets,
+and support huge unit/finite-order matrix exponents in O(log exponent) steps.
+It can also accept/promote rational entries instead of the current bounded-only
+power input route. Keep the symbolic native route separately admitted until
+symbolic expansion is metered. Use independent small repeated products and
+large finite-order controls; do not duplicate rational arithmetic in the bridge.
+
+Symbolic expansion review: a product of many distinct (x_i+1) factors can have
+2^n monomials without coefficient overflow. Closed-rational growth admission
+does not cover it. A naive terms^exponent bound would over-decline ordinary
+(x+y)^100 even though it has101 terms; preserve practical capability with
+variable/degree-aware monomial bounds or native expansion metering, not a tiny
+fixed exponent cutoff. This remains a separate audit from raw Laplace visits.
+
+Raw recursive-visit admission is intentionally not a byte-weighted allocation
+bound: large variable names or entry ASTs are cloned into many minors/branches.
+An admitted8x8 expansion can therefore still amplify a large entry string.
+A future structural-volume meter must account for entry sizes and clone
+multiplicity, in addition to symbolic canonicalization. Do not describe the
+new recursion guard as closing every matrix memory hazard.
+
+Final structural runtime receipts: Node1531/Chromium1531 and playground80 pass
+both debug/release profiles. Snapshot mutation baseline2 green. Removing each
+of determinant/cofactor/adjugate admission kills exactly the cofactor-work test;
+removing the power admission kills exactly the linear-power-work test. Four
+mutants, one failure apiece, exit0. Source-derived CAS registry also exits0.
+Release web13,743,985 bytes; deterministic gzip4,018,290 bytes; SHA256
+9a9b3124be7516e7e8b1e74789d4b9bde792105c4de4edd752b9706c5ea2afb5.
+Glue target/wasm-structural-{debug,release}-{node,web}; playground/pkg is release.
+Read-only full formatting, JS syntax, ADR index and links checks pass.
+README timeout wording now matches the user guide: cooperative query budgets,
+worker cancellation, no hard interruption claim.
+
+Final structural workspace completed exit0:5944 passed/0 failed/15 ignored,
+25 library binaries (21 nonempty/4 zero-library populations), including WASM67,
+solver2010 and CAS2156. Log /var/tmp/axeyum-wasm-structural-workspace.log.
+Post-CRT kernel supervisor1102694 confirmed live after127min:64 valid batches,
+2047 passed/0 failed/1 ignored of2655 authority names. Current full kernel gate
+remains pending; retain isolated binary and40G reservation. No native changes.
+Next increment: native-multiplication-based exact numeric repeated squaring;
+preserve zero-exponent behavior without needlessly evaluating unused entries.

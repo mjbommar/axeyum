@@ -452,7 +452,7 @@ estimates, so a raised budget can admit the same mathematical question. Defaults
 | `max_input_bytes` | 67108864 | UTF-8 request bytes before serde decoding |
 | `max_literal_digits` | 315000 | Significant rational-component/GCD integer characters before parsing |
 | `max_estimated_bits` | 1048576 | Estimated numerator/denominator component widths |
-| `max_evaluation_nodes` | 100000 | Exact-evaluation AST nodes and numeric matrix arithmetic visits |
+| `max_evaluation_nodes` | 100000 | Evaluation AST nodes, numeric matrix visits, and selected matrix structural work |
 | `max_estimated_work_bits` | `"67108864"` | Cumulative estimated intermediate volume, u64 decimal string |
 
 Limits JSON itself has an8192-byte admission bound. Unknown controls, malformed
@@ -473,6 +473,23 @@ use safe component-size bounds and repeated-squaring volume allowances. Powers
 of0/±1 stay supported at the u32 exponent limit. Division by zero preserves the
 native denominator-first decline without evaluating an irrelevant huge numerator.
 Returned numerical values still come from the native evaluator.
+
+The same node budget also admits the native Laplace recursion for `determinant`,
+`cofactor` and `adjugate`: `T(0)=T(1)=1`, `T(n)=1+n*T(n-1)`. A determinant charges
+`T(n)` visits, a valid cofactor charges `T(n-1)`, and an adjugate charges
+`n*n*T(n-1)` (zero for an empty adjugate). This admits recursion structure, not
+symbolic canonicalization or the sizes of entry expressions. With default
+admission, a9x9 Laplace determinant declines; `bareiss_determinant` remains the
+separate native cubic route for rational-constant matrices. Its arithmetic and
+operation counts are outside this structural admission.
+
+Native `pow` currently multiplies once per exponent step. Before that loop,
+charge `exponent * (1 + n*n*(1+2*n))` visits: a loop visit plus output and
+multiply/accumulate estimates. Empty matrices still charge each loop step;
+exponent0 needs no multiplication visits. Non-square matrices and invalid
+cofactor indices keep their native unknown result without charging work they
+will not execute. Raising `max_evaluation_nodes` can admit the same question.
+These counts do not measure arbitrary symbolic expression expansion.
 
 These limits do not impose a total heap, CPU or wall-clock cap. Literal
 normalization/interning precedes growth estimation. Matrix elimination

@@ -13918,5 +13918,22 @@ SUITES["wasm-matrix-product-admission"] = (
       "            // numeric product admission deleted by mutation control")],
 )
 
+SUITES["wasm-matrix-structural-admission"] = (
+    "crates/axeyum-wasm/src/cas_matrix.rs",
+    Cargo(("-p", "axeyum-wasm", "--lib", "work_has_configurable_admission"), "wasm-cas"),
+    [("drop determinant recursion admission",
+      "            if a.rows() == a.cols() { evaluation.cofactor_expansion(a.rows(), 1)?; }",
+      "            // determinant recursion admission deleted"),
+     ("drop cofactor recursion admission",
+      "                evaluation.cofactor_expansion(a.rows() - 1, 1)?;",
+      "                // cofactor recursion admission deleted"),
+     ("drop adjugate recursion admission",
+      "                evaluation.cofactor_expansion(a.rows().saturating_sub(1), a.rows().checked_mul(a.cols()).ok_or(Fault::Cells)?)?;",
+      "                // adjugate recursion admission deleted"),
+     ("drop linear power admission",
+      "            if a.rows() == a.cols() { evaluation.matrix_power(a.rows(), exponent)?; }",
+      "            // linear power admission deleted")],
+)
+
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv))
