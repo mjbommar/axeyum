@@ -13837,5 +13837,13 @@ SUITES["wasm-geometry-evidence"] = (
       "geometry_json::from_json(&serde_json::from_str::<Value>(input).unwrap().to_string())")],
 )
 
+SUITES["wasm-boolean-replay"] = (
+    "crates/axeyum-wasm/src/cas_boolean.rs",
+    Cargo(("-p", "axeyum-wasm", "--lib", "cas::boolean::tests::"), "wasm-cas"),
+    [("drop Boolean equivalence replay",
+      "    if input.equivalent(output) != Some(true) {",
+      "    if false && input.equivalent(output) != Some(true) {")],
+)
+
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv))

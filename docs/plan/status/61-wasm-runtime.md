@@ -3,33 +3,33 @@
 <!-- plan-section: lane-status -->
 
 **WASM runtime expansion (`WIP`, wasm-runtime, 2026-12-08; CON consumer work, user-directed).**
-Exposed full SMT-LIB/sessions/optimization, scalar and matrix CAS, checked
-BigInt GCD, Lean import, CNF evidence and solver controls. Added native geometry
-cofactor artifact replay with exact byte binding, depth/byte admission and
-actual native report counts (ADR-2250). Scope is stated generator/saturation
-identities, not prose interpretation or kernel admission.
-Current debug/release WASM357 Node/Chromium checks; playground48;
-binding28. Target debug/release clippy pass. Removed stale WASM proof refusals
-for positive-universal BV residual/instance reconstruction; local search now
-honors its timeout with the portable clock. Native quantified suites23 passed,
-1 ignored; new zero-timeout test1 passed. Optimized rebuild passes warning-free.
-Older debug native solver gate running, two failures reported; first retry passes.
-Current optimized native solver gate running (2 threads/8G).
-Geometry mutations each killed one intended test (verdict and exact-number
-transport); all earlier controls remain recorded. Prior current native CAS
-release2151 (11 ignored), CNF648, SMT-LIB/session136, string gates158 passed.
-Optimized WASM build completed:357 Node/Chromium checks and48 playground
-checks pass against current release output (12,954,010 bytes; gzip3,823,395).
-Non-kernel workspace:5889 passed/15 ignored, before integer/geometry increments.
-Journal now proves the16G workspace retry and kernel batch448 were OOM-killed;
-previous SIGTERM observations were not test passes. First448 kernel tests were
-preserved. Resume supervisor790584 uses40G/one thread, rechecks binary digest,
-and has passed through batch1856 (at least1888 covered). Native binary predates CAS integer fixes.
-Logs/manifests remain `/var/tmp/axeyum-wasm-kernel-*`; no full current aggregate
-pass claimed. String SearchBudget and all3 solver callers now honor browser-clock deadlines;
-node caps preserved. Native strings173 pass/1 ignored;2 propagation tests pass;
-current debug WASM357 checks pass Node/Chromium, target clippy passes.
-Next: rebuild optimized WASM and rerun required string front-door suites,
-continue capability/recursion audits,
-then finish required gate populations, including dispatch and differentials.
+Exposed full SMT-LIB/sessions/optimization/configuration, scalar and matrix CAS,
+checked BigInt GCD, Lean import, CNF evidence and exact geometry cofactor replay.
+Added all native named Boolean AST/semantic operations, table/order admission,
+normal forms and QMC with exhaustive transformation replay (ADR-2300).
+Budgets bound rows/output nodes, not QMC workspace or wall time. UI and wire guide
+include Boolean simplification. Geometry scope remains stated generator and
+saturation identities, not prose or kernel admission (ADR-2250).
+
+Current debug/release WASM395 checks pass Node/Chromium; playground52; binding33.
+Host all-targets and target debug/release clippy pass. Boolean replay mutation:
+baseline5, deleting guard kills exactly1. Earlier controls remain in notes.
+Current native solver release2010 passed/0 failed; required full-feature string
+front-door suites158 passed. Native strings173 passed/1 ignored;2 deadline
+propagation tests pass. Earlier native CAS2151/11 ignored, CNF648 and
+SMT-LIB/session136 passes remain qualified by their recorded source frames.
+Current optimized web binary13,108,611 bytes (gzip3,850,974).
+
+Current non-kernel workspace release gate running8G/two threads. Prior5889/15
+ignored predates integer/Boolean changes. Earlier debug solver job143 is now
+proved4G scope OOM, after two observed failures; first isolated retry passes,
+heavy QF_UF debug retry running. Optimized full solver passes; no debug pass claim.
+Kernel supervisor790584 live40G/one thread;2016/2655 covered through batch1984,
+original binary predates CAS integer fixes. Logs/manifests retained under
+/var/tmp/axeyum-wasm-kernel-*; no full current aggregate pass.
+
+Z3 4.16.0 isolated temporary oracle installed; five required arithmetic
+differential gates running (native-only library environment,4G/jobs2).
+Next: finish running gates plus dispatch/current kernel coverage; continue
+standalone capability, recursion and resource audit. No deployment/push done.
 [Review and measurements](../notes/wasm-runtime.md).

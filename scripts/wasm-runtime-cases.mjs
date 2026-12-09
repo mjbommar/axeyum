@@ -270,6 +270,46 @@ export function checkRuntime(wasm) {
   const wideOrInput = `(set-logic QF_BV) ${orNames.map(n => `(declare-const ${n} Bool)`).join(' ')}
     (declare-const wide_or_z Bool) (assert (not (and (or ${orNames.join(' ')}) wide_or_z))) (check-sat)`;
   equal(configured('solve', wideOrInput, {timeout_ms: 10000, preprocess: false}).status, 'sat', 'wide OR front door with preprocessing disabled');
+  const boolean = (operation, limits = {}) => cas({op: 'boolean', request: {operation, ...limits}});
+  const bv = name => ({kind: 'var', name});
+  const bp = bv('p'), bq = bv('q');
+  equal(boolean({op: 'capabilities'}).operations.includes('simplify_qmc'), true, 'Boolean catalog');
+  for (const [kind, value] of [['and', true], ['or', false], ['xor', false]]) {
+    equal(boolean({op: 'evaluate', expr: {kind, args: []}, assignment: {}}).value, value, `empty Boolean ${kind}`);
+  }
+  for (const name of ['true', '__proto__', 'π"\\\n']) {
+    equal(boolean({op: 'evaluate', expr: bv(name), assignment: Object.fromEntries([[name, false]])}).value, false, 'literal Boolean names');
+  }
+  equal(boolean({op: 'evaluate', expr: {kind: 'or', args: [{kind: 'const', value: true}, bp]}, assignment: {}}).status, 'error', 'strict complete Boolean assignment');
+  equal(boolean({op: 'evaluate', expr: {kind: 'not', arg: bp}, assignment: {p: false}}).value, true, 'Boolean negation');
+  equal(boolean({op: 'evaluate', expr: {kind: 'iff', left: bp, right: bq}, assignment: {p: true, q: false}}).value, false, 'Boolean iff');
+  const implication = {kind: 'implies', left: bv('a'), right: bv('b')};
+  const truthTable = boolean({op: 'truth_table', expr: implication}, {max_rows: 4});
+  equal(truthTable.variables, ['a', 'b'], 'Boolean variable order');
+  equal(truthTable.rows, [[[false, false], true], [[false, true], true], [[true, false], false], [[true, true], true]], 'Boolean binary row order');
+  equal(boolean({op: 'truth_table', expr: implication}, {max_rows: 3}).status, 'unknown', 'Boolean row limit');
+  equal(boolean({op: 'properties', expr: {kind: 'or', args: [bp, {kind: 'not', arg: bp}]}}).tautology, true, 'Boolean tautology');
+  const contradiction = boolean({op: 'properties', expr: {kind: 'and', args: [bp, {kind: 'not', arg: bp}]}});
+  equal([contradiction.satisfiable, contradiction.contradiction, contradiction.rows_checked], [false, true, 2], 'Boolean contradiction');
+  equal(boolean({op: 'equivalent', left: bp, right: bq}, {max_rows: 2}).status, 'unknown', 'Boolean union admission');
+  equal(boolean({op: 'equivalent', left: bp, right: bq}, {max_rows: 4}).equivalent, false, 'Boolean inequivalence');
+  equal(boolean({op: 'properties', expr: {kind: 'const', value: true}}, {max_rows: 0}).status, 'unknown', 'Boolean constant row still charged');
+  equal(boolean({op: 'inspect', expr: {kind: 'xor', args: [bq, bp]}}).variables, ['p', 'q'], 'Boolean inspection');
+  const parity = {kind: 'xor', args: [bp, bq]};
+  for (const op of ['to_dnf', 'to_cnf', 'simplify_qmc']) {
+    const result = boolean({op, expr: parity});
+    equal(result.status, 'computed', `Boolean ${op}`);
+    equal(result.equivalent_rechecked, true, `Boolean ${op} native replay`);
+    equal(boolean({op: 'equivalent', left: parity, right: result.expr}).equivalent, true, `Boolean ${op} wire replay`);
+    equal(boolean({op, expr: parity}, {max_expression_nodes: result.nodes}).status, 'computed', `Boolean ${op} output at bound`);
+    equal(boolean({op, expr: parity}, {max_expression_nodes: result.nodes - 1}).status, 'unknown', `Boolean ${op} output beyond bound`);
+  }
+  const thirteen = {kind: 'and', args: Array.from({length: 13}, (_, i) => bv(`v${i}`))};
+  equal(boolean({op: 'properties', expr: thirteen}).reason, 'boolean_row_budget', 'Boolean default row bound');
+  equal(boolean({op: 'properties', expr: thirteen}, {max_rows: 8192}).satisfiable, true, 'Boolean caller can raise row bound');
+  const twentyOne = {kind: 'or', args: Array.from({length: 21}, (_, i) => bv(`v${i}`))};
+  equal(boolean({op: 'properties', expr: twentyOne}, {max_rows: 4294967295}).reason, 'boolean_variable_limit', 'Boolean native cap');
+  equal(boolean({op: 'evaluate', expr: {...bp, unexpected: 1}, assignment: {p: true}}).status, 'error', 'Boolean AST unknown fields');
   const matrix = (operation, max_cells = 1000000) => cas({op: 'matrix', request: {operation, max_cells}});
   const grid = rows => ({rows: rows.length, cols: rows[0]?.length || 0, data: rows.flat().map(n => rational(n))});
   const aMatrix = grid([[1, 2], [3, 5]]);

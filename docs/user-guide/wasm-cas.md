@@ -159,3 +159,50 @@ i128 and JavaScript Number, including gcd(-2^127, 0) = 2^127.
 The playground includes an integer GCD certificate example. Malformed integer
 text returns `error`; run calls in a worker for cancellation. No time or hard
 memory ceiling is implied by arbitrary-precision arithmetic.
+
+
+## Named Boolean algebra
+
+The `boolean` domain wraps the native named-formula engine:
+
+```json
+{"op":"boolean","request":{"max_rows":4096,"max_expression_nodes":100000,"operation":{"op":"truth_table","expr":{"kind":"implies","left":{"kind":"var","name":"p"},"right":{"kind":"var","name":"q"}}}}}
+```
+
+AST nodes are `const` with `value`, `var` with `name`, `not` with `arg`,
+`and`/`or`/`xor` with `args`, and `implies`/`iff` with `left` and `right`.
+Names are literal UTF-8, including names such as `true`; constants are explicit.
+Empty conjunction is true; empty disjunction and xor are false.
+
+| Operation | Inputs | Result fields |
+|---|---|---|
+| `capabilities` | none | `operations`, defaults and native limits |
+| `inspect` | `expr` | sorted `variables`, AST `nodes` |
+| `evaluate` | `expr`, `assignment` (name → Boolean) | `value` |
+| `truth_table` | `expr` | sorted `variables`, `rows` |
+| `properties` | `expr` | `tautology`, `satisfiable`, `contradiction`, `rows_checked` |
+| `equivalent` | `left`, `right` | `equivalent`, union `variables`, `rows_checked` |
+| `to_dnf`, `to_cnf`, `simplify_qmc` | `expr` | output `expr`, `nodes`, `equivalent_rechecked`, `rows_checked` |
+
+Successful calculations have `status: computed`. A truth-table row is
+`[values, output]`; rows follow ascending binary order, first variable most
+significant. Evaluation requires every referenced variable, including operands
+whose value cannot change the result. Missing assignments return `error`;
+extra assignments are allowed. Equivalent formulas are compared over their
+complete variable union.
+
+Enumeration requires at most20 variables and at most `max_rows` assignments
+(default4096). These independent limits return `unknown` when exceeded. Even a
+constant requires one row; zero denies enumeration. Inspection and evaluation
+do not enumerate. Raising `max_rows` admits larger tables up to the native cap.
+
+Full DNF/CNF output size is checked before constructing the AST. Every
+transformation must fit `max_expression_nodes`, preserve variable names, and
+pass exhaustive native equivalence replay. QMC uses a greedy essential-first
+cover; the API makes no global minimum-size claim. These are computed Boolean
+results, without a Lean kernel theorem claim.
+
+The node budget admits output expressions; it is not a limit on JSON parsing,
+QMC workspace or wall time. Prime-implicant generation can be expensive even
+with modest tables. Use a worker and Cancel. The playground includes a Boolean
+simplification example.

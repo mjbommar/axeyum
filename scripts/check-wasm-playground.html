@@ -42,6 +42,9 @@ try {
   const integral = await runExample('cas');
   assert(integral.certificate.status === 'certified' && integral.certificate.equal === true, 'CAS integral certificate');
   assert(get('timeout').disabled, 'CAS does not pretend to honor a solver timeout');
+  const boolean = await runExample('boolean');
+  assert(boolean.status === 'computed' && boolean.equivalent_rechecked, 'Boolean example exhaustively rechecked');
+  assert(boolean.expr.kind === 'var' && boolean.expr.name === 'p', 'Boolean example simplifies to p');
   const inverse = await runExample('matrix');
   assert(inverse.status === 'computed', 'exact matrix example computed');
   assert(inverse.matrix.data[0].numerator === '-5', 'exact matrix inverse entry');

@@ -52,3 +52,8 @@ gcd and cofactors are decimal strings, including values beyond i128.
 geometry cofactor artifacts, preserving exact JSON integer bytes and reporting
 actual checker coverage. Its scope is the artifact's formal polynomial context;
 prose labels and kernel admission are separate.
+
+The CAS `boolean` domain exposes named formulas, strict evaluation, truth tables,
+semantic properties, equivalence, full normal forms and QMC simplification.
+Enumeration and output nodes have explicit admission limits; transformations
+pass exhaustive equivalence replay. See the [CAS guide](../../docs/user-guide/wasm-cas.md#named-boolean-algebra).

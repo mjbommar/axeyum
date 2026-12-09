@@ -509,3 +509,46 @@ same deadline. Deadline integration-test clocks now match each target.
   its full gate passed or infer the cause without terminal diagnostics.
 - Current optimized WASM artifact still predates this string increment; release
   rebuild/runtime and full string front-door required populations remain next.
+
+
+### Boolean algebra domain (ADR-2300)
+
+Added all native BoolExpr constructors and semantic/normal-form operations to
+the CAS `boolean` domain: capabilities, inspect, strict evaluate, truth_table,
+properties, equivalent, to_dnf, to_cnf and simplify_qmc. Literal UTF-8 names are
+separate from scalar CAS syntax. Enumeration checks complete variable unions,
+native20-variable cap and caller rows(default4096); transformed expressions
+have a node admission limit(default100000) and exhaustive equivalence replay.
+Normal-form sizes are computed before constructing their AST; QMC native
+workspace is not bounded by the output limit. No kernel or globally minimal
+cover claim. Added a cancellable playground example and complete wire guide.
+
+- Binding33 tests passed; five Boolean tests include all256 three-variable truth
+  functions for exact CNF/DNF node preflight, wire heads, order and boundaries.
+- Isolated replay mutation: baseline5 green, dropping the equivalence guard
+  kills exactly1, forged_boolean_transform_is_rejected; exit0. Log
+  /var/tmp/axeyum-wasm-boolean-mutation.log. Shared checkout never mutated.
+- Debug and optimized WASM:395 shared checks passed in Node and Chromium;
+  playground52 interactions passed for both. Optimized build20.08s.
+- Host all-targets, target debug and target release clippy pass with-Dwarnings.
+  Format, links, generated ADR index, JS syntax and whitespace checks pass.
+- Optimized web artifact13,108,611 bytes; deterministic gzip3,850,974 bytes;
+  SHA-256 77c2cd3af476788abf843f768ec6a24bc116685b57cc93106899aef92311863b.
+  Node output target/wasm-boolean-release; playground/pkg holds release output.
+- Current native solver release --lib --features full:2010 passed,0 failed,
+  0 ignored,2 test threads,245.47s. All required string front-door populations
+  pass: corpus2, online48, fixed-splice82, stoi13, fallback13 =158, all with full.
+- Prior debug solver job terminated143; journal proves scope
+  run-p820742-i817337.scope was OOM-killed at4G on2026-12-08 18:58:03,
+  child820759 RSS4,149,396kB. Two failures were observed before termination,
+  without a final assertion report. The pathological refusal retry passes;
+  isolated heavy QF_UF debug retry is running, /var/tmp/axeyum-wasm-debug-euf-timeout-retry.log.
+- Current non-kernel workspace release gate running8G/two threads, log
+  /var/tmp/axeyum-wasm-boolean-workspace-release.log. Old kernel supervisor
+  790584 still live;2016/2655 names covered through batch1984. Its binary
+  dependency frame still predates integer fixes; no current aggregate pass.
+- Installed z3-solver4.16.0.0 into isolated /var/tmp/axeyum-z3-oracle. Runtime
+  reports4.16.0; shared library is in lib/python3.14/site-packages/z3/lib.
+  Native-only Z3_LIBRARY_PATH_OVERRIDE and LD_LIBRARY_PATH are scoped to the
+  five required arithmetic differential gates (running4G/jobs2), log
+  /var/tmp/axeyum-wasm-z3-differentials.log. No default dependency/feature change.

@@ -1,6 +1,8 @@
 //! Structured projection of the native CAS. No rendered-expression parser or
 //! new proof calculus: certificates cross only after native revalidation.
 
+#[path = "cas_boolean.rs"]
+mod boolean;
 #[path = "cas_matrix.rs"]
 mod matrix;
 
@@ -271,6 +273,7 @@ requests! {
     Capabilities => "capabilities" {},
     IntegerGcd => "integer_gcd" { left: String, right: String },
     Matrix => "matrix" { request: matrix::Request },
+    Boolean => "boolean" { request: boolean::Request },
     Normalize => "normalize" {
         expr: Expr,
     },
@@ -549,6 +552,7 @@ fn run(request: Request) -> Result<Value, String> {
             integer_gcd_receipt(&left.to_string(), &right.to_string(), &certificate)?
         }
         Request::Matrix { request } => matrix::run(request),
+        Request::Boolean { request } => boolean::run(request)?,
         Request::Capabilities {} => json!({"status":"ok", "operations":OPERATIONS,
             "unary_functions":function_examples(), "rational_input_components":"i128 decimal strings",
             "variables":"injectively renamed UTF-8; named constants are explicit",
