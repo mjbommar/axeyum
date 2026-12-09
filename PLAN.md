@@ -148,19 +148,19 @@ UI180 each per profile PASS. Source/artifact/test audits valid (sourcefec9692c).
 Release15767923/gzip4541783, SHA65836a586ad983af1bbbdf652335adf2897686d89bb418f0d38bdb7e31f07096.
 Four wire controls each kill1, exit0; fixed label-whitespace audit valid.
 Target87774/browser14075 completed0; isolated playground matches release.
-Workspace25 6104/0/15 PASS; exact audit valid. Full solver2654701/14110 LIVE.
+Workspace25 6104/0/15 PASS; exact audit valid. Full solver2010/0/0 PASS, exact audit valid.
 Combined kernel2640621 LIVE, partial1055/0/1 of2655 valid; source699d1fd5.
 Native/WASM source frozen. Read-only merge preview clean; all2317 Rust/Cargo
 files match tested source. Integration awaits remaining gates.
 
 Separate /var/tmp/axeyum-wasm-group-center, branch agent/wasm/group-center-admission,
-035aa83df: native center production/replay, v1 wire route, source binding,
-complete order codecs and post-wire replay implemented. Native8+host3 tests,
-Native8/Clippy/CAS2227/0/11 PASS;7 native controls kill1;2 wire pending. Runtime/UI cases and D4 example added;
-JS syntax/anchors pass. ADR3500/lane64. Native74118 complete0;
-native controls/fullCAS17944 complete0. Host2713149/63715 compiling; fullsolver barrier,
-then wire10691/target43437/browser96522 queues. No center runtime pass. Earlier
-frozen frames unchanged; see notes for exact supervisor/artifact paths.
+42e9d6804: native center production/replay, complete v1 wire codecs and source
+binding implemented. Native8/Clippy/CAS2227/0/11 PASS;7 controls each kill1,
+source/binary/name audits valid (native4b4a8892). Host162/Clippy PASS; full source
+febb8ae5/binary/name audit valid. All native/host supervisors completed0.
+Two wire controls10691 and target43437 now LIVE; browser96522 waits for artifacts.
+D4 example/UI checks added. ADR3500/lane64; no center runtime pass yet.
+Earlier frozen frames unchanged; exact supervisor/artifact paths in notes.
 
 Next: finish source-bound gates and integrate verified group extensions; continue
 [exposure review](docs/research/11-design-review/2026-12-09-wasm-capability-exposure-review.md)
