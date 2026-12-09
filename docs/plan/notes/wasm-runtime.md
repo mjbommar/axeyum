@@ -2861,3 +2861,18 @@ whitespace parsing (initial parser failure preserved). Workspace95954 started on
 unchanged sourcefec9692c, currently waiting for the release target artifact lock;
 full solver14110 follows its audit. Kernel partial320/0/0 valid, incomplete.
 Release2647222 remains live. No integration or release pass claimed yet.
+
+
+### Isolated center extension started
+
+Worktree /var/tmp/axeyum-wasm-group-center, branchagent/wasm/group-center-admission,
+base86b3365f9. Contractaffe9bed5 and native implementation0313a5d83 (6paths verified)
+add center_admitted and CenterCertificate::verify_admitted, common-action guards,
+canonical exact-set replay and shared lifetime admission. Five tests added, not
+compiled. Pointwise commutation reuses the native abelianness primitive without
+temporary product images. No center wire route or kernel-admission claim.
+Validation supervisor2682244/tool7993 waits for table target2647222 exit0, then
+focused release tests and all-target CAS Clippy in an isolated target directory.
+Existing sourcefec9692c/kernel699d1fd5 remain untouched. Release WASM build passed;
+target Clippy/workspace/kernel gates remain live. Primary lane compacted below
+3000bytes; previous detailed snapshots remain in these notes and Git history.

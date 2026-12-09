@@ -3,47 +3,41 @@
 <!-- plan-section: lane-status -->
 
 **WASM expansion (`WIP`, wasm-runtime, 2026-12-09; user-directed).**
-Full scope/history: [notes](../notes/wasm-runtime.md). Broad goal active.
-Main ADR3500: admitted order/member/orbit/stabilizer/check with complete receipts,
-source binding, post-wire replay and shared native/codec budgets. Native focused93,
-CAS2195/0/11 over2206 names, Clippy and30 mutations kill1 PASS (separate audited
-runs; earlier combined registration launch exited2). All15 WASM mutations kill1.
-Both target profiles build/Clippy PASS; Node/Chromium7292 each and UI154 each PASS.
-Release artifact/source audit valid; main local playground matches release.
-WASM15626902/gzip4505713, SHA840dd31d5dc486d537cee3e2cedcb622bf1cdabddd96823be175dc60dc4d595a.
+Full scope/history/source receipts: [notes](../notes/wasm-runtime.md).
+Broad objective remains active; no completion or benchmark-speedup claim.
 
-Main source080f66366716ec143051c396ea255d2d3f34fd5a6b96f9ac6e6bf0e5a92903b3 VALIDATED.
-Kernel2654/0/1 over2655 actual names/83 batches, source/binary audit PASS; native
-frame2713c681ceddc0427876d7212c5f9eac16d1ad1a6681836d7db3f2a20ea5f6b8.
-Workspace6070/0/15 across25 non-kernel populations, full solver2010/0/0 and their
-exact audits/host Clippy PASS. All main gate jobs completed exit0; source freeze
-lifted. Prefix /var/tmp/axeyum-wasm-permgroup-, kernel prefix ...-kernel-permgroup-bound.
+Main source080f6636 validated: admitted order/member/orbit/stabilizer/check.
+Native93 focused/Clippy/CAS2195/0/11 over2206 names;30 native and15 WASM controls
+kill1 in separate audited runs (earlier combined registration launch exited2).
+Debug/release target/Clippy/Node/Chromium7292 each/UI154 each PASS. Workspace25
+6070/0/15, full solver2010/0/0, kernel2654/0/1 over2655 names: exact audits valid.
+Release15626902/gzip4505713, SHA840dd31d5dc486d537cee3e2cedcb622bf1cdabddd96823be175dc60dc4d595a.
+Main local playground matches release; these gate jobs completed0.
 
-Isolated /var/tmp/axeyum-wasm-group-abelian, branch agent/wasm/group-abelian-admission,
-latestb31112d1a: native focused7/Clippy/CAS2202/0/11 over2213 names and6 mutations
-PASS. Host152/Clippy, both target profiles build/Clippy, Node/Chromium7364 each and
-UI164 each PASS; source/artifact/test audits valid. Release15678799/gzip4517677,
-SHA2dd34ba47c3b5e72965eb85859c8a10baa3c23c36bdb303806ac25c8fc3f09b8.
-Both new wire controls kill1 from baseline1; log/source audit valid. Main package preserved; not integrated.
+Isolated group-abelian branch b31112d1a: native focused7/Clippy/CAS2202/0/11,
+6 native+2 wire controls PASS. Host152, both target profiles/Clippy,
+Node/Chromium7364 each/UI164 each PASS; source/artifact audits valid.
+Release15678799/gzip4517677. Not integrated; main package preserved.
 
-Isolated /var/tmp/axeyum-wasm-group-enumeration, branch agent/wasm/group-enumeration-admission,
-latestb306a25cb: native admitted Cayley/coset production/checking and source-bound
-WASM routes implemented. Native focused117/Clippy/full CAS2219/0/11 across2230
-actual names PASS; corrected nine controls each kill1. Two initial surviving
-order controls exposed self-referential test budgets, now independently derived.
-Host159/0/0 and all-target WASM Clippy PASS. Old empty-order hashes preserved;
-cosets bind both ordered sources; max_elements defaults10000 for these routes.
-Debug target build/Clippy PASS; Node/Chromium7433 each and playground180 PASS.
-Source/artifact/test audit valid, sourcefec9692c. Release LIVE87774/2647222; prefix
-/var/tmp/axeyum-wasm-tables-. Combined native kernel LIVE2640621, partial audit
-320/0/0 of2655 exact names valid; native source699d1fd5444c434712acf7a99c6bdabae9693112633f79374d77ab2201ba78df.
-Native and WASM Rust frozen for source-bound gates. Other frames unchanged.
+Isolated /var/tmp/axeyum-wasm-group-enumeration: admitted Cayley/coset native
+production/checking and wire routes implemented. Native117/Clippy/CAS2219/0/11
+over2230 names and9 corrected controls PASS. Initial2 survivors exposed
+self-referential test budgets; corrected expectations use direct order replay.
+Host159/Clippy, debug target/Clippy/Node7433/Chromium7433/UI180 PASS; source,
+artifact and test audits valid (sourcefec9692c). Four wire controls each kill1,
+exit0; fixed label-whitespace audit valid. Release BUILD PASS; target Clippy
+waits for workspace artifact lock. Supervisors target2647222/87774,
+workspace2653546/95954, then full solver2654701/14110. Browser queue14075.
+Combined kernel2640621 LIVE, partial352/0/0 of2655 valid; source699d1fd5.
+Native/WASM source frozen. Read-only merge preview clean; all2317 Rust/Cargo
+files match tested source. Integration awaits remaining gates.
 
-Playground examples/replay checks committed a3ce67af1; inline JS parses. Release browser
-queue14075 waits for release output. Four wire controls each kill1, exit0; fixed
-label-whitespace audit valid. Workspace95954 LIVE; full-solver14110 queued.
-Read-only merge preview clean; all2317 Rust/Cargo files match tested sourcefec9692c.
-No merge yet. Next: finish wire controls, release/browser and broad native gates,
-then integrate verified combined sources. Further
+Separate /var/tmp/axeyum-wasm-group-center, branch agent/wasm/group-center-admission,
+0313a5d83: admitted native center production/replay and5 tests implemented,
+uncompiled. Contract ADR3500/lane64. Supervisor2682244/7993 waits for table target
+completion before isolated focused/Clippy gates. Existing frozen frames unchanged.
+No center WASM route yet.
+
+Next: finish source-bound gates and integrate verified group extensions; continue
 [exposure review](../../research/11-design-review/2026-12-09-wasm-capability-exposure-review.md)
-now enumerates71 CAS modules/53 outer labels; semantic route mapping remains. No completion or benchmark-speedup claim.
+(71 CAS modules/53 outer labels inventoried; semantic mapping incomplete).
