@@ -34,9 +34,9 @@ files match tested source. Integration awaits remaining gates.
 
 Separate /var/tmp/axeyum-wasm-group-center, branch agent/wasm/group-center-admission,
 4d9618bb1: admitted native center production/replay and8 tests implemented,
-uncompiled. Contract ADR3500/lane64. Supervisor2682244/7993 waits for table target
+uncompiled. Contract ADR3500/lane64. Supervisor2685919/74118 waits for table target
 completion before isolated focused/Clippy gates. Existing frozen frames unchanged.
-Seven native guard controls registered/anchors checked; followup2684037/34180
+Seven native guard controls registered/anchors checked; followup2685991/17944
 waits for native success before controls/full CAS. No center WASM route yet.
 
 Next: finish source-bound gates and integrate verified group extensions; continue

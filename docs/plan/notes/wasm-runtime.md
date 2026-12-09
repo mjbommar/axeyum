@@ -2887,3 +2887,12 @@ Supervisor2682244/7993 captures source only after table target2647222 exits0;
 followup2684037/34180 runs controls then full CAS after native success. Source
 snapshot still absent at last pre-compilation review. Kernel partial384/0/0 of2655
 valid. Table workspace compiling, release target Clippy waiting for artifact lock.
+
+
+Center queue corrected before compilation: original idle supervisors2682244 and
+2684037 were deliberately terminated (143), because loaded Python still expected
+five tests. Neither had started a compiler or captured source. Native v2
+2685919/74118 now expects8; followup2685991/17944 queues7 controls/fullCAS after
+native success. Source scope is actual CAS/IR/arith dependency closure, rootCargo
+included. Other source frames unchanged. Original controller logs retained;
+these intentional queue replacements do not represent test failures.
