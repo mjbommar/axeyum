@@ -125,42 +125,42 @@ arithmetic; lift § 1029 and check a rule spanning both sections. Detail:
 
 **WASM runtime expansion (`WIP`, wasm-runtime, 2026-12-09; CON consumer work, user-directed).**
 Broad pure-Rust solver/session/optimization, structured CAS and evidence routes
-are exposed. Bounded polynomial normalization landed b975185f4. Full remaining
-scope and source audit are in notes.
+are exposed. Direct checked CNF search landed e26a5bcb2; bounded polynomial
+normalization b975185f4. Full remaining scope and source audits are in notes.
 
-Current increment adds solve_cnf_json: native DIMACS/CDCL search, independently
-rechecked total assignments or returned DRAT proofs, exact source/proof digests,
-strict effective admission profiles and dedicated worker playground mode.
-No native source/dependency changes. Proof-step admission follows production;
-conflict limits are not propagation/time/heap caps. Rational normalization and
-eager simplification still need explicit native budgets; a polynomial preflight
-would neither bound their full paths nor preserve accounting.
+Current increment adds native permutation primitives, disjoint-cycle
+construction, composition/inverse, cycles/parity/order, point application and
+full-u64 powers. Strict degree/nominal point work admission and target-address
+checks precede native construction. Raised maximum profiles that reproduced a
+WASM vector-capacity trap now decline; the instance remains usable. Computed
+results make no proof claim. No native sources/dependencies changed.
 
-Host79 and all-target clippy pass. Actual WASM debug/release builds and target
-clippy pass; Node/Chromium1836 each and UI88 each pass in both profiles. Runtime
-independently truth-enumerates64 clause subsets and replays every model/proof.
-Checker mutation baseline3 passes; removing complete-proof acceptance kills
-exactly1 negative test. Current release workspace excluding kernel5961 passed/
-0 failed/15 ignored,25 library binaries (21 nonempty/4 zero-library populations),
-including CAS2161,solver2010,WASM79. Registry1288 signatures (151 certified-
-signature/111 checker/1026 other), not kernel or browser proof coverage.
-Formatting, JS syntax, ADR index and links pass. Release web13,774,117 bytes;
-deterministic gzip4,028,777 bytes; SHA256
-55da56c56f59954077048257641aa166dbef2f19162d7ffe17247e85e053de18.
-Playground package byte-matches release; glue target/wasm-cnf-{debug,release}-
-{node,web}.
+Host debug/release: 84 each; all-target clippy passes. Actual WASM debug/release
+builds/target clippy pass; Node/Chromium 2201 each and UI 91 each, both profiles.
+Runtime checks all 34 permutations through degree 4, all 36 S3 products,
+independent parity/order/power references and large exact orders/overflow.
+Mutation baseline 5 passes; each of 3 guard deletions kills exactly one test.
+Pre-address workspace: 5965 passed/0 failed/15 ignored; its WASM 83 is superseded
+by current WASM 84 above. The unchanged 24 native library populations excluding
+kernel/WASM passed 5882/0 failed/15 ignored (20 nonempty/4 zero-library).
+Formatting, JS syntax, ADR index and links pass. Release web 13,871,716 bytes;
+deterministic gzip 4,048,153 bytes; SHA256
+f7bc662a132ccf1cc1c9577c32f126663eedcbc4886bed849465efc05837cec6.
+Playground package byte-matches release; glue target/wasm-permutation-
+{debug,release}-{node,web}. Current log prefix includes permutation-address-.
 
-Fresh normalization-frame kernel supervisor1410676 is live;10 valid batches,
-320/2655 authority names covered so far. One40G runtime reserved; do not restart
-or overwrite isolated binary. Prefix/var/tmp/axeyum-wasm-kernel-normalization
-holds driver, manifest, source hashes, logs and exit receipt only when terminal.
-Native source fingerprint251c6809f5cb6675234367a3a371b3466e71f08e642babdde70194a5e20f08fd.
-Prior CRT2654 passed/0 failed/1 ignored is PRE-NORMALIZATION historical evidence.
+Normalization-frame kernel supervisor1410676 remains live: 20 valid batches,
+640/2655 authority names covered. Binary hash/actual --list/completed names
+independently audited. One40G runtime reserved; do not restart/overwrite it.
+Prefix/var/tmp/axeyum-wasm-kernel-normalization holds driver, manifest, source
+hashes, logs and exit only when terminal. Native source fingerprint
+251c6809f5cb6675234367a3a371b3466e71f08e642babdde70194a5e20f08fd.
+Prior CRT2654/0 failed/1 ignored is PRE-NORMALIZATION historical evidence.
 
-Next: audit fresh kernel completion; extend native rational
-normalization accounting, elimination/rendering/clones/persistent pools; expose
-incremental CNF/assumptions, groups and remaining useful algebra/analytic APIs.
-Scoped admission and linkage do not imply full heap/CPU caps or full coverage.
+Next: audit kernel completion; bound rational/group construction/checker work,
+elimination/rendering/clones/persistent pools; expose statistics, incremental
+CNF/assumptions and useful groups/algebra/analytic APIs. Scoped admission and
+linkage do not imply full heap/CPU caps or full coverage.
 [Review and measurements](docs/plan/notes/wasm-runtime.md).
 
 ### SOL — Solver parity

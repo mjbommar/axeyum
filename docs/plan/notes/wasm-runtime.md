@@ -1453,3 +1453,96 @@ Independent partial audit confirms the actual binary --list equals the2655-name
 authority and original binary SHA; every individual name in9 completed batches
 matches its manifest range,288 distinct names with no duplicates. This is partial
 evidence, not a completed kernel gate. Continue the same process and reservation.
+
+
+### Native permutation domain (2026-12-09, ADR-2950)
+
+Added CAS permutation operations: capabilities, identity, disjoint-cycle
+construction, composition, inverse, cycles, order, sign, point application and
+power. Native validated bijections are the representation; no image arithmetic
+is duplicated. Composition is left after right. Power uses native composition
+under binary squaring with full-u64 decimal exponents. Native checked-u128 order
+is a decimal string; overflow is an explicit unknown. Results are computed,
+not certified/kernel-admitted. Degree zero, empty cycles, omitted fixed points
+and invalid inputs preserve native semantics.
+
+Domain limits default to degree 65,536 and nominal point work 1,048,576 (u64
+string). Admission precedes native allocation/primitive calls and projection;
+cycle input also charges outer cycles/points, and apply charges requested points.
+Every power composition is charged. This is a volume estimate, not a literal
+CPU/heap count. Enclosing CAS byte admission and worker cancellation still apply.
+The playground permutation-power example exercises a full-u64 exponent.
+
+Boundary review reproduced a WASM trap on identity degree u32::MAX with both
+limits raised to their maxima. Native vector-capacity arithmetic overflowed
+before allocation. The corrected bridge independently checks target isize::MAX
+against the largest native/nested-cycle/JSON vector slot before construction.
+Actual WASM now returns unknown/permutation_address_space_limit and accepts a
+subsequent ordinary request on the same instance. This does not claim total
+heap/CPU admission; configured budgets cannot bypass the address-space check.
+
+Current host debug/release 84 each and all-target clippy pass. Actual debug/release WASM
+builds and target clippy pass; Node/Chromium 2201 each and UI 91 each pass in both
+profiles. Runtime enumerates all 34 permutations through degree 4 with independent
+inverse/action/parity/order references, cycle reconstruction, zero/full-u64
+powers; all 36 S3 products fix the composition convention. Growing disjoint prime
+cycles independently test exact orders beyond JS precision and native overflow.
+Invalid inputs, strict types, effective-profile replay, zero/exact budgets and
+raised-profile address refusal are included. Mutation baseline 5 passes; each
+of degree, target-address and point-work guard deletion kills exactly one test.
+Host release terminal receipt is exit 0 with 84 passed/0 failed/0 ignored:
+/var/tmp/axeyum-wasm-permutation-address-release-host.log. Combined current
+non-kernel library populations are 5882 unchanged native plus 84 current WASM;
+this count replaces the older WASM population rather than adding it twice.
+
+Pre-address workspace command completed exit 0: 5965 passed/0 failed/15 ignored
+in 25 library binaries, including its older WASM 83. Its 24 non-WASM populations
+are 5882 passed/0 failed/15 ignored (20 nonempty/4 zero-library). Their source
+files did not change in the address fix or this increment. Count current WASM
+separately; do not relabel that single command as a post-fix whole-workspace run.
+Formatting, JS syntax, ADR index and links pass. Current logs have prefix
+/var/tmp/axeyum-wasm-permutation-address-; pre-address receipts have prefix
+/var/tmp/axeyum-wasm-permutation-. Source-address fix changed only the WASM
+permutation module/runtime cases/mutation controls and documentation.
+
+Final release web 13,871,716 bytes; deterministic gzip 4,048,153 bytes; SHA256
+f7bc662a132ccf1cc1c9577c32f126663eedcbc4886bed849465efc05837cec6.
+Playground package byte-matches release. Glue target/wasm-permutation-
+{debug,release}-{node,web}. No native source/manifests/dependencies changed;
+normalization-frame kernel job continues without duplication or binary overwrite.
+
+Group follow-up source review: build_bsgs (permgroup.rs) copies original
+permutations/words, repeatedly extends a base, recomputes level generator sets
+and BFS transversals, then adds strong generators and expands signed words.
+bfs_orbit clones word prefixes; expand_word substitutes full generator words;
+sift_to_identity materializes word permutations. Bounding only degree/generator
+count or final order does not meter those intermediate word and composition
+volumes. An explicit native budget should charge these operations and propagate
+limited results without falsifying the existing expect-by-construction contracts.
+OrderCertificate::verify independently recomputes orbit closure and signed-word
+relations, so checker work/output admission must accompany producer admission.
+Existing native enumeration bounds (10,000 elements, Cayley120, derived2,000)
+do not bound BSGS construction or verification. Full group/order/membership
+bridges remain open; primitive permutation exposure does not complete them.
+
+
+Next-family candidate review: stats.rs has six direct rational algorithms
+(mean, median, mode, population variance, sample variance and covariance).
+They use checked rational arithmetic and deterministic sorting; no symbolic
+normalization is needed for those six. Checked Rational operations deliberately
+return only i128-demotable results (ADR-1702), even with promoted inputs; a wide
+input may therefore decline before later cancellation. Median/mode comparisons
+and retained values need their own wide-allocation/resource review. Root
+standard_deviation/correlation additionally reach radical simplification, so
+exposing the six algorithms does not imply those symbolic routes are bounded.
+A future bridge should retain exact decimal components, distinguish undefined
+sample/empty cases from admission, and state the actual native precision limit.
+
+
+Kernel handoff after permutation validation: supervisor1410676 remains live,
+20 valid batches/640 distinct names of2655 covered. Independent partial audit
+compares actual binary --list, original hash and every completed batch's
+individual names against manifest ranges with no duplication. This is partial
+evidence, not a completed gate. Native source fingerprint remains
+251c6809f5cb6675234367a3a371b3466e71f08e642babdde70194a5e20f08fd.
+Preserve the same40G job, isolated target and authority artifacts.

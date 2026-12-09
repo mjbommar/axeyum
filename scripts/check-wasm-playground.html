@@ -83,6 +83,8 @@ try {
   assert(imported.status === 'checked', 'Lean import admitted');
   assert(imported.footprints.find(d => d.name === 'identity').assumptions[0].name === 'P', 'Lean actual axiom footprint');
   assert(get('timeout').disabled, 'import uses record limits and worker cancellation');
+  const permuted = await runExample('permutation');
+  assert(permuted.status === 'computed' && JSON.stringify(permuted.images) === '[0,1,2,4,3]', 'full-u64 permutation power');
   const directCnf = await runExample('cnf');
   assert(directCnf.status === 'unsat' && directCnf.assurance === 'drat_rechecked' && typeof directCnf.proof === 'string', 'direct CDCL search returns checked proof');
   assert(get('timeout').disabled, 'CNF uses JSON conflict budget');

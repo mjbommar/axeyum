@@ -1105,3 +1105,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [2800](adr-2800-wasm-laplace-entry-clone-volume-uses-source-row-weights.md) | WASM Laplace entry clone volume uses source row weights | accepted |
 | [2850](adr-2850-wasm-polynomial-normalization-has-explicit-native-admission.md) | WASM polynomial normalization has explicit native admission | accepted |
 | [2900](adr-2900-wasm-direct-cnf-search-returns-replayable-evidence.md) | WASM direct CNF search returns replayable evidence | accepted |
+| [2950](adr-2950-wasm-permutations-use-native-bijections-and-explicit-work.md) | WASM permutations use native bijections and explicit work | accepted |

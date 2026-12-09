@@ -11,6 +11,8 @@ mod gf2;
 mod matrix;
 #[path = "cas_number_theory.rs"]
 mod number_theory;
+#[path = "cas_permutation.rs"]
+mod permutation;
 #[path = "cas_resources.rs"]
 mod resources;
 
@@ -367,6 +369,7 @@ requests! {
     FiniteField => "finite_field" { request: finite_field::Request },
     Gf2 => "gf2" { request: gf2::Request },
     NumberTheory => "number_theory" { request: number_theory::Request },
+    Permutation => "permutation" { request: permutation::Request },
     Normalize => "normalize" {
         expr: Expr,
     },
@@ -684,6 +687,7 @@ fn run(request: Request, limits: &resources::Limits) -> Result<Value, Failure> {
         Request::FiniteField { request } => finite_field::run(request)?,
         Request::Gf2 { request } => gf2::run(request)?,
         Request::NumberTheory { request } => number_theory::run(request)?,
+        Request::Permutation { request } => permutation::run(request),
         Request::Capabilities {} => json!({"status":"ok", "operations":OPERATIONS,
             "unary_functions":function_examples(), "rational_input_components":"arbitrary-precision decimal strings",
             "rational_pool_capacity":Rational::big_pool_capacity(),

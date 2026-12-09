@@ -13994,5 +13994,19 @@ SUITES["wasm-cnf-search-proof-checker"] = (
       "    if false && outcome != DratCheckOutcome::Verified(true) {")],
 )
 
+SUITES["wasm-permutation-admission"] = (
+    "crates/axeyum-wasm/src/cas_permutation.rs",
+    Cargo(("-p", "axeyum-wasm", "--lib", "permutation::tests::"), "wasm-cas"),
+    [("drop degree admission",
+      "        if degree > self.limits.max_degree as usize {",
+      "        if false && degree > self.limits.max_degree as usize {"),
+     ("drop target vector address admission",
+      "    if degree > isize::MAX as usize / slot {",
+      "    if false && degree > isize::MAX as usize / slot {"),
+     ("drop nominal point-work admission",
+      "            .checked_sub(work as u64)",
+      "            .checked_sub((work as u64).min(0))")],
+)
+
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv))

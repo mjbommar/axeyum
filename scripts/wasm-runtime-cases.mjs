@@ -416,6 +416,74 @@ export function checkRuntime(wasm) {
   const twentyOne = {kind: 'or', args: Array.from({length: 21}, (_, i) => bv(`v${i}`))};
   equal(boolean({op: 'properties', expr: twentyOne}, {max_rows: 4294967295}).reason, 'boolean_variable_limit', 'Boolean native cap');
   equal(boolean({op: 'evaluate', expr: {...bp, unexpected: 1}, assignment: {p: true}}).status, 'error', 'Boolean AST unknown fields');
+  const permutation = (operation, limits = {}) => cas({op: 'permutation', request: {operation, limits}});
+  const permutationCatalog = permutation({op: 'capabilities'});
+  equal(permutationCatalog.operations, ['capabilities', 'identity', 'from_cycles', 'compose', 'inverse', 'cycles', 'order', 'sign', 'apply', 'power'], 'complete native permutation operation catalog');
+  equal(permutationCatalog.composition, 'left after right', 'composition convention explicit');
+  function permutations(values) {
+    return values.length ? values.flatMap((value, i) => permutations(values.filter((_, j) => i !== j)).map(rest => [value, ...rest])) : [[]];
+  }
+  const exponent = 18446744073709551614n;
+  for (let n = 0; n <= 4; n++) for (const input of permutations(Array.from({length: n}, (_, i) => i))) {
+    const inverse = Array.from({length: n}, (_, i) => input.indexOf(i));
+    equal(permutation({op: 'inverse', input}).images, inverse, 'all small permutation inverses independently computed');
+    equal(permutation({op: 'apply', input, points: Array.from({length: n}, (_, i) => i)}).values, input, 'all small point actions');
+    const cycleResult = permutation({op: 'cycles', input});
+    const rebuilt = Array.from({length: n}, (_, i) => i);
+    for (const cycle of cycleResult.cycles) cycle.forEach((point, i) => { rebuilt[point] = cycle[(i + 1) % cycle.length]; });
+    equal(rebuilt, input, 'cycle decomposition reconstructs each small permutation');
+    equal(permutation({op: 'from_cycles', degree: n, cycles: cycleResult.cycles}).images, input, 'cycle constructor round trip');
+    let order = 1;
+    const identity = Array.from({length: n}, (_, i) => i);
+    let current = [...input];
+    while (current.some((p, i) => p !== i)) { current = current.map(p => input[p]); order++; }
+    equal(permutation({op: 'order', input}).order, String(order), 'order independently established by repeated action');
+    let inversions = 0;
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) inversions += Number(input[i] > input[j]);
+    equal(permutation({op: 'sign', input}).sign, inversions % 2 ? -1 : 1, 'parity independently established by inversions');
+    let expectedPower = identity;
+    for (let i = 0; i < Number(exponent % BigInt(order)); i++) expectedPower = expectedPower.map(p => input[p]);
+    equal(permutation({op: 'power', input, exponent: String(exponent)}).images, expectedPower, 'full-u64 powers independently reduce by permutation order');
+    equal(permutation({op: 'power', input, exponent: '0'}).images, identity, 'zero power is identity including degree zero');
+  }
+  for (const left of permutations([0, 1, 2])) for (const right of permutations([0, 1, 2]))
+    equal(permutation({op: 'compose', left, right}).images, right.map(p => left[p]), 'all S3 products preserve noncommutative convention');
+  for (const [operation, limits, reason] of [
+    [{op: 'identity', degree: 3}, {max_degree: 2}, 'permutation_degree_budget'],
+    [{op: 'identity', degree: 3}, {max_point_work: '5'}, 'permutation_point_work_budget'],
+    [{op: 'power', input: [1, 2, 0], exponent: '100'}, {max_point_work: '10'}, 'permutation_point_work_budget'],
+  ]) {
+    const result = permutation(operation, limits);
+    equal([result.status, result.reason], ['unknown', reason], 'permutation admission declines before allocation/work');
+    equal(permutation(operation, result.effective_limits), result, 'permutation effective profile replays');
+    equal(permutation(operation).status, 'computed', 'raised default admits the same operation');
+  }
+  equal(permutation({op: 'identity', degree: 3}, {max_degree: 3, max_point_work: '6'}).images, [0, 1, 2], 'exact nominal point-work boundary');
+  equal(permutation({op: 'identity', degree: 4294967295}).reason, 'permutation_degree_budget', 'declared degree admitted before native allocation');
+  const impossiblePermutation = permutation({op: 'identity', degree: 4294967295}, {max_degree: 4294967295, max_point_work: '18446744073709551615'});
+  equal([impossiblePermutation.status, impossiblePermutation.reason], ['unknown', 'permutation_address_space_limit'], 'raised profiles cannot overflow target vector addressing');
+  equal(permutation({op: 'identity', degree: 2}).images, [0, 1], 'instance remains usable after address-space refusal');
+  equal(permutation({op: 'identity', degree: 0}, {max_degree: 0, max_point_work: '0'}).images, [], 'empty permutation uses zero point work');
+  equal(permutation({op: 'from_cycles', degree: 3, cycles: [[], [0, 2]]}).images, [2, 1, 0], 'empty cycles and fixed points retain native semantics');
+  for (const operation of [
+    {op: 'inverse', input: [0, 0]}, {op: 'inverse', input: [1]},
+    {op: 'compose', left: [], right: [0]}, {op: 'apply', input: [], points: [0]},
+    {op: 'from_cycles', degree: 2, cycles: [[0], [0]]}, {op: 'from_cycles', degree: 2, cycles: [[2]]},
+    {op: 'power', input: [0], exponent: '-1'}, {op: 'power', input: [0], exponent: '18446744073709551616'},
+  ]) equal(permutation(operation).status, 'invalid', 'invalid permutation or power declines');
+  for (const [operation, limits] of [[{op: 'power', input: [0], exponent: 2}, {}], [{op: 'capabilities'}, {max_point_work: 10}], [{op: 'capabilities'}, {typo: 1}]]) equal(permutation(operation, limits).status, 'error', 'strict permutation controls');
+  equal(permutation({op: 'capabilities'}, {max_point_work: 'bad'}).status, 'error', 'invalid work string is a configuration error');
+  equal(permutation({op: 'capabilities'}, {max_point_work: '18446744073709551615'}).effective_limits.max_point_work, '18446744073709551615', 'full-u64 point work preserved');
+  const primeCycles = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103];
+  let primeImages = [], primeOrder = 1n;
+  for (const length of primeCycles) {
+    const offset = primeImages.length;
+    primeImages.push(...Array.from({length}, (_, i) => offset + (i + 1) % length));
+    primeOrder *= BigInt(length);
+    const result = permutation({op: 'order', input: primeImages});
+    if (primeOrder < (1n << 128n)) equal(result.order, String(primeOrder), 'large permutation order is exact beyond JS precision');
+    else equal([result.status, result.reason], ['unknown', 'permutation_order_overflow'], 'native u128 order overflow is explicit');
+  }
   const numberTheory = (operation, limits = {}) => cas({op: 'number_theory', request: {operation, limits}});
   equal(numberTheory({op: 'capabilities'}).operations.length, 9, 'number-theory producer/checker catalog');
   const ntPrime = n => {

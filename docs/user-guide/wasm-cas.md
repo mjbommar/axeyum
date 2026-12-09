@@ -284,7 +284,7 @@ field roots returns `all_field_elements:false, roots:[]`. Declines remain
 
 Optional request limits are `max_coefficients` (default4096 per vector, including
 convolution intermediates), `max_matrix_cells` (default1000000 for each square
-Berlekamp matrix) and `max_field_elements` (u64 string, default`"65536"`, for
+Berlekamp matrix) and `max_field_elements` (u64 string, default `"65536"`, for
 higher-degree splitting). Admission limits return `unknown`. Higher-degree
 Frobenius methods also require p to fit u64; linear arithmetic and roots work
 above u64 within the exact primality range. Limits do not bound total heap or
@@ -551,3 +551,53 @@ growth across calls remain outside these estimates. The native promoted-value
 pool is append-only for the runtime instance; terminating a worker discards it.
 The playground's CAS admission mode sends profile text directly to this entry
 point and allows a declined example to be retried with a raised budget.
+
+
+## Exact permutations
+
+```json
+{"op":"permutation","request":{"operation":{"op":"power","input":[1,2,0,4,3],"exponent":"18446744073709551615"}}}
+```
+
+This returns `status: "computed"`, `images: [0,1,2,4,3]`, and
+`effective_limits`. One-line `images[i]` is the image of zero-based point `i`;
+each supplied array must be a bijection of `0..input.length`.
+Request `operation: {op: "capabilities"}` for the catalog and defaults.
+
+| Operation | Fields besides `op` | Result field |
+|---|---|---|
+| `identity` | `degree`: u32 | `images` |
+| `from_cycles` | `degree`, `cycles`: array of point arrays | `images` |
+| `compose` | `left`, `right`: image arrays | `images` (left after right) |
+| `inverse` | `input`: image array | `images` |
+| `cycles` | `input` | `cycles`, omitting fixed points |
+| `order` | `input` | `order`: decimal string, exact through u128 |
+| `sign` | `input` | `sign`: +1 or -1 |
+| `apply` | `input`, `points`: u32 array | `values` in request order |
+| `power` | `input`, `exponent`: u64 decimal string | `images` |
+
+Cycle construction requires disjoint cycles; omitted points stay fixed and
+empty cycles are allowed. Degree zero is supported, with order 1 and sign +1.
+Invalid bijections/cycles/points and unequal composition degrees are `invalid`.
+Native order overflow is `unknown` with reason `permutation_order_overflow`.
+Results are native computations; they carry no proof or kernel-admission claim.
+
+Optional `request.limits` accepts `max_degree` (u32, default 65536) and
+`max_point_work` (u64 decimal string, default `"1048576"`). Degree is admitted
+before native allocation. Nominal point work adds one degree for every native
+primitive, input validation and image projection; cycle input also charges
+its outer cycle count and supplied points, and apply charges its point count.
+Every binary-squaring composition consumes work before execution. For example,
+identity degree 3 requires 6 units (construction and projection). Zero-degree
+identity admits zero work. Exceeding admission returns `unknown` with reason
+`permutation_degree_budget` or `permutation_point_work_budget`; raising the
+reported effective limits permits replay. Independently, impossible target
+vector sizes return `permutation_address_space_limit`; this checks the native,
+nested-cycle and JSON projection slot sizes against the target allocation
+address bound before construction. Raising limits cannot bypass that bound.
+Unknown fields and incorrect JSON
+types are errors. Invalid `max_point_work` text is a configuration error.
+
+This work metric is a scoped estimate, not a hard heap/time limit. The enclosing
+CAS controls request-byte admission; use a worker for responsiveness and
+termination. The playground's **permutation power** example runs there.

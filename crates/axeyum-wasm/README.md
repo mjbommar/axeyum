@@ -103,3 +103,8 @@ Symbolic polynomial normalization admits actual native term work and nominal
 monomial/name cloning through configurable profiles. It retains practical
 binomial expansion, cancellation and native overflow/fragment declines; see the
 [resource guide](../../docs/user-guide/wasm-cas.md#cas-resource-admission).
+
+The CAS `permutation` domain exposes exact native bijections, composition,
+inverse, cycles, parity, order, point application and full-u64 powers. Degree
+and nominal point-work admission are configurable; large orders are decimal
+strings. See the [CAS guide](../../docs/user-guide/wasm-cas.md#exact-permutations).
