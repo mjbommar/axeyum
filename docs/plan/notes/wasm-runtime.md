@@ -2687,3 +2687,28 @@ populations3522/0/15 (actual name sets and binary hashes checked), native kernel
 1887/0/1 across1888/2655 names and59 batches. Both source frames unchanged;
 full gates still incomplete. Isolated debug WASM build completed and target
 Clippy is live; Node/Chromium checks have not yet produced results.
+
+
+### Audited abelianness debug runtime and next Cayley prerequisite
+
+Isolated abelianness latestec0a43ac0: debug target build/Clippy, Node7364,
+Chromium7364 and playground164 PASS. Source/artifact/test audit valid at
+/var/tmp/axeyum-wasm-abelian-browser-debug-audit.json. Source
+cf25613b83475a1b5501f4a9545f3b8bf5944918d835dfa800441c718287f821;
+debug WASM4690dbd447fcc75b9baeec2a62b549323ae8222286a50ea39963a138976e0ada,
+44727223 bytes/gzip9067808. Main release package remains unchanged. Release
+compile still live, wire controls wait; no release claim for this extension.
+
+Source review of the full native Cayley checker established missing explicit
+original-generator inclusion. No acceptance case/certificate was constructed.
+Created /var/tmp/axeyum-wasm-group-enumeration, branch
+agent/wasm/group-enumeration-admission from198b62855. Commit8191ba69e adds the
+source-inclusion obligation, failure reason, ordinary valid-set predicate test,
+module-doc correction and one isolated guard control. No bounded WASM Cayley
+route is claimed. Queue2590721/tool86161, script/log
+/var/tmp/axeyum-wasm-group-enumeration-validation, waits main queue2517101 to
+finish before focused native tests, Clippy, mutation and source-bound full CAS.
+Separate target/mutation slug wasm-group-enumeration; no third cargo job is
+started while40G kernel and the two current8G jobs run. Both existing source
+frames preserved. Main partial workspace20 populations3878/0/15; kernel
+1983/0/1 across1984/2655 and62 batches, still incomplete.

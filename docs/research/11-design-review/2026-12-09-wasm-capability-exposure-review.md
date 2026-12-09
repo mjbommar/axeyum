@@ -20,8 +20,8 @@ The main-checkout group bridge exposes admitted order, membership, standalone
 orbit, stabilizer and receipt-checking operations. Its debug/release Node and
 Chromium checks and playground checks have passed. The isolated
 `agent/wasm/group-abelian-admission` branch adds direct abelianness production and
-replay. That extension has passed host validation; actual WASM validation is still
-in progress. These are separate source frames. Neither runtime checkpoint implies
+replay. That extension has passed host and debug Node/Chromium/playground validation;
+release WASM validation is still in progress. These are separate source frames. Neither runtime checkpoint implies
 completion of the live workspace or full kernel gates.
 
 ## Source-backed candidates for further review
@@ -69,3 +69,16 @@ ADR, source review and validation process.
 Performance improvements remain hypotheses until a benchmark compares defined
 workloads and artifacts. Lower allocation counts or logical work observations on
 individual cases do not establish a general speedup.
+
+
+## Cayley source-binding prerequisite
+
+Review of the native Cayley verifier found no explicit inclusion check for the
+original source generators in its supplied table element index. The isolated
+`agent/wasm/group-enumeration-admission` branch adds that obligation alongside
+verified source order, exact cardinality, closure and group-law checks. Source
+inclusion and equal verified cardinality bind the closed table to the named group.
+This is a source-level finding and an unvalidated isolated fix; no acceptance
+example or altered certificate was constructed. An ordinary element-set predicate
+control is queued. This patch does not establish bounded enumeration or WASM
+exposure, and it does not change either currently frozen validation frame.
