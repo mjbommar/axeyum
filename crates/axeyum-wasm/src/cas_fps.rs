@@ -1,4 +1,7 @@
 //! Arbitrary-precision native formal series and statement-bound identity replay.
+#[path = "cas_fps_sequences.rs"]
+pub(super) mod sequences;
+
 use super::{Failure, Fraction, resources};
 use axeyum_arith::big::{BigRational, One, Zero};
 use axeyum_cas::fps::{FormalPowerSeries as Series, RecurrenceCertificate, TruncationIdentity};
@@ -325,7 +328,7 @@ impl<'a> Budget<'a> {
     fn computed(&mut self, series: &Series) -> Reply<Value> {
         Ok(json!({"status":"computed","series":self.wire(series)?}))
     }
-    fn verify_identity(&mut self, certificate: &TruncationIdentity) -> Reply<bool> {
+    fn identity_work(&mut self, certificate: &TruncationIdentity) -> Reply<()> {
         match certificate {
             TruncationIdentity::Inverse {
                 series, inverse, ..
@@ -351,6 +354,10 @@ impl<'a> Budget<'a> {
                 )?;
             }
         }
+        Ok(())
+    }
+    fn verify_identity(&mut self, certificate: &TruncationIdentity) -> Reply<bool> {
+        self.identity_work(certificate)?;
         Ok(certificate.verify().is_ok())
     }
     fn verify_recurrence(&mut self, c: &RecurrenceCertificate) -> Reply<bool> {
@@ -420,20 +427,19 @@ impl<'a> Budget<'a> {
             json!({"status":"certified","assurance":"fps_identity_rechecked","series":self.wire(result)?,"certificate":Certificate::from(certificate)}),
         )
     }
-    fn check(&mut self, certificate: Certificate) -> Reply<Value> {
-        let (valid, kind, order) = match certificate {
+    fn decode_identity(&mut self, certificate: Certificate) -> Reply<TruncationIdentity> {
+        Ok(match certificate {
             Certificate::Inverse {
                 series,
                 inverse,
                 order,
             } => {
                 self.order(order as usize)?;
-                let c = TruncationIdentity::Inverse {
+                TruncationIdentity::Inverse {
                     series: self.series(series, true)?,
                     inverse: self.series(inverse, true)?,
                     order: order as usize,
-                };
-                (self.verify_identity(&c)?, "inverse", order)
+                }
             }
             Certificate::Reversion {
                 series,
@@ -441,12 +447,11 @@ impl<'a> Budget<'a> {
                 order,
             } => {
                 self.order(order as usize)?;
-                let c = TruncationIdentity::Reversion {
+                TruncationIdentity::Reversion {
                     series: self.series(series, true)?,
                     reversion: self.series(reversion, true)?,
                     order: order as usize,
-                };
-                (self.verify_identity(&c)?, "reversion", order)
+                }
             }
             Certificate::RationalExpansion {
                 numerator,
@@ -455,28 +460,54 @@ impl<'a> Budget<'a> {
                 order,
             } => {
                 self.order(order as usize)?;
-                let c = TruncationIdentity::RationalExpansion {
+                TruncationIdentity::RationalExpansion {
                     numerator: self.raw(numerator)?,
                     denominator: self.raw(denominator)?,
                     expansion: self.series(expansion, true)?,
                     order: order as usize,
-                };
-                (self.verify_identity(&c)?, "rational_expansion", order)
+                }
             }
-            Certificate::Recurrence {
-                coefficients,
-                terms,
-                order,
-                terms_fitted,
-            } => {
-                self.order(order as usize)?;
-                let c = RecurrenceCertificate {
-                    coefficients: self.raw(coefficients)?,
-                    terms: self.raw(terms)?,
-                    order: order as usize,
-                    terms_fitted: terms_fitted as usize,
+            Certificate::Recurrence { .. } => {
+                return Err(Fault(
+                    json!({"status":"rejected","reason":"fps_identity_certificate_required"}),
+                ));
+            }
+        })
+    }
+    fn decode_recurrence(&mut self, certificate: Certificate) -> Reply<RecurrenceCertificate> {
+        let Certificate::Recurrence {
+            coefficients,
+            terms,
+            order,
+            terms_fitted,
+        } = certificate
+        else {
+            return Err(Fault(
+                json!({"status":"rejected","reason":"sequence_recurrence_certificate_required"}),
+            ));
+        };
+        self.order(order as usize)?;
+        Ok(RecurrenceCertificate {
+            coefficients: self.raw(coefficients)?,
+            terms: self.raw(terms)?,
+            order: order as usize,
+            terms_fitted: terms_fitted as usize,
+        })
+    }
+    fn check(&mut self, certificate: Certificate) -> Reply<Value> {
+        let (valid, kind, order) = match certificate {
+            c @ Certificate::Recurrence { .. } => {
+                let c = self.decode_recurrence(c)?;
+                (self.verify_recurrence(&c)?, "recurrence", c.order as u32)
+            }
+            c => {
+                let c = self.decode_identity(c)?;
+                let kind = match &c {
+                    TruncationIdentity::Inverse { .. } => "inverse",
+                    TruncationIdentity::Reversion { .. } => "reversion",
+                    TruncationIdentity::RationalExpansion { .. } => "rational_expansion",
                 };
-                (self.verify_recurrence(&c)?, "recurrence", order)
+                (self.verify_identity(&c)?, kind, c.order() as u32)
             }
         };
         if !valid {

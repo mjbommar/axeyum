@@ -757,5 +757,54 @@ request's final cost. Limits can be raised for larger computations.
 
 The enclosing CAS byte/literal-digit controls still apply. Use a worker for
 responsiveness and termination; the playground's **formal series proof** example
-computes a rational expansion with a reusable receipt. Recurrence guessing,
-P-recursive and analytic/convergence operations are separate native families.
+computes a rational expansion with a reusable receipt. Recurrence guessing and
+P-recursive fits use the [sequence domain](#sequence-recurrences). Analytic and
+convergence operations remain separate native families.
+
+## Sequence recurrences
+
+```json
+{"op":"sequences","request":{"operation":{"op":"guess_p_recursive","terms":[{"numerator":"1","denominator":"1"},{"numerator":"1","denominator":"1"},{"numerator":"2","denominator":"1"},{"numerator":"6","denominator":"1"},{"numerator":"24","denominator":"1"},{"numerator":"120","denominator":"1"}],"max_order":1,"max_degree":1}}}
+```
+
+The five operations are `capabilities`, `guess_linear_recurrence {terms}`,
+`rational_generating_function {recurrence}`,
+`guess_p_recursive {terms,max_order,max_degree}` and `check {certificate}`.
+Fractions use the same arbitrary-precision decimal strings as FPS. No expression
+or persistent IR promotion pool is involved.
+
+Successful producers return `certified/sequence_prefix_rechecked`, a complete
+`certificate`, `terms_checked`, and `claim_scope: "supplied terms only"`.
+Recurrences also report `equations_checked`. This is a checked finite fit,
+not an induction proof or a theorem about unobserved terms. Linear discovery
+uses the native Berlekamp–Massey implementation. Its `recurrence` certificate
+also replays through `fps.check`. Generating functions consume a verified
+recurrence certificate and use exactly its stored terms as the initial data.
+
+P-recursive certificates carry `kind: "p_recursive"`, `coefficients` (one
+low-degree-first polynomial for each forward shift), `terms`, `order`, `degree`
+and `terms_fitted`. The checked equations are
+`sum_i p_i(n) * terms[n+i] = 0`, where `p_i` is the polynomial
+in coefficient slot `i`. All claimed metadata is preserved
+on replay, including nonvacuity conditions. Search normalizes `max_order` to at
+least one and reports `effective_search`. Native declines retain the reasons
+`sequence_no_terms`, `sequence_underdetermined` (with unknown/equation counts),
+and `sequence_no_recurrence_found`. Linear discovery can return
+`sequence_linear_guess_declined`.
+
+Generating-function certificates carry `kind: "generating_function"`,
+`numerator`, `denominator`, `terms` and the complete nested FPS `expansion`
+identity. Native checking binds the outer polynomials and finite terms to that
+identity. Producer publication additionally binds the denominator to the
+requested recurrence. `check` accepts these two additional certificate kinds
+and all core FPS kinds; it returns `verified` or `rejected` after native replay.
+Malformed data returns `error`; invalid supplied recurrence data returns
+`invalid`. Resource declines remain `unknown`.
+
+`request.limits` reuses the [FPS profile](#formal-power-series), including its
+order, total decoded coefficient count, raw component width and cumulative
+nominal work limits. Polynomial search charges skipped shape visits and the
+actual dimensions and coefficient growth of every viable matrix shape before
+entering native search. Target pointer arithmetic is checked independently of
+raised work limits. These are conservative admission scores, not hard heap or
+time limits. The playground's **sequence recurrence** example fits factorials.

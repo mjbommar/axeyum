@@ -1108,3 +1108,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [2950](adr-2950-wasm-permutations-use-native-bijections-and-explicit-work.md) | WASM permutations use native bijections and explicit work | accepted |
 | [3000](adr-3000-wasm-statistics-preserve-native-exact-arithmetic.md) | WASM statistics preserve native exact arithmetic | accepted |
 | [3050](adr-3050-wasm-formal-series-retain-precision-and-check-native-identities.md) | WASM formal series retain precision and check native identities | accepted |
+| [3100](adr-3100-wasm-sequences-certify-finite-populations.md) | WASM sequence receipts certify finite populations | accepted |

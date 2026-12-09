@@ -120,3 +120,9 @@ series, finite-precision arithmetic/calculus and independently replayed inverse,
 reversion, rational expansion and recurrence receipts. It avoids the IR rational
 pool and preserves unknown coefficients beyond truncation. See the
 [CAS guide](../../docs/user-guide/wasm-cas.md#formal-power-series).
+
+The CAS `sequences` domain adds linear and polynomial recurrence discovery,
+rational generating functions and complete native certificate replay. These
+receipts certify the supplied finite term population. They do not prove a law
+for future terms. Arbitrary-precision coefficients share the FPS admission
+profile. See the [sequence guide](../../docs/user-guide/wasm-cas.md#sequence-recurrences).

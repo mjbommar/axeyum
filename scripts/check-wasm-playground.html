@@ -83,6 +83,8 @@ try {
   assert(imported.status === 'checked', 'Lean import admitted');
   assert(imported.footprints.find(d => d.name === 'identity').assumptions[0].name === 'P', 'Lean actual axiom footprint');
   assert(get('timeout').disabled, 'import uses record limits and worker cancellation');
+  const sequence = await runExample('sequences');
+  assert(sequence.status === 'certified' && sequence.assurance === 'sequence_prefix_rechecked' && sequence.equations_checked === 7 && sequence.claim_scope === 'supplied terms only', 'finite factorial recurrence receipt');
   const formal = await runExample('fps');
   assert(formal.status === 'certified' && formal.assurance === 'fps_identity_rechecked' && formal.series.coefficients[10].numerator === '89', 'formal rational expansion receipt');
   const statistic = await runExample('statistics');

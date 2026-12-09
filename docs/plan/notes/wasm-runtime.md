@@ -1699,3 +1699,115 @@ actual binary --list, original SHA and every completed log's individual test
 names agree with manifest ranges, without duplicates. Supervisor1410676 is live
 at handoff; no completed kernel result is claimed. Current-context workspace
 supervisor1637994 is separately live and source-frozen as described above.
+
+
+## Sequence expansion and completed dependency gates (2026-12-09)
+
+The FPS-context workspace finished: 5976 passed, zero failed,15 ignored across
+25 Cargo-authority binaries. `/var/tmp/axeyum-wasm-fps-bound-workspace-completion-audit.json`
+independently checks binary SHA, actual --list names against individual logged
+results and the unchanged source fingerprint
+`bfeeacb2b4de950baff119f3da6647e6e3c9be7a0c4ac5d2c96b0a76ad716d48`.
+Proc-macro --list requires Cargo's loader path; the audit supplies release/deps
+and `rustc --print target-libdir`. Earlier source-freeze/live-PID statements above
+are historical; the freeze lifted before sequence edits.
+
+The normalization-frame native kernel also completed:83 batches,2655 authority
+names,2654 passed, zero failed, one ignored. Completion audit at
+`/var/tmp/axeyum-wasm-kernel-normalization-completion-audit.json` validates every
+batch name/range/summary, exact full --list population, unchanged native sources
+and binary SHA `4b5d3aaf1595d2304946f77d02e8134f2263f1dae12bb82c0748273982a253bd`.
+Native fingerprint remains
+`251c6809f5cb6675234367a3a371b3466e71f08e642babdde70194a5e20f08fd`.
+The40G reservation is released. Preserve this binary and evidence; no repeat
+required for leaf WASM-only changes.
+
+The current sequence domain adds five operations, native producers/checkers and
+finite-prefix scope. It shares FPS limits and raw arbitrary-precision parsing;
+P-recursive search admission accounts for all shapes and target pointer-width
+products. Publication binds real term vectors and generating-function recipes.
+Host99 and all-target Clippy pass; actual debug Node3159 passes. Remaining
+gates are running under `/var/tmp/axeyum-wasm-sequences-`.
+
+
+Next analytic bridge review: `fps_analytic::radius_of_convergence` returns a
+complete RadiusCertificate (original/reduced polynomials, gcd, Bezout witnesses,
+factor modulus routes, exact/algebraic/lower-bound/infinite radius). A bridge
+must preserve each route and factor multiplicity; a scalar radius would discard
+replay distinctions. Native coefficient asymptotics explicitly certifies three
+finite samples and an exponent, not a limit; its assurance must differ from the
+all-index radius claim. `CoefficientAsymptotics::verify` multiplies sample base
+by2 and4 using usize, so validate actual sample indices and checked products on
+wasm32 before entering it. `fps_amplitude::dominant_pole_amplitude` adds exact
+rational/algebraic pole and amplitude, cofactor, tail gap and consecutive sample
+window; preserve all fields and native shared-dominant-modulus declines. Both
+producer and replay can enter polynomial gcd/factorization/Sturm/root isolation;
+these need explicit admission before exposure, including actual carried degrees
+and multiplicities rather than trusting radius metadata. Do not route these
+through the legacy expression normalizer merely for convenient serialization.
+
+Sequence target gate completed: both debug/release WASM builds and target
+Clippy passed. Node and Chromium each pass3165 actual-runtime checks in both
+profiles; playground passes100 in both profiles. Extra negative populations
+include vacuous polynomial operators, valid wrong-kind nested identities,
+noncanonical nested precision tails and zero sequences. Release web14,454,413
+bytes; gzip(mtime0)4,183,780; SHA256
+`267f2d1ff0cbca804796e9bb1b15e4d264bbcc4120f03e5c8142518ffaa48fb8`.
+Ignored playground package matches release. Read-only formatting, JS/Python
+syntax, generated ADR/PLAN checks and link gate pass (prose equation notation
+was adjusted because the link scanner treated coefficient indexing as a link).
+Current workspace source fingerprint
+`519ac9ee1c15031f607462458d3218149b8433ef07af95b8e5bb02177500e1bd`;
+keep Rust/manifest freeze until supervisor1673174 terminates. Automatic audit
+waits on that exact supervisor and requires terminal exit0, per-binary --list
+coverage, counts/hashes and unchanged sources. New sequence and existing FPS
+mutation runs1672233/1675934 are also live; no completed result claimed yet.
+
+Sequence mutation suite completed: baseline5, each of3 deletions kills exactly
+one intended test (actual term comparison, generating recurrence source binding,
+stored Extra acceptance). Initial concurrent core-FPS mutation run1675934 was
+intentionally terminated: both snapshots used one Cargo cache and alternation
+forced full dependency rebuilds. No finding is claimed from that interrupted
+run. Replacement serial supervisor1704182 waits for the sequence suite and runs
+core FPS under prefix `/var/tmp/axeyum-wasm-sequences-core-mutation-serial`.
+Workspace1673174 remains live; source freeze unchanged.
+
+Final shared-runtime coverage adds an order2/degree2 recurrence with30 wide
+terms. Native search returns exactly those dimensions; independent BigInt
+rational evaluation checks all28 equations and stored replay verifies it.
+Node/Chromium now3195 each in both profiles; UI remains100 each. These JS-only
+coverage additions do not alter the validated binaries or source fingerprint.
+Core FPS serial mutation rerun completed exit0: baseline6, all9 deletions kill
+exactly1 intended test. Sequence baseline5/all3 mutants also completed; all12
+checker/admission deletions are measured kills, no compile failures counted.
+Workspace1673174 is the sole remaining live gate; native dependency fingerprint
+was independently rechecked unchanged after all sequence Rust edits.
+
+Current sequence workspace COMPLETED and independently audited:5981 passed,
+zero failed,15 ignored across25 Cargo-authority binaries. Exact names from
+each binary's --list match individual logged results; summaries, hashes and
+source fingerprint `519ac9ee1c15031f607462458d3218149b8433ef07af95b8e5bb02177500e1bd`
+agree. Completion audit prefix `/var/tmp/axeyum-wasm-sequences-workspace`; source
+freeze lifted. Native kernel dependency frame remains unchanged and its full
+2654-pass/1-ignored gate remains applicable.
+
+Final actual runtime suite3196 in each Node/Chromium debug/release profile adds
+an individual-dimension addressability control: a huge standalone FPS order
+passes address admission and then declines on zero work, while the P-recursive
+matrix product declines on address space. This distinguishes the matrix guard
+from earlier dimension rejection. Final logs `sequences-final-{debug,release}-
+{node,browser}.log` under `/var/tmp/axeyum-wasm-`. One additional isolated shape
+overflow deletion is now being measured in the sequence suite; earlier3
+sequence/9 core-FPS controls remain successful.
+
+Sequence increment gates are COMPLETE. Final sequence mutation baseline5; each
+of4 deletions kills exactly1 intended test, including matrix product overflow.
+Together with core-FPS baseline6/all9 measured kills, all13 deletions detect a
+real semantic or admission regression; no compilation failure counts as a kill.
+Final sequence workspace completion audit additionally maps binary names to
+actual Cargo library target names (Python's target is `_native`, not its
+package name `axeyum-py`):25 exact populations,21 nonempty,5981/0/15.
+All target/host/browser/UI/index/link/format gates completed as above. No live
+sequence build or regression supervisor remains. Further goal work stays active;
+analytic evidence, wide statistics/groups, incremental CNF and remaining
+resource paths retain their full scope.

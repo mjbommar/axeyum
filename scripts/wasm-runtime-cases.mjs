@@ -610,6 +610,76 @@ export function checkRuntime(wasm) {
   equal(statistics({op: 'capabilities'}, {max_estimated_work_bits: '18446744073709551615'}).effective_limits.max_estimated_work_bits, '18446744073709551615', 'statistics work precision survives JS');
   const statLiteralLimited = JSON.parse(wasm.cas_json_with_limits(JSON.stringify({op: 'statistics', request: {operation: {op: 'mean', input: [qWire(q(10n))]}}}), JSON.stringify({max_literal_digits: 1})));
   equal(statLiteralLimited.reason, 'cas_integer_literal_digits', 'enclosing literal admission applies before statistics parse');
+  const sequence = (operation, limits = {}) => cas({op: 'sequences', request: {operation, limits}});
+  equal(sequence({op: 'capabilities'}).operations, ['capabilities', 'guess_linear_recurrence', 'rational_generating_function', 'guess_p_recursive', 'check'], 'sequence producer and replay catalog');
+  const readQ = x => q(BigInt(x.numerator), BigInt(x.denominator));
+  const sequenceTerms = [0, 1, 1, 2, 3, 5, 8, 13, 21, 34].map(fq);
+  const linearFit = sequence({op: 'guess_linear_recurrence', terms: sequenceTerms});
+  equal([linearFit.status, linearFit.claim_scope, linearFit.terms_checked], ['certified', 'supplied terms only', 10], 'linear fit explicitly covers finite supplied population');
+  equal(linearFit.certificate.terms, sequenceTerms, 'linear certificate binds actual input terms');
+  const linearCoefficients = linearFit.certificate.coefficients.map(readQ);
+  for (let i = linearCoefficients.length; i < sequenceTerms.length; i++) {
+    equal(qWire(qSum(linearCoefficients.map((a, j) => qMul(a, readQ(sequenceTerms[i - j - 1]))))), sequenceTerms[i], 'independent rational linear recurrence replay');
+  }
+  equal(fps({op: 'check', certificate: linearFit.certificate}).status, 'verified', 'sequence recurrence interoperates with FPS replay');
+  const generatingFit = sequence({op: 'rational_generating_function', recurrence: linearFit.certificate});
+  equal(generatingFit.status, 'certified', 'native rational generating function exposed');
+  equal(sequence({op: 'check', certificate: generatingFit.certificate}).status, 'verified', 'generating function native evidence replay');
+  const generatingCertificate = generatingFit.certificate;
+  for (let i = 0; i < sequenceTerms.length; i++) {
+    const convolution = qSum(generatingCertificate.denominator.slice(0, i + 1).map((a, j) => qMul(readQ(a), readQ(sequenceTerms[i - j]))));
+    equal(qWire(convolution), generatingCertificate.numerator[i] || fq(0), 'independent generating function convolution');
+  }
+  let sequenceFactorial = 1n;
+  const factorialTerms = Array.from({length: 41}, (_, i) => { if (i) sequenceFactorial *= BigInt(i); return qWire(q(sequenceFactorial)); });
+  const polynomialFit = sequence({op: 'guess_p_recursive', terms: factorialTerms, max_order: 1, max_degree: 1});
+  equal([polynomialFit.status, polynomialFit.terms_checked, polynomialFit.equations_checked], ['certified', 41, 40], 'wide factorial P-recursive fit');
+  equal(polynomialFit.certificate.terms, factorialTerms, 'P-recursive fit binds every wide input term');
+  const polyEvaluate = (coefficients, n) => coefficients.reduceRight((acc, coefficient) => qAdd(readQ(coefficient), qMul(q(BigInt(n)), acc)), q(0n));
+  for (let n = 0; n < 40; n++) {
+    equal(qWire(qSum(polynomialFit.certificate.coefficients.map((poly, shift) => qMul(polyEvaluate(poly, n), readQ(factorialTerms[n + shift]))))), fq(0), 'independent polynomial recurrence evaluation');
+  }
+  equal(sequence({op: 'check', certificate: polynomialFit.certificate}).equations_checked, 40, 'P-recursive stored replay covers actual equations');
+  const quadraticSequenceTerms = [1n, 2n];
+  for (let n = 0; n < 28; n++) quadraticSequenceTerms.push(BigInt(n + 1) ** 2n * quadraticSequenceTerms[n] + quadraticSequenceTerms[n + 1]);
+  const quadraticSequenceFit = sequence({op: 'guess_p_recursive', terms: quadraticSequenceTerms.map(fq), max_order: 2, max_degree: 2});
+  equal([quadraticSequenceFit.status, quadraticSequenceFit.certificate.order, quadraticSequenceFit.certificate.degree, quadraticSequenceFit.equations_checked], ['certified', 2, 2, 28], 'higher-order quadratic polynomial recurrence retains both dimensions');
+  equal(sequence({op: 'check', certificate: quadraticSequenceFit.certificate}).status, 'verified', 'higher-order polynomial evidence replays');
+  for (let n = 0; n < 28; n++) {
+    equal(qWire(qSum(quadraticSequenceFit.certificate.coefficients.map((poly, shift) => qMul(polyEvaluate(poly, n), q(quadraticSequenceTerms[n + shift]))))), fq(0), 'independent higher-order polynomial recurrence evaluation');
+  }
+
+  for (const [key, value] of [['degree', 2], ['order', 2], ['terms_fitted', 40], ['terms', factorialTerms.slice(1)], ['coefficients', [[fq(1), fq(1)], []]]]) {
+    const bad = {...polynomialFit.certificate, [key]: value};
+    equal(sequence({op: 'check', certificate: bad}).status, 'rejected', `P-recursive forged ${key} rejected`);
+  }
+  for (const [key, value] of [['numerator', [fq(7)]], ['denominator', [fq(1), fq(-2)]], ['terms', [...sequenceTerms.slice(0, -1), fq(35)]]]) {
+    equal(sequence({op: 'check', certificate: {...generatingCertificate, [key]: value}}).status, 'rejected', `generating function forged ${key} rejected`);
+  }
+  const vacuousSequence = {kind: 'p_recursive', coefficients: [[fq(0), fq(-1), fq(1)], [fq(0), fq(-1), fq(1)]], terms: [fq(1), fq(2), fq(3)], order: 1, degree: 2, terms_fitted: 3};
+  equal(sequence({op: 'check', certificate: vacuousSequence}).status, 'rejected', 'polynomial operator vanishing on every observed index is rejected');
+  const wrongNestedIdentity = fps({op: 'inverse', input: fs(9, [1, -1])}).certificate;
+  equal(fps({op: 'check', certificate: wrongNestedIdentity}).status, 'verified', 'wrong-kind nested identity has a valid independent control');
+  equal(sequence({op: 'check', certificate: {...generatingCertificate, expansion: wrongNestedIdentity}}).status, 'rejected', 'valid inverse cannot substitute for rational-expansion evidence');
+  const tailedGenerating = JSON.parse(JSON.stringify(generatingCertificate));
+  tailedGenerating.expansion.expansion.coefficients.push(fq(0));
+  equal(sequence({op: 'check', certificate: tailedGenerating}).status, 'rejected', 'nested generating-function evidence cannot erase data beyond precision');
+  const zeroSequenceFit = sequence({op: 'guess_linear_recurrence', terms: Array(6).fill(fq(0))});
+  equal(zeroSequenceFit.status, 'certified', 'native zero sequence fit retained');
+  equal(sequence({op: 'check', certificate: zeroSequenceFit.certificate}).status, 'verified', 'zero sequence finite fit replays');
+  equal(sequence({op: 'guess_p_recursive', terms: [], max_order: 0, max_degree: 0}, {max_estimated_work_bits: '0'}).reason, 'sequence_no_terms', 'empty sequence is a native decline under zero work');
+  const shortSequence = sequence({op: 'guess_p_recursive', terms: [fq(1), fq(2)], max_order: 0, max_degree: 1});
+  equal([shortSequence.reason, shortSequence.unknowns, shortSequence.equations, shortSequence.effective_search.max_order], ['sequence_underdetermined', 2, 1, 1], 'native underdetermination and normalized search caps retained');
+  equal(sequence({op: 'guess_p_recursive', terms: [2, 3, 5, 7, 11, 13].map(fq), max_order: 1, max_degree: 0}).reason, 'sequence_no_recurrence_found', 'native no-fit decline retained');
+  const sequenceLinearOperation = {op: 'guess_linear_recurrence', terms: sequenceTerms};
+  for (const [limits, reason] of [[{max_order: 2}, 'fps_order_budget'], [{max_coefficients: 2}, 'fps_coefficient_budget'], [{max_component_bits: 1}, 'fps_component_bit_budget'], [{max_estimated_work_bits: '0'}, 'fps_work_budget']]) {
+    equal(sequence(sequenceLinearOperation, limits).reason, reason, 'shared FPS admission applies to sequence producer');
+    equal(sequence(sequenceLinearOperation).status, 'certified', 'default profile admits same sequence');
+  }
+  equal(fps({op: 'zero', order: 67108862}, {max_order: 67108862, max_estimated_work_bits: '0'}).reason, 'fps_work_budget', 'individual sequence search dimension is addressable before matrix-product control');
+  const impossibleSequenceShape = sequence({op: 'guess_p_recursive', terms: Array(129).fill(fq(0)), max_order: 128, max_degree: 67108862}, {max_order: 67108862, max_estimated_work_bits: '18446744073709551615'});
+  equal(impossibleSequenceShape.reason, 'fps_address_space_limit', 'P-recursive matrix dimensions cannot overflow target pointer width');
+  equal(sequence(sequenceLinearOperation).status, 'certified', 'runtime remains usable after impossible sequence shape');
   const permutation = (operation, limits = {}) => cas({op: 'permutation', request: {operation, limits}});
   const permutationCatalog = permutation({op: 'capabilities'});
   equal(permutationCatalog.operations, ['capabilities', 'identity', 'from_cycles', 'compose', 'inverse', 'cycles', 'order', 'sign', 'apply', 'power'], 'complete native permutation operation catalog');

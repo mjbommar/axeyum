@@ -14054,5 +14054,22 @@ SUITES["wasm-fps-admission-and-replay"] = (
       "        if false && strict && input.coefficients.len() as u64 != n {")],
 )
 
+SUITES["wasm-sequence-context-and-replay"] = (
+    "crates/axeyum-wasm/src/cas_fps_sequences.rs",
+    Cargo(("-p", "axeyum-wasm", "--lib", "sequences::tests::"), "wasm-cas"),
+    [("drop actual fitted term comparison",
+      "    if actual != expected || declared != expected.len() {",
+      "    if declared != expected.len() {"),
+     ("drop generating recurrence source binding",
+      "    if !denominator_bound || g.numerator.len() != c.order.max(1) {",
+      "    if g.numerator.len() != c.order.max(1) {"),
+     ("drop stored extra certificate acceptance",
+      "    if !valid {",
+      "    if false && !valid {"),
+     ("drop matrix dimension overflow refusal",
+      '        .ok_or_else(|| super::limited("fps_address_space_limit"))?;',
+      '        .unwrap_or(0);')],
+)
+
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv))
