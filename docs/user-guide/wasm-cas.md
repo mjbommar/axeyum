@@ -381,3 +381,47 @@ Malformed decimal strings and unknown fields are errors.
 These controls do not provide a hard JSON size, heap, work or deadline bound.
 Native factorization/search can be expensive; receipt output admission can
 still decline after production. Worker cancellation terminates the call.
+
+## Canonical binary polynomial artifacts
+
+The `gf2` domain adds `encode_half_degree_artifact` and
+`check_half_degree_artifact`. They use native format
+`axeyum-gf2-half-degree-irreducible`, version1. Its exact statement is
+`monic irreducible f over GF(2), deg(f)=n, deg(f-x^n)<=floor(n/2)` for the
+particular polynomial carried by the artifact. A general irreducibility receipt
+can fail the additional half-degree shape check.
+
+Encoding takes `input` (the exponent-array question), `certificate` (a complete
+Rabin receipt), and nonempty `id`/`producer` labels. The certificate must match
+the separately supplied input. Successful encoding verifies the shape and both
+packed/dense arithmetic implementations, then returns `artifact` as a canonical
+JSON string. Words are little-endian arrays of16-digit lowercase hexadecimal
+strings; native field order, indentation and final newline are preserved.
+
+To check a saved artifact, send its **original JSON bytes as a string**:
+
+```json
+{"op":"gf2","request":{"operation":{"op":"check_half_degree_artifact","input":"<original canonical JSON including final newline>","include_certificate":true}}}
+```
+
+`include_certificate` defaults to false. When true, the checked result also
+contains a complete general exponent-array `certificate`, reusable with
+`check_irreducible_certificate`. Its projection uses `max_exponents`; a
+metadata-only check avoids projecting all witness polynomials.
+
+Successful results contain `status:"checked"`, `valid:true`, actual statement,
+polynomial, degree, tail bound, metadata, UTF-8 `byte_length` and `sha256` of the
+exact artifact bytes. Labels are untrusted provenance. These CAS identity
+checks do not create a kernel theorem. Minification, altered field order,
+missing newline, malformed words, changed theorem identity or failed algebra
+are rejected; no generic JSON reserialization substitutes for the input.
+
+Additional request limits default to `max_artifact_bytes:33554432`,
+`max_id_bytes:256`, `max_producer_bytes:256`. Native typed byte/work/degree
+budget exhaustion returns unknown. Native JSON/format rejection returns invalid
+under the chosen profile, including its label-length and packed-word bounds;
+this does not assert mathematical reducibility. Existing packed and dense
+arithmetic budgets also apply per context/pass. The native canonical reader
+checks both representations during conversion and again during canonical
+rendering. These controls do not impose a hard total heap/time bound, and
+encoding can decline after constructing its serialized output.

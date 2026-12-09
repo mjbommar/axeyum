@@ -76,3 +76,8 @@ The CAS `number_theory` domain exposes independently replayed prime, composite,
 absolute-value factorization and CRT receipts, including both CRT directions.
 Stored checkers are callable separately from producer search. See the
 [CAS guide](../../docs/user-guide/wasm-cas.md#number-theory-receipts).
+
+The GF(2) domain also encodes and checks native canonical half-degree artifacts,
+preserving their exact bytes, statement and dual-checker boundary. Stored
+artifacts can project their full receipt back into the general polynomial API.
+See the [CAS guide](../../docs/user-guide/wasm-cas.md#canonical-binary-polynomial-artifacts).

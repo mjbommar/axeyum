@@ -13894,5 +13894,13 @@ SUITES["wasm-ntheory-crt-replay"] = (
       "            let valid = true || native::check_crt_certificate(&values, &c);")],
 )
 
+SUITES["wasm-gf2-artifact-subject"] = (
+    "crates/axeyum-wasm/src/cas_gf2.rs",
+    Cargo(("-p", "axeyum-wasm", "--lib", "cas::gf2::tests::"), "wasm-cas"),
+    [("drop canonical artifact question binding",
+      "                if artifact.certificate.polynomial != question {",
+      "                if false && artifact.certificate.polynomial != question {")],
+)
+
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv))

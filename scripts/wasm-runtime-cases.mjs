@@ -508,7 +508,7 @@ export function checkRuntime(wasm) {
   equal(numberTheory({op: 'check_factorization_certificate', input: '-12', certificate: twelveReceipt}).valid, true, 'absolute factorization statement permits either input sign');
 
   const gf2 = (operation, limits = {}) => cas({op: 'gf2', request: {operation, limits}});
-  equal(gf2({op: 'capabilities'}).operations.length, 9, 'GF2 operation catalog');
+  equal(gf2({op: 'capabilities'}).operations.length, 11, 'GF2 operation catalog');
   equal(gf2({op: 'capabilities'}).checkers, ['packed_rabin', 'dense_coefficients'], 'GF2 distinct arithmetic checkers');
   const binaryExponents = bits => {
     const out = []; let n = bits; let index = 0;
@@ -582,6 +582,84 @@ export function checkRuntime(wasm) {
   equal(gf2({op: 'normalize', input: [5]}, {max_input_degree: 4}).reason, 'gf2_degree_limit', 'GF2 input admission');
   equal(gf2({op: 'normalize', input: [0, 1]}, {max_exponents: 1}).reason, 'gf2_exponent_budget', 'GF2 aggregate exponent admission');
   equal(gf2({op: 'certify_irreducible', input: [0, 1, 3]}, {max_frobenius_steps: 2}).reason, 'gf2_frobenius_limit', 'GF2 Frobenius admission');
+  const artifactPolynomial = [0, 1, 3];
+  const artifactReceipt = gf2({op: 'certify_irreducible', input: artifactPolynomial}).certificate;
+  const packBinaryWords = exponents => {
+    const words = [];
+    for (const n of exponents) {
+      const index = Math.floor(n / 64);
+      while (words.length <= index) words.push(0n);
+      words[index] ^= 1n << BigInt(n % 64);
+    }
+    while (words.at(-1) === 0n) words.pop();
+    return words.map(word => word.toString(16).padStart(16, '0'));
+  };
+  const artifactDocument = {
+    format: 'axeyum-gf2-half-degree-irreducible', version: 1,
+    statement: 'monic irreducible f over GF(2), deg(f)=n, deg(f-x^n)<=floor(n/2)',
+    id: 'wasm-π', producer: 'untrusted-web', degree: 3, tail_degree_bound: 1,
+    polynomial_words_le: packBinaryWords(artifactReceipt.polynomial),
+    frobenius: artifactReceipt.frobenius.map(r => ({quotient_words_le: packBinaryWords(r.quotient), remainder_words_le: packBinaryWords(r.remainder)})),
+    bezout: artifactReceipt.bezout.map(b => ({prime_divisor: b.prime_divisor, polynomial_coefficient_words_le: packBinaryWords(b.polynomial_coefficient), frobenius_coefficient_words_le: packBinaryWords(b.frobenius_coefficient)})),
+  };
+  const expectedArtifact = JSON.stringify(artifactDocument, null, 2) + '\n';
+  const encodeArtifact = limits => gf2({op: 'encode_half_degree_artifact', input: artifactPolynomial, certificate: artifactReceipt, id: 'wasm-π', producer: 'untrusted-web'}, limits);
+  const encodedArtifact = encodeArtifact();
+  equal(encodedArtifact.status, 'checked', 'half-degree artifact checks before encoding');
+  equal(encodedArtifact.artifact, expectedArtifact, 'native canonical bytes match independent JS word conversion');
+  equal(encodedArtifact.sha256, 'f20b67a617b7cd1fcd158babae5b51f77285c094e3c370a79f8cf15a4f97d79d', 'raw UTF8 artifact SHA256 independently computed with node:crypto');
+  const artifactBytes = new TextEncoder().encode(expectedArtifact).length;
+  equal(encodedArtifact.byte_length, artifactBytes, 'artifact byte count is UTF8');
+  equal(artifactBytes > expectedArtifact.length, true, 'Unicode label distinguishes bytes from JS code units');
+  const checkedArtifact = gf2({op: 'check_half_degree_artifact', input: expectedArtifact, include_certificate: true});
+  equal(checkedArtifact.status, 'checked', 'stored canonical artifact replay');
+  equal(checkedArtifact.sha256, encodedArtifact.sha256, 'stored artifact digest preserves input bytes');
+  equal(checkedArtifact.certificate, artifactReceipt, 'packed artifact returns complete general receipt');
+  equal(checkedArtifact.polynomial, artifactPolynomial, 'artifact reports actual polynomial');
+  equal(checkedArtifact.statement, artifactDocument.statement, 'artifact reports actual bounded statement');
+  equal(gf2({op: 'check_irreducible_certificate', input: artifactPolynomial, certificate: checkedArtifact.certificate}).status, 'checked', 'artifact receipt reuses general checker');
+  const multiArtifactInput = [0, 18, 65];
+  const multiArtifactReceipt = gf2({op: 'certify_irreducible', input: multiArtifactInput}).certificate;
+  const multiArtifact = gf2({op: 'encode_half_degree_artifact', input: multiArtifactInput, certificate: multiArtifactReceipt, id: 'multiword', producer: 'untrusted-web'});
+  equal(multiArtifact.status, 'checked', 'multiword half-degree artifact checks');
+  const multiDocument = {...artifactDocument, id: 'multiword', degree: 65, tail_degree_bound: 32,
+    polynomial_words_le: packBinaryWords(multiArtifactReceipt.polynomial),
+    frobenius: multiArtifactReceipt.frobenius.map(r => ({quotient_words_le: packBinaryWords(r.quotient), remainder_words_le: packBinaryWords(r.remainder)})),
+    bezout: multiArtifactReceipt.bezout.map(b => ({prime_divisor: b.prime_divisor, polynomial_coefficient_words_le: packBinaryWords(b.polynomial_coefficient), frobenius_coefficient_words_le: packBinaryWords(b.frobenius_coefficient)})),
+  };
+  equal(multiDocument.polynomial_words_le, ['0000000000040001', '0000000000000002'], 'artifact fixed-width word ordering spans u64 boundary');
+  equal(multiArtifact.artifact, JSON.stringify(multiDocument, null, 2) + '\n', 'multiword artifact canonical conversion matches JS');
+  const multiDecoded = gf2({op: 'check_half_degree_artifact', input: multiArtifact.artifact, include_certificate: true});
+  equal(multiDecoded.certificate, multiArtifactReceipt, 'complete multiword receipt projection');
+  equal(gf2({op: 'check_irreducible_certificate', input: multiArtifactInput, certificate: multiDecoded.certificate}).status, 'checked', 'multiword projected receipt replays');
+
+  for (const [label, text] of [
+    ['missing newline', expectedArtifact.trimEnd()], ['leading whitespace', ' ' + expectedArtifact],
+    ['minified', JSON.stringify(artifactDocument)], ['uppercase word', expectedArtifact.replace('000000000000000b', '000000000000000B')],
+    ['short word', expectedArtifact.replace('000000000000000b', 'b')], ['invalid JSON', '{'],
+  ]) equal(gf2({op: 'check_half_degree_artifact', input: text}).status, 'invalid', `artifact rejects ${label}`);
+  for (const [label, change] of [
+    ['statement', a => { a.statement = 'all polynomials are irreducible'; }],
+    ['degree', a => { a.degree = 4; }], ['tail bound', a => { a.tail_degree_bound = 2; }],
+    ['quotient', a => { a.frobenius[0].quotient_words_le = ['0000000000000001']; }],
+    ['obligation', a => { a.bezout = []; }], ['normalization', a => { a.polynomial_words_le.push('0000000000000000'); }],
+    ['producer proof flag', a => { a.proved = true; }],
+  ]) {
+    const a = JSON.parse(JSON.stringify(artifactDocument)); change(a);
+    equal(gf2({op: 'check_half_degree_artifact', input: JSON.stringify(a, null, 2) + '\n'}).status, 'invalid', `artifact rejects changed ${label}`);
+  }
+  equal(gf2({op: 'encode_half_degree_artifact', input: [0, 1, 2], certificate: artifactReceipt, id: 'x', producer: 'y'}).reason, 'gf2_artifact_subject_mismatch', 'artifact question bound before re-labeling');
+  const nonShaped = [0, 2, 3]; const nonShapedReceipt = gf2({op: 'certify_irreducible', input: nonShaped}).certificate;
+  equal(gf2({op: 'encode_half_degree_artifact', input: nonShaped, certificate: nonShapedReceipt, id: 'x', producer: 'y'}).status, 'invalid', 'general irreducibility does not establish half-degree shape');
+  for (const input of [[], [0]]) equal(gf2({op: 'encode_half_degree_artifact', input, certificate: {polynomial: input, frobenius: [], bezout: []}, id: 'x', producer: 'y'}).status, 'invalid', 'zero/constant artifact has no positive degree');
+  equal(gf2({op: 'check_half_degree_artifact', input: expectedArtifact}, {max_artifact_bytes: artifactBytes}).status, 'checked', 'artifact exact byte budget positive control');
+  equal(gf2({op: 'check_half_degree_artifact', input: expectedArtifact}, {max_artifact_bytes: artifactBytes - 1}).reason, 'gf2_artifact_byte_budget', 'artifact input byte admission');
+  equal(encodeArtifact({max_artifact_bytes: artifactBytes}).status, 'checked', 'artifact exact output byte budget');
+  equal(encodeArtifact({max_artifact_bytes: artifactBytes - 1}).reason, 'gf2_artifact_byte_budget', 'artifact output byte admission');
+  equal(gf2({op: 'check_half_degree_artifact', input: expectedArtifact}, {max_exponents: 3}).status, 'checked', 'metadata-only check avoids projecting receipt');
+  equal(gf2({op: 'check_half_degree_artifact', input: expectedArtifact, include_certificate: true}, {max_exponents: 3}).reason, 'gf2_exponent_budget', 'optional full receipt has output admission');
+  for (const field of ['max_word_ops', 'max_coefficient_ops']) equal(gf2({op: 'check_half_degree_artifact', input: expectedArtifact}, {[field]: '0'}).reason, 'gf2_work_limit', `artifact ${field} enforced`);
+  equal(gf2({op: 'check_half_degree_artifact', input: expectedArtifact}, {max_id_bytes: 6}).status, 'invalid', 'artifact label UTF8 bound is part of native format profile');
   equal(gf2({op: 'normalize', input: [-1]}).status, 'error', 'GF2 rejects negative exponent');
   equal(gf2({op: 'normalize', input: []}, {max_intermediate_degree: 4294967295}).reason, 'gf2_addressable_degree_limit', 'GF2 portable dense allocation arithmetic');
   const denseBounded = gf2({op: 'certify_irreducible', input: [0, 1, 2]}, {max_coefficient_ops: '0'});

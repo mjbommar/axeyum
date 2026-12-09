@@ -951,3 +951,56 @@ shape before accepting irreducibility. Wire words are fixed-width16-digit lowerc
 explicit degree/tail bounds (encode_poly/decode_poly), not decimal integers. A bridge should expose that exact artifact format
 and theorem shape, retaining raw input bytes, rather than relabel a general
 Rabin receipt. Native encode/decode are in-memory and have no filesystem need.
+
+### Canonical GF(2) artifact bridge (ADR-2550)
+
+Added encode_half_degree_artifact and check_half_degree_artifact to gf2 (now11
+operations). Native codec remains authoritative for format/version/statement,
+16-digit lowercase little-endian hex words, labels, shape, both arithmetic
+checkers and byte-for-byte canonical rendering. Encoding binds the separate
+question before serialization. Checking retains the original string. Reports
+carry actual polynomial/degree/tail, provenance labels, UTF8 byte count and raw
+SHA256. Optional include_certificate projects the complete receipt back into
+the general API under max_exponents; metadata-only checking avoids that cost.
+
+Native artifact byte/label limits are configurable. Typed byte/algebraic limits
+remain unknown; native Format/JSON rejection is invalid under that selected
+profile, including its mixed label/word admission cases. No message-string
+classification or kernel admission is invented. Native canonical reader runs
+both arithmetic representations during conversion and again while rendering;
+budgets are per context/pass, not a total CPU/heap/time ceiling.
+
+Host58 passes (gf2 module7); host all-target and target debug/release clippy pass.
+Both WASM builds pass. Snapshot baseline7 green; deleting only the artifact
+question guard kills artifact_encoding_requires_original_polynomial (exactly1).
+Initial1470 runtime population passed debug/release Node/Chromium; UI72 passes
+both. Added a public serialization regression for degree65 polynomial
+[0,18,65], with native packed+dense proof and two little-endian words; this is
+interop evidence, not held-out discovery credit. Final1475 passes both Node
+profiles; final browser refresh is being recorded separately.
+
+Independent JS conversion matches every canonical byte. Unicode fixture927
+bytes hashes to f20b67a617b7cd1fcd158babae5b51f77285c094e3c370a79f8cf15a4f97d79d,
+computed independently with node:crypto. Cases reject modified identities,
+statement/degree/tail, incomplete obligations, malformed words, minification,
+missing newline, proof flags and wrong shape/question. Exact byte admission and
+both arithmetic budgets have positive controls. Zero/constant candidates decline.
+
+Release web13,717,144 bytes; deterministic gzip4,008,354 bytes; SHA256
+7c72917c8b99890aca6ec484e72fc91f95231cfe93eedcd864524b959d5c5c0e.
+Node/web glue target/wasm-gf2-artifact-{debug,release}-{node,web}; ignored
+playground/pkg holds release. Logs use /var/tmp/axeyum-wasm-gf2-artifact-*.
+
+Workspace31294 completed exit0:5935 passed/0 failed/15 ignored across25 library
+binaries. Actual population inspection:21 nonempty; machine, machine-evidence,
+property and property-macros have0 library tests (integration scope is separate).
+Earlier descriptions of all24/25 binaries as nonempty were inaccurate; those
+counts are binary totals, not per-crate coverage claims. This current aggregate
+includes binding58, full solver2010 and CAS2156 at the post-CRT native frame.
+Pre-CRT kernel remains live; post-CRT handoff still reserves one40G runtime.
+
+- Final Chromium refresh also passes1475 in both profiles; final Node1475 and
+  unchanged UI72 both profiles pass. New multiword case compares every canonical
+  byte with JS and projects/replays the full receipt across the u64 boundary.
+  Final logs gf2-artifact-final-{debug,release}-{node,browser}; UI logs retain
+  their debug-ui/release-ui names. No Rust source change after the58-test gate.
