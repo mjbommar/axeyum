@@ -2298,3 +2298,44 @@ links, generated PLAN/ADR index and diff whitespace checks pass. Implementation
 is committed for review with full solver/workspace/target/mutation gates still
 running; do not mark the increment complete or publish the new playground
 package until those final gates and browser/UI checks have been audited.
+
+Follow-up source correction: DRAT RUP uses a sparse HashMap assignment, and
+LRAT uses sparse maps too. A large declared variable count alone is therefore
+not evidence of dense checker allocation; the producer recorder's variable-table
+headroom is not a checker requirement. Next admission must follow actual checker
+request/proof/source storage and per-step scratch, rather than copy producer
+checks without justification. No large-population execution was attempted.
+
+
+ADR3400 current-source final gate evidence (2026-12-09): workspace audit is
+valid at source059434376739ccfc986f3e01d97d9934f503adc92d74829cb6100aa780191a3e,
+25 populations6027 passed/0 failed/15 ignored, including CNF652 and WASM128.
+Actual binary --list populations and every recorded case match; source and
+binary hashes are in /var/tmp/axeyum-wasm-derived-cnf-workspace-completion-audit.json.
+Full solver2010/0/0 and frontier12/0/0 independently audited similarly in
+-solver-frontier-audit.json. Frontier reference records are comparable=true,
+ratchetable=false; timing verdicts all ok. The five generated measurement files
+were preserved under the /var/tmp prefix and returned to their pre-run tracked
+contents; no timing ratchet update or speedup claim is made.
+
+Final native/WASM all-target Clippy passes on current source. Debug and release
+WASM build/target Clippy and7037 Node checks pass with the same before/after
+source capture. Chromium7037 and playground119 pass in each profile. The ignored
+local playground package now matches the release web artifact:15316013 bytes,
+gzip4406681, SHA256
+0d8271b70934b3581e901a2b2db17dc82ebe4e22b238ebfaf1621f9024b41c5b.
+Final native11, shared recorder5 and one-shot replay/input3 deletions each kill
+exactly1 test; baseline populations4/4/4. Final session9 controls remain running
+in supervisor2247827/tool54181, one isolated suite at a time. No Rust changes
+have occurred since the source-captured gates started. Kernel remains separately
+live/frozen; do not mark its full population complete from a partial audit.
+
+
+ADR3400 final completion: all final session9 controls kill exactly1 test each
+from a green14-test baseline; mutation supervisor2247827/tool54181 exited0.
+Combined native11 + WASM17 control audit validates28 individual kills, current
+Rust source unchanged. The audited CNF increment is complete at implementation
+commit ecb6e5c6a; broader goal and separate kernel gate remain active. Rust-source
+freeze for these CNF gates is lifted; native kernel/CAS/IR/arith freeze remains.
+Next: byte/source/proof-volume admission for standalone evidence checking, with
+native sparse-map checking semantics preserved and valid proof controls only.

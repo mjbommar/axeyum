@@ -1114,4 +1114,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [3250](adr-3250-wasm-analytic-series-preserve-proof-scope-and-admit-work.md) | WASM analytic series preserve proof scope and admit work | accepted |
 | [3300](adr-3300-wasm-incremental-cnf-source-bound-evidence.md) | WASM incremental CNF returns evidence over active user clauses | accepted |
 | [3350](adr-3350-bounded-wide-statistics-avoid-global-promotion.md) | Bounded wide statistics avoid global rational promotion | accepted |
-| [3400](adr-3400-warm-cnf-derivations-have-lifetime-admission.md) | Warm CNF derivations have lifetime admission | implementation in progress |
+| [3400](adr-3400-warm-cnf-derivations-have-lifetime-admission.md) | Warm CNF derivations have lifetime admission | accepted; implemented and validated |

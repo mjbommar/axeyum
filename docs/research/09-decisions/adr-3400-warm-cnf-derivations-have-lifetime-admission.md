@@ -1,6 +1,6 @@
 # ADR-3400: Warm CNF derivations have lifetime admission
 
-Status: implementation in progress
+Status: accepted; implemented and validated
 Date: 2026-12-09
 
 ## Context
@@ -32,13 +32,14 @@ later solve can reuse them. Keep valid learned clauses and heuristics. Refusal
 returns an undecided result. Tests use valid SAT/UNSAT queries and check retry
 behavior and original-source models; no false proof is required.
 
-WASM will select the bounded constructor, expose immutable instance limits and
-usage, and map typed quota refusals to unknown reasons. Input records and native
-storage growth are checked before addition. Both the cold source-proof search and one-shot CNF producer use a shared
-bounded proof sink, with source-plus-derived addressing checks before recording/
-allocation. One-shot proof-step admission previously occurred only after
-recording; it now stops production before exceeding step/literal/byte caps.
-One-shot inputs gain a literal cap and variable-table address admission. SAT and UNSAT evidence retain ADR3300's source
+WASM selects the bounded constructor, exposes immutable instance limits and
+usage, and maps typed quota refusals to unknown reasons. Input records and native
+storage growth are checked before addition. Both the cold source-proof search
+and one-shot CNF producer use a shared bounded proof sink, with source-plus-
+derived addressing checks before recording/allocation. One-shot proof-step
+admission previously occurred only after recording; it now stops production
+before exceeding step/literal/byte caps. One-shot inputs gain a literal cap and
+variable-table address admission. SAT and UNSAT evidence retain ADR3300's source
 binding and replay requirements.
 
 ## Required validation
@@ -49,3 +50,22 @@ and isolated guard deletions. The separately running kernel dependency frame
 contains no CNF dependency and stays frozen; no kernel/CAS/IR/arith changes are
 part of this increment. No speedup or mathematical proof claim is made by the
 resource counters.
+
+## Validation
+
+The current Rust/manifest source capture is
+`059434376739ccfc986f3e01d97d9934f503adc92d74829cb6100aa780191a3e`.
+Workspace library tests outside the independently running kernel population:
+6,027 passed, 0 failed, 15 ignored across 25 authority-derived populations;
+CNF contributes 652 and WASM 128. Full-feature solver tests pass 2,010 and the
+frontier suite passes 12. Actual binary test lists, recorded cases, binary hashes
+and unchanged sources were independently audited. Frontier measurements are
+comparable but not ratchetable on this host; no speedup is claimed.
+
+Native/WASM all-target Clippy and debug/release WASM builds and target Clippy
+pass. Node and Chromium each pass 7,037 runtime checks in both profiles;
+the playground passes 119 in both. Isolated mutation baselines contain 4 native,
+4 recorder, 4 one-shot and 14 session tests. All 28 deliberate guard deletions
+cause exactly one failing test each. Detailed logs and artifact fingerprints
+are recorded in the WASM lane notes. The separate kernel dependency run remains
+pending and is not represented as a completed full-workspace kernel gate.
