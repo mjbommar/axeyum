@@ -27,17 +27,17 @@ UI180 each per profile PASS. Source/artifact/test audits valid (sourcefec9692c).
 Release15767923/gzip4541783, SHA65836a586ad983af1bbbdf652335adf2897686d89bb418f0d38bdb7e31f07096.
 Four wire controls each kill1, exit0; fixed label-whitespace audit valid.
 Target87774/browser14075 completed0; isolated playground matches release.
-Workspace2653546/95954 executing; full solver2654701/14110 follows exact audit.
-Combined kernel2640621 LIVE, partial480/0/0 of2655 valid; source699d1fd5.
+Workspace25 6104/0/15 PASS; exact audit valid. Full solver2654701/14110 LIVE.
+Combined kernel2640621 LIVE, partial960/0/0 of2655 valid; source699d1fd5.
 Native/WASM source frozen. Read-only merge preview clean; all2317 Rust/Cargo
 files match tested source. Integration awaits remaining gates.
 
 Separate /var/tmp/axeyum-wasm-group-center, branch agent/wasm/group-center-admission,
 035aa83df: native center production/replay, v1 wire route, source binding,
 complete order codecs and post-wire replay implemented. Native8+host3 tests,
-Native8/Clippy PASS;7 native+2 wire controls pending. Runtime/UI cases and D4 example added;
+Native8/Clippy/CAS2227/0/11 PASS;7 native controls kill1;2 wire pending. Runtime/UI cases and D4 example added;
 JS syntax/anchors pass. ADR3500/lane64. Native74118 complete0;
-controls/fullCAS2685991/17944 LIVE. Host2688354/61987 waits for native/fullsolver,
+native controls/fullCAS17944 complete0. Host2688354/61987 waits for native/fullsolver,
 then wire10691/target43437/browser96522 queues. No center runtime pass. Earlier
 frozen frames unchanged; see notes for exact supervisor/artifact paths.
 

@@ -2955,3 +2955,17 @@ isolation's distinct-root interval contract. Computed root lists/intervals do no
 become portable proof receipts or kernel admissions. Root preprocessing, growth,
 retained intermediates and conversions need cumulative admission beyond native
 fixed guards; no new resource defect or acceptance reproduction is claimed.
+
+
+### Broad workspace and native center validation complete
+
+Table workspace25:6104/0/15, exact source/binary/name audit valid on sourcefec9692c;
+supervisor95954 completed0. Full solver2654701/14110 now compiling. Table kernel
+partial960/0/0 of2655 valid, still incomplete; integration remains pending.
+
+Center native8/Clippy,7 controls each kill1 across5 baseline1 populations, and
+fullCAS2227/0/11 over2238 actual names PASS. Controls/fullCAS17944 and independent
+source/binary/name auditor67981/control auditor19662 completed0. Source4b4a8892,
+binary883a0e6b unchanged. Center host waits for full solver before the two wire
+controls and target/browser queues start; no center WASM result yet. The outer
+request trace/docs commit440d39f66 changes no frozen Rust source.
