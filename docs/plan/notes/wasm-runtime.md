@@ -2876,3 +2876,14 @@ focused release tests and all-target CAS Clippy in an isolated target directory.
 Existing sourcefec9692c/kernel699d1fd5 remain untouched. Release WASM build passed;
 target Clippy/workspace/kernel gates remain live. Primary lane compacted below
 3000bytes; previous detailed snapshots remain in these notes and Git history.
+
+
+### Center native guard coverage prepared
+
+Center4d9618bb1 adds independent ambient/both-order replay budget tests and
+retained-vector admission; eight tests now await compilation. Seven controls
+across five populations have registered exact anchors; no executed pass claimed.
+Supervisor2682244/7993 captures source only after table target2647222 exits0;
+followup2684037/34180 runs controls then full CAS after native success. Source
+snapshot still absent at last pre-compilation review. Kernel partial384/0/0 of2655
+valid. Table workspace compiling, release target Clippy waiting for artifact lock.
