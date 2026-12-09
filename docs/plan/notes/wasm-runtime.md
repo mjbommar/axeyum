@@ -947,7 +947,7 @@ than silently merge source frames. Native CRT guard controls remain completed.
 Next artifact review: gf2_artifact's from_canonical_json enforces a byte ceiling,
 strict format/version/statement, producer/id labels, exact pretty-JSON bytes and
 both independent arithmetic checkers. It validates the narrower half-degree
-shape before accepting irreducibility. Wire words are decimal strings with
-explicit degree/tail bounds. A bridge should expose that exact artifact format
+shape before accepting irreducibility. Wire words are fixed-width16-digit lowercase hexadecimal strings with
+explicit degree/tail bounds (encode_poly/decode_poly), not decimal integers. A bridge should expose that exact artifact format
 and theorem shape, retaining raw input bytes, rather than relabel a general
 Rabin receipt. Native encode/decode are in-memory and have no filesystem need.
