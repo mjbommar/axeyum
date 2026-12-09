@@ -2776,3 +2776,24 @@ adds a bounded table/coset WASM endpoint. Next is admitted producer/checker wiri
 using the shared enumeration primitive, then wire exposure and combined gates.
 All root/abelianness source frames remain unchanged; no integrated-source or
 complete-WASM claim. Detailed branch checkpoint notes in its lane63/worktree.
+
+
+### Main native kernel gate complete
+
+Supervisor2495603/tool47296 and auditor/tool51984 completed exit0. Complete
+kernel authority2655 names over83 batches:2654/0/1. Source
+2713c681ceddc0427876d7212c5f9eac16d1ad1a6681836d7db3f2a20ea5f6b8,
+binary5b609578be1bff7f11836032ab76fbe7961beaf3be2550eba1a11cb05875e223,
+actual test-name hashbc6c89379796cfed0622692127d588e6ee4ba7cf4fa469b4031b0dbb885d7a2d.
+Completion audit /var/tmp/axeyum-wasm-kernel-permgroup-bound-completion-audit.json
+valid; all source/binary/name coverage checks pass. Main full source080f... now
+has its workspace25/full solver/host+target Clippy/both WASM runtime+UI/native
+kernel gates complete. Source freeze lifted. The changed abelianness/enumeration
+native sources are separate frames; this kernel audit is not their validation.
+
+No active validation jobs remain for these three snapshots. Next capability
+work is admitted native Cayley/coset production and independent replay using
+canonical enumeration, then source-bound WASM codecs and runtime/UI checks.
+Combined native/source gates are required before integrating those changed
+sources into the session branch. Do not redefine broad WASM completion around
+these checkpoints or equate test counts with theorem/axiom-footprint credit.

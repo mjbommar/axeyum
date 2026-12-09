@@ -133,12 +133,12 @@ Both target profiles build/Clippy PASS; Node/Chromium7292 each and UI154 each PA
 Release artifact/source audit valid; main local playground matches release.
 WASM15626902/gzip4505713, SHA840dd31d5dc486d537cee3e2cedcb622bf1cdabddd96823be175dc60dc4d595a.
 
-Main source080f66366716ec143051c396ea255d2d3f34fd5a6b96f9ac6e6bf0e5a92903b3 frozen.
-Kernel LIVE2495603, /var/tmp/axeyum-wasm-kernel-permgroup-bound: partial2304/2655,
-2303/0/1 over72 batches; source2713c681ceddc0427876d7212c5f9eac16d1ad1a6681836d7db3f2a20ea5f6b8.
-Workspace25 COMPLETE6070/0/15, exact source/binary/name audit valid; host Clippy PASS.
-Full solver2010/0/0 and exact binary/name/source audit PASS; queue/auditor completed. Prefix /var/tmp/axeyum-wasm-permgroup-.
-ALL main Rust/manifests/root Cargo FROZEN. One40G runtime + at most two8G cargo.
+Main source080f66366716ec143051c396ea255d2d3f34fd5a6b96f9ac6e6bf0e5a92903b3 VALIDATED.
+Kernel2654/0/1 over2655 actual names/83 batches, source/binary audit PASS; native
+frame2713c681ceddc0427876d7212c5f9eac16d1ad1a6681836d7db3f2a20ea5f6b8.
+Workspace6070/0/15 across25 non-kernel populations, full solver2010/0/0 and their
+exact audits/host Clippy PASS. All main gate jobs completed exit0; source freeze
+lifted. Prefix /var/tmp/axeyum-wasm-permgroup-, kernel prefix ...-kernel-permgroup-bound.
 
 Isolated /var/tmp/axeyum-wasm-group-abelian, branch agent/wasm/group-abelian-admission,
 latestb31112d1a: native focused7/Clippy/CAS2202/0/11 over2213 names and6 mutations
@@ -156,7 +156,8 @@ d90265c814c14e579f807c4c865b1dd47007263fe611230b123a106b7a9d8dbb.
 Local native gates complete, freeze lifted. No bounded Cayley/coset WASM route.
 Both other source frames unchanged. Branch lane63 tracks next producer/checker work.
 
-Next: inspect queues, complete audits, integrate only after freezes end. Further
+Next: implement admitted Cayley/coset producer/checker paths, expose them in WASM,
+then run combined-source gates before integration. No validation jobs remain live. Further
 [exposure review](docs/research/11-design-review/2026-12-09-wasm-capability-exposure-review.md)
 is scoped, not full coverage. No completion or benchmark-speedup claim.
 
