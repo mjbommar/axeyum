@@ -14071,5 +14071,13 @@ SUITES["wasm-sequence-context-and-replay"] = (
       '        .unwrap_or(0);')],
 )
 
+SUITES["cas-fps-radius-factor-support"] = (
+    "crates/axeyum-cas/src/fps_analytic.rs",
+    Cargo(("-p", "axeyum-cas", "--lib", "fps_analytic::"), "wasm-cas"),
+    [("zero-power factors cannot introduce singularities",
+      "        if self.multiplicity == 0 {",
+      "        if false && self.multiplicity == 0 {")],
+)
+
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv))

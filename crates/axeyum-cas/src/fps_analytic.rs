@@ -275,6 +275,12 @@ pub enum AnalyticError {
     },
     /// The factorization's leading content is zero.
     ZeroContent,
+    /// A zero-power factor contributes no pole and must not enter the modulus
+    /// population used to conclude an exact radius.
+    ZeroFactorMultiplicity {
+        /// Index of the offending factor.
+        factor: usize,
+    },
     /// A factor vanishes at the origin, so it contributes a zero root and the
     /// modulus route does not apply.
     FactorVanishesAtZero {
@@ -424,6 +430,9 @@ impl core::fmt::Display for AnalyticError {
                 write!(f, "the factorization fails at degree {degree}")
             }
             AnalyticError::ZeroContent => write!(f, "zero factorization content"),
+            AnalyticError::ZeroFactorMultiplicity { factor } => {
+                write!(f, "factor {factor} has zero multiplicity")
+            }
             AnalyticError::FactorVanishesAtZero { factor } => {
                 write!(f, "factor {factor} vanishes at the origin")
             }
@@ -1119,11 +1128,14 @@ impl FactorModulusBound {
     ///
     /// # Errors
     ///
-    /// Refuses a constant factor, a factor vanishing at the origin, a
+    /// Refuses a zero multiplicity, a constant factor, a factor vanishing at the origin, a
     /// non-positive lower bound, a route whose precondition fails, a modulus
     /// polynomial that is not the one the route defines, and a lower bound the
     /// route does not certify.
     pub fn verify(&self, index: usize) -> Result<(), AnalyticError> {
+        if self.multiplicity == 0 {
+            return Err(AnalyticError::ZeroFactorMultiplicity { factor: index });
+        }
         let factor = poly_trim(self.factor.clone());
         let degree =
             poly_degree(&factor).ok_or(AnalyticError::FactorIsConstant { factor: index })?;
@@ -2560,6 +2572,41 @@ mod tests {
 
     fn rats(values: &[i64]) -> Vec<BigRational> {
         values.iter().map(|&v| r(v)).collect()
+    }
+
+    #[test]
+    fn zero_multiplicity_cannot_introduce_a_phantom_singularity() {
+        let genuine = radius_of_convergence(&rats(&[1]), &rats(&[1, -1])).unwrap();
+        assert_eq!(genuine.verify(), Ok(()));
+        let nearer = radius_of_convergence(&rats(&[1]), &rats(&[1, -2])).unwrap();
+        let mut phantom = nearer.factors[0].clone();
+        assert_eq!(phantom.verify(0), Ok(()));
+        phantom.multiplicity = 0;
+
+        // The zero power leaves q unchanged but its modulus used to enter the
+        // global root population and replace the genuine radius 1 by 1/2.
+        let mut forged = genuine.clone();
+        forged.factors.push(phantom.clone());
+        forged.radius = RadiusOfConvergence::Exact(q(1, 2));
+        assert_eq!(
+            forged.verify(),
+            Err(AnalyticError::ZeroFactorMultiplicity { factor: 1 })
+        );
+        assert_eq!(
+            phantom.verify(1),
+            Err(AnalyticError::ZeroFactorMultiplicity { factor: 1 })
+        );
+
+        // Even the entire function 1 was accepted with a fake finite radius.
+        let mut polynomial = radius_of_convergence(&rats(&[1]), &rats(&[1])).unwrap();
+        assert_eq!(polynomial.radius, RadiusOfConvergence::Infinite);
+        assert_eq!(polynomial.verify(), Ok(()));
+        polynomial.factors.push(phantom);
+        polynomial.radius = RadiusOfConvergence::Exact(q(1, 2));
+        assert_eq!(
+            polynomial.verify(),
+            Err(AnalyticError::ZeroFactorMultiplicity { factor: 0 })
+        );
     }
 
     // -- radius, exact rational -------------------------------------------

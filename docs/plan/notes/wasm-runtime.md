@@ -1811,3 +1811,60 @@ All target/host/browser/UI/index/link/format gates completed as above. No live
 sequence build or regression supervisor remains. Further goal work stays active;
 analytic evidence, wide statistics/groups, incremental CNF and remaining
 resource paths retain their full scope.
+
+
+## Analytic pre-exposure review: positive factor support (2026-12-09)
+
+Native radius replay used factor multiplicity in its product identity, while
+conclusion derivation used every carried factor. The review established that
+zero-multiplicity data could change the conclusion without changing the product
+identity. The native repair requires positive multiplicity in standalone factor
+replay, with typed error ZeroFactorMultiplicity carrying the factor index.
+Enclosing radius and nested analytic certificates inherit that check. No direct
+analytic WASM operations are exposed yet; no kernel admission defect is claimed.
+
+Focused analytic release62 pass; CAS Clippy passes. The isolated mutation
+baseline62 passes and deleting the new guard kills exactly1 regression.
+Current-source workspace:5982 passed/0 failed/15 ignored across25 Cargo-authority
+library populations, with exact --list/log-name coverage and source fingerprint
+`e19ee6347b08904c8eeba8a2a71cd4e274a11fe3dae4755f5292401fb5ee8866`.
+Prefix `/var/tmp/axeyum-wasm-radius-support-workspace`; completion audit rerun
+against current sources succeeds.
+
+Refreshed native kernel dependency gate completed83 batches covering2655 actual
+test names:2654 passed/0 failed/1 ignored. Completion audit independently checks
+all individual names, ranges, summaries, unchanged current dependencies and
+binary hash `a8588d5f898efec719151c460791dd055496bc490cc3e2159a58ad0bf740be89`.
+Native fingerprint `716a97326c25985520b678d54c0404b419602193dcf84dba926d1424308ec5bf`;
+prefix `/var/tmp/axeyum-wasm-kernel-radius-support`. No40G runtime remains live.
+Earlier normalization-frame receipts are historical after this native change.
+
+Actual debug/release WASM builds, target Clippy and Node3196 each pass under
+`/var/tmp/axeyum-wasm-radius-zero-target.log`; debug Chromium3196 passes. Final
+release browser and playground verification is being recorded before commit.
+
+Next analytic bridge work must preserve radius route distinctions, factor
+populations and every nested proof field. Distinguish a mathematically checked
+radius or pole claim from finite-sample coefficient evidence. Admit actual
+polynomial degrees, raw widths, multiplicities, derived sample-index products,
+root-analysis work and conversion allocations before production and replay.
+Wide conversions can use a shared rational pool; retention across requests is
+a hypothesis to investigate, not an observed exhaustion result.
+
+Final repaired-source WASM checks completed: Node/Chromium3196 each and UI100
+each in debug/release. Formatting, links and generated-index checks pass.
+Release web14,454,413 bytes; gzip(mtime0)4,183,805; SHA256
+`0d56920a112519fb60124c5b6def000eea050bc82c2c4c605231921efb92ee73`.
+Playground package matches that release; glue target/wasm-radius-support-
+{debug,release}-{node,web}. No unfinished validation job remains.
+
+Static conversion review: fps_analytic::to_machine_poly and
+fps_amplitude::to_machine use Rational::from_big_rational. Its implementation
+demotes fitting values and otherwise calls the shared interning path. This
+is a source-level conversion path finding; cross-request retention/exhaustion
+is not measured. Before exposing these routes, decide pool accounting or a
+non-interning conversion/fallback contract, and verify it independently.
+Factorization already has degree32, prime2000, Hensel256 and recombination500000
+native caps; these do not bound all preceding arbitrary-precision polynomial
+gcd, nested replay, root refinement or conversion work. Wrapper admission must
+cover actual carried populations and derived work before entering these paths.
