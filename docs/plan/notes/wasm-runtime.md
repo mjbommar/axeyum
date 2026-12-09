@@ -2742,3 +2742,37 @@ so the batch could be extended without disturbing a running test. Replacement
 2594389/tool11051 waits main queue, then focused/Clippy/5 controls/full CAS.
 Script /var/tmp/axeyum-wasm-group-enumeration-validation.py, log suffix
 validation-current.log. No third heavy cargo job; native source now frozen.
+
+
+### Explicit solver audit and isolated core hardening complete
+
+Main full solver2010/0/0 PASS, actual binary-listed/executed names and source
+frame match. Binaryfddd2955e718935866b162f2a6b6aea7f5e483f18fb70308b272da497026a2b3;
+source080f66366716ec143051c396ea255d2d3f34fd5a6b96f9ac6e6bf0e5a92903b3.
+Workspace6070/0/15 over25 populations and host Clippy already passed. Main queue
+2517101/tool61684 and auditor2593248/tool98829 completed exit0. Root native kernel
+still live; partial2303/0/1 across2304/2655 names,72 batches, no full claim.
+
+Abelianness branchb31112d1a: both new wire controls each kill1 from baseline1;
+independent log/source audit valid oncf25613b83475a1b5501f4a9545f3b8bf5944918d835dfa800441c718287f821.
+Both-profile runtime/build/UI and native local gates complete; integration and
+combined native source gates remain. Historical15 main-frame controls were not
+rerun on this changed frame and are not represented as such.
+
+Enumeration first checkpoint3784579e2 passed106 focused, Clippy,5 controls each
+kill1, full CAS2208/0/11 over2219 actual names; source
+ d7eb8df4b1f4bd281ca9764097943f000eecc5367896a4e83e730afad3cfb526.
+Preserved binary /var/tmp/axeyum-wasm-group-enumeration-v1-cas-binary lists2219
+distinct tests and matches original SHA61dd6e2f3ff64baa269a0c48ff16f28c7ab6ee3cc9e311c078a65c09593fc322.
+Further source review found missing table action-degree checking before key
+projection. Commitfdf1ba23c adds that explicit guard/failure and ordinary-
+permutation helper test/control; no altered certificate constructed. Current
+focused107/Clippy/new guard kill1 and full CAS2209/0/11 over2220 actual names PASS,
+source d90265c814c14e579f807c4c865b1dd47007263fe611230b123a106b7a9d8dbb,
+binary86e498da92307ac34c45eff35be061388c4a3316414149006aba7e4b69e3c6e1.
+Preserved v2 binary/archive receipt alongside v1. Queue2614901/tool5804 completed
+exit0; native source freeze for these local gates lifted. Neither source snapshot
+adds a bounded table/coset WASM endpoint. Next is admitted producer/checker wiring
+using the shared enumeration primitive, then wire exposure and combined gates.
+All root/abelianness source frames remain unchanged; no integrated-source or
+complete-WASM claim. Detailed branch checkpoint notes in its lane63/worktree.
