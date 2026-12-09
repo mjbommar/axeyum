@@ -34,7 +34,9 @@ actual kernel axiom footprints. No arena handles escape; see the
 
 `check_cnf_evidence_json(request)` independently checks full CNF models and
 text/binary DRAT or textual LRAT against explicit DIMACS premises. Proof step
-limits decline as unknown; incomplete proofs never certify UNSAT.
+limits and optional source/proof volume admission decline as unknown; incomplete
+proofs never certify UNSAT. A fixed predecode cap and target parser/storage checks
+remain independent of raised profiles; these are not heap or time quotas.
 
 `CnfSession` retains native CDCL state across JSON operations for clause additions,
 nested scopes and temporary assumptions. `cnf_session_json(request)` executes a

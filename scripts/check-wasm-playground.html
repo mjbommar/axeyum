@@ -108,6 +108,10 @@ try {
   const directCnf = await runExample('cnf');
   assert(directCnf.status === 'unsat' && directCnf.assurance === 'drat_rechecked' && typeof directCnf.proof === 'string', 'direct CDCL search returns checked proof');
   assert(get('timeout').disabled, 'CNF uses JSON conflict budget');
+  const boundedProof = await runExample('evidence-bounded');
+  assert(boundedProof.status === 'unknown' && boundedProof.reason === 'proof_byte_limit', 'proof volume refusal is undecided');
+  assert(boundedProof.effective_limits.max_proof_bytes === 0, 'proof admission profile is displayed');
+  assert(boundedProof.claim === undefined, 'proof volume refusal carries no claim');
   const checkedProof = await runExample('evidence');
   assert(checkedProof.status === 'verified' && checkedProof.claim === 'unsat', 'independent DRAT check');
   assert(get('timeout').disabled, 'proof checking uses step limit and worker cancellation');

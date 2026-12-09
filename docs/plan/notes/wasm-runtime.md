@@ -2339,3 +2339,50 @@ commit ecb6e5c6a; broader goal and separate kernel gate remain active. Rust-sour
 freeze for these CNF gates is lifted; native kernel/CAS/IR/arith freeze remains.
 Next: byte/source/proof-volume admission for standalone evidence checking, with
 native sparse-map checking semantics preserved and valid proof controls only.
+
+## 2026-12-09: kernel completion and standalone CNF evidence admission (ADR3450)
+
+The preserved native wide-statistics dependency gate2095917/tool20487 and its
+independent auditor97308 both exited0. Exact current native source, binary hash,
+authority --list, all2655 unique names and83 batch logs match:2654 passed,
+0 failed,1 ignored. Prefix /var/tmp/axeyum-wasm-kernel-wide-statistics-bound;
+completion-audit.json is valid. Source
+ a8d4307d1ae4082bc9e9ed66100874cd9cef97f7bf9cfa04963bb1592750d93a,
+binaryda64617eadd00b1230682c645ea759085c5334df2070d1dcd5e03434715061cf.
+The native dependency freeze is lifted. CNF changes do not enter that frame;
+no new kernel run is required for this WASM/CNF-only increment.
+
+Standalone evidence now has optional strict profiles, fixed16MiB predecode cap,
+source/proof byte and conservative target parser headroom before native parsing,
+post-parse source/model volume admission, and native-checking step/literal/
+reference/source-plus-added storage admission. Text DRAT remains streaming;
+binary DRAT/LRAT still parse whole proofs within byte bounds, then admit checking
+volume. LRAT references include hints, candidate IDs/nested hints and deletion
+IDs. Deletions do not refund storage; DRAT deletion literals count. Native sparse
+assignments do not justify producer-style dense variable table restrictions.
+No hard heap/time claim. Profiles/typed unknowns are inspectable; no admission
+refusal carries a mathematical claim. Earlier evidence digests/replay remain.
+
+Source review also identified unchecked intermediate arithmetic in common signed
+literal conversion. Replace with checked subtraction and width conversion.
+Valid signed-literal round trips control identity; no malformed-proof payload or
+operational reproduction is constructed. New resource controls use native-
+produced DRAT proofs, binary serialization and native LRAT elaboration, each
+independently replayed. Pure scalar/address controls avoid large allocations.
+
+Initial evidence11/0 passed. Final frozen Rust/manifest frame
+7b906188588b38b67d63ae61149cb9a6354474207e81d69e105c65799e4d0f01.
+Logs use /var/tmp/axeyum-wasm-evidence-admission-. Workspace supervisor41710 with
+independent auditor35755, full solver77225, source-captured debug/release target
+64074, isolated native conversion1 + evidence18 mutation controls16063,
+all-target Clippy48214. Host native/WASM tests97777 started just before the last
+pure reference-counter refinement; final workspace is the source-captured gate.
+Runtime cases add44 valid-proof/model admission checks: expected7081. Playground
+adds bounded proof checking: expected124. Neither final browser/UI run has yet
+completed. Preserve Rust frame through these gates and do not substitute earlier
+runs. No speedup or full goal completion is claimed.
+
+Current checkpoint update: native host653 and WASM136 pass; current native/WASM
+all-target Clippy passes. The native literal-conversion mutation baseline1 and
+identity change kill exactly1 test. Workspace/full-solver/target/evidence18
+mutation gates are still running; no final runtime/browser completion claim.

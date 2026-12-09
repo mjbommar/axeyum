@@ -1096,8 +1096,11 @@ impl<R: BufRead> Iterator for DratTextReader<R> {
 }
 
 pub(crate) fn literal_from_dimacs(value: i64) -> Result<CnfLit, DratError> {
-    let index = usize::try_from(value.unsigned_abs() - 1)
-        .map_err(|_| DratError::Parse(format!("variable {value} out of range")))?;
+    let index = value
+        .unsigned_abs()
+        .checked_sub(1)
+        .and_then(|n| usize::try_from(n).ok())
+        .ok_or_else(|| DratError::Parse(format!("variable {value} out of range")))?;
     let var = CnfVar::new(index).map_err(|error| DratError::Parse(error.to_string()))?;
     Ok(if value < 0 {
         CnfLit::positive(var).negated()
@@ -2024,5 +2027,15 @@ mod tests {
             "the ResourceOut path must still report a final snapshot"
         );
         assert_eq!(snapshots[0].steps_checked, 1);
+    }
+}
+
+#[cfg(test)]
+mod literal_conversion_tests {
+    #[test]
+    fn valid_signed_literal_conversion_preserves_identity() {
+        for value in [1, -1, 2, -2, i64::from(u32::MAX), -i64::from(u32::MAX)] {
+            assert_eq!(super::literal_from_dimacs(value).unwrap().dimacs(), value);
+        }
     }
 }

@@ -350,13 +350,46 @@ input is `error`; incomplete proofs and exhausted step budgets are `unknown`.
 An incorrect model does not imply UNSAT, and an incomplete proof does not imply
 SAT. Zero is a valid step budget and permits no proof steps.
 
-Receipts name `evidence_kind` and bind the exact DIMACS bytes and evidence using SHA-256. Evidence bytes
-are UTF-8 proof text, raw binary proof bytes, or the compact JSON Boolean array.
+All variants also accept an optional strict `limits` object with u32 fields:
+
+| Field | Default |
+|---|---:|
+| `max_request_bytes` | 16,777,216 |
+| `max_formula_bytes` | 2,097,152 |
+| `max_proof_bytes` | 4,194,304 text UTF-8 or raw binary bytes |
+| `max_clauses` | 200,000 source clauses |
+| `max_literals` | 2,000,000 source literal occurrences |
+| `max_assignment_values` | 100,000 Boolean values |
+| `max_proof_literals`, `max_proof_references` | 2,000,000 each |
+| `max_step_literals`, `max_step_references` | 100,000 each |
+
+A fixed 16 MiB cap applies before JSON decoding, even with a raised profile.
+Source/proof bytes and conservative parser-vector addressing are admitted before
+native parsing. Binary DRAT and LRAT still parse whole proofs within those byte
+bounds; text DRAT remains streaming. Parsed source counts and assignment values
+are admitted before checking. Proof literals/references and source-plus-added
+storage are admitted before native verification. References count LRAT hints,
+RAT candidate IDs and their hints, and deletion IDs. DRAT deletion literals count
+toward cumulative proof volume; deletion never refunds storage admission.
+Per-step and cumulative proof limits apply to checking, not to the earlier
+byte-bounded parsing. Native sparse variable namespaces remain supported.
+
+Resource refusals return `unknown` with reasons such as `request_byte_limit`,
+`formula_byte_limit`, `proof_byte_limit`, `clause_limit`, `literal_limit`,
+`assignment_value_limit`, `step_limit`, `step_literal_limit`,
+`step_reference_limit`, `proof_literal_limit`, `proof_reference_limit`,
+`parser_address_space_limit` or `checker_storage_address_space_limit`.
+They carry no claim. Decoded request results report `effective_limits`,
+`evidence_kind` and the exact source `formula_sha256`; early admission refusals
+can omit evidence digests. The fixed predecode refusal only reports schema,
+status and reason. Successful receipts also bind evidence using SHA-256:
+UTF-8 proof text, raw binary bytes, or the compact JSON Boolean array.
+
 These receipts check the supplied CNF; they do not supply an SMT lowering/lift
-map or authenticate a producer. Text DRAT streams through the native checker;
-binary DRAT and LRAT parse before applying their step budgets. Step budgets are
-neither time nor hard memory budgets. Use a worker for cancellation; the
-playground's **DRAT proof check** example does this and displays the receipt.
+map or authenticate a producer. Admission is neither a hard heap nor wall-clock
+budget. Propagation and RAT search remain separate work. Use a worker for
+cancellation; the playground's **DRAT proof check** and **bounded proof check**
+examples run in a worker and display their receipts.
 
 ### Direct CNF search
 

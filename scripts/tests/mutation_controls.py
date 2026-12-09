@@ -14241,5 +14241,37 @@ SUITES["wasm-cnf-proof-recording-admission"] = (
       "        if false && !variable_storage_addressable(f.variable_count() as u64) {")],
 )
 
+SUITES["native-cnf-literal-conversion"] = (
+    "crates/axeyum-cnf/src/drat.rs",
+    Cargo(("-p", "axeyum-cnf", "--lib", "literal_conversion_tests::"), "wasm-cas"),
+    [("shift valid literal indices",
+      "        .checked_sub(1)\n        .and_then(|n| usize::try_from(n).ok())",
+      "        .checked_sub(0)\n        .and_then(|n| usize::try_from(n).ok())")],
+)
+SUITES["wasm-cnf-evidence-admission"] = (
+    "crates/axeyum-wasm/src/evidence.rs",
+    Cargo(("-p", "axeyum-wasm", "--lib", "evidence::admission_tests::"), "wasm-cas"),
+    [
+        ("drop fixed request admission", "    bytes <= FIXED_REQUEST_BYTES", "    bytes <= FIXED_REQUEST_BYTES.max(usize::MAX)"),
+        ("drop scoped request admission", "if bytes > limits.max_request_bytes as usize {", "if false && bytes > limits.max_request_bytes as usize {"),
+        ("drop source byte admission", "if text.len() > limits.max_formula_bytes as usize {", "if false && text.len() > limits.max_formula_bytes as usize {"),
+        ("drop source clause admission", "if clauses > u64::from(limits.max_clauses) {", "if false && clauses > u64::from(limits.max_clauses) {"),
+        ("drop source literal admission", "if literals.is_none_or(|n| n > u64::from(limits.max_literals)) {", "if false && literals.is_none_or(|n| n > u64::from(limits.max_literals)) {"),
+        ("drop proof byte admission", "if bytes > limits.max_proof_bytes as usize {", "if false && bytes > limits.max_proof_bytes as usize {"),
+        ("drop target parser headroom", "    bytes <= isize::MAX as usize / (2 * item)", "    bytes <= (isize::MAX as usize / (2 * item)).max(usize::MAX)"),
+        ("drop proof step admission", "if self.steps >= u64::from(self.max_steps) {", "if false && self.steps >= u64::from(self.max_steps) {"),
+        ("drop per-step literal admission", "if literals > u64::from(self.limits.max_step_literals) {", "if false && literals > u64::from(self.limits.max_step_literals) {"),
+        ("drop per-step reference admission", "if references > u64::from(self.limits.max_step_references) {", "if false && references > u64::from(self.limits.max_step_references) {"),
+        ("drop cumulative proof literal admission", "if next_literals.is_none_or(|n| n > u64::from(self.limits.max_proof_literals)) {", "if false && next_literals.is_none_or(|n| n > u64::from(self.limits.max_proof_literals)) {"),
+        ("drop cumulative proof reference admission", "if next_references.is_none_or(|n| n > u64::from(self.limits.max_proof_references)) {", "if false && next_references.is_none_or(|n| n > u64::from(self.limits.max_proof_references)) {"),
+        ("drop clause target headroom", "    clauses <= isize::MAX as u64 / (2 * std::mem::size_of::<Vec<CnfLit>>() as u64)", "    clauses <= (isize::MAX as u64 / (2 * std::mem::size_of::<Vec<CnfLit>>() as u64)).max(u64::MAX)"),
+        ("drop literal target headroom", "        && literals <= isize::MAX as u64 / (2 * std::mem::size_of::<CnfLit>() as u64)", "        && literals <= (isize::MAX as u64 / (2 * std::mem::size_of::<CnfLit>() as u64)).max(u64::MAX)"),
+        ("drop storage counter admission", "        if !next_clauses", "        if false && !next_clauses"),
+        ("drop model value admission", "if assignment.len() > limits.max_assignment_values as usize {", "if false && assignment.len() > limits.max_assignment_values as usize {"),
+        ("omit RAT candidate references", "n.saturating_add(1).saturating_add(len as u64)", "n.saturating_add(0).saturating_add(len as u64)"),
+        ("omit RAT nested hint references", "n.saturating_add(1).saturating_add(len as u64)", "n.saturating_add(1).saturating_add(len as u64 * 0)"),
+    ],
+)
+
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv))

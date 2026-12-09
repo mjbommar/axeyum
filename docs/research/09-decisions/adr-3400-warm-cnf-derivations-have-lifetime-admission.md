@@ -67,5 +67,5 @@ pass. Node and Chromium each pass 7,037 runtime checks in both profiles;
 the playground passes 119 in both. Isolated mutation baselines contain 4 native,
 4 recorder, 4 one-shot and 14 session tests. All 28 deliberate guard deletions
 cause exactly one failing test each. Detailed logs and artifact fingerprints
-are recorded in the WASM lane notes. The separate kernel dependency run remains
-pending and is not represented as a completed full-workspace kernel gate.
+are recorded in the WASM lane notes. The kernel dependency population is recorded independently in the WASM lane
+notes; this CNF result does not substitute for that separate coverage audit.

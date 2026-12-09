@@ -424,6 +424,23 @@ export function checkRuntime(wasm) {
   equal(proofReplay.claim, 'unsat', 'generated proof independently replayed');
   equal([generatedProof.formula_sha256, generatedProof.proof_sha256], [proofReplay.formula_sha256, proofReplay.evidence_sha256], 'search binds exact premise and proof bytes');
   equal(cnfSolve(searchUnsat), generatedProof, 'direct CNF search is deterministic');
+  const boundedReceipt = {op: 'drat', formula: searchUnsat, proof: generatedProof.proof, max_steps: 100};
+  for (const [field, reason] of [
+    ['max_request_bytes', 'request_byte_limit'], ['max_formula_bytes', 'formula_byte_limit'],
+    ['max_clauses', 'clause_limit'], ['max_literals', 'literal_limit'],
+    ['max_proof_bytes', 'proof_byte_limit'], ['max_proof_literals', 'proof_literal_limit'],
+    ['max_step_literals', 'step_literal_limit']
+  ]) {
+    const low = evidence({...boundedReceipt, limits: {[field]: 0}});
+    equal(low.status, 'unknown', 'evidence admission remains undecided');
+    equal(low.reason, reason, 'typed evidence admission reason');
+    equal(low.claim, undefined, 'evidence refusal carries no claim');
+    equal(low.effective_limits[field], 0, 'evidence profile is inspectable');
+  }
+  const exactReceipt = evidence({...boundedReceipt, limits: {max_proof_literals: 1, max_step_literals: 1}});
+  equal(exactReceipt.status, 'verified', 'raised exact proof volume preserves native replay');
+  equal(exactReceipt.evidence_sha256, proofReplay.evidence_sha256, 'admission preserves exact evidence binding');
+  equal(evidence({...boundedReceipt, limits: {typo: 1}}).status, 'error', 'strict evidence profile');
   for (const [limits, reason] of [
     [{max_conflicts: 0}, 'conflict_limit'], [{max_variables: 1}, 'variable_limit'],
     [{max_clauses: 3}, 'clause_limit'], [{max_proof_steps: 0}, 'proof_step_limit'],
@@ -452,10 +469,22 @@ export function checkRuntime(wasm) {
   for (const [formula, expected] of [['p cnf 0 0\n', 'sat'], ['p cnf 0 1\n0\n', 'unsat'], ['p cnf 2 1\n1 -1 0\n', 'sat']]) equal(cnfSolve(formula).status, expected, 'degenerate CNF remains supported');
   const unsatCnf = 'p cnf 1 2\n1 0\n-1 0\n';
   const satCnf = 'p cnf 1 1\n1 0\n';
+  const modelRefusal = evidence({op: 'model', formula: satCnf, assignment: [true], limits: {max_assignment_values: 0}});
+  equal(modelRefusal.status, 'unknown', 'model volume refusal is undecided');
+  equal(modelRefusal.reason, 'assignment_value_limit', 'model volume reason');
+  equal(evidence({op: 'model', formula: satCnf, assignment: [true], limits: {max_assignment_values: 1}}).status, 'verified', 'raised model volume replays');
   for (const [op, proof] of [['drat', '0\n'], ['drat_binary', [97, 0]], ['lrat', '3 0 1 2 0\n']]) {
     const accepted = evidence({op, formula: unsatCnf, proof, max_steps: 1});
     equal(accepted.status, 'verified', `${op} independently verified`);
     equal(accepted.claim, 'unsat', `${op} empty-clause claim`);
+    const byteRefusal = evidence({op, formula: unsatCnf, proof, max_steps: 1, limits: {max_proof_bytes: 0}});
+    equal(byteRefusal.status, 'unknown', `${op} proof bytes admitted before parsing`);
+    equal(byteRefusal.reason, 'proof_byte_limit', `${op} typed proof-byte refusal`);
+    if (op === 'lrat') for (const [field, reason] of [['max_proof_references', 'proof_reference_limit'], ['max_step_references', 'step_reference_limit']]) {
+      const low = evidence({op, formula: unsatCnf, proof, max_steps: 1, limits: {[field]: 0}});
+      equal(low.status, 'unknown', 'LRAT references admitted before checking');
+      equal(low.reason, reason, 'typed LRAT reference refusal');
+    }
     equal(accepted.formula_sha256, 'ac42a371b5a124286c410ed5dfa2e3be7ee7d5b1feac6f08e7e1715f0c3669a8', `${op} exact premise digest`);
     equal(evidence({op, formula: satCnf, proof, max_steps: 1}).status, 'rejected', `${op} wrong premises rejected`);
     equal(evidence({op, formula: unsatCnf, proof, max_steps: 0}).reason, 'step_limit', `${op} resource decline`);

@@ -75,6 +75,7 @@
     <button class="chip" data-ex="cnf-session">Incremental CNF</button>
     <button class="chip" data-ex="cnf-bounded">bounded warm SAT</button>
     <button class="chip" data-ex="evidence">DRAT proof check</button>
+    <button class="chip" data-ex="evidence-bounded">bounded proof check</button>
     <button class="chip" data-ex="configured">configured solver</button>
   </div>
 
@@ -155,6 +156,7 @@ const EXAMPLES = {
   ]}, null, 2),
   cnf: JSON.stringify({formula: "p cnf 2 4\n1 2 0\n-1 2 0\n1 -2 0\n-1 -2 0\n", limits: {max_conflicts: 100000, max_proof_steps: 100000}}, null, 2),
   evidence: JSON.stringify({op: "drat", formula: "p cnf 1 2\n1 0\n-1 0\n", proof: "0\n", max_steps: 100000}, null, 2),
+  "evidence-bounded": JSON.stringify({op: "drat", formula: "p cnf 1 2\n1 0\n-1 0\n", proof: "0\n", max_steps: 100000, limits: {max_proof_bytes: 0}}, null, 2),
   lean: "{\"meta\":{\"exporter\":{\"name\":\"lean4export\",\"version\":\"3.1.0\"},\"format\":{\"version\":\"3.1.0\"},\"lean\":{\"githash\":\"example-untrusted-provenance\",\"version\":\"4.30.0\"}}}\n{\"in\":1,\"str\":{\"pre\":0,\"str\":\"P\"}}\n{\"in\":2,\"str\":{\"pre\":0,\"str\":\"identity\"}}\n{\"in\":3,\"str\":{\"pre\":0,\"str\":\"h\"}}\n{\"ie\":0,\"sort\":0}\n{\"axiom\":{\"isUnsafe\":false,\"levelParams\":[],\"name\":1,\"type\":0}}\n{\"ie\":1,\"const\":{\"name\":1,\"us\":[]}}\n{\"ie\":2,\"bvar\":0}\n{\"ie\":3,\"forallE\":{\"binderInfo\":\"default\",\"body\":1,\"name\":3,\"type\":1}}\n{\"ie\":4,\"lam\":{\"binderInfo\":\"default\",\"body\":2,\"name\":3,\"type\":1}}\n{\"thm\":{\"all\":[2],\"levelParams\":[],\"name\":2,\"type\":3,\"value\":4}}\n",
   cas: JSON.stringify({op: "integrate", var: "x", expr: {
     kind: "pow", base: {kind: "var", name: "x"}, exponent: 2,
@@ -205,7 +207,7 @@ $("query").value = EXAMPLES.sat;
 for (const c of document.querySelectorAll(".chip"))
   c.onclick = () => {
     $("query").value = EXAMPLES[c.dataset.ex];
-    $("mode").value = c.dataset.ex === "resource" ? "cas-limits" : c.dataset.ex === "cnf-bounded" ? "cnf-session" : c.dataset.ex === "optimize" ? "lex" : ["matrix", "matrix-power", "integer-gcd", "boolean", "finite-field", "wide-rational", "gf2", "number-theory", "gf2-artifact", "permutation", "statistics", "wide-statistics", "fps", "sequences", "analytic-radius", "analytic-samples"].includes(c.dataset.ex) ? "cas" : ["cas", "cas-limits", "lean", "evidence", "configured", "geometry", "cnf", "cnf-session"].includes(c.dataset.ex) ? c.dataset.ex : "session";
+    $("mode").value = c.dataset.ex === "resource" ? "cas-limits" : c.dataset.ex === "cnf-bounded" ? "cnf-session" : c.dataset.ex === "evidence-bounded" ? "evidence" : c.dataset.ex === "optimize" ? "lex" : ["matrix", "matrix-power", "integer-gcd", "boolean", "finite-field", "wide-rational", "gf2", "number-theory", "gf2-artifact", "permutation", "statistics", "wide-statistics", "fps", "sequences", "analytic-radius", "analytic-samples"].includes(c.dataset.ex) ? "cas" : ["cas", "cas-limits", "lean", "evidence", "configured", "geometry", "cnf", "cnf-session"].includes(c.dataset.ex) ? c.dataset.ex : "session";
     if (c.dataset.ex === "resource") $("cas-limits").value = JSON.stringify({max_estimated_bits: 128}, null, 2);
     updateMode();
   };

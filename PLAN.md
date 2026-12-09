@@ -125,44 +125,39 @@ arithmetic; lift § 1029 and check a rule spanning both sections. Detail:
 
 **WASM runtime expansion (`WIP`, wasm-runtime, 2026-12-09; CON consumer work, user-directed).**
 Broad solver/session/optimization, CAS and evidence routes exposed. Current
-checkpoint ecb6e5c6a adds CNF derivation and source-aware proof admission.
-Full scope and historical gates in [notes](docs/plan/notes/wasm-runtime.md).
+validated checkpoint0fbb9f81f records ADR3400 CNF lifetime derivation admission,
+source-aware proof production, safe refusal retries and28 single-test mutation
+kills. Debug/release Node/Chromium7037 and playground119 each; workspace6027/0/15,
+full solver2010/0/0 and frontier12/0/0 independently audited. No speedup claim.
+Full scope/history in [notes](docs/plan/notes/wasm-runtime.md).
 
-Validated ADR3400: Boolean native lifetime derived-addition/literal quotas, charged
-before permanent allocation; no deletion/solve refunds. Sink refusal resets the
-incomplete retained trail while preserving valid learned clauses/heuristics.
-Native storage counters distinguish live clauses, physical tombstones and
-admitted additions. Target checks include ID/table/vector capacity and duplicate
-watches. WASM selects bounded warm search and publishes counters/typed declines.
-A shared bounded source-aware recorder now covers cold session proofs AND
-one-shot CNF production; one-shot proof limits previously checked only afterward.
-Adds source-literal and target-variable admission to the one-shot route.
-SAT/UNSAT retain original-source checks and independent DRAT replay.
-Current-source workspace independently audited:6027/0/15 across25 populations,
-including nativeCNF652 and WASM128. Full solver2010 and frontier12 pass with
-actual --list/binary/source audits. Frontier comparable, not ratchetable.
-Debug/release WASM build/target Clippy, Node/Chromium7037 each and playground119
-pass; current native/WASM all-target Clippy passes. Native11/shared proof5/
-replay3/session9 mutations each kill exactly1 test (baselines4/4/4/14).
-The local playground retains the final release artifact. Logs and audits prefix
-/var/tmp/axeyum-wasm-derived-cnf-. This increment is complete; broader goal is not.
-No performance claim. Conflict observation can include a final refused event;
-derivation quotas count admitted additions and do not overshoot.
+Native wide-statistics dependency gate COMPLETED and independently audited:
+2654 passed/0 failed/1 ignored, all2655 actual names across83 batches. Exact
+source/binary/name coverage verified; supervisors2095917/tool20487 and97308 exit0.
+Prefix /var/tmp/axeyum-wasm-kernel-wide-statistics-bound; source
+ a8d4307d1ae4082bc9e9ed66100874cd9cef97f7bf9cfa04963bb1592750d93a,
+binaryda64617eadd00b1230682c645ea759085c5334df2070d1dcd5e03434715061cf.
+Native dependency freeze lifted. No duplicate kernel run is needed while its
+kernel/CAS/IR/arith sources/manifests stay unchanged.
 
-Wide-statistics native dependency gate2095917/tool20487 remains RUNNING, prefix
-/var/tmp/axeyum-wasm-kernel-wide-statistics-bound; isolated target
-/var/tmp/axeyum-kernel-wide-statistics-target. Source
- a8d4307d1ae4082bc9e9ed66100874cd9cef97f7bf9cfa04963bb1592750d93a.
-Binaryda64617eadd00b1230682c645ea759085c5334df2070d1dcd5e03434715061cf.
-Last independent audit79 batches/2528 of2655 names,2527/0/1; actual --list, every
-completed log/name and hashes match. Full auditor tool97308 waits for terminal
-exit0 and exact coverage. Preserve ONE40G runtime + at most two8G jobs (56G sum).
-NO native kernel/CAS/IR/arith or manifest edits until completion. CNF is outside
-that dependency frame; do not restart/duplicate the gate on observation timeout.
+Current ADR3450: standalone CNF evidence admission. Strict optional profiles,
+fixed predecode cap, parser bytes/target headroom, source/model volume, streamed
+DRAT and prechecked LRAT literal/reference/storage counters. Native proof rules
+and sparse variable namespaces preserved; resource refusal is unknown/no claim.
+Whole binary/LRAT parsing stays byte-bounded before checking-volume admission.
+Shared native literal conversion uses checked arithmetic; valid round trips
+control identity. No malformed-proof construction/reproduction was used.
+Host native653/WASM136 and current all-target Clippy pass; native conversion
+mutation baseline1/kill1 passes. Final workspace/full-solver/target/evidence18
+mutations running. Expected runtime7081 and playground124 per debug/release.
+Final Rust frame7b906188588b38b67d63ae61149cb9a6354474207e81d69e105c65799e4d0f01
+is frozen for current gates; prefix /var/tmp/axeyum-wasm-evidence-admission-.
+Handles: workspace41710/auditor35755, full solver77225, target64074,
+mutations16063 (native1 + evidence18 controls), all-target Clippy48214.
+Do not claim this increment complete until those and browser/UI checks finish.
 
-Next: standalone CNF evidence request/proof-volume admission, then remaining
-checker/elimination/cloning/pool/group/wide-symbolic-statistics resource routes.
-Broader WASM goal remains active.
+Next: finish/audit ADR3450, then remaining checker/elimination/cloning/pool/group/
+wide-symbolic-statistics routes. Broader WASM goal remains active.
 
 ### SOL — Solver parity
 
