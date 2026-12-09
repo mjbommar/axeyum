@@ -13910,5 +13910,13 @@ SUITES["wasm-cas-growth-admission"] = (
       "        if false && b.numerator.max(b.denominator) > u64::from(self.limits.max_estimated_bits) {")],
 )
 
+SUITES["wasm-matrix-product-admission"] = (
+    "crates/axeyum-wasm/src/cas_matrix.rs",
+    Cargo(("-p", "axeyum-wasm", "--lib", "numeric_product_admits_intermediates_before_native_work"), "wasm-cas"),
+    [("drop numeric product admission",
+      "            evaluation.matrix_product(&a, &b)?;",
+      "            // numeric product admission deleted by mutation control")],
+)
+
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv))

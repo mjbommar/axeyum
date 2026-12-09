@@ -1047,3 +1047,60 @@ Glue target/wasm-resource-{debug,release}-{node,web}; playground/pkg is release.
 Post-CRT supervisor1102694 confirmed live after94min:26 valid batches,
 832 passed/0 failed/0 ignored;2655 authority names. Full current kernel pending;
 keep its isolated binary and40G reservation intact.
+
+### Constant matrix product admission (ADR-2650)
+
+Closed the outer-product gap identified in the previous audit. Fully constant
+matrix multiplication now preflights each numeric product and partial sum in
+the shared request context; each output and arithmetic operation consumes a
+node visit. Zero inner dimensions still charge each output zero. Incompatible
+shapes retain native unknown; symbolic products retain their existing route
+outside this estimate. Native methods still produce all returned values.
+The previous input-only matrix positive control now includes product costs:
+9 nodes/22 work bits rather than3/8. No native/kernel source changes.
+
+Host65, host all-target clippy, WASM debug/release build and target clippy pass.
+Actual Node1509 and Chromium1509 pass both profiles; actual playground80 passes
+both. Six new shared runtime checks cover component/work/node admission,
+raised-budget exact2^512 outer products (independent JS BigInt) and zero-inner
+output boundaries. Existing symbolic matrix populations remain green.
+Snapshot product mutation baseline1 green; deleting only the preflight call
+kills exactly numeric_product_admits_intermediates_before_native_work.
+Logs /var/tmp/axeyum-wasm-product-{host,build-gate,debug-node,release-node,
+debug-browser,release-browser,debug-ui,release-ui,mutation,links}.log.
+Full read-only formatting, ADR index, JS syntax and links checks pass.
+
+Release web13,742,293 bytes; deterministic gzip4,017,618 bytes; SHA256
+c267f353f112885c62b418ac6e597a61d0adb732ee1ab52832b0006e12b8012e.
+Glue target/wasm-product-{debug,release}-{node,web}; playground/pkg is release.
+Matrix elimination, symbolic transformations/output encoding and persistent
+pool growth remain open. The next arithmetic audit is solve_wide/inverse:
+native solve_with builds an augmented rational grid and reduce_to_rref_with
+performs unmetered wide elimination. A cap on augmented cells alone does not
+bound its rational intermediates. Full current kernel remains pending on the
+unchanged765d58da1 native dependency frame; do not overwrite its live binary.
+
+Original scalar growth mutation was rerun after the shared-node refactor:
+6 baseline tests green; deleting the component-width guard still kills exactly
+one test. Log /var/tmp/axeyum-wasm-product-growth-mutation.log. Current kernel
+observation:33 valid batches,1055 passed/0 failed/1 ignored; supervisor live.
+
+Follow-up source review also found a separate structural risk: native determinant
+uses recursive cofactor_det over every column (matrix.rs), explicitly O(n!).
+The binding currently admits it by max_cells only. Prioritize an operation-count
+preflight for determinant/cofactor/adjugate before large symbolic transforms;
+never run a catastrophic large determinant as a regression. Use low configured
+budgets and small discriminating matrices with positive controls. This can be
+implemented at the binding without changing the live native kernel graph.
+For elimination, the native reducer selects actual nonzero pivots, scales a row,
+then multiplies/subtracts across every other nonzero-factor row. Tight admission
+should follow those actual operations, preserving zero-factor skips and pivot
+selection rather than an exponentially loose size-only estimate.
+
+Final current product workspace completed exit0:5942 passed/0 failed/15 ignored
+across25 library binaries,21 nonempty/4 zero-library populations. Includes WASM65,
+solver2010 and CAS2156. Log /var/tmp/axeyum-wasm-product-workspace.log. Previous
+admission aggregate5941 remains historical; no pending non-kernel check.
+Post-CRT kernel supervisor1102694 confirmed live after110min:55 valid batches,
+1759 passed/0 failed/1 ignored of2655 authority names. Current kernel aggregate
+remains incomplete, with one40G reservation. No native source/dependency change.

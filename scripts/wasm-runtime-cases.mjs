@@ -548,6 +548,17 @@ export function checkRuntime(wasm) {
   equal(limitedCas(matrixBudget, {max_evaluation_nodes: 5}).reason, 'cas_evaluation_node_budget', 'closed matrix entries share node admission across inputs');
   equal(limitedCas(matrixBudget, {max_estimated_work_bits: '14'}).reason, 'cas_evaluation_work_budget', 'closed matrix entries share volume admission across inputs');
   equal(limitedCas(matrixBudget, {max_evaluation_nodes: 6, max_estimated_work_bits: '15'}).matrix.data.map(x => x.numerator), ['7', '11'], 'shared matrix admission exact positive control');
+  const outerProduct = {op: 'matrix', request: {operation: {op: 'mul',
+    left: {rows: 2, cols: 1, data: [budgetRational(1n << 256n), budgetRational(1n << 256n)]},
+    right: {rows: 1, cols: 2, data: [budgetRational(1n << 256n), budgetRational(1n << 256n)]}}}};
+  equal(limitedCas(outerProduct, {max_estimated_bits: 300}).reason, 'cas_evaluation_growth_budget', 'matrix product intermediates have component admission');
+  equal(limitedCas(outerProduct, {max_estimated_work_bits: '2000'}).reason, 'cas_evaluation_work_budget', 'matrix outer product shares cumulative volume admission');
+  equal(limitedCas(outerProduct, {max_evaluation_nodes: 4}).reason, 'cas_evaluation_node_budget', 'matrix product arithmetic consumes node admission');
+  const outerAnswer = limitedCas(outerProduct, {max_estimated_bits: 600, max_estimated_work_bits: '10000', max_evaluation_nodes: 16});
+  equal(outerAnswer.matrix.data.map(x => x.numerator), Array(4).fill(String(1n << 512n)), 'raised budgets preserve native exact outer product');
+  const emptyInnerProduct = {op: 'matrix', request: {operation: {op: 'mul', left: {rows: 2, cols: 0, data: []}, right: {rows: 0, cols: 2, data: []}}}};
+  equal(limitedCas(emptyInnerProduct, {max_evaluation_nodes: 3}).reason, 'cas_evaluation_node_budget', 'empty inner product still admits output cells');
+  equal(limitedCas(emptyInnerProduct, {max_evaluation_nodes: 4}).matrix.data.map(x => x.numerator), ['0', '0', '0', '0'], 'empty inner product admission positive control');
   const gf2 = (operation, limits = {}) => cas({op: 'gf2', request: {operation, limits}});
   equal(gf2({op: 'capabilities'}).operations.length, 11, 'GF2 operation catalog');
   equal(gf2({op: 'capabilities'}).checkers, ['packed_rabin', 'dense_coefficients'], 'GF2 distinct arithmetic checkers');

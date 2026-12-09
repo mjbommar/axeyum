@@ -684,7 +684,7 @@ fn run(request: Request, limits: &resources::Limits) -> Result<Value, Failure> {
             "unary_functions":function_examples(), "rational_input_components":"arbitrary-precision decimal strings",
             "rational_pool_capacity":Rational::big_pool_capacity(),
             "bounded_entrypoint":"cas_json_with_limits","default_resource_limits":resources::Limits::default(),
-            "growth_admission_scope":"scalar eval, closed normalization and closed matrix entry evaluation; not matrix product/elimination intermediates",
+            "growth_admission_scope":"scalar eval, closed normalization, closed matrix entry evaluation and constant matrix products; not matrix elimination or symbolic expansion",
             "wide_rational_routes":["eval", "constant_normalize", "matrix_transpose", "rational_matrix_mul", "rational_matrix_solve", "rational_matrix_inverse"],
             "variables":"injectively renamed UTF-8; named constants are explicit",
             "cancellation":"terminate the worker; no native CAS wall-clock timeout"}),

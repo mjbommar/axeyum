@@ -137,6 +137,13 @@ struct Admission<'a> {
     work_remaining: u64,
 }
 impl Admission<'_> {
+    fn node(&mut self) -> Result<(), Failure> {
+        self.remaining = self
+            .remaining
+            .checked_sub(1)
+            .ok_or(Failure::Resource("cas_evaluation_node_budget"))?;
+        Ok(())
+    }
     fn bound(&mut self, b: Bound) -> Result<Bound, Failure> {
         if b.numerator.max(b.denominator) > u64::from(self.limits.max_estimated_bits) {
             return Err(Failure::Resource("cas_evaluation_growth_budget"));
@@ -152,10 +159,7 @@ impl Admission<'_> {
         e: &CasExpr,
         env: &BTreeMap<String, Rational>,
     ) -> Result<Option<Bound>, Failure> {
-        self.remaining = self
-            .remaining
-            .checked_sub(1)
-            .ok_or(Failure::Resource("cas_evaluation_node_budget"))?;
+        self.node()?;
         let value = match e {
             CasExpr::Const(r) => Bound::rational(*r),
             CasExpr::Var(v) => {
@@ -233,6 +237,45 @@ impl<'a> Evaluation<'a> {
                 work_remaining: limits.work_bits()?,
             },
         })
+    }
+    /// Admit fully constant dot products before native arithmetic. Symbolic
+    /// products retain their existing route and are outside this estimate.
+    pub(super) fn matrix_product(
+        &mut self,
+        left: &axeyum_cas::Matrix,
+        right: &axeyum_cas::Matrix,
+    ) -> Result<(), Failure> {
+        if left.cols() != right.rows() {
+            return Ok(());
+        }
+        let constant = |m: &axeyum_cas::Matrix| {
+            (0..m.rows())
+                .all(|r| (0..m.cols()).all(|c| matches!(m.get(r, c), Some(CasExpr::Const(_)))))
+        };
+        if !constant(left) || !constant(right) {
+            return Ok(());
+        }
+        for row in 0..left.rows() {
+            for col in 0..right.cols() {
+                self.admission.node()?;
+                let mut acc = self.admission.bound(Bound::rational(Rational::zero()))?;
+                for inner in 0..left.cols() {
+                    self.admission.node()?;
+                    let Some(CasExpr::Const(a)) = left.get(row, inner) else {
+                        unreachable!()
+                    };
+                    let Some(CasExpr::Const(b)) = right.get(inner, col) else {
+                        unreachable!()
+                    };
+                    let product = self
+                        .admission
+                        .bound(Bound::rational(*a).combine(Bound::rational(*b), false))?;
+                    self.admission.node()?;
+                    acc = self.admission.bound(acc.add(product))?;
+                }
+            }
+        }
+        Ok(())
     }
     pub(super) fn evaluate(
         &mut self,
@@ -399,7 +442,7 @@ mod tests {
         assert_eq!(
             limited(
                 request,
-                json!({"max_evaluation_nodes":3,"max_estimated_work_bits":"8"})
+                json!({"max_evaluation_nodes":9,"max_estimated_work_bits":"22"})
             )["status"],
             "computed"
         );

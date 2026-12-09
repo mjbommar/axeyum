@@ -197,6 +197,7 @@ fn execute(request: Request, limits: &super::resources::Limits) -> Result<Value,
         Operation::Mul { left, right } => {
             let (a,b) = (left.native_numeric(limit,limits,&mut evaluation)?,right.native_numeric(limit,limits,&mut evaluation)?);
             shape(a.rows(),b.cols(),limit)?;
+            evaluation.matrix_product(&a, &b)?;
             if has_wide(&a) || has_wide(&b) { matrix(a.mul_wide(&b)) }
             else { matrix(a.mul(&b)) }
         }
@@ -263,6 +264,54 @@ mod tests {
     fn m() -> Value {
         json!({"rows":2,"cols":2,"data":[entry(1),entry(2),entry(3),entry(5)]})
     }
+    #[test]
+    fn numeric_product_admits_intermediates_before_native_work() {
+        use axeyum_arith::big::BigInt;
+        let big = (BigInt::from(1) << 256_u32).to_string();
+        let value = json!({"kind":"rational","numerator":big,"denominator":"1"});
+        let operation = json!({"op":"mul", "left":{"rows":2,"cols":1,"data":[value,value]},
+            "right":{"rows":1,"cols":2,"data":[value,value]}});
+        let call = |operation: Value, limits: Value| -> Value {
+            serde_json::from_str(&crate::cas_json_with_limits(
+                &json!({"op":"matrix","request":{"operation":operation}}).to_string(),
+                &limits.to_string(),
+            ))
+            .unwrap()
+        };
+        assert_eq!(
+            call(operation.clone(), json!({"max_estimated_bits":300}))["reason"],
+            "cas_evaluation_growth_budget"
+        );
+        assert_eq!(
+            call(operation.clone(), json!({"max_estimated_work_bits":"2000"}))["reason"],
+            "cas_evaluation_work_budget"
+        );
+        assert_eq!(
+            call(operation.clone(), json!({"max_evaluation_nodes":4}))["reason"],
+            "cas_evaluation_node_budget"
+        );
+        let admitted = call(
+            operation,
+            json!({"max_estimated_bits":600,
+            "max_estimated_work_bits":"10000","max_evaluation_nodes":16}),
+        );
+        assert_eq!(admitted["status"], "computed");
+        let expected = (BigInt::from(1) << 512_u32).to_string();
+        for result in admitted["matrix"]["data"].as_array().unwrap() {
+            assert_eq!(result["numerator"], expected);
+        }
+        let zero_product = json!({"op":"mul","left":{"rows":2,"cols":0,"data":[]},
+            "right":{"rows":0,"cols":2,"data":[]}});
+        assert_eq!(
+            call(zero_product.clone(), json!({"max_evaluation_nodes":3}))["reason"],
+            "cas_evaluation_node_budget"
+        );
+        assert_eq!(
+            call(zero_product, json!({"max_evaluation_nodes":4}))["matrix"]["data"],
+            json!([entry(0), entry(0), entry(0), entry(0)])
+        );
+    }
+
     #[test]
     fn wide_rational_inverse_output_can_be_reused() {
         let n = (axeyum_arith::big::BigInt::from(1) << 200_u32).to_string();

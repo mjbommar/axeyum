@@ -452,7 +452,7 @@ estimates, so a raised budget can admit the same mathematical question. Defaults
 | `max_input_bytes` | 67108864 | UTF-8 request bytes before serde decoding |
 | `max_literal_digits` | 315000 | Significant rational-component/GCD integer characters before parsing |
 | `max_estimated_bits` | 1048576 | Estimated numerator/denominator component widths |
-| `max_evaluation_nodes` | 100000 | Exact-evaluation AST nodes |
+| `max_evaluation_nodes` | 100000 | Exact-evaluation AST nodes and numeric matrix arithmetic visits |
 | `max_estimated_work_bits` | `"67108864"` | Cumulative estimated intermediate volume, u64 decimal string |
 
 Limits JSON itself has an8192-byte admission bound. Unknown controls, malformed
@@ -462,15 +462,20 @@ literal admission. The byte check happens after the WASM ABI has marshalled its
 string, so it cannot prevent that initial allocation.
 
 Growth/node/volume checks cover scalar evaluation, closed rational normalization
-and closed numeric matrix-input evaluation. All numeric matrix inputs share one
-context. Small checked arithmetic can establish exact widths; larger estimates
+and closed numeric matrix-input evaluation plus constant matrix-product
+intermediates. Numeric matrix inputs and products share one context. Each output
+cell, multiplication and accumulation consumes a node visit; estimated products
+and partial sums consume the same component and volume admission. Empty inner
+products still admit every zero output cell. Symbolic products retain their
+existing route outside this estimate. Small checked arithmetic can establish
+exact widths; larger estimates
 use safe component-size bounds and repeated-squaring volume allowances. Powers
 of0/±1 stay supported at the u32 exponent limit. Division by zero preserves the
 native denominator-first decline without evaluating an irrelevant huge numerator.
 Returned numerical values still come from the native evaluator.
 
 These limits do not impose a total heap, CPU or wall-clock cap. Literal
-normalization/interning precedes growth estimation. Matrix product/elimination
+normalization/interning precedes growth estimation. Matrix elimination
 intermediates, symbolic expansion, output materialization and persistent pool
 growth across calls remain outside these estimates. The native promoted-value
 pool is append-only for the runtime instance; terminating a worker discards it.
