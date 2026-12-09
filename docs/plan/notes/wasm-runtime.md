@@ -2433,3 +2433,59 @@ explicit native Schreier-Sims work/word admission before a direct browser bridge
 then order/membership/orbit/stabilizer and further native group routes as their
 own admission/checking requirements are satisfied. Keep deterministic algorithms
 and independent verification; do not shrink the target to low-degree enumeration.
+
+## 2026-12-09: permutation-group native prerequisites (ADR3500, WIP)
+
+The WASM exposure review found source-level obligations missing from the native
+order replay: local orbit/word consistency and the size product do not establish
+a complete stabilizer chain. Added independently recomputed canonical orbits,
+original-generator inclusion, canonical Schreier closure through later levels,
+and trivial terminal stabilizer. Supplied transversals still have independent
+word/prefix/image checks. Producer completion flags and producer sifting are not
+reused by checking. Relative nonmembership now requires fixed earlier base
+points; orbit/stabilizer checking requires a common action and actual ambient
+membership of stabilizer generators before the size identity can identify it.
+These are source-review/checking changes; no forged certificate, trigger input
+or operational reproduction was constructed. New negative controls are ordinary
+permutation/subgroup predicate questions, not submitted proof artifacts.
+
+Native GroupBudget/GroupLimits/GroupUsage admit degree, nominal work, cumulative
+image slots, handled/copied word/index codes and collection nodes before growth,
+with target headroom independent of profiles and no refunds. Legacy constructors
+share the same Schreier-Sims producer with unconfigured limits; explicit admitted
+constructor, relative membership, orbit, stabilizer and orbit/stabilizer methods
+share caller-owned budgets. Order/relative membership/orbit-stabilizer checking
+has admitted variants with resource errors distinct from mathematical failures.
+Input allocations remain caller-owned; counters are not heap or time quotas.
+Signed inversion/decoding now uses bitwise complement for the existing encoding,
+so it is total across signed codes; valid scalar round-trip controls cover it.
+
+Initial default-budget S8 controls refused work, then collection volume. Rather
+than omit that case or raise its limits, construction now caches representatives
+and inverses within each pass, indexes existing strong generators stably, keeps
+sifted residuals with their corrected original-generator words, and streams free
+inverse-pair reduction while expanding those words. Identity tests do not allocate
+identity images and orbit closure does not clone its generators. Independent
+checking recomputes its own data. Current S8 construction plus complete order
+replay fits the unchanged default profile:104070 nominal work,77200 cumulative
+image slots,4806 handled word/index slots and11124 collection nodes. This is one
+valid-input admission observation, not a universal complexity or timing claim.
+
+Current focused native89 tests pass; prior72-test and86-test stages also passed.
+Current all-target CAS Clippy passes. Intermediate full CAS2191/0/11 (2202 total)
+passes before the last small point-helper/scalar-control refinement; final
+source-captured CAS audit68094 is running under prefix
+/var/tmp/axeyum-wasm-permgroup-cas-current. Native mutations18929 run25 controls:
+admission14 (green11 baseline, all14 each kill1 so far), chain6, origin-word2,
+generator-index1, signed-code2. Fresh-snapshot suites are sequential. Registry
+report passes:151 certified-vocabulary signatures,114 checker and1034 other
+signatures; these are source classifications, not kernel admission counts.
+Logs otherwise prefix /var/tmp/axeyum-wasm-permgroup-. Current native Rust sources
+are frozen through these local gates; do not start a new kernel frame until all
+native gates/mutations pass. The old kernel source a8d4307d... no longer validates
+this changed CAS tree. No kernel process is currently running.
+
+WASM group domain/receipt codec and browser checks are still to implement.
+Preserve native functionality, complete source binding and independent replay;
+do not replace the target with low-degree exhaustive enumeration. Current native
+work is a prerequisite, not a completed group bridge or completed broad goal.

@@ -14273,5 +14273,61 @@ SUITES["wasm-cnf-evidence-admission"] = (
     ],
 )
 
+SUITES["native-group-admission"] = (
+    "crates/axeyum-cas/src/permgroup_admitted.rs",
+    Cargo(("-p", "axeyum-cas", "--lib", "permgroup::admitted::tests::"), "wasm-cas"),
+    [
+        ("drop group work admission", "            if next.work > l.max_work {", "            if false && next.work > l.max_work {"),
+        ("drop group image admission", "            if next.images > l.max_images {", "            if false && next.images > l.max_images {"),
+        ("drop group word admission", "            if next.word_codes > l.max_word_codes {", "            if false && next.word_codes > l.max_word_codes {"),
+        ("drop group node admission", "            if next.nodes > l.max_nodes {", "            if false && next.nodes > l.max_nodes {"),
+        ("drop group degree profile", "        if self.limits.is_some_and(|l| degree as u64 > l.max_degree) {", "        if false && self.limits.is_some_and(|l| degree as u64 > l.max_degree) {"),
+        ("drop group degree target", "        if degree > isize::MAX as usize / (2 * size_of::<usize>()) {", "        if false && degree > isize::MAX as usize / (2 * size_of::<usize>()) {"),
+        ("drop group storage target", "        if !storage_addressable(next.images, next.word_codes, next.nodes) {", "        if false && !storage_addressable(next.images, next.word_codes, next.nodes) {"),
+        ("drop group point range", "        if point >= degree {", "        if false && point >= degree {"),
+        ("drop group action dimensions", "            if g.len() != degree {", "            if false && g.len() != degree {"),
+        ("drop group image capacity", "    images <= isize::MAX as u64 / (2 * size_of::<usize>() as u64)", "    images <= u64::MAX"),
+        ("drop group word capacity", "        && words <= isize::MAX as u64 / (2 * size_of::<i64>().max(size_of::<usize>()) as u64)", "        && words <= u64::MAX"),
+        ("drop group node capacity", "        && nodes\n            <= isize::MAX as u64\n                / (2 * size_of::<BTreeMap<usize, Word>>()\n                    .max(size_of::<Permutation>())\n                    .max(size_of::<Vec<usize>>()) as u64)", "        && nodes <= u64::MAX"),
+        ("skip complete-chain phase", "        chain::complete(self, &canonical, budget)?;", "        let _ = &canonical;", "crates/axeyum-cas/src/permgroup.rs"),
+        ("reset checking lifetime budget", "        let canonical = self.verify_local_admitted(budget)?;", "        *budget = GroupBudget::new(GroupLimits::default());\n        let canonical = self.verify_local_admitted(budget)?;", "crates/axeyum-cas/src/permgroup.rs"),
+    ],
+)
+SUITES["native-group-chain-obligations"] = (
+    "crates/axeyum-cas/src/permgroup_chain.rs",
+    Cargo(("-p", "axeyum-cas", "--lib", "permgroup::chain::tests::"), "wasm-cas"),
+    [
+        ("drop terminal stabilizer", "        if budget.fixes(g, base)? && !budget.identity_test(g, n)? {", "        if false && budget.fixes(g, base)? && !budget.identity_test(g, n)? {"),
+        ("drop original generator inclusion", "    if !reduces(copy, base, canonical, gens, 0, n, budget)? {", "    if false && !reduces(copy, base, canonical, gens, 0, n, budget)? {"),
+        ("drop Schreier closure", "    if !reduces(g, base, canonical, gens, level + 1, n, budget)? {", "    if false && !reduces(g, base, canonical, gens, level + 1, n, budget)? {"),
+        ("drop residual prefix", "    if !budget.fixes(p, prefix)? {", "    if false && !budget.fixes(p, prefix)? {"),
+        ("drop common action", "    if a != b {", "    if false && a != b {"),
+        ("drop ambient membership", "    if !member_of_verified(c, p, budget)? {", "    if false && !member_of_verified(c, p, budget)? {"),
+    ],
+)
+SUITES["native-group-origin-word"] = (
+    "crates/axeyum-cas/src/permgroup_admitted.rs",
+    Cargo(("-p", "axeyum-cas", "--lib", "permgroup::admitted::tests::reduced_origin_words_preserve_native_group_products"), "wasm-cas"),
+    [
+        ("skip inverse word cancellation", "            if result.last().copied() == Some(invert_code(code)) {", "            if false && result.last().copied() == Some(invert_code(code)) {"),
+        ("omit residual word correction", "        for code in correction.chain(prefix).chain(middle).chain(suffix) {", "        for code in prefix.chain(middle).chain(suffix) {"),
+    ],
+)
+SUITES["native-group-generator-index"] = (
+    "crates/axeyum-cas/src/permgroup_admitted.rs",
+    Cargo(("-p", "axeyum-cas", "--lib", "permgroup::admitted::tests::generator_index_matches_permutation_equality"), "wasm-cas"),
+    [
+        ("treat new generators as duplicates", "    Ok(Err(lo))", "    Ok(Ok(0))"),
+    ],
+)
+SUITES["native-group-signed-codes"] = (
+    "crates/axeyum-cas/src/permgroup.rs",
+    Cargo(("-p", "axeyum-cas", "--lib", "permgroup::admitted::tests::signed_codes_are_total_scalar_round_trips"), "wasm-cas"),
+    [
+        ("skip signed inversion", "fn invert_code(code: i64) -> i64 {\n    !code\n}", "fn invert_code(code: i64) -> i64 {\n    code\n}"),
+        ("drop signed index complement", "usize::try_from(!code).ok().map(|i| (i, true))", "usize::try_from(code).ok().map(|i| (i, true))"),
+    ],
+)
+
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv))

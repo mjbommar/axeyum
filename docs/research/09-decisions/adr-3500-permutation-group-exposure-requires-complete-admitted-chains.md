@@ -1,0 +1,79 @@
+# ADR-3500: Permutation-group exposure requires complete admitted chains
+
+Status: implementation in progress
+Date: 2026-12-09
+
+## Context
+
+Native permutation groups provide deterministic Schreier–Sims construction,
+order and membership receipts, and orbit/stabilizer operations. Enumeration caps
+on later group operations do not bound construction or signed-word expansion.
+The pre-exposure source review also found missing checking obligations: local
+word/orbit consistency and an orbit-size product alone do not establish a
+complete stabilizer chain; a non-membership residual needs its fixed-prefix
+condition; a stabilizer needs inclusion in the ambient group and a common action.
+No forged certificate or operational reproduction is required for this review.
+
+## Decision
+
+Use one deterministic Schreier–Sims producer behind legacy and admitted
+construction. Admit degree, nominal work, cumulative temporary image slots,
+word/index-code handling and collection entries before growth. Counts are shared
+across construction, checking and queries, with no refunds. Target vector
+headroom remains independent of configured limits. Keep unknown/resource refusal
+separate from mathematical rejection. Avoid identity-image allocations for
+identity tests and avoid copying generators solely for orbit traversal.
+
+Construction caches transversal permutations and inverses within each pass and
+indexes existing strong generators deterministically. It retains the sifted
+residual as new strong information. The residual's origin word prepends the
+inverse of the removed transversal factorization to the Schreier word; adjacent
+inverse pairs are reduced while streaming this expansion. Certificates still
+carry actual origin words, not producer-only caches or completion flags.
+
+The order checker independently recomputes canonical basic orbits from strong
+generators selected by the base prefix. It checks original-generator inclusion,
+triviality of the terminal stabilizer, and every canonical Schreier generator's
+reduction through later levels. Canonical representatives are words in the
+appropriate filtered generators; supplied representatives are still checked for
+provenance, fixed prefixes and images, but are not trusted to establish the
+chain's completeness. Schreier's lemma and the trivial terminal stabilizer then
+justify the orbit-size product. Producer completion flags and producer sifting
+are not reused by the checker.
+
+Non-membership replay also requires the recomputed residual to fix the earlier
+base prefix. Orbit/stabilizer replay checks a common action, both complete order
+chains, generator membership in the ambient group, fixed-point action, orbit
+closure and the order identity. Signed-word inversion/decoding use total bitwise
+complement for the existing signed-index convention, avoiding intermediate
+signed negation overflow without changing the representation.
+
+New controls use valid native-produced group receipts and ordinary mathematical
+membership/fixed-point/subgroup questions. The latter test the independent
+predicates without assembling, serializing or submitting forged proof artifacts.
+Lower/raised resource controls and isolated guard deletions validate admission.
+No trigger construction or malformed-certificate reproduction is introduced.
+
+## WASM contract
+
+Expose bounded native group order, membership, orbit and stabilizer functionality
+through a dedicated CAS domain after the native prerequisite gates pass. Preserve
+all original generators, base, strong generators and origin words, transversals,
+subjects and relative distinctions in replayable wire receipts. Use decimal
+strings for wide orders/counters and signed word codes. Admit input, output and
+verification work; verify receipts independently before returning certified
+conclusions. Further group routes retain their own admission obligations.
+
+These are logical volume/nominal-work controls, not hard heap/time quotas.
+Native legacy entry points retain unconfigured profiles; checked targets and
+counter widths can still decline. No benchmark speedup, kernel theorem or
+complete WASM-goal claim follows from the counters.
+
+## Validation required
+
+Valid native group order/membership/orbit/stabilizer replay, negative mathematical
+predicate questions without forged certificates, lower/raised cumulative budgets,
+isolated mutations, native CAS and workspace library tests, and actual debug/
+release WASM in Node/Chromium with playground checks. A new native kernel
+dependency frame is required after CAS changes; the earlier completed frame is
+historical evidence, not validation of this changed CAS source.

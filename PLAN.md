@@ -124,40 +124,40 @@ arithmetic; lift § 1029 and check a rule spanning both sections. Detail:
 [`docs/rules-as-code/ROADMAP.md`](docs/rules-as-code/ROADMAP.md).
 
 **WASM runtime expansion (`WIP`, wasm-runtime, 2026-12-09; CON consumer work, user-directed).**
-Broad solver/session/optimization, CAS and evidence routes exposed. Current
-validated checkpoint0fbb9f81f records ADR3400 CNF lifetime derivation admission,
-source-aware proof production, safe refusal retries and28 single-test mutation
-kills. Debug/release Node/Chromium7037 and playground119 each; workspace6027/0/15,
-full solver2010/0/0 and frontier12/0/0 independently audited. No speedup claim.
+Validated5a1cf3881/ADR3450: standalone CNF evidence admission. Workspace6036/0/15
+across25 non-kernel populations, full solver2010/0/0, debug/release target build/
+Clippy, Node/Chromium7081 each, playground124 each,19 mutations kill1 each.
+The earlier native kernel frame passed2654/0/1 across all2655 actual names;
+CAS now changes below, so that completed frame is historical, not current proof.
 Full scope/history in [notes](docs/plan/notes/wasm-runtime.md).
 
-Native wide-statistics dependency gate COMPLETED and independently audited:
-2654 passed/0 failed/1 ignored, all2655 actual names across83 batches. Exact
-source/binary/name coverage verified; supervisors2095917/tool20487 and97308 exit0.
-Prefix /var/tmp/axeyum-wasm-kernel-wide-statistics-bound; source
- a8d4307d1ae4082bc9e9ed66100874cd9cef97f7bf9cfa04963bb1592750d93a,
-binaryda64617eadd00b1230682c645ea759085c5334df2070d1dcd5e03434715061cf.
-Native dependency freeze lifted. No duplicate kernel run is needed while its
-kernel/CAS/IR/arith sources/manifests stay unchanged.
+Current ADR3500: native prerequisites for permutation-group WASM functionality.
+Shared deterministic Schreier-Sims producer admits degree/work/image/word/node
+volume before growth. Default constructors use an unconfigured budget; bounded
+queries share one cumulative budget with no refunds. Identity checks avoid
+identity allocation; orbit traversal avoids generator clones.
+Independent order replay now checks canonical Schreier closure, terminal
+stabilizer triviality and original-generator inclusion, in addition to prior
+word/orbit/product checks. Relative nonmembership requires fixed prefixes;
+orbit/stabilizer replay requires common action and ambient-group membership.
+Signed-code inversion/decoding is total for the existing encoding.
+New controls use native valid receipts and ordinary mathematical predicate
+questions; no forged certificate, trigger or reproduction is constructed.
+Current focused89 tests and all-target CAS Clippy pass. Native full CAS
+intermediate2191/0/11 passes; final source-captured audit68094 runs after minor
+helper/control refinement. Mutation18929:25 controls, admission14 already kill1
+each from green11 baseline; chain/origin/index/code suites pending. Logs prefix
+/var/tmp/axeyum-wasm-permgroup-.
+No full native/CAS/kernel or WASM validation claim for this increment yet.
+Native source is frozen through current local gates; do not start a new kernel
+frame until the source-captured CAS audit and all mutations pass. No gate is restarted
+because an observation times out.
 
-Validated ADR3450 at implementation07e09610c: standalone CNF evidence admission.
-Strict profiles, fixed predecode cap, parser bytes/target headroom, source/model
-volume, streamed DRAT and prechecked LRAT literal/reference/storage counters.
-Native proof rules and sparse namespaces preserved; refusal is unknown/no claim.
-Binary/LRAT parsing stays byte-bounded before checking-volume admission.
-Native literal conversion uses checked arithmetic; valid round trips control
-identity. No new malformed-proof payload or operational reproduction was used.
-Final workspace6036/0/15 across25 populations (CNF653/WASM136), full solver2010/0/0
-independently audited. Native/WASM all-target Clippy, debug/release WASM build/
-target Clippy, Node/Chromium7081 each and playground124 each pass. Admission18
-mutations baseline8/kill1 each; native identity baseline1/kill1. Local playground
-retains final release. Prefix /var/tmp/axeyum-wasm-evidence-admission-.
-Rust frame7b906188588b38b67d63ae61149cb9a6354474207e81d69e105c65799e4d0f01
-is fully audited; no gates remain live and this source freeze is lifted.
-
-Next functionality: bounded native permutation-group construction and WASM
-order/membership/orbit receipts; review notes explain missing build/word budgets.
-Other checker/elimination/cloning/pool/wide-symbolic-statistics routes remain. Broader WASM goal remains active.
+Next: finish native controls/gates, then add the WASM group domain, explicit
+receipt codec, input/output admission and browser examples/checks. Keep native
+Schreier-Sims rather than restrict exposure to low-degree enumeration.
+Other checker/elimination/cloning/pool/wide-symbolic-statistics routes remain.
+Broader WASM objective is active; no performance or completion claim.
 
 ### SOL — Solver parity
 

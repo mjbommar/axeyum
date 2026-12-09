@@ -89,6 +89,15 @@
 use crate::permutation::Permutation;
 use std::collections::{BTreeMap, BTreeSet};
 
+#[path = "permgroup_admitted.rs"]
+mod admitted;
+#[path = "permgroup_chain.rs"]
+mod chain;
+pub use admitted::{
+    GroupBudget, GroupBuildError, GroupCheckError, GroupLimit, GroupLimits, GroupUsage,
+    MembershipCheckError, OrbitCheckError,
+};
+
 // Sylow subgroups, their conjugate count, subgroup normality, normal closure,
 // and quotient order live in a sibling file (this module would otherwise
 // exceed its line-count budget); re-exported here so `permgroup::` callers
@@ -140,7 +149,7 @@ pub type SignedWord = Vec<i64>;
 /// Encodes `(index, inverse)` as a single signed code (see [`SignedWord`]).
 fn encode(index: usize, inverse: bool) -> i64 {
     let index = i64::try_from(index).expect("generator index fits in i64");
-    if inverse { -index - 1 } else { index }
+    if inverse { !index } else { index }
 }
 
 /// Decodes a signed code back to `(index, inverse)`, or `None` if the index
@@ -149,14 +158,14 @@ fn decode(code: i64) -> Option<(usize, bool)> {
     if code >= 0 {
         usize::try_from(code).ok().map(|i| (i, false))
     } else {
-        usize::try_from(-code - 1).ok().map(|i| (i, true))
+        usize::try_from(!code).ok().map(|i| (i, true))
     }
 }
 
 /// The code for the inverse of whatever `code` refers to: `-code - 1` is its
 /// own inverse under this encoding (`invert_code(invert_code(c)) == c`).
 fn invert_code(code: i64) -> i64 {
-    -code - 1
+    !code
 }
 
 /// Reverses and inverts every code of a signed word, so that
@@ -196,15 +205,6 @@ fn signed_word_to_perm(atoms: &[Permutation], word: &[i64], degree: usize) -> Op
     Some(acc)
 }
 
-/// Expands a forward word over the strong generating set into a signed word
-/// over the *original* generating set, by substituting each strong
-/// generator's own original-generator word in place, preserving order.
-fn expand_word(strong_generator_words: &[SignedWord], word: &[usize]) -> SignedWord {
-    word.iter()
-        .flat_map(|&k| strong_generator_words[k].iter().copied())
-        .collect()
-}
-
 // ---------------------------------------------------------------------------
 // Small shared predicates
 // ---------------------------------------------------------------------------
@@ -217,7 +217,7 @@ fn fixes_prefix(p: &Permutation, prefix: &[usize]) -> bool {
 
 /// Whether `p` is the identity on `degree` points.
 fn is_identity(p: &Permutation, degree: usize) -> bool {
-    *p == Permutation::identity(degree)
+    p.len() == degree && (0..degree).all(|i| p.apply(i) == Some(i))
 }
 
 /// The image-vector key used to compare permutations for equality inside
@@ -317,144 +317,6 @@ struct BsgsBuild {
     level_orbits: Vec<BTreeMap<usize, Word>>,
 }
 
-/// Whether `g` (assumed already fixed on some prefix of `base`) sifts to the
-/// identity through levels `[from_level, base.len())` of the partial chain
-/// described by `level_orbits`.
-fn sift_to_identity(
-    mut g: Permutation,
-    base: &[usize],
-    level_orbits: &[BTreeMap<usize, Word>],
-    sgs: &[Permutation],
-    from_level: usize,
-    degree: usize,
-) -> bool {
-    for i in from_level..base.len() {
-        let Some(x) = g.apply(base[i]) else {
-            return false;
-        };
-        let Some(word) = level_orbits[i].get(&x) else {
-            return false;
-        };
-        let t = word_to_perm(sgs, word, degree).expect("transversal word is valid by construction");
-        g = t
-            .inverse()
-            .compose(&g)
-            .expect("same degree throughout a build");
-    }
-    is_identity(&g, degree)
-}
-
-/// Runs the deterministic Schreier–Sims algorithm on `original_generators`.
-/// If `base_hint` is given, it is forced to be the first base point
-/// (needed by [`PermutationGroup::stabilizer`]'s Schreier-generator route —
-/// unused by the public API directly, kept for internal reuse).
-fn build_bsgs(
-    original_generators: &[Permutation],
-    degree: usize,
-    base_hint: Option<usize>,
-) -> BsgsBuild {
-    let mut sgs: Vec<Permutation> = original_generators.to_vec();
-    let mut words: Vec<SignedWord> = (0..sgs.len()).map(|i| vec![encode(i, false)]).collect();
-    let mut base: Vec<usize> = base_hint.into_iter().collect();
-
-    loop {
-        // Base completeness: extend until every non-identity strong
-        // generator moves some base point.
-        loop {
-            let mut to_add = None;
-            for g in &sgs {
-                if !is_identity(g, degree)
-                    && fixes_prefix(g, &base)
-                    && let Some(pt) = (0..degree).find(|&pt| g.apply(pt) != Some(pt))
-                    && !base.contains(&pt)
-                {
-                    to_add = Some(pt);
-                    break;
-                }
-            }
-            match to_add {
-                Some(pt) => base.push(pt),
-                None => break,
-            }
-        }
-
-        // Level generator indices, recomputed fresh from the current sgs
-        // and base (never carried over from a previous iteration).
-        let level_gen_indices: Vec<Vec<usize>> = (0..base.len())
-            .map(|i| {
-                (0..sgs.len())
-                    .filter(|&k| fixes_prefix(&sgs[k], &base[0..i]))
-                    .collect()
-            })
-            .collect();
-
-        // Basic orbits, one BFS closure per level.
-        let level_orbits: Vec<BTreeMap<usize, Word>> = (0..base.len())
-            .map(|i| {
-                let gens: Vec<(usize, Permutation)> = level_gen_indices[i]
-                    .iter()
-                    .map(|&k| (k, sgs[k].clone()))
-                    .collect();
-                bfs_orbit(base[i], &gens, degree)
-            })
-            .collect();
-
-        // Schreier generators: for every level, every orbit point, every
-        // level generator, form the Schreier-lemma element and sift it.
-        let mut changed = false;
-        'levels: for i in 0..base.len() {
-            for (&x, wx) in &level_orbits[i] {
-                let tx = word_to_perm(&sgs, wx, degree).expect("transversal word is valid");
-                for &gi in &level_gen_indices[i] {
-                    let s = &sgs[gi];
-                    let Some(p) = s.apply(x) else { continue };
-                    let wp = level_orbits[i]
-                        .get(&p)
-                        .expect("orbit is closed under its own generators");
-                    let tp = word_to_perm(&sgs, wp, degree).expect("transversal word is valid");
-                    let sx = s.compose(&tx).expect("same degree");
-                    let sg = tp.inverse().compose(&sx).expect("same degree");
-
-                    if sift_to_identity(sg.clone(), &base, &level_orbits, &sgs, i + 1, degree) {
-                        continue;
-                    }
-                    // `sg` fails to sift, but that alone does not make it new
-                    // information: when `x == base[i]` and `s` already fixes
-                    // `base[i]`, both transversal reps collapse to the
-                    // identity and `sg` reduces to exactly `s` itself --
-                    // already a member of `sgs`. Re-pushing such a duplicate
-                    // under a fresh index changes nothing about any level's
-                    // generating set (same permutations, one more redundant
-                    // index), so the search would find the identical
-                    // "failure" forever without ever reaching a level whose
-                    // basic orbit is actually incomplete. Skip a duplicate
-                    // and keep searching for a genuinely new element.
-                    if sgs.contains(&sg) {
-                        continue;
-                    }
-                    let word_from_x = expand_word(&words, wx);
-                    let word_from_p = expand_word(&words, wp);
-                    let mut new_word = invert_signed_word(&word_from_p);
-                    new_word.extend(words[gi].clone());
-                    new_word.extend(word_from_x);
-                    sgs.push(sg);
-                    words.push(new_word);
-                    changed = true;
-                    break 'levels;
-                }
-            }
-        }
-        if !changed {
-            return BsgsBuild {
-                base,
-                strong_generators: sgs,
-                strong_generator_words: words,
-                level_orbits,
-            };
-        }
-    }
-}
-
 /// The outcome of sifting a permutation through a stabilizer chain: either a
 /// full factorization into transversal words (membership), or the level and
 /// point at which sifting first failed, together with the prefix
@@ -482,40 +344,15 @@ fn sift_with_trace(
     sgs: &[Permutation],
     degree: usize,
 ) -> SiftOutcome {
-    let mut current = g.clone();
-    let mut prefix_factorization: Word = Vec::new();
-    for i in 0..base.len() {
-        let x = current
-            .apply(base[i])
-            .expect("degree checked by the caller before sifting");
-        match level_orbits[i].get(&x) {
-            None => {
-                return SiftOutcome::Failure {
-                    level: i,
-                    prefix_factorization,
-                    residual_point: x,
-                };
-            }
-            Some(word) => {
-                prefix_factorization.extend_from_slice(word);
-                let t = word_to_perm(sgs, word, degree).expect("transversal word is valid");
-                current = t.inverse().compose(&current).expect("same degree");
-            }
-        }
-    }
-    if is_identity(&current, degree) {
-        SiftOutcome::Success {
-            factorization: prefix_factorization,
-        }
-    } else {
-        // A complete, correctly-built chain never reaches here (see the
-        // module doc); kept so a forged/incomplete chain cannot panic.
-        SiftOutcome::Failure {
-            level: base.len(),
-            prefix_factorization,
-            residual_point: usize::MAX,
-        }
-    }
+    admitted::trace(
+        g,
+        base,
+        level_orbits,
+        sgs,
+        degree,
+        &mut GroupBudget::unbounded(),
+    )
+    .expect("native trace exceeds target addressing")
 }
 
 // ---------------------------------------------------------------------------
@@ -552,6 +389,21 @@ pub struct OrderCertificate {
 /// distinct, independently re-derived check.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum OrderCertificateFailure {
+    /// The strong generators fixing the full base are not all identities.
+    TerminalStabilizerNontrivial,
+    /// An original generator is not represented by the verified chain.
+    OriginalGeneratorNotSpanned {
+        /// Original generator index.
+        index: usize,
+    },
+    /// A canonical Schreier generator is not represented by later levels.
+    SchreierGeneratorNotSpanned {
+        /// Stabilizer-chain level.
+        level: usize,
+    },
+    /// Unbounded legacy checking exceeded target addressing or counter width.
+    ResourceExhausted,
+
     /// `base.len() != transversals.len()`, or `strong_generators.len() !=
     /// strong_generator_words.len()`.
     LengthMismatch,
@@ -633,93 +485,129 @@ impl OrderCertificate {
     ///
     /// Never panics.
     pub fn verify(&self) -> Result<(), OrderCertificateFailure> {
-        use OrderCertificateFailure as F;
+        self.verify_admitted(&mut GroupBudget::unbounded())
+            .map_err(|error| match error {
+                GroupCheckError::Invalid(failure) => failure,
+                GroupCheckError::Limit(_) => OrderCertificateFailure::ResourceExhausted,
+            })
+    }
 
-        if self.base.len() != self.transversals.len() {
-            return Err(F::LengthMismatch);
+    /// Verify word provenance, canonical orbit closure, complete Schreier chain,
+    /// original-generator inclusion and the order product under one budget.
+    ///
+    /// # Errors
+    /// Resource refusal is distinct from an invalid mathematical obligation.
+    pub fn verify_admitted(&self, budget: &mut GroupBudget) -> Result<(), GroupCheckError> {
+        use OrderCertificateFailure as F;
+        let canonical = self.verify_local_admitted(budget)?;
+        chain::complete(self, &canonical, budget)?;
+        let mut computed = 1_u128;
+        for t in &self.transversals {
+            budget.tick(1)?;
+            computed = computed
+                .checked_mul(t.len() as u128)
+                .ok_or(F::OrderOverflow)?;
         }
-        if self.strong_generators.len() != self.strong_generator_words.len() {
-            return Err(F::LengthMismatch);
+        if computed != self.claimed_order {
+            return Err(F::OrderMismatch {
+                computed,
+                claimed: self.claimed_order,
+            }
+            .into());
         }
+        Ok(())
+    }
+
+    fn verify_local_admitted(
+        &self,
+        budget: &mut GroupBudget,
+    ) -> Result<Vec<BTreeMap<usize, Word>>, GroupCheckError> {
+        use OrderCertificateFailure as F;
+        budget.degree(self.degree)?;
+        budget.tick(1)?;
+        if self.base.len() != self.transversals.len()
+            || self.strong_generators.len() != self.strong_generator_words.len()
+        {
+            return Err(F::LengthMismatch.into());
+        }
+        budget.tick(
+            self.original_generators
+                .len()
+                .saturating_add(self.strong_generators.len()),
+        )?;
         for g in self
             .original_generators
             .iter()
             .chain(self.strong_generators.iter())
         {
             if g.len() != self.degree {
-                return Err(F::DegreeMismatch);
+                return Err(F::DegreeMismatch.into());
             }
         }
+        budget.nodes(self.base.len())?;
         let mut seen_base = BTreeSet::new();
         for &b in &self.base {
+            budget.tick(1)?;
             if b >= self.degree {
-                return Err(F::BasePointOutOfRange);
+                return Err(F::BasePointOutOfRange.into());
             }
             if !seen_base.insert(b) {
-                return Err(F::BaseNotDistinct);
+                return Err(F::BaseNotDistinct.into());
             }
         }
-
         for (index, word) in self.strong_generator_words.iter().enumerate() {
-            let reconstructed = signed_word_to_perm(&self.original_generators, word, self.degree)
+            let reconstructed = budget
+                .signed_product(&self.original_generators, word, self.degree)?
                 .ok_or(F::BadStrongGeneratorWord { index })?;
+            budget.tick(self.degree)?;
             if reconstructed != self.strong_generators[index] {
-                return Err(F::StrongGeneratorWordDoesNotReconstruct { index });
+                return Err(F::StrongGeneratorWordDoesNotReconstruct { index }.into());
             }
         }
-
+        budget.nodes(self.base.len())?;
+        let mut canonical = Vec::new();
         for (level, transversal) in self.transversals.iter().enumerate() {
-            let prefix = &self.base[0..level];
-            // MEASURED REDUNDANT, KEPT AS DEFENCE IN DEPTH. Deleting this
-            // guard kills no test: a transversal missing `base[level]`
-            // always differs from the independently recomputed orbit
-            // closure below (which always contains its own seed point), so
-            // `TransversalDoesNotMatchOrbitClosure` catches it too. Kept
-            // because it names the specific defect instead of the generic
-            // set-mismatch.
+            let prefix = &self.base[..level];
+            budget.tick(1)?;
+            // Defensive specific diagnostic; point-set equality also catches it.
             if !transversal.contains_key(&self.base[level]) {
-                return Err(F::TransversalMissingBasePoint { level });
+                return Err(F::TransversalMissingBasePoint { level }.into());
             }
             for (&point, word) in transversal {
+                budget.tick(1)?;
                 if point >= self.degree {
-                    return Err(F::TransversalWordOutOfRange { level, point });
+                    return Err(F::TransversalWordOutOfRange { level, point }.into());
                 }
-                let rep = word_to_perm(&self.strong_generators, word, self.degree)
+                let rep = budget
+                    .product(&self.strong_generators, word, self.degree)?
                     .ok_or(F::TransversalWordOutOfRange { level, point })?;
-                if !fixes_prefix(&rep, prefix) {
-                    return Err(F::TransversalElementDoesNotFixPrefix { level, point });
+                if !budget.fixes(&rep, prefix)? {
+                    return Err(F::TransversalElementDoesNotFixPrefix { level, point }.into());
                 }
                 if rep.apply(self.base[level]) != Some(point) {
-                    return Err(F::TransversalElementWrongImage { level, point });
+                    return Err(F::TransversalElementWrongImage { level, point }.into());
                 }
             }
-            let level_gens: Vec<(usize, Permutation)> = self
-                .strong_generators
-                .iter()
-                .enumerate()
-                .filter(|(_, g)| fixes_prefix(g, prefix))
-                .map(|(idx, g)| (idx, g.clone()))
-                .collect();
-            let recomputed = bfs_orbit(self.base[level], &level_gens, self.degree);
-            let claimed_points: BTreeSet<usize> = transversal.keys().copied().collect();
-            let recomputed_points: BTreeSet<usize> = recomputed.keys().copied().collect();
-            if claimed_points != recomputed_points {
-                return Err(F::TransversalDoesNotMatchOrbitClosure { level });
+            let mut indices = Vec::new();
+            for (index, g) in self.strong_generators.iter().enumerate() {
+                if budget.fixes(g, prefix)? {
+                    budget.slots(1)?;
+                    indices.push(index);
+                }
             }
+            let recomputed = budget.orbit(
+                self.base[level],
+                &indices,
+                &self.strong_generators,
+                self.degree,
+            )?;
+            budget.tick(transversal.len().saturating_add(recomputed.len()))?;
+            if !transversal.keys().eq(recomputed.keys()) {
+                return Err(F::TransversalDoesNotMatchOrbitClosure { level }.into());
+            }
+            canonical.push(recomputed);
         }
-
-        let mut computed: u128 = 1;
-        for t in &self.transversals {
-            let size = u128::try_from(t.len()).map_err(|_| F::OrderOverflow)?;
-            computed = computed.checked_mul(size).ok_or(F::OrderOverflow)?;
-        }
-        if computed != self.claimed_order {
-            return Err(F::OrderMismatch {
-                computed,
-                claimed: self.claimed_order,
-            });
-        }
-        Ok(())
+        Ok(canonical)
     }
 }
 
@@ -786,31 +674,7 @@ impl PermutationGroup {
     /// from `degree`.
     #[must_use]
     pub fn from_generators(gens: Vec<Permutation>, degree: usize) -> Option<PermutationGroup> {
-        for g in &gens {
-            if g.len() != degree {
-                return None;
-            }
-        }
-        let build = build_bsgs(&gens, degree, None);
-        let mut claimed_order: u128 = 1;
-        for t in &build.level_orbits {
-            let size = u128::try_from(t.len()).ok()?;
-            claimed_order = claimed_order.checked_mul(size)?;
-        }
-        let order_certificate = OrderCertificate {
-            degree,
-            original_generators: gens.clone(),
-            base: build.base,
-            strong_generators: build.strong_generators,
-            strong_generator_words: build.strong_generator_words,
-            transversals: build.level_orbits,
-            claimed_order,
-        };
-        Some(PermutationGroup {
-            degree,
-            generators: gens,
-            order_certificate,
-        })
+        Self::from_generators_admitted(gens, degree, &mut GroupBudget::unbounded()).ok()
     }
 
     /// The number of points this group acts on.
@@ -1207,6 +1071,11 @@ pub enum MembershipCertificate {
 /// Why a [`MembershipCertificate`] failed to verify.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum MembershipFailure {
+    /// Legacy checking exceeded target addressing or counter width.
+    ResourceExhausted,
+    /// A non-membership residual does not fix the earlier base prefix.
+    ResidualDoesNotFixPrefix,
+
     /// The certificate's subject degree does not match `group`'s.
     DegreeMismatch,
     /// A `DegreeMismatch` variant was given, but the degrees actually match.
@@ -1238,68 +1107,86 @@ impl MembershipCertificate {
     ///
     /// Never panics.
     pub fn verify(&self, group: &OrderCertificate) -> Result<(), MembershipFailure> {
+        self.verify_admitted(group, &mut GroupBudget::unbounded())
+            .map_err(|e| match e {
+                MembershipCheckError::Invalid(f) => f,
+                MembershipCheckError::Limit(_) => MembershipFailure::ResourceExhausted,
+            })
+    }
+    /// Check the relative receipt under a shared request budget. The caller must
+    /// first independently verify `group` itself; this checks relative membership.
+    ///
+    /// # Errors
+    /// Resource refusal is separate from an invalid relative obligation.
+    pub fn verify_admitted(
+        &self,
+        group: &OrderCertificate,
+        budget: &mut GroupBudget,
+    ) -> Result<(), MembershipCheckError> {
         use MembershipFailure as F;
+        budget.degree(group.degree)?;
+        budget.tick(1)?;
         match self {
-            MembershipCertificate::Member {
+            Self::Member {
                 subject,
                 factorization,
             } => {
                 if subject.len() != group.degree {
-                    return Err(F::DegreeMismatch);
+                    return Err(F::DegreeMismatch.into());
                 }
-                let product = word_to_perm(&group.strong_generators, factorization, group.degree)
+                let product = budget
+                    .product(&group.strong_generators, factorization, group.degree)?
                     .ok_or(F::WordDoesNotMultiply)?;
+                budget.tick(group.degree)?;
                 if product != *subject {
-                    return Err(F::FactorizationDoesNotReconstructSubject);
+                    return Err(F::FactorizationDoesNotReconstructSubject.into());
                 }
-                Ok(())
             }
-            MembershipCertificate::NonMember {
+            Self::NonMember {
                 subject,
                 level,
                 prefix_factorization,
                 residual_point,
             } => {
                 if subject.len() != group.degree {
-                    return Err(F::DegreeMismatch);
+                    return Err(F::DegreeMismatch.into());
                 }
                 if *level > group.base.len() {
-                    return Err(F::LevelOutOfRange);
+                    return Err(F::LevelOutOfRange.into());
                 }
-                let prefix =
-                    word_to_perm(&group.strong_generators, prefix_factorization, group.degree)
-                        .ok_or(F::WordDoesNotMultiply)?;
-                let residual = prefix
-                    .inverse()
-                    .compose(subject)
+                let prefix = budget
+                    .product(&group.strong_generators, prefix_factorization, group.degree)?
                     .ok_or(F::WordDoesNotMultiply)?;
+                let inv = budget.inverse(&prefix)?;
+                let residual = budget.compose(&inv, subject)?;
+                chain::require_prefix(&residual, &group.base[..*level], budget)?;
                 if *level == group.base.len() {
-                    if is_identity(&residual, group.degree) {
-                        return Err(F::ResidualDoesNotMatch);
+                    if budget.identity_test(&residual, group.degree)? {
+                        return Err(F::ResidualDoesNotMatch.into());
                     }
                     return Ok(());
                 }
                 if residual.apply(group.base[*level]) != Some(*residual_point) {
-                    return Err(F::ResidualDoesNotMatch);
+                    return Err(F::ResidualDoesNotMatch.into());
                 }
-                if group.transversals[*level].contains_key(residual_point) {
-                    return Err(F::ResidualPointActuallyInOrbit);
+                let orbit = group.transversals.get(*level).ok_or(F::LevelOutOfRange)?;
+                if orbit.contains_key(residual_point) {
+                    return Err(F::ResidualPointActuallyInOrbit.into());
                 }
-                Ok(())
             }
-            MembershipCertificate::DegreeMismatch {
+            Self::DegreeMismatch {
                 subject_degree,
                 group_degree,
             } => {
                 if *group_degree != group.degree {
-                    return Err(F::DegreeMismatch);
+                    return Err(F::DegreeMismatch.into());
                 }
                 if *subject_degree == group.degree {
-                    return Err(F::DegreeMismatchClaimIsWrong);
+                    return Err(F::DegreeMismatchClaimIsWrong.into());
                 }
-                Ok(())
             }
         }
+        Ok(())
     }
 }
 
@@ -1324,6 +1211,13 @@ pub struct OrbitStabilizerCertificate {
 /// Why an [`OrbitStabilizerCertificate`] failed to verify.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum OrbitStabilizerFailure {
+    /// Legacy checking exceeded target addressing or counter width.
+    ResourceExhausted,
+    /// The proposed stabilizer acts on a different point set.
+    DegreeMismatch,
+    /// A proposed stabilizer generator is outside the verified ambient group.
+    StabilizerGeneratorNotInGroup,
+
     /// `point >= group_order.degree`.
     PointOutOfRange,
     /// `group_order` itself does not verify.
@@ -1361,45 +1255,68 @@ impl OrbitStabilizerCertificate {
     ///
     /// Never panics.
     pub fn verify(&self) -> Result<(), OrbitStabilizerFailure> {
+        self.verify_admitted(&mut GroupBudget::unbounded())
+            .map_err(|e| match e {
+                OrbitCheckError::Invalid(f) => f,
+                OrbitCheckError::Limit(_) => OrbitStabilizerFailure::ResourceExhausted,
+            })
+    }
+    /// Independently check both complete group chains, subgroup inclusion,
+    /// fixed-point action, orbit closure and order product under one budget.
+    ///
+    /// # Errors
+    /// Resource refusal is separate from a failed mathematical obligation.
+    pub fn verify_admitted(&self, budget: &mut GroupBudget) -> Result<(), OrbitCheckError> {
         use OrbitStabilizerFailure as F;
+        chain::require_same_action(self.group_order.degree, self.stabilizer_order.degree)?;
+        budget.degree(self.group_order.degree)?;
+        budget.tick(1)?;
         if self.point >= self.group_order.degree {
-            return Err(F::PointOutOfRange);
+            return Err(F::PointOutOfRange.into());
         }
         self.group_order
-            .verify()
-            .map_err(|_| F::GroupCertificateInvalid)?;
+            .verify_admitted(budget)
+            .map_err(|e| match e {
+                GroupCheckError::Invalid(_) => OrbitCheckError::Invalid(F::GroupCertificateInvalid),
+                GroupCheckError::Limit(l) => OrbitCheckError::Limit(l),
+            })?;
         self.stabilizer_order
-            .verify()
-            .map_err(|_| F::StabilizerCertificateInvalid)?;
+            .verify_admitted(budget)
+            .map_err(|e| match e {
+                GroupCheckError::Invalid(_) => {
+                    OrbitCheckError::Invalid(F::StabilizerCertificateInvalid)
+                }
+                GroupCheckError::Limit(l) => OrbitCheckError::Limit(l),
+            })?;
         for g in &self.stabilizer_order.original_generators {
+            chain::require_subgroup(&self.group_order, g, budget)?;
+            budget.tick(1)?;
             if g.apply(self.point) != Some(self.point) {
-                return Err(F::StabilizerGeneratorsDoNotFixPoint);
+                return Err(F::StabilizerGeneratorsDoNotFixPoint.into());
             }
         }
-        let gens: Vec<(usize, Permutation)> = self
-            .group_order
-            .original_generators
-            .iter()
-            .cloned()
-            .enumerate()
-            .collect();
-        let recomputed: BTreeSet<usize> = bfs_orbit(self.point, &gens, self.group_order.degree)
-            .keys()
-            .copied()
-            .collect();
-        if recomputed != self.orbit {
-            return Err(F::OrbitDoesNotMatchClosure);
+        budget.slots(self.group_order.original_generators.len())?;
+        let indices: Vec<usize> = (0..self.group_order.original_generators.len()).collect();
+        let recomputed = budget.orbit(
+            self.point,
+            &indices,
+            &self.group_order.original_generators,
+            self.group_order.degree,
+        )?;
+        budget.tick(recomputed.len().saturating_add(self.orbit.len()))?;
+        if !recomputed.keys().eq(self.orbit.iter()) {
+            return Err(F::OrbitDoesNotMatchClosure.into());
         }
-        let orbit_size = u128::try_from(self.orbit.len()).map_err(|_| F::Overflow)?;
-        let product = orbit_size
+        let product = (self.orbit.len() as u128)
             .checked_mul(self.stabilizer_order.claimed_order)
             .ok_or(F::Overflow)?;
         if product != self.group_order.claimed_order {
             return Err(F::ProductMismatch {
-                orbit_size,
+                orbit_size: self.orbit.len() as u128,
                 stabilizer_order: self.stabilizer_order.claimed_order,
                 group_order: self.group_order.claimed_order,
-            });
+            }
+            .into());
         }
         Ok(())
     }
