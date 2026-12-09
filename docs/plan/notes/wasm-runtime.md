@@ -552,3 +552,64 @@ cover claim. Added a cancellable playground example and complete wire guide.
   Native-only Z3_LIBRARY_PATH_OVERRIDE and LD_LIBRARY_PATH are scoped to the
   five required arithmetic differential gates (running4G/jobs2), log
   /var/tmp/axeyum-wasm-z3-differentials.log. No default dependency/feature change.
+
+
+### Prime-field polynomials (ADR-2350)
+
+Exposed the native GF(p) arithmetic, division, gcd, modular exponentiation,
+irreducibility and factorization family, plus canonical normalization/catalog.
+Validated primes below the native exact Miller–Rabin bound; larger inputs decline
+without promoting probable primality. Prime, i128 coefficients and u64 exponents
+are exact decimal strings. Limits admit coefficient/convolution sizes, splitting
+field size and individual square matrices; none claims total heap or time caps.
+Factor output includes the original leading coefficient as unit. Every factor
+is checked monic/canonical with positive bounded multiplicity, irreducible by
+native Rabin, and reconstructs the original product including the unit.
+Complete roots derive from checked irreducible factors. Zero polynomials return
+all_field_elements:true and roots:null, rather than a false empty root set.
+Linear roots work above u64 while primality remains exact. Native partial
+operations remain unknown. Added full guide and cancellable worker example.
+
+- Binding40 tests passed, including320 independent small-field exhaustive root
+  comparisons and a256-request divisor/modulus seed class (192 declines/64
+  positive controls). A later additional negative unit tests product-correct but
+  reducible factors. Final whole-binding41-test/host-lint rerun is queued behind
+  the debug-optimized gate's artifact lock; no final41-test aggregate pass yet.
+- Isolated mutation first measured baseline7 and product guard killed1. Expanded
+  baseline8 passes; product binding and irreducibility replay each kill exactly
+  one different dedicated negative test; exit0. Shared tree never mutated.
+- Real WASM debug/release444 shared checks pass in Node and Chromium. Both
+  playground profiles pass56 interactions. Host all-targets and target debug/
+  release clippy pass for the production implementation; only the additional
+  negative unit was added afterward, with final host-lint rerun queued.
+- Release build1m58s including artifact-lock wait. Web artifact13,276,345 bytes,
+  deterministic gzip3,891,312, SHA-256
+  e1e504ac2fa979d80d1558d93dcbe9e2d282ea1e31cacf10ca6d1c4c549de50e.
+  Node target/wasm-finite-field-release; ignored playground/pkg holds release.
+  Logs /var/tmp/axeyum-wasm-finite-field-*; mutation-expanded preserves both kills.
+- Five required native Z3 differential targets passed20 nonempty tests total:
+  difference4, LIA5, LRA8, UFLRA2, simplex fallback1. Z3 runtime4.16.0 is from
+  the isolated temporary wheel/library environment recorded above; no default
+  WASM dependency or native backend was added.
+- Non-kernel workspace release gate passed5905/0 failed/15 ignored across25
+  binaries at the Boolean frame (WASM33), before finite-field expansion. New
+  finite-field binding gates supplement it; do not call this a current full
+  workspace gate. Current solver release2010 and string158 passes remain valid.
+- Isolated unoptimized debug QF_UF retry exited101 after600.56s: generous-budget
+  phase returns unknown/boolean skeleton undecided, not the expected unsat.
+  Tight-budget phase passed its assertions. No incorrect verdict observed.
+  Full solver rerun uses CARGO_PROFILE_TEST_OPT_LEVEL=1,8G/jobs2/one test thread;
+  actual rustc arguments confirm debug-assertions=on. Compiling, not a pass.
+- Kernel old-frame manifest now covers2240/2655 names through valid batch2208;
+  supervisor790584 remains live,40G/one thread. Same dependency-frame caveat.
+
+Next concrete input gap: Fraction::native currently parses rational components
+only as i128 although Rational::from_big_rational (IR rational.rs:552) supports
+arbitrary precision and fails only at pool capacity. Consequently large CAS/
+matrix rational outputs cannot currently be fed back as inputs. Extend exact
+fraction input and preserve honest resource classification before further
+standalone-family expansion. New WASM Cargo dependencies must wait until the
+queued current-manifest binding job has finished; avoid the earlier graph-drift
+failure. Remaining families include GF(2), number-theory certificates/groups,
+multivariate algebra/QE and analytic/interval evidence; full coverage is not
+claimed merely by linking those native modules.

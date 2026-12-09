@@ -57,3 +57,8 @@ The CAS `boolean` domain exposes named formulas, strict evaluation, truth tables
 semantic properties, equivalence, full normal forms and QMC simplification.
 Enumeration and output nodes have explicit admission limits; transformations
 pass exhaustive equivalence replay. See the [CAS guide](../../docs/user-guide/wasm-cas.md#named-boolean-algebra).
+
+The CAS `finite_field` domain adds exact prime-field polynomial arithmetic,
+division, gcd, modular powers, irreducibility, factorization and complete roots.
+Factor replay preserves the non-monic unit; zero polynomials represent all field
+roots explicitly. See the [CAS guide](../../docs/user-guide/wasm-cas.md#prime-field-polynomials).

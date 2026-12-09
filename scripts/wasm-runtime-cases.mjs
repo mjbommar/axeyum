@@ -310,6 +310,65 @@ export function checkRuntime(wasm) {
   const twentyOne = {kind: 'or', args: Array.from({length: 21}, (_, i) => bv(`v${i}`))};
   equal(boolean({op: 'properties', expr: twentyOne}, {max_rows: 4294967295}).reason, 'boolean_variable_limit', 'Boolean native cap');
   equal(boolean({op: 'evaluate', expr: {...bp, unexpected: 1}, assignment: {p: true}}).status, 'error', 'Boolean AST unknown fields');
+  const finiteField = (operation, prime = '5', limits = {}) => cas({op: 'finite_field', request: {prime, operation, ...limits}});
+  const fieldCatalog = finiteField({op: 'capabilities'});
+  equal(cas({op: 'finite_field', request: {operation: {op: 'capabilities'}}}).status, 'ok', 'finite-field discovery needs no prime');
+  equal(fieldCatalog.operations.includes('factor_berlekamp'), true, 'finite-field catalog');
+  for (const [operation, expected] of [
+    [{op: 'normalize', input: ['-1', '10', '0']}, ['4']],
+    [{op: 'normalize', input: ['9007199254740993']}, ['3']],
+    [{op: 'normalize', input: ['-170141183460469231731687303715884105728']}, ['2']],
+    [{op: 'add', left: ['1', '2', '3'], right: ['4', '4']}, ['0', '1', '3']],
+    [{op: 'sub', left: ['0', '1'], right: ['1']}, ['4', '1']],
+    [{op: 'mul', left: ['1', '1'], right: ['4', '1']}, ['4', '0', '1']],
+    [{op: 'scale', input: ['1', '2'], scalar: '3'}, ['3', '1']],
+    [{op: 'neg', input: ['1', '2']}, ['4', '3']],
+    [{op: 'gcd', left: ['4', '0', '1'], right: ['4', '1']}, ['4', '1']],
+    [{op: 'gcd', left: [], right: []}, []],
+    [{op: 'pow_mod', input: ['1'], exponent: '18446744073709551615', modulus: ['1', '1']}, ['1']],
+    [{op: 'pow_mod', input: ['1'], exponent: '0', modulus: ['1']}, []],
+  ]) equal(finiteField(operation).coefficients, expected, `finite-field ${operation.op}`);
+  const fieldDivision = finiteField({op: 'div_rem', left: ['4', '0', '1'], right: ['4', '1']});
+  equal([fieldDivision.quotient, fieldDivision.remainder], [['1', '1'], []], 'finite-field division');
+  equal(finiteField({op: 'pow_mod', input: ['0', '1'], exponent: '2', modulus: ['1', '1', '1']}, '2').coefficients, ['1', '1'], 'finite-field modular power');
+  equal(finiteField({op: 'is_irreducible', input: ['1', '1', '0', '1']}, '2').irreducible, true, 'finite-field irreducible');
+  equal(finiteField({op: 'is_irreducible', input: ['1', '0', '1']}).irreducible, false, 'finite-field reducible');
+  const fieldFactors = finiteField({op: 'factor_berlekamp', input: ['2', '0', '2']});
+  equal(fieldFactors.unit, '2', 'finite-field non-monic unit');
+  equal(fieldFactors.factorization_rechecked, true, 'finite-field factor replay');
+  let reconstructedField = [fieldFactors.unit];
+  for (const factor of fieldFactors.factors) {
+    for (let i = 0; i < factor.multiplicity; i++) {
+      reconstructedField = finiteField({op: 'mul', left: reconstructedField, right: factor.coefficients}).coefficients;
+    }
+  }
+  equal(reconstructedField, ['2', '0', '2'], 'finite-field wire reconstruction includes unit');
+  equal(finiteField({op: 'factor_berlekamp', input: ['1', '0', '1']}, '2').factors, [{coefficients: ['1', '1'], multiplicity: 2}], 'finite-field repeated factors');
+  equal(finiteField({op: 'roots', input: ['2', '0', '2']}).roots, ['2', '3'], 'finite-field complete roots');
+  equal(finiteField({op: 'roots', input: ['1', '0', '1']}, '2').roots, ['1'], 'finite-field distinct repeated root');
+  const fieldZeroRoots = finiteField({op: 'roots', input: ['5', '0']});
+  equal([fieldZeroRoots.all_field_elements, fieldZeroRoots.roots], [true, null], 'zero polynomial represents all field elements');
+  equal(finiteField({op: 'roots', input: ['1']}).roots, [], 'nonzero constant has no roots');
+  equal(finiteField({op: 'roots', input: ['2', '0', '1']}).roots, [], 'irreducible polynomial has no field roots');
+  const largeField = '18446744073709551629';
+  equal(finiteField({op: 'roots', input: ['-1', '1']}, largeField).roots, ['1'], 'linear root above u64');
+  equal(finiteField({op: 'is_irreducible', input: ['1', '0', '1']}, largeField).reason, 'finite_field_frobenius_modulus', 'finite-field native Frobenius decline');
+  equal(finiteField({op: 'normalize', input: []}, fieldCatalog.prime_exact_limit_exclusive).reason, 'finite_field_prime_exactness_limit', 'finite-field does not promote probable prime');
+  for (const prime of ['0', '-1', '15', 'invalid']) equal(finiteField({op: 'normalize', input: []}, prime).status, 'error', 'invalid prime field');
+  for (const zeroDivisor of [[], ['0'], ['5', '0']]) {
+    equal(finiteField({op: 'div_rem', left: ['1'], right: zeroDivisor}).status, 'unknown', 'finite-field normalized zero divisor');
+    equal(finiteField({op: 'pow_mod', input: ['1'], exponent: '0', modulus: zeroDivisor}).status, 'unknown', 'finite-field normalized zero modulus');
+  }
+  for (const op of ['factor_berlekamp', 'is_irreducible']) equal(finiteField({op, input: []}).status, 'unknown', 'undefined zero-polynomial operation');
+  const fieldProduct = {op: 'mul', left: ['1', '1'], right: ['1', '1']};
+  equal(finiteField(fieldProduct, '5', {max_coefficients: 2}).reason, 'finite_field_coefficient_budget', 'finite-field product workspace admission');
+  equal(finiteField(fieldProduct, '5', {max_coefficients: 3}).status, 'computed', 'finite-field product at admission bound');
+  const fieldFactorRequest = {op: 'factor_berlekamp', input: ['1', '0', '1']};
+  equal(finiteField(fieldFactorRequest, '5', {max_matrix_cells: 3}).reason, 'finite_field_matrix_budget', 'finite-field matrix admission');
+  equal(finiteField(fieldFactorRequest, '5', {max_field_elements: '4'}).reason, 'finite_field_element_budget', 'finite-field splitting admission');
+  equal(finiteField(fieldFactorRequest, '5', {max_matrix_cells: 4, max_field_elements: '5'}).status, 'computed', 'finite-field splitting bounds inclusive');
+  equal(finiteField({op: 'normalize', input: []}, '5', {max_coefficients: 0}).coefficients, [], 'finite-field zero vector fits zero budget');
+  equal(finiteField({op: 'pow_mod', input: ['1'], exponent: '18446744073709551616', modulus: ['1', '1']}).status, 'error', 'finite-field exponent rejects overflow');
   const matrix = (operation, max_cells = 1000000) => cas({op: 'matrix', request: {operation, max_cells}});
   const grid = rows => ({rows: rows.length, cols: rows[0]?.length || 0, data: rows.flat().map(n => rational(n))});
   const aMatrix = grid([[1, 2], [3, 5]]);

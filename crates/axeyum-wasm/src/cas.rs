@@ -3,6 +3,8 @@
 
 #[path = "cas_boolean.rs"]
 mod boolean;
+#[path = "cas_finite_field.rs"]
+mod finite_field;
 #[path = "cas_matrix.rs"]
 mod matrix;
 
@@ -274,6 +276,7 @@ requests! {
     IntegerGcd => "integer_gcd" { left: String, right: String },
     Matrix => "matrix" { request: matrix::Request },
     Boolean => "boolean" { request: boolean::Request },
+    FiniteField => "finite_field" { request: finite_field::Request },
     Normalize => "normalize" {
         expr: Expr,
     },
@@ -553,6 +556,7 @@ fn run(request: Request) -> Result<Value, String> {
         }
         Request::Matrix { request } => matrix::run(request),
         Request::Boolean { request } => boolean::run(request)?,
+        Request::FiniteField { request } => finite_field::run(request)?,
         Request::Capabilities {} => json!({"status":"ok", "operations":OPERATIONS,
             "unary_functions":function_examples(), "rational_input_components":"i128 decimal strings",
             "variables":"injectively renamed UTF-8; named constants are explicit",

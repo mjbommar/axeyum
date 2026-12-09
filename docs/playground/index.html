@@ -52,6 +52,7 @@
     <button class="chip" data-ex="proof">arithmetic proof</button>
     <button class="chip" data-ex="optimize">optimization</button>
     <button class="chip" data-ex="cas">symbolic integral</button>
+    <button class="chip" data-ex="finite-field">finite-field factorization</button>
     <button class="chip" data-ex="boolean">Boolean simplification</button>
     <button class="chip" data-ex="matrix">exact matrix inverse</button>
     <button class="chip" data-ex="integer-gcd">integer GCD certificate</button>
@@ -94,6 +95,7 @@
 const EXAMPLES = {
   geometry: "{\n  \"format\": \"axeyum-geometry-certificate\",\n  \"version\": 1,\n  \"id\": \"thales-right-angle-in-semicircle\",\n  \"title\": \"Thales' theorem: an angle in a semicircle is right\",\n  \"statement\": \"Let O be the midpoint of AB and let C satisfy |OC| = |OA|, i.e. C lies on the circle with diameter AB. Then CA is perpendicular to CB. NO non-degeneracy condition is required: when A = B the circle degenerates to a point, C coincides with it, and the conclusion holds because the zero vector is orthogonal to everything -- the theorem is true ON the degeneracy locus, not merely off it.\",\n  \"coordinate_gloss\": [[\"ax\", \"A.x\"], [\"ay\", \"A.y\"], [\"bx\", \"B.x\"], [\"by\", \"B.y\"], [\"cx\", \"C.x\"], [\"cy\", \"C.y\"]],\n  \"coordinates\": [\"ax\", \"ay\", \"bx\", \"by\", \"cx\", \"cy\"],\n  \"hypotheses\": [\n    {\"id\": \"c-on-circle\", \"description\": \"|OC| = |OA| with O the midpoint of AB\", \"poly\": {\"terms\": [{\"monomial\": [[\"ax\", 1], [\"bx\", 1]], \"coefficient\": [1, 1]}, {\"monomial\": [[\"ax\", 1], [\"cx\", 1]], \"coefficient\": [-1, 1]}, {\"monomial\": [[\"ay\", 1], [\"by\", 1]], \"coefficient\": [1, 1]}, {\"monomial\": [[\"ay\", 1], [\"cy\", 1]], \"coefficient\": [-1, 1]}, {\"monomial\": [[\"bx\", 1], [\"cx\", 1]], \"coefficient\": [-1, 1]}, {\"monomial\": [[\"by\", 1], [\"cy\", 1]], \"coefficient\": [-1, 1]}, {\"monomial\": [[\"cx\", 2]], \"coefficient\": [1, 1]}, {\"monomial\": [[\"cy\", 2]], \"coefficient\": [1, 1]}]}}\n  ],\n  \"saturations\": [\n  ],\n  \"generators\": [\n    {\"terms\": [{\"monomial\": [[\"ax\", 1], [\"bx\", 1]], \"coefficient\": [1, 1]}, {\"monomial\": [[\"ax\", 1], [\"cx\", 1]], \"coefficient\": [-1, 1]}, {\"monomial\": [[\"ay\", 1], [\"by\", 1]], \"coefficient\": [1, 1]}, {\"monomial\": [[\"ay\", 1], [\"cy\", 1]], \"coefficient\": [-1, 1]}, {\"monomial\": [[\"bx\", 1], [\"cx\", 1]], \"coefficient\": [-1, 1]}, {\"monomial\": [[\"by\", 1], [\"cy\", 1]], \"coefficient\": [-1, 1]}, {\"monomial\": [[\"cx\", 2]], \"coefficient\": [1, 1]}, {\"monomial\": [[\"cy\", 2]], \"coefficient\": [1, 1]}]}\n  ],\n  \"conclusions\": [\n    {\"id\": \"angle-acb-right\", \"description\": \"CA is perpendicular to CB\", \"poly\": {\"terms\": [{\"monomial\": [[\"ax\", 1], [\"bx\", 1]], \"coefficient\": [1, 1]}, {\"monomial\": [[\"ax\", 1], [\"cx\", 1]], \"coefficient\": [-1, 1]}, {\"monomial\": [[\"ay\", 1], [\"by\", 1]], \"coefficient\": [1, 1]}, {\"monomial\": [[\"ay\", 1], [\"cy\", 1]], \"coefficient\": [-1, 1]}, {\"monomial\": [[\"bx\", 1], [\"cx\", 1]], \"coefficient\": [-1, 1]}, {\"monomial\": [[\"by\", 1], [\"cy\", 1]], \"coefficient\": [-1, 1]}, {\"monomial\": [[\"cx\", 2]], \"coefficient\": [1, 1]}, {\"monomial\": [[\"cy\", 2]], \"coefficient\": [1, 1]}]}, \"cofactors\": [{\"terms\": [{\"monomial\": [], \"coefficient\": [1, 1]}]}]}\n  ],\n  \"degenerate_witnesses\": [\n  ],\n  \"generic_witnesses\": [\n    {\"description\": \"the unit semicircle: A = (-1,0), B = (1,0), C = (0,1)\", \"assignment\": [[\"ax\", [-1, 1]], [\"ay\", [0, 1]], [\"bx\", [1, 1]], [\"by\", [0, 1]], [\"cx\", [0, 1]], [\"cy\", [1, 1]]]}\n  ]\n}\n",
   "integer-gcd": JSON.stringify({op: "integer_gcd", left: "-170141183460469231731687303715884105728", right: "0"}, null, 2),
+  "finite-field": JSON.stringify({op: "finite_field", request: {prime: "5", operation: {op: "factor_berlekamp", input: ["2", "0", "2"]}}}, null, 2),
   boolean: JSON.stringify({op: "boolean", request: {operation: {op: "simplify_qmc", expr: {kind: "or", args: [
     {kind: "and", args: [{kind: "var", name: "p"}, {kind: "var", name: "q"}]},
     {kind: "and", args: [{kind: "var", name: "p"}, {kind: "not", arg: {kind: "var", name: "q"}}]}
@@ -151,7 +153,7 @@ $("query").value = EXAMPLES.sat;
 for (const c of document.querySelectorAll(".chip"))
   c.onclick = () => {
     $("query").value = EXAMPLES[c.dataset.ex];
-    $("mode").value = c.dataset.ex === "optimize" ? "lex" : ["matrix", "integer-gcd", "boolean"].includes(c.dataset.ex) ? "cas" : ["cas", "lean", "evidence", "configured", "geometry"].includes(c.dataset.ex) ? c.dataset.ex : "session";
+    $("mode").value = c.dataset.ex === "optimize" ? "lex" : ["matrix", "integer-gcd", "boolean", "finite-field"].includes(c.dataset.ex) ? "cas" : ["cas", "lean", "evidence", "configured", "geometry"].includes(c.dataset.ex) ? c.dataset.ex : "session";
     updateMode();
   };
 

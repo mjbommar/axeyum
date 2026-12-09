@@ -13845,5 +13845,16 @@ SUITES["wasm-boolean-replay"] = (
       "    if false && input.equivalent(output) != Some(true) {")],
 )
 
+SUITES["wasm-finite-field-replay"] = (
+    "crates/axeyum-wasm/src/cas_finite_field.rs",
+    Cargo(("-p", "axeyum-wasm", "--lib", "cas::finite_field::tests::"), "wasm-cas"),
+    [("drop finite-field product binding",
+      "    product == source",
+      "    true || product == source"),
+     ("drop finite-field irreducibility replay",
+      "            || gfp::is_irreducible(factor, p) != Some(true)",
+      "")],
+)
+
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv))

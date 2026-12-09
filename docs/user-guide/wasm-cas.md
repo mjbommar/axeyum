@@ -206,3 +206,59 @@ The node budget admits output expressions; it is not a limit on JSON parsing,
 QMC workspace or wall time. Prime-implicant generation can be expensive even
 with modest tables. Use a worker and Cancel. The playground includes a Boolean
 simplification example.
+
+
+## Prime-field polynomials
+
+Use `op: finite_field` for the native GF(p) coefficient-vector API:
+
+```json
+{"op":"finite_field","request":{"prime":"5","operation":{"op":"factor_berlekamp","input":["2","0","2"]}}}
+```
+
+Coefficients are i128 decimal strings, constant first; `["2","0","2"]`
+means 2+2x². Outputs are reduced into [0,p), with high-degree zeros removed.
+The zero polynomial is `[]`. Prime and coefficients must be strings; modular
+exponents are u64 decimal strings. A composite modulus returns `error`.
+Primality must be established within the native deterministic test's exact
+range (exclusive bound in `capabilities`); larger moduli return `unknown`,
+without interpreting a probable prime as a field.
+
+| Operation | Inputs | Result fields |
+|---|---|---|
+| `capabilities` | none (prime optional here) | operations, defaults and exact prime bound |
+| `normalize`, `neg` | `input` | `coefficients` |
+| `add`, `sub`, `mul`, `gcd` | `left`, `right` | `coefficients` |
+| `scale` | `input`, `scalar` string | `coefficients` |
+| `div_rem` | `left`, `right` | `quotient`, `remainder` |
+| `pow_mod` | `input`, `exponent` string, `modulus` | `coefficients` |
+| `is_irreducible` | `input` | `irreducible` Boolean |
+| `factor_berlekamp` | `input` | `unit` string, `factors`, `factorization_rechecked` |
+| `roots` | `input` | `roots`, `all_field_elements`, optionally `factorization_rechecked` |
+
+Results are `computed`, without a Lean kernel theorem claim. GCD is monic,
+with gcd(0,0)=0. Division by a normalized zero polynomial and a zero modular
+polynomial return `unknown`; a nonzero constant modulus gives zero remainder.
+Factorization of zero and irreducibility of zero/constants are undefined and
+return `unknown`.
+
+Each factor is `{coefficients:[...], multiplicity:n}` and is monic. The original
+leading coefficient is returned as `unit`, so the example returns unit2 and the
+factors x+2 and x+3. Their product, including the unit and multiplicities, is
+reconstructed and native irreducibility is rechecked before publication.
+
+Roots are sorted distinct decimal strings, derived from that rechecked
+factorization so the returned list is complete. The zero polynomial instead
+returns `all_field_elements:true, roots:null`, representing the whole field
+without allocating every element. A nonzero constant or a polynomial without
+field roots returns `all_field_elements:false, roots:[]`. Declines remain
+`unknown`; they never masquerade as empty root lists.
+
+Optional request limits are `max_coefficients` (default4096 per vector, including
+convolution intermediates), `max_matrix_cells` (default1000000 for each square
+Berlekamp matrix) and `max_field_elements` (u64 string, default`"65536"`, for
+higher-degree splitting). Admission limits return `unknown`. Higher-degree
+Frobenius methods also require p to fit u64; linear arithmetic and roots work
+above u64 within the exact primality range. Limits do not bound total heap or
+wall time. Use a worker and Cancel for expensive computations. The playground
+includes a finite-field factorization example.

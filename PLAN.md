@@ -124,35 +124,36 @@ arithmetic; lift § 1029 and check a rule spanning both sections. Detail:
 [`docs/rules-as-code/ROADMAP.md`](docs/rules-as-code/ROADMAP.md).
 
 **WASM runtime expansion (`WIP`, wasm-runtime, 2026-12-08; CON consumer work, user-directed).**
-Exposed full SMT-LIB/sessions/optimization/configuration, scalar and matrix CAS,
-checked BigInt GCD, Lean import, CNF evidence and exact geometry cofactor replay.
-Added all native named Boolean AST/semantic operations, table/order admission,
-normal forms and QMC with exhaustive transformation replay (ADR-2300).
-Budgets bound rows/output nodes, not QMC workspace or wall time. UI and wire guide
-include Boolean simplification. Geometry scope remains stated generator and
-saturation identities, not prose or kernel admission (ADR-2250).
+Full SMT-LIB/sessions/optimization/configuration; scalar/matrix/Boolean CAS;
+checked BigInt GCD; Lean, CNF and exact geometry evidence routes are exposed.
+Added prime-field polynomial arithmetic/factorization/complete roots (ADR-2350).
+Preserve non-monic units and recheck factor irreducibility/product; zero
+polynomials represent all field elements explicitly. Validate exact primality;
+resource/native declines never become empty root sets. Documented worker example.
 
-Current debug/release WASM395 checks pass Node/Chromium; playground52; binding33.
-Host all-targets and target debug/release clippy pass. Boolean replay mutation:
-baseline5, deleting guard kills exactly1. Earlier controls remain in notes.
-Current native solver release2010 passed/0 failed; required full-feature string
-front-door suites158 passed. Native strings173 passed/1 ignored;2 deadline
-propagation tests pass. Earlier native CAS2151/11 ignored, CNF648 and
-SMT-LIB/session136 passes remain qualified by their recorded source frames.
-Current optimized web binary13,108,611 bytes (gzip3,850,974).
+Debug/release WASM444 checks pass Node/Chromium; playground56. Binding40 passed;
+expanded factor replay baseline8 passes; two mutations each kill exactly1.
+Final whole-binding41-test/host-lint run queued behind artifact lock. Host and
+both target clippy profiles pass production code before the extra negative unit.
+Release web13,276,345 bytes (gzip3,891,312); exact hashes/logs in notes.
 
-Current non-kernel workspace release gate running8G/two threads. Prior5889/15
-ignored predates integer/Boolean changes. Earlier debug solver job143 is now
-proved4G scope OOM, after two observed failures; first isolated retry passes,
-heavy QF_UF debug retry running. Optimized full solver passes; no debug pass claim.
-Kernel supervisor790584 live40G/one thread;2016/2655 covered through batch1984,
-original binary predates CAS integer fixes. Logs/manifests retained under
-/var/tmp/axeyum-wasm-kernel-*; no full current aggregate pass.
+Solver full release2010 passed; required string front-door158; Z3 differential
+five-target gate20 passed (temporary isolated Z3 4.16.0, native-only environment).
+Non-kernel workspace5905 passed/15 ignored across25 binaries at Boolean frame
+(WASM33); newer binding gates supplement it. No current full aggregate claim.
+Native CAS2151/11 ignored, CNF648 and SMT-LIB/session136 earlier frames retained.
 
-Z3 4.16.0 isolated temporary oracle installed; five required arithmetic
-differential gates running (native-only library environment,4G/jobs2).
-Next: finish running gates plus dispatch/current kernel coverage; continue
-standalone capability, recursion and resource audit. No deployment/push done.
+Prior debug full gate143 is proved4G scope OOM after two observed failures.
+First isolated retry passes; heavy UF retry reproduces generous-budget unknown
+at600.56s (tight-budget check passed), not an incorrect verdict. Full solver
+rerun with opt-level1/debug assertions on,8G/one thread is compiling.
+Kernel supervisor790584 live40G/one thread;2240/2655 covered through batch2208;
+original binary predates CAS integer fixes. Preserve manifests and logs.
+
+Next: extend Fraction::native beyond i128 using native arbitrary rationals,
+with explicit pool-exhaustion semantics; wait for current-manifest binding job
+before dependency edits. Finish current kernel/dispatch gate coverage and the
+standalone capability, recursion/resource audit. Goal remains active.
 [Review and measurements](docs/plan/notes/wasm-runtime.md).
 
 ### SOL — Solver parity
