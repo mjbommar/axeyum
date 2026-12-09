@@ -156,9 +156,9 @@ files match tested source. Integration awaits remaining gates.
 Separate /var/tmp/axeyum-wasm-group-center, branch agent/wasm/group-center-admission,
 035aa83df: native center production/replay, v1 wire route, source binding,
 complete order codecs and post-wire replay implemented. Native8+host3 tests,
-7 native+2 wire controls added; native compiling, other gates queued. Runtime/UI cases and D4 example added;
-JS syntax/anchors pass. ADR3500/lane64. Native2685919/74118 compiling;
-controls/fullCAS2685991/17944 follows. Host2688354/61987 waits for native/fullsolver,
+Native8/Clippy PASS;7 native+2 wire controls pending. Runtime/UI cases and D4 example added;
+JS syntax/anchors pass. ADR3500/lane64. Native74118 complete0;
+controls/fullCAS2685991/17944 LIVE. Host2688354/61987 waits for native/fullsolver,
 then wire10691/target43437/browser96522 queues. No center runtime pass. Earlier
 frozen frames unchanged; see notes for exact supervisor/artifact paths.
 

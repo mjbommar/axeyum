@@ -2926,3 +2926,15 @@ Center2685919 has started native compilation. Independent native CAS audit67981,
 native-control audit19662 and wire-control audit17314 queued, requiring exact
 nonzero populations, expected kills and source/binary identity. No center test
 outcome yet. Native/WASM sources remain fixed for their respective frames.
+
+
+### Center focused native evidence
+
+Center8/0/0 PASS with actual exact-name/binary/source audit, dependency source
+4b4a88928143c8a6b1987f4a5868f87e7fde5186cd99256291609bad8ecbe5c3,
+binary883a0e6bca1b627b9e6117a89c781bc95267bafc687d70c4682e8bdc66e57f3a.
+Native all-target CAS Clippy PASS; supervisor74118 completed0 with unchanged
+closure. First ambient-order guard control baseline1/killed1; remaining6/fullCAS
+still pending under2685991. No center host/target/runtime claim yet. Table
+workspace actively executes its generous-timeout regression; process CPU active,
+source includes a600s second phase. This is a verified wait, not a failed gate.
