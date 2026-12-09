@@ -2809,3 +2809,14 @@ and all-target Clippy pass. New target supervisor2647222/tool87774 and combined
 native kernel2640621 remain live; kernel partial exact audit96/0/0 of2655 valid.
 Native source699d1fd5 remains frozen. Main and abelian artifacts are unchanged;
 new routes are not integrated or browser-verified yet. No completion claim.
+
+
+### Playground and next-family review
+
+Enumeration branch a3ce67af1 adds table/coset examples and profile/hash replay
+checks. Inline JS parses; browser queue14075 awaits real target output.
+Workspace95954 and full solver14110 queued behind controls to preserve memory
+admission. Kernel partial audit192/0/0 of2655 valid, still incomplete.
+Exposure review now records observed shared batch cofactor step accounting and
+the distinction between field-constructor irreducibility and inverse-receipt
+modular identity. No new runtime result or accepted-invalid-receipt claim.

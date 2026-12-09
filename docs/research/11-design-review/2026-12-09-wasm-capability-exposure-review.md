@@ -99,3 +99,36 @@ focused tests, Clippy and a source-bound full CAS audit (2209 passed,11 ignored,
 five controls have their own recorded frame; the two checkpoints are preserved
 separately. These local results establish the stated test outcomes, not universal
 implementation correctness or a completed public WASM table/coset operation.
+
+
+## Admitted tables/cosets and further source review checkpoint
+
+The isolated enumeration branch now implements admitted table/coset producers,
+native checkers and v1 WASM claims (bridge b306a25cb; playground a3ce67af1).
+Native117 focused tests, all-target Clippy and full CAS2219 passed/11 ignored
+across2230 actual names pass on its recorded native source. Nine corrected native
+controls each kill one test. Two initial order-control survivors exposed
+self-referential test budgets; the corrected expectations derive from direct
+native order checking. WASM host159 and all-target Clippy pass. Real target,
+browser, workspace and combined kernel gates are still pending. Earlier paragraphs
+record earlier prerequisite checkpoints; they do not describe this branch's
+current implementation. Main and abelian runtime artifacts remain unchanged.
+
+Two additional source distinctions inform the next exposure work:
+
+- `groebner_cert::reduce_many_with_cofactors_traced` creates one native budget,
+  constructs one tracked basis, then reduces targets through that budget. This
+  establishes shared native step accounting for that entry point. It does not
+  establish admission of all coefficient widths, aggregate output cofactors,
+  wire conversion or independent reconstruction. A nonzero remainder does not
+  justify a satisfiability claim.
+- `numberfield::NumberField::new` checks a nonconstant monic modulus and invokes
+  irreducibility analysis, distinguishing undecided analysis from irreducibility.
+  `InverseCertificate::verify` checks vector dimensions, nonzero input and the
+  reduced product identity. That receipt's identity check alone is not a replay
+  of the field constructor's irreducibility analysis. A proposed field route
+  must preserve the field-construction obligation separately and budget its
+  factorization work, alongside modular arithmetic and exact conversions.
+
+These are source observations, not newly executed runtime evidence or reports
+of an accepted invalid receipt. Proposed admission designs remain unimplemented.

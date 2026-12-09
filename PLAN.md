@@ -156,9 +156,11 @@ Host159/0/0 and all-target WASM Clippy PASS. Old empty-order hashes preserved;
 cosets bind both ordered sources; max_elements defaults10000 for these routes.
 Target build/Clippy/Node gates LIVE tool87774, supervisor2647222; prefix
 /var/tmp/axeyum-wasm-tables-. Combined native kernel LIVE2640621, partial audit
-96/0/0 of2655 exact names valid; native source699d1fd5444c434712acf7a99c6bdabae9693112633f79374d77ab2201ba78df.
+192/0/0 of2655 exact names valid; native source699d1fd5444c434712acf7a99c6bdabae9693112633f79374d77ab2201ba78df.
 Native and WASM Rust frozen for source-bound gates. Other frames unchanged.
 
+Playground examples/replay checks committed a3ce67af1; inline JS parses. Browser
+queue14075 waits for target output; workspace95954/full-solver14110 queued.
 Next: wire guard controls, target/browser/UI and workspace/full-solver gates,
 then integrate verified combined sources. Further
 [exposure review](docs/research/11-design-review/2026-12-09-wasm-capability-exposure-review.md)
