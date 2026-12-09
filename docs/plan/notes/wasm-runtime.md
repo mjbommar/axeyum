@@ -2979,3 +2979,15 @@ of2655 authority names,33 completed batches; source699d1fd5 and binary9f15133d
 unchanged. Full solver is still compiling its current source; no failure or
 terminal outcome observed. Center host remains queued after that run. No source
 changes or job restarts during this verified wait; broad objective stays active.
+
+
+### Center host compilation admitted alongside full solver
+
+Native center CAS/control jobs are terminal0, leaving a free8G slot beside the
+full-solver8G and kernel40G jobs. Started host v2 PID2713149/tool63715 in that
+slot. It runs host162/Clippy now but holds final0 until full solver also returns0,
+so subsequent wire8G/target8G cannot create a third Cargo job beside kernel40G.
+Old2688354 was confirmed idle with no children/source snapshot, stopped, atomically
+handed off the PID file to the verified live replacement, then retired (137).
+No test/compiler restarted. Downstream dynamic-PID watchers remain live. Full
+center Rust source is now captured/frozen; same artifact prefix, v2 driver/log.
