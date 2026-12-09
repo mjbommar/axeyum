@@ -71,3 +71,8 @@ The CAS `gf2` domain exposes bounded binary polynomial arithmetic and Rabin
 irreducibility receipts, with a separately callable identity checker bound to
 the requested polynomial. Exponent arrays use parity: duplicates cancel.
 See the [CAS guide](../../docs/user-guide/wasm-cas.md#binary-polynomials-and-rabin-receipts).
+
+The CAS `number_theory` domain exposes independently replayed prime, composite,
+absolute-value factorization and CRT receipts, including both CRT directions.
+Stored checkers are callable separately from producer search. See the
+[CAS guide](../../docs/user-guide/wasm-cas.md#number-theory-receipts).

@@ -1096,3 +1096,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [2350](adr-2350-wasm-finite-fields-preserve-units-and-root-completeness.md) | WASM finite fields preserve units and root completeness | accepted |
 | [2400](adr-2400-wasm-rational-input-reuses-native-arbitrary-precision.md) | WASM rational input reuses native arbitrary precision | accepted |
 | [2450](adr-2450-wasm-binary-polynomials-and-rabin-replay.md) | WASM binary polynomials and Rabin replay | accepted |
+| [2500](adr-2500-wasm-number-theory-receipts-use-native-checkers.md) | WASM number-theory receipts use native checkers | accepted |

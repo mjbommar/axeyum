@@ -13886,5 +13886,13 @@ SUITES["ntheory-crt-extreme-replay"] = (
       "            (a_left - a_right).rem_euclid(common) != 0")],
 )
 
+SUITES["wasm-ntheory-crt-replay"] = (
+    "crates/axeyum-wasm/src/cas_number_theory.rs",
+    Cargo(("-p", "axeyum-wasm", "--lib", "cas::number_theory::tests::"), "wasm-cas"),
+    [("drop stored CRT receipt replay",
+      "            let valid = native::check_crt_certificate(&values, &c);",
+      "            let valid = true || native::check_crt_certificate(&values, &c);")],
+)
+
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv))

@@ -133,32 +133,28 @@ Last GF(2) frame: host51; debug/release Node/Chromium727; UI64 both profiles
 (release worker-init timeout followed by unchanged passing retry). Clippy and
 mutation4 baseline/1 kill pass. Release13,454,777 bytes/gzip3,935,470.
 
-Current review found CRT checker overflow in both certificate arms. Debug
-regression panicked; release rejected a true solution; optimized source-only
-probe accepted a false solution (MIN residue, solution2, modulus3). Fix compares
-separately reduced classes. BigInt-oracle native35/clippy, host binding51 and debug target gates pass.
-Updated debug Node/Chromium727 and optimized actual-checker4 controls pass;
-release binding gates await workspace
-lock. Current binding gate4G. Snapshot35 baseline passes: deleting
-canonical guard kills1 existing test; restoring either overflow kills1 new test.
-No native CRT wire route exposed before this repair.
+Number-theory binding added (ADR-2500):9 producer/checker operations with exact
+Pratt/divisor/factorization/CRT receipts and explicit original subjects. Typed
+admission for certificate units/depth, residues and integer-producer magnitude;
+no native work/deadline promise. Native CRT repair765d58da1 is prerequisite.
+Current host55, all host/target clippy and both builds pass. Actual debug/release
+Node/Chromium1433 and UI68 pass. Replay mutation baseline4; deletion kills1.
+Optimized web13,631,424 bytes/gzip3,981,774; exact digest in notes.
 
 Post-CRT workspace excluding kernel runs8G/serial. Previous non-kernel5927
-population passed in PRE-CRT frame (3917 plus full solver2010; binding refreshed
-separately). Do not claim that old aggregate covers the native repair. Prior
-full workspace8G/two threads was cgroup OOM, preserved in notes. Dispatch12
-passed pre-CRT; frames comparable,4 advisory; no baseline raised.
+passed pre-CRT; current full CAS2156/11 ignored passes. Workspace continues
+solver reconstruction; do not substitute older populations for its completion.
+Dispatch12 passed pre-CRT; frames comparable,4 advisory; no baseline raised.
 
-PRE-CRT kernel supervisor981901 continues40G/one thread,32-name batches with
-binary digest checks;1088/2655 names completed (1087 passed/1 ignored) at last observation. New post-CRT
-kernel no-run build uses separate /var/tmp/axeyum-kernel-crt-target8G to avoid
-overwriting the live binary. Fresh execution waits for old run termination.
-Old2654/1 ignored pass is an even older dependency frame. No current full gate.
+PRE-CRT kernel981901 still runs40G/serial. Post-CRT isolated compile passed,
+2655 names/digest collected. Supervisor1102694 waits for old process AND binary
+to terminate, then starts new32-name40G batches. One40G reservation persists
+across this handoff; the waiting supervisor does not free that reservation.
+Old2654/1 ignored full pass is an earlier dependency frame; no current full gate.
 
-Next: finish CRT aggregate validation and the running kernel jobs, then expose
-number-theory producer/checker pairs with receipt admission and honest budgets.
-Continue remaining portable families, proof reconstruction and resource audits;
-linkage and completed slices do not imply full WASM coverage.
+Next: finish running workspace/kernel gates, then continue portable capability
+review (canonical GF(2) artifacts, algebra/groups/analytic certificates). Continue portable families, proof reconstruction and
+resource audits; linkage/completed slices do not imply full WASM coverage.
 [Review and measurements](docs/plan/notes/wasm-runtime.md).
 
 ### SOL — Solver parity

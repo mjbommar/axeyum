@@ -878,3 +878,61 @@ worker cancellation rather than promise a budget the native API does not have.
   unchanged; CRT itself is exercised by native adversarial/optimized checks
   until the planned number-theory wire route is implemented. Release binding
   and full workspace jobs remain running; no current release aggregate pass.
+
+### Number-theory receipt binding (ADR-2500, in progress)
+
+Added nine catalog/producer/checker operations for prime, composite,
+absolute-value factorization and CRT. Strict i128 decimal strings preserve full
+integer range. CRT keeps separate canonical-solution/least-spacing and conflict
+variants; every integer/congruence question is supplied separately at replay.
+All positive producers replay natively before returning certified/cas-internal.
+No native arithmetic or kernel source change after765d58da1.
+
+Certificate admission counts nodes plus factor/child slots, caps conversion
+depth and rejects invalid bases0/1 or exponents outside1..128 before native
+per-exponent multiplication. Integer producers have explicit magnitude admission;
+stored checkers and CRT use full i128 inputs. Native producer search still has
+no hard deadline/work parameter; None remains unknown, not the opposite claim.
+
+Host55 and host all-target/target debug clippy pass; debug WASM builds. Confirmed
+current-source release build/clippy pass. Actual debug Node1422 passes after
+fixing the new JS oracle's initial attempt to pass BigInt directly through its
+JSON-based equal helper (use decimal strings); that first harness error is not
+native arithmetic evidence. Shared cases independently validate Pratt factors,
+divisors, signed factor products on -32..32, both CRT outcomes by enumeration,
+minimum-input factorization with an explicit raised producer limit, extreme
+residues, wrong subjects, partial moduli and admission. Browser/optimized runs
+and snapshot mutation are underway. UI CRT example adds four interactions.
+
+Post-CRT kernel compile completed11m51s in isolated target8G. Exact2655-name
+population and binary SHA recorded in /var/tmp/axeyum-wasm-kernel-crt-artifact.json.
+New supervisor1102694 (session40527) waits for old supervisor981901 AND its exact
+binary process to terminate before starting fresh32-name40G batches. One40G
+reservation persists across this handoff; never treat waiting as a free40G slot.
+Build/runs/manifests use kernel-crt-*; live old frame remains kernel-current-*.
+Scopes: kernel reservation40G, workspace8G, number-theory mutation8G =56G after
+focused4G gate finished; release4G gate already completed. No source edits to
+kernel/CAS after its isolated build. Current workspace may contain binding51
+or55 depending on compilation timing; inspect final counts and refresh55 rather
+than silently merge source frames. Native CRT guard controls remain completed.
+
+- Final shared population1433 passes in debug/release Node and Chromium. Added
+  consistent CRT least-spacing overflow decline, forged finite spacing, unit/
+  depth admission, base0/1/2 huge-exponent forgeries, strict proof-flag rejection,
+  wrong factor subjects and signed absolute-factorization equivalence. CRT
+  nonpositive modulus seeds3; integer zero/nonzero population1/64. Small CRT
+  enumeration proves both solvable/inconsistent classes are nonempty.
+- Debug/release actual CDP playground68 passes. Stored CRT replay mutation:
+  baseline4 green; deleting the native call kills exactly
+  cas::number_theory::tests::crt_replay_rejects_false_receipts. Host55 and all
+  host/target debug/release clippy/build gates pass. Final source remains native
+  CRT repair765d58da1 plus this binding; no subsequent native change.
+- Release web13,631,424 bytes; deterministic gzip3,981,774 bytes; SHA256
+  cc3d11036e66c21f24b982c4bba2aec972051c74a5efee4ef90e51e632a10e25.
+  Release node/web target/wasm-ntheory-release-{node,web}; ignored playground/pkg
+  holds the release web bundle. Runtime logs use wasm-ntheory-final-*; initial
+ 1422 population remains history before the last eleven controls.
+- Post-CRT CAS full release passed2156/0 failed/11 ignored (2167 collected),
+ 102.41s, inside workspace65681. Workspace continues solver reconstruction; no
+  final workspace count claimed. Old kernel981901 still live; post-CRT1102694
+  remains in verified handoff wait. Preserve the40G reservation while it waits.

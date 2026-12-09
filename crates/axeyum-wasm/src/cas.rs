@@ -9,6 +9,8 @@ mod finite_field;
 mod gf2;
 #[path = "cas_matrix.rs"]
 mod matrix;
+#[path = "cas_number_theory.rs"]
+mod number_theory;
 
 use std::collections::BTreeMap;
 
@@ -352,6 +354,7 @@ requests! {
     Boolean => "boolean" { request: boolean::Request },
     FiniteField => "finite_field" { request: finite_field::Request },
     Gf2 => "gf2" { request: gf2::Request },
+    NumberTheory => "number_theory" { request: number_theory::Request },
     Normalize => "normalize" {
         expr: Expr,
     },
@@ -633,6 +636,7 @@ fn run(request: Request) -> Result<Value, Failure> {
         Request::Boolean { request } => boolean::run(request)?,
         Request::FiniteField { request } => finite_field::run(request)?,
         Request::Gf2 { request } => gf2::run(request)?,
+        Request::NumberTheory { request } => number_theory::run(request)?,
         Request::Capabilities {} => json!({"status":"ok", "operations":OPERATIONS,
             "unary_functions":function_examples(), "rational_input_components":"arbitrary-precision decimal strings",
             "rational_pool_capacity":Rational::big_pool_capacity(),

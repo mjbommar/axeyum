@@ -328,3 +328,56 @@ gcd or producer verdict. `max_coefficient_ops` (decimal string, default
 above1073741822 decline with `gf2_addressable_degree_limit`, keeping two dense
 polynomial degrees plus one representable as a wasm32 vector capacity. This
 arithmetic bound does not promise that a requested allocation fits available RAM.
+
+## Number-theory receipts
+
+The `number_theory` domain produces and checks native exact-integer certificates.
+All integers are i128 decimal strings; exponents and CRT indices are u32 JSON
+integers. Its catalog is available with
+`{"op":"number_theory","request":{"operation":{"op":"capabilities"}}}`.
+
+```json
+{"op":"number_theory","request":{"operation":{"op":"certify_crt","residues":[["1","4"],["3","6"]]}}}
+```
+
+This returns a `certificate` with `kind:"solution"`, `solution:"9"` and
+`modulus:"12"`. The spacing is the least common multiple. Unsolvable questions
+produce `kind:"inconsistent"` with `left` and `right` conflict indices. Empty
+CRT has solution0, modulus1. Moduli must be positive; arbitrary signed residues,
+including i128 minimum/maximum, are supported. A consistent system whose least
+spacing overflows i128 can decline as unknown.
+
+| Producer | Separate checker | Question | Certificate |
+|---|---|---|---|
+| `certify_prime` | `check_primality_certificate` | `input` | Pratt witness tree |
+| `certify_composite` | `check_composite_certificate` | `input` | Nontrivial `divisor` |
+| `certify_factorization` | `check_factorization_certificate` | `input` | `factors` and `primality` trees |
+| `certify_crt` | `check_crt_certificate` | `residues` | Tagged solution/conflict |
+
+Each checker takes the original question plus `certificate`. Producer success
+returns `status:"certified"` after independent native replay; stored checking
+returns `checked` or `invalid` and a `valid` Boolean. Results label their original
+`subject` and `evidence_scope:"cas-internal; no kernel admission"`. Producer
+failure returns `unknown`, including when a prime/composite receipt is simply
+not applicable; it never asserts the opposite mathematical claim.
+
+A Pratt receipt contains a decimal-string `witness`, a strictly ascending
+`factors` array of `[prime, exponent]` pairs multiplying to n-1, and matching
+`subcerts` recursively certifying the factor bases. For prime2, factors and
+subcerts are empty. Factorization receipts contain strictly ascending `factors`
+and matching `primality` Pratt trees. They certify |n| and retain signed input
+and unit in the subject. Both ±1 have empty factorizations; zero declines.
+
+Optional request `limits` defaults to `max_producer_abs:"1000000000"`,
+`max_certificate_units:4096`, `max_certificate_depth:64`, `max_residues:256`.
+Magnitude admission applies to integer producers, so callers can explicitly
+raise it; stored checkers and CRT values use the full i128 format. Units count
+certificate nodes plus factor and child slots. Depth settings above128 decline;
+serde's JSON recursion limit also applies. Forged factors with base<2 or
+exponent outside1..128 are invalid before native replay. Oversized receipts,
+excessive depth/residue counts and producer magnitude admission return unknown.
+Malformed decimal strings and unknown fields are errors.
+
+These controls do not provide a hard JSON size, heap, work or deadline bound.
+Native factorization/search can be expensive; receipt output admission can
+still decline after production. Worker cancellation terminates the call.

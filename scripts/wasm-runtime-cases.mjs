@@ -382,6 +382,131 @@ export function checkRuntime(wasm) {
   const twentyOne = {kind: 'or', args: Array.from({length: 21}, (_, i) => bv(`v${i}`))};
   equal(boolean({op: 'properties', expr: twentyOne}, {max_rows: 4294967295}).reason, 'boolean_variable_limit', 'Boolean native cap');
   equal(boolean({op: 'evaluate', expr: {...bp, unexpected: 1}, assignment: {p: true}}).status, 'error', 'Boolean AST unknown fields');
+  const numberTheory = (operation, limits = {}) => cas({op: 'number_theory', request: {operation, limits}});
+  equal(numberTheory({op: 'capabilities'}).operations.length, 9, 'number-theory producer/checker catalog');
+  const ntPrime = n => {
+    if (n < 2n) return false;
+    for (let d = 2n; d * d <= n; d++) if (n % d === 0n) return false;
+    return true;
+  };
+  const ntPower = (a, e, m) => {
+    let out = 1n; a %= m;
+    for (; e; e >>= 1n, a = a * a % m) if (e & 1n) out = out * a % m;
+    return out;
+  };
+  const ntPratt = (n, c) => {
+    if (!ntPrime(n) || c.factors.length !== c.subcerts.length) return false;
+    const w = BigInt(c.witness);
+    if (w <= 0n || w >= n) return false;
+    let product = 1n; let previous = 1n;
+    for (let i = 0; i < c.factors.length; i++) {
+      const [base, exponent] = c.factors[i]; const q = BigInt(base);
+      if (q <= previous || exponent < 1 || !ntPratt(q, c.subcerts[i])) return false;
+      previous = q; product *= q ** BigInt(exponent);
+      if (ntPower(w, (n - 1n) / q, n) === 1n) return false;
+    }
+    return product === n - 1n && ntPower(w, n - 1n, n) === 1n;
+  };
+  let ntZeroInputs = 0; let ntNonzeroInputs = 0;
+  for (let n = -32n; n <= 32n; n++) {
+    const input = String(n);
+    const prime = numberTheory({op: 'certify_prime', input});
+    if (ntPrime(n)) {
+      equal(prime.status, 'certified', `prime receipt ${n}`);
+      equal(ntPratt(n, prime.certificate), true, `independent Pratt replay ${n}`);
+      equal(numberTheory({op: 'check_primality_certificate', input, certificate: prime.certificate}).valid, true, `stored prime receipt ${n}`);
+    } else equal(prime.status, 'unknown', `no prime receipt is not an opposite claim ${n}`);
+    const composite = numberTheory({op: 'certify_composite', input});
+    if (n >= 4n && !ntPrime(n)) {
+      const d = BigInt(composite.certificate.divisor);
+      equal(composite.status, 'certified', `composite receipt ${n}`);
+      equal(d > 1n && d < n && n % d === 0n, true, `independent divisor replay ${n}`);
+      equal(numberTheory({op: 'check_composite_certificate', input, certificate: composite.certificate}).valid, true, `stored composite receipt ${n}`);
+    } else equal(composite.status, 'unknown', `no composite receipt is not a primality claim ${n}`);
+    const factor = numberTheory({op: 'certify_factorization', input});
+    if (!n) { ntZeroInputs++; equal(factor.status, 'unknown', 'zero has no finite prime factorization'); }
+    else {
+      ntNonzeroInputs++;
+      equal(factor.status, 'certified', `factorization receipt ${n}`);
+      let product = 1n;
+      for (let i = 0; i < factor.certificate.factors.length; i++) {
+        const [base, exponent] = factor.certificate.factors[i]; const q = BigInt(base);
+        equal(ntPratt(q, factor.certificate.primality[i]), true, `factor prime replay ${n}/${q}`);
+        product *= q ** BigInt(exponent);
+      }
+      equal(String(product), String(n < 0n ? -n : n), `independent factor product ${n}`);
+      equal(factor.subject.unit, n < 0n ? '-1' : '1', `factor sign retained ${n}`);
+      equal(numberTheory({op: 'check_factorization_certificate', input, certificate: factor.certificate}).valid, true, `stored factorization receipt ${n}`);
+    }
+  }
+  equal([ntZeroInputs, ntNonzeroInputs], [1, 64], 'number-theory zero seed population');
+  const ntGcd = (a, b) => { while (b) [a, b] = [b, a % b]; return a; };
+  const ntClass = (a, m) => (a % m + m) % m;
+  let crtConsistent = 0; let crtInconsistent = 0;
+  for (let seed = 0; seed < 32; seed++) {
+    const values = [[BigInt(seed % 7 - 3), BigInt([2, 3, 4, 6][seed % 4])], [BigInt((seed * 3) % 7 - 3), BigInt([6, 4, 3, 2][seed % 4])]];
+    const residues = values.map(pair => pair.map(String));
+    const p = numberTheory({op: 'certify_crt', residues});
+    const c = p.certificate;
+    const lcm = values[0][1] / ntGcd(values[0][1], values[1][1]) * values[1][1];
+    let solution = null;
+    for (let x = 0n; x < lcm; x++) if (values.every(([a, m]) => ntClass(x, m) === ntClass(a, m))) { solution = x; break; }
+    equal(p.status, 'certified', `CRT receipt ${seed}`);
+    if (solution === null) {
+      crtInconsistent++;
+      equal(c.kind, 'inconsistent', `CRT independently unsolvable ${seed}`);
+      const [a, m] = values[c.left]; const [b, n] = values[c.right]; const g = ntGcd(m, n);
+      equal(ntClass(a, g) !== ntClass(b, g), true, `CRT pair conflict replay ${seed}`);
+    } else {
+      crtConsistent++;
+      equal(c.kind, 'solution', `CRT independently solvable ${seed}`);
+      equal([c.solution, c.modulus], [String(solution), String(lcm)], `CRT canonical solution and least spacing ${seed}`);
+    }
+    equal(numberTheory({op: 'check_crt_certificate', residues, certificate: c}).valid, true, `stored CRT receipt ${seed}`);
+  }
+  equal(crtConsistent > 0 && crtInconsistent > 0, true, 'both CRT outcome classes are nonempty');
+  equal(numberTheory({op: 'certify_crt', residues: []}).certificate, {kind: 'solution', solution: '0', modulus: '1'}, 'empty CRT is all integers');
+  const ntMin = String(-(1n << 127n)); const ntMax = String((1n << 127n) - 1n);
+  const minFactor = numberTheory({op: 'certify_factorization', input: ntMin}, {max_producer_abs: String(1n << 127n)});
+  equal([minFactor.status, minFactor.subject.unit, minFactor.certificate.factors], ['certified', '-1', [['2', 127]]], 'minimum signed input factorization preserves unsigned magnitude');
+  equal(numberTheory({op: 'check_factorization_certificate', input: ntMin, certificate: minFactor.certificate}).valid, true, 'minimum integer factor receipt replay');
+  equal(numberTheory({op: 'certify_crt', residues: [[ntMin, '3']]}).certificate, {kind: 'solution', solution: '1', modulus: '3'}, 'extreme signed CRT production');
+  for (const [label, residues, certificate] of [
+    ['wrapped false solution', [[ntMin, '3']], {kind: 'solution', solution: '2', modulus: '3'}],
+    ['wrapped false inconsistency', [[ntMin, '3'], [ntMax, '3']], {kind: 'inconsistent', left: 0, right: 1}],
+    ['common spacing is not least', [['1', '4'], ['3', '6']], {kind: 'solution', solution: '9', modulus: '24'}],
+    ['out of range pair', [['1', '3']], {kind: 'inconsistent', left: 0, right: 4294967295}],
+  ]) equal(numberTheory({op: 'check_crt_certificate', residues, certificate}).status, 'invalid', `CRT rejects ${label}`);
+  let invalidModuli = 0;
+  for (const m of ['0', '-1', '-170141183460469231731687303715884105728']) {
+    invalidModuli++;
+    equal(numberTheory({op: 'certify_crt', residues: [['0', m]]}).status, 'unknown', `CRT producer partial modulus ${m}`);
+    equal(numberTheory({op: 'check_crt_certificate', residues: [['0', m]], certificate: {kind: 'solution', solution: '0', modulus: '1'}}).status, 'invalid', `CRT checker partial modulus ${m}`);
+  }
+  equal(invalidModuli, 3, 'CRT nonpositive modulus seed class');
+  const primeSeven = numberTheory({op: 'certify_prime', input: '7'}).certificate;
+  equal(numberTheory({op: 'check_primality_certificate', input: '11', certificate: primeSeven}).status, 'invalid', 'Pratt receipt bound to explicit integer');
+  const missingFactors = JSON.parse(JSON.stringify(primeSeven)); missingFactors.factors.pop(); missingFactors.subcerts.pop();
+  equal(numberTheory({op: 'check_primality_certificate', input: '7', certificate: missingFactors}).status, 'invalid', 'Pratt factor completeness');
+  equal(numberTheory({op: 'check_factorization_certificate', input: '1', certificate: {factors: [['1', 4294967295]], primality: []}}).status, 'invalid', 'forged unit base rejected before native exponent loop');
+  equal(numberTheory({op: 'check_composite_certificate', input: String((1n << 127n) - 2n), certificate: {divisor: '2'}}).valid, true, 'stored checkers bypass producer magnitude admission');
+  equal(numberTheory({op: 'certify_prime', input: '7'}, {max_producer_abs: '6'}).reason, 'ntheory_producer_input_budget', 'integer producer magnitude admission');
+  equal(numberTheory({op: 'certify_prime', input: '7'}, {max_certificate_units: 0}).reason, 'ntheory_certificate_budget', 'prime receipt output admission');
+  equal(numberTheory({op: 'certify_factorization', input: '12'}, {max_certificate_units: 0}).reason, 'ntheory_certificate_budget', 'factorization receipt output admission');
+  equal(numberTheory({op: 'check_primality_certificate', input: '7', certificate: primeSeven}, {max_certificate_depth: 0}).reason, 'ntheory_certificate_depth', 'Pratt depth admission');
+  equal(numberTheory({op: 'certify_crt', residues: [['1', '3']]}, {max_residues: 0}).reason, 'ntheory_residue_budget', 'CRT count admission');
+  equal(numberTheory({op: 'certify_prime', input: 'not-an-integer'}).status, 'error', 'number-theory malformed decimal');
+  equal(numberTheory({op: 'certify_crt', residues: [['0', ntMax], ['0', '2']]}).status, 'unknown', 'consistent CRT beyond i128 least spacing declines');
+  equal(numberTheory({op: 'check_crt_certificate', residues: [['0', ntMax], ['0', '2']], certificate: {kind: 'solution', solution: '0', modulus: ntMax}}).status, 'invalid', 'CRT overflow never certifies wrong finite spacing');
+  equal(numberTheory({op: 'check_primality_certificate', input: '7', certificate: primeSeven}, {max_certificate_units: 0}).reason, 'ntheory_certificate_budget', 'stored Pratt input admission');
+  equal(numberTheory({op: 'certify_prime', input: '7'}, {max_certificate_depth: 129}).reason, 'ntheory_stack_admission', 'certificate conversion stack setting admission');
+  for (const base of ['0', '1', '2']) equal(numberTheory({op: 'check_factorization_certificate', input: '1', certificate: {factors: [[base, 4294967295]], primality: []}}).status, 'invalid', `forged huge prime power ${base} rejected`);
+  equal(numberTheory({op: 'certify_crt', residues: [['1', '3']]}, {max_producer_abs: '0'}).status, 'certified', 'CRT is independent of integer-producer magnitude setting');
+  equal(numberTheory({op: 'check_composite_certificate', input: '9', certificate: {divisor: '3', proved: true}}).status, 'error', 'receipt does not accept a producer proof flag');
+  const twelveReceipt = numberTheory({op: 'certify_factorization', input: '12'}).certificate;
+  equal(numberTheory({op: 'check_factorization_certificate', input: '18', certificate: twelveReceipt}).status, 'invalid', 'factor product bound to explicit absolute input');
+  equal(numberTheory({op: 'check_factorization_certificate', input: '-12', certificate: twelveReceipt}).valid, true, 'absolute factorization statement permits either input sign');
+
   const gf2 = (operation, limits = {}) => cas({op: 'gf2', request: {operation, limits}});
   equal(gf2({op: 'capabilities'}).operations.length, 9, 'GF2 operation catalog');
   equal(gf2({op: 'capabilities'}).checkers, ['packed_rabin', 'dense_coefficients'], 'GF2 distinct arithmetic checkers');
