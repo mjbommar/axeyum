@@ -808,3 +808,97 @@ actual dimensions and coefficient growth of every viable matrix shape before
 entering native search. Target pointer arithmetic is checked independently of
 raised work limits. These are conservative admission scores, not hard heap or
 time limits. The playground's **sequence recurrence** example fits factorials.
+
+## Analytic series evidence
+
+```json
+{"op":"analytic_series","request":{"operation":{"op":"radius_of_convergence","numerator":[{"numerator":"1","denominator":"1"}],"denominator":[{"numerator":"1","denominator":"1"},{"numerator":"0","denominator":"1"},{"numerator":"1","denominator":"1"}]}}}
+```
+
+All polynomial coefficient arrays are low degree first, using arbitrary-precision
+Fraction strings. The operations are:
+
+| Operation | Inputs | Successful result |
+|---|---|---|
+| `capabilities` | none | operations, default profile and native tolerances |
+| `radius_of_convergence` | `numerator`, `denominator` | `certified/analytic_radius_rechecked` |
+| `coefficient_asymptotics` | both polynomials, `base` | `sampled/asymptotic_verified_at_finite_n` |
+| `dominant_pole_amplitude` | both polynomials, `base` | `certified/dominant_pole_amplitude_rechecked` |
+| `check` | `certificate` | `verified` with the certificate's own assurance/scope |
+
+These receipts use native mathematical replay, not kernel admission or Lean
+proofs. Radius conclusions retain four distinct kinds: `infinite`, `exact`
+(with rational `value`), `algebraic` (a polynomial and coarse/refined brackets),
+and `lower_bound` (with `value`). A lower bound is never relabeled as exact.
+Split identities, coprimality witnesses, positive factor support, modulus routes
+and root analysis are retained and checked.
+
+Coefficient-asymptotic evidence carries the three indices `base`, `2*base`,
+`4*base`, exact coefficients, normalized ratios and relative errors. Nested
+radius and exponent claims are also rechecked. Shrinking errors at those finite
+indices do not prove a limit. Stored replay retains the finite-sample assurance;
+its `verified` status describes those carried quantities. Native tolerances
+are advertised in `capabilities`. A larger base may be needed to reach them.
+A periodic function can also fit selected finite indices while lacking a
+single dominant-pole amplitude. Those outcomes remain separate.
+
+Dominant-pole amplitudes retain the exact rational/algebraic pole, its
+multiplicity, amplitude coordinates, cofactor, certified tail gap and a finite
+consecutive coefficient window. Competing dominant moduli are declined rather
+than averaged. The exact amplitude and tail argument have their own checks;
+the finite window is a cross-check, not the sole justification.
+
+Every producer returns a complete `certificate` in the form
+`{"kind":"radius","data":{...}}`, with corresponding kinds
+`coefficient_asymptotics` and `dominant_pole_amplitude`. `check` also accepts
+`factor_modulus_bound` data taken from a radius receipt. All native fields
+survive round trips, including per-factor route, multiplicity, lower bound and
+modulus polynomial, Bezout data, every bracket, sample count and tolerance.
+Standalone factor error context uses index zero. Producer publication additionally
+binds the actual function and requested sample population.
+
+Malformed JSON/Fractions return `error`. Semantic certificate refusal returns
+`rejected`; computational primitive declines remain `unknown`, with native
+detail. Producer declines use `analytic_native_decline` and preserve a native
+kind plus fields such as measured tolerance error or competing-factor count.
+Nested amplitude radius declines retain their `radius` stage and cause. A
+producer/checker disagreement returns `error`. Empty/zero denominators and
+denominators vanishing at the origin retain native declines.
+
+The strict `request.limits` profile has these defaults:
+
+| Field | Default | Scope |
+|---|---:|---|
+| `max_polynomial_degree` | 32 | raw polynomial vectors and expanded factor products |
+| `max_analysis_degree` | 512 | carried and route-derived modulus/root-analysis shapes |
+| `max_factors` | 32 | actual carried factors; conservative producer shape bound |
+| `max_total_multiplicity` | 32 | actual carried powers and sample exponents |
+| `max_sample_index` | 2048 | actual and derived native sample indices |
+| `max_samples` | 128 | finite sample populations and carried quantity arrays |
+| `max_coefficients` | 65,536 | cap applied separately to decoded inputs and complete native receipt footprint |
+| `max_component_bits` | 1,048,576 | conservative decimal input width and actual native component width |
+| `max_estimated_work_bits` | `"1125899906842624"` | cumulative nominal multiphase bit-work; u64 decimal string |
+
+Admission uses actual carried data, not just declared metadata. Expanded
+polynomial degrees and sample-index products are checked against target vector
+addressing independently of caller-raised limits. Work admission includes
+polynomial/root-analysis shapes, coefficient growth and finite series work.
+Producer shape bounds are conservative; stored replay can admit a smaller
+actual shape. An unknown resource result does not refute the mathematical claim.
+
+Raw parsing/work reasons reuse the FPS budget reasons. Domain-specific reasons
+include `analytic_degree_budget`, `analytic_analysis_degree_budget`,
+`analytic_factor_budget`, `analytic_factorization_shape_budget`,
+`analytic_multiplicity_budget`, `analytic_expanded_degree_budget`,
+`analytic_sample_index_budget`, `analytic_sample_count_budget`,
+`analytic_coefficient_budget` and `analytic_component_bit_budget`.
+Parsed requests carry `effective_limits`; active-budget responses report
+`work_bits_used` as a decimal string. Enclosing CAS byte/literal limits still
+apply, and can independently limit replay of a large generated receipt.
+
+The work score is an admission model, not heap bytes or a hard deadline. Use a
+worker for responsiveness and termination. Native factorization and other
+primitives retain width/cost limits even with a raised profile. The bridge
+avoids expression/IR promotion and retains the native arbitrary-precision root
+fallback and scalar-content normalization. The playground demonstrates a
+complex-root convergence radius and finite coefficient evidence separately.

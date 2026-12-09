@@ -59,6 +59,8 @@
     <button class="chip" data-ex="gf2">binary polynomial certificate</button>
     <button class="chip" data-ex="finite-field">finite-field factorization</button>
     <button class="chip" data-ex="sequences">sequence recurrence</button>
+    <button class="chip" data-ex="analytic-radius">convergence radius</button>
+    <button class="chip" data-ex="analytic-samples">finite coefficient evidence</button>
     <button class="chip" data-ex="fps">formal series proof</button>
     <button class="chip" data-ex="statistics">exact statistics</button>
     <button class="chip" data-ex="permutation">permutation power</button>
@@ -130,6 +132,8 @@ const EXAMPLES = {
   matrix: JSON.stringify({op: "matrix", request: {operation: {op: "inverse", input: {rows: 2, cols: 2, data: [1, 2, 3, 5].map(n => ({kind: "rational", numerator: String(n), denominator: "1"}))}}}}, null, 2),
   configured: JSON.stringify({op: "run", mode: "session", input: "(set-logic QF_BV) (declare-const x (_ BitVec 8)) (assert (= x #x2a)) (check-sat) (get-value (x))", config: {timeout_ms: 2000, node_budget: "10000", model_preference: "zero"}}, null, 2),
   sequences: JSON.stringify({op: "sequences", request: {operation: {op: "guess_p_recursive", terms: [1, 1, 2, 6, 24, 120, 720, 5040].map(n => ({numerator: String(n), denominator: "1"})), max_order: 1, max_degree: 1}}}, null, 2),
+  "analytic-radius": JSON.stringify({op: "analytic_series", request: {operation: {op: "radius_of_convergence", numerator: [{numerator: "1", denominator: "1"}], denominator: [1, 0, 1].map(n => ({numerator: String(n), denominator: "1"}))}}}, null, 2),
+  "analytic-samples": JSON.stringify({op: "analytic_series", request: {operation: {op: "coefficient_asymptotics", numerator: [{numerator: "1", denominator: "1"}], denominator: [1, -2, 1].map(n => ({numerator: String(n), denominator: "1"})), base: 128}}}, null, 2),
   fps: JSON.stringify({op: "fps", request: {operation: {op: "rational_expansion", numerator: [{numerator: "1", denominator: "1"}], denominator: [1, -1, -1].map(n => ({numerator: String(n), denominator: "1"})), order: 10}}}, null, 2),
   statistics: JSON.stringify({op: "statistics", request: {operation: {op: "sample_variance", input: [2, 4, 4, 4, 5, 5, 7, 9].map(n => ({numerator: String(n), denominator: "1"}))}}}, null, 2),
   permutation: JSON.stringify({op: "permutation", request: {operation: {op: "power", input: [1, 2, 0, 4, 3], exponent: "18446744073709551615"}}}, null, 2),
@@ -185,7 +189,7 @@ $("query").value = EXAMPLES.sat;
 for (const c of document.querySelectorAll(".chip"))
   c.onclick = () => {
     $("query").value = EXAMPLES[c.dataset.ex];
-    $("mode").value = c.dataset.ex === "resource" ? "cas-limits" : c.dataset.ex === "optimize" ? "lex" : ["matrix", "matrix-power", "integer-gcd", "boolean", "finite-field", "wide-rational", "gf2", "number-theory", "gf2-artifact", "permutation", "statistics", "fps", "sequences"].includes(c.dataset.ex) ? "cas" : ["cas", "cas-limits", "lean", "evidence", "configured", "geometry", "cnf"].includes(c.dataset.ex) ? c.dataset.ex : "session";
+    $("mode").value = c.dataset.ex === "resource" ? "cas-limits" : c.dataset.ex === "optimize" ? "lex" : ["matrix", "matrix-power", "integer-gcd", "boolean", "finite-field", "wide-rational", "gf2", "number-theory", "gf2-artifact", "permutation", "statistics", "fps", "sequences", "analytic-radius", "analytic-samples"].includes(c.dataset.ex) ? "cas" : ["cas", "cas-limits", "lean", "evidence", "configured", "geometry", "cnf"].includes(c.dataset.ex) ? c.dataset.ex : "session";
     if (c.dataset.ex === "resource") $("cas-limits").value = JSON.stringify({max_estimated_bits: 128}, null, 2);
     updateMode();
   };

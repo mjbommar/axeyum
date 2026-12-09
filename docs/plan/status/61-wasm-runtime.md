@@ -4,42 +4,39 @@
 
 **WASM runtime expansion (`WIP`, wasm-runtime, 2026-12-09; CON consumer work, user-directed).**
 Broad solver/session/optimization, CAS and evidence routes exposed. Sequence
-361b6c81e; positive factor support f6eba0df3. Full scope/receipts in
-[notes](../notes/wasm-runtime.md).
+361b6c81e; factor support f6eba0df3; non-pooling machine paths30b5d9691.
+Full scope/measurements in [notes](../notes/wasm-runtime.md).
 
-Current prerequisite: analytic machine conversions never intern wide values.
-Shared checked conversion covers polynomial coefficients/root endpoints and
-optional amplitude cross-checks. Preserve BigRational root fallback; count all
-roots inside a strict Cauchy bound. Factorization removes scalar content at
-full width before narrowing its monic shape. ADR3200 records the contract.
-No direct analytic WASM API exposed yet.
+Current increment adds analytic_series: native radius, coefficient-asymptotic
+and dominant-pole amplitude producers, plus complete replay and standalone
+factor bounds. Codecs retain every native field. Publication binds function
+and sample population; resource admission covers actual/derived shapes, powers,
+indices, raw/native values and nominal work. Asymptotic samples stay sampled
+with finite-n assurance; native radius/amplitude checks are not kernel admission.
+ADR3250 and API/playground docs preserve these claim boundaries.
 
-Process-isolated control covers native boundaries, wide numerator/denominator
-declines, wide root coefficients/endpoints, scalar-wide radii and wide amplitude
-production/replay with unchanged pool population. Analytic63/amplitude43 pass;
-current all-target CAS Clippy passes. Frozen-frame mutation baseline63 passes;
-restoring promotion kills exactly1 intended test (tool56815 completed).
-First mutation attempt was unmeasurable (nested summaries); recorded, not counted.
+Host106/all-target Clippy pass. Debug/release WASM builds/target Clippy pass;
+Node/Chromium3366 each and UI106 each, both profiles, pass. Independent JS
+references check exact quantities and scope. Mutation baseline7 passes; each
+of8 deletions kills exactly1 intended test. Current workspace5990/0/15 across25
+audited Cargo-authority libraries; source
+539276e92345a21c399badb8e4f4a8fec630bd6a64a10def61684c73117ca3f9.
+Prefix/var/tmp/axeyum-wasm-analytic-. Release15,090,943 bytes/gzip4,348,876; SHA
+8e3dbe5247e179eded7e0d27221786c9e6116a3a8d9492bde6d1e0987917ed46.
+Formatting, syntax, generated-index and link checks pass.
+Playground release package matches; prior machine-bound workspace/target gates
+also completed before WASM integration, as recorded in notes.
 
-FROZEN current gates: workspace1871696/tool46324, prefix
-/var/tmp/axeyum-wasm-analytic-machine-bound-workspace; source
-b4a5bd23e60d830b7abbf6a44fdf112cc5831d704104c0b053ff55b71e634d7e.
-Kernel1871745/tool80489, prefix/var/tmp/axeyum-wasm-kernel-analytic-machine-bound;
-native source09f4f242811b15fc85474a22389dd2fee132d4b8bd9562012420fe77b5295334.
-Reserve one40G kernel runtime after compilation. Auditors tools2056/48429 wait
-on exact supervisors and require actual names/hashes/unchanged sources.
-Target1873240/tool39466 waits for workspace success, then validates both WASM
-profiles/Node/Chromium/UI and restores release playground; prefix
-/var/tmp/axeyum-wasm-analytic-machine-bound-target.
+Native kernel1871745/tool80489 remains RUNNING, prefix
+/var/tmp/axeyum-wasm-kernel-analytic-machine-bound; native source
+09f4f242811b15fc85474a22389dd2fee132d4b8bd9562012420fe77b5295334.
+Last independent audit62 batches/1984 of2655 names,1983/0/1, actual --list,
+individual logs/ranges, binary hash and sources match. Preserve one40G runtime
+and isolated artifact; full auditor tool48429 waits for terminal success.
+NO native kernel/CAS/IR/arith Rust or manifest edits until it completes. WASM
+source freeze lifted after current workspace/target completion. No duplicate
+kernel run or restart from observation timeout.
 
-No Rust/manifest edits until workspace+target terminal; native kernel/CAS/IR/arith
-freeze lasts through kernel completion. Earlier unsuffixed broad jobs were
-intentionally stopped for the known Clippy correction, not a timeout. Prior
-radius-support workspace/kernel passes are historical for this source frame.
-
-Formatting, links and generated-index checks pass.
-
-Next: finish current gates; expose full analytic evidence with actual
-sample products, factor-degree/multiplicity and root-work admission. Preserve
-finite-sample labels. Retain wide statistics/groups, incremental CNF and all
-remaining rational/group/checker/elimination/cloning/pool routes.
+Next: finish/audit native dependency gate, then
+continue wide statistics/groups, incremental CNF and all remaining rational/
+group/checker/elimination/cloning/pool routes.

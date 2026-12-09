@@ -14087,5 +14087,34 @@ SUITES["cas-fps-machine-conversions"] = (
       "    Rational::from_big_rational(value)")],
 )
 
+SUITES["wasm-analytic-admission-and-replay"] = (
+    "crates/axeyum-wasm/src/cas_fps_analytic.rs",
+    Cargo(("-p", "axeyum-wasm", "--lib", "analytic::tests::"), "wasm-cas"),
+    [("drop actual producer request binding",
+      "    if !bound(&c, p, q, base) {",
+      "    if false && !bound(&c, p, q, base) {"),
+     ("publish a native checker error as success",
+      "    if let Err(error) = result {",
+      "    if let Err(error) = result.or::<CheckError>(Ok(())) {"),
+     ("erase expanded product degree from work shape",
+      "        self.polynomial = self.polynomial.max(n);",
+      "        self.polynomial = self.polynomial.max(0);"),
+     ("drop actual carried multiplicity admission",
+      "        if self.multiplicity > u64::from(l.max_total_multiplicity) {",
+      "        if false && self.multiplicity > u64::from(l.max_total_multiplicity) {"),
+     ("drop generated numerator width admission",
+      "            if c.numer().bits() > u64::from(l.max_component_bits)",
+      "            if c.numer().bits().min(0) > u64::from(l.max_component_bits)"),
+     ("drop generated denominator width admission",
+      "                || c.denom().bits() > u64::from(l.max_component_bits)",
+      "                || c.denom().bits().min(0) > u64::from(l.max_component_bits)"),
+     ("drop derived analysis degree admission",
+      "        if n > u64::from(l.max_analysis_degree) {",
+      "        if false && n > u64::from(l.max_analysis_degree) {"),
+     ("drop standalone factor count admission",
+      '            bounded(1, l.max_factors, "analytic_factor_budget")?;',
+      '            bounded(0, l.max_factors, "analytic_factor_budget")?;')],
+)
+
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv))

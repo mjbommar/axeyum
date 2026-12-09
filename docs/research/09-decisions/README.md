@@ -1111,3 +1111,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [3100](adr-3100-wasm-sequences-certify-finite-populations.md) | WASM sequence receipts certify finite populations | accepted |
 | [3150](adr-3150-radius-certificates-require-positive-factor-support.md) | Radius certificates require positive factor support | accepted |
 | [3200](adr-3200-analytic-machine-paths-never-intern-wide-values.md) | Analytic machine paths never intern wide values | accepted |
+| [3250](adr-3250-wasm-analytic-series-preserve-proof-scope-and-admit-work.md) | WASM analytic series preserve proof scope and admit work | accepted |

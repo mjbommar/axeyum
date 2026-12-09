@@ -680,6 +680,134 @@ export function checkRuntime(wasm) {
   const impossibleSequenceShape = sequence({op: 'guess_p_recursive', terms: Array(129).fill(fq(0)), max_order: 128, max_degree: 67108862}, {max_order: 67108862, max_estimated_work_bits: '18446744073709551615'});
   equal(impossibleSequenceShape.reason, 'fps_address_space_limit', 'P-recursive matrix dimensions cannot overflow target pointer width');
   equal(sequence(sequenceLinearOperation).status, 'certified', 'runtime remains usable after impossible sequence shape');
+  const analytic = (operation, limits = {}) => cas({op: 'analytic_series', request: {operation, limits}});
+  const analyticMaxWork = {max_estimated_work_bits: '18446744073709551615'};
+  const analyticCatalog = analytic({op: 'capabilities'});
+  equal(analyticCatalog.operations, ['capabilities', 'radius_of_convergence', 'coefficient_asymptotics', 'dominant_pole_amplitude', 'check'], 'complete analytic producer/replay catalog');
+  equal(analyticCatalog.certificate_kinds, ['radius', 'coefficient_asymptotics', 'dominant_pole_amplitude', 'factor_modulus_bound'], 'complete native analytic wire kinds');
+  const analyticEval = (coefficients, x) => coefficients.reduceRight((acc, coefficient) => qAdd(readQ(coefficient), qMul(x, acc)), q(0n));
+  for (const [numerator, denominator, kind, value] of [
+    [[1], [2], 'infinite', null],
+    [[1, -1], [1, -1], 'infinite', null],
+    [[1], [1, -2], 'exact', q(1n, 2n)],
+    [[1], [4, 0, 1], 'exact', q(2n)],
+    [[1], [1, -1, -1], 'algebraic', null],
+    [[1], Array(11).fill(1), 'lower_bound', q(1n, 2n)],
+  ]) {
+    const result = analytic({op: 'radius_of_convergence', numerator: numerator.map(fq), denominator: denominator.map(fq)}, analyticMaxWork);
+    equal([result.status, result.assurance], ['certified', 'analytic_radius_rechecked'], 'native analytic radius conclusion rechecked');
+    const data = result.certificate.data, conclusion = data.radius;
+    equal(conclusion.kind, kind, 'radius preserves exact/algebraic/infinite/lower-bound distinction');
+    if (value) equal(conclusion.value, qWire(value), 'known rational radius or lower bound');
+    if (kind === 'algebraic') {
+      const lower = readQ(conclusion.lower), upper = readQ(conclusion.upper);
+      equal(qCompare(lower, upper), -1, 'algebraic radius has nonempty exact bracket');
+      equal(qCompare(analyticEval([fq(-1), fq(1), fq(1)], lower), q(0n)), -1, 'independent Fibonacci radius polynomial below zero at lower endpoint');
+      equal(qCompare(analyticEval([fq(-1), fq(1), fq(1)], upper), q(0n)), 1, 'independent Fibonacci radius polynomial above zero at upper endpoint');
+    }
+    equal(analytic({op: 'check', certificate: result.certificate}, analyticMaxWork).status, 'verified', 'complete stored analytic radius replays');
+    for (const factor of data.factors) equal(analytic({op: 'check', certificate: {kind: 'factor_modulus_bound', data: factor}}, analyticMaxWork).status, 'verified', 'native factor-modulus evidence replays independently');
+  }
+  for (const denominator of [[1, -2], [1, -2, 1]]) {
+    const base = denominator.length === 2 ? 8 : 128;
+    const result = analytic({op: 'coefficient_asymptotics', numerator: [fq(1)], denominator: denominator.map(fq), base});
+    equal([result.status, result.assurance], ['sampled', 'asymptotic_verified_at_finite_n'], 'finite coefficient observations retain sampled assurance');
+    equal(result.sample_indices, [base, 2 * base, 4 * base], 'requested finite sample population is bound');
+    const c = result.certificate.data, rho = readQ(c.rho), exponent = c.exponent;
+    const ratios = c.samples.map((n, i) => {
+      const coefficient = denominator.length === 2 ? q(2n ** BigInt(n)) : q(BigInt(n + 1));
+      equal(c.coefficients[i], qWire(coefficient), 'independent exact sampled coefficient');
+      const ratio = qMul(coefficient, q(rho[0] ** BigInt(n), rho[1] ** BigInt(n) * BigInt(n) ** BigInt(exponent)));
+      equal(c.ratios[i], qWire(ratio), 'independent exact normalized sample ratio');
+      return ratio;
+    });
+    const reference = ratios[2];
+    for (let i = 0; i < 3; i++) {
+      const delta = qAdd(q(ratios[i][0] * reference[1], ratios[i][1] * reference[0]), q(-1n));
+      equal(c.relative_errors[i], qWire([delta[0] < 0n ? -delta[0] : delta[0], delta[1]]), 'independent exact finite relative spread');
+    }
+    equal(analytic({op: 'check', certificate: result.certificate}).assurance, 'asymptotic_verified_at_finite_n', 'stored replay does not upgrade samples to a limit proof');
+  }
+  for (const [numerator, denominator, base, amplitudeValue, multiplicity] of [
+    [[3], [1, -2], 8, q(3n), 1],
+    [[1], [1, -2, 1], 128, q(1n), 2],
+    [[1], [1, -3, 3, -1], 512, q(1n, 2n), 3],
+  ]) {
+    const result = analytic({op: 'dominant_pole_amplitude', numerator: numerator.map(fq), denominator: denominator.map(fq), base}, analyticMaxWork);
+    equal([result.status, result.assurance], ['certified', 'dominant_pole_amplitude_rechecked'], 'exact dominant-pole amplitude rechecked');
+    const c = result.certificate.data;
+    equal(c.amplitude, {kind: 'rational', value: qWire(amplitudeValue)}, 'known rational amplitude');
+    equal(c.pole, {kind: 'rational', value: qWire(multiplicity === 1 ? q(1n, 2n) : q(1n))}, 'known exact rational dominant pole');
+    equal(c.multiplicity, multiplicity, 'pole multiplicity retained');
+    equal(c.tail.kind, 'only_singularity', 'single pole retains complete tail claim');
+    for (let i = 0; i < 4; i++) {
+      const n = base + i;
+      const coefficient = multiplicity === 1 ? q(3n * 2n ** BigInt(n)) : multiplicity === 2 ? q(BigInt(n + 1)) : q(BigInt(n + 1) * BigInt(n + 2), 2n);
+      equal(c.samples[i].index, n, 'amplitude window binds actual requested indices');
+      equal(c.samples[i].coefficient, qWire(coefficient), 'independent exact amplitude-window coefficient');
+      const error = multiplicity === 1 ? q(0n) : multiplicity === 2 ? q(1n, BigInt(n)) : q(3n * BigInt(n) + 2n, BigInt(n) ** 2n);
+      equal(c.samples[i].error_bound, qWire(error), 'independent exact relative error at rational pole');
+    }
+    equal(analytic({op: 'check', certificate: result.certificate}, analyticMaxWork).status, 'verified', 'stored amplitude and complete nested radius replay');
+  }
+  const analyticFib = analytic({op: 'dominant_pole_amplitude', numerator: [fq(1)], denominator: [1, -1, -1].map(fq), base: 16}, analyticMaxWork);
+  equal(analyticFib.status, 'certified', 'algebraic pole amplitude supported');
+  equal(analyticFib.certificate.data.amplitude, {kind: 'algebraic', coefficients: [qWire(q(3n, 5n)), qWire(q(1n, 5n))]}, 'independent Fibonacci amplitude in pole power basis');
+  const analyticFibNumbers = [0n, 1n];
+  for (let i = 2; i <= 20; i++) analyticFibNumbers.push(analyticFibNumbers[i - 1] + analyticFibNumbers[i - 2]);
+  for (const sample of analyticFib.certificate.data.samples) equal(sample.coefficient, fq(analyticFibNumbers[sample.index + 1]), 'independent Fibonacci coefficient in algebraic window');
+  const analyticFibTail = readQ(analyticFib.certificate.data.tail.value);
+  equal(qCompare(analyticFibTail, readQ(analyticFib.certificate.data.radius.radius.upper)), 1, 'tail gap lies beyond algebraic radius bracket');
+  equal(qCompare(analyticEval([fq(-1), fq(-1), fq(1)], analyticFibTail), q(0n)), -1, 'independent Fibonacci second-modulus polynomial validates the gap');
+  equal(analytic({op: 'check', certificate: analyticFib.certificate}, analyticMaxWork).status, 'verified', 'algebraic pole/amplitude/tail codec replays');
+  for (const numerator of [-1, 0, 1]) for (const [denominator, reason] of [[[], 'empty_denominator'], [[0], 'empty_denominator'], [[0, 0], 'empty_denominator'], [[0, 1], 'singular_at_zero']]) {
+    const result = analytic({op: 'radius_of_convergence', numerator: [fq(numerator)], denominator: denominator.map(fq)});
+    equal([result.status, result.native_decline], ['unknown', reason], 'degenerate denominator seed class retains native decline');
+  }
+  const analyticPeriodicSamples = analytic({op: 'coefficient_asymptotics', numerator: [fq(1)], denominator: [1, 0, -1].map(fq), base: 8});
+  equal([analyticPeriodicSamples.status, analyticPeriodicSamples.assurance, analyticPeriodicSamples.certificate.data.coefficients], ['sampled', 'asymptotic_verified_at_finite_n', [fq(1), fq(1), fq(1)]], 'periodic observations at selected indices remain finite evidence');
+  equal(analytic({op: 'check', certificate: analyticPeriodicSamples.certificate}).assurance, 'asymptotic_verified_at_finite_n', 'replay retains finite scope for periodic observations');
+  const analyticPeriodic = analytic({op: 'dominant_pole_amplitude', numerator: [fq(1)], denominator: [1, 0, -1].map(fq), base: 8});
+  equal([analyticPeriodic.status, analyticPeriodic.native_decline, analyticPeriodic.fields.factors], ['unknown', 'shared_dominant_modulus', 2], 'periodic competing poles are declined');
+  const analyticNestedDecline = analytic({op: 'dominant_pole_amplitude', numerator: [fq(1)], denominator: [], base: 8});
+  equal([analyticNestedDecline.status, analyticNestedDecline.native_decline, analyticNestedDecline.fields.cause.native_decline], ['unknown', 'radius', 'empty_denominator'], 'nested producer decline retains its radius stage');
+  const analyticTooEarly = analytic({op: 'coefficient_asymptotics', numerator: [fq(1)], denominator: [1, -2, 1].map(fq), base: 8});
+  equal([analyticTooEarly.status, analyticTooEarly.native_decline, analyticTooEarly.fields.error], ['unknown', 'tolerance_exceeded', qWire(q(1n, 11n))], 'finite sample failure retains exact measured spread');
+  const analyticOperation = {op: 'radius_of_convergence', numerator: [fq(1)], denominator: [1, -1].map(fq)};
+  for (const [limits, reason] of [
+    [{max_polynomial_degree: 0}, 'analytic_degree_budget'],
+    [{max_analysis_degree: 0}, 'analytic_analysis_degree_budget'],
+    [{max_factors: 0}, 'analytic_factorization_shape_budget'],
+    [{max_total_multiplicity: 0}, 'analytic_factorization_shape_budget'],
+    [{max_coefficients: 1}, 'fps_coefficient_budget'],
+    [{max_component_bits: 1}, 'fps_component_bit_budget'],
+    [{max_estimated_work_bits: '0'}, 'fps_work_budget'],
+  ]) {
+    const limited = analytic(analyticOperation, limits);
+    equal([limited.status, limited.reason], ['unknown', reason], 'analytic producer admission declines before native work');
+    equal(analytic(analyticOperation, limited.effective_limits), limited, 'effective analytic profile deterministically replays');
+    equal(analytic(analyticOperation).status, 'certified', 'raised default profile admits same rational function');
+  }
+  const analyticOrdinary = analytic(analyticOperation);
+  equal(analytic({op: 'check', certificate: analyticOrdinary.certificate}, {max_total_multiplicity: 0}).reason, 'analytic_multiplicity_budget', 'stored native powers use actual carried multiplicity');
+  equal(analytic({op: 'check', certificate: analyticOrdinary.certificate}, {max_analysis_degree: 2}).status, 'verified', 'stored replay uses actual analysis shape');
+  const analyticLargeSamples = analytic({op: 'coefficient_asymptotics', numerator: [fq(1)], denominator: [1, -1].map(fq), base: 4294967295}, {max_sample_index: 4294967295, max_estimated_work_bits: '18446744073709551615'});
+  equal([analyticLargeSamples.status, analyticLargeSamples.reason], ['unknown', 'fps_address_space_limit'], 'full-u32 sample products cannot overflow WASM pointer arithmetic');
+  equal(analytic(analyticOperation).status, 'certified', 'instance remains usable after impossible sample shape');
+  const analyticGrowing = {op: 'coefficient_asymptotics', numerator: [fq(1)], denominator: [1, -2].map(fq), base: 32};
+  equal(analytic(analyticGrowing, {max_component_bits: 64}).reason, 'analytic_component_bit_budget', 'generated wide sample values also spend component admission');
+  const analyticGrowingRaised = analytic(analyticGrowing, {max_component_bits: 1024});
+  equal(analyticGrowingRaised.status, 'sampled', 'raised output component profile admits wide exact sample');
+  equal(analyticGrowingRaised.certificate.data.coefficients[2], fq(2n ** 128n), 'wide generated coefficient survives the WASM JSON boundary exactly');
+  const analyticGrowingDenominator = {op: 'coefficient_asymptotics', numerator: [fq(1)], denominator: [fq(1), qWire(q(-1n, 2n))], base: 32};
+  equal(analytic(analyticGrowingDenominator, {max_component_bits: 64}).reason, 'analytic_component_bit_budget', 'generated sample denominators also spend component admission');
+  const analyticDenominatorRaised = analytic(analyticGrowingDenominator, {max_component_bits: 1024});
+  equal(analyticDenominatorRaised.status, 'sampled', 'raised profile admits exact wide sample denominators');
+  equal(analyticDenominatorRaised.certificate.data.coefficients[2], qWire(q(1n, 2n ** 128n)), 'wide generated denominator survives the WASM JSON boundary exactly');
+  equal(analytic({op: 'capabilities', unexpected: 1}).status, 'error', 'analytic operations reject unknown fields');
+  for (const limits of [{typo: 1}, {max_estimated_work_bits: 1}, {max_estimated_work_bits: '18446744073709551616'}]) equal(analytic({op: 'capabilities'}, limits).status, 'error', 'analytic profile rejects invalid controls');
+  const analyticLiteral = JSON.parse(wasm.cas_json_with_limits(JSON.stringify({op: 'analytic_series', request: {operation: {op: 'radius_of_convergence', numerator: [fq(10)], denominator: [fq(1)]}}}), JSON.stringify({max_literal_digits: 1})));
+  equal(analyticLiteral.reason, 'cas_integer_literal_digits', 'enclosing literal admission reaches analytic input parser');
   const permutation = (operation, limits = {}) => cas({op: 'permutation', request: {operation, limits}});
   const permutationCatalog = permutation({op: 'capabilities'});
   equal(permutationCatalog.operations, ['capabilities', 'identity', 'from_cycles', 'compose', 'inverse', 'cycles', 'order', 'sign', 'apply', 'power'], 'complete native permutation operation catalog');

@@ -126,3 +126,9 @@ rational generating functions and complete native certificate replay. These
 receipts certify the supplied finite term population. They do not prove a law
 for future terms. Arbitrary-precision coefficients share the FPS admission
 profile. See the [sequence guide](../../docs/user-guide/wasm-cas.md#sequence-recurrences).
+
+The CAS `analytic_series` domain adds convergence radii, finite coefficient
+asymptotic evidence, exact dominant-pole amplitudes and complete native replay.
+It preserves lower-bound and algebraic radius claims, all nested witnesses and
+finite-sample scope. Shape, width and nominal work admission precede native
+production/checking. See the [analytic guide](../../docs/user-guide/wasm-cas.md#analytic-series-evidence).

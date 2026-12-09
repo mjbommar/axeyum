@@ -1,4 +1,7 @@
 //! Arbitrary-precision native formal series and statement-bound identity replay.
+#[path = "cas_fps_analytic.rs"]
+pub(super) mod analytic;
+
 #[path = "cas_fps_sequences.rs"]
 pub(super) mod sequences;
 

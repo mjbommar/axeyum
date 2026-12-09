@@ -85,6 +85,10 @@ try {
   assert(get('timeout').disabled, 'import uses record limits and worker cancellation');
   const sequence = await runExample('sequences');
   assert(sequence.status === 'certified' && sequence.assurance === 'sequence_prefix_rechecked' && sequence.equations_checked === 7 && sequence.claim_scope === 'supplied terms only', 'finite factorial recurrence receipt');
+  const analyticRadius = await runExample('analytic-radius');
+  assert(analyticRadius.status === 'certified' && analyticRadius.assurance === 'analytic_radius_rechecked' && analyticRadius.certificate.data.radius.kind === 'exact' && analyticRadius.certificate.data.radius.value.numerator === '1', 'complex-root convergence radius receipt');
+  const analyticSamples = await runExample('analytic-samples');
+  assert(analyticSamples.status === 'sampled' && analyticSamples.assurance === 'asymptotic_verified_at_finite_n' && JSON.stringify(analyticSamples.sample_indices) === '[128,256,512]', 'finite coefficient evidence keeps sampled scope');
   const formal = await runExample('fps');
   assert(formal.status === 'certified' && formal.assurance === 'fps_identity_rechecked' && formal.series.coefficients[10].numerator === '89', 'formal rational expansion receipt');
   const statistic = await runExample('statistics');

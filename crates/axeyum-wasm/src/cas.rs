@@ -387,6 +387,7 @@ requests! {
     Statistics => "statistics" { request: statistics::Request },
     Fps => "fps" { request: fps::Request },
     Sequences => "sequences" { request: fps::sequences::Request },
+    AnalyticSeries => "analytic_series" { request: fps::analytic::Request },
     Normalize => "normalize" {
         expr: Expr,
     },
@@ -708,6 +709,7 @@ fn run(request: Request, limits: &resources::Limits) -> Result<Value, Failure> {
         Request::Statistics { request } => statistics::run(request, limits),
         Request::Fps { request } => fps::run(request, limits),
         Request::Sequences { request } => fps::sequences::run(request, limits),
+        Request::AnalyticSeries { request } => fps::analytic::run(request, limits),
         Request::Capabilities {} => json!({"status":"ok", "operations":OPERATIONS,
             "unary_functions":function_examples(), "rational_input_components":"arbitrary-precision decimal strings",
             "rational_pool_capacity":Rational::big_pool_capacity(),

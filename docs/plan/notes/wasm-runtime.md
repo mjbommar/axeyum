@@ -1955,3 +1955,86 @@ kernel and deferred target compatibility remain live at checkpoint; do not
 report these as completed. Commit includes only the stabilized conversion and
 root/factorization changes, tests, ADR and lane records. All source freezes and
 actual current gate handles above remain in force after the commit.
+
+
+## Analytic-series WASM functionality (2026-12-09, ADR-3250)
+
+The machine-conversion prerequisite frame completed its workspace and target
+gates before wrapper integration:5983/0/15 across25 audited library binaries,
+source `b4a5bd23e60d830b7abbf6a44fdf112cc5831d704104c0b053ff55b71e634d7e`;
+Node/Chromium3196 each and UI100 each in both profiles. Source freeze lifted
+for WASM-only work; the native kernel/CAS/IR/arith freeze remains in force.
+The prior release was14,417,158 bytes/gzip4,177,750, SHA256
+`5219d6f9c46189e09637b6d8b6d8923f587008ed72c31b6708c32434d575216a`.
+
+An attributable snapshot from scripts/lane-snapshot.sh at30b5d9691 staged the
+bridge while the earlier main-tree gates ran. Path
+`/var/tmp/axeyum-wasm-snapshots/snap-wasm-analytic-bridge-30b5d9691`; prototype
+check,7 focused tests and all-target Clippy passed. The three WASM-only files
+were copied into the unchanged main checkout after the earlier workspace and
+target gates completed. No native dependency source changed.
+
+New CAS analytic_series exposes capabilities, radius_of_convergence,
+coefficient_asymptotics, dominant_pole_amplitude and stored replay. All native
+radius/asymptotic/amplitude fields survive explicit codecs, including support,
+Bezout/split data, all brackets, polynomial routes, sample quantities, amplitude
+coordinates and tail claims. Replay also supports standalone factor bounds.
+Producer publication binds actual normalized function and sample population,
+admits the complete native footprint and rechecks native verification.
+Computational declines remain unknown; semantic refusal rejects the certificate.
+Coefficient-asymptotic success remains sampled/asymptotic_verified_at_finite_n.
+Native exact radius/amplitude claims are separate from finite sample evidence
+and do not assert kernel admission.
+
+Controls cover raw polynomial/analysis degree, expanded powers, factors and
+multiplicity, actual/derived sample indices, rational populations and widths,
+and cumulative nominal multiphase bit work. Expanded product degrees feed both
+address admission and the work shape. Input parsing reuses the non-pooling FPS
+budget. Native error controls and valid-result request-binding controls avoid
+constructing new false certificates. Degenerate denominator families are
+covered deterministically. The bit-work score is not a hard heap/deadline model.
+
+Current host106 and all-target Clippy pass. Both actual WASM profiles build and
+pass target Clippy. Initial Node3362 passed; later independent wide-value and
+periodic-sample controls bring final Node/Chromium counts to3366 each in both
+profiles. Exact rational sample coefficients/ratios/errors, rational/algebraic
+amplitudes and Fibonacci tail-gap equations are checked independently in JS.
+Periodic finite observations can pass while the unique-amplitude route declines;
+the assurance stays finite-sample in both production and replay. UI106 each in
+both profiles passes, demonstrating radius and finite evidence separately.
+Receipt prefix `/var/tmp/axeyum-wasm-analytic-`; final runtime logs use
+`analytic-scope-{debug,release}-{node,browser}.log`.
+
+Mutation baseline7 passes; each of8 isolated deletions kills exactly1 intended
+test: request binding, native checker-error acceptance, expanded shape tracking,
+carried multiplicity, generated numerator/denominator widths, derived analysis
+degree and standalone factor count. All are measured kills, not compile or
+collection failures.
+
+Current wrapper workspace COMPLETED:5990/0/15 across25 Cargo-authority library
+populations, with exact --list/log-name coverage, binary hashes and unchanged
+source fingerprint `539276e92345a21c399badb8e4f4a8fec630bd6a64a10def61684c73117ca3f9`.
+Prefix `/var/tmp/axeyum-wasm-analytic-workspace`; source freeze lifted for
+WASM-only work. Native kernel supervisor1871745 remains live under prefix
+`/var/tmp/axeyum-wasm-kernel-analytic-machine-bound`, native source
+`09f4f242811b15fc85474a22389dd2fee132d4b8bd9562012420fe77b5295334`.
+Last independent partial audit:62 batches/1984 of2655 names,1983 passed and
+1 ignored,0 failed; actual binary --list, every logged name/range/summary,
+binary SHA `d53b6934e9a62ed3eca6487eb8742261d2058a07511b53df608a9808016ad384`
+and unchanged native sources match. Preserve the40G reservation and isolated
+binary; do not report this live gate as complete or launch another kernel run.
+Full auditor tool48429 waits for terminal success.
+
+New release web15,090,943 bytes; gzip(mtime0)4,348,876; SHA256
+`8e3dbe5247e179eded7e0d27221786c9e6116a3a8d9492bde6d1e0987917ed46`.
+Playground package matches. Formatting/index/link verification is recorded
+before commit. Broader goal remains active: wide statistics/groups, incremental
+CNF and remaining rational/group/checker/elimination/cloning/pool work are not
+removed from scope.
+
+Final analytic functionality verification: read-only workspace formatting, JS
+syntax, generated ADR/PLAN checks and final link gate pass. Release package
+and shared runtime-case SHA match recorded receipts. Native source09f4f242...
+was rechecked unchanged after all WASM edits. The current native kernel gate
+is still live at commit; it is the only outstanding gate from the earlier
+prerequisite frame. No full-kernel completion is claimed for this live run.
