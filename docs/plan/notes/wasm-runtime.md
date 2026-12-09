@@ -2712,3 +2712,33 @@ Separate target/mutation slug wasm-group-enumeration; no third cargo job is
 started while40G kernel and the two current8G jobs run. Both existing source
 frames preserved. Main partial workspace20 populations3878/0/15; kernel
 1983/0/1 across1984/2655 and62 batches, still incomplete.
+
+
+### Main workspace complete; abelianness release complete; admitted enumeration prepared
+
+Main source080f66366716ec143051c396ea255d2d3f34fd5a6b96f9ac6e6bf0e5a92903b3:
+workspace6070/0/15 across all25 non-kernel library populations COMPLETE, exact
+source/binary/test-name audit valid; host all-target WASM Clippy passed. Explicit
+full solver still runs in2517101. Additional exact solver auditor2593248/tool98829
+waits terminal0 then checks source, binary hash and actual listed/executed names.
+Script/log /var/tmp/axeyum-wasm-permgroup-full-solver-audit. Kernel partial
+2015/0/1 of2016/2655 names across63 batches; still incomplete.
+
+Abelianness branch1553b99a1: both WASM profiles build/Clippy PASS, Node/Chromium
+7364 each and playground164 each PASS, source/test/artifact audits valid.
+Sourcecf25613b83475a1b5501f4a9545f3b8bf5944918d835dfa800441c718287f821.
+Release15678799 bytes/gzip4517677, SHA256
+2dd34ba47c3b5e72965eb85859c8a10baa3c23c36bdb303806ac25c8fc3f09b8.
+Wire2556389/tool71967 runs its2 controls. Isolated package equals release;
+main package/source unchanged. Full completion of these two controls pending.
+
+Enumeration branch3784579e2 adds native enumerate_group_admitted to its earlier
+Cayley fix: explicit source degree, borrowed generators, independent element
+ceiling and shared cumulative work, permutation/key image and node admission.
+Moves retained elements into canonical image order without sorting-key clones
+or order construction. Added5 valid-data tests and4 guard controls. No pass yet.
+Stopped ONLY waiting supervisor2590721 before it launched any child/cargo job,
+so the batch could be extended without disturbing a running test. Replacement
+2594389/tool11051 waits main queue, then focused/Clippy/5 controls/full CAS.
+Script /var/tmp/axeyum-wasm-group-enumeration-validation.py, log suffix
+validation-current.log. No third heavy cargo job; native source now frozen.

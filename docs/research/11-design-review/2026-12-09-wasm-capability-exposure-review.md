@@ -20,8 +20,8 @@ The main-checkout group bridge exposes admitted order, membership, standalone
 orbit, stabilizer and receipt-checking operations. Its debug/release Node and
 Chromium checks and playground checks have passed. The isolated
 `agent/wasm/group-abelian-admission` branch adds direct abelianness production and
-replay. That extension has passed host and debug Node/Chromium/playground validation;
-release WASM validation is still in progress. These are separate source frames. Neither runtime checkpoint implies
+replay. That extension has passed host and both debug/release Node/Chromium/playground
+validation; its additional wire replay guard controls are still in progress. These are separate source frames. Neither runtime checkpoint implies
 completion of the live workspace or full kernel gates.
 
 ## Source-backed candidates for further review
@@ -82,3 +82,11 @@ This is a source-level finding and an unvalidated isolated fix; no acceptance
 example or altered certificate was constructed. An ordinary element-set predicate
 control is queued. This patch does not establish bounded enumeration or WASM
 exposure, and it does not change either currently frozen validation frame.
+
+
+The same isolated enumeration branch adds a native admitted closure primitive
+with borrowed generators, a separate element ceiling, cumulative permutation/key
+image and node accounting, and canonical result order. This source implementation
+and its new valid-data/guard controls are queued for validation. It is a shared
+prerequisite, not completed Cayley/coset producer-and-checker admission or a public
+WASM route. Existing validation frames are unchanged.
