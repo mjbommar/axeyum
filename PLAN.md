@@ -149,7 +149,7 @@ Release15767923/gzip4541783, SHA65836a586ad983af1bbbdf652335adf2897686d89bb418f0
 Four wire controls each kill1, exit0; fixed label-whitespace audit valid.
 Target87774/browser14075 completed0; isolated playground matches release.
 Workspace25 6104/0/15 PASS; exact audit valid. Full solver2654701/14110 LIVE.
-Combined kernel2640621 LIVE, partial960/0/0 of2655 valid; source699d1fd5.
+Combined kernel2640621 LIVE, partial1055/0/1 of2655 valid; source699d1fd5.
 Native/WASM source frozen. Read-only merge preview clean; all2317 Rust/Cargo
 files match tested source. Integration awaits remaining gates.
 

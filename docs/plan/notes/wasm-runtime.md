@@ -2969,3 +2969,13 @@ source/binary/name auditor67981/control auditor19662 completed0. Source4b4a8892,
 binary883a0e6b unchanged. Center host waits for full solver before the two wire
 controls and target/browser queues start; no center WASM result yet. The outer
 request trace/docs commit440d39f66 changes no frozen Rust source.
+
+
+### Verified wait for remaining native gates
+
+Revalidated live kernel2640621, full-solver2654701 and queued center host2688354.
+Kernel exact partial audit now1056 executed names:1055 passed,0 failed,1 ignored,
+of2655 authority names,33 completed batches; source699d1fd5 and binary9f15133d
+unchanged. Full solver is still compiling its current source; no failure or
+terminal outcome observed. Center host remains queued after that run. No source
+changes or job restarts during this verified wait; broad objective stays active.
