@@ -16,8 +16,8 @@ separate successful run (the combined launch exited2 on an unregistered label).
 CAS frame20588da0538def3e5ca7f8d37e2505fab4cc486d06243078fa3342dbb6d90258.
 
 Native kernel gate LIVE PID2495603, prefix
-/var/tmp/axeyum-wasm-kernel-permgroup-bound. Independently audited480/2655 names,
-480/0/0; incomplete. Source2713c681ceddc0427876d7212c5f9eac16d1ad1a6681836d7db3f2a20ea5f6b8.
+/var/tmp/axeyum-wasm-kernel-permgroup-bound. Independently audited736/2655 names,
+736/0/0; incomplete. Source2713c681ceddc0427876d7212c5f9eac16d1ad1a6681836d7db3f2a20ea5f6b8.
 Native kernel/CAS/IR/arith/manifests/root Cargo remain FROZEN. One40G runtime;
 at most two8G cargo jobs concurrently. Do not restart a live gate.
 
@@ -30,7 +30,7 @@ valid; ignored local playground package matches release. Five replay mutations
 all kill1 from baseline1; independent log audit and supervisor exit0 confirmed.
 No forged certificates or reproduction procedures are constructed.
 
-Queue LIVE PID2517101/tool61684:10 codec mutations running, then workspace25/
+Queue LIVE PID2517101/tool61684:10 codec mutations running (5 measured kill1), then workspace25/
 audit, host Clippy and full solver. Prefix /var/tmp/axeyum-wasm-permgroup-.
 Target supervisor2510355 and release-browser2519264 completed exit0. Release
 WASM15626902/gzip4505713 bytes, SHA840dd31d5dc486d537cee3e2cedcb622bf1cdabddd96823be175dc60dc4d595a.
@@ -38,5 +38,8 @@ All Rust remains frozen for source-bound target/workspace frames.
 
 Next: inspect current target/mutation jobs, finish full host/workspace gates,
 audit exact sources/binaries and record completed broad gates. Update native kernel partial/full evidence.
-Other checker/elimination/cloning/pool/wide-symbolic-statistics routes remain.
+Separate worktree /var/tmp/axeyum-wasm-group-abelian, branch
+agent/wasm/group-abelian-admission: direct admitted abelianness implemented,
+7 focused tests/Clippy pass;6 mutations/full CAS queued PID2541180/tool64354.
+Not integrated; main source freeze preserved. Other capability routes remain.
 Broad goal active; no benchmark speedup or completion claim.

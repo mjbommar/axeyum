@@ -2597,3 +2597,24 @@ valid. The10 codec controls are running under queue2517101/tool61684; workspace2
 exact source/binary/case audit, host Clippy and full solver follow sequentially.
 Kernel gate still live; partial audit480/0/0 of2655 over15 batches. Keep all Rust
 frozen. No full workspace/kernel claim yet. gen-plan --check and check-links pass.
+
+
+### Isolated next capability: direct abelianness (2026-12-09)
+
+Created /var/tmp/axeyum-wasm-group-abelian from13ca802f5 on branch
+agent/wasm/group-abelian-admission; early implementation commit1b11144b2.
+Main checkout source remains untouched. Native abelian_admitted and
+AbelianCertificate::verify_admitted validate explicit action degree and every
+source permutation before pair work. Pointwise comparison avoids product
+permutation allocation, group enumeration and BSGS/order construction. All7
+focused tests pass; all-target native CAS Clippy passes after correcting a test
+initializer. Tests use valid native receipts and ordinary mathematical predicate
+questions, including exhaustive degree0..4 pairs, large degree129, zero limits,
+source dimensions and shared production/replay budgets.
+Six mutation controls run under supervisor2541180/tool64354, unique target slug
+wasm-group-abelian; exact source/binary/case full CAS audit follows. Queue/log
+/var/tmp/axeyum-wasm-group-abelian-validation.{py,log}. Branch lane62 contains
+local next steps. No integration, WASM operation or browser claim for this new
+capability yet. Keep main source-bound gate freeze. Main codec mutations have
+measured5 kill1 controls so far; remaining5 are still pending. Kernel partial
+736/0/0 across23 batches of2655 names; supervisor2495603 remains live.
