@@ -148,16 +148,19 @@ SHA2dd34ba47c3b5e72965eb85859c8a10baa3c23c36bdb303806ac25c8fc3f09b8.
 Both new wire controls kill1 from baseline1; log/source audit valid. Main package preserved; not integrated.
 
 Isolated /var/tmp/axeyum-wasm-group-enumeration, branch agent/wasm/group-enumeration-admission,
-latestfdf1ba23c: Cayley source inclusion/action-degree checks and admitted
-canonical enumeration. Current focused107/Clippy/CAS2209/0/11 across2220 names
-PASS; new degree guard kills1. Earlier5 controls pass on prior source snapshot;
-both native checkpoint binaries retained. Current source
-d90265c814c14e579f807c4c865b1dd47007263fe611230b123a106b7a9d8dbb.
-Local native gates complete, freeze lifted. No bounded Cayley/coset WASM route.
-Both other source frames unchanged. Branch lane63 tracks next producer/checker work.
+latestb306a25cb: native admitted Cayley/coset production/checking and source-bound
+WASM routes implemented. Native focused117/Clippy/full CAS2219/0/11 across2230
+actual names PASS; corrected nine controls each kill1. Two initial surviving
+order controls exposed self-referential test budgets, now independently derived.
+Host159/0/0 and all-target WASM Clippy PASS. Old empty-order hashes preserved;
+cosets bind both ordered sources; max_elements defaults10000 for these routes.
+Target build/Clippy/Node gates LIVE tool87774, supervisor2647222; prefix
+/var/tmp/axeyum-wasm-tables-. Combined native kernel LIVE2640621, partial audit
+96/0/0 of2655 exact names valid; native source699d1fd5444c434712acf7a99c6bdabae9693112633f79374d77ab2201ba78df.
+Native and WASM Rust frozen for source-bound gates. Other frames unchanged.
 
-Next: implement admitted Cayley/coset producer/checker paths, expose them in WASM,
-then run combined-source gates before integration. No validation jobs remain live. Further
+Next: wire guard controls, target/browser/UI and workspace/full-solver gates,
+then integrate verified combined sources. Further
 [exposure review](docs/research/11-design-review/2026-12-09-wasm-capability-exposure-review.md)
 is scoped, not full coverage. No completion or benchmark-speedup claim.
 

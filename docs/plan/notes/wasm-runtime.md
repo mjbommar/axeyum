@@ -2797,3 +2797,15 @@ canonical enumeration, then source-bound WASM codecs and runtime/UI checks.
 Combined native/source gates are required before integrating those changed
 sources into the session branch. Do not redefine broad WASM completion around
 these checkpoints or equate test counts with theorem/axiom-footprint credit.
+
+
+### Table/coset bridge checkpoint
+
+Isolated enumeration branch b306a25cb adds admitted Cayley-table/coset wire
+routes. Native focused117, Clippy, fullCAS2219/0/11 over2230 names and nine
+corrected one-kill controls pass. Two earlier survivors exposed self-referential
+test budgets, corrected using independent native order checking. WASM host159
+and all-target Clippy pass. New target supervisor2647222/tool87774 and combined
+native kernel2640621 remain live; kernel partial exact audit96/0/0 of2655 valid.
+Native source699d1fd5 remains frozen. Main and abelian artifacts are unchanged;
+new routes are not integrated or browser-verified yet. No completion claim.
