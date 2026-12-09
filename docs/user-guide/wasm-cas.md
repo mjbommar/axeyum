@@ -628,27 +628,34 @@ mode. Other empty statistics and sample variance with fewer than two values
 return `unknown` with reason `statistics_undefined`. Unequal covariance lengths
 are `invalid`; malformed exact data is `error`.
 
-These operations invoke native checked rational algorithms. Arithmetic
-intermediates must fit i128 numerator/denominator components; a declined
-intermediate returns `unknown/statistics_native_arithmetic_decline`, even when
-a different algorithm could represent the final answer. Mode and odd median
-can retain arbitrary-precision inputs; even median can cancel wide values to
-a representable result. Results are computations without a proof claim.
-Promoted inputs share the existing append-only rational pool; exhaustion returns
-`unknown/rational_literal_pool_capacity`, including when later arithmetic would
-decline. A fresh worker owns a fresh pool.
+These operations invoke native bounded arbitrary-precision rational algorithms.
+Wide arithmetic is available for all six operations, including singleton means,
+even medians and centered moments with very large offsets. Values are owned
+per request; this route does not promote them into the shared rational pool.
+Legacy native checked-i128 APIs keep their original overflow contract. These
+results are computations without a proof certificate or kernel-admission claim.
+
+`work_bits_used` is a decimal string: the raw preflight estimate plus native
+work admitted before arithmetic, comparisons, copies and index allocations/
+writes. Sorting uses deterministic fallible merge sorting of indices, so a
+comparison can decline before its cross-products are allocated. Native input
+and output component widths are checked separately from conservative unreduced
+intermediate bounds. A small reduced answer may still require a raised
+intermediate limit. This is nominal bit volume, not gcd steps or a CPU/heap cap.
 
 Optional `request.limits` has these strict fields:
 
 | Field | Default | Scope |
 |---|---:|---|
 | `max_values` | 100000 | Total values, including both covariance datasets |
-| `max_component_bits` | 1048576 | Conservative raw decimal component-width estimate |
-| `max_estimated_work_bits` | `"67108864"` | u64 string; nominal bit volume before native work |
+| `max_component_bits` | 1048576 | Conservative raw decimal estimate and actual native input/output component widths |
+| `max_intermediate_bits` | 4194304 | Conservative unreduced arithmetic/comparison component widths |
+| `max_estimated_work_bits` | `"67108864"` | u64 string; raw preflight plus charged native nominal bit volume |
 
 Resource reasons are `statistics_value_budget`,
-`statistics_component_bit_budget` and `statistics_work_budget`. They are
-separate from undefined/arithmetic declines. Unknown fields and incorrect
+`statistics_component_bit_budget`, `statistics_intermediate_bit_budget`,
+`statistics_work_budget` and `statistics_address_space_limit`. They are
+separate from undefined statistics and invalid dataset shapes. Unknown fields and incorrect
 JSON types are errors; invalid work-limit text is a configuration error.
 The returned effective limits can be reused or raised to replay a request.
 

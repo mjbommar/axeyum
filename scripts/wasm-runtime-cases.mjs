@@ -666,7 +666,7 @@ export function checkRuntime(wasm) {
     equal(statistics(operation, result.effective_limits), result, 'statistics effective profile replays');
     equal(statistics(operation).status, 'computed', 'raised statistics limits admit the same data');
   }
-  equal(statistics(statMean, {max_values: 2, max_component_bits: 4, max_estimated_work_bits: '336'}).value, qWire(q(3n, 2n)), 'exact nominal statistics boundary');
+  equal(statistics(statMean, {max_values: 2, max_component_bits: 4, max_estimated_work_bits: '367'}).value, qWire(q(3n, 2n)), 'raw plus native nominal statistics boundary');
   equal(statistics({op: 'mode', input: []}, {max_values: 0, max_component_bits: 0, max_estimated_work_bits: '0'}).values, [], 'empty mode is defined under zero admission');
   const statBig = 10n ** 100n + 7n;
   const statWideInput = [qWire(q(statBig)), qWire(q(statBig + 1n)), {numerator: String(statBig * 2n), denominator: '2'}];
@@ -676,11 +676,44 @@ export function checkRuntime(wasm) {
   equal(statistics({op: 'mode', input: wideMode.values}).values, wideMode.values, 'wide statistical output is reusable input');
   equal(statistics({op: 'median', input: [qWire(q(-statBig)), qWire(q(statBig))]}).value, qWire(q(0n)), 'even wide median can cancel to a native result');
   equal(statistics({op: 'median', input: [qWire(q(0n)), qWire(q(1n, statBig)), qWire(q(1n))]}).value, qWire(q(1n, statBig)), 'wide denominators retain exact ordering');
-  for (const operation of [
-    {op: 'mean', input: [qWire(q(statBig))]},
-    {op: 'median', input: [qWire(q(statBig)), qWire(q(statBig))]},
-    {op: 'mean', input: [qWire(q((1n << 127n) - 1n)), qWire(q((1n << 127n) - 1n))]},
-  ]) equal(statistics(operation, {max_estimated_work_bits: '18446744073709551615'}).reason, 'statistics_native_arithmetic_decline', 'native checked arithmetic decline is preserved even with raised work');
+  for (const [operation, expected] of [
+    [{op: 'mean', input: [qWire(q(statBig))]}, q(statBig)],
+    [{op: 'median', input: [qWire(q(statBig)), qWire(q(statBig))]}, q(statBig)],
+    [{op: 'mean', input: [qWire(q((1n << 127n) - 1n)), qWire(q((1n << 127n) - 1n))]}, q((1n << 127n) - 1n)],
+  ]) equal(statistics(operation).value, qWire(expected), 'wide arithmetic computed without demotion');
+  for (const [magnitude, low, raised] of [[4n, 4, 5], [1n << 200n, 210, 410]]) {
+    const operation = {op: 'variance', input: [qWire(q(magnitude)), qWire(q(-magnitude))]};
+    const declined = statistics(operation, {max_component_bits: low});
+    equal([declined.status, declined.reason], ['unknown', 'statistics_component_bit_budget'], 'native output width is admitted independently of raw input width');
+    equal(statistics(operation, {max_component_bits: raised}).value, qWire(q(magnitude * magnitude)), 'native output width can be raised');
+  }
+  const wideStatSets = [
+    [q(statBig - 3n), q(statBig), q(statBig + 2n), q(statBig + 7n)],
+    [q(1n, (1n << 151n) + 3n), q(-7n, (1n << 157n) + 1n), q(11n, (1n << 163n) + 5n)],
+    [q(-statBig), q(statBig)],
+  ];
+  for (const xs of wideStatSets) {
+    const n = xs.length, sorted = [...xs].sort(qCompare);
+    const pairSum = qSum(xs.flatMap(x => xs.map(y => { const d = qAdd(x, qNeg(y)); return qMul(d, d); })));
+    const ys = xs.map((x, i) => qAdd(qMul(x, q(-2n)), q(BigInt(i))));
+    const cross = qSum(xs.flatMap((x, i) => xs.map((y, j) => qMul(qAdd(x, qNeg(y)), qAdd(ys[i], qNeg(ys[j]))))));
+    for (const [op, expected] of [
+      ['mean', qScale(qSum(xs), n)],
+      ['median', n % 2 ? sorted[Math.floor(n / 2)] : qScale(qAdd(sorted[n / 2 - 1], sorted[n / 2]), 2)],
+      ['variance', qScale(pairSum, 2 * n * n)],
+      ['sample_variance', qScale(pairSum, 2 * n * (n - 1))],
+    ]) {
+      const result = statistics({op, input: xs.map(qWire)});
+      equal([result.status, result.value], ['computed', qWire(expected)], 'wide statistic matches independent pairwise reference');
+      equal(BigInt(result.work_bits_used) > 0n, true, 'wide statistics charges native work');
+    }
+    equal(statistics({op: 'covariance', xs: xs.map(qWire), ys: ys.map(qWire)}).value, qWire(qScale(cross, 2 * n * n)), 'wide covariance matches independent pairwise reference');
+  }
+  equal(statistics(statMean).work_bits_used, '367', 'native arithmetic work is included');
+  equal(statistics(statMean, {max_estimated_work_bits: '366'}).reason, 'statistics_work_budget', 'native work is admitted after raw preflight');
+  equal(statistics(statMean, {max_intermediate_bits: 2}).reason, 'statistics_intermediate_bit_budget', 'native temporary width admission');
+  equal(statistics(statMean, {max_intermediate_bits: 4}).status, 'computed', 'native temporary width can be raised');
+  equal(statistics({op: 'mean', input: [{numerator: '1', denominator: '-2'}]}).value, qWire(q(-1n, 2n)), 'valid wire denominator signs normalize before native validation');
   equal(statistics({op: 'covariance', xs: [], ys: [qWire(q(1n))]}).status, 'invalid', 'covariance requires equal lengths');
   for (const input of [[{numerator: '1', denominator: '0'}], [{numerator: 'bad', denominator: '1'}], [{numerator: 1, denominator: '1'}]]) equal(statistics({op: 'mean', input}).status, 'error', 'invalid exact data rejected');
   for (const limits of [{max_values: -1}, {typo: 1}, {max_estimated_work_bits: 10}, {max_estimated_work_bits: 'bad'}]) equal(statistics({op: 'capabilities'}, limits).status, 'error', 'strict statistics profile');

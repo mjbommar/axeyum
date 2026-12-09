@@ -62,6 +62,7 @@
     <button class="chip" data-ex="analytic-radius">convergence radius</button>
     <button class="chip" data-ex="analytic-samples">finite coefficient evidence</button>
     <button class="chip" data-ex="fps">formal series proof</button>
+    <button class="chip" data-ex="wide-statistics">wide variance</button>
     <button class="chip" data-ex="statistics">exact statistics</button>
     <button class="chip" data-ex="permutation">permutation power</button>
     <button class="chip" data-ex="boolean">Boolean simplification</button>
@@ -137,6 +138,7 @@ const EXAMPLES = {
   "analytic-radius": JSON.stringify({op: "analytic_series", request: {operation: {op: "radius_of_convergence", numerator: [{numerator: "1", denominator: "1"}], denominator: [1, 0, 1].map(n => ({numerator: String(n), denominator: "1"}))}}}, null, 2),
   "analytic-samples": JSON.stringify({op: "analytic_series", request: {operation: {op: "coefficient_asymptotics", numerator: [{numerator: "1", denominator: "1"}], denominator: [1, -2, 1].map(n => ({numerator: String(n), denominator: "1"})), base: 128}}}, null, 2),
   fps: JSON.stringify({op: "fps", request: {operation: {op: "rational_expansion", numerator: [{numerator: "1", denominator: "1"}], denominator: [1, -1, -1].map(n => ({numerator: String(n), denominator: "1"})), order: 10}}}, null, 2),
+  "wide-statistics": JSON.stringify({op: "statistics", request: {operation: {op: "variance", input: [1n << 256n, (1n << 256n) + 1n].map(n => ({numerator: String(n), denominator: "1"}))}}}, null, 2),
   statistics: JSON.stringify({op: "statistics", request: {operation: {op: "sample_variance", input: [2, 4, 4, 4, 5, 5, 7, 9].map(n => ({numerator: String(n), denominator: "1"}))}}}, null, 2),
   permutation: JSON.stringify({op: "permutation", request: {operation: {op: "power", input: [1, 2, 0, 4, 3], exponent: "18446744073709551615"}}}, null, 2),
   "cnf-session": JSON.stringify({operations: [
@@ -196,7 +198,7 @@ $("query").value = EXAMPLES.sat;
 for (const c of document.querySelectorAll(".chip"))
   c.onclick = () => {
     $("query").value = EXAMPLES[c.dataset.ex];
-    $("mode").value = c.dataset.ex === "resource" ? "cas-limits" : c.dataset.ex === "optimize" ? "lex" : ["matrix", "matrix-power", "integer-gcd", "boolean", "finite-field", "wide-rational", "gf2", "number-theory", "gf2-artifact", "permutation", "statistics", "fps", "sequences", "analytic-radius", "analytic-samples"].includes(c.dataset.ex) ? "cas" : ["cas", "cas-limits", "lean", "evidence", "configured", "geometry", "cnf", "cnf-session"].includes(c.dataset.ex) ? c.dataset.ex : "session";
+    $("mode").value = c.dataset.ex === "resource" ? "cas-limits" : c.dataset.ex === "optimize" ? "lex" : ["matrix", "matrix-power", "integer-gcd", "boolean", "finite-field", "wide-rational", "gf2", "number-theory", "gf2-artifact", "permutation", "statistics", "wide-statistics", "fps", "sequences", "analytic-radius", "analytic-samples"].includes(c.dataset.ex) ? "cas" : ["cas", "cas-limits", "lean", "evidence", "configured", "geometry", "cnf", "cnf-session"].includes(c.dataset.ex) ? c.dataset.ex : "session";
     if (c.dataset.ex === "resource") $("cas-limits").value = JSON.stringify({max_estimated_bits: 128}, null, 2);
     updateMode();
   };

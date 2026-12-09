@@ -14145,5 +14145,34 @@ SUITES["wasm-cnf-session-admission"] = (
       '        let mut bytes = 0usize;')],
 )
 
+SUITES["native-wide-statistics-admission"] = (
+    "crates/axeyum-cas/src/stats/bounded.rs",
+    Cargo(("-p", "axeyum-cas", "--lib", "stats::bounded::tests::"), "wasm-cas"),
+    [("drop native value admission",
+      "        if count as u64 > u64::from(self.limits.max_values) {",
+      "        if false && count as u64 > u64::from(self.limits.max_values) {"),
+     ("drop native component admission",
+      "        if n.max(d) > u64::from(self.limits.max_component_bits) {",
+      "        if false && n.max(d) > u64::from(self.limits.max_component_bits) {"),
+     ("drop native intermediate admission",
+      "            .any(|n| *n > u64::from(self.limits.max_intermediate_bits))",
+      "            .any(|n| false && *n > u64::from(self.limits.max_intermediate_bits))"),
+     ("drop native work admission",
+      "        if next > self.limits.max_work_bits {",
+      "        if false && next > self.limits.max_work_bits {"),
+     ("drop native address admission",
+      "    if count > isize::MAX as usize / slot {",
+      "    if false && count > isize::MAX as usize / slot {"),
+     ("drop native copy charge",
+      "        self.charge(add(n, d)?)?;\n        Ok(v.clone())",
+      "        self.charge(add(n, d)?.min(0))?;\n        Ok(v.clone())"),
+     ("drop native index allocation charge",
+      "                .checked_mul(128)",
+      "                .checked_mul(0)"),
+     ("drop raw denominator validation",
+      "            if v.denom() <= &num_bigint::BigInt::zero() {",
+      "            if false && v.denom() <= &num_bigint::BigInt::zero() {")],
+)
+
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv))

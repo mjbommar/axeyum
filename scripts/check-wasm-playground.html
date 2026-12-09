@@ -91,6 +91,9 @@ try {
   assert(analyticSamples.status === 'sampled' && analyticSamples.assurance === 'asymptotic_verified_at_finite_n' && JSON.stringify(analyticSamples.sample_indices) === '[128,256,512]', 'finite coefficient evidence keeps sampled scope');
   const formal = await runExample('fps');
   assert(formal.status === 'certified' && formal.assurance === 'fps_identity_rechecked' && formal.series.coefficients[10].numerator === '89', 'formal rational expansion receipt');
+  const wideStatistic = await runExample('wide-statistics');
+  assert(wideStatistic.status === 'computed' && wideStatistic.value.numerator === '1' && wideStatistic.value.denominator === '4', 'wide variance preserves a one-unit spread');
+  assert(BigInt(wideStatistic.work_bits_used) > 0n, 'wide statistics work is displayed');
   const statistic = await runExample('statistics');
   assert(statistic.status === 'computed' && statistic.value.numerator === '32' && statistic.value.denominator === '7', 'exact sample variance');
   const permuted = await runExample('permutation');

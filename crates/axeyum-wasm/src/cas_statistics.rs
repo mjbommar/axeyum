@@ -1,7 +1,7 @@
 //! Direct exact native statistics; no symbolic normalization or copied formulas.
 use super::{Failure, Fraction, resources};
-use axeyum_cas::stats;
-use axeyum_ir::Rational;
+use axeyum_arith::big::BigRational;
+use axeyum_cas::stats::bounded::{self, Error, Limit};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 struct Limits {
     max_values: u32,
     max_component_bits: u32,
+    max_intermediate_bits: u32,
     max_estimated_work_bits: String,
 }
 impl Default for Limits {
@@ -17,6 +18,7 @@ impl Default for Limits {
         Self {
             max_values: 100_000,
             max_component_bits: 1_048_576,
+            max_intermediate_bits: 4_194_304,
             max_estimated_work_bits: "67108864".into(),
         }
     }
@@ -58,7 +60,7 @@ fn admit(
     operation: &Operation,
     limits: &Limits,
     global: &resources::Limits,
-) -> Result<(), Failure> {
+) -> Result<u64, Failure> {
     let work_limit = limits
         .max_estimated_work_bits
         .parse::<u64>()
@@ -115,66 +117,109 @@ fn admit(
     if work > work_limit {
         return Err(exceeded());
     }
-    Ok(())
+    Ok(work)
 }
-fn decode(input: Vec<Fraction>, limits: &resources::Limits) -> Result<Vec<Rational>, Failure> {
+fn decode(input: Vec<Fraction>, limits: &resources::Limits) -> Result<Vec<BigRational>, Failure> {
     input
         .into_iter()
-        .map(|value| value.native_limited(limits))
+        .map(|value| value.big_limited(limits))
         .collect()
 }
-fn scalar(value: Option<Rational>, undefined: bool) -> Value {
-    value.map_or_else(
-        || json!({"status":"unknown", "reason":if undefined {"statistics_undefined"} else {"statistics_native_arithmetic_decline"}}),
-        |value| json!({"status":"computed", "value":Fraction::from(value)}),
-    )
+fn wire(value: BigRational) -> Fraction {
+    Fraction {
+        numerator: value.numer().to_string(),
+        denominator: value.denom().to_string(),
+    }
 }
-fn execute(operation: Operation, limits: &resources::Limits) -> Result<Value, Failure> {
-    Ok(match operation {
-        Operation::Capabilities {} => json!({"status":"ok", "operations":OPERATIONS,
+fn execute(
+    operation: Operation,
+    global: &resources::Limits,
+    limits: &Limits,
+    used: &mut u64,
+) -> Result<Value, Failure> {
+    let (op, input, second) = match operation {
+        Operation::Capabilities {} => {
+            return Ok(json!({"status":"ok", "operations":OPERATIONS,
             "default_limits":Limits::default(), "input":"exact rational decimal components",
-            "arithmetic":"native checked rational arithmetic: arithmetic intermediates must demote to i128 components; wide comparison and retained mode/odd median values remain available",
+            "arithmetic":"native bounded arbitrary-precision rational arithmetic; no shared rational-pool promotion",
             "variance":"population", "covariance":"population; equal dataset lengths required",
-            "work_scope":"nominal component/temporary bit volume and raw literal bytes; not gcd steps, comparisons, CPU or total heap",
-            "enclosing_limits":"CAS request bytes and literal digits; other statistics controls are domain limits"}),
-        Operation::Mean { input } => {
-            let undefined = input.is_empty();
-            scalar(stats::mean(&decode(input, limits)?), undefined)
+            "work_scope":"raw preflight estimate plus charged native component/temporary/copy/index bit volume; not gcd steps, CPU or total heap",
+            "enclosing_limits":"CAS request bytes and literal digits; other statistics controls are domain limits"}));
         }
-        Operation::Median { input } => {
-            let undefined = input.is_empty();
-            scalar(stats::median(&decode(input, limits)?), undefined)
-        }
-        Operation::Mode { input } => {
-            json!({"status":"computed", "values":stats::mode(&decode(input, limits)?).into_iter().map(Fraction::from).collect::<Vec<_>>()})
-        }
-        Operation::Variance { input } => {
-            let undefined = input.is_empty();
-            scalar(stats::variance(&decode(input, limits)?), undefined)
-        }
-        Operation::SampleVariance { input } => {
-            let undefined = input.len() < 2;
-            scalar(stats::sample_variance(&decode(input, limits)?), undefined)
-        }
+        Operation::Mean { input } => (bounded::Operation::Mean, input, vec![]),
+        Operation::Median { input } => (bounded::Operation::Median, input, vec![]),
+        Operation::Mode { input } => (bounded::Operation::Mode, input, vec![]),
+        Operation::Variance { input } => (bounded::Operation::Variance, input, vec![]),
+        Operation::SampleVariance { input } => (bounded::Operation::SampleVariance, input, vec![]),
         Operation::Covariance { xs, ys } => {
             if xs.len() != ys.len() {
                 return Ok(
-                    json!({"status":"invalid", "detail":"covariance requires equal dataset lengths"}),
+                    json!({"status":"invalid","detail":"covariance requires equal dataset lengths"}),
                 );
             }
-            let undefined = xs.is_empty();
-            scalar(
-                stats::covariance(&decode(xs, limits)?, &decode(ys, limits)?),
-                undefined,
-            )
+            (bounded::Operation::Covariance, xs, ys)
         }
-    })
+    };
+    let total = limits
+        .max_estimated_work_bits
+        .parse::<u64>()
+        .map_err(|_| "max_estimated_work_bits must be a u64 decimal string")?;
+    let native_limits = bounded::Limits {
+        max_values: limits.max_values,
+        max_component_bits: limits.max_component_bits,
+        max_intermediate_bits: limits.max_intermediate_bits,
+        max_work_bits: total.checked_sub(*used).ok_or_else(exceeded)?,
+    };
+    let computed = bounded::compute(
+        op,
+        &decode(input, global)?,
+        &decode(second, global)?,
+        native_limits,
+    );
+    *used = add(*used, computed.work_bits_used)?;
+    match computed.values {
+        Ok(values) => {
+            if op == bounded::Operation::Mode {
+                Ok(
+                    json!({"status":"computed","values":values.into_iter().map(wire).collect::<Vec<_>>()}),
+                )
+            } else {
+                let mut values = values.into_iter();
+                let value = values
+                    .next()
+                    .ok_or("native statistics returned no scalar")?;
+                if values.next().is_some() {
+                    return Err("native statistics returned multiple scalar values".into());
+                }
+                Ok(json!({"status":"computed","value":wire(value)}))
+            }
+        }
+        Err(Error::Undefined) => Ok(json!({"status":"unknown","reason":"statistics_undefined"})),
+        Err(Error::MismatchedLengths | Error::UnexpectedSecondDataset) => {
+            Ok(json!({"status":"invalid","detail":"invalid native statistics dataset shape"}))
+        }
+        Err(Error::InvalidRational) => {
+            Err("native statistics requires positive rational denominators".into())
+        }
+        Err(Error::Limited(limit)) => Err(Failure::Resource(match limit {
+            Limit::Values => "statistics_value_budget",
+            Limit::ComponentBits => "statistics_component_bit_budget",
+            Limit::IntermediateBits => "statistics_intermediate_bit_budget",
+            Limit::WorkBits => "statistics_work_budget",
+            Limit::AddressSpace => "statistics_address_space_limit",
+        })),
+    }
 }
 pub(super) fn run(request: Request, global: &resources::Limits) -> Value {
     let Request { limits, operation } = request;
-    let result = admit(&operation, &limits, global).and_then(|()| execute(operation, global));
+    let mut used = 0;
+    let result = admit(&operation, &limits, global).and_then(|raw| {
+        used = raw;
+        execute(operation, global, &limits, &mut used)
+    });
     let mut result = result.unwrap_or_else(|failure| failure.response());
     result["effective_limits"] = json!(limits);
+    result["work_bits_used"] = json!(used.to_string());
     result
 }
 
@@ -220,7 +265,7 @@ mod tests {
         );
     }
     #[test]
-    fn promoted_order_values_and_native_declines_are_preserved() {
+    fn wide_order_values_and_arithmetic_are_preserved() {
         let big = "1".to_owned() + &"0".repeat(100);
         assert_eq!(
             call(
@@ -237,8 +282,8 @@ mod tests {
             json!([fraction(&big)])
         );
         assert_eq!(
-            call(json!({"op":"mean","input":[fraction(&big)]}), json!({}))["reason"],
-            "statistics_native_arithmetic_decline"
+            call(json!({"op":"mean","input":[fraction(&big)]}), json!({}))["value"],
+            fraction(&big)
         );
         assert_eq!(
             call(
@@ -251,8 +296,8 @@ mod tests {
             call(
                 json!({"op":"mean","input":[fraction(i128::MAX),fraction(i128::MAX)]}),
                 json!({})
-            )["reason"],
-            "statistics_native_arithmetic_decline"
+            )["value"],
+            fraction(i128::MAX)
         );
     }
     #[test]
@@ -330,6 +375,72 @@ mod tests {
                 json!({})
             )["status"],
             "error"
+        );
+    }
+    #[test]
+    fn raw_predecode_admission_controls_are_independent() {
+        let global = resources::Limits::default();
+        for (profile, reason) in [
+            (json!({"max_values":1}), "statistics_value_budget"),
+            (
+                json!({"max_component_bits":3}),
+                "statistics_component_bit_budget",
+            ),
+            (
+                json!({"max_estimated_work_bits":"335"}),
+                "statistics_work_budget",
+            ),
+        ] {
+            let limits: Limits = serde_json::from_value(profile).unwrap();
+            let op: Operation =
+                serde_json::from_value(json!({"op":"mean","input":[fraction(1),fraction(2)]}))
+                    .unwrap();
+            assert!(
+                matches!(admit(&op,&limits,&global),Err(Failure::Resource(actual)) if actual==reason)
+            );
+        }
+    }
+    #[test]
+    fn bounded_native_work_and_intermediate_limits_are_reported() {
+        let mean = json!({"op":"mean","input":[fraction(1),fraction(2)]});
+        let complete = call(mean.clone(), json!({}));
+        assert_eq!(complete["work_bits_used"], "367");
+        assert_eq!(
+            call(mean.clone(), json!({"max_estimated_work_bits":"366"}))["reason"],
+            "statistics_work_budget"
+        );
+        assert_eq!(
+            call(mean.clone(), json!({"max_estimated_work_bits":"367"}))["value"],
+            json!({"numerator":"3","denominator":"2"})
+        );
+        assert_eq!(
+            call(mean.clone(), json!({"max_intermediate_bits":2}))["reason"],
+            "statistics_intermediate_bit_budget"
+        );
+        assert_eq!(
+            call(mean, json!({"max_intermediate_bits":4}))["status"],
+            "computed"
+        );
+    }
+    #[test]
+    fn wide_moments_keep_small_differences_exact() {
+        let big = "1".to_owned() + &"0".repeat(100);
+        let next = "1".to_owned() + &"0".repeat(99) + "1";
+        let input = json!([fraction(&big), fraction(&next)]);
+        assert_eq!(
+            call(json!({"op":"variance","input":input}), json!({}))["value"],
+            json!({"numerator":"1","denominator":"4"})
+        );
+        assert_eq!(
+            call(json!({"op":"sample_variance","input":input}), json!({}))["value"],
+            json!({"numerator":"1","denominator":"2"})
+        );
+        assert_eq!(
+            call(
+                json!({"op":"covariance","xs":input,"ys":[fraction(&next),fraction(&big)]}),
+                json!({})
+            )["value"],
+            json!({"numerator":"-1","denominator":"4"})
         );
     }
 }

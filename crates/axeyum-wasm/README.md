@@ -115,11 +115,11 @@ inverse, cycles, parity, order, point application and full-u64 powers. Degree
 and nominal point-work admission are configurable; large orders are decimal
 strings. See the [CAS guide](../../docs/user-guide/wasm-cas.md#exact-permutations).
 
-The CAS `statistics` domain adds exact mean, median, modes, population/sample
-variance and population covariance over rational data. Dataset count, decimal
-component width and nominal bit work have explicit admission. Native checked
-arithmetic declines remain distinct from undefined statistics and resource
-limits. See the [CAS guide](../../docs/user-guide/wasm-cas.md#exact-statistics).
+The CAS `statistics` domain computes all six rational statistics with native
+bounded arbitrary-precision arithmetic and per-request values, including wide
+means and centered moments. Profiles admit component/intermediate widths and
+nominal work; results carry `work_bits_used` without a proof claim. See
+[exact statistics](../../docs/user-guide/wasm-cas.md#exact-statistics).
 
 The CAS `fps` domain exposes first-class arbitrary-precision formal power
 series, finite-precision arithmetic/calculus and independently replayed inverse,

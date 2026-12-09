@@ -10,6 +10,9 @@
 //! [`standard_deviation`](crate::standard_deviation); this module exposes the
 //! exact rational [`variance`] it is the root of.
 
+/// Bounded arbitrary-precision paths; legacy checked-i128 APIs below keep their contract.
+pub mod bounded;
+
 use axeyum_ir::Rational;
 
 /// The arithmetic mean `(Σ xᵢ) / n`. `None` if `data` is empty or on overflow.

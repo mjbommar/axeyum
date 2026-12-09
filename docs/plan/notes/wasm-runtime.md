@@ -2116,3 +2116,90 @@ routes, remaining rational/elimination/cloning/pool resource work, and deeper
 native learned-clause resource accounting still need review and implementation.
 The current profile bounds search conflicts and clause inputs; it does not
 claim a hard bound on native learned-clause heap usage.
+
+### 2026-12-09: bounded wide statistics (ADR3350), native source freeze
+
+The next functional gap was the direct statistics bridge's checked-i128
+arithmetic boundary: even a wide singleton mean declined, and literal decoding
+could append into the shared rational pool. Added native `stats::bounded` for
+mean/median/mode/population variance/sample variance/population covariance over
+borrowed BigRational datasets. The legacy functions and their overflow contract
+remain intact. WASM now decodes owned BigRational values directly and calls this
+native engine; no copied statistical formulas or promotion through Rational in
+this domain. Results remain computed exact values without proof certificates.
+
+Admission distinguishes source count, actual input/output component widths,
+conservative unreduced arithmetic/comparison widths, target addressing, and
+cumulative nominal bit volume. Mean/centered moment formulas use admitted
+arithmetic. A deterministic fallible merge sort of indices charges allocation,
+writes and cross-product comparisons; it can decline before multiplication.
+Copies are charged before cloning. Nonpositive raw native denominators are
+rejected before arithmetic; valid wire denominators are normalized by decoding.
+The model excludes gcd-step/CPU/allocator/peak-heap guarantees. Conservative
+unreduced bounds may decline a small final result. Native output width is checked
+independently of raw admission. All six operations now support wide arithmetic
+when admitted; no benchmark speedup is claimed for this change.
+
+The bridge retains its raw count/decimal/literal/nominal preflight, then charges
+native work from the remaining allowance. Adds max_intermediate_bits default
+4,194,304 and work_bits_used decimal output. Mean(1,2) has raw336 + native31 =367
+nominal bits; cap366 declines and cap367 succeeds. Undefined statistics,
+mismatched covariance shapes, malformed rationals and resource limits remain
+distinct. Empty mode stays defined with zero values/components/work allowance.
+Input and result rationals are per-request allocations, not shared-pool tokens.
+
+Focused native15 passes (11 new bounded +4 legacy). The explicit finite
+comparison uses781 datasets over a five-value alphabet, lengths0..4, comparing
+all six statistic operations with unchanged legacy functions (covariance pairs
+with the reversal). Wide moment tests independently use pairwise difference
+identities. Host119 passes. Native all-target Clippy passes. Native isolated
+baseline11 green; all8 mutations each kill exactly1 intended test. Bridge raw
+predecode baseline7 green; its3 mutations each kill exactly1 direct preflight
+test even though the new native limits independently catch many same conditions.
+Both mutation suites ran only in scratch trees; logs use the prefix below.
+
+Prefix `/var/tmp/axeyum-wasm-wide-statistics-`. Current Rust workspace frame
+`22f6f101080ad1e1aff50851f70e1f49d7f250576c0dfadcac7debb2dab2e817` is frozen while
+workspace25-library gate/auditor tool4968 run. Native kernel/CAS/IR/arith sources
+remain frozen longer: fresh dependency gate supervisor2095917/tool20487, prefix
+`/var/tmp/axeyum-wasm-kernel-wide-statistics-bound`, isolated target
+`/var/tmp/axeyum-kernel-wide-statistics-target`. Native source
+`a8d4307d1ae4082bc9e9ed66100874cd9cef97f7bf9cfa04963bb1592750d93a`.
+Full auditor tool97308 waits for the same supervisor and terminal exit0, exact
+actual authority names, every batch case, source and binary hashes. Build8G,
+then reserve ONE40G runtime plus at most two8G jobs; never duplicate/restart on an
+observation timeout. The prior analytic native gate is historical evidence and
+cannot substitute for this new source frame. Browser/target final evidence and
+workspace completion will be recorded after actual inspection.
+
+
+Final wide-statistics bridge/workspace evidence:
+- Native focused15 and host119 pass; native and WASM host all-target Clippy pass.
+- Debug/release wasm32 build/target Clippy pass. Final Node/Chromium7012 checks
+  each in both profiles; playground115 each. Intermediate7007/7011 counts are
+  earlier JS scopes, not the final population. Final debug-node/browser logs
+  have `-final`; release Node is in `-target.log`, release browser/UI separate.
+  Actual wide references include numerator/denominator growth, pairwise moments,
+  output width checks after raw inputs were admitted, exact work boundaries and
+  valid negative wire-denominator normalization. Generated package is release.
+- Workspace25-library gate/auditor completed exit0:6014 passed/0 failed/15 ignored,
+  exact actual test-name coverage and binary/source fingerprints match. Source
+  `22f6f101080ad1e1aff50851f70e1f49d7f250576c0dfadcac7debb2dab2e817`.
+  Prefix `-workspace-completion-audit.json` is valid. Four authority targets
+  genuinely have0 tests and are not counted as nonzero test evidence. CAS2174
+  passed/11 ignored; solver2010; WASM119. Kernel is a separate running gate.
+- Native isolated mutation baseline11/bridge7 pass; each8/3 guard deletion kills
+  exactly1 intended test. All source anchors were checked unique before running.
+- Read-only fmt, JS syntax, generated indices and links pass. Release bytes
+  15,310,613/gzip mtime0 4,402,296; SHA
+  `7cadc5cbcc6fb1a90cdcfb7de8ca8f80eda218d38b2b88ad41518ac153966e18`.
+  Ignored playground package matches. No benchmark improvement is established.
+
+Native build completed, actual authority2655 names. Latest partial audit at
+handoff: 6 batches/192 names, 192 passed/0 failed/0 ignored. The source,
+actual --list population, every completed batch case and binary hash match.
+Binary SHA `da64617eadd00b1230682c645ea759085c5334df2070d1dcd5e03434715061cf`.
+The live supervisor2095917/tool20487 and full auditor97308 remain running.
+Preserve40G and the frozen native source; do not infer full completion from this
+partial receipt or start a duplicate. WASM/CNF changes can resume after the
+completed workspace gate; kernel/CAS/IR/arith and their manifests remain frozen.
