@@ -1004,3 +1004,10 @@ Pre-CRT kernel remains live; post-CRT handoff still reserves one40G runtime.
   byte with JS and projects/replays the full receipt across the u64 boundary.
   Final logs gf2-artifact-final-{debug,release}-{node,browser}; UI logs retain
   their debug-ui/release-ui names. No Rust source change after the58-test gate.
+
+- Kernel handoff is now actual: pre-CRT supervisor981901 terminated with exit0;
+  manifest contains83 valid batches spanning2655 names (2654 passed/1 ignored).
+  Post-CRT1102694 started the fresh run from the separately built binary. Its
+  manifest initially has0 results, not a vacuous passing gate; current process
+  confirmed live. Source/native dependency frame765d58da1 remains unchanged by
+  the WASM-only artifact binding. One40G runtime reservation remains active.

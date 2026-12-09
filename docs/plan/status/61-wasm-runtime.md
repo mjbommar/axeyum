@@ -23,11 +23,12 @@ scope separate). Includes binding58, solver2010 and CAS2156. No old-frame
 substitution for this current non-kernel aggregate. Dispatch12 passed pre-CRT;
 frames comparable,4 advisory; no baseline raised.
 
-PRE-CRT kernel981901 still runs40G/serial. Post-CRT compile collected2655 names
-and digest in isolated target. Supervisor1102694 waits for old process AND
-binary termination, then starts new32-name40G batches. One40G reservation
-persists across handoff. Old full2654/1 ignored pass is historical; current
-full kernel remains unproven. Do not overwrite either live binary.
+PRE-CRT kernel completed2654 passed/1 ignored,83 valid batches, exit0. This is
+an older dependency frame. Post-CRT supervisor1102694 has now begun the fresh
+2655-name run in the isolated target,32-name40G batches with digest checks.
+No batch completed at last observation; do not count the empty result list as
+passing. One40G reservation is active; do not overwrite the live binary.
+Current full kernel remains unproven.
 
 Next:finish kernel gates; continue capability inventory and resource audit
 (JSON/input and wide arithmetic growth), algebra/groups/analytic families.
