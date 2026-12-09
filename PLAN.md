@@ -157,11 +157,12 @@ cosets bind both ordered sources; max_elements defaults10000 for these routes.
 Debug target build/Clippy PASS; Node/Chromium7433 each and playground180 PASS.
 Source/artifact/test audit valid, sourcefec9692c. Release LIVE87774/2647222; prefix
 /var/tmp/axeyum-wasm-tables-. Combined native kernel LIVE2640621, partial audit
-288/0/0 of2655 exact names valid; native source699d1fd5444c434712acf7a99c6bdabae9693112633f79374d77ab2201ba78df.
+320/0/0 of2655 exact names valid; native source699d1fd5444c434712acf7a99c6bdabae9693112633f79374d77ab2201ba78df.
 Native and WASM Rust frozen for source-bound gates. Other frames unchanged.
 
 Playground examples/replay checks committed a3ce67af1; inline JS parses. Release browser
-queue14075 waits for release output; workspace95954/full-solver14110 queued.
+queue14075 waits for release output. Four wire controls each kill1, exit0; fixed
+label-whitespace audit valid. Workspace95954 LIVE; full-solver14110 queued.
 Read-only merge preview clean; all2317 Rust/Cargo files match tested sourcefec9692c.
 No merge yet. Next: finish wire controls, release/browser and broad native gates,
 then integrate verified combined sources. Further

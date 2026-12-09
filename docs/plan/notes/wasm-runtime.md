@@ -2851,3 +2851,13 @@ no additions/removals/drift. Receipt:
 /var/tmp/axeyum-wasm-tables-integration-preview-audit.json. No merge performed.
 After remaining gates pass, integration can preserve this exact source frame;
 regenerate plan and run merge hygiene separately. All link checks passed0.
+
+
+### Wire replay controls complete
+
+Enumeration four wire controls each kill1, three baseline populations each1;
+runner31421 exited0. Independent source/log audit valid after correcting label
+whitespace parsing (initial parser failure preserved). Workspace95954 started on
+unchanged sourcefec9692c, currently waiting for the release target artifact lock;
+full solver14110 follows its audit. Kernel partial320/0/0 valid, incomplete.
+Release2647222 remains live. No integration or release pass claimed yet.
