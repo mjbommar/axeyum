@@ -7,7 +7,7 @@ mod evidence;
 mod geometry;
 mod lean;
 
-pub use cas::cas_json;
+pub use cas::{cas_json, cas_json_with_limits};
 pub use configuration::solver_json;
 pub use evidence::check_cnf_evidence_json;
 pub use geometry::check_geometry_certificate_json;

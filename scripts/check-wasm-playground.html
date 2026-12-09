@@ -22,8 +22,9 @@ try {
   await waitFor(() => frame.contentDocument?.querySelector('#status')?.textContent.startsWith('engine ready'), 'worker initialized');
   const doc = frame.contentDocument;
   const get = id => doc.getElementById(id);
-  async function runExample(name) {
+  async function runExample(name, limits) {
     doc.querySelector(`[data-ex="${name}"]`).click();
+    if (limits !== undefined) get('cas-limits').value = JSON.stringify(limits);
     get('solve').click();
     assert(get('solve').disabled && !get('cancel').disabled, 'busy controls');
     await waitFor(() => get('status').textContent === 'done', `${name} completed`);
@@ -42,6 +43,12 @@ try {
   const integral = await runExample('cas');
   assert(integral.certificate.status === 'certified' && integral.certificate.equal === true, 'CAS integral certificate');
   assert(get('timeout').disabled, 'CAS does not pretend to honor a solver timeout');
+  const declined = await runExample('resource');
+  assert(declined.reason === 'cas_evaluation_growth_budget' && declined.resource_limits.max_estimated_bits === 128, 'CAS configured admission decline');
+  assert(get('timeout').disabled && !get('cas-limits').disabled, 'CAS admission is separate from timeout');
+  const admitted = await runExample('resource', {max_estimated_bits: 512});
+  assert(admitted.status === 'computed' && admitted.value.numerator === String(1n << 256n), 'CAS admission can be raised explicitly');
+  assert(admitted.resource_limits.max_estimated_bits === 512, 'CAS effective admission profile displayed');
   const wide = await runExample('wide-rational');
   assert(wide.status === 'computed', 'wide rational example computed');
   assert(wide.value.numerator === '-340282366920938463463374607431768211457' && wide.value.denominator === '3', 'wide rational example retains low bit and sign');

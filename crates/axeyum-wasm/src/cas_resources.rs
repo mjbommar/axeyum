@@ -1,0 +1,407 @@
+//! Admission estimates before calling the native exact evaluator.
+use super::Failure;
+use axeyum_cas::CasExpr;
+use axeyum_ir::Rational;
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(default, deny_unknown_fields)]
+pub(super) struct Limits {
+    pub max_input_bytes: u32,
+    pub max_literal_digits: u32,
+    pub max_estimated_bits: u32,
+    pub max_evaluation_nodes: u32,
+    pub max_estimated_work_bits: String,
+}
+impl Default for Limits {
+    fn default() -> Self {
+        Self {
+            max_input_bytes: 64 * 1024 * 1024,
+            max_literal_digits: 315_000,
+            max_estimated_bits: 1_048_576,
+            max_evaluation_nodes: 100_000,
+            max_estimated_work_bits: "67108864".into(),
+        }
+    }
+}
+impl Limits {
+    pub(super) fn work_bits(&self) -> Result<u64, Failure> {
+        self.max_estimated_work_bits.parse().map_err(|_| {
+            Failure::Error("max_estimated_work_bits must be a u64 decimal string".into())
+        })
+    }
+}
+pub(super) fn literal(value: &str, limits: &Limits) -> Result<(), Failure> {
+    let significant = value.trim_start_matches(['+', '-']).trim_start_matches('0');
+    if significant.len() > limits.max_literal_digits as usize {
+        return Err(Failure::Resource("cas_integer_literal_digits"));
+    }
+    Ok(())
+}
+#[derive(Clone, Copy)]
+struct Bound {
+    numerator: u64,
+    denominator: u64,
+    small: Option<Rational>,
+}
+impl Bound {
+    fn rational(r: Rational) -> Self {
+        if r.is_big() {
+            let big = r.to_big_rational();
+            Self {
+                numerator: big.numer().bits(),
+                denominator: big.denom().bits(),
+                small: None,
+            }
+        } else {
+            Self {
+                numerator: u64::from(128 - r.numerator().unsigned_abs().leading_zeros()),
+                denominator: u64::from(128 - r.denominator().unsigned_abs().leading_zeros()),
+                small: Some(r),
+            }
+        }
+    }
+    fn combine(self, other: Self, division: bool) -> Self {
+        if let (Some(a), Some(b)) = (self.small, other.small) {
+            let r = if division {
+                a.checked_div(b)
+            } else {
+                a.checked_mul(b)
+            };
+            if let Some(r) = r {
+                return Self::rational(r);
+            }
+        }
+        // Multiplication by units preserves the other value's bit widths.
+        if !division
+            && other
+                .small
+                .is_some_and(|r| r == Rational::integer(1) || r == Rational::integer(-1))
+        {
+            return Self {
+                small: None,
+                ..self
+            };
+        }
+        if self.small.is_some_and(Rational::is_zero) && !division {
+            return Self::rational(Rational::zero());
+        }
+        if other.small.is_some_and(Rational::is_zero) && !division {
+            return Self::rational(Rational::zero());
+        }
+        let (n, d) = if division {
+            (other.denominator, other.numerator)
+        } else {
+            (other.numerator, other.denominator)
+        };
+        Self {
+            numerator: self.numerator.saturating_add(n),
+            denominator: self.denominator.saturating_add(d),
+            small: None,
+        }
+    }
+    fn add(self, other: Self) -> Self {
+        if let (Some(a), Some(b)) = (self.small, other.small)
+            && let Some(r) = a.checked_add(b)
+        {
+            return Self::rational(r);
+        }
+        Self {
+            numerator: self
+                .numerator
+                .saturating_add(other.denominator)
+                .max(other.numerator.saturating_add(self.denominator))
+                .saturating_add(1),
+            denominator: self.denominator.saturating_add(other.denominator),
+            small: None,
+        }
+    }
+}
+fn small_power(mut base: Rational, mut exp: u32) -> Option<Rational> {
+    let mut result = Rational::integer(1);
+    while exp > 0 {
+        if exp & 1 == 1 {
+            result = result.checked_mul(base)?;
+        }
+        exp >>= 1;
+        if exp > 0 {
+            base = base.checked_mul(base)?;
+        }
+    }
+    Some(result)
+}
+struct Admission<'a> {
+    limits: &'a Limits,
+    remaining: u32,
+    work_remaining: u64,
+}
+impl Admission<'_> {
+    fn bound(&mut self, b: Bound) -> Result<Bound, Failure> {
+        if b.numerator.max(b.denominator) > u64::from(self.limits.max_estimated_bits) {
+            return Err(Failure::Resource("cas_evaluation_growth_budget"));
+        }
+        self.work_remaining = self
+            .work_remaining
+            .checked_sub(b.numerator.saturating_add(b.denominator))
+            .ok_or(Failure::Resource("cas_evaluation_work_budget"))?;
+        Ok(b)
+    }
+    fn expression(
+        &mut self,
+        e: &CasExpr,
+        env: &BTreeMap<String, Rational>,
+    ) -> Result<Option<Bound>, Failure> {
+        self.remaining = self
+            .remaining
+            .checked_sub(1)
+            .ok_or(Failure::Resource("cas_evaluation_node_budget"))?;
+        let value = match e {
+            CasExpr::Const(r) => Bound::rational(*r),
+            CasExpr::Var(v) => {
+                let Some(r) = env.get(v) else { return Ok(None) };
+                Bound::rational(*r)
+            }
+            CasExpr::Unary(_, _) => return Ok(None),
+            CasExpr::Neg(a) => {
+                let Some(mut b) = self.expression(a, env)? else {
+                    return Ok(None);
+                };
+                b.small = b.small.and_then(Rational::checked_neg);
+                b
+            }
+            CasExpr::Add(args) | CasExpr::Mul(args) => {
+                let add = matches!(e, CasExpr::Add(_));
+                let mut acc = Bound::rational(Rational::integer(i128::from(!add)));
+                for arg in args {
+                    let Some(b) = self.expression(arg, env)? else {
+                        return Ok(None);
+                    };
+                    acc = self.bound(if add {
+                        acc.add(b)
+                    } else {
+                        acc.combine(b, false)
+                    })?;
+                }
+                acc
+            }
+            CasExpr::Div(a, b) => {
+                let Some(denom) = self.expression(b, env)? else {
+                    return Ok(None);
+                };
+                if denom.small.is_some_and(Rational::is_zero) {
+                    return Ok(None);
+                }
+                let Some(numer) = self.expression(a, env)? else {
+                    return Ok(None);
+                };
+                numer.combine(denom, true)
+            }
+            CasExpr::Pow(a, exp) => {
+                let Some(b) = self.expression(a, env)? else {
+                    return Ok(None);
+                };
+                if let Some(r) = b.small.and_then(|r| small_power(r, *exp)) {
+                    Bound::rational(r)
+                } else {
+                    let value = Bound {
+                        numerator: b.numerator.saturating_mul(u64::from(*exp)),
+                        denominator: b.denominator.saturating_mul(u64::from(*exp)),
+                        small: None,
+                    };
+                    // Sum of repeated-squaring factor and accumulator widths is
+                    // bounded by four times this conservative final estimate.
+                    for _ in 0..3 {
+                        self.bound(value)?;
+                    }
+                    value
+                }
+            }
+        };
+        self.bound(value).map(Some)
+    }
+}
+pub(super) struct Evaluation<'a> {
+    admission: Admission<'a>,
+}
+impl<'a> Evaluation<'a> {
+    pub(super) fn new(limits: &'a Limits) -> Result<Self, Failure> {
+        Ok(Self {
+            admission: Admission {
+                limits,
+                remaining: limits.max_evaluation_nodes,
+                work_remaining: limits.work_bits()?,
+            },
+        })
+    }
+    pub(super) fn evaluate(
+        &mut self,
+        expr: &CasExpr,
+        env: &BTreeMap<String, Rational>,
+    ) -> Result<Option<Rational>, Failure> {
+        if self.admission.expression(expr, env)?.is_none() {
+            return Ok(None);
+        }
+        Ok(expr.eval_wide(env))
+    }
+}
+pub(super) fn evaluate(
+    expr: &CasExpr,
+    env: &BTreeMap<String, Rational>,
+    limits: &Limits,
+) -> Result<Option<Rational>, Failure> {
+    Evaluation::new(limits)?.evaluate(expr, env)
+}
+
+#[cfg(test)]
+mod tests {
+    use axeyum_arith::big::BigInt;
+    use serde_json::{Value, json};
+    fn rational(n: &str) -> Value {
+        json!({"kind":"rational","numerator":n,"denominator":"1"})
+    }
+    fn limited(request: Value, limits: Value) -> Value {
+        serde_json::from_str(&crate::cas_json_with_limits(
+            &request.to_string(),
+            &limits.to_string(),
+        ))
+        .unwrap()
+    }
+    fn power() -> Value {
+        json!({"kind":"pow","base":rational("2"),"exponent":256})
+    }
+    #[test]
+    fn byte_admission_precedes_request_decode_and_counts_utf8() {
+        let r: Value = serde_json::from_str(&crate::cas_json_with_limits(
+            "not JSON",
+            r#"{"max_input_bytes":0}"#,
+        ))
+        .unwrap();
+        assert_eq!(r["reason"], "cas_input_byte_budget");
+        let request=json!({"op":"eval","expr":{"kind":"var","name":"π"},"bindings":{"π":{"numerator":"7","denominator":"1"}}}).to_string();
+        let denied: Value = serde_json::from_str(&crate::cas_json_with_limits(
+            &request,
+            &json!({"max_input_bytes":request.len()-1}).to_string(),
+        ))
+        .unwrap();
+        assert_eq!(denied["reason"], "cas_input_byte_budget");
+        let admitted: Value = serde_json::from_str(&crate::cas_json_with_limits(
+            &request,
+            &json!({"max_input_bytes":request.len()}).to_string(),
+        ))
+        .unwrap();
+        assert_eq!(admitted["value"]["numerator"], "7");
+        assert_eq!(
+            admitted["resource_limits"]["max_input_bytes"],
+            request.len()
+        );
+        let config: Value =
+            serde_json::from_str(&crate::cas_json_with_limits("{}", &" ".repeat(8193))).unwrap();
+        assert_eq!(config["reason"], "cas_limits_byte_budget");
+        assert_eq!(
+            limited(
+                json!({"op":"capabilities"}),
+                json!({"max_estimated_work_bits":"bad"})
+            )["status"],
+            "error"
+        );
+    }
+    #[test]
+    fn growth_admission_declines_safe_counterexample_before_native_work() {
+        let request = json!({"op":"eval","expr":power(),"bindings":{}});
+        assert_eq!(
+            limited(request.clone(), json!({"max_estimated_bits":128}))["reason"],
+            "cas_evaluation_growth_budget"
+        );
+        assert_eq!(
+            limited(request, json!({"max_estimated_bits":512}))["value"]["numerator"],
+            (BigInt::from(1) << 256_u32).to_string()
+        );
+        let matrix = json!({"rows":1,"cols":1,"data":[power()]});
+        assert_eq!(
+            limited(
+                json!({"op":"matrix","request":{"operation":{"op":"inverse","input":matrix}}}),
+                json!({"max_estimated_bits":128})
+            )["reason"],
+            "cas_evaluation_growth_budget"
+        );
+    }
+    #[test]
+    fn cumulative_work_admission_limits_intermediate_volume() {
+        let request = json!({"op":"eval","expr":{"kind":"add","args":[rational("2"),rational("3")]},"bindings":{}});
+        assert_eq!(
+            limited(request.clone(), json!({"max_estimated_work_bits":"1"}))["reason"],
+            "cas_evaluation_work_budget"
+        );
+        assert_eq!(
+            limited(request, json!({"max_estimated_work_bits":"100"}))["value"]["numerator"],
+            "5"
+        );
+    }
+    #[test]
+    fn literal_and_node_admission_have_positive_controls() {
+        let request = json!({"op":"eval","expr":rational("000123"),"bindings":{}});
+        assert_eq!(
+            limited(request.clone(), json!({"max_literal_digits":2}))["reason"],
+            "cas_integer_literal_digits"
+        );
+        assert_eq!(
+            limited(request, json!({"max_literal_digits":3}))["value"]["numerator"],
+            "123"
+        );
+        assert_eq!(
+            limited(
+                json!({"op":"integer_gcd","left":"123","right":"0"}),
+                json!({"max_literal_digits":2})
+            )["reason"],
+            "cas_integer_literal_digits"
+        );
+        assert_eq!(
+            limited(
+                json!({"op":"eval","expr":rational("2"),"bindings":{}}),
+                json!({"max_evaluation_nodes":0})
+            )["reason"],
+            "cas_evaluation_node_budget"
+        );
+    }
+    #[test]
+    fn native_identity_and_undefined_semantics_are_preserved() {
+        let p = json!({"kind":"pow","base":rational("-1"),"exponent":u32::MAX});
+        assert_eq!(
+            limited(json!({"op":"eval","expr":p,"bindings":{}}), json!({}))["value"]["numerator"],
+            "-1"
+        );
+        let p = json!({"kind":"pow","base":rational("0"),"exponent":0});
+        assert_eq!(
+            limited(json!({"op":"eval","expr":p,"bindings":{}}), json!({}))["value"]["numerator"],
+            "1"
+        );
+        let p = json!({"kind":"div","numerator":power(),"denominator":rational("0")});
+        assert_eq!(
+            limited(json!({"op":"eval","expr":p,"bindings":{}}), json!({}))["status"],
+            "unknown"
+        );
+    }
+    #[test]
+    fn numeric_matrix_inputs_share_one_admission_context() {
+        let left = json!({"rows":2,"cols":1,"data":[rational("2"),rational("3")]});
+        let right = json!({"rows":1,"cols":1,"data":[rational("1")]});
+        let request =
+            json!({"op":"matrix","request":{"operation":{"op":"mul","left":left,"right":right}}});
+        assert_eq!(
+            limited(request.clone(), json!({"max_evaluation_nodes":2}))["reason"],
+            "cas_evaluation_node_budget"
+        );
+        assert_eq!(
+            limited(request.clone(), json!({"max_estimated_work_bits":"7"}))["reason"],
+            "cas_evaluation_work_budget"
+        );
+        assert_eq!(
+            limited(
+                request,
+                json!({"max_evaluation_nodes":3,"max_estimated_work_bits":"8"})
+            )["status"],
+            "computed"
+        );
+    }
+}

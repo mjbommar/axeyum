@@ -1011,3 +1011,39 @@ Pre-CRT kernel remains live; post-CRT handoff still reserves one40G runtime.
   manifest initially has0 results, not a vacuous passing gate; current process
   confirmed live. Source/native dependency frame765d58da1 remains unchanged by
   the WASM-only artifact binding. One40G runtime reservation remains active.
+
+### Configurable CAS admission (ADR-2600)
+
+Added cas_json_with_limits with strict profile decoding; old cas_json receives
+explicit defaults without changing its result envelope. Byte admission precedes
+request serde decoding (not ABI marshalling). Significant integer digits are
+admitted before parsing. Scalar eval, closed normalize and numeric matrix entry
+evaluation estimate component widths, AST visits and cumulative intermediate
+volume before native eval_wide. Matrix entries share one request context.
+Bounded small arithmetic tightens estimates; native CAS still produces answers.
+Conservative unknowns are configurable, with explicit effective profiles.
+
+Playground sends profile text directly to WASM in its worker; two calls prove
+lower-budget decline and raised-budget success. No hard time/heap claim:
+normalization/interning precedes growth admission; matrix product/elimination,
+symbolic expansion, output materialization and persistent pools remain open.
+A source-backed large outer-product risk is the next audit target; do not run
+catastrophic inputs. Use safe small estimates with positive controls.
+
+Final host64, host all-target clippy, WASM debug/release builds and clippy pass.
+Actual Node1503 and Chromium1503 pass in both profiles; actual UI80 passes both.
+Snapshot mutation baseline6 green; deletion of the component-growth guard kills
+exactly growth_admission_declines_safe_counterexample_before_native_work.
+Mutation uses safe2^256/128bits; never delete guards around catastrophic inputs.
+Final logs /var/tmp/axeyum-wasm-resource-{final-debug-gate,release-gate,
+debug-node,release-node,debug-browser,release-browser,debug-ui,release-ui,
+final-mutation,workspace,links}.log. Workspace excluding kernel5941 passed,
+0 failed/15 ignored,25 binaries (21 nonempty/4 zero-library populations).
+Read-only full fmt, ADR index and links checks pass. No native changes.
+
+Release web13,739,441 bytes; deterministic gzip4,016,880 bytes; SHA256
+424b54f198899d58f0343e1d300dd970e9cdbf80e2741185d64ec1191de2aa2f.
+Glue target/wasm-resource-{debug,release}-{node,web}; playground/pkg is release.
+Post-CRT supervisor1102694 confirmed live after94min:26 valid batches,
+832 passed/0 failed/0 ignored;2655 authority names. Full current kernel pending;
+keep its isolated binary and40G reservation intact.

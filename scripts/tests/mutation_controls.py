@@ -13902,5 +13902,13 @@ SUITES["wasm-gf2-artifact-subject"] = (
       "                if false && artifact.certificate.polynomial != question {")],
 )
 
+SUITES["wasm-cas-growth-admission"] = (
+    "crates/axeyum-wasm/src/cas_resources.rs",
+    Cargo(("-p", "axeyum-wasm", "--lib", "cas::resources::tests::"), "wasm-cas"),
+    [("drop rational growth admission",
+      "        if b.numerator.max(b.denominator) > u64::from(self.limits.max_estimated_bits) {",
+      "        if false && b.numerator.max(b.denominator) > u64::from(self.limits.max_estimated_bits) {")],
+)
+
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv))

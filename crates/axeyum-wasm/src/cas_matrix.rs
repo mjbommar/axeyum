@@ -53,17 +53,23 @@ fn shape(rows: usize, cols: usize, limit: usize) -> Result<(), Fault> {
     Ok(())
 }
 impl WireMatrix {
-    fn native(self, limit: usize) -> Result<Matrix, Fault> {
-        self.native_with(limit, Expr::native)
+    fn native(self, limit: usize, limits: &super::resources::Limits) -> Result<Matrix, Fault> {
+        self.native_with(limit, |e| e.native_limited(limits))
     }
-    fn native_wide(self, limit: usize) -> Result<Matrix, Fault> {
-        self.native_with(limit, Expr::native_wide)
+    fn native_wide(self, limit: usize, limits: &super::resources::Limits) -> Result<Matrix, Fault> {
+        self.native_with(limit, |e| e.native_wide_limited(limits))
     }
-    fn native_numeric(self, limit: usize) -> Result<Matrix, Fault> {
+    fn native_numeric(
+        self,
+        limit: usize,
+        limits: &super::resources::Limits,
+        evaluation: &mut super::resources::Evaluation<'_>,
+    ) -> Result<Matrix, Fault> {
         self.native_with(limit, |expr| {
-            let expr = expr.native_wide()?;
+            let expr = expr.native_wide_limited(limits)?;
             if super::closed_rational(&expr) {
-                expr.eval_wide(&std::collections::BTreeMap::new())
+                evaluation
+                    .evaluate(&expr, &std::collections::BTreeMap::new())?
                     .map(cas::CasExpr::Const)
                     .ok_or(super::Failure::WideRoute)
             } else if super::contains_wide(&expr) {
@@ -159,15 +165,16 @@ operations! {
     Cholesky => "cholesky" { input: WireMatrix },
 }
 
-pub(super) fn run(request: Request) -> Value {
-    match execute(request) {
+pub(super) fn run(request: Request, limits: &super::resources::Limits) -> Value {
+    match execute(request, limits) {
         Ok(value) => value,
         Err(fault) => failure(fault),
     }
 }
 #[allow(clippy::too_many_lines)]
-fn execute(request: Request) -> Result<Value, Fault> {
+fn execute(request: Request, limits: &super::resources::Limits) -> Result<Value, Fault> {
     let limit = usize::try_from(request.max_cells).map_err(|_| Fault::Cells)?;
+    let mut evaluation = super::resources::Evaluation::new(limits)?;
     Ok(match request.operation {
         Operation::Capabilities {} => json!({"status":"ok", "operations":OPERATIONS,
             "default_max_cells":default_cells(), "matrix_encoding":"rows/cols u32 plus row-major structured CAS data",
@@ -183,61 +190,61 @@ fn execute(request: Request) -> Result<Value, Fault> {
             shape(rows,cols,limit)?;
             matrix(Some(Matrix::zeros(rows,cols)))
         }
-        Operation::Transpose { input } => matrix(Some(input.native_wide(limit)?.transpose())),
-        Operation::Add { left, right } => matrix(left.native(limit)?.add(&right.native(limit)?)),
-        Operation::Sub { left, right } => matrix(left.native(limit)?.sub(&right.native(limit)?)),
-        Operation::Hadamard { left, right } => matrix(left.native(limit)?.hadamard(&right.native(limit)?)),
+        Operation::Transpose { input } => matrix(Some(input.native_wide(limit,limits)?.transpose())),
+        Operation::Add { left, right } => matrix(left.native(limit,limits)?.add(&right.native(limit,limits)?)),
+        Operation::Sub { left, right } => matrix(left.native(limit,limits)?.sub(&right.native(limit,limits)?)),
+        Operation::Hadamard { left, right } => matrix(left.native(limit,limits)?.hadamard(&right.native(limit,limits)?)),
         Operation::Mul { left, right } => {
-            let (a,b) = (left.native_numeric(limit)?,right.native_numeric(limit)?);
+            let (a,b) = (left.native_numeric(limit,limits,&mut evaluation)?,right.native_numeric(limit,limits,&mut evaluation)?);
             shape(a.rows(),b.cols(),limit)?;
             if has_wide(&a) || has_wide(&b) { matrix(a.mul_wide(&b)) }
             else { matrix(a.mul(&b)) }
         }
         Operation::Kronecker { left, right } => {
-            let (a,b) = (left.native(limit)?,right.native(limit)?);
+            let (a,b) = (left.native(limit,limits)?,right.native(limit,limits)?);
             let rows = a.rows().checked_mul(b.rows()).ok_or(Fault::Cells)?;
             let cols = a.cols().checked_mul(b.cols()).ok_or(Fault::Cells)?;
             shape(rows,cols,limit)?;
             matrix(Some(a.kronecker(&b)))
         }
-        Operation::Pow { input, exponent } => matrix(input.native(limit)?.pow(exponent)),
-        Operation::Determinant { input } => computed(input.native(limit)?.determinant()),
-        Operation::BareissDeterminant { input } => computed(input.native(limit)?.bareiss_determinant()),
-        Operation::Cofactor { input, row, col } => computed(input.native(limit)?.cofactor(
+        Operation::Pow { input, exponent } => matrix(input.native(limit,limits)?.pow(exponent)),
+        Operation::Determinant { input } => computed(input.native(limit,limits)?.determinant()),
+        Operation::BareissDeterminant { input } => computed(input.native(limit,limits)?.bareiss_determinant()),
+        Operation::Cofactor { input, row, col } => computed(input.native(limit,limits)?.cofactor(
             usize::try_from(row).map_err(|_| Fault::Cells)?, usize::try_from(col).map_err(|_| Fault::Cells)?)),
-        Operation::Adjugate { input } => matrix(input.native(limit)?.adjugate()),
-        Operation::Trace { input } => computed(cas::trace(&input.native(limit)?)),
-        Operation::Rref { input } => matrix(input.native(limit)?.rref()),
-        Operation::Rank { input } => cas::matrix_rank(&input.native(limit)?).map_or_else(unknown, |rank| json!({"status":"computed", "rank":rank})),
+        Operation::Adjugate { input } => matrix(input.native(limit,limits)?.adjugate()),
+        Operation::Trace { input } => computed(cas::trace(&input.native(limit,limits)?)),
+        Operation::Rref { input } => matrix(input.native(limit,limits)?.rref()),
+        Operation::Rank { input } => cas::matrix_rank(&input.native(limit,limits)?).map_or_else(unknown, |rank| json!({"status":"computed", "rank":rank})),
         Operation::Solve { left, right } => {
-            let (a,b) = (left.native_numeric(limit)?,right.native_numeric(limit)?);
+            let (a,b) = (left.native_numeric(limit,limits,&mut evaluation)?,right.native_numeric(limit,limits,&mut evaluation)?);
             shape(a.rows(),a.cols().checked_add(b.cols()).ok_or(Fault::Cells)?,limit)?;
             matrix(a.solve_wide(&b))
         }
         Operation::Inverse { input } => {
-            let a = input.native_numeric(limit)?;
+            let a = input.native_numeric(limit,limits,&mut evaluation)?;
             if a.rows()!=a.cols() { return Ok(unknown()); }
             shape(a.rows(),a.cols().checked_mul(2).ok_or(Fault::Cells)?,limit)?;
             matrix(a.solve_wide(&Matrix::identity(a.rows())))
         }
         Operation::NullSpace { input } => {
-            let a = input.native(limit)?;
+            let a = input.native(limit,limits)?;
             shape(a.cols(),a.cols(),limit)?;
             a.null_space().map_or_else(unknown, |basis| json!({"status":"computed", "basis":basis.iter().map(wire).collect::<Vec<_>>()}))
         }
-        Operation::Lu { input } => input.native(limit)?.lu().map_or_else(unknown, |(p,l,u)| json!({"status":"computed", "lower":wire(&l), "upper":wire(&u), "permutation":wire(&p)})),
+        Operation::Lu { input } => input.native(limit,limits)?.lu().map_or_else(unknown, |(p,l,u)| json!({"status":"computed", "lower":wire(&l), "upper":wire(&u), "permutation":wire(&p)})),
         Operation::Properties { input } => {
-            let m = input.native(limit)?;
+            let m = input.native(limit,limits)?;
             json!({"status":"computed", "diagonal_recognized":m.is_diagonal(), "upper_triangular_recognized":m.is_upper_triangular(),
                 "lower_triangular_recognized":m.is_lower_triangular(), "identity_recognized":m.is_identity(), "symmetric_recognized":m.is_symmetric()})
         }
         Operation::Qr { input } => {
-            let input = input.native(limit)?;
+            let input = input.native(limit,limits)?;
             shape(input.cols(), input.cols(), limit)?;
             cas::qr_decomposition(&input).map_or_else(unknown,
                 |(q,r)| json!({"status":"computed", "orthogonal":wire(&q), "upper":wire(&r)}))
         }
-        Operation::Cholesky { input } => matrix(cas::cholesky_decomposition(&input.native(limit)?)),
+        Operation::Cholesky { input } => matrix(cas::cholesky_decomposition(&input.native(limit,limits)?)),
     })
 }
 
@@ -245,7 +252,10 @@ fn execute(request: Request) -> Result<Value, Fault> {
 mod tests {
     use super::*;
     fn invoke(op: Value, limit: u32) -> Value {
-        run(serde_json::from_value(json!({"operation":op,"max_cells":limit})).unwrap())
+        run(
+            serde_json::from_value(json!({"operation":op,"max_cells":limit})).unwrap(),
+            &super::super::resources::Limits::default(),
+        )
     }
     fn entry(n: i32) -> Value {
         json!({"kind":"rational","numerator":n.to_string(),"denominator":"1"})

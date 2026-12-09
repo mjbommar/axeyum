@@ -1098,3 +1098,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [2450](adr-2450-wasm-binary-polynomials-and-rabin-replay.md) | WASM binary polynomials and Rabin replay | accepted |
 | [2500](adr-2500-wasm-number-theory-receipts-use-native-checkers.md) | WASM number-theory receipts use native checkers | accepted |
 | [2550](adr-2550-wasm-preserves-canonical-gf2-artifact-bytes.md) | WASM preserves canonical GF(2) artifact bytes | accepted |
+| [2600](adr-2600-wasm-cas-admission-precedes-wide-evaluation.md) | WASM CAS admission precedes wide evaluation | accepted |

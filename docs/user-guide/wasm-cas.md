@@ -425,3 +425,54 @@ arithmetic budgets also apply per context/pass. The native canonical reader
 checks both representations during conversion and again during canonical
 rendering. These controls do not impose a hard total heap/time bound, and
 encoding can decline after constructing its serialized output.
+
+## CAS resource admission
+
+`cas_json` uses default admission. To configure it, call
+`cas_json_with_limits(request_json, limits_json)` with the same request and a
+separate JSON resource profile. The result retains `axeyum.cas.v1` and includes
+`resource_limits` when a valid explicit profile was supplied. Capabilities report
+`bounded_entrypoint`, defaults and the scope of growth admission.
+
+```js
+const result = JSON.parse(wasm.cas_json_with_limits(
+  JSON.stringify({op: "eval", expr: {
+    kind: "pow", base: {kind: "rational", numerator: "2", denominator: "1"},
+    exponent: 256
+  }, bindings: {}}),
+  JSON.stringify({max_estimated_bits: 512})
+));
+```
+
+The same request declines under a128-bit estimate budget. These are conservative
+estimates, so a raised budget can admit the same mathematical question. Defaults:
+
+| Limit | Default | Scope |
+|---|---|---|
+| `max_input_bytes` | 67108864 | UTF-8 request bytes before serde decoding |
+| `max_literal_digits` | 315000 | Significant rational-component/GCD integer characters before parsing |
+| `max_estimated_bits` | 1048576 | Estimated numerator/denominator component widths |
+| `max_evaluation_nodes` | 100000 | Exact-evaluation AST nodes |
+| `max_estimated_work_bits` | `"67108864"` | Cumulative estimated intermediate volume, u64 decimal string |
+
+Limits JSON itself has an8192-byte admission bound. Unknown controls, malformed
+profiles and invalid integers are errors; exceeded admission returns unknown
+with a specific reason. Leading signs and zeroes do not consume significant
+literal admission. The byte check happens after the WASM ABI has marshalled its
+string, so it cannot prevent that initial allocation.
+
+Growth/node/volume checks cover scalar evaluation, closed rational normalization
+and closed numeric matrix-input evaluation. All numeric matrix inputs share one
+context. Small checked arithmetic can establish exact widths; larger estimates
+use safe component-size bounds and repeated-squaring volume allowances. Powers
+of0/±1 stay supported at the u32 exponent limit. Division by zero preserves the
+native denominator-first decline without evaluating an irrelevant huge numerator.
+Returned numerical values still come from the native evaluator.
+
+These limits do not impose a total heap, CPU or wall-clock cap. Literal
+normalization/interning precedes growth estimation. Matrix product/elimination
+intermediates, symbolic expansion, output materialization and persistent pool
+growth across calls remain outside these estimates. The native promoted-value
+pool is append-only for the runtime instance; terminating a worker discards it.
+The playground's CAS admission mode sends profile text directly to this entry
+point and allows a declined example to be retried with a raised budget.

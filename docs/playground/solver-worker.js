@@ -20,6 +20,7 @@ self.onmessage = async ({data}) => {
       case 'configured': text = wasm.solver_json(data.input); break;
       case 'evidence': text = wasm.check_cnf_evidence_json(data.input); break;
       case 'cas': text = wasm.cas_json(data.input); break;
+      case 'cas-limits': text = wasm.cas_json_with_limits(data.input, data.limits); break;
       case 'lean': text = wasm.check_lean_export_json(data.input, 16 * 1024 * 1024, 2000000); break;
       default: throw new Error('Unknown solve mode');
     }

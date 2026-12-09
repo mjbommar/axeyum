@@ -11,6 +11,8 @@ mod gf2;
 mod matrix;
 #[path = "cas_number_theory.rs"]
 mod number_theory;
+#[path = "cas_resources.rs"]
+mod resources;
 
 use std::collections::BTreeMap;
 
@@ -60,6 +62,7 @@ enum Failure {
     Error(String),
     RationalPool,
     WideRoute,
+    Resource(&'static str),
 }
 impl From<String> for Failure {
     fn from(detail: String) -> Self {
@@ -74,6 +77,7 @@ impl From<&str> for Failure {
 impl Failure {
     fn response(self) -> Value {
         match self {
+            Self::Resource(reason) => json!({"status":"unknown", "reason":reason}),
             Self::Error(detail) => json!({"status":"error", "detail":detail}),
             Self::WideRoute => {
                 json!({"status":"unknown", "reason":"wide_rational_outside_native_route"})
@@ -85,7 +89,9 @@ impl Failure {
     }
 }
 impl Fraction {
-    fn native(self) -> Result<Rational, Failure> {
+    fn native_limited(self, limits: &resources::Limits) -> Result<Rational, Failure> {
+        resources::literal(&self.numerator, limits)?;
+        resources::literal(&self.denominator, limits)?;
         // Retain the allocation-free native fast path for ordinary literals.
         if let (Ok(n), Ok(d)) = (
             self.numerator.parse::<i128>(),
@@ -214,14 +220,18 @@ enum Expr {
 }
 
 impl Expr {
+    #[cfg(test)]
     fn native(self) -> Result<CasExpr, Failure> {
-        let expr = self.native_wide()?;
+        self.native_limited(&resources::Limits::default())
+    }
+    fn native_limited(self, limits: &resources::Limits) -> Result<CasExpr, Failure> {
+        let expr = self.native_wide_limited(limits)?;
         if contains_wide(&expr) {
             return Err(Failure::WideRoute);
         }
         Ok(expr)
     }
-    fn native_wide(self) -> Result<CasExpr, Failure> {
+    fn native_wide_limited(self, limits: &resources::Limits) -> Result<CasExpr, Failure> {
         Ok(match self {
             Self::NamedConstant { name } => match name {
                 Constant::Pi => CasExpr::var("pi"),
@@ -238,28 +248,30 @@ impl Expr {
                     numerator,
                     denominator,
                 }
-                .native()?,
+                .native_limited(limits)?,
             ),
             Self::Var { name } => CasExpr::Var(encode_variable(&name)),
             Self::Add { args } => CasExpr::Add(
                 args.into_iter()
-                    .map(Self::native_wide)
+                    .map(|expr| expr.native_wide_limited(limits))
                     .collect::<Result<_, _>>()?,
             ),
             Self::Mul { args } => CasExpr::Mul(
                 args.into_iter()
-                    .map(Self::native_wide)
+                    .map(|expr| expr.native_wide_limited(limits))
                     .collect::<Result<_, _>>()?,
             ),
-            Self::Neg { arg } => CasExpr::Neg(Box::new(arg.native_wide()?)),
+            Self::Neg { arg } => CasExpr::Neg(Box::new(arg.native_wide_limited(limits)?)),
             Self::Div {
                 numerator,
                 denominator,
             } => CasExpr::Div(
-                Box::new(numerator.native_wide()?),
-                Box::new(denominator.native_wide()?),
+                Box::new(numerator.native_wide_limited(limits)?),
+                Box::new(denominator.native_wide_limited(limits)?),
             ),
-            Self::Pow { base, exponent } => CasExpr::Pow(Box::new(base.native_wide()?), exponent),
+            Self::Pow { base, exponent } => {
+                CasExpr::Pow(Box::new(base.native_wide_limited(limits)?), exponent)
+            }
             Self::Call { function, arg } => {
                 let function = UnaryFunc::from(function);
                 match function {
@@ -268,7 +280,7 @@ impl Expr {
                     }
                     _ => {}
                 }
-                CasExpr::Unary(function, Box::new(arg.native_wide()?))
+                CasExpr::Unary(function, Box::new(arg.native_wide_limited(limits)?))
             }
         })
     }
@@ -518,14 +530,43 @@ requests! {
 #[wasm_bindgen]
 #[must_use]
 pub fn cas_json(request: &str) -> String {
-    let result = serde_json::from_str::<Request>(request)
-        .map_err(|e| Failure::Error(e.to_string()))
-        .and_then(run);
-    let mut response = match result {
-        Ok(value) => value,
-        Err(failure) => failure.response(),
+    respond(request, &resources::Limits::default(), false)
+}
+
+/// Run structured CAS with explicit admission limits. Budgets are conservative
+/// estimates, not a hard heap/time cap; matrix elimination has separate limits.
+#[wasm_bindgen]
+pub fn cas_json_with_limits(request: &str, limits: &str) -> String {
+    if limits.len() > 8192 {
+        return finish(Failure::Resource("cas_limits_byte_budget").response(), None);
+    }
+    match serde_json::from_str::<resources::Limits>(limits) {
+        Ok(limits) => respond(request, &limits, true),
+        Err(e) => finish(Failure::Error(e.to_string()).response(), None),
+    }
+}
+fn respond(request: &str, limits: &resources::Limits, report_limits: bool) -> String {
+    if let Err(f) = limits.work_bits() {
+        return finish(f.response(), None);
+    }
+    let result = if request.len() > limits.max_input_bytes as usize {
+        Err(Failure::Resource("cas_input_byte_budget"))
+    } else {
+        serde_json::from_str::<Request>(request)
+            .map_err(|e| Failure::Error(e.to_string()))
+            .and_then(|r| run(r, limits))
     };
+    let response = match result {
+        Ok(v) => v,
+        Err(f) => f.response(),
+    };
+    finish(response, report_limits.then_some(limits))
+}
+fn finish(mut response: Value, limits: Option<&resources::Limits>) -> String {
     response["schema"] = json!("axeyum.cas.v1");
+    if let Some(limits) = limits {
+        response["resource_limits"] = json!(limits);
+    }
     response.to_string()
 }
 
@@ -620,9 +661,11 @@ fn derivative_certificate(
 }
 
 #[allow(clippy::too_many_lines)] // One exhaustive dispatch over the wire operations.
-fn run(request: Request) -> Result<Value, Failure> {
+fn run(request: Request, limits: &resources::Limits) -> Result<Value, Failure> {
     Ok(match request {
         Request::IntegerGcd { left, right } => {
+            resources::literal(&left, limits)?;
+            resources::literal(&right, limits)?;
             let left = left
                 .parse()
                 .map_err(|error| format!("invalid left integer: {error}"))?;
@@ -632,7 +675,7 @@ fn run(request: Request) -> Result<Value, Failure> {
             let certificate = cas::ntheory::extended_gcd_exact(&left, &right);
             integer_gcd_receipt(&left.to_string(), &right.to_string(), &certificate)?
         }
-        Request::Matrix { request } => matrix::run(request),
+        Request::Matrix { request } => matrix::run(request, limits),
         Request::Boolean { request } => boolean::run(request)?,
         Request::FiniteField { request } => finite_field::run(request)?,
         Request::Gf2 { request } => gf2::run(request)?,
@@ -640,72 +683,103 @@ fn run(request: Request) -> Result<Value, Failure> {
         Request::Capabilities {} => json!({"status":"ok", "operations":OPERATIONS,
             "unary_functions":function_examples(), "rational_input_components":"arbitrary-precision decimal strings",
             "rational_pool_capacity":Rational::big_pool_capacity(),
+            "bounded_entrypoint":"cas_json_with_limits","default_resource_limits":resources::Limits::default(),
+            "growth_admission_scope":"scalar eval, closed normalization and closed matrix entry evaluation; not matrix product/elimination intermediates",
             "wide_rational_routes":["eval", "constant_normalize", "matrix_transpose", "rational_matrix_mul", "rational_matrix_solve", "rational_matrix_inverse"],
             "variables":"injectively renamed UTF-8; named constants are explicit",
             "cancellation":"terminate the worker; no native CAS wall-clock timeout"}),
         Request::Normalize { expr } => {
-            let expr = expr.native_wide()?;
+            let expr = expr.native_wide_limited(limits)?;
             if closed_rational(&expr) {
-                computed(expr.eval_wide(&BTreeMap::new()).map(CasExpr::Const))
+                computed(resources::evaluate(&expr, &BTreeMap::new(), limits)?.map(CasExpr::Const))
             } else if contains_wide(&expr) {
                 return Err(Failure::WideRoute);
             } else {
                 computed(cas::normalize(&expr).map(|p| p.to_expr()))
             }
         }
-        Request::Simplify { expr } => computed(Some(cas::simplify(&expr.native()?))),
-        Request::Trigsimp { expr } => computed(Some(cas::trigsimp(&expr.native()?))),
+        Request::Simplify { expr } => computed(Some(cas::simplify(&expr.native_limited(limits)?))),
+        Request::Trigsimp { expr } => computed(Some(cas::trigsimp(&expr.native_limited(limits)?))),
         Request::SimplifyRadicals { expr } => {
-            computed(Some(cas::simplify_radicals(&expr.native()?)))
+            computed(Some(cas::simplify_radicals(&expr.native_limited(limits)?)))
         }
-        Request::ExpandTrig { expr } => computed(Some(cas::expand_trig(&expr.native()?))),
-        Request::EvaluateTrig { expr } => computed(Some(cas::evaluate_trig(&expr.native()?))),
-        Request::ExpandLog { expr } => computed(Some(cas::expand_log(&expr.native()?))),
-        Request::Logcombine { expr } => computed(Some(cas::logcombine(&expr.native()?))),
-        Request::Conjugate { expr } => computed(Some(cas::conjugate(&expr.native()?))),
-        Request::Expand { expr } => computed(cas::expand(&expr.native()?)),
-        Request::Cancel { expr } => computed(cas::cancel(&expr.native()?)),
-        Request::RealPart { expr } => computed(cas::real_part(&expr.native()?)),
-        Request::ImaginaryPart { expr } => computed(cas::imaginary_part(&expr.native()?)),
-        Request::Modulus { expr } => computed(cas::modulus(&expr.native()?)),
-        Request::Argument { expr } => computed(cas::argument(&expr.native()?)),
-        Request::Factor { expr, var } => computed(cas::factor(&expr.native()?, &var)),
-        Request::Apart { expr, var } => computed(cas::apart(&expr.native()?, &var)),
+        Request::ExpandTrig { expr } => {
+            computed(Some(cas::expand_trig(&expr.native_limited(limits)?)))
+        }
+        Request::EvaluateTrig { expr } => {
+            computed(Some(cas::evaluate_trig(&expr.native_limited(limits)?)))
+        }
+        Request::ExpandLog { expr } => {
+            computed(Some(cas::expand_log(&expr.native_limited(limits)?)))
+        }
+        Request::Logcombine { expr } => {
+            computed(Some(cas::logcombine(&expr.native_limited(limits)?)))
+        }
+        Request::Conjugate { expr } => {
+            computed(Some(cas::conjugate(&expr.native_limited(limits)?)))
+        }
+        Request::Expand { expr } => computed(cas::expand(&expr.native_limited(limits)?)),
+        Request::Cancel { expr } => computed(cas::cancel(&expr.native_limited(limits)?)),
+        Request::RealPart { expr } => computed(cas::real_part(&expr.native_limited(limits)?)),
+        Request::ImaginaryPart { expr } => {
+            computed(cas::imaginary_part(&expr.native_limited(limits)?))
+        }
+        Request::Modulus { expr } => computed(cas::modulus(&expr.native_limited(limits)?)),
+        Request::Argument { expr } => computed(cas::argument(&expr.native_limited(limits)?)),
+        Request::Factor { expr, var } => computed(cas::factor(&expr.native_limited(limits)?, &var)),
+        Request::Apart { expr, var } => computed(cas::apart(&expr.native_limited(limits)?, &var)),
         Request::SumPolynomial { expr, var } => {
-            computed(cas::sum_polynomial(&expr.native()?, &var))
+            computed(cas::sum_polynomial(&expr.native_limited(limits)?, &var))
         }
-        Request::LeadingCoeff { expr, var } => computed(cas::leading_coeff(&expr.native()?, &var)),
-        Request::Content { expr, var } => computed(cas::content(&expr.native()?, &var)),
+        Request::LeadingCoeff { expr, var } => {
+            computed(cas::leading_coeff(&expr.native_limited(limits)?, &var))
+        }
+        Request::Content { expr, var } => {
+            computed(cas::content(&expr.native_limited(limits)?, &var))
+        }
         Request::PrimitivePart { expr, var } => {
-            computed(cas::primitive_part(&expr.native()?, &var))
+            computed(cas::primitive_part(&expr.native_limited(limits)?, &var))
         }
-        Request::Discriminant { expr, var } => computed(cas::discriminant(&expr.native()?, &var)),
-        Request::Differentiate { expr, var } => computed(expr.native()?.try_differentiate(&var)),
-        Request::DifferentiateN { expr, var, order } => {
-            computed(expr.native()?.try_differentiate_n(&var, index(order)?))
+        Request::Discriminant { expr, var } => {
+            computed(cas::discriminant(&expr.native_limited(limits)?, &var))
         }
-        Request::ForwardDifference { expr, var } => {
-            computed(Some(cas::forward_difference(&expr.native()?, &var)))
+        Request::Differentiate { expr, var } => {
+            computed(expr.native_limited(limits)?.try_differentiate(&var))
         }
-        Request::BackwardDifference { expr, var } => {
-            computed(Some(cas::backward_difference(&expr.native()?, &var)))
-        }
-        Request::PolyGcd { left, right, var } => {
-            computed(cas::poly_gcd(&left.native()?, &right.native()?, &var))
-        }
-        Request::PolyLcm { left, right, var } => {
-            computed(cas::poly_lcm(&left.native()?, &right.native()?, &var))
-        }
-        Request::Resultant { left, right, var } => {
-            computed(cas::resultant(&left.native()?, &right.native()?, &var))
-        }
+        Request::DifferentiateN { expr, var, order } => computed(
+            expr.native_limited(limits)?
+                .try_differentiate_n(&var, index(order)?),
+        ),
+        Request::ForwardDifference { expr, var } => computed(Some(cas::forward_difference(
+            &expr.native_limited(limits)?,
+            &var,
+        ))),
+        Request::BackwardDifference { expr, var } => computed(Some(cas::backward_difference(
+            &expr.native_limited(limits)?,
+            &var,
+        ))),
+        Request::PolyGcd { left, right, var } => computed(cas::poly_gcd(
+            &left.native_limited(limits)?,
+            &right.native_limited(limits)?,
+            &var,
+        )),
+        Request::PolyLcm { left, right, var } => computed(cas::poly_lcm(
+            &left.native_limited(limits)?,
+            &right.native_limited(limits)?,
+            &var,
+        )),
+        Request::Resultant { left, right, var } => computed(cas::resultant(
+            &left.native_limited(limits)?,
+            &right.native_limited(limits)?,
+            &var,
+        )),
         Request::Equal { left, right } => {
-            let (left, right) = (left.native()?, right.native()?);
+            let (left, right) = (left.native_limited(limits)?, right.native_limited(limits)?);
             certificate(&left, &right, &cas::equal(&left, &right))?
         }
         Request::ProveDerivative { expr, var, claimed } => {
-            let expr = expr.native()?;
-            let claimed = claimed.native()?;
+            let expr = expr.native_limited(limits)?;
+            let claimed = claimed.native_limited(limits)?;
             derivative_certificate(
                 &expr,
                 &var,
@@ -714,7 +788,7 @@ fn run(request: Request) -> Result<Value, Failure> {
             )?
         }
         Request::Integrate { expr, var } => {
-            let expr = expr.native()?;
+            let expr = expr.native_limited(limits)?;
             if !expr.derivative_orders_fit() {
                 return Ok(unknown());
             }
@@ -732,7 +806,11 @@ fn run(request: Request) -> Result<Value, Failure> {
             }
         }
         Request::PolyDiv { left, right, var } => {
-            match cas::poly_div(&left.native()?, &right.native()?, &var) {
+            match cas::poly_div(
+                &left.native_limited(limits)?,
+                &right.native_limited(limits)?,
+                &var,
+            ) {
                 None => unknown(),
                 Some((quotient, remainder)) => {
                     json!({"status":"computed", "quotient":Expr::from(&quotient), "remainder":Expr::from(&remainder)})
@@ -740,16 +818,20 @@ fn run(request: Request) -> Result<Value, Failure> {
             }
         }
         Request::Degree { expr, var } => {
-            value(cas::degree(&expr.native()?, &var).map(|n| json!(n)))
+            value(cas::degree(&expr.native_limited(limits)?, &var).map(|n| json!(n)))
         }
-        Request::Coeff { expr, var, power } => {
-            computed(cas::coeff(&expr.native()?, &var, index(power)?))
-        }
-        Request::Series { expr, var, order } => {
-            computed(cas::series(&expr.native()?, &var, index(order)?))
-        }
+        Request::Coeff { expr, var, power } => computed(cas::coeff(
+            &expr.native_limited(limits)?,
+            &var,
+            index(power)?,
+        )),
+        Request::Series { expr, var, order } => computed(cas::series(
+            &expr.native_limited(limits)?,
+            &var,
+            index(order)?,
+        )),
         Request::Solve { expr, var } => {
-            let expr = expr.native()?;
+            let expr = expr.native_limited(limits)?;
             if !expr.derivative_orders_fit() {
                 return Ok(unknown());
             }
@@ -757,7 +839,7 @@ fn run(request: Request) -> Result<Value, Failure> {
                 json!({"status":"computed", "roots":roots.iter().map(Expr::from).collect::<Vec<_>>()}))
         }
         Request::RealRootIntervals { expr, var } => value(
-            cas::real_root_intervals(&expr.native()?, &var).map(|intervals| {
+            cas::real_root_intervals(&expr.native_limited(limits)?, &var).map(|intervals| {
                 json!(
                     intervals
                         .into_iter()
@@ -771,16 +853,20 @@ fn run(request: Request) -> Result<Value, Failure> {
             var,
             replacement,
         } => computed(Some(
-            expr.native()?.substitute(&var, &replacement.native()?),
+            expr.native_limited(limits)?
+                .substitute(&var, &replacement.native_limited(limits)?),
         )),
         Request::Eval { expr, bindings } => {
             let env = bindings
                 .into_iter()
-                .map(|(key, rational)| rational.native().map(|r| (encode_variable(&key), r)))
+                .map(|(key, rational)| {
+                    rational
+                        .native_limited(limits)
+                        .map(|r| (encode_variable(&key), r))
+                })
                 .collect::<Result<BTreeMap<_, _>, _>>()?;
             value(
-                expr.native_wide()?
-                    .eval_wide(&env)
+                resources::evaluate(&expr.native_wide_limited(limits)?, &env, limits)?
                     .map(|r| json!(Fraction::from(r))),
             )
         }
