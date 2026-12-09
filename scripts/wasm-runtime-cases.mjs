@@ -585,14 +585,61 @@ export function checkRuntime(wasm) {
     const r = limitedMatrix({op, input: structuralRectangle, ...(op === 'pow' ? {exponent: 4} : {})}, 0);
     equal([r.status, r.reason], ['unknown', undefined], `nonsquare ${op} keeps native unknown`);
   }
-  equal(limitedMatrix({op: 'pow', input: negativeUnit, exponent: 4}, 15).reason, 'cas_evaluation_node_budget', 'matrix linear exponent loop admission');
-  equal(limitedMatrix({op: 'pow', input: negativeUnit, exponent: 4}, 16).matrix.data.map(x => x.numerator), ['1'], 'matrix linear power raised-budget positive control');
+  const symbolicPowerInput = {rows: 1, cols: 1, data: [{kind: 'var', name: 'x'}]};
+  equal(limitedMatrix({op: 'pow', input: symbolicPowerInput, exponent: 4}, 15).reason, 'cas_evaluation_node_budget', 'symbolic matrix linear exponent loop admission');
+  equal(limitedMatrix({op: 'pow', input: symbolicPowerInput, exponent: 4}, 16).matrix.data, [{kind: 'pow', base: {kind: 'var', name: 'x'}, exponent: 4}], 'symbolic matrix linear power raised-budget positive control');
   equal(limitedMatrix({op: 'pow', input: negativeUnit, exponent: 0}, 0).matrix.data.map(x => x.numerator), ['1'], 'zero exponent needs no multiplication visits');
-  equal(limitedMatrix({op: 'pow', input: structuralEmpty, exponent: 4}, 3).reason, 'cas_evaluation_node_budget', 'empty power still admits every exponent step');
-  equal(limitedMatrix({op: 'pow', input: structuralEmpty, exponent: 4}, 4).matrix, structuralEmpty, 'empty power step admission positive control');
+  equal(limitedMatrix({op: 'pow', input: structuralEmpty, exponent: 4}, 2).reason, 'cas_evaluation_node_budget', 'empty power admits repeated-squaring loop visits');
+  equal(limitedMatrix({op: 'pow', input: structuralEmpty, exponent: 4}, 3).matrix, structuralEmpty, 'empty power step admission positive control');
   const symbolicDeterminant = {op: 'determinant', input: {rows: 2, cols: 2, data: [{kind: 'var', name: 'x'}, budgetRational(0), budgetRational(0), budgetRational(1)]}};
   equal(limitedMatrix(symbolicDeterminant, 2).reason, 'cas_evaluation_node_budget', 'symbolic determinants share structural admission');
   equal(limitedMatrix(symbolicDeterminant, 3).expr, {kind: 'var', name: 'x'}, 'symbolic determinant retains native result');
+  const nativeMatrixPower = (input, exponent) => cas({op: 'matrix', request: {operation: {op: 'pow', input, exponent}}});
+  equal(cas({op: 'capabilities'}).wide_rational_routes.includes('rational_matrix_pow'), true, 'wide matrix power capability discovery');
+  equal(nativeMatrixPower(negativeUnit, 4294967295).matrix.data.map(x => x.numerator), ['-1'], 'maximum-exponent negative unit power is practical');
+  const rotationPowerInput = {rows: 2, cols: 2, data: [0, -1, 1, 0].map(budgetRational)};
+  equal(nativeMatrixPower(rotationPowerInput, 4294967295).matrix.data.map(x => x.numerator), ['0', '1', '-1', '0'], 'maximum-exponent rotation power');
+  const nilpotentPowerInput = {rows: 2, cols: 2, data: [0, 1, 0, 0].map(budgetRational)};
+  equal(nativeMatrixPower(nilpotentPowerInput, 4294967295).matrix.data.map(x => x.numerator), ['0', '0', '0', '0'], 'maximum-exponent nilpotent power');
+  const bigPowerInput = {rows: 1, cols: 1, data: [budgetRational(1n << 200n)]};
+  const bigSquared = nativeMatrixPower(bigPowerInput, 2);
+  equal(bigSquared.matrix.data[0].numerator, String(1n << 400n), 'wide numeric power input');
+  equal(nativeMatrixPower(bigSquared.matrix, 2).matrix.data[0].numerator, String(1n << 800n), 'wide power output can be reused');
+  const fractionalPowerInput = {rows: 1, cols: 1, data: [{kind: 'rational', numerator: String(1n << 130n), denominator: '3'}]};
+  const fractionalCube = nativeMatrixPower(fractionalPowerInput, 3).matrix.data[0];
+  equal([fractionalCube.numerator, fractionalCube.denominator], [String(1n << 390n), '27'], 'wide rational powers preserve exact denominator');
+  const shearPowerInput = {rows: 2, cols: 2, data: [1n, 1n << 200n, 0n, 1n].map(budgetRational)};
+  equal(nativeMatrixPower(shearPowerInput, 17).matrix.data.map(x => x.numerator), ['1', String(17n * (1n << 200n)), '0', '1'], 'wide off-diagonal shear power');
+  equal(nativeMatrixPower({rows: 1, cols: 1, data: [{kind: 'add', args: [budgetRational(2), budgetRational(3)]}]}, 3).matrix.data[0].numerator, '125', 'closed numeric power entries are evaluated');
+  const powerBudgetRequest = {op: 'matrix', request: {operation: {op: 'pow', input: {rows: 1, cols: 1, data: [budgetRational(1n << 128n)]}, exponent: 4}}};
+  equal(limitedCas(powerBudgetRequest, {max_estimated_bits: 300}).reason, 'cas_evaluation_growth_budget', 'each numeric power product admits growth');
+  equal(limitedCas(powerBudgetRequest, {max_estimated_work_bits: '500'}).reason, 'cas_evaluation_work_budget', 'numeric power products share volume admission');
+  equal(limitedCas(powerBudgetRequest, {max_evaluation_nodes: 12}).reason, 'cas_evaluation_node_budget', 'numeric power input, loop and products share nodes');
+  const admittedMatrixPower = limitedCas(powerBudgetRequest, {max_estimated_bits: 600, max_estimated_work_bits: '10000', max_evaluation_nodes: 13});
+  equal(admittedMatrixPower.matrix.data[0].numerator, String(1n << 512n), 'raised numeric power budgets admit the same question');
+  equal(limitedCas(powerBudgetRequest, admittedMatrixPower.resource_limits).matrix, admittedMatrixPower.matrix, 'numeric power effective profile replays');
+  equal(nativeMatrixPower(structuralEmpty, 4294967295).matrix, structuralEmpty, 'maximum-exponent empty power is practical');
+  equal(limitedMatrix({op: 'pow', input: structuralEmpty, exponent: 4294967295}, 31).reason, 'cas_evaluation_node_budget', 'maximum exponent has bounded nonzero loop admission');
+  equal(limitedMatrix({op: 'pow', input: structuralEmpty, exponent: 4294967295}, 32).matrix, structuralEmpty, 'maximum exponent loop admission positive control');
+  const unusedHugePower = {rows: 1, cols: 1, data: [budgetPower(4294967295)]};
+  equal(limitedMatrix({op: 'pow', input: unusedHugePower, exponent: 0}, 0).matrix.data.map(x => x.numerator), ['1'], 'zero matrix exponent skips unused huge numeric evaluation');
+  equal(limitedMatrix({op: 'pow', input: {rows: 1, cols: 1, data: [{kind: 'rational', numerator: '1', denominator: '0'}]}, exponent: 0}, 0).status, 'error', 'zero exponent still validates rational syntax');
+  const unusedRectangle = limitedMatrix({op: 'pow', input: {rows: 1, cols: 2, data: [budgetPower(4294967295), budgetRational(0)]}, exponent: 1}, 0);
+  equal([unusedRectangle.status, unusedRectangle.reason], ['unknown', undefined], 'nonsquare power rejects shape without evaluating huge unused entries');
+  const symbolicWidePower = nativeMatrixPower({rows: 1, cols: 1, data: [{kind: 'add', args: [{kind: 'var', name: 'x'}, budgetRational(1n << 200n)]}]}, 2);
+  equal(symbolicWidePower.reason, 'wide_rational_outside_native_route', 'wide symbolic powers preserve explicit native-route decline');
+  equal(nativeMatrixPower({rows: 1, cols: 1, data: [{kind: 'div', numerator: budgetRational(1), denominator: budgetRational(0)}]}, 1).status, 'computed', 'undefined closed expression retains native symbolic power representation');
+  // Independent naive repeated multiplication, rather than repeated squaring.
+  const multiply2 = (a, b) => [a[0]*b[0]+a[1]*b[2], a[0]*b[1]+a[1]*b[3], a[2]*b[0]+a[3]*b[2], a[2]*b[1]+a[3]*b[3]];
+  for (const entries of [[1n,2n,3n,5n], [0n,1n,-1n,2n], [-2n,1n,1n,0n], [2n,-1n,3n,1n]]) {
+    for (const exponent of [0, 1, 2, 3, 7, 15]) {
+      let expected = [1n,0n,0n,1n];
+      for (let i = 0; i < exponent; i++) expected = multiply2(expected, entries);
+      const r = nativeMatrixPower({rows: 2, cols: 2, data: entries.map(budgetRational)}, exponent).matrix;
+      equal(r.data.map(x => x.numerator), expected.map(String), 'matrix power agrees with independent BigInt iteration');
+      equal(r.data.map(x => x.denominator), ['1', '1', '1', '1'], 'integer matrix power denominators');
+    }
+  }
   const gf2 = (operation, limits = {}) => cas({op: 'gf2', request: {operation, limits}});
   equal(gf2({op: 'capabilities'}).operations.length, 11, 'GF2 operation catalog');
   equal(gf2({op: 'capabilities'}).checkers, ['packed_rabin', 'dense_coefficients'], 'GF2 distinct arithmetic checkers');

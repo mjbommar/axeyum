@@ -65,14 +65,25 @@ impl WireMatrix {
         limits: &super::resources::Limits,
         evaluation: &mut super::resources::Evaluation<'_>,
     ) -> Result<Matrix, Fault> {
+        self.native_evaluated(limit, limits, evaluation, false)
+    }
+    fn native_evaluated(
+        self,
+        limit: usize,
+        limits: &super::resources::Limits,
+        evaluation: &mut super::resources::Evaluation<'_>,
+        symbolic_fallback: bool,
+    ) -> Result<Matrix, Fault> {
         self.native_with(limit, |expr| {
             let expr = expr.native_wide_limited(limits)?;
             if super::closed_rational(&expr) {
-                evaluation
-                    .evaluate(&expr, &std::collections::BTreeMap::new())?
-                    .map(cas::CasExpr::Const)
-                    .ok_or(super::Failure::WideRoute)
-            } else if super::contains_wide(&expr) {
+                match evaluation.evaluate(&expr, &std::collections::BTreeMap::new())? {
+                    Some(value) => return Ok(cas::CasExpr::Const(value)),
+                    None if !symbolic_fallback => return Err(super::Failure::WideRoute),
+                    None => {}
+                }
+            }
+            if super::contains_wide(&expr) {
                 Err(super::Failure::WideRoute)
             } else {
                 Ok(expr)
@@ -119,6 +130,43 @@ fn has_wide(matrix: &Matrix) -> bool {
         (0..matrix.cols())
             .any(|col| super::contains_wide(matrix.get(row, col).expect("matrix indices")))
     })
+}
+fn is_numeric(matrix: &Matrix) -> bool {
+    (0..matrix.rows()).all(|row| {
+        (0..matrix.cols()).all(|col| matches!(matrix.get(row, col), Some(cas::CasExpr::Const(_))))
+    })
+}
+fn power_product(
+    left: &Matrix,
+    right: &Matrix,
+    evaluation: &mut super::resources::Evaluation<'_>,
+) -> Result<Option<Matrix>, Fault> {
+    evaluation.matrix_product(left, right)?;
+    Ok(left.mul_wide(right))
+}
+fn numeric_power(
+    mut factor: Matrix,
+    mut exponent: u32,
+    evaluation: &mut super::resources::Evaluation<'_>,
+) -> Result<Option<Matrix>, Fault> {
+    let mut result = Matrix::identity(factor.rows());
+    while exponent > 0 {
+        evaluation.matrix_power_step()?;
+        if exponent & 1 == 1 {
+            let Some(product) = power_product(&result, &factor, evaluation)? else {
+                return Ok(None);
+            };
+            result = product;
+        }
+        exponent >>= 1;
+        if exponent > 0 {
+            let Some(square) = power_product(&factor, &factor, evaluation)? else {
+                return Ok(None);
+            };
+            factor = square;
+        }
+    }
+    Ok(Some(result))
 }
 fn default_cells() -> u32 {
     1_000_000
@@ -177,6 +225,7 @@ fn execute(request: Request, limits: &super::resources::Limits) -> Result<Value,
     let mut evaluation = super::resources::Evaluation::new(limits)?;
     Ok(match request.operation {
         Operation::Capabilities {} => json!({"status":"ok", "operations":OPERATIONS,
+            "power_algorithm":"repeated squaring with exact native rational multiplication; admitted native linear fallback for symbolic entries",
             "default_max_cells":default_cells(), "matrix_encoding":"rows/cols u32 plus row-major structured CAS data",
             "assurance":"computed native results; no kernel theorem claim"}),
         Operation::Identity { size } => {
@@ -209,9 +258,19 @@ fn execute(request: Request, limits: &super::resources::Limits) -> Result<Value,
             matrix(Some(a.kronecker(&b)))
         }
         Operation::Pow { input, exponent } => {
-            let a = input.native(limit,limits)?;
-            if a.rows() == a.cols() { evaluation.matrix_power(a.rows(), exponent)?; }
-            matrix(a.pow(exponent))
+            // Identity and shape rejection do not evaluate unused entries.
+            if exponent == 0 || input.rows != input.cols {
+                matrix(input.native_wide(limit,limits)?.pow(exponent))
+            } else {
+                let a = input.native_evaluated(limit,limits,&mut evaluation,true)?;
+                if is_numeric(&a) {
+                    matrix(numeric_power(a,exponent,&mut evaluation)?)
+                } else {
+                    if has_wide(&a) { return Err(super::Failure::WideRoute.into()); }
+                    evaluation.symbolic_matrix_power(a.rows(), exponent)?;
+                    matrix(a.pow(exponent))
+                }
+            }
         }
         Operation::Determinant { input } => {
             let a = input.native(limit,limits)?;
@@ -349,35 +408,21 @@ mod tests {
     }
     #[test]
     fn linear_power_work_has_configurable_admission() {
-        let unit = json!({"rows":1,"cols":1,"data":[entry(-1)]});
-        let op = json!({"op":"pow","input":unit,"exponent":4});
+        let symbolic = json!({"rows":1,"cols":1,"data":[{"kind":"var","name":"x"}]});
+        let op = json!({"op":"pow","input":symbolic,"exponent":4});
         assert_eq!(
             limited_operation(op.clone(), 15)["reason"],
             "cas_evaluation_node_budget"
         );
         assert_eq!(
             limited_operation(op, 16)["matrix"]["data"],
-            json!([entry(1)])
+            json!([{"kind":"pow","base":{"kind":"var","name":"x"},"exponent":4}])
         );
-        assert_eq!(
-            limited_operation(json!({"op":"pow","input":unit,"exponent":0}), 0)["matrix"]["data"],
-            json!([entry(1)])
-        );
-        let empty = json!({"rows":0,"cols":0,"data":[]});
-        assert_eq!(
-            limited_operation(json!({"op":"pow","input":empty,"exponent":4}), 3)["reason"],
-            "cas_evaluation_node_budget"
-        );
-        assert_eq!(
-            limited_operation(json!({"op":"pow","input":empty,"exponent":4}), 4)["matrix"],
-            empty
-        );
-        // Check the catastrophic exponent only in the arithmetic-free estimator.
         let limits = super::super::resources::Limits::default();
         assert!(
             super::super::resources::Evaluation::new(&limits)
                 .unwrap()
-                .matrix_power(0, u32::MAX)
+                .symbolic_matrix_power(1, u32::MAX)
                 .is_err()
         );
         assert!(
@@ -386,6 +431,112 @@ mod tests {
                 .cofactor_expansion(1000, 1)
                 .is_err()
         );
+    }
+    #[test]
+    fn numeric_power_admission_checks_each_native_product() {
+        use axeyum_arith::big::BigInt;
+        let big = (BigInt::from(1) << 128_u32).to_string();
+        let request = json!({"op":"matrix","request":{"operation":{"op":"pow","input":{"rows":1,"cols":1,"data":[{"kind":"rational","numerator":big,"denominator":"1"}]},"exponent":4}}});
+        let call = |limits: Value| -> Value {
+            serde_json::from_str(&crate::cas_json_with_limits(
+                &request.to_string(),
+                &limits.to_string(),
+            ))
+            .unwrap()
+        };
+        assert_eq!(
+            call(json!({"max_estimated_bits":300}))["reason"],
+            "cas_evaluation_growth_budget"
+        );
+        assert_eq!(
+            call(json!({"max_estimated_work_bits":"500"}))["reason"],
+            "cas_evaluation_work_budget"
+        );
+        assert_eq!(
+            call(json!({"max_evaluation_nodes":12}))["reason"],
+            "cas_evaluation_node_budget"
+        );
+        let result = call(
+            json!({"max_estimated_bits":600,"max_estimated_work_bits":"10000","max_evaluation_nodes":13}),
+        );
+        assert_eq!(
+            result["matrix"]["data"][0]["numerator"],
+            (BigInt::from(1) << 512_u32).to_string()
+        );
+    }
+    #[test]
+    fn numeric_powers_support_wide_inputs_and_large_finite_orders() {
+        use axeyum_arith::big::BigInt;
+        let rotation = json!({"rows":2,"cols":2,"data":([0,-1,1,0].map(entry))});
+        assert_eq!(
+            invoke(
+                json!({"op":"pow","input":rotation,"exponent":u32::MAX}),
+                100
+            )["matrix"]["data"],
+            json!([0, 1, -1, 0].map(entry))
+        );
+        let big = (BigInt::from(1) << 200_u32).to_string();
+        let input = json!({"rows":1,"cols":1,"data":[{"kind":"rational","numerator":big,"denominator":"1"}]});
+        let squared = invoke(json!({"op":"pow","input":input,"exponent":2}), 100);
+        assert_eq!(
+            squared["matrix"]["data"][0]["numerator"],
+            (BigInt::from(1) << 400_u32).to_string()
+        );
+        assert_eq!(
+            invoke(
+                json!({"op":"pow","input":squared["matrix"],"exponent":2}),
+                100
+            )["matrix"]["data"][0]["numerator"],
+            (BigInt::from(1) << 800_u32).to_string()
+        );
+        let fraction = json!({"rows":1,"cols":1,"data":[{"kind":"rational","numerator":(BigInt::from(1)<<130_u32).to_string(),"denominator":"3"}]});
+        let cube = invoke(json!({"op":"pow","input":fraction,"exponent":3}), 100);
+        assert_eq!(
+            cube["matrix"]["data"][0]["numerator"],
+            (BigInt::from(1) << 390_u32).to_string()
+        );
+        assert_eq!(cube["matrix"]["data"][0]["denominator"], "27");
+        let empty = json!({"rows":0,"cols":0,"data":[]});
+        assert_eq!(
+            invoke(json!({"op":"pow","input":empty,"exponent":u32::MAX}), 100)["matrix"],
+            empty
+        );
+        assert_eq!(
+            limited_operation(json!({"op":"pow","input":empty,"exponent":4}), 2)["reason"],
+            "cas_evaluation_node_budget"
+        );
+        assert_eq!(
+            limited_operation(json!({"op":"pow","input":empty,"exponent":4}), 3)["matrix"],
+            empty
+        );
+    }
+    #[test]
+    fn zero_power_skips_unused_evaluation_and_symbolic_routes_remain_native() {
+        let huge = json!({"kind":"pow","base":entry(2),"exponent":u32::MAX});
+        let a = json!({"rows":1,"cols":1,"data":[huge]});
+        assert_eq!(
+            limited_operation(json!({"op":"pow","input":a,"exponent":0}), 0)["matrix"]["data"],
+            json!([entry(1)])
+        );
+        let invalid = json!({"rows":1,"cols":1,"data":[{"kind":"rational","numerator":"1","denominator":"0"}]});
+        assert_eq!(
+            limited_operation(json!({"op":"pow","input":invalid,"exponent":0}), 0)["status"],
+            "error"
+        );
+        let undefined = cas::CasExpr::Div(
+            Box::new(cas::CasExpr::int(1)),
+            Box::new(cas::CasExpr::int(0)),
+        );
+        let native = Matrix::new(1, 1, vec![undefined.clone()]).unwrap();
+        let wire_undefined = json!({"rows":1,"cols":1,"data":[Expr::from(&undefined)]});
+        assert_eq!(
+            invoke(json!({"op":"pow","input":wire_undefined,"exponent":1}), 100),
+            matrix(native.pow(1))
+        );
+        let rectangle = json!({"rows":1,"cols":2,"data":[huge,entry(0)]});
+        let r = limited_operation(json!({"op":"pow","input":rectangle,"exponent":1}), 0);
+        assert_eq!(r["status"], "unknown");
+        assert_eq!(r["reason"], Value::Null);
     }
 
     #[test]

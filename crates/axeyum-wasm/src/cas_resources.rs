@@ -269,7 +269,11 @@ impl<'a> Evaluation<'a> {
     }
     /// Native Matrix::pow multiplies linearly in the exponent. Charge each
     /// loop and a dot-product visit estimate without constructing any matrices.
-    pub(super) fn matrix_power(&mut self, size: usize, exponent: u32) -> Result<(), Failure> {
+    pub(super) fn symbolic_matrix_power(
+        &mut self,
+        size: usize,
+        exponent: u32,
+    ) -> Result<(), Failure> {
         let size = u64::try_from(size).unwrap_or(u64::MAX);
         let per_step = size
             .saturating_mul(size)
@@ -277,6 +281,10 @@ impl<'a> Evaluation<'a> {
             .saturating_add(1);
         self.admission
             .nodes(per_step.saturating_mul(u64::from(exponent)))
+    }
+    /// A repeated-squaring iteration is charged even for empty matrices.
+    pub(super) fn matrix_power_step(&mut self) -> Result<(), Failure> {
+        self.admission.node()
     }
     /// Admit fully constant dot products before native arithmetic. Symbolic
     /// products retain their existing route and are outside this estimate.

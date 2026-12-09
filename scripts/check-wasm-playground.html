@@ -70,6 +70,9 @@ try {
   const inverse = await runExample('matrix');
   assert(inverse.status === 'computed', 'exact matrix example computed');
   assert(inverse.matrix.data[0].numerator === '-5', 'exact matrix inverse entry');
+  const matrixPower = await runExample('matrix-power');
+  assert(matrixPower.status === 'computed', 'large matrix power example computed');
+  assert(matrixPower.matrix.data.map(x => x.numerator).join(',') === '0,1,-1,0', 'maximum-exponent rotation result');
   const gcd = await runExample('integer-gcd');
   assert(gcd.status === 'certified', 'integer GCD certificate displayed');
   assert(gcd.gcd === '170141183460469231731687303715884105728', 'full minimum-integer GCD magnitude');

@@ -45,7 +45,7 @@ matrix rational outputs can be passed back into the same API without rounding.
 Ordinary literals retain the native i128 fast path; wider values normalize
 through the existing exact arithmetic implementation. Wide computation is
 currently enabled for exact evaluation, closed rational normalization, matrix
-transpose and rational-constant matrix product/solve/inverse. The capabilities
+transpose and rational-constant matrix product/solve/inverse/power. The capabilities
 response lists `wide_rational_routes`. Other fragments retain their native
 range and return `unknown` with `wide_rational_outside_native_route` for promoted
 values. Large components reducing to small rationals remain usable throughout.
@@ -158,6 +158,19 @@ augmented elimination, null-space bases and QR. Oversized requests return
 all targets. The ceiling is adjustable and is neither a hard byte-memory nor
 a time budget; symbolic determinants can be expensive even on small grids.
 Use the worker's Cancel control. The playground includes an exact inverse example.
+
+Numeric `pow` evaluates closed rational entries and uses repeated squaring with
+native exact rational multiplication. Inputs and intermediate values can promote
+beyond i128, and outputs can be reused as inputs. Every multiplication shares
+the request's component-width, work-volume and node admission; each exponent
+bit also charges a loop visit. A maximum-u32 exponent takes32 loop visits, so
+unit, finite-order and empty matrices remain practical at that exponent.
+
+Symbolic entries retain the admitted native linear-power route. A zero exponent
+returns identity without evaluating entries, while still validating input syntax
+and shape. Undefined closed expressions that remain symbolic keep their native
+representation. A computed formal expression is not a numerical definedness
+claim or a kernel theorem. The playground includes a large rotation-power example.
 
 ## Certified integer GCD
 
@@ -483,10 +496,12 @@ admission, a9x9 Laplace determinant declines; `bareiss_determinant` remains the
 separate native cubic route for rational-constant matrices. Its arithmetic and
 operation counts are outside this structural admission.
 
-Native `pow` currently multiplies once per exponent step. Before that loop,
-charge `exponent * (1 + n*n*(1+2*n))` visits: a loop visit plus output and
-multiply/accumulate estimates. Empty matrices still charge each loop step;
-exponent0 needs no multiplication visits. Non-square matrices and invalid
+Numeric `pow` uses repeated squaring: admit the closed input entries, one loop
+visit per exponent bit, and every actual native product using the shared numeric
+matrix admission. Empty matrices still charge each loop visit. The symbolic
+fallback retains native linear multiplication and charges
+`exponent * (1 + n*n*(1+2*n))` visits before its loop. Exponent0 returns identity
+without evaluating entries and needs no multiplication visits. Non-square matrices and invalid
 cofactor indices keep their native unknown result without charging work they
 will not execute. Raising `max_evaluation_nodes` can admit the same question.
 These counts do not measure arbitrary symbolic expression expansion.

@@ -684,9 +684,9 @@ fn run(request: Request, limits: &resources::Limits) -> Result<Value, Failure> {
             "unary_functions":function_examples(), "rational_input_components":"arbitrary-precision decimal strings",
             "rational_pool_capacity":Rational::big_pool_capacity(),
             "bounded_entrypoint":"cas_json_with_limits","default_resource_limits":resources::Limits::default(),
-            "growth_admission_scope":"scalar eval, closed normalization, closed matrix entry evaluation and constant matrix products; not matrix elimination or symbolic expansion",
-            "structural_admission_scope":"Laplace recursion visits for determinant/cofactor/adjugate and linear matrix-power work; not symbolic canonicalization cost",
-            "wide_rational_routes":["eval", "constant_normalize", "matrix_transpose", "rational_matrix_mul", "rational_matrix_solve", "rational_matrix_inverse"],
+            "growth_admission_scope":"scalar eval, closed normalization, closed matrix entry evaluation, constant matrix products and numeric matrix power products; not matrix elimination or symbolic expansion",
+            "structural_admission_scope":"Laplace recursion visits for determinant/cofactor/adjugate and symbolic linear matrix-power work; not symbolic canonicalization cost",
+            "wide_rational_routes":["eval", "constant_normalize", "matrix_transpose", "rational_matrix_mul", "rational_matrix_solve", "rational_matrix_inverse", "rational_matrix_pow"],
             "variables":"injectively renamed UTF-8; named constants are explicit",
             "cancellation":"terminate the worker; no native CAS wall-clock timeout"}),
         Request::Normalize { expr } => {

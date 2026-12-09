@@ -1205,3 +1205,58 @@ Post-CRT kernel supervisor1102694 confirmed live after127min:64 valid batches,
 remains pending; retain isolated binary and40G reservation. No native changes.
 Next increment: native-multiplication-based exact numeric repeated squaring;
 preserve zero-exponent behavior without needlessly evaluating unused entries.
+
+### Exact numeric matrix powers (ADR-2750)
+
+Matrix pow now orchestrates repeated squaring of fully numeric square matrices
+using native mul_wide. Closed rational input evaluation, each native product and
+each exponent-bit loop share one admission context. At most32 loops/63 products
+for u32 exponents; the unused final square is skipped. Promoted input/intermediate
+and output rationals are supported, including output reuse. Symbolic entries keep
+the separately admitted native linear path; bounded closed numerical declines
+retain native formal symbolic representation. Mixed symbolic/promoted entries
+still decline. Zero exponent and non-square rejection do not evaluate unused
+entries, while shape/literal validation still applies. Native arithmetic remains
+the sole value producer; no native source/kernel dependency changed.
+
+Host70 and all host all-target/WASM debug/release build/clippy checks pass.
+Actual debug/release Node1601 and Chromium1601 pass; playground84 passes both,
+including a maximum-exponent rotation example. New shared cases include48
+independent BigInt assertions over dense signed matrices, using naive repeated
+multiplication instead of the implementation's repeated squaring. They also
+cover wide fractions/shears, output reuse, unit/rotation/nilpotent/empty matrices
+at u32-max exponent, all three numeric admission declines with raised-profile
+controls and replay, zero-exponent unused huge expressions, invalid fractions,
+nonsquare inputs and native undefined/symbolic representation. No proof claim
+is inferred from a computed formal expression.
+
+Logs /var/tmp/axeyum-wasm-power-{host,build-gate,debug-node,release-node,
+debug-browser,release-browser,debug-ui,release-ui,mutation,workspace,links}.log.
+Read-only full formatting, JS syntax, ADR index and links checks pass.
+Release web13,746,520 bytes; deterministic gzip4,019,115 bytes; SHA256
+4f21a315e876f43350f14eac05ee8ec1096d5e9f3ac17188a4797ebfa9fe53dd.
+Glue target/wasm-power-{debug,release}-{node,web}; playground/pkg is release.
+
+Growth/work/node product mutation uses only2^128 to the fourth power and modest
+profiles, never catastrophic native requests. Structural mutation was updated
+to target the surviving symbolic linear-power call and its safe x^4 control.
+Workspace and combined mutation receipts are being collected separately.
+Remaining audits include symbolic-volume/clone-byte amplification, elimination,
+persistent pools and the unexposed native families identified above.
+
+Combined mutation completed exit0: numeric-power baseline1 green; deleting its
+product admission or loop visit each kills exactly the numeric-power-admission
+test. Structural baseline2 green; determinant/cofactor/adjugate guard deletion
+each kills exactly the cofactor-work test, and symbolic linear-power guard
+deletion kills exactly the linear-power-work test. Six mutants, one intended
+failure per mutant. Mutation log /var/tmp/axeyum-wasm-power-mutation.log.
+
+Final power workspace completed exit0:5947 passed/0 failed/15 ignored across
+25 library binaries,21 nonempty/4 zero-library populations. Includes WASM70,
+solver2010 and CAS2156. Log /var/tmp/axeyum-wasm-power-workspace.log. Release
+playground package SHA matches the validated target release artifact exactly.
+Post-CRT kernel supervisor1102694 confirmed live after148min:70 valid batches,
+2239 passed/0 failed/1 ignored of2655 authority names. Current full kernel gate
+remains pending; preserve its isolated binary and one40G reservation. No native
+source change in this increment. Resource and unexposed-family audits remain
+open; this increment is not full-goal completion.

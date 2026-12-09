@@ -13931,8 +13931,19 @@ SUITES["wasm-matrix-structural-admission"] = (
       "                evaluation.cofactor_expansion(a.rows().saturating_sub(1), a.rows().checked_mul(a.cols()).ok_or(Fault::Cells)?)?;",
       "                // adjugate recursion admission deleted"),
      ("drop linear power admission",
-      "            if a.rows() == a.cols() { evaluation.matrix_power(a.rows(), exponent)?; }",
+      "                    evaluation.symbolic_matrix_power(a.rows(), exponent)?;",
       "            // linear power admission deleted")],
+)
+
+SUITES["wasm-numeric-power-admission"] = (
+    "crates/axeyum-wasm/src/cas_matrix.rs",
+    Cargo(("-p", "axeyum-wasm", "--lib", "numeric_power_admission_checks_each_native_product"), "wasm-cas"),
+    [("drop power product admission",
+      "    evaluation.matrix_product(left, right)?;",
+      "    // numeric power product admission deleted"),
+     ("drop numeric power loop visit",
+      "        evaluation.matrix_power_step()?;",
+      "        // numeric power loop admission deleted")],
 )
 
 if __name__ == "__main__":
