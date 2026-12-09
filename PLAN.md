@@ -141,12 +141,13 @@ Current host55, all host/target clippy and both builds pass. Actual debug/releas
 Node/Chromium1433 and UI68 pass. Replay mutation baseline4; deletion kills1.
 Optimized web13,631,424 bytes/gzip3,981,774; exact digest in notes.
 
-Post-CRT workspace excluding kernel runs8G/serial. Previous non-kernel5927
-passed pre-CRT; current full CAS2156/11 ignored passes. Workspace continues
-solver reconstruction; do not substitute older populations for its completion.
+Post-CRT workspace excluding kernel passed5928/0 failed/15 ignored,25 binaries.
+It ran binding51; focused current55 refreshes that package (unique current
+non-kernel population5932 covered, not a single command). Full CAS2156 and full
+solver2010 included. Current kernel is still pending.
 Dispatch12 passed pre-CRT; frames comparable,4 advisory; no baseline raised.
 
-PRE-CRT kernel981901 still runs40G/serial. Post-CRT isolated compile passed,
+PRE-CRT kernel981901 still runs40G/serial;2016 names covered (2015/1 ignored). Post-CRT isolated compile passed,
 2655 names/digest collected. Supervisor1102694 waits for old process AND binary
 to terminate, then starts new32-name40G batches. One40G reservation persists
 across this handoff; the waiting supervisor does not free that reservation.

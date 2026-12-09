@@ -936,3 +936,18 @@ than silently merge source frames. Native CRT guard controls remain completed.
  102.41s, inside workspace65681. Workspace continues solver reconstruction; no
   final workspace count claimed. Old kernel981901 still live; post-CRT1102694
   remains in verified handoff wait. Preserve the40G reservation while it waits.
+
+- Workspace65681 finished exit0:5928 passed/0 failed/15 ignored across25 library
+  binaries, post-CRT native dependency frame. Its WASM binary ran51 older tests;
+  current focused55 refreshes that package. Unique current non-kernel population
+  therefore5932 covered across the aggregate plus focused refresh, not a single
+ 5932-test command. Full solver2010 and full CAS2156 are included. Current
+  kernel remains uncompleted; pre-CRT2016 names covered (2015 passed/1 ignored).
+
+Next artifact review: gf2_artifact's from_canonical_json enforces a byte ceiling,
+strict format/version/statement, producer/id labels, exact pretty-JSON bytes and
+both independent arithmetic checkers. It validates the narrower half-degree
+shape before accepting irreducibility. Wire words are decimal strings with
+explicit degree/tail bounds. A bridge should expose that exact artifact format
+and theorem shape, retaining raw input bytes, rather than relabel a general
+Rabin receipt. Native encode/decode are in-memory and have no filesystem need.
