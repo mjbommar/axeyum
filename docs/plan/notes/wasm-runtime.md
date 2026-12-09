@@ -2539,3 +2539,37 @@ before a behavior-preserving schema-helper extraction. Current target driver
 Five playground examples and receipt replay are implemented; expected runtime
 7292 and playground154 counts are not yet measured. Local playground package
 still represents the prior release until freshly generated artifacts are copied.
+
+
+### Actual debug WASM/browser validation (2026-12-09)
+
+Current group bridge debug target build and target Clippy pass. Generated
+node/web glue in target/wasm-permgroup-debug-{node,web}; the actual artifact
+passes7292 shared runtime checks in Node and Chromium. Copied debug web glue and
+WASM into the ignored playground package; Chromium playground154 passes,
+including the group receipt button's worker check and disabled/busy states.
+This is debug validation only. Release target build remains live, tool11740,
+supervisor2510355; prefix /var/tmp/axeyum-wasm-permgroup-target.
+
+Replay mutation supervisor2510352/tool50973 has measured four imported-route
+guards (order/member/orbit/stabilizer), each killed exactly1 test from baseline1.
+Publication replay remains running. Added10 codec/admission/source-binding
+controls, each scoped to a single relevant test. Queue supervisor2517101/tool61684
+waits for the existing mutation supervisor to exit before running those10 using
+the same isolated target, then runs25 non-kernel workspace populations and an
+exact binary/test-name/source audit, host all-target Clippy and full solver.
+Queue script/log: /var/tmp/axeyum-wasm-permgroup-validation-queue.{py,log}.
+All Rust/manifests now frozen for target/workspace source frames as well as the
+native dependency freeze. Kernel partial audit448/0/0 across14 batches; full2655
+population is still incomplete. No completed broad gate or release claim yet.
+
+Remaining native group families are cosets, Cayley tables, abelianness, center,
+derived subgroup and conjugacy classes (public methods in permgroup.rs).
+Source inspection confirms the first exposure currently covers the admitted
+order/member/orbit/stabilizer family only. Later exposure needs cumulative
+admission in both producer and checker: enumeration retains permutations/keys;
+Cayley tables materialize quadratic cells; commutators and conjugacy traversal
+create further permutations/words. Existing fixed enumeration bounds alone are
+not the shared volume admission contract. Abelianness can avoid enumeration and
+order construction, but its native checker also needs explicit common-action
+admission before composition. No new native sources changed during the freeze.

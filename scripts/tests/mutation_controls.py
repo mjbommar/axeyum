@@ -14357,5 +14357,95 @@ SUITES["wasm-group-publication-replay"] = (
     [("skip encoded receipt replay", "    check_certificate(&certificate, wire, native)?;", "    let _ = &certificate;")],
 )
 
+SUITES['wasm-group-wire-admission'] = (
+    'crates/axeyum-wasm/src/cas_group.rs',
+    Cargo(('-p', 'axeyum-wasm', '--lib', 'cas::group::tests::native_and_wire_profiles_decline_without_claims'), 'wasm-cas'),
+    [('drop wire item admission',
+      'if next_items > u64::from(self.limits.max_wire_items) {',
+      'if false && next_items > u64::from(self.limits.max_wire_items) {'),
+     ('drop wire byte admission',
+      'if next_bytes > u64::from(self.limits.max_wire_bytes) {',
+      'if false && next_bytes > u64::from(self.limits.max_wire_bytes) {')],
+)
+
+SUITES['wasm-group-source-binding'] = (
+    'crates/axeyum-wasm/src/cas_group.rs',
+    Cargo(('-p', 'axeyum-wasm', '--lib', 'cas::group::tests::subject_binding_compares_actual_permutations_and_degrees'), 'wasm-cas'),
+    [('drop source statement equality',
+      "fn require_statement(actual: &Statement<'_>, expected: &Statement<'_>) -> Reply<()> {\n"
+      '    if actual != expected {\n'
+      '        return Err(rejected(\n'
+      '            "encoded receipt names a different source statement",\n'
+      '        ));\n'
+      '    }\n'
+      '    Ok(())\n'
+      '}',
+      "fn require_statement(actual: &Statement<'_>, expected: &Statement<'_>) -> Reply<()> {\n"
+      '    if false && actual != expected {\n'
+      '        return Err(rejected(\n'
+      '            "encoded receipt names a different source statement",\n'
+      '        ));\n'
+      '    }\n'
+      '    Ok(())\n'
+      '}'),
+     ('drop membership subject equality',
+      'fn require_equal_subject(actual: &Permutation, expected: &Permutation) -> Reply<()> {\n'
+      '    if actual != expected {\n'
+      '        return Err(rejected("membership receipt names a different subject"));\n'
+      '    }\n'
+      '    Ok(())\n'
+      '}',
+      'fn require_equal_subject(actual: &Permutation, expected: &Permutation) -> Reply<()> {\n'
+      '    if false && actual != expected {\n'
+      '        return Err(rejected("membership receipt names a different subject"));\n'
+      '    }\n'
+      '    Ok(())\n'
+      '}'),
+     ('drop membership degree equality',
+      'fn require_equal_degree(declared: usize, actual: usize) -> Reply<()> {\n'
+      '    if declared != actual {\n'
+      '        return Err(rejected(\n'
+      '            "membership subject degree does not match its explicit source",\n'
+      '        ));\n'
+      '    }\n'
+      '    Ok(())\n'
+      '}',
+      'fn require_equal_degree(declared: usize, actual: usize) -> Reply<()> {\n'
+      '    if false && declared != actual {\n'
+      '        return Err(rejected(\n'
+      '            "membership subject degree does not match its explicit source",\n'
+      '        ));\n'
+      '    }\n'
+      '    Ok(())\n'
+      '}')],
+)
+
+SUITES['wasm-group-scalar-codec'] = (
+    'crates/axeyum-wasm/src/cas_group.rs',
+    Cargo(('-p', 'axeyum-wasm', '--lib', 'cas::group::tests::scalar_codec_boundaries_do_not_allocate_large_vectors'), 'wasm-cas'),
+    [('drop signed code width', 'if value.len() > 20 {', 'if false && value.len() > 20 {'),
+     ('drop order width', 'if value.len() > 39 {', 'if false && value.len() > 39 {'),
+     ('drop schema check',
+      'if schema != CERTIFICATE_SCHEMA {',
+      'if false && schema != CERTIFICATE_SCHEMA {'),
+     ('drop wire addressability',
+      'fn wire_addressable(items: u64) -> bool {\n'
+      '    items\n'
+      '        <= isize::MAX as u64\n'
+      '            / (2 * size_of::<Value>()\n'
+      '                .max(size_of::<String>())\n'
+      '                .max(size_of::<Transversal>()) as u64)\n'
+      '}',
+      'fn wire_addressable(items: u64) -> bool { let _ = items; true }')],
+)
+
+SUITES['wasm-group-subject-degree'] = (
+    'crates/axeyum-wasm/src/cas_group.rs',
+    Cargo(('-p', 'axeyum-wasm', '--lib', 'cas::group::tests::degree_profile_also_bounds_converted_subjects'), 'wasm-cas'),
+    [('drop converted subject degree admission',
+      'if n > self.limits.max_degree as usize {',
+      'if false && n > self.limits.max_degree as usize {')],
+)
+
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv))

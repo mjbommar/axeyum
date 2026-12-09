@@ -51,6 +51,11 @@ tests exercise real SAT/UNSAT queries, models, and optimization. CI compiles the
 full pure-Rust solver for `wasm32-unknown-unknown` and executes shared runtime
 checks under Node. The same cases have a browser smoke page in `scripts/`.
 
+The group examples demonstrate order, membership, standalone orbit, stabilizer,
+and resource refusal. A successful group result enables **Check group receipt**,
+which submits its receipt through the same worker for independent native replay.
+The button is disabled during a query and after a refusal or a completed check.
+
 ## Build the bundle (activation)
 
 ```sh
