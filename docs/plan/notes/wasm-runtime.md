@@ -2830,3 +2830,13 @@ Browser source/artifact/test audit valid. DebugWASM44997749/gzip9114411 bytes,
 SHA98b68e3b383fd30e9c3077752119f6c9fa1140e2d8f2c8eccb44d3b731a71756.
 Kernel partial256/0/0 across8batches valid; release, controls, workspace/fullsolver
 still live/queued. Isolated local playground matches debug; main unchanged.
+
+
+### Native declaration census
+
+Expanded exposure review with all71 CAS module declarations (64public,7private)
+and53 distinct outer CAS JSON labels, extracted from current lib.rs/cas.rs.
+Every module link resolves to a current source file. This is a declaration
+population, not a public-function count, semantic route mapping or admitted
+coverage score. Nested domains, solver dispatch and other bindings remain
+separate call-tracing obligations. Kernel partial288/0/0 of2655 valid; pending.

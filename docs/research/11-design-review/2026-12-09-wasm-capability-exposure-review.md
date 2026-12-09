@@ -132,3 +132,98 @@ Two additional source distinctions inform the next exposure work:
 
 These are source observations, not newly executed runtime evidence or reports
 of an accepted invalid receipt. Proposed admission designs remain unimplemented.
+
+
+## Native declaration and outer request census
+
+A mechanical census of the current CAS library source finds 71 module
+declarations: 64 public and 7 private. This is the declared
+module population to audit, not a public function count or a coverage score.
+Private modules may export operations through the library's reexports; public
+modules may be reached indirectly through other native algorithms. The current
+outer CAS request macro declares 53 distinct operation labels. Nested domain
+catalogs, SMT dispatch, geometry and proof bindings need their own call tracing.
+
+Outer request labels, directly extracted from `cas.rs`:
+
+`capabilities`, `integer_gcd`, `matrix`, `boolean`, `finite_field`, `gf2`, `number_theory`, `permutation`, `permutation_group`, `statistics`, `fps`, `sequences`, `analytic_series`, `normalize`, `simplify`, `trigsimp`, `simplify_radicals`, `expand_trig`, `evaluate_trig`, `expand_log`, `logcombine`, `conjugate`, `expand`, `cancel`, `real_part`, `imaginary_part`, `modulus`, `argument`, `factor`, `apart`, `sum_polynomial`, `leading_coeff`, `content`, `primitive_part`, `discriminant`, `differentiate`, `differentiate_n`, `forward_difference`, `backward_difference`, `poly_gcd`, `poly_lcm`, `resultant`, `equal`, `prove_derivative`, `integrate`, `poly_div`, `degree`, `coeff`, `series`, `solve`, `real_root_intervals`, `substitute`, `eval`.
+
+All declared native modules (alphabetical), with declaration visibility only:
+
+| Module source | Declaration |
+| --- | --- |
+| [algebraic](../../../crates/axeyum-cas/src/algebraic.rs) | public |
+| [approx](../../../crates/axeyum-cas/src/approx.rs) | public |
+| [assumptions](../../../crates/axeyum-cas/src/assumptions.rs) | public |
+| [boolean](../../../crates/axeyum-cas/src/boolean.rs) | public |
+| [boolean_anf](../../../crates/axeyum-cas/src/boolean_anf.rs) | public |
+| [boolean_circuit](../../../crates/axeyum-cas/src/boolean_circuit.rs) | public |
+| [bounded_poly](../../../crates/axeyum-cas/src/bounded_poly.rs) | private; inspect reexports |
+| [chartable](../../../crates/axeyum-cas/src/chartable.rs) | public |
+| [cofactor_ansatz](../../../crates/axeyum-cas/src/cofactor_ansatz.rs) | public |
+| [combinatorics](../../../crates/axeyum-cas/src/combinatorics.rs) | public |
+| [enclosure](../../../crates/axeyum-cas/src/enclosure.rs) | public |
+| [enclosure_integral](../../../crates/axeyum-cas/src/enclosure_integral.rs) | public |
+| [enclosure_special](../../../crates/axeyum-cas/src/enclosure_special.rs) | public |
+| [extremum](../../../crates/axeyum-cas/src/extremum.rs) | public |
+| [factor_int](../../../crates/axeyum-cas/src/factor_int.rs) | private; inspect reexports |
+| [fps](../../../crates/axeyum-cas/src/fps.rs) | public |
+| [fps_amplitude](../../../crates/axeyum-cas/src/fps_amplitude.rs) | public |
+| [fps_analytic](../../../crates/axeyum-cas/src/fps_analytic.rs) | public |
+| [geometry](../../../crates/axeyum-cas/src/geometry.rs) | public |
+| [geometry_beyond](../../../crates/axeyum-cas/src/geometry_beyond.rs) | public |
+| [geometry_certify](../../../crates/axeyum-cas/src/geometry_certify.rs) | public |
+| [geometry_check](../../../crates/axeyum-cas/src/geometry_check.rs) | public |
+| [geometry_corpus](../../../crates/axeyum-cas/src/geometry_corpus.rs) | public |
+| [geometry_json](../../../crates/axeyum-cas/src/geometry_json.rs) | public |
+| [gf2](../../../crates/axeyum-cas/src/gf2.rs) | public |
+| [gf2_artifact](../../../crates/axeyum-cas/src/gf2_artifact.rs) | public |
+| [gf2_extension](../../../crates/axeyum-cas/src/gf2_extension.rs) | public |
+| [gf2_independent](../../../crates/axeyum-cas/src/gf2_independent.rs) | public |
+| [gf2_search](../../../crates/axeyum-cas/src/gf2_search.rs) | public |
+| [gf2_shard](../../../crates/axeyum-cas/src/gf2_shard.rs) | public |
+| [gf2_tensor](../../../crates/axeyum-cas/src/gf2_tensor.rs) | public |
+| [gfp](../../../crates/axeyum-cas/src/gfp.rs) | public |
+| [gosper](../../../crates/axeyum-cas/src/gosper.rs) | private; inspect reexports |
+| [groebner](../../../crates/axeyum-cas/src/groebner.rs) | public |
+| [groebner_cert](../../../crates/axeyum-cas/src/groebner_cert.rs) | public |
+| [homology](../../../crates/axeyum-cas/src/homology.rs) | public |
+| [hyperbolic](../../../crates/axeyum-cas/src/hyperbolic.rs) | public |
+| [interval_arith](../../../crates/axeyum-cas/src/interval_arith.rs) | public |
+| [inverse](../../../crates/axeyum-cas/src/inverse.rs) | public |
+| [linear_elim](../../../crates/axeyum-cas/src/linear_elim.rs) | public |
+| [matgroup](../../../crates/axeyum-cas/src/matgroup.rs) | public |
+| [matgroup_q](../../../crates/axeyum-cas/src/matgroup_q.rs) | public |
+| [matrix](../../../crates/axeyum-cas/src/matrix.rs) | private; inspect reexports |
+| [mvpoly](../../../crates/axeyum-cas/src/mvpoly.rs) | public |
+| [mvt](../../../crates/axeyum-cas/src/mvt.rs) | public |
+| [normalforms](../../../crates/axeyum-cas/src/normalforms.rs) | private; inspect reexports |
+| [ntheory](../../../crates/axeyum-cas/src/ntheory.rs) | public |
+| [ntheory_advanced](../../../crates/axeyum-cas/src/ntheory_advanced.rs) | public |
+| [ntheory_certify](../../../crates/axeyum-cas/src/ntheory_certify.rs) | public |
+| [ntheory_more](../../../crates/axeyum-cas/src/ntheory_more.rs) | public |
+| [numberfield](../../../crates/axeyum-cas/src/numberfield.rs) | public |
+| [numberfield_ideals](../../../crates/axeyum-cas/src/numberfield_ideals.rs) | public |
+| [orthopoly](../../../crates/axeyum-cas/src/orthopoly.rs) | public |
+| [partial_fractions](../../../crates/axeyum-cas/src/partial_fractions.rs) | public |
+| [permgroup](../../../crates/axeyum-cas/src/permgroup.rs) | public |
+| [permutation](../../../crates/axeyum-cas/src/permutation.rs) | public |
+| [probability](../../../crates/axeyum-cas/src/probability.rs) | public |
+| [qe](../../../crates/axeyum-cas/src/qe.rs) | public |
+| [ratint](../../../crates/axeyum-cas/src/ratint.rs) | private; inspect reexports |
+| [rationality](../../../crates/axeyum-cas/src/rationality.rs) | public |
+| [real_algebraic](../../../crates/axeyum-cas/src/real_algebraic.rs) | public |
+| [series](../../../crates/axeyum-cas/src/series.rs) | private; inspect reexports |
+| [sets](../../../crates/axeyum-cas/src/sets.rs) | public |
+| [sos](../../../crates/axeyum-cas/src/sos.rs) | public |
+| [special](../../../crates/axeyum-cas/src/special.rs) | public |
+| [stats](../../../crates/axeyum-cas/src/stats.rs) | public |
+| [sturm](../../../crates/axeyum-cas/src/sturm.rs) | public |
+| [taylor](../../../crates/axeyum-cas/src/taylor.rs) | public |
+| [telescoping](../../../crates/axeyum-cas/src/telescoping.rs) | public |
+| [telescoping_check](../../../crates/axeyum-cas/src/telescoping_check.rs) | public |
+| [telescoping_json](../../../crates/axeyum-cas/src/telescoping_json.rs) | public |
+
+This census closes the enumeration step only. It makes no claim that an
+unlisted nested operation is absent, that every declaration is reachable in a
+particular build, or that any module has complete admitted WASM coverage.

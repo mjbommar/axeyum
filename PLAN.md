@@ -157,7 +157,7 @@ cosets bind both ordered sources; max_elements defaults10000 for these routes.
 Debug target build/Clippy PASS; Node/Chromium7433 each and playground180 PASS.
 Source/artifact/test audit valid, sourcefec9692c. Release LIVE87774/2647222; prefix
 /var/tmp/axeyum-wasm-tables-. Combined native kernel LIVE2640621, partial audit
-256/0/0 of2655 exact names valid; native source699d1fd5444c434712acf7a99c6bdabae9693112633f79374d77ab2201ba78df.
+288/0/0 of2655 exact names valid; native source699d1fd5444c434712acf7a99c6bdabae9693112633f79374d77ab2201ba78df.
 Native and WASM Rust frozen for source-bound gates. Other frames unchanged.
 
 Playground examples/replay checks committed a3ce67af1; inline JS parses. Release browser
@@ -165,7 +165,7 @@ queue14075 waits for release output; workspace95954/full-solver14110 queued.
 Next: wire guard controls, target/browser/UI and workspace/full-solver gates,
 then integrate verified combined sources. Further
 [exposure review](docs/research/11-design-review/2026-12-09-wasm-capability-exposure-review.md)
-is scoped, not full coverage. No completion or benchmark-speedup claim.
+now enumerates71 CAS modules/53 outer labels; semantic route mapping remains. No completion or benchmark-speedup claim.
 
 ### SOL — Solver parity
 
