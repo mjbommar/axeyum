@@ -1,6 +1,6 @@
 # ADR-3450: CNF evidence has source and proof admission
 
-Status: implementation in progress
+Status: accepted; implemented and validated
 Date: 2026-12-09
 
 ## Context
@@ -31,8 +31,9 @@ DRAT deletion steps. Deletions never refund the conservative storage accounting.
 These limits govern admission to checking; byte limits govern parsing itself.
 
 Resource refusals return `unknown` with typed reasons and never a claim.
-Profiles and admitted source digests are reported; refusals before evidence
-admission can omit evidence digests. The fixed predecode refusal only reports
+Profiles and source digests are reported for decoded non-error results;
+refusals before evidence admission can omit evidence digests. Errors can omit
+this context. The fixed predecode refusal only reports
 schema/status/reason. Mathematical rejection and malformed syntax retain their
 existing meanings. Sparse variable namespaces remain available; no artificial
 producer-style dense-table bound is imposed on proof variable IDs.
@@ -53,3 +54,24 @@ a worker for cancellation. No benchmark speedup or kernel admission is claimed.
 Required checks: valid native-produced DRAT/binary/LRAT receipts, lower/raised
 resource controls, isolated guard deletions, workspace/full-solver tests, native
 and WASM lint, real debug/release WASM in Node/Chromium, and playground checks.
+
+## Validation
+
+Source capture
+`7b906188588b38b67d63ae61149cb9a6354474207e81d69e105c65799e4d0f01`
+is unchanged through the final gates. Workspace library tests outside the
+separate kernel population pass 6,036 with 0 failures and 15 ignored across
+25 authority-derived populations, including CNF 653 and WASM 136. The explicit
+full-feature solver suite passes 2,010. Independent audits match actual binary
+test lists, every recorded case, binary fingerprints and current source files.
+The unchanged kernel dependency population separately passes 2,654 with 0
+failures and 1 ignored; its exact 2,655-name coverage audit remains valid.
+
+Native/WASM all-target Clippy and debug/release WASM build/target Clippy pass.
+Node and Chromium each pass 7,081 runtime checks per profile; the playground
+passes 124 per profile. All 18 isolated admission guard deletions cause exactly
+one failure each from the green 8-test baseline. The native conversion identity
+mutation causes one failure from its green 1-test baseline. New proof controls
+use native-produced valid proofs and independent replay. No malformed-proof
+reproduction or benchmark speedup is claimed. Detailed source/artifact hashes
+and gate logs are recorded in the WASM lane notes.

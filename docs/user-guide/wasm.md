@@ -379,10 +379,10 @@ Resource refusals return `unknown` with reasons such as `request_byte_limit`,
 `assignment_value_limit`, `step_limit`, `step_literal_limit`,
 `step_reference_limit`, `proof_literal_limit`, `proof_reference_limit`,
 `parser_address_space_limit` or `checker_storage_address_space_limit`.
-They carry no claim. Decoded request results report `effective_limits`,
+They carry no claim. Non-error results after decoding report `effective_limits`,
 `evidence_kind` and the exact source `formula_sha256`; early admission refusals
-can omit evidence digests. The fixed predecode refusal only reports schema,
-status and reason. Successful receipts also bind evidence using SHA-256:
+can omit evidence digests. Errors can omit this context. The fixed predecode
+refusal only reports schema, status and reason. Successful receipts also bind evidence using SHA-256:
 UTF-8 proof text, raw binary bytes, or the compact JSON Boolean array.
 
 These receipts check the supplied CNF; they do not supply an SMT lowering/lift

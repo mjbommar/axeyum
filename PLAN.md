@@ -140,24 +140,24 @@ binaryda64617eadd00b1230682c645ea759085c5334df2070d1dcd5e03434715061cf.
 Native dependency freeze lifted. No duplicate kernel run is needed while its
 kernel/CAS/IR/arith sources/manifests stay unchanged.
 
-Current ADR3450: standalone CNF evidence admission. Strict optional profiles,
-fixed predecode cap, parser bytes/target headroom, source/model volume, streamed
-DRAT and prechecked LRAT literal/reference/storage counters. Native proof rules
-and sparse variable namespaces preserved; resource refusal is unknown/no claim.
-Whole binary/LRAT parsing stays byte-bounded before checking-volume admission.
-Shared native literal conversion uses checked arithmetic; valid round trips
-control identity. No malformed-proof construction/reproduction was used.
-Host native653/WASM136 and current all-target Clippy pass; native conversion
-mutation baseline1/kill1 passes. Final workspace/full-solver/target/evidence18
-mutations running. Expected runtime7081 and playground124 per debug/release.
-Final Rust frame7b906188588b38b67d63ae61149cb9a6354474207e81d69e105c65799e4d0f01
-is frozen for current gates; prefix /var/tmp/axeyum-wasm-evidence-admission-.
-Handles: workspace41710/auditor35755, full solver77225, target64074,
-mutations16063 (native1 + evidence18 controls), all-target Clippy48214.
-Do not claim this increment complete until those and browser/UI checks finish.
+Validated ADR3450 at implementation07e09610c: standalone CNF evidence admission.
+Strict profiles, fixed predecode cap, parser bytes/target headroom, source/model
+volume, streamed DRAT and prechecked LRAT literal/reference/storage counters.
+Native proof rules and sparse namespaces preserved; refusal is unknown/no claim.
+Binary/LRAT parsing stays byte-bounded before checking-volume admission.
+Native literal conversion uses checked arithmetic; valid round trips control
+identity. No new malformed-proof payload or operational reproduction was used.
+Final workspace6036/0/15 across25 populations (CNF653/WASM136), full solver2010/0/0
+independently audited. Native/WASM all-target Clippy, debug/release WASM build/
+target Clippy, Node/Chromium7081 each and playground124 each pass. Admission18
+mutations baseline8/kill1 each; native identity baseline1/kill1. Local playground
+retains final release. Prefix /var/tmp/axeyum-wasm-evidence-admission-.
+Rust frame7b906188588b38b67d63ae61149cb9a6354474207e81d69e105c65799e4d0f01
+is fully audited; no gates remain live and this source freeze is lifted.
 
-Next: finish/audit ADR3450, then remaining checker/elimination/cloning/pool/group/
-wide-symbolic-statistics routes. Broader WASM goal remains active.
+Next functionality: bounded native permutation-group construction and WASM
+order/membership/orbit receipts; review notes explain missing build/word budgets.
+Other checker/elimination/cloning/pool/wide-symbolic-statistics routes remain. Broader WASM goal remains active.
 
 ### SOL — Solver parity
 

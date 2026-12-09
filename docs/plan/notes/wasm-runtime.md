@@ -2386,3 +2386,50 @@ Current checkpoint update: native host653 and WASM136 pass; current native/WASM
 all-target Clippy passes. The native literal-conversion mutation baseline1 and
 identity change kill exactly1 test. Workspace/full-solver/target/evidence18
 mutation gates are still running; no final runtime/browser completion claim.
+
+ADR3450 validation progress: final debug WASM build and target Clippy pass;
+Node/Chromium7081 each and debug playground124 pass. Eleven of18 evidence
+admission controls currently kill exactly1 test each from green8 baseline;
+native conversion control separately baseline1/kill1. Release target and native
+workspace/full-solver gates remain live; do not substitute debug for release.
+
+Next functionality source review: permutation groups provide deterministic
+Schreier-Sims order/membership and orbit/stabilizer certificates. Existing
+from_generators/build_bsgs has no per-call work or signed-word growth budget;
+enumeration limits on cosets/Cayley/derived routes do not bound construction.
+Before exposure, add explicit admission through the native constructor and
+shared permutation/word/orbit operations, then check produced receipts
+independently. Preserve Schreier-Sims rather than replace it with low-degree
+exhaustive enumeration. Generator/degree limits alone are not a complete work
+model. No group bridge, runtime validation or complexity measurement is claimed
+from this source review; no certificate or trigger was constructed. The current
+ADR3450 Rust source frame stays frozen until its running audits finish.
+
+
+ADR3450 final completion (2026-12-09): workspace supervisor41710 and independent
+actual-binary/case/source auditor35755 both exit0. Source frame
+7b906188588b38b67d63ae61149cb9a6354474207e81d69e105c65799e4d0f01 unchanged;
+25 authority populations6036 passed/0 failed/15 ignored (CNF653/WASM136).
+Full solver77225 exits0,2010/0/0; independent -solver-full-audit.json is valid,
+actual2010-name binary SHA256
+db4aeed5f11c39a3e9dfead9bec3e6f0e33760c2f0b439eaf543f6f85383585e.
+The native kernel audit was independently re-run against its unchanged sources:
+2654/0/1 across all2655 names/83 batches, same binary/source hashes as above.
+
+Final all-target Clippy48214 and debug/release target64074 exit0. Node7081 and
+Chromium7081 pass per profile; playground124 passes per profile. Native+evidence
+mutation supervisor16063 exits0: native baseline1/one identity mutation kill1;
+evidence baseline8/all18 admission guard deletions each kill1. Combined source-
+matched mutation audit validates19 controls. Release web artifact15331883 bytes,
+gzip4415059, SHA256
+f1b9df2b7604600baa7f3497267a1937b5028bc47f15de76d249bb398be95faf.
+Ignored local playground package matches release exactly and retains it.
+Logs/audits all use /var/tmp/axeyum-wasm-evidence-admission-. No speedup claim.
+
+Implementation07e09610c is fully validated; ADR3450 complete. All frozen Rust
+sources can now move, with a fresh source frame required for subsequent changes.
+Broader WASM objective remains active. Next functionality is permutation groups:
+explicit native Schreier-Sims work/word admission before a direct browser bridge,
+then order/membership/orbit/stabilizer and further native group routes as their
+own admission/checking requirements are satisfied. Keep deterministic algorithms
+and independent verification; do not shrink the target to low-degree enumeration.
