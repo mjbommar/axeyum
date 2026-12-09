@@ -151,7 +151,9 @@ with SHA. Fresh kernel compile and2655-name collection pass; supervisor981901
 runs40G/one thread,32-name batches, digest checked. Covered352 so far; logs and
 manifest under /var/tmp/axeyum-wasm-kernel-current-*. No full current aggregate.
 
-Next: finish running workspace/kernel plus dispatch gate; continue standalone
+Retries: workspace excluding solver4G/serial; solver12G/serial; dispatch4G.
+Next: finish running workspace/kernel plus dispatch gate; review bounded GF(2),
+then continue standalone
 capability, proof reconstruction and recursion/resource audits. Wide arithmetic
 is explicit and partial, not a replacement objective for the full WASM goal.
 [Review and measurements](docs/plan/notes/wasm-runtime.md).

@@ -698,3 +698,31 @@ coverage is not inferred from linkage or from this literal-extension slice.
   This is not a complete workspace gate. Kernel supervisor981901 remains live;
  352 exact tests completed successfully. Preserve completed per-crate summaries
   and rerun the solver population with a bounded partition strategy.
+
+### Next portable family: GF(2) source review
+
+Native `crates/axeyum-cas/src/gf2.rs` already provides bit-packed polynomials,
+context-bounded add/multiply/square/div_rem/gcd, Rabin irreducibility production
+and an independent identity checker. `Gf2Limits` distinguishes input degree,
+intermediate degree, Frobenius count and approximate word work. No filesystem,
+process, thread or wall-clock imports were found in this module; this is source
+review, not a browser execution claim. Default limits are4096/8192 degrees,
+4096 Frobenius steps and50,000,000 word operations.
+
+Binding design must preserve binary coefficient semantics: from_exponents XORs
+repeated exponents (duplicates cancel), not set deduplication. Preserve zero and
+constant polynomials, explicit division-by-zero declines, complete Frobenius and
+Bezout obligations, and resource failures distinct from invalid certificates.
+Expose separately callable receipt checking, tied to the original polynomial;
+a producer's success flag alone cannot establish irreducibility. Read the
+foundational DAG before adding this public domain and allocate an ADR explicitly.
+The Gf2Poly word constructor allocates without limits, so wire admission must
+precede construction; prefer checked exponent construction under degree limits.
+
+Gate retry handles (current source): workspace excluding kernel/solver70889,
+4G/one thread; solver88119,12G/one thread; dispatch29152,4G/one thread.
+Kernel981901 remains40G. Combined declared ceilings60G on61G host; do not add
+another heavy job while all four remain live. Logs respectively
+/var/tmp/axeyum-wasm-wide-workspace-without-solver.log,
+/var/tmp/axeyum-wasm-wide-solver-serial.log and
+/var/tmp/axeyum-wasm-progress-frontier-current.log.
