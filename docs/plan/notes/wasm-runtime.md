@@ -3023,3 +3023,24 @@ then waits for old2640621 to finish0 before40G runtime. Auditor72164 queued.
 At most two8G Cargo jobs beside one40G runtime, never two40G runs. Old kernel
 partial1983/0/1 across1984 of2655 names valid; source699d1fd5, not center source.
 Primary status compacted; historical frame details remain in these notes.
+
+
+### Integration procedure and all-target compilation queued
+
+Reviewed integration-owner rule in multi-agent-operations: premerge just check
+or documented minimum cargo check --workspace --all-targets; full just check
+must follow merge before any next merge. Current library/fullsolver/runtime
+checks do not compile every default-feature example/bench/test target.
+
+Table/coset minimum build2734733/tool71473 waits for kernel2640621 exit0, then
+verifies sourcefec9692c, successful nonempty compiler output and every workspace
+library's artifact. Center minimum build2736963/tool7214 follows its target/full
+solver success, same checks on sourcefebb8ae5. These are compilation checks, not
+test execution; no outcome yet. No aggregate green claim. Kernel latest partial
+2111/0/1 across2112 of2655 names valid; process actively computing.
+
+lane-commit refuses active MERGE_HEAD, so integrate through git merge --squash
+and the mandated path-scoped helper, retaining branch lineage in notes. No
+history rewrite. Archive completed lanes in the integration commit; check merge
+hygiene and recount actual pinned sites. Full aggregate required before next
+merge. No merge performed and no source changed during this preparation.

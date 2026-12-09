@@ -23,9 +23,11 @@ corrected independent expectations and original failures recorded. Host159,
 both wasm32/Clippy/Node7433/Chromium7433/UI180 profiles PASS. Source/artifact/test
 audits valid (fec9692c); release15767923/gzip4541783. Isolated pkg matches release.
 Workspace25 6104/0/15 and full solver2010/0/0 PASS, exact audits valid.
-Only kernel2640621 remains LIVE: partial1983/0/1 across1984 of2655 names,
+Kernel2640621 LIVE: partial2111/0/1 across2112 of2655 names,
 source699d1fd5. Rust frozen. Clean merge preview preserves all2317 Rust/Cargo
-files; integration awaits this separate kernel gate.
+files; minimum all-target build2734733/71473 queues after kernel0.
+Integration awaits both; squash via lane-commit, then hygiene/recount and full
+aggregate before any subsequent merge (integration guide requirement).
 
 Separate /var/tmp/axeyum-wasm-group-center, agent/wasm/group-center-admission:
 native center production/replay and complete wire codecs/source binding.
@@ -35,7 +37,8 @@ artifact/test audits valid (fullfebb8ae5, native4b4a8892). Release43437 waits fo
 workspace9472 artifact lock; fullsolver87299 follows workspace audit. Center
 kernel96095 waits for targets/wire0, builds8G, then waits for old kernel0 before
 its40G runtime. Auditor72164 queued. Never two40G runs; at most two8G jobs beside
-one40G. All tested sources fixed; release and broad gates pending (lane64).
+one40G. All tested sources fixed; release/broad gates pending (lane64). Center minimum
+all-target build2736963/7214 queues after targets/fullsolver0.
 
 Next: finish gates, integrate verified group extensions, continue
 [exposure review](../../research/11-design-review/2026-12-09-wasm-capability-exposure-review.md)
