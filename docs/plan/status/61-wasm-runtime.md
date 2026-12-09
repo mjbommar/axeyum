@@ -41,7 +41,8 @@ Native and WASM Rust frozen for source-bound gates. Other frames unchanged.
 
 Playground examples/replay checks committed a3ce67af1; inline JS parses. Release browser
 queue14075 waits for release output; workspace95954/full-solver14110 queued.
-Next: wire guard controls, target/browser/UI and workspace/full-solver gates,
+Read-only merge preview clean; all2317 Rust/Cargo files match tested sourcefec9692c.
+No merge yet. Next: finish wire controls, release/browser and broad native gates,
 then integrate verified combined sources. Further
 [exposure review](../../research/11-design-review/2026-12-09-wasm-capability-exposure-review.md)
 now enumerates71 CAS modules/53 outer labels; semantic route mapping remains. No completion or benchmark-speedup claim.

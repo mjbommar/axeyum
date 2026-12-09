@@ -2840,3 +2840,14 @@ Every module link resolves to a current source file. This is a declaration
 population, not a public-function count, semantic route mapping or admitted
 coverage score. Nested domains, solver dispatch and other bindings remain
 separate call-tracing obligations. Kernel partial288/0/0 of2655 valid; pending.
+
+
+### Integration source review
+
+Read-only git merge-tree preview of main83f51862a and isolated058e26e12 is clean,
+treef39dc5189407e95e1312329ed9445a6742f96915. Independent blob audit checks all2317
+Rust/Cargo file names and contents against the live target sourcefec9692c, with
+no additions/removals/drift. Receipt:
+/var/tmp/axeyum-wasm-tables-integration-preview-audit.json. No merge performed.
+After remaining gates pass, integration can preserve this exact source frame;
+regenerate plan and run merge hygiene separately. All link checks passed0.
