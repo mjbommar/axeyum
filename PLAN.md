@@ -124,43 +124,41 @@ arithmetic; lift § 1029 and check a rule spanning both sections. Detail:
 [`docs/rules-as-code/ROADMAP.md`](docs/rules-as-code/ROADMAP.md).
 
 **WASM runtime expansion (`WIP`, wasm-runtime, 2026-12-09; CON consumer work, user-directed).**
-Broad solver/session/optimization, CAS and evidence routes exposed. Sequence
-361b6c81e; factor support f6eba0df3; non-pooling machine paths30b5d9691.
-Full scope/measurements in [notes](docs/plan/notes/wasm-runtime.md).
+Broad solver/session/optimization, CAS and evidence routes exposed. Latest
+landed analytic APIs412f68e5b; sequence361b6c81e; native factor supportf6eba0df3;
+non-pooling machine paths30b5d9691. Full scope in [notes](docs/plan/notes/wasm-runtime.md).
 
-Current increment adds analytic_series: native radius, coefficient-asymptotic
-and dominant-pole amplitude producers, plus complete replay and standalone
-factor bounds. Codecs retain every native field. Publication binds function
-and sample population; resource admission covers actual/derived shapes, powers,
-indices, raw/native values and nominal work. Asymptotic samples stay sampled
-with finite-n assurance; native radius/amplitude checks are not kernel admission.
-ADR3250 and API/playground docs preserve these claim boundaries.
+Current increment: owned warm CNF sessions and JSON batches, persistent clauses,
+nested scopes, temporary assumptions, explicit user/selector maps, native trail
+and learned-clause reuse. SAT checks encoded and projected models. UNSAT adds a
+bounded cold search over active original user clauses plus a checked assumption
+subset, then independent DRAT replay; exact proof/query sources and hashes are
+returned. ADR3300/API guide/playground preserve assurance and budget boundaries.
+Host116/all-target Clippy pass. Debug/release builds/target Clippy pass;
+Node/Chromium6976 each and UI111 each, both profiles, pass. Isolated baseline10
+passes; all8 guard deletions each kill exactly1 intended test. Workspace25-library
+gate/audit pass6000/0/15; source
+3f3d225b563afd1d46459de25e17e08fdd3f98040bed14ffb0a85719de82a5d5.
+Prefix/var/tmp/axeyum-wasm-cnf-session-. Release15,274,492 bytes/gzip4,396,860;
+SHAf8eb58058b09a5266258b92b76238f1974d8bc480076b8c76f496f0963609a74;
+playground package matches. Formatting, syntax, indices and links pass.
+Current increment gates complete; no benchmark speedup claim.
 
-Host106/all-target Clippy pass. Debug/release WASM builds/target Clippy pass;
-Node/Chromium3366 each and UI106 each, both profiles, pass. Independent JS
-references check exact quantities and scope. Mutation baseline7 passes; each
-of8 deletions kills exactly1 intended test. Current workspace5990/0/15 across25
-audited Cargo-authority libraries; source
+Native dependency gate FINISHED and independently re-audited:2654 passed/0
+failed/1 ignored, all2655 actual --list names across83 batches. Prefix
+/var/tmp/axeyum-wasm-kernel-analytic-machine-bound; source
+09f4f242811b15fc85474a22389dd2fee132d4b8bd9562012420fe77b5295334;
+binaryd53b6934e9a62ed3eca6487eb8742261d2058a07511b53df608a9808016ad384.
+Terminal exit0/completion-audit.json verified; prior40G reservation released.
+No native changes in current CNF bridge increment; no duplicate kernel run.
+
+Prior analytic gates: host106, Node/Chromium3366 each/debug+release, UI106 each,
+8 isolated deletions each kill1; workspace5990/0/15 across25 libraries/source
 539276e92345a21c399badb8e4f4a8fec630bd6a64a10def61684c73117ca3f9.
-Prefix/var/tmp/axeyum-wasm-analytic-. Release15,090,943 bytes/gzip4,348,876; SHA
-8e3dbe5247e179eded7e0d27221786c9e6116a3a8d9492bde6d1e0987917ed46.
-Formatting, syntax, generated-index and link checks pass.
-Playground release package matches; prior machine-bound workspace/target gates
-also completed before WASM integration, as recorded in notes.
+Prior release15,090,943 bytes/gzip4,348,876; detailed provenance in notes.
 
-Native kernel1871745/tool80489 remains RUNNING, prefix
-/var/tmp/axeyum-wasm-kernel-analytic-machine-bound; native source
-09f4f242811b15fc85474a22389dd2fee132d4b8bd9562012420fe77b5295334.
-Last independent audit62 batches/1984 of2655 names,1983/0/1, actual --list,
-individual logs/ranges, binary hash and sources match. Preserve one40G runtime
-and isolated artifact; full auditor tool48429 waits for terminal success.
-NO native kernel/CAS/IR/arith Rust or manifest edits until it completes. WASM
-source freeze lifted after current workspace/target completion. No duplicate
-kernel run or restart from observation timeout.
-
-Next: finish/audit native dependency gate, then
-continue wide statistics/groups, incremental CNF and all remaining rational/
-group/checker/elimination/cloning/pool routes.
+Next: continue wide statistics/groups and remaining rational/group/
+checker/elimination/cloning/pool routes. Broad user goal remains active.
 
 ### SOL — Solver parity
 

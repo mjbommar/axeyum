@@ -95,6 +95,10 @@ try {
   assert(statistic.status === 'computed' && statistic.value.numerator === '32' && statistic.value.denominator === '7', 'exact sample variance');
   const permuted = await runExample('permutation');
   assert(permuted.status === 'computed' && JSON.stringify(permuted.images) === '[0,1,2,4,3]', 'full-u64 permutation power');
+  const incremental = await runExample('cnf-session');
+  assert(incremental.status === 'ok' && incremental.results[3].status === 'unsat' && incremental.results[5].status === 'sat', 'incremental scope deactivation changes query result');
+  assert(incremental.results[3].assurance === 'drat_rechecked' && incremental.results[5].assurance === 'lifted_model_rechecked', 'incremental example carries checked evidence');
+  assert(get('timeout').disabled, 'incremental CNF uses JSON search budgets');
   const directCnf = await runExample('cnf');
   assert(directCnf.status === 'unsat' && directCnf.assurance === 'drat_rechecked' && typeof directCnf.proof === 'string', 'direct CDCL search returns checked proof');
   assert(get('timeout').disabled, 'CNF uses JSON conflict budget');

@@ -1112,3 +1112,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [3150](adr-3150-radius-certificates-require-positive-factor-support.md) | Radius certificates require positive factor support | accepted |
 | [3200](adr-3200-analytic-machine-paths-never-intern-wide-values.md) | Analytic machine paths never intern wide values | accepted |
 | [3250](adr-3250-wasm-analytic-series-preserve-proof-scope-and-admit-work.md) | WASM analytic series preserve proof scope and admit work | accepted |
+| [3300](adr-3300-wasm-incremental-cnf-source-bound-evidence.md) | WASM incremental CNF returns evidence over active user clauses | accepted |

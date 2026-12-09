@@ -56,7 +56,7 @@ pub fn solve_cnf_json(request: &str) -> String {
 fn unknown(reason: &str) -> Value {
     json!({"status":"unknown", "reason":reason})
 }
-fn checked_unsat(
+pub(super) fn checked_unsat(
     formula: &CnfFormula,
     proof: &[DratStep],
     max_steps: u32,

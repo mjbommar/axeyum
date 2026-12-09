@@ -3,6 +3,7 @@
 
 mod cas;
 mod cnf;
+mod cnf_session;
 mod configuration;
 mod evidence;
 mod geometry;
@@ -10,6 +11,7 @@ mod lean;
 
 pub use cas::{cas_json, cas_json_with_limits};
 pub use cnf::solve_cnf_json;
+pub use cnf_session::{CnfSession, cnf_session_json};
 pub use configuration::solver_json;
 pub use evidence::check_cnf_evidence_json;
 pub use geometry::check_geometry_certificate_json;

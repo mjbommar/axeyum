@@ -10,6 +10,83 @@ export function checkRuntime(wasm) {
     }
     checks++;
   }
+  // Incremental CNF: original user formulas, independent evidence replay, and scopes.
+  const cnfCall = (session, op) => JSON.parse(session.execute_json(JSON.stringify(op)));
+  function replaySession(result) {
+    const request = result.status === 'sat'
+      ? {op: 'model', formula: result.formula, assignment: result.assignment}
+      : {op: 'drat', formula: result.formula, proof: result.proof, max_steps: 10000};
+    equal(JSON.parse(wasm.check_cnf_evidence_json(JSON.stringify(request))).status, 'verified', 'session evidence replay');
+  }
+  const cnfSession = new wasm.CnfSession('{}');
+  try {
+    cnfCall(cnfSession, {op: 'add_clause', literals: [1]});
+    cnfCall(cnfSession, {op: 'push'});
+    cnfCall(cnfSession, {op: 'add_clause', literals: [-1, 2]});
+    equal(cnfCall(cnfSession, {op: 'inspect'}).user_to_native, [1, 3], 'session selectors separate from user IDs');
+    const under = cnfCall(cnfSession, {op: 'solve', assumptions: [-2]});
+    equal(under.status, 'unsat', 'session scoped assumption contradiction');
+    equal(under.failed_assumptions, [-2], 'session checked failed assumptions');
+    replaySession(under);
+    cnfCall(cnfSession, {op: 'pop'});
+    const after = cnfCall(cnfSession, {op: 'solve', assumptions: [-2]});
+    equal(after.status, 'sat', 'session popped clause inactive');
+    replaySession(after);
+  } finally { cnfSession.free(); }
+  const warmSession = new wasm.CnfSession('{}');
+  try {
+    cnfCall(warmSession, {op: 'reserve', variables: 3});
+    cnfCall(warmSession, {op: 'set_phase', polarity: false});
+    cnfCall(warmSession, {op: 'set_keep_trail', enabled: true});
+    for (const literals of [[1, 2], [-1, 2], [1, -2]]) cnfCall(warmSession, {op: 'add_clause', literals});
+    const first = cnfCall(warmSession, {op: 'solve'});
+    const next = cnfCall(warmSession, {op: 'solve'});
+    equal(first.status, 'sat', 'warm CNF first model');
+    equal(first.session.learned_clauses > 0, true, 'warm CNF records learned clauses');
+    equal(next.session.learned_clauses >= first.session.learned_clauses, true, 'warm CNF retains learning');
+    equal(next.session.reused_trail > 0, true, 'warm CNF actually reuses retained trail');
+    replaySession(first); replaySession(next);
+  } finally { warmSession.free(); }
+  const cnfCandidates = [[1], [-1], [2], [-2], [1, 2], [-1, 2], [1, -2], [-1, -2]];
+  for (let bits = 0; bits < 256; bits++) {
+    const session = new wasm.CnfSession('{}');
+    try {
+      cnfCall(session, {op: 'reserve', variables: 2});
+      cnfCall(session, {op: 'set_keep_trail', enabled: bits % 2 === 0});
+      const clauses = cnfCandidates.filter((_, i) => bits & (1 << i));
+      for (const literals of clauses) cnfCall(session, {op: 'add_clause', literals});
+      for (const assumptions of [[], [1], [-1], [2], [-2], [1, -2], [1, -1]]) {
+        const literalTrue = (lit, mask) => Boolean(mask & (1 << (Math.abs(lit) - 1))) === (lit > 0);
+        const satisfiable = [0, 1, 2, 3].some(mask => clauses.every(c => c.some(l => literalTrue(l, mask))) && assumptions.every(l => literalTrue(l, mask)));
+        const result = cnfCall(session, {op: 'solve', assumptions});
+        equal(result.status, satisfiable ? 'sat' : 'unsat', 'session finite truth-table reference');
+        replaySession(result);
+      }
+    } finally { session.free(); }
+  }
+  for (const [limits, operations, expected] of [
+    [{max_user_variables: 1}, [{op: 'reserve', variables: 2}], 'user_variable_limit'],
+    [{max_native_variables: 1}, [{op: 'push'}, {op: 'reserve', variables: 1}], 'native_variable_limit'],
+    [{max_proof_steps: 0}, [{op: 'add_clause', literals: []}, {op: 'solve'}], 'proof_recording_limit'],
+    [{max_formula_bytes: 9}, [{op: 'solve'}], 'formula_byte_limit'],
+    [{max_assumptions: 0}, [{op: 'solve', assumptions: [1]}], 'assumption_limit'],
+  ]) {
+    const session = new wasm.CnfSession(JSON.stringify(limits));
+    try {
+      let last;
+      for (const op of operations) last = cnfCall(session, op);
+      equal(last.status, 'unknown', 'incremental CNF resource decline');
+      equal(last.reason, expected, 'incremental CNF effective resource reason');
+    } finally { session.free(); }
+  }
+  const addressSession = new wasm.CnfSession(JSON.stringify({max_user_variables: 4294967295, max_native_variables: 4294967295}));
+  try {
+    equal(cnfCall(addressSession, {op: 'reserve', variables: 4294967295}).reason, 'address_space_limit', 'incremental CNF wasm32 preallocation check');
+  } finally { addressSession.free(); }
+  const sessionBatch = JSON.parse(wasm.cnf_session_json(JSON.stringify({operations: [{op: 'add_clause', literals: []}, {op: 'solve'}]})));
+  equal(sessionBatch.status, 'ok', 'session batch envelope');
+  equal(sessionBatch.results[1].status, 'unsat', 'session batch empty clause');
+  replaySession(sessionBatch.results[1]);
   function solve(label, script, expected) {
     const result = JSON.parse(wasm.solve_smtlib_json(script, 2000));
     equal(result.status, expected, `${label}: ${JSON.stringify(result)}`);

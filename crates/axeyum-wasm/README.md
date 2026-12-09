@@ -36,6 +36,12 @@ actual kernel axiom footprints. No arena handles escape; see the
 text/binary DRAT or textual LRAT against explicit DIMACS premises. Proof step
 limits decline as unknown; incomplete proofs never certify UNSAT.
 
+`CnfSession` retains native CDCL state across JSON operations for clause additions,
+nested scopes and temporary assumptions. `cnf_session_json(request)` executes a
+batch in one session. SAT models are projected and rechecked; UNSAT answers carry
+an independently checked proof over active original clauses and a checked
+assumption subset. See [incremental CNF](../../docs/user-guide/wasm.md#incremental-cnf-sessions).
+
 `solve_cnf_json(request)` searches DIMACS directly with the native CDCL core.
 SAT returns a rechecked total Boolean assignment; UNSAT returns independently
 checked text DRAT. Both can be replayed through the evidence endpoint. Strict

@@ -14116,5 +14116,34 @@ SUITES["wasm-analytic-admission-and-replay"] = (
       '            bounded(0, l.max_factors, "analytic_factor_budget")?;')],
 )
 
+SUITES["wasm-cnf-session-admission"] = (
+    "crates/axeyum-wasm/src/cnf_session.rs",
+    Cargo(("-p", "axeyum-wasm", "--lib", "cnf_session::"), "wasm-cas"),
+    [("drop operation limit",
+      "        if self.operations >= self.limits.max_operations as usize {",
+      "        if false && self.operations >= self.limits.max_operations as usize {"),
+     ("drop assumption admission",
+      '        bounded(raw.len(), self.limits.max_assumptions, "assumption_limit")?;',
+      '        bounded(0, self.limits.max_assumptions, "assumption_limit")?;'),
+     ("drop native variable admission",
+      "            self.limits.max_native_variables,",
+      "            u32::MAX,"),
+     ("drop persistent literal admission",
+      '                bounded(total, self.limits.max_literals, "literal_limit")?;',
+      '                bounded(0, self.limits.max_literals, "literal_limit")?;'),
+     ("drop proof literal admission",
+      "            || count.is_none_or(|n| n > self.max_literals)",
+      "            || count.is_none_or(|n| n > self.max_literals.max(usize::MAX))"),
+     ("drop source byte admission",
+      '        bounded(size, self.limits.max_formula_bytes, "formula_byte_limit")?;',
+      '        bounded(0, self.limits.max_formula_bytes, "formula_byte_limit")?;'),
+     ("drop scope admission",
+      "                    self.limits.max_scopes,",
+      "                    u32::MAX,"),
+     ("drop batch envelope size",
+      '        let mut bytes = json!({"status":"ok","schema":"axeyum.cnf-session-batch.v1","results":[]})\n            .to_string()\n            .len();',
+      '        let mut bytes = 0usize;')],
+)
+
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv))

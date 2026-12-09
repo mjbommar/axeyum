@@ -185,6 +185,8 @@ cas_json(request: string) -> string
 cas_json_with_limits(request: string, limits: string) -> string
 solver_json(request: string) -> string
 solve_cnf_json(request: string) -> string
+cnf_session_json(request: string) -> string
+new CnfSession(limits: string); execute_json(operation: string) -> string; free()
 check_cnf_evidence_json(request: string) -> string
 check_lean_export_json(input: string, max_line_bytes: number, max_records: number) -> string
 check_geometry_certificate_json(input: string, max_bytes: number) -> string
@@ -461,3 +463,92 @@ was not accepted, not that the mathematical theorem is false. Native arithmetic
 limits can also cause rejection. The byte ceiling is not a heap or time bound;
 use worker cancellation for long checks. Native numeric defaults are retained,
 and the receipt reports the number of points actually checked.
+
+
+## Incremental CNF sessions
+
+`new CnfSession(JSON.stringify(limits))` owns a warm pure Rust CDCL instance.
+Call `session.execute_json(JSON.stringify(operation))` and parse its JSON reply.
+Call `session.free()` when finished; use a worker to isolate synchronous search.
+For a single request, `cnf_session_json(JSON.stringify({limits, operations}))`
+creates one session and returns an ordered `results` array. Each operation has
+its own status; the batch envelope's `ok` means the batch was processed.
+
+```js
+const session = new wasm.CnfSession('{}');
+try {
+  session.execute_json(JSON.stringify({op: 'add_clause', literals: [1]}));
+  session.execute_json(JSON.stringify({op: 'push'}));
+  session.execute_json(JSON.stringify({op: 'add_clause', literals: [-1, 2]}));
+  const under = JSON.parse(session.execute_json(JSON.stringify({op: 'solve', assumptions: [-2]})));
+  // under is UNSAT with a replayed DRAT proof and failed_assumptions [-2].
+  session.execute_json(JSON.stringify({op: 'pop'}));
+  const after = JSON.parse(session.execute_json(JSON.stringify({op: 'solve', assumptions: [-2]})));
+  // after is SAT: the scoped clause has been deactivated.
+} finally { session.free(); }
+```
+
+Strict operations:
+
+| Operation | Fields | Meaning |
+|---|---|---|
+| `reserve` | `variables` | Ensure user variables 1 through this count exist |
+| `add_clause` | `literals` | Signed, nonzero integer DIMACS literals; empty clause allowed |
+| `push` | none | Create a nested clause scope |
+| `pop` | `count` (default 1) | Deactivate the requested innermost scopes |
+| `solve` | `assumptions` (default []), optional `max_conflicts` | Temporary assumptions for this solve only |
+| `set_phase` | `polarity`: true, false or null | Native search phase preference |
+| `set_keep_trail` | `enabled` | Enable or disable native trail reuse |
+| `inspect` | none | Inspect explicit user/native maps and scope selectors |
+
+User IDs remain stable when new variables are added after internal scope
+selectors. Each solve activates current selectors and deactivates popped ones.
+Popped clauses remain stored in the warm engine. Replies include deterministic
+session counters, active scopes, learned clauses, retained/reused trail counts,
+and effective limits. Search counters do not establish a performance speedup.
+
+SAT replies contain `assignment`, exact active query `formula`, its hash, and
+`assurance: "lifted_model_rechecked"`. Both encoded and projected assignments
+are checked. UNSAT replies contain `proof`, `proof_kind: "drat"`, its hash,
+`assurance: "drat_rechecked"`, and the exact `formula` used for proof replay.
+That formula contains active original user clauses plus `failed_assumptions`,
+a checked subset of the requested assumptions. `query_formula` contains all
+requested assumptions; both source hashes are included. `search_core` also
+reports native scope entries for diagnosis. No minimality is claimed.
+Replay the exported source/model or source/proof with `check_cnf_evidence_json`.
+
+UNSAT publication runs an additional bounded cold proof search over the original
+user formula and independently checks DRAT. The warm conclusion alone is never
+published as certified UNSAT. Insufficient proof/search admission returns
+`unknown`; malformed operations return `error`. A declined operation may have
+consumed an operation slot or reserved variables; inspect the session afterward.
+If an operation completes but its response exceeds the output cap, its effects
+remain in the owned session. Batch output admission can stop after a processed
+prefix; it does not roll back operations.
+
+Default profile limits:
+
+| Field | Default |
+|---|---:|
+| `max_request_bytes`, `max_response_bytes` | 16,777,216 each |
+| `max_operations` | 1,024; non-inspect operations in an owned session, total operation-array length in a batch |
+| `max_user_variables` | 100,000 |
+| `max_native_variables` | 101,024 |
+| `max_clauses` | 200,000 |
+| `max_literals` | 2,000,000 user literals; scope guards add at most one per stored clause |
+| `max_clause_literals`, `max_assumptions` | 100,000 each |
+| `max_scopes` | 1,024 created over the session lifetime |
+| `max_conflicts` | 100,000 per search |
+| `max_total_conflicts` | 200,000 warm plus cold search conflicts |
+| `max_proof_steps` | 1,000,000 |
+| `max_proof_literals` | 2,000,000 |
+| `max_proof_bytes` | 4,194,304 conservative text estimate |
+| `max_formula_bytes` | 2,097,152 per exported source |
+
+A fixed 16 MiB decoding cap applies even with a raised profile. Target address
+checks remain independent of profile values. Formula text and proof steps are
+admitted before their export allocations. Output limits bound serialization
+publication; a compact refusal envelope is still returned for a smaller cap.
+They are not heap quotas. Native learned-clause management and
+checker work are not a hard memory/time budget. A worker can be terminated by
+the application when a hard deadline is needed. No kernel admission is claimed.

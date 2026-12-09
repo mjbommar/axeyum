@@ -2038,3 +2038,81 @@ and shared runtime-case SHA match recorded receipts. Native source09f4f242...
 was rechecked unchanged after all WASM edits. The current native kernel gate
 is still live at commit; it is the only outstanding gate from the earlier
 prerequisite frame. No full-kernel completion is claimed for this live run.
+
+### 2026-12-09: incremental CNF sessions and native gate completion
+
+The native analytic machine-bound kernel run finished and its full auditor was
+re-run against the current native sources: all2655 names from actual binary
+`--list`,83 contiguous batches,2654 passed/0 failed/1 ignored. Exit0, every
+individual test log, summaries, source hashes and binary hash match. Prefix
+`/var/tmp/axeyum-wasm-kernel-analytic-machine-bound`; source
+`09f4f242811b15fc85474a22389dd2fee132d4b8bd9562012420fe77b5295334`, binary
+`d53b6934e9a62ed3eca6487eb8742261d2058a07511b53df608a9808016ad384`.
+The40G runtime reservation is released. The CNF increment changes WASM code,
+not that native dependency frame.
+
+ADR3300 specifies an owned `CnfSession`, a JSON batch route, and explicit
+selector/user maps. Scoped clauses are guarded by the innermost selector;
+every solve sets active selectors true and popped selectors false. Allocating
+new user variables after selectors preserves dense user IDs. Temporary user
+assumptions are decisions for one solve. Native learned clauses and optional
+trail retention survive calls. SAT is checked against both encoded permanent
+clauses/current assumptions and the projected active original query.
+
+Warm UNSAT is not sufficient publication evidence. Check the failed native
+assumptions against the actual supplied population, project/check the user
+subset, and run a separate bounded proof producer on active original clauses
+plus that subset. Independent DRAT replay must pass. Return exact proof basis,
+full query, hashes, user assumption subset and diagnostic scope core; no core
+minimality or kernel admission claim. A cold proof resource decline stays
+unknown even if the warm engine found a contradiction. Proof sink limits are
+checked before copying a new step; source text length is checked before its
+export allocation. Native learned-clause memory/checker work are not hard heap
+or time quotas. Worker ownership/termination remains application policy.
+
+Host116/0 passes. The finite independent truth-table test covers256 two-variable
+formula subsets with8 assumption populations (2048 queries), all replayed via
+the standalone evidence route. Scope tests cover nested activation/deactivation,
+empty scoped contradiction, new IDs after selectors, and underflow recovery.
+Profiles have positive/negative admission controls including exact source sizes,
+proof buffer steps/literals/estimated bytes, persistent literal/native-variable/
+operation/assumption counts, and batch wrapper bytes. Actual WASM exercises
+variable-address preflight and confirms learned-clause retention plus nonzero
+trail reuse, without claiming a benchmark speedup. Playground batch example
+shows checked UNSAT under a scope and checked SAT after pop.
+
+Final current-source runtime/mutation/workspace evidence is pending below;
+intermediate debug/release runs are not substitutes for the final scope.
+
+
+Final CNF-session validation (all source frozen through completion):
+- Host116 passed/0 failed, all-target Clippy clean.
+- Debug/release wasm32 builds and target Clippy clean. Final Node/Chromium6976
+  checks each in both profiles; playground111 each in both profiles. Prefix
+  `/var/tmp/axeyum-wasm-cnf-session-`; target log includes final release Node
+  population, separate debug-node/browser and release-browser/UI logs preserve
+  those populations. The fixed finite JS reference covers256 formulas and7
+  assumption populations, plus scope/core/evidence, resource and reuse checks.
+- Isolated mutation baseline10 passes. All8 deletions each kill exactly1 intended
+  test, measured in `-mutation-final.log`. The initial run had7 measured kills
+  and an unapplied formatting anchor; that is not an8-control pass. Corrected
+  anchors are unique; full rerun exits0. No mutation ran in the shared tree.
+- Current workspace:6000 passed/0 failed/15 ignored across25 Cargo-authority
+  libraries outside the separately validated unchanged native kernel. The
+  completion auditor checks actual binary --list names, every logged case,
+  summaries, binary SHA and every source/manifest fingerprint. Source
+  `3f3d225b563afd1d46459de25e17e08fdd3f98040bed14ffb0a85719de82a5d5`;
+  `-workspace-run.exit` is0 and `-workspace-completion-audit.json` is valid.
+  Four target authorities genuinely enumerate zero tests; they are not counted
+  as nonzero suite evidence. Solver2010, CAS2163/0/11 and WASM116 are nonzero.
+- Read-only workspace formatting, JS syntax, generated indices and links pass.
+  Release web WASM15,274,492 bytes, gzip mtime0 4,396,860 bytes, SHA
+  `f8eb58058b09a5266258b92b76238f1974d8bc480076b8c76f496f0963609a74`.
+  Ignored playground package matches that release. Resource guards/counters and
+  real learned/trail reuse are established; no benchmark improvement is claimed.
+
+Broader expansion remains active: wide statistics, bounded full group/checker
+routes, remaining rational/elimination/cloning/pool resource work, and deeper
+native learned-clause resource accounting still need review and implementation.
+The current profile bounds search conflicts and clause inputs; it does not
+claim a hard bound on native learned-clause heap usage.
