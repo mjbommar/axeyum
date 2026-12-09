@@ -132,7 +132,6 @@ Native93 focused/Clippy/CAS2195/0/11 over2206 names;30 native and15 WASM control
 kill1 in separate audited runs (earlier combined registration launch exited2).
 Debug/release target/Clippy/Node/Chromium7292 each/UI154 each PASS. Workspace25
 6070/0/15, full solver2010/0/0, kernel2654/0/1 over2655 names: exact audits valid.
-Release15626902/gzip4505713, SHA840dd31d5dc486d537cee3e2cedcb622bf1cdabddd96823be175dc60dc4d595a.
 Main local playground matches release; these gate jobs completed0.
 
 Isolated group-abelian branch b31112d1a: native focused7/Clippy/CAS2202/0/11,
@@ -144,11 +143,12 @@ Isolated /var/tmp/axeyum-wasm-group-enumeration: admitted Cayley/coset native
 production/checking and wire routes implemented. Native117/Clippy/CAS2219/0/11
 over2230 names and9 corrected controls PASS. Initial2 survivors exposed
 self-referential test budgets; corrected expectations use direct order replay.
-Host159/Clippy, debug target/Clippy/Node7433/Chromium7433/UI180 PASS; source,
-artifact and test audits valid (sourcefec9692c). Four wire controls each kill1,
-exit0; fixed label-whitespace audit valid. Release BUILD PASS; target Clippy
-waits for workspace artifact lock. Supervisors target2647222/87774,
-workspace2653546/95954, then full solver2654701/14110. Browser queue14075.
+Host159/Clippy and both wasm32 build/Clippy profiles PASS; Node/Chromium7433 each,
+UI180 each per profile PASS. Source/artifact/test audits valid (sourcefec9692c).
+Release15767923/gzip4541783, SHA65836a586ad983af1bbbdf652335adf2897686d89bb418f0d38bdb7e31f07096.
+Four wire controls each kill1, exit0; fixed label-whitespace audit valid.
+Target87774/browser14075 completed0; isolated playground matches release.
+Workspace2653546/95954 executing; full solver2654701/14110 follows exact audit.
 Combined kernel2640621 LIVE, partial480/0/0 of2655 valid; source699d1fd5.
 Native/WASM source frozen. Read-only merge preview clean; all2317 Rust/Cargo
 files match tested source. Integration awaits remaining gates.
@@ -156,8 +156,8 @@ files match tested source. Integration awaits remaining gates.
 Separate /var/tmp/axeyum-wasm-group-center, branch agent/wasm/group-center-admission,
 035aa83df: native center production/replay, v1 wire route, source binding,
 complete order codecs and post-wire replay implemented. Native8+host3 tests,
-7 native+2 wire controls added; uncompiled. Runtime/UI cases and D4 example added;
-JS syntax/anchors pass. ADR3500/lane64. Native2685919/74118 waits for table target;
+7 native+2 wire controls added; native compiling, other gates queued. Runtime/UI cases and D4 example added;
+JS syntax/anchors pass. ADR3500/lane64. Native2685919/74118 compiling;
 controls/fullCAS2685991/17944 follows. Host2688354/61987 waits for native/fullsolver,
 then wire10691/target43437/browser96522 queues. No center runtime pass. Earlier
 frozen frames unchanged; see notes for exact supervisor/artifact paths.

@@ -2912,3 +2912,17 @@ waits for native success and earlier fullsolver, then wire2688527/10691 and
 target2688696/43437 run; browser2688931/96522 waits for generated artifacts.
 HTTP8768/server88224 serves the center worktree only. Current table kernel
 partial480/0/0 across15batches valid; release target Clippy/workspace remain live.
+
+
+### Table/coset real runtime gates complete
+
+Sourcefec9692c passes debug/release wasm32 build/Clippy, Node7433/Chromium7433 and
+playground180 per profile. Target87774/browser14075 both terminal0. Audits valid;
+release15767923/gzip4541783, SHA65836a586ad983af1bbbdf652335adf2897686d89bb418f0d38bdb7e31f07096.
+Isolated playground matches release; main unchanged. Workspace executing tests;
+full solver follows its exact-name audit. Kernel remains live/incomplete.
+
+Center2685919 has started native compilation. Independent native CAS audit67981,
+native-control audit19662 and wire-control audit17314 queued, requiring exact
+nonzero populations, expected kills and source/binary identity. No center test
+outcome yet. Native/WASM sources remain fixed for their respective frames.
