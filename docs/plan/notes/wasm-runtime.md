@@ -2618,3 +2618,26 @@ local next steps. No integration, WASM operation or browser claim for this new
 capability yet. Keep main source-bound gate freeze. Main codec mutations have
 measured5 kill1 controls so far; remaining5 are still pending. Kernel partial
 736/0/0 across23 batches of2655 names; supervisor2495603 remains live.
+
+
+### Direct abelianness bridge prepared; main controls complete (2026-12-09)
+
+Main codec supervisor completed all10 controls, each kill1 from four baseline1
+populations; independent log audit valid. With prior5 replay controls all15 WASM
+group controls are measured. Main queue2517101 now compiles workspace25; audit,
+host Clippy and full solver follow. No broad completion claim. Kernel partial
+1055/0/1 across1056 of2655 names,33 batches, source unchanged.
+
+Isolated branch latest e3d61b106 implements the WASM abelianness operation/claim,
+source-bound wire codec, native decoded replay,3 host tests,72 runtime checks
+(expected7364),2 examples/10 UI checks (expected164). These new WASM checks have
+not run yet. Native full CAS2202/0/11 over2213 names audit valid, source
+cdd5fb33d9a26bed02b41b9d53cdd498b42792375ebaa7e43929830e7d3473d6,
+binary723e2ac04a57024aad179d73c1e010e404ff02774ff6bf0e45af862cd66c922b.
+All6 isolated native controls kill1; audit valid; native queue2541180 completed.
+Bridge supervisor2555729/tool27537 compiles full host tests, then all-target
+Clippy and actual debug/release target builds/Node. Wire mutation supervisor
+2556389/tool71967 waits bridge terminal success before2 new replay controls.
+Scripts/logs /var/tmp/axeyum-wasm-abelian-{bridge-validation,wire-mutations}.
+Keep worktree native sources frozen for their audit and main sources frozen for
+live gates. Main's validated browser artifact does not include this extension.
