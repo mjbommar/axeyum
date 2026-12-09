@@ -2820,3 +2820,13 @@ admission. Kernel partial audit192/0/0 of2655 valid, still incomplete.
 Exposure review now records observed shared batch cofactor step accounting and
 the distinction between field-constructor irreducibility and inverse-receipt
 modular identity. No new runtime result or accepted-invalid-receipt claim.
+
+
+### Debug table/coset runtime verified
+
+Enumeration sourcefec9692ca27cb8aca72a95ec7d0905d5399a899df68e0098166f09537a46f68d
+passed debug wasm32 build/Clippy, Node7433, Chromium7433 and playground180.
+Browser source/artifact/test audit valid. DebugWASM44997749/gzip9114411 bytes,
+SHA98b68e3b383fd30e9c3077752119f6c9fa1140e2d8f2c8eccb44d3b731a71756.
+Kernel partial256/0/0 across8batches valid; release, controls, workspace/fullsolver
+still live/queued. Isolated local playground matches debug; main unchanged.
