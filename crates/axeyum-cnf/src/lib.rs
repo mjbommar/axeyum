@@ -126,7 +126,10 @@ pub use lrat::{
     elaborate_drat_to_lrat_backward, elaborate_drat_to_lrat_with_limits_and_progress, parse_lrat,
     write_lrat,
 };
-pub use proof_sat::incremental::{IncrementalSolveOutcome, NativeIncrementalCdcl};
+pub use proof_sat::incremental::{
+    DerivedClauseLimit, DerivedClauseLimits, DerivedClauseUsage, IncrementalSolveOutcome,
+    NativeIncrementalCdcl, clause_storage_addressable, variable_storage_addressable,
+};
 /// The theory interface the native CDCL core drives (ADR-1701, plan slice S7).
 pub use proof_sat::theory;
 pub use proof_sat::{

@@ -33,6 +33,57 @@ export function checkRuntime(wasm) {
     equal(after.status, 'sat', 'session popped clause inactive');
     replaySession(after);
   } finally { cnfSession.free(); }
+  const quotaGroup = (session, offset) => {
+    for (const c of [[1, 2], [-1, 2], [1, -2]]) cnfCall(session, {op: 'add_clause', literals: c.map(n => n < 0 ? n - offset : n + offset)});
+  };
+  for (const [limits, reason] of [[{max_derived_clauses: 0}, 'derived_clause_limit'], [{max_derived_literals: 0}, 'derived_literal_limit']]) {
+    const session = new wasm.CnfSession(JSON.stringify(limits));
+    try {
+      cnfCall(session, {op: 'set_phase', polarity: false});
+      cnfCall(session, {op: 'set_keep_trail', enabled: true});
+      quotaGroup(session, 0);
+      const limited = cnfCall(session, {op: 'solve'});
+      equal([limited.status, limited.reason], ['unknown', reason], 'warm derivation admission is explicit');
+      equal([limited.session.stored_clauses, limited.session.stored_literals], [3, 6], 'refused derivation does not grow permanent storage');
+      equal([limited.session.derivation.clauses, limited.session.derivation.literals, limited.session.retained_trail], ['0', '0', 0], 'refused derivation is atomic and clears its incomplete trail');
+      cnfCall(session, {op: 'set_phase', polarity: true});
+      const recovered = cnfCall(session, {op: 'solve'});
+      equal(recovered.status, 'sat', 'a no-learning model remains available under zero derivation admission');
+      replaySession(recovered);
+    } finally { session.free(); }
+  }
+  const cumulativeSession = new wasm.CnfSession(JSON.stringify({max_derived_clauses: 1}));
+  try {
+    cnfCall(cumulativeSession, {op: 'set_phase', polarity: false});
+    quotaGroup(cumulativeSession, 0);
+    const first = cnfCall(cumulativeSession, {op: 'solve'}); replaySession(first);
+    equal(first.session.derivation.clauses, '1', 'warm quota charges an accepted derived clause');
+    cnfCall(cumulativeSession, {op: 'push'}); quotaGroup(cumulativeSession, 2);
+    equal(cnfCall(cumulativeSession, {op: 'solve'}).reason, 'derived_clause_limit', 'derivation quota survives solve boundaries and new inputs');
+    cnfCall(cumulativeSession, {op: 'pop'});
+    const popped = cnfCall(cumulativeSession, {op: 'solve'});
+    equal(popped.status, 'sat', 'scope deactivation can admit a model after quota refusal'); replaySession(popped);
+    equal(popped.session.derivation.clauses, '1', 'popping a scope does not refund derivation usage');
+  } finally { cumulativeSession.free(); }
+  const refusedRoot = new wasm.CnfSession(JSON.stringify({max_derived_clauses: 0}));
+  try {
+    cnfCall(refusedRoot, {op: 'set_keep_trail', enabled: true});
+    for (const literals of [[1], [-1, 2], [-1, -2]]) cnfCall(refusedRoot, {op: 'add_clause', literals});
+    for (let i = 0; i < 2; i++) {
+      const limited = cnfCall(refusedRoot, {op: 'solve'});
+      equal([limited.status, limited.reason, limited.session.retained_trail], ['unknown', 'derived_clause_limit', 0], 'root refusal cannot reuse a consumed conflict');
+    }
+  } finally { refusedRoot.free(); }
+  const directBudgetFormula = 'p cnf 2 4\n1 2 0\n-1 2 0\n1 -2 0\n-1 -2 0\n';
+  for (const [limits, reason] of [[{max_literals: 7}, 'literal_limit'], [{max_proof_steps: 0}, 'proof_step_limit'], [{max_proof_literals: 0}, 'proof_literal_limit'], [{max_proof_bytes: 0}, 'proof_byte_limit']]) {
+    const result = JSON.parse(wasm.solve_cnf_json(JSON.stringify({formula: directBudgetFormula, limits})));
+    equal([result.status, result.reason, result.proof], ['unknown', reason, undefined], 'one-shot proof recording is admitted during search');
+  }
+  const directAdmitted = JSON.parse(wasm.solve_cnf_json(JSON.stringify({formula: directBudgetFormula, limits: {max_literals: 8, max_proof_steps: 2, max_proof_literals: 1, max_proof_bytes: 20}})));
+  equal(directAdmitted.status, 'unsat', 'raised one-shot producer limits admit the same source');
+  equal(JSON.parse(wasm.check_cnf_evidence_json(JSON.stringify({op: 'drat', formula: directBudgetFormula, proof: directAdmitted.proof, max_steps: 2}))).status, 'verified', 'bounded one-shot proof independently replays');
+  const directAddress = JSON.parse(wasm.solve_cnf_json(JSON.stringify({formula: 'p cnf 4294967295 0\n', limits: {max_variables: 4294967295}})));
+  equal([directAddress.status, directAddress.reason], ['unknown', 'variable_address_space_limit'], 'one-shot wasm32 addressing precedes variable allocation');
   const warmSession = new wasm.CnfSession('{}');
   try {
     cnfCall(warmSession, {op: 'reserve', variables: 3});

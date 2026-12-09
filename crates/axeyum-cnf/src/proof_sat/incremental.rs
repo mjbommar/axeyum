@@ -37,6 +37,10 @@
 //! added: RUP is monotone in the clause set, so a clause that unit-propagates
 //! to a conflict against a subset does so against the superset too.
 //!
+//! An explicit Boolean-only constructor can instead bound cumulative derived
+//! additions/literals while discarding proof text. It refuses a step before
+//! permanent allocation and resets an incomplete trail after refusal.
+//!
 //! An `unsat` **under assumptions** derives no empty clause and is therefore
 //! not a refutation; it reports a failed-assumption core instead.
 
@@ -64,6 +68,142 @@ use crate::{CnfAssignment, CnfClause, CnfFormula, CnfLit};
 /// [`NativeIncrementalCdcl::resume_for_solve`] for the measurement.
 pub const KEEP_TRAIL_MIN_REUSE_SHARE: (usize, usize) = (1, 2);
 
+/// Lifetime admission for derived clause additions in a Boolean warm solver.
+/// Counts include terminal empty clauses and are never refunded by deletion.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DerivedClauseLimits {
+    /// Maximum admitted derived additions, including empty clauses.
+    pub max_clauses: u64,
+    /// Maximum literals across admitted derived additions.
+    pub max_literals: u64,
+}
+impl Default for DerivedClauseLimits {
+    fn default() -> Self {
+        Self {
+            max_clauses: 100_000,
+            max_literals: 2_000_000,
+        }
+    }
+}
+/// Why a derived addition was refused before permanent clause allocation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DerivedClauseLimit {
+    /// Lifetime derived-addition count.
+    Clauses,
+    /// Lifetime derived-literal count.
+    Literals,
+    /// Target contiguous-vector addressing.
+    AddressSpace,
+}
+/// Cumulative admitted additions, distinct from live learned-clause counts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DerivedClauseUsage {
+    /// Admitted additions, including terminal empty clauses.
+    pub clauses: u64,
+    /// Literals in admitted additions; no refund on deletion.
+    pub literals: u64,
+    /// Limits currently in force.
+    pub limits: DerivedClauseLimits,
+    /// Refusal in the most recent solve, if any.
+    pub last_limit: Option<DerivedClauseLimit>,
+}
+/// Whether a variable population fits native IDs and target per-variable tables,
+/// including watch-list capacity growth. This is not a total memory quota.
+#[must_use]
+pub fn variable_storage_addressable(count: u64) -> bool {
+    variable_count_fits(
+        count,
+        (isize::MAX as u64) / (4 * std::mem::size_of::<Vec<super::Watch>>() as u64),
+    )
+}
+fn variable_count_fits(count: u64, capacity: u64) -> bool {
+    u32::try_from(count).is_ok() && count <= capacity
+}
+
+/// Whether the logical storage counts fit target vector addressing, including
+/// headroom for geometric capacity growth. This is not a heap quota: source
+/// copies, analysis, allocator overhead and total resident memory are separate.
+#[must_use]
+pub fn clause_storage_addressable(clauses: u64, literals: u64) -> bool {
+    // A raw one-shot clause can watch the same literal twice. Include two
+    // watch entries per clause and geometric capacity growth for that list.
+    let clause_bytes = (2 * std::mem::size_of::<super::ClauseHeader>())
+        .max(4 * std::mem::size_of::<super::Watch>())
+        .max(2 * std::mem::size_of::<f64>());
+    let clause_capacity = (isize::MAX as u64) / (clause_bytes as u64);
+    let literal_capacity = (isize::MAX as u64) / (2 * std::mem::size_of::<CnfLit>() as u64);
+    clauses <= clause_capacity && literals <= literal_capacity
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct DerivedBudget {
+    usage: DerivedClauseUsage,
+    base_clauses: u64,
+    base_literals: u64,
+    start_clauses: u64,
+    start_literals: u64,
+}
+impl DerivedBudget {
+    fn new(limits: DerivedClauseLimits) -> Self {
+        Self {
+            usage: DerivedClauseUsage {
+                clauses: 0,
+                literals: 0,
+                limits,
+                last_limit: None,
+            },
+            base_clauses: 0,
+            base_literals: 0,
+            start_clauses: 0,
+            start_literals: 0,
+        }
+    }
+    fn begin(&mut self, clauses: usize, literals: usize) {
+        self.base_clauses = clauses as u64;
+        self.base_literals = literals as u64;
+        self.start_clauses = self.usage.clauses;
+        self.start_literals = self.usage.literals;
+        self.usage.last_limit = None;
+    }
+    fn admit(&mut self, literals: usize) -> Result<(), ProofSinkError> {
+        use DerivedClauseLimit::{AddressSpace, Clauses, Literals};
+        let result = (|| {
+            let clauses = self.usage.clauses.checked_add(1).ok_or(Clauses)?;
+            if clauses > self.usage.limits.max_clauses {
+                return Err(Clauses);
+            }
+            let literals = self
+                .usage
+                .literals
+                .checked_add(literals as u64)
+                .ok_or(Literals)?;
+            if literals > self.usage.limits.max_literals {
+                return Err(Literals);
+            }
+            let stored_clauses = self
+                .base_clauses
+                .checked_add(clauses - self.start_clauses)
+                .ok_or(AddressSpace)?;
+            let stored_literals = self
+                .base_literals
+                .checked_add(literals - self.start_literals)
+                .ok_or(AddressSpace)?;
+            if !clause_storage_addressable(stored_clauses, stored_literals) {
+                return Err(AddressSpace);
+            }
+            self.usage.clauses = clauses;
+            self.usage.literals = literals;
+            Ok(())
+        })();
+        result.map_err(|limit| {
+            self.usage.last_limit = Some(limit);
+            ProofSinkError::new(
+                std::io::ErrorKind::Other,
+                "derived clause admission exhausted",
+            )
+        })
+    }
+}
+
 /// Where an incremental solver's DRAT steps go.
 ///
 /// Two states rather than a generic parameter, so [`NativeIncrementalCdcl`] is
@@ -76,6 +216,8 @@ enum IncrementalSink {
     Discard,
     /// Steps accumulate in memory for later inspection.
     Record(VecProofSink),
+    /// Count additions without retaining a proof stream.
+    BoundedDiscard(DerivedBudget),
 }
 
 impl DratSink for IncrementalSink {
@@ -83,12 +225,13 @@ impl DratSink for IncrementalSink {
         match self {
             IncrementalSink::Discard => Ok(()),
             IncrementalSink::Record(sink) => sink.add_clause(lits),
+            IncrementalSink::BoundedDiscard(budget) => budget.admit(lits.len()),
         }
     }
 
     fn delete_clause(&mut self, lits: &[CnfLit]) -> Result<(), ProofSinkError> {
         match self {
-            IncrementalSink::Discard => Ok(()),
+            IncrementalSink::Discard | IncrementalSink::BoundedDiscard(_) => Ok(()),
             IncrementalSink::Record(sink) => sink.delete_clause(lits),
         }
     }
@@ -117,7 +260,7 @@ pub enum IncrementalSolveOutcome {
     ResourceOut,
     /// The wall-clock deadline passed (undecided).
     Interrupted,
-    /// The proof sink refused a step (only reachable with recording on). The
+    /// The proof sink or explicit derivation admission refused a step. The
     /// search is abandoned with **no verdict** — a refutation whose proof could
     /// not be recorded is not a checked `unsat`.
     SinkFailed(ProofSinkError),
@@ -203,6 +346,30 @@ impl NativeIncrementalCdcl<NullTheory> {
     #[must_use]
     pub fn with_proof_recording() -> Self {
         Self::with_sink(IncrementalSink::Record(VecProofSink::new()))
+    }
+
+    /// An empty Boolean solver with proof recording off and lifetime derived
+    /// addition/literal admission. Input clauses remain caller-controlled.
+    /// Refusal returns `SinkFailed`, never a guessed verdict. Accepted additions
+    /// upper-bound stored learned clauses even when deletion leaves tombstones.
+    #[must_use]
+    pub fn with_derivation_limits(limits: DerivedClauseLimits) -> Self {
+        Self::with_sink(IncrementalSink::BoundedDiscard(DerivedBudget::new(limits)))
+    }
+
+    /// Change a bounded Boolean solver's limits without refunding past usage.
+    /// Returns false for an unbounded/recording solver or a limit below past
+    /// usage; the solver is left unchanged. The last refusal is preserved.
+    pub fn set_derivation_limits(&mut self, limits: DerivedClauseLimits) -> bool {
+        let IncrementalSink::BoundedDiscard(budget) = &mut self.cdcl.sink else {
+            return false;
+        };
+        if limits.max_clauses < budget.usage.clauses || limits.max_literals < budget.usage.literals
+        {
+            return false;
+        }
+        budget.usage.limits = limits;
+        true
     }
 
     fn with_sink(sink: IncrementalSink) -> Self {
@@ -417,11 +584,25 @@ impl<T: NativeTheory> NativeIncrementalCdcl<T> {
     /// Live (non-deleted) learned clauses right now.
     ///
     /// This is the observable that makes retention across solves checkable: it
-    /// is nonzero after any solve that hit a conflict, and it does not reset at
-    /// the start of the next solve.
+    /// counts accepted stored learned clauses and does not reset at the next
+    /// solve. A refused addition or a terminal empty clause need not increase it.
     #[must_use]
     pub fn learned_clause_count(&self) -> usize {
         self.cdcl.learned_live
+    }
+
+    /// Cumulative derivation admission, or None for an unbounded sink.
+    #[must_use]
+    pub fn derived_clause_usage(&self) -> Option<DerivedClauseUsage> {
+        match &self.cdcl.sink {
+            IncrementalSink::BoundedDiscard(b) => Some(b.usage),
+            _ => None,
+        }
+    }
+    /// Physical clause slots and literal slots, including deleted tombstones.
+    #[must_use]
+    pub fn clause_storage_counts(&self) -> (usize, usize) {
+        (self.cdcl.headers.len(), self.cdcl.arena.len())
     }
 
     /// Conflicts summed over every solve so far.
@@ -446,7 +627,7 @@ impl<T: NativeTheory> NativeIncrementalCdcl<T> {
     #[must_use]
     pub fn proof_steps(&self) -> &[DratStep] {
         match &self.cdcl.sink {
-            IncrementalSink::Discard => &[],
+            IncrementalSink::Discard | IncrementalSink::BoundedDiscard(_) => &[],
             IncrementalSink::Record(sink) => sink.steps(),
         }
     }
@@ -725,6 +906,9 @@ impl<T: NativeTheory> NativeIncrementalCdcl<T> {
         // `HAS_THEORY` is false, so the Boolean warm object's trajectory is
         // exactly what it was.
         self.cdcl.open_theory_epoch();
+        if let IncrementalSink::BoundedDiscard(budget) = &mut self.cdcl.sink {
+            budget.begin(self.cdcl.headers.len(), self.cdcl.arena.len());
+        }
         let outcome = self.cdcl.run(assumptions, deadline, max_conflicts);
         self.needs_reset = true;
         if self.keep_trail {
@@ -744,6 +928,12 @@ impl<T: NativeTheory> NativeIncrementalCdcl<T> {
         self.last_solve_conflicts = self.cdcl.conflicts;
         self.total_conflicts += self.cdcl.conflicts;
         self.solves += 1;
+        // A refused step can leave a consumed conflict on the retained trail.
+        // Reusing that trail would skip its propagation event. Keep valid
+        // learned clauses/heuristics, but reconstruct assignments on retry.
+        if outcome.is_err() {
+            self.between_solves();
+        }
         match outcome {
             Ok(SearchOutcome::Sat(model)) => IncrementalSolveOutcome::Sat(model),
             Ok(SearchOutcome::Unsat) => IncrementalSolveOutcome::Unsat,
@@ -2389,5 +2579,214 @@ mod warm_theory {
             solver.theory_lemma_count() > 0,
             "the search did assume theory lemmas even with recording off"
         );
+    }
+}
+
+#[cfg(test)]
+mod derivation_tests {
+    use super::*;
+    fn lit(n: i64) -> CnfLit {
+        let p = CnfLit::positive(
+            crate::CnfVar::new(usize::try_from(n.unsigned_abs() - 1).unwrap()).unwrap(),
+        );
+        if n < 0 { p.negated() } else { p }
+    }
+    fn group(offset: i64) -> Vec<Vec<CnfLit>> {
+        [[1, 2], [-1, 2], [1, -2]]
+            .iter()
+            .map(|c| {
+                c.iter()
+                    .map(|n| lit(if *n < 0 { *n - offset } else { *n + offset }))
+                    .collect()
+            })
+            .collect()
+    }
+    fn add_group(s: &mut NativeIncrementalCdcl, offset: i64) {
+        for c in group(offset) {
+            s.add_clause(&c);
+        }
+    }
+    fn model(s: &mut NativeIncrementalCdcl, groups: usize) {
+        let IncrementalSolveOutcome::Sat(a) = s.solve(&[], None, 100) else {
+            panic!("expected admitted SAT");
+        };
+        let mut f = CnfFormula::new(4);
+        for offset in (0..groups).map(|n| 2 * i64::try_from(n).unwrap()) {
+            for c in group(offset) {
+                f.add_clause(CnfClause::new(c)).unwrap();
+            }
+        }
+        assert!(a.satisfies(&f).unwrap());
+    }
+    fn solver(limits: DerivedClauseLimits) -> NativeIncrementalCdcl {
+        let mut s = NativeIncrementalCdcl::with_derivation_limits(limits);
+        s.reserve(4);
+        s.set_forced_phase(Some(false));
+        add_group(&mut s, 0);
+        s
+    }
+    #[test]
+    fn derived_clause_quota_is_cumulative_and_failure_recovery_is_clean() {
+        let mut limits = DerivedClauseLimits {
+            max_clauses: 0,
+            max_literals: 10,
+        };
+        let mut s = solver(limits);
+        let initial = s.clause_storage_counts();
+        assert!(matches!(
+            s.solve(&[], None, 100),
+            IncrementalSolveOutcome::SinkFailed(_)
+        ));
+        assert_eq!(s.clause_storage_counts(), initial);
+        assert_eq!(s.derived_clause_usage().unwrap().clauses, 0);
+        assert_eq!(
+            s.derived_clause_usage().unwrap().last_limit,
+            Some(DerivedClauseLimit::Clauses)
+        );
+        limits.max_clauses = 1;
+        assert!(s.set_derivation_limits(limits));
+        assert_eq!(
+            s.derived_clause_usage().unwrap().last_limit,
+            Some(DerivedClauseLimit::Clauses)
+        );
+        model(&mut s, 1);
+        assert_eq!(s.derived_clause_usage().unwrap().clauses, 1);
+        assert_eq!(s.learned_clause_count(), 1);
+        assert!(!s.set_derivation_limits(DerivedClauseLimits {
+            max_clauses: 0,
+            ..limits
+        }));
+        assert_eq!(s.derived_clause_usage().unwrap().limits, limits);
+        add_group(&mut s, 2);
+        let initial = s.clause_storage_counts();
+        assert!(matches!(
+            s.solve(&[], None, 100),
+            IncrementalSolveOutcome::SinkFailed(_)
+        ));
+        assert_eq!(s.clause_storage_counts(), initial);
+        assert_eq!(s.derived_clause_usage().unwrap().clauses, 1);
+        limits.max_clauses = 2;
+        assert!(s.set_derivation_limits(limits));
+        model(&mut s, 2);
+        assert_eq!(s.derived_clause_usage().unwrap().clauses, 2);
+        assert_eq!(s.learned_clause_count(), 2);
+        refused_root_step_discards_the_incomplete_retained_trail();
+    }
+    #[test]
+    fn derived_literal_quota_is_atomic_and_precedes_storage() {
+        let mut limits = DerivedClauseLimits {
+            max_clauses: 10,
+            max_literals: 0,
+        };
+        let mut s = solver(limits);
+        let initial = s.clause_storage_counts();
+        assert!(matches!(
+            s.solve(&[], None, 100),
+            IncrementalSolveOutcome::SinkFailed(_)
+        ));
+        assert_eq!(s.clause_storage_counts(), initial);
+        let used = s.derived_clause_usage().unwrap();
+        assert_eq!((used.clauses, used.literals), (0, 0));
+        assert_eq!(used.last_limit, Some(DerivedClauseLimit::Literals));
+        limits.max_literals = 1;
+        assert!(s.set_derivation_limits(limits));
+        model(&mut s, 1);
+        assert!(!s.set_derivation_limits(DerivedClauseLimits {
+            max_literals: 0,
+            ..limits
+        }));
+        assert_eq!(s.derived_clause_usage().unwrap().limits, limits);
+        add_group(&mut s, 2);
+        let initial = s.clause_storage_counts();
+        assert!(matches!(
+            s.solve(&[], None, 100),
+            IncrementalSolveOutcome::SinkFailed(_)
+        ));
+        assert_eq!(s.clause_storage_counts(), initial);
+        let used = s.derived_clause_usage().unwrap();
+        assert_eq!((used.clauses, used.literals), (1, 1));
+        limits.max_literals = 2;
+        assert!(s.set_derivation_limits(limits));
+        model(&mut s, 2);
+        assert_eq!(s.derived_clause_usage().unwrap().literals, 2);
+    }
+    fn refused_root_step_discards_the_incomplete_retained_trail() {
+        let mut s = NativeIncrementalCdcl::with_derivation_limits(DerivedClauseLimits {
+            max_clauses: 0,
+            max_literals: 0,
+        });
+        s.set_keep_trail(true);
+        for c in [vec![lit(1)], vec![lit(-1), lit(2)], vec![lit(-1), lit(-2)]] {
+            s.add_clause(&c);
+        }
+        for _ in 0..2 {
+            assert!(matches!(
+                s.solve(&[], None, 100),
+                IncrementalSolveOutcome::SinkFailed(_)
+            ));
+            assert_eq!(
+                s.retained_trail_len(),
+                0,
+                "a consumed conflict must be reconstructed before reuse"
+            );
+        }
+        assert!(s.set_derivation_limits(DerivedClauseLimits {
+            max_clauses: 1,
+            max_literals: 0
+        }));
+        assert_eq!(s.solve(&[], None, 100), IncrementalSolveOutcome::Unsat);
+        let used = s.derived_clause_usage().unwrap();
+        assert_eq!((used.clauses, used.literals), (1, 0));
+        assert_eq!(s.clause_storage_counts(), (3, 5));
+    }
+    #[test]
+    fn address_admission_includes_existing_arena_and_capacity_headroom() {
+        assert!(clause_storage_addressable(0, 0));
+        assert!(variable_storage_addressable(0));
+        assert!(variable_count_fits(100_000, 100_000));
+        assert!(!variable_count_fits(100_001, 100_000));
+        assert!(!variable_storage_addressable(u64::MAX));
+        if usize::BITS > 32 {
+            assert!(!variable_storage_addressable(u64::from(u32::MAX) + 1));
+        }
+        assert!(!clause_storage_addressable(u64::MAX, 0));
+        let watch_bound =
+            (isize::MAX as u64) / (4 * std::mem::size_of::<super::super::Watch>() as u64);
+        assert!(!clause_storage_addressable(watch_bound + 1, 0));
+        assert!(!clause_storage_addressable(0, u64::MAX));
+        let mut b = DerivedBudget::new(DerivedClauseLimits {
+            max_clauses: u64::MAX,
+            max_literals: u64::MAX,
+        });
+        b.begin(usize::MAX, 0);
+        assert!(b.admit(0).is_err());
+        assert_eq!(b.usage.last_limit, Some(DerivedClauseLimit::AddressSpace));
+        assert_eq!((b.usage.clauses, b.usage.literals), (0, 0));
+        b.begin(0, usize::MAX);
+        assert!(b.admit(1).is_err());
+        assert_eq!(b.usage.last_limit, Some(DerivedClauseLimit::AddressSpace));
+        b.begin(0, 0);
+        assert!(b.admit(1).is_ok());
+    }
+    #[test]
+    fn zero_derivation_budget_allows_models_and_default_sinks_stay_unbounded() {
+        let mut ordinary = NativeIncrementalCdcl::new();
+        assert!(ordinary.derived_clause_usage().is_none());
+        assert!(!ordinary.set_derivation_limits(DerivedClauseLimits::default()));
+        let recording = NativeIncrementalCdcl::with_proof_recording();
+        assert!(recording.records_proof());
+        assert!(recording.derived_clause_usage().is_none());
+        let mut s = NativeIncrementalCdcl::with_derivation_limits(DerivedClauseLimits {
+            max_clauses: 0,
+            max_literals: 0,
+        });
+        s.add_clause(&[lit(1)]);
+        assert!(matches!(
+            s.solve(&[], None, 100),
+            IncrementalSolveOutcome::Sat(_)
+        ));
+        assert!(!s.records_proof());
+        assert!(s.proof_steps().is_empty());
+        assert_eq!(s.derived_clause_usage().unwrap().clauses, 0);
     }
 }

@@ -98,6 +98,9 @@ try {
   assert(statistic.status === 'computed' && statistic.value.numerator === '32' && statistic.value.denominator === '7', 'exact sample variance');
   const permuted = await runExample('permutation');
   assert(permuted.status === 'computed' && JSON.stringify(permuted.images) === '[0,1,2,4,3]', 'full-u64 permutation power');
+  const boundedCnf = await runExample('cnf-bounded');
+  assert(boundedCnf.results[5].status === 'unknown' && boundedCnf.results[5].reason === 'derived_clause_limit' && boundedCnf.results[5].session.retained_trail === 0, 'warm quota refusal is undecided and clears the incomplete trail');
+  assert(boundedCnf.results[7].status === 'sat' && boundedCnf.results[7].assurance === 'lifted_model_rechecked', 'no-learning model remains available under the same immutable quota');
   const incremental = await runExample('cnf-session');
   assert(incremental.status === 'ok' && incremental.results[3].status === 'unsat' && incremental.results[5].status === 'sat', 'incremental scope deactivation changes query result');
   assert(incremental.results[3].assurance === 'drat_rechecked' && incremental.results[5].assurance === 'lifted_model_rechecked', 'incremental example carries checked evidence');

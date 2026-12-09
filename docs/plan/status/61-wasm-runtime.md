@@ -3,38 +3,39 @@
 <!-- plan-section: lane-status -->
 
 **WASM runtime expansion (`WIP`, wasm-runtime, 2026-12-09; CON consumer work, user-directed).**
-Broad solver/session/optimization, CAS and evidence routes exposed. Prior commit
-72d8ce6ac adds owned warm CNF sessions. Full scope in [notes](../notes/wasm-runtime.md).
+Broad solver/session/optimization, CAS and evidence routes exposed. Last commit
+5b7b4190b adds bounded wide statistics; prior72d8ce6ac owned warm CNF sessions.
+Full scope and historical gates in [notes](../notes/wasm-runtime.md).
 
-Current increment ADR3350: native bounded arbitrary-precision versions of all six
-rational statistics, used directly by WASM without shared rational-pool promotion.
-Legacy checked-i128 APIs retain their contract. Limits cover values, actual input/
-output widths, conservative unreduced arithmetic/comparison widths, copies,
-fallible index sorting and nominal work. Computed values carry no proof claim.
-Native focused15/host119 and both all-target Clippy gates pass. Debug/release
-builds and target Clippy pass. Node/Chromium7012 each and UI115 each, both
-profiles, pass. Native mutation baseline11/bridge7 green; all8/3 deletions each
-kill1 intended test. Workspace25-library gate/audit pass6014/0/15, source
-22f6f101080ad1e1aff50851f70e1f49d7f250576c0dfadcac7debb2dab2e817.
-Prefix/var/tmp/axeyum-wasm-wide-statistics-. Release15,310,613 bytes/gzip4,402,296;
-SHA7cadc5cbcc6fb1a90cdcfb7de8ca8f80eda218d38b2b88ad41518ac153966e18;
-playground package matches. Formatting, syntax, indices and links pass.
-No benchmark speedup or full-native completion claim.
+Current ADR3400: Boolean native lifetime derived-addition/literal quotas, charged
+before permanent allocation; no deletion/solve refunds. Sink refusal resets the
+incomplete retained trail while preserving valid learned clauses/heuristics.
+Native storage counters distinguish live clauses, physical tombstones and
+admitted additions. Target checks include ID/table/vector capacity and duplicate
+watches. WASM selects bounded warm search and publishes counters/typed declines.
+A shared bounded source-aware recorder now covers cold session proofs AND
+one-shot CNF production; one-shot proof limits previously checked only afterward.
+Adds source-literal and target-variable admission to the one-shot route.
+SAT/UNSAT retain original-source checks and independent DRAT replay.
+Host128 and native/WASM all-target Clippy passed; current native mutation
+baseline4 tests and all11 deletions each kill exactly1 test. Source-captured
+workspace/full-solver/frontier and final target/mutation gates remain running.
+Final shared proof5, replay3 and session9 controls pending. Logs use prefix
+/var/tmp/axeyum-wasm-derived-cnf-.
+No full increment completion or performance claim. Conflict observation counters
+can include one final refused event; new derivation quotas do not overshoot.
 
-Fresh native dependency gate2095917/tool20487 is RUNNING, prefix
+Wide-statistics native dependency gate2095917/tool20487 remains RUNNING, prefix
 /var/tmp/axeyum-wasm-kernel-wide-statistics-bound; isolated target
 /var/tmp/axeyum-kernel-wide-statistics-target. Source
  a8d4307d1ae4082bc9e9ed66100874cd9cef97f7bf9cfa04963bb1592750d93a.
 Binaryda64617eadd00b1230682c645ea759085c5334df2070d1dcd5e03434715061cf.
-Latest independent partial audit: 6 batches/192 of2655 actual --list names,
-192 passed/0 failed/0 ignored; all individual names/logs, hashes and source
-match. Full auditor tool97308 waits for terminal exit0 and exact full coverage.
-Preserve ONE40G runtime plus at most two other8G jobs (56G sum).
-NO native kernel/CAS/IR/arith Rust or manifest edits until this gate completes.
-Do not restart it because an observation times out. WASM/CNF source edits may
-resume after completed current workspace gate; native dependency freeze persists.
-Prior native2654/0/1 is historical, not evidence for this changed source frame.
+Last independent audit71 batches/2272 of2655 names,2271/0/1; actual --list, every
+completed log/name and hashes match. Full auditor tool97308 waits for terminal
+exit0 and exact coverage. Preserve ONE40G runtime + at most two8G jobs (56G sum).
+NO native kernel/CAS/IR/arith or manifest edits until completion. CNF is outside
+that dependency frame; do not restart/duplicate the gate on observation timeout.
 
-Next: continue learned-clause resource accounting and remaining rational/group/
-checker/elimination/cloning/pool routes while preserving the native freeze.
-Wide symbolic statistics still need separate admission. Broad goal remains active.
+Next: finish/audit current CNF gates and commit lane state, then address remaining
+checker/elimination/cloning/pool/group/wide-symbolic-statistics resource routes.
+Broader WASM goal remains active.

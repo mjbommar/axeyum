@@ -2203,3 +2203,98 @@ The live supervisor2095917/tool20487 and full auditor97308 remain running.
 Preserve40G and the frozen native source; do not infer full completion from this
 partial receipt or start a duplicate. WASM/CNF changes can resume after the
 completed workspace gate; kernel/CAS/IR/arith and their manifests remain frozen.
+
+### 2026-12-09: derived CNF admission (ADR3400), source frame frozen
+
+Review of the warm native path found an appropriate existing admission boundary:
+`DratSink::add_clause` precedes permanent learned-clause arena allocation. Added
+an opt-in Boolean-only bounded discarding sink, leaving default/recording and
+theory constructors unchanged. Lifetime counters admit clause additions and
+literals atomically, including terminal empty additions; deletion and solve
+boundaries never refund them. Configured limits cannot be lowered below admitted
+usage, and changing limits preserves the last refusal until the next solve.
+`derived_clause_usage` distinguishes this cumulative measure from live learned
+clauses; `clause_storage_counts` reports actual physical headers/literals,
+including tombstones. No heap/time guarantee is claimed from these measures.
+
+Typed target checks include native variable IDs, variable-table growth, clause/
+literal vector addressing and geometric capacity headroom. Raw one-shot clauses
+can watch one literal twice, so clause admission includes two watch entries plus
+growth, not just the header size. The warm admission snapshot uses actual stored
+slots at solve start and accepted additions in that solve. Input allocation
+remains caller-controlled in the native API. WASM additionally checks owned
+record and native input growth before addition.
+
+A refused sink step can leave a consumed conflict on an incomplete retained
+trail. Capture counters, reset the assignments before reuse, and preserve valid
+learned clauses/heuristics. Valid SAT queries test refusal before storage growth,
+atomic counts, cumulative use across solves/input additions, no-learning model
+recovery under zero admission, and retry after raising native limits. A valid
+root-UNSAT query tests that refusal clears the incomplete trail before retry.
+No false proof is needed for these new controls.
+
+The one-shot WASM route previously recorded into an unbounded VecProofSink and
+applied its proof-step limit only afterward. It now shares a bounded recorder
+with cold session proofs. Construction requires the actual source and checks
+its IDs/tables/storage; recording admits step/literal/conservative-byte volume
+and source-plus-derived addressing before copies/permanent growth. One-shot
+source literals gain a separate limit. SAT remains source-evaluated and every
+published UNSAT independently DRAT-replays. Partial proofs never publish UNSAT.
+Direct late-replay controls use an actual valid proof produced from an UNSAT
+source. The pre-existing negative-evidence tests are unchanged.
+
+Warm profiles add max_derived_clauses100000/max_derived_literals2000000. Their
+immutable usage and typed refusal appear in session metadata. Cold proof caps
+remain separate. Native conflict admission counts analyses; observation counters
+can include one final refused conflict. Tests establish that distinction and the
+warm-plus-cold lifetime boundary; the derived quotas themselves do not overshoot.
+This is an admission/storage improvement, not an established benchmark speedup.
+
+Current Rust source frame is frozen:
+`059434376739ccfc986f3e01d97d9934f503adc92d74829cb6100aa780191a3e`.
+Workspace supervisor2239633/tool32093, auditor54975, prefix
+`/var/tmp/axeyum-wasm-derived-cnf-workspace`. Explicit full solver lib gate9877
+and frontier25421 are also running/queued under serialization. Final target
+supervisor76734 captures/checks the same complete Rust/manifest source frame;
+intermediate7037-check runs precede the final source-captured run. Final target
+logs prefix `/var/tmp/axeyum-wasm-derived-cnf-target-final`, glue
+`target/wasm-derived-cnf-final-{debug,release}-{node,web}`. Host128 passed; latest
+combined native/WASM all-target Clippy passed before a final additional assertion
+on unchanged refusal-history behavior. All final gates remain pending below.
+
+Native mutation baseline4, all11 controls kill1 each in final log. The initial
+native8 controls also killed1 each before setter refinements. Shared recorder5,
+late/source checks3 and session9 controls have unique anchors and are queued/
+running sequentially in tool54181. The shared recorder's earlier baseline4 and
+four deletions each killed1 before mandatory-source construction. Final controls
+must be inspected; intermediate runs are not the final coverage population.
+
+Kernel wide-statistics gate2095917/tool20487 remains live, outside the CNF frame.
+Latest independent partial audit at this point:71 batches/2272 of2655 actual
+names,2271 passed/0 failed/1 ignored, all individual log/name/source/binary checks
+match. Native kernel/CAS/IR/arith sources and manifests stay frozen; source
+`a8d4307d1ae4082bc9e9ed66100874cd9cef97f7bf9cfa04963bb1592750d93a`, binary
+`da64617eadd00b1230682c645ea759085c5334df2070d1dcd5e03434715061cf`.
+Preserve its40G runtime and same supervisor; full auditor97308 waits for actual
+terminal success/full coverage. Current CNF changes do not enter those native
+kernel dependencies. No duplicate or timeout-based restart is authorized.
+
+Next front-door review is standalone CNF evidence admission, then remaining
+checker/elimination/cloning/pool/group/symbolic-statistics routes. The broader
+WASM goal is not complete.
+
+Standalone CNF evidence follow-up (source review; not reproduced failure):
+`evidence.rs` deserializes before a fixed request-byte admission and admits parsed
+formula populations without the new source-aware recorder's variable/storage
+checks. Binary DRAT and LRAT parse whole proof arrays before applying step caps;
+text DRAT streams. These paths need separate request/source/proof admission,
+while preserving independent native checking. Do not infer a demonstrated crash
+or false certificate from this review. No forged evidence or resource-exhaustion
+reproduction was constructed. Keep current Rust sources frozen through ADR3400's
+source-captured gates; no follow-up implementation is part of this increment.
+
+ADR3400 checkpoint: Rust formatting, JS syntax, mutation-harness Python syntax,
+links, generated PLAN/ADR index and diff whitespace checks pass. Implementation
+is committed for review with full solver/workspace/target/mutation gates still
+running; do not mark the increment complete or publish the new playground
+package until those final gates and browser/UI checks have been audited.

@@ -369,8 +369,11 @@ searches DIMACS with the pure Rust CDCL engine. `formula` is DIMACS text;
 | `max_request_bytes` | 16777216 | Entire JSON request; optional stricter limit after decoding |
 | `max_variables` | 100000 | Declared variable population before solver allocation |
 | `max_clauses` | 200000 | Parsed clause population before search |
+| `max_literals` | 2000000 | Parsed literal occurrences before solver allocation |
 | `max_conflicts` | 100000 | Native deterministic conflict budget; zero admits no search |
-| `max_proof_steps` | 1000000 | Produced proof before checking/serialization |
+| `max_proof_steps` | 1000000 | Before each proof step is recorded |
+| `max_proof_literals` | 2000000 | Cumulative recorded literals, including deletion steps |
+| `max_proof_bytes` | 4194304 | Conservative text estimate: 12 per literal plus 4 per step |
 
 A fixed16 MiB ceiling also applies before JSON decoding. Unknown fields,
 incorrect types and malformed DIMACS return `error`. Scoped admission returns
@@ -387,8 +390,18 @@ checks the native result against the parsed source. Replay stored results with
 DIMACS bytes. A checker failure returns an error. These are CNF receipts;
 Lean admission and SMT lowering/lifting remain separate.
 
-Proof-step admission happens after proof production. Conflict counts do not
-bound propagation, and none of these controls is a hard heap/time ceiling.
+Proof recording is admitted during search, before each step copy and permanent
+learned-clause allocation. The recorder requires the actual source formula and
+checks variable IDs/tables, source-plus-derived clause/literal addressing and
+proof-vector capacity. These target checks remain independent of raised limits.
+Native source literals are reported as `literals`.
+
+Producer refusals use `proof_step_limit`, `proof_literal_limit`,
+`proof_byte_limit`, `proof_address_space_limit`, `variable_address_space_limit`
+or `clause_storage_address_space_limit`; source input refusals also include
+`literal_limit`. A proof limit can stop a search that might otherwise find SAT.
+No partial proof is published as UNSAT. Conflict counts do not bound propagation;
+no control here is a hard heap/time ceiling.
 Calls are synchronous; the playground's **CNF solve + proof** example runs in
 a worker, which can be terminated to cancel. Its JSON controls supply budgets.
 
@@ -539,16 +552,38 @@ Default profile limits:
 | `max_clause_literals`, `max_assumptions` | 100,000 each |
 | `max_scopes` | 1,024 created over the session lifetime |
 | `max_conflicts` | 100,000 per search |
-| `max_total_conflicts` | 200,000 warm plus cold search conflicts |
+| `max_total_conflicts` | 200,000 warm plus cold conflict admission |
+| `max_derived_clauses` | 100,000 cumulative warm derived additions, including terminal empty clauses |
+| `max_derived_literals` | 2,000,000 cumulative literals in warm derived additions |
 | `max_proof_steps` | 1,000,000 |
 | `max_proof_literals` | 2,000,000 |
 | `max_proof_bytes` | 4,194,304 conservative text estimate |
 | `max_formula_bytes` | 2,097,152 per exported source |
 
+The native conflict budget admits analyses; observation counters can include
+one final refused conflict. The lifetime counter can therefore finish one above
+its admission limit, after which further searches are refused. Derived-addition
+quotas count admitted additions and do not have this observation overhead.
+
 A fixed 16 MiB decoding cap applies even with a raised profile. Target address
 checks remain independent of profile values. Formula text and proof steps are
 admitted before their export allocations. Output limits bound serialization
 publication; a compact refusal envelope is still returned for a smaller cap.
-They are not heap quotas. Native learned-clause management and
+They are not heap quotas. Warm derivation quotas are charged atomically at the
+native sink boundary before permanent allocation. They are not refunded by
+popping scopes, deleting clauses or starting another solve. `session.derivation`
+reports admitted counts as decimal strings and the last warm refusal.
+`derived_clause_limit` and `derived_literal_limit` return unknown; target storage
+refusals use `clause_storage_address_space_limit` or
+`clause_record_address_space_limit`. The instance profile remains immutable.
+A refused sink step clears the incomplete trail before reuse, while valid
+learned clauses and heuristics remain. A SAT model requiring no new derivation
+can still succeed with zero remaining warm quota.
+
+`session.stored_clauses` and `stored_literals` count physical native slots,
+including deletion tombstones. They differ from live learned-clause counts and
+from cumulative admitted additions, which also count terminal empty steps.
+The cold proof search has its own per-search recording limits and independent
+source binding. Analysis scratch space, source copies, allocator overhead and
 checker work are not a hard memory/time budget. A worker can be terminated by
 the application when a hard deadline is needed. No kernel admission is claimed.

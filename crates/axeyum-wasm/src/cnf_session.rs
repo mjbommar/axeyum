@@ -1,9 +1,12 @@
 //! Warm native SAT sessions with lifted models and source-bound cold DRAT receipts.
 use crate::cnf::checked_unsat;
+use crate::cnf_budget::ProofBuffer;
+#[cfg(test)]
+use axeyum_cnf::DratSink;
 use axeyum_cnf::{
-    CnfAssignment, CnfClause, CnfFormula, CnfLit, CnfVar, DratSink, DratStep,
-    IncrementalSolveOutcome, NativeIncrementalCdcl, ProofSinkError, StreamingProofOutcome,
-    solve_with_drat_proof_counted,
+    CnfAssignment, CnfClause, CnfFormula, CnfLit, CnfVar, DerivedClauseLimit, DerivedClauseLimits,
+    IncrementalSolveOutcome, NativeIncrementalCdcl, StreamingProofOutcome,
+    clause_storage_addressable, solve_with_drat_proof_counted, variable_storage_addressable,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -25,6 +28,8 @@ struct Limits {
     max_scopes: u32,
     max_conflicts: u32,
     max_total_conflicts: u32,
+    max_derived_clauses: u32,
+    max_derived_literals: u32,
     max_proof_steps: u32,
     max_proof_literals: u32,
     max_proof_bytes: u32,
@@ -45,6 +50,8 @@ impl Default for Limits {
             max_scopes: 1024,
             max_conflicts: 100000,
             max_total_conflicts: 200000,
+            max_derived_clauses: 100000,
+            max_derived_literals: 2000000,
             max_proof_steps: 1000000,
             max_proof_literals: 2000000,
             max_proof_bytes: 4 * 1024 * 1024,
@@ -147,59 +154,19 @@ fn bounded(used: usize, cap: u32, reason: &'static str) -> Reply<()> {
         Ok(())
     }
 }
-struct ProofBuffer {
-    steps: Vec<DratStep>,
-    literals: usize,
-    bytes: u64,
-    max_steps: usize,
-    max_literals: usize,
-    max_bytes: u64,
-}
-impl ProofBuffer {
-    fn new(l: &Limits) -> Self {
-        Self {
-            steps: Vec::new(),
-            literals: 0,
-            bytes: 0,
-            max_steps: l.max_proof_steps as usize,
-            max_literals: l.max_proof_literals as usize,
-            max_bytes: u64::from(l.max_proof_bytes),
-        }
-    }
-    fn record(&mut self, lits: &[CnfLit], delete: bool) -> Result<(), ProofSinkError> {
-        let count = self.literals.checked_add(lits.len());
-        let bytes = (lits.len() as u64)
-            .checked_mul(12)
-            .and_then(|n| n.checked_add(4))
-            .and_then(|n| n.checked_add(self.bytes));
-        if self.steps.len() >= self.max_steps
-            || count.is_none_or(|n| n > self.max_literals)
-            || bytes.is_none_or(|n| n > self.max_bytes)
-        {
-            return Err(ProofSinkError::new(
-                std::io::ErrorKind::Other,
-                "proof_recording_limit",
-            ));
-        }
-        self.literals = count.unwrap();
-        self.bytes = bytes.unwrap();
-        self.steps.push(if delete {
-            DratStep::Delete(lits.to_vec())
-        } else {
-            DratStep::Add(lits.to_vec())
-        });
-        Ok(())
+fn derivation_reason(limit: DerivedClauseLimit) -> &'static str {
+    match limit {
+        DerivedClauseLimit::Clauses => "derived_clause_limit",
+        DerivedClauseLimit::Literals => "derived_literal_limit",
+        DerivedClauseLimit::AddressSpace => "clause_storage_address_space_limit",
     }
 }
-impl DratSink for ProofBuffer {
-    fn add_clause(&mut self, lits: &[CnfLit]) -> Result<(), ProofSinkError> {
-        self.record(lits, false)
+fn record_addressable(count: usize) -> Reply<()> {
+    if count > isize::MAX as usize / (2 * std::mem::size_of::<Clause>()) {
+        return Err(unknown("clause_record_address_space_limit"));
     }
-    fn delete_clause(&mut self, lits: &[CnfLit]) -> Result<(), ProofSinkError> {
-        self.record(lits, true)
-    }
+    Ok(())
 }
-
 /// One owned warm solver. JSON requests and replies keep its native state private.
 #[wasm_bindgen]
 pub struct CnfSession {
@@ -226,7 +193,10 @@ impl CnfSession {
             return Err("conflict counter limit exceeds target capacity".into());
         }
         Ok(Self {
-            solver: NativeIncrementalCdcl::new(),
+            solver: NativeIncrementalCdcl::with_derivation_limits(DerivedClauseLimits {
+                max_clauses: u64::from(limits.max_derived_clauses),
+                max_literals: u64::from(limits.max_derived_literals),
+            }),
             limits,
             users: Vec::new(),
             roles: Vec::new(),
@@ -264,7 +234,9 @@ impl CnfSession {
 }
 impl CnfSession {
     fn stats(&self) -> Value {
-        json!({"user_variables":self.users.len(),"native_variables":self.roles.len(),"clauses":self.clauses.len(),"literals":self.literal_count,"operations":self.operations,"scopes_created":self.scopes.len(),"active_scopes":self.active.iter().map(|n|n+1).collect::<Vec<_>>(),"learned_clauses":self.solver.learned_clause_count(),"warm_total_conflicts":self.solver.total_conflicts().to_string(),"total_search_conflicts":self.conflicts.to_string(),"solve_count":self.solver.solve_count(),"keep_trail":self.solver.keep_trail(),"retained_trail":self.solver.retained_trail_len(),"reused_trail":self.solver.last_solve_reused_trail_len()})
+        let usage=self.solver.derived_clause_usage().map(|u| json!({"clauses":u.clauses.to_string(),"literals":u.literals.to_string(),"last_limit":u.last_limit.map(derivation_reason)}));
+        let (stored_clauses, stored_literals) = self.solver.clause_storage_counts();
+        json!({"derivation":usage,"stored_clauses":stored_clauses,"stored_literals":stored_literals,"user_variables":self.users.len(),"native_variables":self.roles.len(),"clauses":self.clauses.len(),"literals":self.literal_count,"operations":self.operations,"scopes_created":self.scopes.len(),"active_scopes":self.active.iter().map(|n|n+1).collect::<Vec<_>>(),"learned_clauses":self.solver.learned_clause_count(),"warm_total_conflicts":self.solver.total_conflicts().to_string(),"total_search_conflicts":self.conflicts.to_string(),"solve_count":self.solver.solve_count(),"keep_trail":self.solver.keep_trail(),"retained_trail":self.solver.retained_trail_len(),"reused_trail":self.solver.last_solve_reused_trail_len()})
     }
     fn native_capacity(&self, count: usize) -> Reply<()> {
         bounded(
@@ -272,12 +244,7 @@ impl CnfSession {
             self.limits.max_native_variables,
             "native_variable_limit",
         )?;
-        if count > u32::MAX as usize
-            || count
-                .checked_mul(2)
-                .and_then(|n| n.checked_mul(std::mem::size_of::<Vec<CnfLit>>()))
-                .is_none_or(|n| n > isize::MAX as usize)
-        {
+        if !variable_storage_addressable(count as u64) {
             return Err(unknown("address_space_limit"));
         }
         Ok(())
@@ -425,7 +392,13 @@ impl CnfSession {
         let source = self.source(&f)?;
         let remaining = u64::from(self.limits.max_total_conflicts).saturating_sub(self.conflicts);
         let budget = u64::from(max_conflicts).min(remaining) as usize;
-        let mut sink = ProofBuffer::new(&self.limits);
+        let mut sink = ProofBuffer::new(
+            &f,
+            self.limits.max_proof_steps,
+            self.limits.max_proof_literals,
+            self.limits.max_proof_bytes,
+        )
+        .map_err(unknown)?;
         let (outcome, counters) = solve_with_drat_proof_counted(&f, None, budget, &mut sink);
         self.conflicts = self
             .conflicts
@@ -433,7 +406,7 @@ impl CnfSession {
             .ok_or_else(|| unknown("total_conflict_limit"))?;
         let mut result = match outcome {
             StreamingProofOutcome::Unsat => {
-                checked_unsat(&f, &sink.steps, self.limits.max_proof_steps).map_err(error)?
+                checked_unsat(&f, sink.steps(), self.limits.max_proof_steps).map_err(error)?
             }
             StreamingProofOutcome::Sat(_) => {
                 return Err(invalid("warm_unsat_core_disagrees_with_source"));
@@ -488,7 +461,12 @@ impl CnfSession {
             }
             IncrementalSolveOutcome::ResourceOut => Err(unknown("conflict_limit")),
             IncrementalSolveOutcome::Interrupted => Err(unknown("interrupted")),
-            IncrementalSolveOutcome::SinkFailed(_) => Err(unknown("warm_sink_failed")),
+            IncrementalSolveOutcome::SinkFailed(_) => Err(unknown(
+                self.solver
+                    .derived_clause_usage()
+                    .and_then(|u| u.last_limit)
+                    .map_or("warm_sink_failed", derivation_reason),
+            )),
         }
     }
     fn execute(&mut self, op: Operation) -> Reply<Value> {
@@ -520,8 +498,20 @@ impl CnfSession {
                 let total = checked_add(self.literal_count, raw.len())?;
                 bounded(total, self.limits.max_literals, "literal_limit")?;
                 let user = literals(raw)?;
-                self.grow_users(self.user_need(&user))?;
                 let scope = self.active.last().copied();
+                record_addressable(checked_add(self.clauses.len(), 1)?)?;
+                let (stored_clauses, stored_literals) = self.solver.clause_storage_counts();
+                let next_clauses = (stored_clauses as u64).checked_add(1);
+                let next_literals = (stored_literals as u64)
+                    .checked_add(user.len() as u64)
+                    .and_then(|n| n.checked_add(u64::from(scope.is_some())));
+                if !next_clauses
+                    .zip(next_literals)
+                    .is_some_and(|(c, l)| clause_storage_addressable(c, l))
+                {
+                    return Err(unknown("clause_storage_address_space_limit"));
+                }
+                self.grow_users(self.user_need(&user))?;
                 let mut native: Vec<CnfLit> = user.iter().map(|l| self.map(*l)).collect();
                 if let Some(index) = scope {
                     native.push(CnfLit::positive(self.scopes[index]).negated());
@@ -662,6 +652,120 @@ mod tests {
             "scope_underflow"
         );
         replay(&call(&mut s, json!({"op":"solve"})));
+    }
+
+    fn add_group(s: &mut CnfSession, offset: i64) {
+        for c in [[1, 2], [-1, 2], [1, -2]] {
+            let lits: Vec<_> = c
+                .into_iter()
+                .map(|n| if n < 0 { n - offset } else { n + offset })
+                .collect();
+            assert_eq!(
+                call(s, json!({"op":"add_clause","literals":lits}))["status"],
+                "ok"
+            );
+        }
+    }
+    #[test]
+    fn warm_derivation_quotas_decline_without_growth_and_allow_safe_recovery() {
+        for (profile, reason) in [
+            (json!({"max_derived_clauses":0}), "derived_clause_limit"),
+            (json!({"max_derived_literals":0}), "derived_literal_limit"),
+        ] {
+            let mut s = session(profile);
+            call(&mut s, json!({"op":"set_phase","polarity":false}));
+            call(&mut s, json!({"op":"set_keep_trail","enabled":true}));
+            add_group(&mut s, 0);
+            let low = call(&mut s, json!({"op":"solve"}));
+            assert_eq!(low["status"], "unknown");
+            assert_eq!(low["reason"], reason);
+            assert_eq!(low["session"]["stored_clauses"], 3);
+            assert_eq!(low["session"]["stored_literals"], 6);
+            assert_eq!(low["session"]["derivation"]["clauses"], "0");
+            assert_eq!(low["session"]["retained_trail"], 0);
+            call(&mut s, json!({"op":"set_phase","polarity":true}));
+            let high = call(&mut s, json!({"op":"solve"}));
+            assert_eq!(high["status"], "sat");
+            replay(&high);
+        }
+        let mut s = session(json!({"max_derived_clauses":1}));
+        call(&mut s, json!({"op":"set_phase","polarity":false}));
+        add_group(&mut s, 0);
+        let first = call(&mut s, json!({"op":"solve"}));
+        replay(&first);
+        assert_eq!(first["session"]["derivation"]["clauses"], "1");
+        call(&mut s, json!({"op":"push"}));
+        add_group(&mut s, 2);
+        let low = call(&mut s, json!({"op":"solve"}));
+        assert_eq!(low["reason"], "derived_clause_limit");
+        assert_eq!(low["session"]["derivation"]["clauses"], "1");
+        call(&mut s, json!({"op":"pop"}));
+        let after = call(&mut s, json!({"op":"solve"}));
+        assert_eq!(after["status"], "sat");
+        replay(&after);
+        assert_eq!(after["session"]["derivation"]["clauses"], "1");
+    }
+    #[test]
+    fn root_quota_refusal_retries_without_an_incomplete_trail() {
+        let mut s = session(json!({"max_derived_clauses":0}));
+        call(&mut s, json!({"op":"set_keep_trail","enabled":true}));
+        for literals in [vec![1], vec![-1, 2], vec![-1, -2]] {
+            call(&mut s, json!({"op":"add_clause","literals":literals}));
+        }
+        for _ in 0..2 {
+            let low = call(&mut s, json!({"op":"solve"}));
+            assert_eq!(low["status"], "unknown");
+            assert_eq!(low["reason"], "derived_clause_limit");
+            assert_eq!(low["session"]["retained_trail"], 0);
+        }
+        let mut high = session(json!({"max_derived_clauses":1,"max_derived_literals":0}));
+        for literals in [vec![1], vec![-1, 2], vec![-1, -2]] {
+            call(&mut high, json!({"op":"add_clause","literals":literals}));
+        }
+        replay(&call(&mut high, json!({"op":"solve"})));
+    }
+    #[test]
+    fn record_addressing_is_checked_without_allocating_a_large_population() {
+        assert!(record_addressable(usize::MAX).is_err());
+        assert!(record_addressable(0).is_ok());
+    }
+
+    #[test]
+    fn conflict_admission_and_final_observation_have_explicit_boundaries() {
+        let mut s = session(json!({"max_total_conflicts":1}));
+        call(&mut s, json!({"op":"set_phase","polarity":false}));
+        for mask in 0..8 {
+            let c: Vec<i64> = (0..3)
+                .map(|i| {
+                    if mask & (1 << i) == 0 {
+                        i + 1
+                    } else {
+                        -(i + 1)
+                    }
+                })
+                .collect();
+            call(&mut s, json!({"op":"add_clause","literals":c}));
+        }
+        let low = call(&mut s, json!({"op":"solve"}));
+        assert_eq!(low["reason"], "conflict_limit");
+        assert_eq!(low["session"]["total_search_conflicts"], "2");
+        assert_eq!(
+            call(&mut s, json!({"op":"solve"}))["reason"],
+            "total_conflict_limit"
+        );
+        for (limit, expected) in [(1, "unknown"), (2, "unsat")] {
+            let mut s = session(json!({"max_total_conflicts":limit}));
+            for literals in [vec![1, 2], vec![-1, 2], vec![1, -2], vec![-1, -2]] {
+                call(&mut s, json!({"op":"add_clause","literals":literals}));
+            }
+            let result = call(&mut s, json!({"op":"solve"}));
+            assert_eq!(result["status"], expected);
+            if limit == 1 {
+                assert_eq!(result["reason"], "proof_conflict_limit");
+            } else {
+                replay(&result);
+            }
+        }
     }
     fn truth(clauses: &[Vec<i64>], assumptions: &[i64]) -> bool {
         (0..4).any(|mask| {
@@ -841,9 +945,30 @@ mod admission_tests {
             ..Limits::default()
         };
         let ls = [literal(1).unwrap()];
-        assert!(ProofBuffer::new(&limits).add_clause(&ls).is_err());
+        let f = formula(1, [ls.to_vec()]).unwrap();
+        assert!(
+            ProofBuffer::new(
+                &f,
+                limits.max_proof_steps,
+                limits.max_proof_literals,
+                limits.max_proof_bytes
+            )
+            .unwrap()
+            .add_clause(&ls)
+            .is_err()
+        );
         limits.max_proof_literals = 1;
-        assert!(ProofBuffer::new(&limits).add_clause(&ls).is_ok());
+        assert!(
+            ProofBuffer::new(
+                &f,
+                limits.max_proof_steps,
+                limits.max_proof_literals,
+                limits.max_proof_bytes
+            )
+            .unwrap()
+            .add_clause(&ls)
+            .is_ok()
+        );
     }
     #[test]
     fn session_batch_envelope_bytes_are_counted() {

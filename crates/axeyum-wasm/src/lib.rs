@@ -3,6 +3,7 @@
 
 mod cas;
 mod cnf;
+mod cnf_budget;
 mod cnf_session;
 mod configuration;
 mod evidence;

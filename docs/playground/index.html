@@ -73,6 +73,7 @@
     <button class="chip" data-ex="lean">Lean kernel import</button>
     <button class="chip" data-ex="cnf">CNF solve + proof</button>
     <button class="chip" data-ex="cnf-session">Incremental CNF</button>
+    <button class="chip" data-ex="cnf-bounded">bounded warm SAT</button>
     <button class="chip" data-ex="evidence">DRAT proof check</button>
     <button class="chip" data-ex="configured">configured solver</button>
   </div>
@@ -141,6 +142,12 @@ const EXAMPLES = {
   "wide-statistics": JSON.stringify({op: "statistics", request: {operation: {op: "variance", input: [1n << 256n, (1n << 256n) + 1n].map(n => ({numerator: String(n), denominator: "1"}))}}}, null, 2),
   statistics: JSON.stringify({op: "statistics", request: {operation: {op: "sample_variance", input: [2, 4, 4, 4, 5, 5, 7, 9].map(n => ({numerator: String(n), denominator: "1"}))}}}, null, 2),
   permutation: JSON.stringify({op: "permutation", request: {operation: {op: "power", input: [1, 2, 0, 4, 3], exponent: "18446744073709551615"}}}, null, 2),
+  "cnf-bounded": JSON.stringify({limits: {max_derived_clauses: 0}, operations: [
+    {op: "set_phase", polarity: false}, {op: "set_keep_trail", enabled: true},
+    {op: "add_clause", literals: [1, 2]}, {op: "add_clause", literals: [-1, 2]},
+    {op: "add_clause", literals: [1, -2]}, {op: "solve"},
+    {op: "set_phase", polarity: true}, {op: "solve"}
+  ]}, null, 2),
   "cnf-session": JSON.stringify({operations: [
     {op: "add_clause", literals: [1]}, {op: "push"},
     {op: "add_clause", literals: [-1, 2]}, {op: "solve", assumptions: [-2]},
@@ -198,7 +205,7 @@ $("query").value = EXAMPLES.sat;
 for (const c of document.querySelectorAll(".chip"))
   c.onclick = () => {
     $("query").value = EXAMPLES[c.dataset.ex];
-    $("mode").value = c.dataset.ex === "resource" ? "cas-limits" : c.dataset.ex === "optimize" ? "lex" : ["matrix", "matrix-power", "integer-gcd", "boolean", "finite-field", "wide-rational", "gf2", "number-theory", "gf2-artifact", "permutation", "statistics", "wide-statistics", "fps", "sequences", "analytic-radius", "analytic-samples"].includes(c.dataset.ex) ? "cas" : ["cas", "cas-limits", "lean", "evidence", "configured", "geometry", "cnf", "cnf-session"].includes(c.dataset.ex) ? c.dataset.ex : "session";
+    $("mode").value = c.dataset.ex === "resource" ? "cas-limits" : c.dataset.ex === "cnf-bounded" ? "cnf-session" : c.dataset.ex === "optimize" ? "lex" : ["matrix", "matrix-power", "integer-gcd", "boolean", "finite-field", "wide-rational", "gf2", "number-theory", "gf2-artifact", "permutation", "statistics", "wide-statistics", "fps", "sequences", "analytic-radius", "analytic-samples"].includes(c.dataset.ex) ? "cas" : ["cas", "cas-limits", "lean", "evidence", "configured", "geometry", "cnf", "cnf-session"].includes(c.dataset.ex) ? c.dataset.ex : "session";
     if (c.dataset.ex === "resource") $("cas-limits").value = JSON.stringify({max_estimated_bits: 128}, null, 2);
     updateMode();
   };

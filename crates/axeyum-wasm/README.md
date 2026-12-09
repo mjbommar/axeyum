@@ -40,12 +40,15 @@ limits decline as unknown; incomplete proofs never certify UNSAT.
 nested scopes and temporary assumptions. `cnf_session_json(request)` executes a
 batch in one session. SAT models are projected and rechecked; UNSAT answers carry
 an independently checked proof over active original clauses and a checked
-assumption subset. See [incremental CNF](../../docs/user-guide/wasm.md#incremental-cnf-sessions).
+assumption subset. Lifetime derived-addition/literal quotas stop before
+permanent growth, with counters and safe recovery after refusal. See [incremental CNF](../../docs/user-guide/wasm.md#incremental-cnf-sessions).
 
 `solve_cnf_json(request)` searches DIMACS directly with the native CDCL core.
 SAT returns a rechecked total Boolean assignment; UNSAT returns independently
 checked text DRAT. Both can be replayed through the evidence endpoint. Strict
-JSON controls admit input size, variables, clauses, conflicts and proof steps.
+JSON controls admit input size, variables, clauses, literals and conflicts.
+The shared source-aware recorder admits proof steps/literals/bytes during
+production before storage grows; target vector addressing is checked separately.
 See the [WASM guide](../../docs/user-guide/wasm.md#direct-cnf-search).
 
 `solver_json(request)` adds strict configured solve/session/box/lex requests,

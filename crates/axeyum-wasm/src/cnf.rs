@@ -1,7 +1,8 @@
 //! Direct native CDCL search with independently replayable DIMACS evidence.
+use crate::cnf_budget::ProofBuffer;
 use axeyum_cnf::{
-    CnfFormula, DratCheckOutcome, DratStep, ProofSolveOutcome, check_drat_with_limits_and_progress,
-    parse_dimacs, solve_with_drat_proof_with_limits, write_drat,
+    CnfFormula, DratCheckOutcome, DratStep, StreamingProofOutcome,
+    check_drat_with_limits_and_progress, parse_dimacs, solve_with_drat_proof_counted, write_drat,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -13,8 +14,11 @@ struct Limits {
     max_request_bytes: u32,
     max_variables: u32,
     max_clauses: u32,
+    max_literals: u32,
     max_conflicts: u32,
     max_proof_steps: u32,
+    max_proof_literals: u32,
+    max_proof_bytes: u32,
 }
 impl Default for Limits {
     fn default() -> Self {
@@ -22,8 +26,11 @@ impl Default for Limits {
             max_request_bytes: 16 * 1024 * 1024,
             max_variables: 100_000,
             max_clauses: 200_000,
+            max_literals: 2_000_000,
             max_conflicts: 100_000,
             max_proof_steps: 1_000_000,
+            max_proof_literals: 2_000_000,
+            max_proof_bytes: 4 * 1024 * 1024,
         }
     }
 }
@@ -93,25 +100,49 @@ fn run(request: Request, request_bytes: usize) -> Result<Value, String> {
         // Parsing allocates by input tokens, not the header's declared counts.
         // Admit the declared variable population before the core allocates it.
         let formula = parse_dimacs(&text).map_err(|e| e.to_string())?;
+        let literal_count = formula
+            .clauses()
+            .iter()
+            .try_fold(0_u64, |n, c| n.checked_add(c.lits().len() as u64));
         let mut result = if formula.variable_count() > limits.max_variables as usize {
             unknown("variable_limit")
         } else if formula.clauses().len() > limits.max_clauses as usize {
             unknown("clause_limit")
+        } else if literal_count.is_none_or(|n| n > u64::from(limits.max_literals)) {
+            unknown("literal_limit")
         } else {
-            match solve_with_drat_proof_with_limits(&formula, None, limits.max_conflicts as usize) {
-                ProofSolveOutcome::Sat(assignment) => {
-                    if !assignment.satisfies(&formula).map_err(|e| e.to_string())? {
-                        return Err("native CDCL model failed source revalidation".into());
+            match ProofBuffer::new(
+                &formula,
+                limits.max_proof_steps,
+                limits.max_proof_literals,
+                limits.max_proof_bytes,
+            ) {
+                Err(reason) => unknown(reason),
+                Ok(mut sink) => {
+                    let (outcome, _) = solve_with_drat_proof_counted(
+                        &formula,
+                        None,
+                        limits.max_conflicts as usize,
+                        &mut sink,
+                    );
+                    match outcome {
+                        StreamingProofOutcome::Sat(assignment) => {
+                            if !assignment.satisfies(&formula).map_err(|e| e.to_string())? {
+                                return Err("native CDCL model failed source revalidation".into());
+                            }
+                            json!({"status":"sat","assurance":"model_rechecked","assignment":assignment.values()})
+                        }
+                        StreamingProofOutcome::Unsat => {
+                            checked_unsat(&formula, sink.steps(), limits.max_proof_steps)?
+                        }
+                        StreamingProofOutcome::ResourceOut => unknown("conflict_limit"),
+                        StreamingProofOutcome::Interrupted => unknown("interrupted"),
+                        StreamingProofOutcome::SinkFailed(_) => unknown(sink.failure_reason()),
                     }
-                    json!({"status":"sat", "assurance":"model_rechecked", "assignment":assignment.values()})
                 }
-                ProofSolveOutcome::Unsat(proof) => {
-                    checked_unsat(&formula, &proof, limits.max_proof_steps)?
-                }
-                ProofSolveOutcome::ResourceOut => unknown("conflict_limit"),
-                ProofSolveOutcome::Interrupted => unknown("interrupted"),
             }
         };
+        result["literals"] = json!(literal_count);
         result["variables"] = json!(formula.variable_count());
         result["clauses"] = json!(formula.clauses().len());
         result
@@ -192,5 +223,29 @@ mod tests {
         let proof = axeyum_cnf::parse_drat("0\n").unwrap();
         assert!(checked_unsat(&formula, &proof, 1).is_err());
         assert!(checked_unsat(&formula, &[], 1).is_err());
+    }
+    #[test]
+    fn recording_is_bounded_during_search_and_late_replay_keeps_its_limit() {
+        for (limits, reason) in [
+            (json!({"max_literals":7}), "literal_limit"),
+            (json!({"max_proof_literals":0}), "proof_literal_limit"),
+            (json!({"max_proof_bytes":0}), "proof_byte_limit"),
+        ] {
+            let value = solve(UNSAT, limits);
+            assert_eq!(value["status"], "unknown");
+            assert_eq!(value["reason"], reason);
+            assert!(value.get("proof").is_none());
+        }
+        let f = parse_dimacs(UNSAT).unwrap();
+        let axeyum_cnf::ProofSolveOutcome::Unsat(proof) = axeyum_cnf::solve_with_drat_proof(&f)
+        else {
+            panic!("valid UNSAT control must produce proof");
+        };
+        assert_eq!(
+            checked_unsat(&f, &proof, 0).unwrap()["reason"],
+            "proof_step_limit"
+        );
+        assert_eq!(checked_unsat(&f, &proof, 100).unwrap()["status"], "unsat");
+        assert_eq!(solve(UNSAT, json!({}))["status"], "unsat");
     }
 }
