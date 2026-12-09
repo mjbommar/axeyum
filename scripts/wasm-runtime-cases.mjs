@@ -186,6 +186,8 @@ export function checkRuntime(wasm) {
     rationalSeed = (Math.imul(rationalSeed, 1664525) + 1013904223) >>> 0;
     let numerator = BigInt(rationalSeed % 201 - 100);
     let denominator = i % 8 === 0 ? 0n : [1n, -1n, 2n, -2n, 7n][rationalSeed % 5];
+    if (i % 3 === 0) numerator *= 1n << 192n;
+    if (i % 5 === 0) denominator *= 1n << 160n;
     const result = cas({op: 'eval', expr: rational(numerator, denominator), bindings: {}});
     if (denominator === 0n) {
       zeroDenominators++;
@@ -199,6 +201,76 @@ export function checkRuntime(wasm) {
     }
   }
   equal(zeroDenominators, 4, 'degenerate rational seed class actually executed');
+  const wideNumerator = (1n << 256n) + 1n;
+  const wideDenominator = 1n << 160n;
+  const wideValue = cas({op: 'eval', expr: rational(wideNumerator, -wideDenominator), bindings: {}});
+  equal(wideValue.value, {numerator: String(-wideNumerator), denominator: String(wideDenominator)}, 'wide rational components retain every bit');
+  const promotedLiteral = cas({op: 'normalize', expr: rational(-(1n << 127n), -1n)});
+  equal(cas({op: 'eval', expr: promotedLiteral.expr, bindings: {}}).value,
+    {numerator: String(1n << 127n), denominator: '1'}, 'promoted rational output is reusable input');
+  equal(cas({op: 'eval', expr: x, bindings: {x: wideValue.value}}).value, wideValue.value, 'wide evaluation bindings');
+  equal(cas({op: 'normalize', expr: {kind: 'pow', base: rational('2'), exponent: 256}}).expr, rational(1n << 256n), 'closed rational normalization promotes arithmetic');
+  equal(cas({op: 'eval', expr: {kind: 'pow', base: rational('2'), exponent: 256}, bindings: {}}).value,
+    {numerator: String(1n << 256n), denominator: '1'}, 'wide evaluation promotes arithmetic intermediates');
+  equal(cas({op: 'eval', expr: {kind: 'pow', base: rational('-1'), exponent: 4294967295}, bindings: {}}).value,
+    {numerator: '-1', denominator: '1'}, 'wide powering is logarithmic at maximum exponent');
+  equal(cas({op: 'eval', expr: {kind: 'div', numerator: rational(wideNumerator), denominator: rational('0')}, bindings: {}}).status,
+    'unknown', 'wide arithmetic division by zero declines');
+  equal(cas({op: 'simplify_radicals', expr: rational(wideNumerator)}).reason,
+    'wide_rational_outside_native_route', 'wide literals do not reach legacy integer-only routines');
+  const commonMagnitude = 1n << 512n;
+  equal(cas({op: 'eval', expr: rational(commonMagnitude * 3n, commonMagnitude * -6n), bindings: {}}).value,
+    {numerator: '-1', denominator: '2'}, 'large fractions reduce exactly to small values');
+  equal(cas({op: 'normalize', expr: rational(wideNumerator, 0n)}).status, 'error', 'wide zero denominator rejected before native construction');
+  equal(cas({op: 'normalize', expr: rational('not-an-integer', '1')}).status, 'error', 'malformed wide rational rejected');
+  const wideMatrix = {rows: 1, cols: 1, data: [rational(1n << 200n, 3n)]};
+  const wideInverse = cas({op: 'matrix', request: {operation: {op: 'inverse', input: wideMatrix}}});
+  equal(wideInverse.status, 'computed', 'wide matrix inverse');
+  const wideIdentity = cas({op: 'matrix', request: {operation: {op: 'mul', left: wideMatrix, right: wideInverse.matrix}}});
+  equal(wideIdentity.matrix.data, [rational('1')], 'wide matrix output round trips to exact identity');
+  equal(cas({op: 'capabilities'}).rational_input_components, 'arbitrary-precision decimal strings', 'wide rational capability contract');
+  equal(cas({op: 'capabilities'}).rational_pool_capacity > 0, true, 'rational pool capacity is explicit');
+  let undefinedWideDivisions = 0;
+  let definedWideDivisions = 0;
+  for (let i = 0; i < 32; i++) {
+    rationalSeed = (Math.imul(rationalSeed, 1664525) + 1013904223) >>> 0;
+    let n = (1n << 192n) + BigInt(rationalSeed % 101);
+    let d = i % 4 === 0 ? 0n : [1n, -1n, 2n, -2n, 5n][rationalSeed % 5];
+    const result = cas({op: 'eval', expr: {kind: 'div', numerator: rational(n), denominator: rational(d)}, bindings: {}});
+    if (d === 0n) {
+      undefinedWideDivisions++;
+      equal(result.status, 'unknown', 'seeded wide arithmetic zero divisor');
+    } else {
+      definedWideDivisions++;
+      if (d < 0n) { n = -n; d = -d; }
+      let a = n < 0n ? -n : n, b = d;
+      while (b !== 0n) { const r = a % b; a = b; b = r; }
+      equal(result.value, {numerator: String(n / a), denominator: String(d / a)}, 'independent wide quotient oracle');
+    }
+  }
+  equal([undefinedWideDivisions, definedWideDivisions], [8, 24], 'wide division seed classes are nonempty');
+  const smallInputWideResult = {rows: 2, cols: 2, data: [rational(-(1n << 127n)), rational('1'), rational('1'), rational('0')]};
+  const grownInverse = cas({op: 'matrix', request: {operation: {op: 'inverse', input: smallInputWideResult}}});
+  equal(grownInverse.matrix.data, [rational('0'), rational('1'), rational('1'), rational(1n << 127n)], 'small input may require a wide inverse result');
+  const grownIdentity = cas({op: 'matrix', request: {operation: {op: 'mul', left: smallInputWideResult, right: grownInverse.matrix}}});
+  equal(grownIdentity.matrix.data, ['1', '0', '0', '1'].map(value => rational(value)), 'wide intermediate inverse reconstructs from bounded input');
+  let singularWideMatrices = 0;
+  let invertibleWideMatrices = 0;
+  for (let i = 0; i < 8; i++) {
+    const n = (1n << 192n) + BigInt(i + 1);
+    const input = {rows: 2, cols: 2, data: (i % 2 === 0 ? [n, n, n, n] : [n, 0n, 0n, n + 1n]).map(value => rational(value))};
+    const inverse = cas({op: 'matrix', request: {operation: {op: 'inverse', input}}});
+    if (i % 2 === 0) {
+      singularWideMatrices++;
+      equal(inverse.status, 'unknown', 'seeded singular wide inverse');
+    } else {
+      invertibleWideMatrices++;
+      equal(inverse.status, 'computed', 'seeded invertible wide matrix');
+      const product = cas({op: 'matrix', request: {operation: {op: 'mul', left: input, right: inverse.matrix}}});
+      equal(product.matrix.data, ['1', '0', '0', '1'].map(value => rational(value)), 'seeded wide inverse reconstructs identity');
+    }
+  }
+  equal([singularWideMatrices, invertibleWideMatrices], [4, 4], 'wide inverse seed classes are nonempty');
   const leanStream = "{\"meta\":{\"exporter\":{\"name\":\"lean4export\",\"version\":\"3.1.0\"},\"format\":{\"version\":\"3.1.0\"},\"lean\":{\"githash\":\"example-untrusted-provenance\",\"version\":\"4.30.0\"}}}\n{\"in\":1,\"str\":{\"pre\":0,\"str\":\"P\"}}\n{\"in\":2,\"str\":{\"pre\":0,\"str\":\"identity\"}}\n{\"in\":3,\"str\":{\"pre\":0,\"str\":\"h\"}}\n{\"ie\":0,\"sort\":0}\n{\"axiom\":{\"isUnsafe\":false,\"levelParams\":[],\"name\":1,\"type\":0}}\n{\"ie\":1,\"const\":{\"name\":1,\"us\":[]}}\n{\"ie\":2,\"bvar\":0}\n{\"ie\":3,\"forallE\":{\"binderInfo\":\"default\",\"body\":1,\"name\":3,\"type\":1}}\n{\"ie\":4,\"lam\":{\"binderInfo\":\"default\",\"body\":2,\"name\":3,\"type\":1}}\n{\"thm\":{\"all\":[2],\"levelParams\":[],\"name\":2,\"type\":3,\"value\":4}}\n";
   const lean = JSON.parse(wasm.check_lean_export_json(leanStream, 1000000, 10000));
   equal(lean.status, 'checked', 'Lean kernel admission');

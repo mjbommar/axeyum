@@ -10,6 +10,7 @@ mod matrix;
 
 use std::collections::BTreeMap;
 
+use axeyum_arith::big::{BigInt, BigRational};
 use axeyum_cas::{self as cas, CasExpr, UnaryFunc, ZeroTest};
 use axeyum_ir::Rational;
 use serde::{Deserialize, Serialize};
@@ -50,22 +51,68 @@ struct Fraction {
     denominator: String,
 }
 
+#[derive(Debug)]
+enum Failure {
+    Error(String),
+    RationalPool,
+    WideRoute,
+}
+impl From<String> for Failure {
+    fn from(detail: String) -> Self {
+        Self::Error(detail)
+    }
+}
+impl From<&str> for Failure {
+    fn from(detail: &str) -> Self {
+        Self::Error(detail.to_owned())
+    }
+}
+impl Failure {
+    fn response(self) -> Value {
+        match self {
+            Self::Error(detail) => json!({"status":"error", "detail":detail}),
+            Self::WideRoute => {
+                json!({"status":"unknown", "reason":"wide_rational_outside_native_route"})
+            }
+            Self::RationalPool => {
+                json!({"status":"unknown", "reason":"rational_literal_pool_capacity", "detail":"native exact-rational promotion pool is at capacity"})
+            }
+        }
+    }
+}
 impl Fraction {
-    fn native(self) -> Result<Rational, String> {
+    fn native(self) -> Result<Rational, Failure> {
+        // Retain the allocation-free native fast path for ordinary literals.
+        if let (Ok(n), Ok(d)) = (
+            self.numerator.parse::<i128>(),
+            self.denominator.parse::<i128>(),
+        ) {
+            if d == 0 {
+                return Err("rational denominator must be nonzero".into());
+            }
+            return Rational::wide_new(n, d).ok_or(Failure::RationalPool);
+        }
+        self.native_with(Rational::from_big_rational)
+    }
+
+    // The promotion boundary can decline; inject it in failure-path tests rather
+    // than filling or mutating the process-global append-only pool.
+    fn native_with(
+        self,
+        promote: impl FnOnce(&BigRational) -> Option<Rational>,
+    ) -> Result<Rational, Failure> {
         let n = self
             .numerator
-            .parse::<i128>()
-            .map_err(|_| "rational numerator must fit i128")?;
+            .parse::<BigInt>()
+            .map_err(|_| "rational numerator must be a decimal integer".to_owned())?;
         let d = self
             .denominator
-            .parse::<i128>()
-            .map_err(|_| "rational denominator must fit i128")?;
-        if d == 0 {
-            return Err("rational denominator must be nonzero".to_owned());
+            .parse::<BigInt>()
+            .map_err(|_| "rational denominator must be a decimal integer".to_owned())?;
+        if d == BigInt::from(0) {
+            return Err("rational denominator must be nonzero".into());
         }
-        Rational::checked_new(n, d).ok_or_else(|| {
-            "invalid exact rational (zero denominator or unrepresentable normalization)".to_owned()
-        })
+        promote(&BigRational::new(n, d)).ok_or(Failure::RationalPool)
     }
 }
 
@@ -163,16 +210,21 @@ enum Expr {
 }
 
 impl Expr {
-    fn native(self) -> Result<CasExpr, String> {
+    fn native(self) -> Result<CasExpr, Failure> {
+        let expr = self.native_wide()?;
+        if contains_wide(&expr) {
+            return Err(Failure::WideRoute);
+        }
+        Ok(expr)
+    }
+    fn native_wide(self) -> Result<CasExpr, Failure> {
         Ok(match self {
             Self::NamedConstant { name } => match name {
                 Constant::Pi => CasExpr::var("pi"),
                 Constant::ImaginaryUnit => CasExpr::imaginary_unit(),
             },
             Self::CanonicalAtom { .. } => {
-                return Err(
-                    "canonical atoms are certificate output, not input variables".to_owned(),
-                );
+                return Err("canonical atoms are certificate output, not input variables".into());
             }
             Self::Rational {
                 numerator,
@@ -187,34 +239,54 @@ impl Expr {
             Self::Var { name } => CasExpr::Var(encode_variable(&name)),
             Self::Add { args } => CasExpr::Add(
                 args.into_iter()
-                    .map(Self::native)
+                    .map(Self::native_wide)
                     .collect::<Result<_, _>>()?,
             ),
             Self::Mul { args } => CasExpr::Mul(
                 args.into_iter()
-                    .map(Self::native)
+                    .map(Self::native_wide)
                     .collect::<Result<_, _>>()?,
             ),
-            Self::Neg { arg } => CasExpr::Neg(Box::new(arg.native()?)),
+            Self::Neg { arg } => CasExpr::Neg(Box::new(arg.native_wide()?)),
             Self::Div {
                 numerator,
                 denominator,
             } => CasExpr::Div(
-                Box::new(numerator.native()?),
-                Box::new(denominator.native()?),
+                Box::new(numerator.native_wide()?),
+                Box::new(denominator.native_wide()?),
             ),
-            Self::Pow { base, exponent } => CasExpr::Pow(Box::new(base.native()?), exponent),
+            Self::Pow { base, exponent } => CasExpr::Pow(Box::new(base.native_wide()?), exponent),
             Self::Call { function, arg } => {
                 let function = UnaryFunc::from(function);
                 match function {
                     UnaryFunc::NthRoot(n) if n < 2 => {
-                        return Err("root degree must be at least two".to_owned());
+                        return Err("root degree must be at least two".into());
                     }
                     _ => {}
                 }
-                CasExpr::Unary(function, Box::new(arg.native()?))
+                CasExpr::Unary(function, Box::new(arg.native_wide()?))
             }
         })
+    }
+}
+
+fn closed_rational(expr: &CasExpr) -> bool {
+    match expr {
+        CasExpr::Const(_) => true,
+        CasExpr::Var(_) | CasExpr::Unary(_, _) => false,
+        CasExpr::Add(args) | CasExpr::Mul(args) => args.iter().all(closed_rational),
+        CasExpr::Neg(arg) | CasExpr::Pow(arg, _) => closed_rational(arg),
+        CasExpr::Div(a, b) => closed_rational(a) && closed_rational(b),
+    }
+}
+
+fn contains_wide(expr: &CasExpr) -> bool {
+    match expr {
+        CasExpr::Const(value) => value.is_big(),
+        CasExpr::Var(_) => false,
+        CasExpr::Add(args) | CasExpr::Mul(args) => args.iter().any(contains_wide),
+        CasExpr::Neg(arg) | CasExpr::Pow(arg, _) | CasExpr::Unary(_, arg) => contains_wide(arg),
+        CasExpr::Div(a, b) => contains_wide(a) || contains_wide(b),
     }
 }
 
@@ -441,11 +513,11 @@ requests! {
 #[must_use]
 pub fn cas_json(request: &str) -> String {
     let result = serde_json::from_str::<Request>(request)
-        .map_err(|e| e.to_string())
+        .map_err(|e| Failure::Error(e.to_string()))
         .and_then(run);
     let mut response = match result {
         Ok(value) => value,
-        Err(detail) => json!({"status":"error", "detail":detail}),
+        Err(failure) => failure.response(),
     };
     response["schema"] = json!("axeyum.cas.v1");
     response.to_string()
@@ -542,7 +614,7 @@ fn derivative_certificate(
 }
 
 #[allow(clippy::too_many_lines)] // One exhaustive dispatch over the wire operations.
-fn run(request: Request) -> Result<Value, String> {
+fn run(request: Request) -> Result<Value, Failure> {
     Ok(match request {
         Request::IntegerGcd { left, right } => {
             let left = left
@@ -558,11 +630,20 @@ fn run(request: Request) -> Result<Value, String> {
         Request::Boolean { request } => boolean::run(request)?,
         Request::FiniteField { request } => finite_field::run(request)?,
         Request::Capabilities {} => json!({"status":"ok", "operations":OPERATIONS,
-            "unary_functions":function_examples(), "rational_input_components":"i128 decimal strings",
+            "unary_functions":function_examples(), "rational_input_components":"arbitrary-precision decimal strings",
+            "rational_pool_capacity":Rational::big_pool_capacity(),
+            "wide_rational_routes":["eval", "constant_normalize", "matrix_transpose", "rational_matrix_mul", "rational_matrix_solve", "rational_matrix_inverse"],
             "variables":"injectively renamed UTF-8; named constants are explicit",
             "cancellation":"terminate the worker; no native CAS wall-clock timeout"}),
         Request::Normalize { expr } => {
-            computed(cas::normalize(&expr.native()?).map(|p| p.to_expr()))
+            let expr = expr.native_wide()?;
+            if closed_rational(&expr) {
+                computed(expr.eval_wide(&BTreeMap::new()).map(CasExpr::Const))
+            } else if contains_wide(&expr) {
+                return Err(Failure::WideRoute);
+            } else {
+                computed(cas::normalize(&expr).map(|p| p.to_expr()))
+            }
         }
         Request::Simplify { expr } => computed(Some(cas::simplify(&expr.native()?))),
         Request::Trigsimp { expr } => computed(Some(cas::trigsimp(&expr.native()?))),
@@ -689,7 +770,11 @@ fn run(request: Request) -> Result<Value, String> {
                 .into_iter()
                 .map(|(key, rational)| rational.native().map(|r| (encode_variable(&key), r)))
                 .collect::<Result<BTreeMap<_, _>, _>>()?;
-            value(expr.native()?.eval(&env).map(|r| json!(Fraction::from(r))))
+            value(
+                expr.native_wide()?
+                    .eval_wide(&env)
+                    .map(|r| json!(Fraction::from(r))),
+            )
         }
     })
 }
@@ -706,6 +791,129 @@ mod tests {
     }
     fn integer(n: i128) -> Value {
         json!({"kind":"rational", "numerator":n.to_string(), "denominator":"1"})
+    }
+
+    #[test]
+    fn wide_rational_results_round_trip_as_inputs() {
+        let promoted = call(
+            json!({"op":"normalize", "expr":{"kind":"rational", "numerator":i128::MIN.to_string(), "denominator":"-1"}}),
+        );
+        let evaluated = call(json!({"op":"eval", "expr":promoted["expr"], "bindings":{}}));
+        assert_eq!(
+            evaluated["value"],
+            json!({"numerator":(BigInt::from(1) << 127_u32).to_string(), "denominator":"1"})
+        );
+        let n: BigInt = (BigInt::from(1) << 256_u32) + 1_i32;
+        let d = -(BigInt::from(1) << 160_u32);
+        let result = call(
+            json!({"op":"eval", "expr":{"kind":"rational", "numerator":n.to_string(), "denominator":d.to_string()}, "bindings":{}}),
+        );
+        assert_eq!(
+            result["value"],
+            json!({"numerator":(-n).to_string(), "denominator":(-d).to_string()})
+        );
+        let bound = call(json!({"op":"eval", "expr":x(), "bindings":{"x":result["value"]}}));
+        assert_eq!(bound["value"], result["value"]);
+    }
+
+    #[test]
+    fn wide_literals_decline_before_legacy_integer_only_routes() {
+        let wide = json!({"kind":"rational", "numerator":(BigInt::from(1) << 256_u32).to_string(), "denominator":"3"});
+        for op in [
+            "simplify",
+            "trigsimp",
+            "simplify_radicals",
+            "expand_trig",
+            "evaluate_trig",
+            "expand_log",
+            "logcombine",
+            "conjugate",
+            "expand",
+            "cancel",
+            "real_part",
+            "imaginary_part",
+            "modulus",
+            "argument",
+        ] {
+            let result = call(json!({"op":op,"expr":wide}));
+            assert_eq!(
+                result["reason"], "wide_rational_outside_native_route",
+                "{op}: {result}"
+            );
+        }
+        let matrix = json!({"rows":1,"cols":1,"data":[wide]});
+        for op in [
+            "determinant",
+            "bareiss_determinant",
+            "adjugate",
+            "trace",
+            "rref",
+            "rank",
+            "null_space",
+            "lu",
+            "properties",
+            "qr",
+            "cholesky",
+        ] {
+            let result =
+                call(json!({"op":"matrix", "request":{"operation":{"op":op,"input":matrix}}}));
+            assert_eq!(
+                result["reason"], "wide_rational_outside_native_route",
+                "{op}: {result}"
+            );
+        }
+    }
+
+    #[test]
+    fn huge_components_reduce_to_small_exact_values() {
+        let n = BigInt::from(1) << 512_u32;
+        let result = call(
+            json!({"op":"eval", "expr":{"kind":"rational", "numerator":(&n * 3_i32).to_string(), "denominator":(&n * -6_i32).to_string()}, "bindings":{}}),
+        );
+        assert_eq!(
+            result["value"],
+            json!({"numerator":"-1", "denominator":"2"})
+        );
+        let zero = call(
+            json!({"op":"eval", "expr":{"kind":"rational", "numerator":"0", "denominator":n.to_string()}, "bindings":{}}),
+        );
+        assert_eq!(zero["value"], json!({"numerator":"0", "denominator":"1"}));
+    }
+
+    #[test]
+    fn rational_promotion_decline_is_unknown_and_zero_is_invalid() {
+        let numerator = (BigInt::from(1) << 256_u32).to_string();
+        let exhausted = Fraction {
+            numerator: numerator.clone(),
+            denominator: "1".to_owned(),
+        }
+        .native_with(|_| None)
+        .unwrap_err()
+        .response();
+        assert_eq!(exhausted["status"], "unknown");
+        assert_eq!(exhausted["reason"], "rational_literal_pool_capacity");
+        let called = std::cell::Cell::new(false);
+        let zero = Fraction {
+            numerator,
+            denominator: "0".to_owned(),
+        }
+        .native_with(|_| {
+            called.set(true);
+            None
+        })
+        .unwrap_err()
+        .response();
+        assert_eq!(zero["status"], "error");
+        assert!(
+            !called.get(),
+            "zero must be rejected before promotion/BigRational construction"
+        );
+        assert_eq!(
+            call(
+                json!({"op":"normalize","expr":{"kind":"rational","numerator":"bad","denominator":"1"}})
+            )["status"],
+            "error"
+        );
     }
 
     #[test]

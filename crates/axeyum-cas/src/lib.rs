@@ -465,6 +465,45 @@ impl UnaryFunc {
     }
 }
 
+// Promotion is opt-in per route (ADR-1702); existing callers stay bounded.
+#[derive(Clone, Copy)]
+enum RationalMode {
+    Bounded,
+    Wide,
+}
+impl RationalMode {
+    fn add(self, a: Rational, b: Rational) -> Option<Rational> {
+        match self {
+            Self::Bounded => a.checked_add(b),
+            Self::Wide => a.wide_add(b),
+        }
+    }
+    fn sub(self, a: Rational, b: Rational) -> Option<Rational> {
+        match self {
+            Self::Bounded => a.checked_sub(b),
+            Self::Wide => a.wide_sub(b),
+        }
+    }
+    fn mul(self, a: Rational, b: Rational) -> Option<Rational> {
+        match self {
+            Self::Bounded => a.checked_mul(b),
+            Self::Wide => a.wide_mul(b),
+        }
+    }
+    fn div(self, a: Rational, b: Rational) -> Option<Rational> {
+        match self {
+            Self::Bounded => a.checked_div(b),
+            Self::Wide => a.wide_div(b),
+        }
+    }
+    fn neg(self, a: Rational) -> Option<Rational> {
+        match self {
+            Self::Bounded => a.checked_neg(),
+            Self::Wide => a.wide_neg(),
+        }
+    }
+}
+
 impl CasExpr {
     /// The integer constant `n`.
     #[must_use]
@@ -889,28 +928,54 @@ impl CasExpr {
     /// small trusted evaluator, never by a search).
     #[must_use]
     pub fn eval(&self, env: &BTreeMap<String, Rational>) -> Option<Rational> {
+        self.eval_with(env, RationalMode::Bounded)
+    }
+
+    /// Exact rational evaluation with opt-in arbitrary-precision promotion.
+    /// Returns `None` for unassigned variables, unsupported heads, division by
+    /// zero or exhausted promotion capacity. Existing [`Self::eval`] stays bounded.
+    #[must_use]
+    pub fn eval_wide(&self, env: &BTreeMap<String, Rational>) -> Option<Rational> {
+        self.eval_with(env, RationalMode::Wide)
+    }
+
+    fn eval_with(&self, env: &BTreeMap<String, Rational>, mode: RationalMode) -> Option<Rational> {
         match self {
             CasExpr::Const(r) => Some(*r),
             CasExpr::Var(v) => env.get(v).copied(),
-            CasExpr::Add(terms) => terms
-                .iter()
-                .try_fold(Rational::zero(), |acc, t| acc.checked_add(t.eval(env)?)),
-            CasExpr::Mul(factors) => factors
-                .iter()
-                .try_fold(Rational::integer(1), |acc, f| acc.checked_mul(f.eval(env)?)),
-            CasExpr::Neg(inner) => inner.eval(env)?.checked_neg(),
+            CasExpr::Add(terms) => terms.iter().try_fold(Rational::zero(), |acc, t| {
+                mode.add(acc, t.eval_with(env, mode)?)
+            }),
+            CasExpr::Mul(factors) => factors.iter().try_fold(Rational::integer(1), |acc, f| {
+                mode.mul(acc, f.eval_with(env, mode)?)
+            }),
+            CasExpr::Neg(inner) => mode.neg(inner.eval_with(env, mode)?),
             CasExpr::Div(u, w) => {
-                let denom = w.eval(env)?;
+                let denom = w.eval_with(env, mode)?;
                 if denom.is_zero() {
                     return None;
                 }
-                u.eval(env)?.checked_div(denom)
+                mode.div(u.eval_with(env, mode)?, denom)
             }
             CasExpr::Pow(base, exp) => {
-                let b = base.eval(env)?;
+                let b = base.eval_with(env, mode)?;
                 let mut acc = Rational::integer(1);
+                if let RationalMode::Wide = mode {
+                    let mut factor = b;
+                    let mut remaining = *exp;
+                    while remaining > 0 {
+                        if remaining & 1 == 1 {
+                            acc = acc.wide_mul(factor)?;
+                        }
+                        remaining >>= 1;
+                        if remaining > 0 {
+                            factor = factor.wide_mul(factor)?;
+                        }
+                    }
+                    return Some(acc);
+                }
                 for _ in 0..*exp {
-                    acc = acc.checked_mul(b)?;
+                    acc = mode.mul(acc, b)?;
                 }
                 Some(acc)
             }
@@ -36979,5 +37044,87 @@ mod derivative_replay_tests {
         let source = CasExpr::var("x").polygamma(u32::MAX);
         let unrelated = equal(&source, &source);
         assert!(replay_derivative_certificate(&source, "x", &source, &unrelated).is_none());
+    }
+}
+
+#[cfg(test)]
+mod wide_rational_route_tests {
+    use super::*;
+    #[test]
+    fn wide_evaluation_is_opt_in_and_preserves_overflowed_values() {
+        let expr = CasExpr::Add(vec![CasExpr::int(i128::MAX), CasExpr::one()]);
+        assert!(expr.eval(&BTreeMap::new()).is_none());
+        let result = expr.eval_wide(&BTreeMap::new()).unwrap();
+        assert_eq!(result.numerator_big(), BigInt::from(1) << 127_u32);
+        let ratio = CasExpr::Div(Box::new(expr), Box::new(CasExpr::int(3)));
+        let result = ratio.eval_wide(&BTreeMap::new()).unwrap();
+        assert_eq!(result.numerator_big(), BigInt::from(1) << 127_u32);
+        assert_eq!(result.denominator_big(), BigInt::from(3));
+    }
+    #[test]
+    fn wide_evaluation_handles_power_bounds_and_partial_division() {
+        let unit = CasExpr::int(-1).pow(u32::MAX);
+        assert_eq!(
+            unit.eval_wide(&BTreeMap::new()),
+            Some(Rational::integer(-1))
+        );
+        let zero = CasExpr::Div(Box::new(CasExpr::one()), Box::new(CasExpr::zero()));
+        assert!(zero.eval_wide(&BTreeMap::new()).is_none());
+        let power = CasExpr::int(2).pow(256);
+        assert_eq!(
+            power.eval_wide(&BTreeMap::new()).unwrap().numerator_big(),
+            BigInt::from(1) << 256_u32
+        );
+    }
+    #[test]
+    fn wide_rectangular_product_preserves_column_order() {
+        let n = BigInt::from(1) << 200_u32;
+        let big = Rational::from_big_rational(&BigRational::from_integer(n.clone())).unwrap();
+        let left = Matrix::new(
+            2,
+            3,
+            vec![
+                CasExpr::Const(big),
+                CasExpr::int(1),
+                CasExpr::int(2),
+                CasExpr::int(3),
+                CasExpr::Const(big),
+                CasExpr::int(4),
+            ],
+        )
+        .unwrap();
+        let right = Matrix::new(3, 2, (1..=6).map(CasExpr::int).collect()).unwrap();
+        let product = left.mul_wide(&right).unwrap();
+        assert_eq!((product.rows(), product.cols()), (2, 2));
+        let expected: Vec<BigInt> = vec![
+            &n + 13_i32,
+            &n * 2_i32 + 16_i32,
+            &n * 3_i32 + 23_i32,
+            &n * 4_i32 + 30_i32,
+        ];
+        for (index, expected) in expected.iter().enumerate() {
+            let CasExpr::Const(actual) = product.get(index / 2, index % 2).unwrap() else {
+                panic!("numeric product must be constant");
+            };
+            assert_eq!(actual.numerator_big(), *expected);
+            assert_eq!(actual.denominator_big(), BigInt::from(1));
+        }
+    }
+
+    #[test]
+    fn wide_matrix_solve_and_product_reconstruct_exactly() {
+        let value = Rational::from_big_rational(&BigRational::new(
+            BigInt::from(1) << 200_u32,
+            BigInt::from(3),
+        ))
+        .unwrap();
+        let source = Matrix::new(1, 1, vec![CasExpr::Const(value)]).unwrap();
+        let identity = Matrix::identity(1);
+        assert!(source.solve(&identity).is_none());
+        let inverse = source.solve_wide(&identity).unwrap();
+        assert_eq!(source.mul_wide(&inverse), Some(identity));
+        let zero = Matrix::zeros(1, 1);
+        assert!(zero.solve_wide(&Matrix::identity(1)).is_none());
+        assert!(source.mul_wide(&Matrix::zeros(2, 1)).is_none());
     }
 }

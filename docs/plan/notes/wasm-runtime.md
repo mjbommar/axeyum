@@ -613,3 +613,88 @@ queued current-manifest binding job has finished; avoid the earlier graph-drift
 failure. Remaining families include GF(2), number-theory certificates/groups,
 multivariate algebra/QE and analytic/interval evidence; full coverage is not
 claimed merely by linking those native modules.
+
+
+### Arbitrary rational literals and explicit wide routes (ADR-2400)
+
+Removed the input/output width mismatch: decimal components now parse through
+native BigInt/BigRational and the promoting Rational constructors. Preserve the
+small fast path using wide_new. Important correction from the initial prototype:
+checked_new intentionally declines on normalization overflow (ADR-1702), so its
+None is NOT evidence of pool exhaustion. Two failing integration tests exposed
+that distinction and the bounded elimination policy before any commit.
+
+Added native eval_wide, Matrix::solve_wide and Matrix::mul_wide with explicit
+arithmetic mode. Existing eval/solve keep the bounded checked policy. Wide
+powering is logarithmic and does not compute an unused final square. Shared
+Gauss–Jordan logic retains shape, pivot, singularity and identity checks.
+The binding opts in for evaluation, closed rational normalization, transpose
+and rational-constant product/solve/inverse. Other integer-only native fragments
+are guarded before i128 accessors and return wide_rational_outside_native_route.
+Do not claim every CAS algorithm now supports promoted values. Components that
+reduce to small values remain usable throughout. Added typed literal-pool
+failure propagation through expression/matrix conversion; no sentinel strings.
+Injected declining promotion tests avoid mutating/filling the global pool.
+Only the existing axeyum-arith dependency edge was added, with no new package.
+
+- Binding47 tests pass. Full native CAS release2154 pass/11 ignored; four
+  current opt-in tests pass (2162 filtered), including the additional independent
+  rectangular product case. Together these cover the2155-test current CAS
+  population; do not describe the earlier full command as2155.
+- Host all-targets and target debug/release clippy pass; native CAS lib/tests
+  clippy also passes. A scoped needless_range_loop allowance documents that the
+  product loops over columns of the second dimension, not rows.
+- First range-guard mutation attempt was NOT MEASURED: short anchor matched two
+  sites. Preserved log. Unique full-block anchor rerun: baseline32 green,
+  removing legacy admission kills exactly1 dedicated negative test; exit0.
+- Real debug/release WASM507 checks pass under Node and Chromium; playground60
+  interactions pass for both. Independent JS BigInt sign/gcd oracle includes
+  wide components. Arithmetic division seeds8 zero/24 defined; inverse seeds4
+  singular/4 invertible; all nonempty counts asserted. Wide literal zero
+  denominators remain format errors, mathematical division by zero unknown.
+- Release build1m56s including lock wait. Web13,308,802 bytes, deterministic
+  gzip3,899,548 bytes; SHA-256
+  092d9c0f83dce51aa5f4103d3ac60ac04357d6ee6522b575f2ac1648aaa15777.
+  Node target/wasm-wide-rational-release; ignored playground/pkg holds release.
+  Logs /var/tmp/axeyum-wasm-wide-*; final-gate and mutation-final are current.
+- CAS trust registry:1287 public functions,151 certified/111 checker/1025
+  uncertified. The three new native APIs add no kernel theorem or certified
+  inventory claim. Floor151 held.
+- The queued old-manifest binding rerun was deliberately cancelled before
+  dependency edits (not an unexplained test failure). New graph resolves and
+  passes47; no repeat of the earlier manifest/source mismatch.
+- Full solver opt-level1 with debug assertions on passed2010/0 failed/0 ignored,
+ 348.32s, at the pre-wide-native-CAS frame. This diagnoses the default debug
+  UF600s performance failure without erasing it or weakening assertions. Actual
+  rustc flags confirmed debug-assertions=on.
+- Old kernel supervisor completed:2654 passed/0 failed/1 ignored across2655
+  exact names, old dependency frame. Preserved binary and SHA in
+  /var/tmp/axeyum-wasm-kernel-old-frame-artifact.json; original manifest/logs kept.
+- Fresh kernel compile passed8m23s; current binary067f98f60ed90300 collects2655
+  names. Current supervisor981901 runs32-name batches40G/one thread, verifies
+  binary digest every batch, and has covered256 names. Manifest/logs use
+  /var/tmp/axeyum-wasm-kernel-current-*. Native production code unchanged since
+  build apart from a lint attribute; later rectangular test is cfg(test) only.
+- Fresh non-kernel workspace release8G/two threads remains running in
+  /var/tmp/axeyum-wasm-wide-workspace-release.log. Earlier5905/15 ignored is the
+  Boolean frame, not this run. No current full aggregate pass claimed.
+
+Next: finish current workspace/kernel and dispatch gates; continue capability
+and resource inventory. Wider arithmetic remains scoped to explicit native
+routes. Other portable families (including richer algebra, GF(2), number theory,
+analytic certificates and proof reconstruction) still need review; full runtime
+coverage is not inferred from linkage or from this literal-extension slice.
+
+- Added final small-input/wide-output inverse control: [[i128::MIN,1],[1,0]]
+  produces the positive2^127 inverse coefficient and reconstructs identity.
+  Shared population is now507, pass in both Node profiles and release Chromium;
+  final debug Chromium also passed the same507 cases.
+- Further resource audit remains open: pool entry count is not a per-value bit
+  bound; wide arithmetic and JSON input size need explicit review before any
+  claim of resource closure. Current documentation makes no hard heap guarantee.
+
+- Current workspace run terminated143; journal confirms 20:33:06 cgroup OOM
+  in scope run-p983143-i982348, solver PID1006787, anon RSS8,329,472kB.
+  This is not a complete workspace gate. Kernel supervisor981901 remains live;
+ 352 exact tests completed successfully. Preserve completed per-crate summaries
+  and rerun the solver population with a bounded partition strategy.

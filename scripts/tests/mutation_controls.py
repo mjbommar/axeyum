@@ -13856,5 +13856,13 @@ SUITES["wasm-finite-field-replay"] = (
       "")],
 )
 
+SUITES["wasm-wide-rational-boundary"] = (
+    "crates/axeyum-wasm/src/cas.rs",
+    Cargo(("-p", "axeyum-wasm", "--lib", "cas::"), "wasm-cas"),
+    [("drop legacy wide-literal admission guard",
+      "        if contains_wide(&expr) {\n            return Err(Failure::WideRoute);\n        }",
+      "        if false && contains_wide(&expr) {\n            return Err(Failure::WideRoute);\n        }")],
+)
+
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv))

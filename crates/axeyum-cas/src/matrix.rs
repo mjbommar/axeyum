@@ -26,7 +26,7 @@
 
 use axeyum_ir::Rational;
 
-use crate::{CasExpr, expand};
+use crate::{CasExpr, RationalMode, expand};
 
 /// A dense matrix whose entries are symbolic [`CasExpr`] values, stored in
 /// row-major order.
@@ -117,6 +117,9 @@ fn cofactor_det(rows: &[Vec<CasExpr>]) -> CasExpr {
 /// Gauss–Jordan elimination with exact [`Rational`] arithmetic. Returns `None`
 /// only if the exact `i128` rational arithmetic overflows; otherwise `Some(())`.
 fn reduce_to_rref(grid: &mut [Vec<Rational>]) -> Option<()> {
+    reduce_to_rref_with(grid, RationalMode::Bounded)
+}
+fn reduce_to_rref_with(grid: &mut [Vec<Rational>], mode: RationalMode) -> Option<()> {
     let row_count = grid.len();
     if row_count == 0 {
         return Some(());
@@ -138,7 +141,7 @@ fn reduce_to_rref(grid: &mut [Vec<Rational>]) -> Option<()> {
         // Scale the pivot row so the pivot becomes exactly 1.
         let pivot_value = grid[pivot_row][pivot_col];
         for entry in &mut grid[pivot_row] {
-            *entry = entry.checked_div(pivot_value)?;
+            *entry = mode.div(*entry, pivot_value)?;
         }
         // Eliminate this column from every other row.
         let pivot_snapshot = grid[pivot_row].clone();
@@ -151,8 +154,8 @@ fn reduce_to_rref(grid: &mut [Vec<Rational>]) -> Option<()> {
                 continue;
             }
             for (entry, pivot_entry) in row.iter_mut().zip(pivot_snapshot.iter()) {
-                let scaled = factor.checked_mul(*pivot_entry)?;
-                *entry = entry.checked_sub(scaled)?;
+                let scaled = mode.mul(factor, *pivot_entry)?;
+                *entry = mode.sub(*entry, scaled)?;
             }
         }
         pivot_row += 1;
@@ -389,6 +392,34 @@ impl Matrix {
                     .map(|inner| self.at(row, inner).clone() * other.at(inner, col).clone())
                     .collect();
                 data.push(simplify_entry(CasExpr::Add(products)));
+            }
+        }
+        Some(Matrix {
+            rows: self.rows,
+            cols: other.cols,
+            data,
+        })
+    }
+
+    /// Product of rational-constant matrices with opt-in arbitrary precision.
+    /// Returns `None` for incompatible shapes, non-constant entries, output-size
+    /// overflow or exhausted promotion capacity. Symbolic [`Self::mul`] is unchanged.
+    #[must_use]
+    #[allow(clippy::needless_range_loop)] // Column index traverses the second dimension of right.
+    pub fn mul_wide(&self, other: &Matrix) -> Option<Matrix> {
+        if self.cols != other.rows {
+            return None;
+        }
+        let left = self.to_rational_grid()?;
+        let right = other.to_rational_grid()?;
+        let mut data = Vec::with_capacity(self.rows.checked_mul(other.cols)?);
+        for row in &left {
+            for col in 0..other.cols {
+                let mut value = Rational::zero();
+                for (k, a) in row.iter().enumerate() {
+                    value = value.wide_add(a.wide_mul(right[k][col])?)?;
+                }
+                data.push(CasExpr::Const(value));
             }
         }
         Some(Matrix {
@@ -694,6 +725,18 @@ impl Matrix {
     /// right block is then the exact solution.
     #[must_use]
     pub fn solve(&self, rhs: &Matrix) -> Option<Matrix> {
+        self.solve_with(rhs, RationalMode::Bounded)
+    }
+
+    /// Solve a square rational-constant system with opt-in arbitrary precision.
+    /// Same shape/singularity contract as [`Self::solve`]; arithmetic declines
+    /// only on exhausted promotion capacity. The bounded route is unchanged.
+    #[must_use]
+    pub fn solve_wide(&self, rhs: &Matrix) -> Option<Matrix> {
+        self.solve_with(rhs, RationalMode::Wide)
+    }
+
+    fn solve_with(&self, rhs: &Matrix, mode: RationalMode) -> Option<Matrix> {
         if self.rows != self.cols || rhs.rows != self.rows {
             return None;
         }
@@ -709,7 +752,7 @@ impl Matrix {
             combined.extend_from_slice(right_row);
             aug.push(combined);
         }
-        reduce_to_rref(&mut aug)?;
+        reduce_to_rref_with(&mut aug, mode)?;
 
         // The left block must be the identity for a unique solution to exist.
         for (row_idx, row) in aug.iter().enumerate().take(size) {

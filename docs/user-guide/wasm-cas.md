@@ -39,9 +39,24 @@ provides valid examples. Root degrees start at two. Bessel heads support the
 full `u32` order range through backward recurrences at the maximum. Polygamma
 heads also retain that range for identity checks; derivative operations return
 `unknown` when a successor or intermediate order cannot be represented.
-Rational input components and their normalized pair must fit `i128`; a zero
-denominator is an input error. Output uses decimal strings even for coefficients
-that exceed that width.
+Rational input and output components are arbitrary-precision decimal strings.
+A zero denominator or malformed integer is an input error. Large scalar and
+matrix rational outputs can be passed back into the same API without rounding.
+Ordinary literals retain the native i128 fast path; wider values normalize
+through the existing exact arithmetic implementation. Wide computation is
+currently enabled for exact evaluation, closed rational normalization, matrix
+transpose and rational-constant matrix product/solve/inverse. The capabilities
+response lists `wide_rational_routes`. Other fragments retain their native
+range and return `unknown` with `wide_rational_outside_native_route` for promoted
+values. Large components reducing to small rationals remain usable throughout.
+
+Native promotion uses a deduplicated, append-only pool shared by the runtime's
+requests and intermediate arithmetic. `capabilities.rational_pool_capacity`
+reports its total distinct-value capacity. Literal admission at capacity returns
+`unknown` with reason `rational_literal_pool_capacity`, including through matrix
+conversion. This is not a per-request byte/time bound or a promise to intercept
+every native arithmetic failure. Worker cancellation/recreation releases the
+instance. The playground includes a wide rational example.
 
 Ordinary variables are renamed injectively on entry and restored on output.
 Thus an ordinary variable named `I` remains a variable; the imaginary constant

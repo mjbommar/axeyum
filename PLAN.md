@@ -124,36 +124,36 @@ arithmetic; lift § 1029 and check a rule spanning both sections. Detail:
 [`docs/rules-as-code/ROADMAP.md`](docs/rules-as-code/ROADMAP.md).
 
 **WASM runtime expansion (`WIP`, wasm-runtime, 2026-12-08; CON consumer work, user-directed).**
-Full SMT-LIB/sessions/optimization/configuration; scalar/matrix/Boolean CAS;
-checked BigInt GCD; Lean, CNF and exact geometry evidence routes are exposed.
-Added prime-field polynomial arithmetic/factorization/complete roots (ADR-2350).
-Preserve non-monic units and recheck factor irreducibility/product; zero
-polynomials represent all field elements explicitly. Validate exact primality;
-resource/native declines never become empty root sets. Documented worker example.
+Full SMT-LIB/sessions/optimization/configuration; scalar/matrix/Boolean/prime-field
+CAS; checked BigInt GCD; Lean, CNF and exact geometry evidence are exposed.
+Added arbitrary rational input and typed literal-pool declines (ADR-2400).
+Native eval_wide and numeric matrix solve/product opt in; legacy checked routes
+stay bounded (ADR-1702). Wide computation: evaluation, closed normalization,
+transpose and rational product/solve/inverse. Other fragments return explicit
+range unknown before integer-only accessors. No global promotion/theorem claim.
 
-Debug/release WASM444 checks pass Node/Chromium; playground56. Binding40 passed;
-expanded factor replay baseline8 passes; two mutations each kill exactly1.
-Final whole-binding41-test/host-lint run queued behind artifact lock. Host and
-both target clippy profiles pass production code before the extra negative unit.
-Release web13,276,345 bytes (gzip3,891,312); exact hashes/logs in notes.
+Current debug/release WASM507 checks pass Node/Chromium; playground60; binding47.
+Host all-targets, native CAS tests and target debug/release clippy pass. Range
+mutation baseline32; deleting guard kills1. Explicit wide arithmetic seeds8
+zero/24 defined; matrix seeds4 singular/4 invertible. Native CAS full2154/11
+ignored plus4 current opt-in controls cover current2155 population. Registry
+151 certified remains unchanged. Release web13,308,802 bytes/gzip3,899,548.
 
-Solver full release2010 passed; required string front-door158; Z3 differential
-five-target gate20 passed (temporary isolated Z3 4.16.0, native-only environment).
-Non-kernel workspace5905 passed/15 ignored across25 binaries at Boolean frame
-(WASM33); newer binding gates supplement it. No current full aggregate claim.
-Native CAS2151/11 ignored, CNF648 and SMT-LIB/session136 earlier frames retained.
+Solver opt-level1/debug assertions on2010 passed (pre-wide-CAS frame); earlier
+full release2010, string158, Z3 five-suite20 passes retained. The unoptimized
+UF retry still times out600s; its tight-budget phase passed. Old4G debug full
+run was scope OOM, not a gate pass. Current non-kernel workspace release8G/two
+threads terminated143: cgroup OOM in solver (8,329,472kB anon RSS), not a pass.
+Previous5905/15 ignored is Boolean frame.
 
-Prior debug full gate143 is proved4G scope OOM after two observed failures.
-First isolated retry passes; heavy UF retry reproduces generous-budget unknown
-at600.56s (tight-budget check passed), not an incorrect verdict. Full solver
-rerun with opt-level1/debug assertions on,8G/one thread is compiling.
-Kernel supervisor790584 live40G/one thread;2240/2655 covered through batch2208;
-original binary predates CAS integer fixes. Preserve manifests and logs.
+Old kernel finished2654 passed/1 ignored, old dependency frame. Binary archived
+with SHA. Fresh kernel compile and2655-name collection pass; supervisor981901
+runs40G/one thread,32-name batches, digest checked. Covered352 so far; logs and
+manifest under /var/tmp/axeyum-wasm-kernel-current-*. No full current aggregate.
 
-Next: extend Fraction::native beyond i128 using native arbitrary rationals,
-with explicit pool-exhaustion semantics; wait for current-manifest binding job
-before dependency edits. Finish current kernel/dispatch gate coverage and the
-standalone capability, recursion/resource audit. Goal remains active.
+Next: finish running workspace/kernel plus dispatch gate; continue standalone
+capability, proof reconstruction and recursion/resource audits. Wide arithmetic
+is explicit and partial, not a replacement objective for the full WASM goal.
 [Review and measurements](docs/plan/notes/wasm-runtime.md).
 
 ### SOL — Solver parity

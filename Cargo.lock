@@ -355,6 +355,7 @@ dependencies = [
 name = "axeyum-wasm"
 version = "0.1.0"
 dependencies = [
+ "axeyum-arith",
  "axeyum-cas",
  "axeyum-cnf",
  "axeyum-ir",

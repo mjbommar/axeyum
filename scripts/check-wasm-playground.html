@@ -42,6 +42,9 @@ try {
   const integral = await runExample('cas');
   assert(integral.certificate.status === 'certified' && integral.certificate.equal === true, 'CAS integral certificate');
   assert(get('timeout').disabled, 'CAS does not pretend to honor a solver timeout');
+  const wide = await runExample('wide-rational');
+  assert(wide.status === 'computed', 'wide rational example computed');
+  assert(wide.value.numerator === '-340282366920938463463374607431768211457' && wide.value.denominator === '3', 'wide rational example retains low bit and sign');
   const field = await runExample('finite-field');
   assert(field.status === 'computed' && field.factorization_rechecked, 'finite-field example replayed');
   assert(field.unit === '2' && field.factors.length === 2, 'finite-field example preserves non-monic unit');

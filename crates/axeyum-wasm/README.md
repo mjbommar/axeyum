@@ -62,3 +62,7 @@ The CAS `finite_field` domain adds exact prime-field polynomial arithmetic,
 division, gcd, modular powers, irreducibility, factorization and complete roots.
 Factor replay preserves the non-monic unit; zero polynomials represent all field
 roots explicitly. See the [CAS guide](../../docs/user-guide/wasm-cas.md#prime-field-polynomials).
+
+Scalar and matrix rational inputs accept arbitrary-precision decimal components,
+so large exact outputs can be reused without narrowing. Literal promotion pool
+exhaustion remains an explicit unknown result through both routes.

@@ -1094,3 +1094,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [2250](adr-2250-wasm-geometry-replay-preserves-exact-certificate-bytes.md) | WASM geometry replay preserves exact certificate bytes | accepted |
 | [2300](adr-2300-wasm-boolean-algebra-uses-bounded-exhaustive-semantics.md) | WASM Boolean algebra uses bounded exhaustive semantics | accepted |
 | [2350](adr-2350-wasm-finite-fields-preserve-units-and-root-completeness.md) | WASM finite fields preserve units and root completeness | accepted |
+| [2400](adr-2400-wasm-rational-input-reuses-native-arbitrary-precision.md) | WASM rational input reuses native arbitrary precision | accepted |

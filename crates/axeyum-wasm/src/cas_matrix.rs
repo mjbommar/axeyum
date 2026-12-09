@@ -17,11 +17,27 @@ struct WireMatrix {
 #[derive(Debug)]
 enum Fault {
     Invalid(String),
+    Native(super::Failure),
     Cells,
 }
 impl From<String> for Fault {
     fn from(value: String) -> Self {
         Self::Invalid(value)
+    }
+}
+
+impl From<super::Failure> for Fault {
+    fn from(failure: super::Failure) -> Self {
+        Self::Native(failure)
+    }
+}
+fn failure(fault: Fault) -> Value {
+    match fault {
+        Fault::Cells => {
+            json!({"status":"unknown", "reason":"matrix_cell_budget_or_target_dimension", "detail":"matrix dimensions or materialization exceed max_cells or u32 target dimensions"})
+        }
+        Fault::Invalid(detail) => json!({"status":"error", "detail":detail}),
+        Fault::Native(failure) => failure.response(),
     }
 }
 
@@ -38,6 +54,30 @@ fn shape(rows: usize, cols: usize, limit: usize) -> Result<(), Fault> {
 }
 impl WireMatrix {
     fn native(self, limit: usize) -> Result<Matrix, Fault> {
+        self.native_with(limit, Expr::native)
+    }
+    fn native_wide(self, limit: usize) -> Result<Matrix, Fault> {
+        self.native_with(limit, Expr::native_wide)
+    }
+    fn native_numeric(self, limit: usize) -> Result<Matrix, Fault> {
+        self.native_with(limit, |expr| {
+            let expr = expr.native_wide()?;
+            if super::closed_rational(&expr) {
+                expr.eval_wide(&std::collections::BTreeMap::new())
+                    .map(cas::CasExpr::Const)
+                    .ok_or(super::Failure::WideRoute)
+            } else if super::contains_wide(&expr) {
+                Err(super::Failure::WideRoute)
+            } else {
+                Ok(expr)
+            }
+        })
+    }
+    fn native_with(
+        self,
+        limit: usize,
+        convert: impl FnMut(Expr) -> Result<cas::CasExpr, super::Failure>,
+    ) -> Result<Matrix, Fault> {
         let rows = usize::try_from(self.rows).map_err(|_| Fault::Cells)?;
         let cols = usize::try_from(self.cols).map_err(|_| Fault::Cells)?;
         let cells = u64::from(self.rows) * u64::from(self.cols);
@@ -50,7 +90,7 @@ impl WireMatrix {
         let data = self
             .data
             .into_iter()
-            .map(Expr::native)
+            .map(convert)
             .collect::<Result<Vec<_>, _>>()?;
         Matrix::new(rows, cols, data)
             .ok_or_else(|| Fault::Invalid("invalid matrix shape".to_owned()))
@@ -67,6 +107,12 @@ fn wire(matrix: &Matrix) -> Value {
 }
 fn matrix(result: Option<Matrix>) -> Value {
     result.map_or_else(unknown, |m| json!({"status":"computed", "matrix":wire(&m)}))
+}
+fn has_wide(matrix: &Matrix) -> bool {
+    (0..matrix.rows()).any(|row| {
+        (0..matrix.cols())
+            .any(|col| super::contains_wide(matrix.get(row, col).expect("matrix indices")))
+    })
 }
 fn default_cells() -> u32 {
     1_000_000
@@ -116,10 +162,7 @@ operations! {
 pub(super) fn run(request: Request) -> Value {
     match execute(request) {
         Ok(value) => value,
-        Err(Fault::Cells) => {
-            json!({"status":"unknown", "reason":"matrix_cell_budget_or_target_dimension", "detail":"matrix dimensions or materialization exceed max_cells or u32 target dimensions"})
-        }
-        Err(Fault::Invalid(detail)) => json!({"status":"error", "detail":detail}),
+        Err(fault) => failure(fault),
     }
 }
 #[allow(clippy::too_many_lines)]
@@ -140,14 +183,15 @@ fn execute(request: Request) -> Result<Value, Fault> {
             shape(rows,cols,limit)?;
             matrix(Some(Matrix::zeros(rows,cols)))
         }
-        Operation::Transpose { input } => matrix(Some(input.native(limit)?.transpose())),
+        Operation::Transpose { input } => matrix(Some(input.native_wide(limit)?.transpose())),
         Operation::Add { left, right } => matrix(left.native(limit)?.add(&right.native(limit)?)),
         Operation::Sub { left, right } => matrix(left.native(limit)?.sub(&right.native(limit)?)),
         Operation::Hadamard { left, right } => matrix(left.native(limit)?.hadamard(&right.native(limit)?)),
         Operation::Mul { left, right } => {
-            let (a,b) = (left.native(limit)?,right.native(limit)?);
+            let (a,b) = (left.native_numeric(limit)?,right.native_numeric(limit)?);
             shape(a.rows(),b.cols(),limit)?;
-            matrix(a.mul(&b))
+            if has_wide(&a) || has_wide(&b) { matrix(a.mul_wide(&b)) }
+            else { matrix(a.mul(&b)) }
         }
         Operation::Kronecker { left, right } => {
             let (a,b) = (left.native(limit)?,right.native(limit)?);
@@ -166,15 +210,15 @@ fn execute(request: Request) -> Result<Value, Fault> {
         Operation::Rref { input } => matrix(input.native(limit)?.rref()),
         Operation::Rank { input } => cas::matrix_rank(&input.native(limit)?).map_or_else(unknown, |rank| json!({"status":"computed", "rank":rank})),
         Operation::Solve { left, right } => {
-            let (a,b) = (left.native(limit)?,right.native(limit)?);
+            let (a,b) = (left.native_numeric(limit)?,right.native_numeric(limit)?);
             shape(a.rows(),a.cols().checked_add(b.cols()).ok_or(Fault::Cells)?,limit)?;
-            matrix(a.solve(&b))
+            matrix(a.solve_wide(&b))
         }
         Operation::Inverse { input } => {
-            let a = input.native(limit)?;
+            let a = input.native_numeric(limit)?;
             if a.rows()!=a.cols() { return Ok(unknown()); }
             shape(a.rows(),a.cols().checked_mul(2).ok_or(Fault::Cells)?,limit)?;
-            matrix(a.solve(&Matrix::identity(a.rows())))
+            matrix(a.solve_wide(&Matrix::identity(a.rows())))
         }
         Operation::NullSpace { input } => {
             let a = input.native(limit)?;
@@ -209,6 +253,33 @@ mod tests {
     fn m() -> Value {
         json!({"rows":2,"cols":2,"data":[entry(1),entry(2),entry(3),entry(5)]})
     }
+    #[test]
+    fn wide_rational_inverse_output_can_be_reused() {
+        let n = (axeyum_arith::big::BigInt::from(1) << 200_u32).to_string();
+        let input =
+            json!({"rows":1,"cols":1,"data":[{"kind":"rational","numerator":n,"denominator":"3"}]});
+        let inverse = invoke(json!({"op":"inverse", "input":input}), 100);
+        assert_eq!(inverse["status"], "computed");
+        let product = invoke(
+            json!({"op":"mul", "left":input, "right":inverse["matrix"]}),
+            100,
+        );
+        assert_eq!(product["matrix"]["data"], json!([entry(1)]));
+    }
+
+    #[test]
+    fn scalar_promotion_decline_survives_matrix_error_conversion() {
+        let scalar = super::super::Fraction {
+            numerator: (axeyum_arith::big::BigInt::from(1) << 256_u32).to_string(),
+            denominator: "1".to_owned(),
+        }
+        .native_with(|_| None)
+        .unwrap_err();
+        let response = failure(Fault::from(scalar));
+        assert_eq!(response["status"], "unknown");
+        assert_eq!(response["reason"], "rational_literal_pool_capacity");
+    }
+
     #[test]
     fn exact_inverse_and_elimination() {
         let result = invoke(json!({"op":"inverse","input":m()}), 100);
