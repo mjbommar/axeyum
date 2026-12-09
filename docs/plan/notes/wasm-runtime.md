@@ -3005,3 +3005,21 @@ Independent exact-name/source/binary audit valid, full sourcefebb8ae5a3b7348758d
 binaryee6ff94d553afd74174a77c9f4598800d3ad336ce4884509b4e285d888524bf5.
 Wire controls10691 and targets43437 now running; browser96522 waits for real
 artifacts. No center real-WASM result yet. All tested Rust frames remain fixed.
+
+
+### Center debug runtime and broad gate queue
+
+Center wire2 controls each kill1; supervisor10691 and auditor17314 completed0.
+Debug wasm32 build/Clippy, Node7479, Chromium7479 and playground189 PASS;
+source/artifact/test/UI audit valid on full sourcefebb8ae5. Debug45052944/
+gzip9129133, SHA0aaa1faadc9a891a796834f0821aefb1e495e43eb7af3f8194a09e09dda48e63.
+Isolated playground matches debug; main/other packages unchanged.
+
+Workspace25 supervisor2731147/9472 now compiling; full solver2731300/87299 follows
+its exact-name audit, independent full-solver auditor1345 queued. Release target
+43437 waits for workspace artifact lock, then browser96522 checks release.
+Center kernel2732658/96095 waits for targets/wire0, compiles8G in isolated target,
+then waits for old2640621 to finish0 before40G runtime. Auditor72164 queued.
+At most two8G Cargo jobs beside one40G runtime, never two40G runs. Old kernel
+partial1983/0/1 across1984 of2655 names valid; source699d1fd5, not center source.
+Primary status compacted; historical frame details remain in these notes.

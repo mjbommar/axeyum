@@ -125,46 +125,42 @@ arithmetic; lift § 1029 and check a rule spanning both sections. Detail:
 
 **WASM expansion (`WIP`, wasm-runtime, 2026-12-09; user-directed).**
 Full scope/history/source receipts: [notes](docs/plan/notes/wasm-runtime.md).
-Broad objective remains active; no completion or benchmark-speedup claim.
+Broad objective active; no completion or benchmark-speedup claim.
 
-Main source080f6636 validated: admitted order/member/orbit/stabilizer/check.
-Native93 focused/Clippy/CAS2195/0/11 over2206 names;30 native and15 WASM controls
-kill1 in separate audited runs (earlier combined registration launch exited2).
-Debug/release target/Clippy/Node/Chromium7292 each/UI154 each PASS. Workspace25
-6070/0/15, full solver2010/0/0, kernel2654/0/1 over2655 names: exact audits valid.
-Main local playground matches release; these gate jobs completed0.
+Main Rust baseline080f6636: admitted order/member/orbit/stabilizer/check.
+Native/CAS/Clippy,30 native+15 WASM controls, both real target/runtime/UI profiles,
+workspace25/full solver/kernel gates passed in separately audited source frames.
+Main local playground still matches its validated release. Historical counts,
+artifacts, failed registration launch and audits remain in notes.
 
-Isolated group-abelian branch b31112d1a: native focused7/Clippy/CAS2202/0/11,
-6 native+2 wire controls PASS. Host152, both target profiles/Clippy,
-Node/Chromium7364 each/UI164 each PASS; source/artifact audits valid.
-Release15678799/gzip4517677. Not integrated; main package preserved.
+Isolated group-abelian b31112d1a: native7/Clippy/CAS2202/0/11,6 native+2 wire
+controls PASS. Host152, both wasm32/Clippy, Node/Chromium7364 each/UI164 each
+PASS; source/artifact audits valid. Not integrated; main package preserved.
 
-Isolated /var/tmp/axeyum-wasm-group-enumeration: admitted Cayley/coset native
-production/checking and wire routes implemented. Native117/Clippy/CAS2219/0/11
-over2230 names and9 corrected controls PASS. Initial2 survivors exposed
-self-referential test budgets; corrected expectations use direct order replay.
-Host159/Clippy and both wasm32 build/Clippy profiles PASS; Node/Chromium7433 each,
-UI180 each per profile PASS. Source/artifact/test audits valid (sourcefec9692c).
-Release15767923/gzip4541783, SHA65836a586ad983af1bbbdf652335adf2897686d89bb418f0d38bdb7e31f07096.
-Four wire controls each kill1, exit0; fixed label-whitespace audit valid.
-Target87774/browser14075 completed0; isolated playground matches release.
-Workspace25 6104/0/15 PASS; exact audit valid. Full solver2010/0/0 PASS, exact audit valid.
-Combined kernel2640621 LIVE, partial1055/0/1 of2655 valid; source699d1fd5.
-Native/WASM source frozen. Read-only merge preview clean; all2317 Rust/Cargo
-files match tested source. Integration awaits remaining gates.
+Isolated /var/tmp/axeyum-wasm-group-enumeration: admitted Cayley/coset native and
+wire routes. Native117/Clippy/CAS2219/0/11 over2230 names;9 corrected native+
+4 wire controls each kill1. Initial2 survivors exposed self-referential budgets;
+corrected independent expectations and original failures recorded. Host159,
+both wasm32/Clippy/Node7433/Chromium7433/UI180 profiles PASS. Source/artifact/test
+audits valid (fec9692c); release15767923/gzip4541783. Isolated pkg matches release.
+Workspace25 6104/0/15 and full solver2010/0/0 PASS, exact audits valid.
+Only kernel2640621 remains LIVE: partial1983/0/1 across1984 of2655 names,
+source699d1fd5. Rust frozen. Clean merge preview preserves all2317 Rust/Cargo
+files; integration awaits this separate kernel gate.
 
-Separate /var/tmp/axeyum-wasm-group-center, branch agent/wasm/group-center-admission,
-42e9d6804: native center production/replay, complete v1 wire codecs and source
-binding implemented. Native8/Clippy/CAS2227/0/11 PASS;7 controls each kill1,
-source/binary/name audits valid (native4b4a8892). Host162/Clippy PASS; full source
-febb8ae5/binary/name audit valid. All native/host supervisors completed0.
-Two wire controls10691 and target43437 now LIVE; browser96522 waits for artifacts.
-D4 example/UI checks added. ADR3500/lane64; no center runtime pass yet.
-Earlier frozen frames unchanged; exact supervisor/artifact paths in notes.
+Separate /var/tmp/axeyum-wasm-group-center, agent/wasm/group-center-admission:
+native center production/replay and complete wire codecs/source binding.
+Native8/Clippy/CAS2227/0/11 PASS;7 native+2 wire controls each kill1; audits valid.
+Host162/Clippy, debug wasm32/Clippy/Node7479/Chromium7479/UI189 PASS; source/
+artifact/test audits valid (fullfebb8ae5, native4b4a8892). Release43437 waits for
+workspace9472 artifact lock; fullsolver87299 follows workspace audit. Center
+kernel96095 waits for targets/wire0, builds8G, then waits for old kernel0 before
+its40G runtime. Auditor72164 queued. Never two40G runs; at most two8G jobs beside
+one40G. All tested sources fixed; release and broad gates pending (lane64).
 
-Next: finish source-bound gates and integrate verified group extensions; continue
+Next: finish gates, integrate verified group extensions, continue
 [exposure review](docs/research/11-design-review/2026-12-09-wasm-capability-exposure-review.md)
-(71 modules inventoried; all53 outer labels traced; nested mapping incomplete).
+(71 modules inventoried;53 outer labels traced; nested/native mapping incomplete).
 
 ### SOL — Solver parity
 
