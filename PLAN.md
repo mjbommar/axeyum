@@ -143,18 +143,17 @@ orbit/stabilizer replay requires common action and ambient-group membership.
 Signed-code inversion/decoding is total for the existing encoding.
 New controls use native valid receipts and ordinary mathematical predicate
 questions; no forged certificate, trigger or reproduction is constructed.
-Current focused89 tests and all-target CAS Clippy pass. Native full CAS
-intermediate2191/0/11 passes; final source-captured audit68094 runs after minor
-helper/control refinement. Mutation18929:25 controls, admission14 already kill1
-each from green11 baseline; chain/origin/index/code suites pending. Logs prefix
-/var/tmp/axeyum-wasm-permgroup-.
-No full native/CAS/kernel or WASM validation claim for this increment yet.
-Native source is frozen through current local gates; do not start a new kernel
-frame until the source-captured CAS audit and all mutations pass. No gate is restarted
-because an observation times out.
+Native checkpoint269b43454: focused89 and all-target CAS Clippy pass. Final
+source-matched CAS audit2191/0/11 across2202 actual names passes, frame
+2be09385db736f14fa2cf4660d6a75e20318188fb7cedd003e3cc2562584a8c8.
+All25 mutation controls each kill1 from nonzero baselines11/6/1/1/1; independent
+mutation audit valid. No native build/test jobs remain live. Prefix
+/var/tmp/axeyum-wasm-permgroup-. Source freeze for these local gates is lifted.
+Full workspace/kernel and WASM validation still pending for ADR3500.
 
-Next: finish native controls/gates, then add the WASM group domain, explicit
-receipt codec, input/output admission and browser examples/checks. Keep native
+Next: add standalone admitted orbit receipts before the fresh kernel gate, so
+orbit queries do not require a representable group order. Then expose the WASM
+group domain/codec with input/output admission and browser examples/checks. Keep native
 Schreier-Sims rather than restrict exposure to low-degree enumeration.
 Other checker/elimination/cloning/pool/wide-symbolic-statistics routes remain.
 Broader WASM objective is active; no performance or completion claim.

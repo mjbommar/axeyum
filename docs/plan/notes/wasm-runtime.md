@@ -2489,3 +2489,25 @@ WASM group domain/receipt codec and browser checks are still to implement.
 Preserve native functionality, complete source binding and independent replay;
 do not replace the target with low-degree exhaustive enumeration. Current native
 work is a prerequisite, not a completed group bridge or completed broad goal.
+
+
+Native checkpoint269b43454 final local audits: focused89 and all-target CAS
+Clippy pass; source-captured full CAS supervisor68094 exits0 with2191 passed,
+0 failed,11 ignored across all2202 actual binary-listed names. Source frame
+2be09385db736f14fa2cf4660d6a75e20318188fb7cedd003e3cc2562584a8c8 unchanged;
+CAS binarybbcc35157aa0d7220eb34f03bbee9a09912ad02edb809165858ed8aa5c1d8bd7.
+Mutation supervisor18929 exits0: admission14, chain6, origin2, index1, code2,
+all25 each kill1; baselines11/6/1/1/1. Independent mutation audit matches current
+source. Those native local gates are complete; no native build/test process is
+still running. Source freeze lifted. Broad workspace/kernel/WASM gates are not
+claimed complete for ADR3500.
+
+One useful API prerequisite remains before freezing a new kernel frame:
+standalone orbit closure/receipts should use source permutations directly, not
+require a PermutationGroup whose order fits u128. That preserves orbit queries
+for actions with large group orders and avoids unnecessary BSGS construction.
+Implement that small admitted native path with valid receipt and ordinary-set
+comparison controls, then freeze native CAS for the kernel gate while adding
+the WASM domain, full receipt codec and browser coverage. Do not launch the long
+kernel gate before this API is included. No prior completed kernel frame is
+represented as validating the changed CAS tree.

@@ -77,3 +77,15 @@ isolated mutations, native CAS and workspace library tests, and actual debug/
 release WASM in Node/Chromium with playground checks. A new native kernel
 dependency frame is required after CAS changes; the earlier completed frame is
 historical evidence, not validation of this changed CAS source.
+
+## Native checkpoint
+
+Implementation269b43454 passes89 focused group tests, all-target CAS Clippy,
+and source-matched full CAS2191/0/11 over2202 actual test names. All25 isolated
+mutation controls each kill exactly1 test, with nonzero baselines11/6/1/1/1.
+Source frame
+`2be09385db736f14fa2cf4660d6a75e20318188fb7cedd003e3cc2562584a8c8`
+and exact binary/case audits are recorded in the lane notes. This is native
+local validation, not completed workspace/kernel/WASM validation. Standalone
+admitted orbit receipts remain to add before the next native dependency freeze;
+orbit queries must not depend on the order fitting u128.
