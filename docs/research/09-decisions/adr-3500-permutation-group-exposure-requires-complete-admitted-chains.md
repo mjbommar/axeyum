@@ -108,3 +108,14 @@ across2206 names. Five standalone-orbit mutations each kill one test. The curren
 WASM bridge has13 focused passing host tests. Full target/browser/workspace
 validation and the new live native kernel frame remain pending; the lane tracks
 those jobs and preserves their source frames.
+
+
+## WASM runtime checkpoint
+
+Both debug and release target builds and target Clippy pass. Actual Node and
+Chromium each pass7292 runtime checks per profile; playground154 passes per
+profile, including receipt replay. The source-bound release artifact audit is
+valid. All5 isolated replay mutations kill exactly1 test from baseline1.
+Codec controls, workspace checks and the full native kernel frame remain in
+progress; this runtime checkpoint does not imply their completion. Exact source
+and artifact identities are recorded in the lane notes.

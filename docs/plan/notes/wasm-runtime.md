@@ -2573,3 +2573,27 @@ create further permutations/words. Existing fixed enumeration bounds alone are
 not the shared volume admission contract. Abelianness can avoid enumeration and
 order construction, but its native checker also needs explicit common-action
 admission before composition. No new native sources changed during the freeze.
+
+
+### Release group WASM and replay controls validated (2026-12-09)
+
+Target supervisor2510355/tool11740 completed exit0. Both debug/release builds
+and target Clippy pass; each actual Node artifact passes7292 runtime checks.
+Both Chromium profiles pass7292 runtime and154 playground checks. Release browser
+supervisor2519264/tool78774 completed exit0 and wrote
+/var/tmp/axeyum-wasm-permgroup-release-browser-audit.json. All2314 Rust/manifests/
+root Cargo files match starting source frame
+080f66366716ec143051c396ea255d2d3f34fd5a6b96f9ac6e6bf0e5a92903b3.
+Release WASM15626902 bytes, gzip4505713 (mtime0), SHA256
+840dd31d5dc486d537cee3e2cedcb622bf1cdabddd96823be175dc60dc4d595a;
+web glue954a16b8a4fac34fa9ed505ba4b6e0835f1824dfd78841eb902fd3349e2ff8fd.
+Before/after artifact hashes match; ignored playground JS/WASM equal the release
+web artifacts. This records correctness/packaging, not a performance benchmark.
+
+Replay mutation supervisor2510352/tool50973 completed exit0. All5 controls each
+kill exactly1 test from baseline1 (four imported routes plus post-wire publication
+replay); independent audit /var/tmp/axeyum-wasm-group-receipt-mutations-audit.json
+valid. The10 codec controls are running under queue2517101/tool61684; workspace25,
+exact source/binary/case audit, host Clippy and full solver follow sequentially.
+Kernel gate still live; partial audit480/0/0 of2655 over15 batches. Keep all Rust
+frozen. No full workspace/kernel claim yet. gen-plan --check and check-links pass.
