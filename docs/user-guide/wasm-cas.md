@@ -90,6 +90,21 @@ rational fragment; unsupported heads or missing bindings return `unknown`.
 Other native declines, including unsupported fragments and exact-arithmetic
 limits, also remain `unknown`. Invalid requests return `error` with detail.
 
+## Root result scope
+
+`solve` returns roots found by the native supported fragments. For polynomials,
+it returns distinct rational roots and roots of supported quadratic factors;
+real roots of remaining irreducible cubic or higher factors can be omitted.
+Supported trigonometric cases return principal solutions. A computed root list,
+including an empty list, is not a general completeness or unsatisfiability claim.
+
+`real_root_intervals` uses native Sturm isolation for all distinct real roots of
+a supported univariate polynomial. Returned rational pairs represent half-open
+isolating intervals `(lower, upper]`. This is a computed native value, without a
+portable replay certificate or kernel admission. Native declines remain
+`unknown`. The scalar evaluation and polynomial-normalization quotas have their
+documented scopes; they are not an end-to-end budget for root isolation.
+
 ## Calculus example
 
 ```js

@@ -227,3 +227,42 @@ All declared native modules (alphabetical), with declaration visibility only:
 This census closes the enumeration step only. It makes no claim that an
 unlisted nested operation is absent, that every declaration is reachable in a
 particular build, or that any module has complete admitted WASM coverage.
+
+
+## Outer CAS dispatch call trace
+
+Read every arm of the outer `run` match and matched the following partition to
+all53 labels extracted from its request macro, requiring exact set equality and
+no duplicates. This traces the outer boundary only. It is not a transitive call
+graph or a native-module coverage score, and adds no runtime evidence.
+
+| Outer labels | Native path observed | Result scope |
+| --- | --- | --- |
+| `capabilities` | Outer operation/function/limit catalogs. | Metadata; not evidence that every named native family has a callable operation. |
+| `integer_gcd` | Exact native extended GCD and the binding Bezout receipt check. | Rechecked exact integer identity. |
+| `matrix`, `boolean`, `finite_field`, `gf2`, `number_theory`, `permutation`, `permutation_group`, `statistics`, `fps`, `sequences`, `analytic_series` | Delegates to the corresponding nested request runner. | Per-domain output and admission contracts; catalog tracing must continue inside each domain. |
+| `normalize` | Admitted rational evaluation for closed inputs; bounded polynomial normalization for the supported symbolic route. | Computed expression. Wide symbolic cases can decline; other native normalization callers are separate. |
+| `simplify`, `trigsimp`, `simplify_radicals`, `expand_trig`, `evaluate_trig`, `expand_log`, `logcombine`, `conjugate`, `expand`, `cancel`, `real_part`, `imaginary_part`, `modulus`, `argument` | Calls the matching native symbolic operation after expression conversion. | Computed expression or native decline; this outer arm does not add a portable replay receipt. |
+| `factor`, `apart`, `sum_polynomial`, `leading_coeff`, `content`, `primitive_part`, `discriminant`, `poly_gcd`, `poly_lcm`, `resultant`, `poly_div`, `degree`, `coeff`, `series` | Native polynomial/series helper calls; poly_div returns quotient/remainder, degree a value, others expressions. | Computed output; internal native normalization does not imply use of the binding bounded-normalization route. |
+| `differentiate`, `differentiate_n`, `forward_difference`, `backward_difference` | Native expression derivative methods or native finite-difference helpers. | Computed expressions; certified derivative identity is a separate operation. |
+| `equal`, `prove_derivative` | Native identity/derivative producer followed by the matching native replay helper. | Preserves decided equality/inequality or unknown and complete replay context; no kernel admission. |
+| `integrate` | Native antiderivative candidate, then derivative receipt replay against the supplied integrand. | Computed candidate with nested certificate; the nested status and equality conclusion remain relevant. |
+| `solve` | Native solve, including its supported polynomial and transcendental fragments. | Computed roots can be partial; irreducible cubic/higher real roots may be omitted and trig cases can be principal solutions. |
+| `real_root_intervals` | Native univariate coefficient extraction and Sturm isolation. | Computed half-open intervals for distinct real roots on success; no portable root receipt in this outer arm. |
+| `substitute` | Native expression substitution after conversion. | Computed expression; no separately emitted equality receipt. |
+| `eval` | Binding admitted exact evaluator over converted expression and renamed bindings. | Computed exact rational value or native/resource decline. |
+
+The outer `respond` function validates the limit profile and input byte ceiling
+before typed request decoding. Named limits have narrower documented scopes:
+the admitted symbolic normalizer is called in `normalize`; root isolation calls
+native coefficient extraction and Sturm work directly. Native Sturm code has
+its own degree/iteration guards, which do not by themselves establish cumulative
+admission of preprocessing, coefficient growth, retained intermediates, rational
+pool growth or output conversion. Extending shared admission through those
+phases is further work, not a newly verified resource defect or measured bound.
+
+The native `solve` documentation and implementation explicitly permit omitted
+roots. Its `computed` result must not become a general no-root or complete-solve
+claim. `real_root_intervals` has a distinct native contract but the outer binding
+does not emit a separately replayable root-analysis receipt. No acceptance
+example, altered certificate or operational reproduction was constructed.

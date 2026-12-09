@@ -164,7 +164,7 @@ frozen frames unchanged; see notes for exact supervisor/artifact paths.
 
 Next: finish source-bound gates and integrate verified group extensions; continue
 [exposure review](docs/research/11-design-review/2026-12-09-wasm-capability-exposure-review.md)
-(71 CAS modules/53 outer labels inventoried; semantic mapping incomplete).
+(71 modules inventoried; all53 outer labels traced; nested mapping incomplete).
 
 ### SOL — Solver parity
 

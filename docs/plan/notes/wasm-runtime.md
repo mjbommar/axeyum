@@ -2938,3 +2938,20 @@ closure. First ambient-order guard control baseline1/killed1; remaining6/fullCAS
 still pending under2685991. No center host/target/runtime claim yet. Table
 workspace actively executes its generous-timeout regression; process CPU active,
 source includes a600s second phase. This is a verified wait, not a failed gate.
+
+
+### Outer request call trace and root-result scope
+
+Read every outer CAS dispatch arm and partitioned all53 request labels into
+native-path/result-scope rows. A source-extracted authority set matched the53
+review labels exactly, with no duplicates. This is an outer call trace, not a
+transitive native coverage score. Review now distinguishes computed transforms,
+rechecked identity/derivative receipts, nested domains and operation-specific
+native declines. No new runtime evidence is inferred from this source review.
+
+User guide clarifies native solve's potentially partial roots (including omitted
+irreducible cubic/higher roots and principal trig solutions) versus native Sturm
+isolation's distinct-root interval contract. Computed root lists/intervals do not
+become portable proof receipts or kernel admissions. Root preprocessing, growth,
+retained intermediates and conversions need cumulative admission beyond native
+fixed guards; no new resource defect or acceptance reproduction is claimed.
