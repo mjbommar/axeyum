@@ -149,16 +149,18 @@ artifact and test audits valid (sourcefec9692c). Four wire controls each kill1,
 exit0; fixed label-whitespace audit valid. Release BUILD PASS; target Clippy
 waits for workspace artifact lock. Supervisors target2647222/87774,
 workspace2653546/95954, then full solver2654701/14110. Browser queue14075.
-Combined kernel2640621 LIVE, partial384/0/0 of2655 valid; source699d1fd5.
+Combined kernel2640621 LIVE, partial480/0/0 of2655 valid; source699d1fd5.
 Native/WASM source frozen. Read-only merge preview clean; all2317 Rust/Cargo
 files match tested source. Integration awaits remaining gates.
 
 Separate /var/tmp/axeyum-wasm-group-center, branch agent/wasm/group-center-admission,
-4d9618bb1: admitted native center production/replay and8 tests implemented,
-uncompiled. Contract ADR3500/lane64. Supervisor2685919/74118 waits for table target
-completion before isolated focused/Clippy gates. Existing frozen frames unchanged.
-Seven native guard controls registered/anchors checked; followup2685991/17944
-waits for native success before controls/full CAS. No center WASM route yet.
+035aa83df: native center production/replay, v1 wire route, source binding,
+complete order codecs and post-wire replay implemented. Native8+host3 tests,
+7 native+2 wire controls added; uncompiled. Runtime/UI cases and D4 example added;
+JS syntax/anchors pass. ADR3500/lane64. Native2685919/74118 waits for table target;
+controls/fullCAS2685991/17944 follows. Host2688354/61987 waits for native/fullsolver,
+then wire10691/target43437/browser96522 queues. No center runtime pass. Earlier
+frozen frames unchanged; see notes for exact supervisor/artifact paths.
 
 Next: finish source-bound gates and integrate verified group extensions; continue
 [exposure review](docs/research/11-design-review/2026-12-09-wasm-capability-exposure-review.md)

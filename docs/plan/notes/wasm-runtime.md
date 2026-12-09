@@ -2896,3 +2896,19 @@ five tests. Neither had started a compiler or captured source. Native v2
 native success. Source scope is actual CAS/IR/arith dependency closure, rootCargo
 included. Other source frames unchanged. Original controller logs retained;
 these intentional queue replacements do not represent test failures.
+
+
+### Center wire route prepared
+
+Isolated6fea2644a implements center wire production, complete dual-order codec,
+source binding and native replay before publication. Three host tests added
+(expected total162), with production-only independently measured replay budget.
+035aa83df adds two registered wire controls and the D4-center example/UI numeric
+and profile/hash replay checks. JS syntax and exact anchors pass; no native,
+host or real-runtime result yet for center. Existing frozen frames unchanged.
+
+Queue: native2685919/74118 then controls/fullCAS2685991/17944; host2688354/61987
+waits for native success and earlier fullsolver, then wire2688527/10691 and
+target2688696/43437 run; browser2688931/96522 waits for generated artifacts.
+HTTP8768/server88224 serves the center worktree only. Current table kernel
+partial480/0/0 across15batches valid; release target Clippy/workspace remain live.
