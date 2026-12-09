@@ -58,9 +58,9 @@ F4-product-identity	if product != n.unsigned_abs() {	if false {
 F5-per-factor-primality	.all(|(&(base, _), sub)| check_primality_certificate(base, sub))	.all(|(&(base, _), sub)| { let _ = (base, sub); true })
 R1-positive-moduli	if residues.iter().any(|&(_, modulus)| modulus <= 0) {	if false {
 R2-canonical-solution	if modulus <= 0 || solution < 0 || solution >= modulus {	if false {
-R3-congruences-hold	.any(|&(residue, m)| (solution - residue).rem_euclid(m) != 0)	.any(|&(residue, m)| { let _ = (solution - residue).rem_euclid(m); false })
+R3-congruences-hold	.any(|&(residue, m)| solution.rem_euclid(m) != residue.rem_euclid(m))	.any(|&(residue, m)| { let _ = (solution.rem_euclid(m), residue.rem_euclid(m)); false })
 R4-modulus-is-least	acc == modulus	{ let _ = (acc, modulus); true }
-R6-conflict-is-real	(a_left - a_right).rem_euclid(common) != 0	{ let _ = (a_left - a_right).rem_euclid(common); true }
+R6-conflict-is-real	a_left.rem_euclid(common) != a_right.rem_euclid(common)	{ let _ = (a_left.rem_euclid(common), a_right.rem_euclid(common)); true }
 TABLE
 
 if [ "${1:-}" = "--list" ]; then

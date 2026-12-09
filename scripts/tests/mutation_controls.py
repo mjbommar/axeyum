@@ -13872,5 +13872,19 @@ SUITES["wasm-gf2-subject"] = (
       "                if false && c.polynomial != p {")],
 )
 
+SUITES["ntheory-crt-extreme-replay"] = (
+    "crates/axeyum-cas/src/ntheory_certify.rs",
+    Cargo(("-p", "axeyum-cas", "--lib", "ntheory_certify"), "wasm-cas"),
+    [("drop CRT canonical solution guard",
+      "            if modulus <= 0 || solution < 0 || solution >= modulus {",
+      "            if false && (modulus <= 0 || solution < 0 || solution >= modulus) {"),
+     ("restore overflowing solution difference",
+      ".any(|&(residue, m)| solution.rem_euclid(m) != residue.rem_euclid(m))",
+      ".any(|&(residue, m)| (solution - residue).rem_euclid(m) != 0)"),
+     ("restore overflowing conflict difference",
+      "            a_left.rem_euclid(common) != a_right.rem_euclid(common)",
+      "            (a_left - a_right).rem_euclid(common) != 0")],
+)
+
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv))

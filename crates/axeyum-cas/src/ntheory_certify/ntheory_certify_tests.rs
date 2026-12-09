@@ -740,3 +740,58 @@ fn certifies_a_prime_beyond_u64_max() {
     // And the checker rejects the neighbouring composite with the same shape.
     assert!(!check_primality_certificate(mersenne_89 - 2, &cert));
 }
+
+/// CRT questions accept arbitrary signed residues. Compare canonical classes,
+/// never a potentially overflowing signed difference, in either certificate arm.
+#[test]
+fn crt_extreme_residues_match_modular_semantics() {
+    // Independent arbitrary-precision oracle, not the checker's signed-i128
+    // arithmetic. These deliberately tiny moduli have exact small answers.
+    let class = |value: i128, modulus: i128| {
+        let m = num_bigint::BigInt::from(modulus);
+        let result = ((num_bigint::BigInt::from(value) % &m) + &m) % &m;
+        num_traits::ToPrimitive::to_i128(&result).unwrap()
+    };
+    // Optimized signed wrapping previously accepted this false solution:
+    // MIN mod3 is1, whereas the wrapped difference 2-MIN is divisible by3.
+    assert!(!check_crt_certificate(
+        &[(i128::MIN, 3)],
+        &CrtCertificate::Solution {
+            solution: 2,
+            modulus: 3
+        }
+    ));
+    for modulus in [3_i128, 5, 7, 11] {
+        for residue in [i128::MIN, i128::MIN + 1, -1, 0, i128::MAX - 1, i128::MAX] {
+            for solution in 0..modulus {
+                assert_eq!(
+                    check_crt_certificate(
+                        &[(residue, modulus)],
+                        &CrtCertificate::Solution { solution, modulus }
+                    ),
+                    solution == class(residue, modulus),
+                    "residue={residue}, solution={solution}, modulus={modulus}"
+                );
+            }
+            let produced =
+                certify_crt(&[(residue, modulus)]).expect("single positive modulus is solvable");
+            assert_eq!(
+                produced,
+                CrtCertificate::Solution {
+                    solution: class(residue, modulus),
+                    modulus
+                }
+            );
+            for other in [i128::MIN, -1, 0, i128::MAX] {
+                assert_eq!(
+                    check_crt_certificate(
+                        &[(residue, modulus), (other, modulus)],
+                        &CrtCertificate::Inconsistent { left: 0, right: 1 }
+                    ),
+                    class(residue, modulus) != class(other, modulus),
+                    "conflict residues={residue},{other}, modulus={modulus}"
+                );
+            }
+        }
+    }
+}

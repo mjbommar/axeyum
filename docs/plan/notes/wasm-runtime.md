@@ -815,3 +815,66 @@ jobs; no baseline increase inferred or committed.
 - Final current kernel800/2655 names completed, supervisor981901 still live.
   Kernel remains the only pending library aggregate population. GF(2) work is a
   completed expansion slice, not completion of the larger WASM capability goal.
+
+### CRT checker review before number-theory WASM exposure
+
+Found signed-overflow in check_crt_certificate in both certificate arms: R3
+used (solution-residue).rem_euclid(m), R6 used (left-right).rem_euclid(gcd).
+Public inputs allow arbitrary i128 residues. New regression first failed in
+debug with subtraction overflow and in release with a wrong answer (MIN mod3
+should accept solution1). A source-only optimized probe of the actual checker,
+with unused producer functions stubbed to panic, also measured acceptance of
+false solution2 modulo3 for residue MIN; the true canonical residue is1.
+
+Fix compares separately reduced classes, avoiding subtraction in either arm.
+Existing native semantics and certificate format stay unchanged. Extend the
+adversarial suite with an independent BigInt remainder oracle: MIN/MIN+1/-1/0/
+MAX-1/MAX under3/5/7/11, all canonical proposed solutions, extreme conflicting
+pairs, producer replay, and the explicit optimized false-solution fixture.
+Update legacy mutation anchors; never run that mutating script in this tree.
+Modern snapshot suite checks canonical-guard deletion and restores each old
+overflow expression independently.
+
+Initial post-fix native module35 and clippy pass; later BigInt-oracle test
+refresh awaits the current workspace run. Snapshot mutation41779 runs8G;
+workspace excluding kernel runs8G/serial after debug gate finished. With live
+kernel40G, total declared ceilings56G. Kernel981901 remains a PRE-CRT dependency
+frame; do not overwrite its test binary with a new build before it finishes.
+Native kernel CRT bridge tests use these CAS functions, so fresh dependency
+validation remains required; the old run cannot be silently called current.
+
+Further wire audit: Pratt/factorization receipts need node/depth/arity admission
+and factor-base validation before native replay. checked_prod_pow still loops
+per exponent for forged base0/1 inputs. Producer Pollard factorization has no
+hard wall-clock/work limit; expose this honestly with request admission and
+worker cancellation rather than promise a budget the native API does not have.
+
+- Modern snapshot control passed:35 baseline tests; deleting CRT canonical
+  range guard killed exactly forged_crt_rejects_a_non_canonical_solution;
+  restoring either overflowing difference killed exactly the new extreme
+  regression. Native checker source is final; snapshot regression used the
+  initial i128 reference expectations before the independent BigInt refresh.
+- Fresh post-CRT kernel test build started in separate target directory
+  /var/tmp/axeyum-kernel-crt-target,8G/two compilers. This protects the live old
+  supervisor's binary from overwrite. Build logs kernel-crt-build.{jsonl,log}.
+  Current scopes: pre-CRT kernel40G, workspace8G, binding4G, fresh kernel build8G
+  =60G total on61G host. Fresh execution must wait for old kernel termination
+  rather than start a second40G runtime. No further heavy job fits meanwhile.
+
+- Final BigInt-oracle native35 and clippy pass in binding gate95112; host WASM51,
+  host all-target clippy, target debug clippy and debug WASM build pass. Release
+  portion is waiting on the workspace artifact lock; do not call it complete.
+- Optimized source-only actual-checker probe now passes4 controls: reject false
+  solution2/accept true solution1 for MIN mod3; reject a false conflict between
+  MIN and MAX mod3/accept a true conflict between MIN and0. All producer stubs
+  panic if called, making the scope explicitly checker-only. Log
+  /var/tmp/axeyum-wasm-crt-after-optimized-probe.log. All23 legacy mutation table
+  anchors still occur exactly once; shell syntax and modern harness syntax pass.
+- Workspace65681, binding95112 and isolated kernel compile22935 remain live;
+  pre-CRT kernel981901 has covered1088 names (1087 passed/1 ignored).
+
+- Updated debug WASM executes727 shared cases successfully in both actual Node
+  and Chromium (logs crt-debug-{node,browser}.log). Existing public exports are
+  unchanged; CRT itself is exercised by native adversarial/optimized checks
+  until the planned number-theory wire route is implemented. Release binding
+  and full workspace jobs remain running; no current release aggregate pass.

@@ -566,10 +566,12 @@ pub fn check_crt_certificate(residues: &[(i128, i128)], cert: &CrtCertificate) -
             if modulus <= 0 || solution < 0 || solution >= modulus {
                 return false;
             }
-            // R3: every congruence must hold.
+            // R3: every congruence must hold. Reduce each signed value first:
+            // subtracting an arbitrary residue can overflow even when the
+            // solution and positive modulus are canonical and representable.
             if residues
                 .iter()
-                .any(|&(residue, m)| (solution - residue).rem_euclid(m) != 0)
+                .any(|&(residue, m)| solution.rem_euclid(m) != residue.rem_euclid(m))
             {
                 return false;
             }
@@ -597,7 +599,8 @@ pub fn check_crt_certificate(residues: &[(i128, i128)], cert: &CrtCertificate) -
             if common == 0 {
                 return false;
             }
-            (a_left - a_right).rem_euclid(common) != 0
+            // Canonical classes avoid overflowing a_left - a_right.
+            a_left.rem_euclid(common) != a_right.rem_euclid(common)
         }
     }
 }
