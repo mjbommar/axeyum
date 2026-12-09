@@ -664,3 +664,98 @@ The enclosing CAS request-byte/literal-digit controls still apply. Scalar
 evaluation growth/node/work controls have their own scope; statistics controls
 live inside the domain request. Use a worker for responsiveness and termination.
 The playground's **exact statistics** example computes sample variance.
+
+## Formal power series
+
+```json
+{"op":"fps","request":{"operation":{"op":"inverse","input":{"order":8,"coefficients":[{"numerator":"1","denominator":"1"},{"numerator":"-1","denominator":"1"}]}}}}
+```
+
+A series wire value is `{order: N, coefficients: Fraction[]}`, low degree first.
+Order N means coefficients 0..=N are known. The example returns the nine known
+coefficients of 1/(1-x), plus an independently rechecked native identity receipt.
+Fractions use arbitrary-precision decimal components directly; this domain
+avoids the persistent IR rational pool. Returned `series` values can be reused.
+
+Query `operation: {op: "capabilities"}` for the operation catalog and defaults.
+
+| Operation | Fields besides `op` | Result |
+|---|---|---|
+| `from_coefficients` | `input`: series | Pads/truncates coefficients to the declared order |
+| `zero`, `one`, `identity` | `order`: u32 | Zero, one, or x at the requested order |
+| `constant` | `order`, `value`: Fraction | Constant series |
+| `coefficient` | `input`, `index`: u32 | `value`: Fraction; past known order is unknown |
+| `truncate` | `input`, `order` | Re-truncate to min(input order, requested order) |
+| `add`, `sub`, `mul` | `left`, `right`: series | Coefficient sum/difference/Cauchy product at minimum order |
+| `neg` | `input` | Negation |
+| `scale` | `input`, `factor`: Fraction | Scalar multiple |
+| `shift_left` | `input`, `amount`: u32 | Multiply by x^amount, retaining the input order |
+| `shift_right` | `input`, `amount` | Divide by x^amount when low coefficients vanish; lower the order |
+| `derivative` | `input` | Derivative with one fewer known order |
+| `integral` | `input` | Integral with zero constant and one more known order |
+| `compose` | `outer`, `inner`: series | Outer(inner(x)); inner constant must be zero |
+| `inverse` | `input` | Checked multiplicative inverse; constant must be nonzero |
+| `reversion` | `input` | Checked compositional inverse; constant zero and known linear term nonzero |
+| `rational_expansion` | `numerator`, `denominator`: Fraction arrays; `order` | Checked rational-function expansion |
+| `from_recurrence` | `coefficients`, `initial_terms`: Fraction arrays; `order` | Checked recurrence unrolling |
+| `check` | `certificate` | Independently check a stored native identity/recurrence |
+
+Ordinary operations return `computed` and `series`. Coefficient lookup beyond
+known precision returns `unknown/fps_coefficient_unknown`. Order-zero derivative
+returns `unknown/fps_derivative_precision`: no derivative coefficient is known.
+A left shift beyond truncation is zero, including full-u32 amounts; a right
+shift beyond truncation declines. Native side-condition declines use
+`unknown/fps_native_decline`. A rational expansion requires nonempty denominator
+with nonzero constant; neither input polynomial may extend past the order.
+
+Inverse, reversion, rational expansion and recurrence return `certified` with
+assurance `fps_identity_rechecked`, `series` and a complete `certificate`.
+The identity is finite: modulo x^(order+1), or every carried recurrence equation.
+It is not an analytic convergence statement or Lean kernel admission. Recurrence
+coefficients are c1,...,ck in a_n=sum(c_i*a_(n-i)); `order` selects the last
+produced term. Supplied initial terms retained by that order must be consistent
+when enough terms are present to check an equation. Producer recurrence receipts
+report the actual `equations_checked`.
+
+Store the entire certificate and send `{op: "check", certificate}` later.
+Certificate kinds and carried fields are:
+
+| Kind | Fields besides `kind` |
+|---|---|
+| `inverse` | `series`, `inverse`, `order` |
+| `reversion` | `series`, `reversion`, `order` |
+| `rational_expansion` | `numerator`, `denominator`, `expansion`, `order` |
+| `recurrence` | `coefficients`, `terms`, `order` (recurrence degree), `terms_fitted` |
+
+Certificate series must carry exactly order+1 coefficients. Missing/trailing
+entries are rejected instead of silently padded/truncated. Claimed orders,
+term counts and every supplied coefficient reach native verification unchanged.
+False, mismatched or vacuous evidence is `rejected`; admission exhaustion is
+`unknown`; malformed data is `error`. A verified stored receipt names its kind
+and order. Producer receipts also bind source inputs, output and precision.
+
+Optional `request.limits` accepts:
+
+| Field | Default |
+|---|---:|
+| `max_order` | 128 |
+| `max_coefficients` (total decoded input coefficients) | 65536 |
+| `max_component_bits` (raw decimal width estimate) | 1048576 |
+| `max_estimated_work_bits` (u64 decimal string) | `"8589934592"` |
+
+Target order/vector capacity is checked independently of raised limits. Resource
+reasons are `fps_order_budget`, `fps_address_space_limit`,
+`fps_coefficient_budget`, `fps_component_bit_budget` and `fps_work_budget`.
+Input text, dense construction, native arithmetic and independent replay consume
+conservative nominal coefficient/bit work before the corresponding call.
+Magnitude estimates use maximum numerator bits plus non-unit denominator bit
+sums, with operation-specific precision/degree growth estimates. These are not
+hard CPU/heap limits or counts of gcd/comparison steps. Responses include
+`effective_limits` and string `work_bits_used`; work refusals may include the
+next required cumulative `required_work_bits`, not a promise of the whole
+request's final cost. Limits can be raised for larger computations.
+
+The enclosing CAS byte/literal-digit controls still apply. Use a worker for
+responsiveness and termination; the playground's **formal series proof** example
+computes a rational expansion with a reusable receipt. Recurrence guessing,
+P-recursive and analytic/convergence operations are separate native families.

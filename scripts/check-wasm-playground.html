@@ -83,6 +83,8 @@ try {
   assert(imported.status === 'checked', 'Lean import admitted');
   assert(imported.footprints.find(d => d.name === 'identity').assumptions[0].name === 'P', 'Lean actual axiom footprint');
   assert(get('timeout').disabled, 'import uses record limits and worker cancellation');
+  const formal = await runExample('fps');
+  assert(formal.status === 'certified' && formal.assurance === 'fps_identity_rechecked' && formal.series.coefficients[10].numerator === '89', 'formal rational expansion receipt');
   const statistic = await runExample('statistics');
   assert(statistic.status === 'computed' && statistic.value.numerator === '32' && statistic.value.denominator === '7', 'exact sample variance');
   const permuted = await runExample('permutation');

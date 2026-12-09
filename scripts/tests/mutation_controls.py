@@ -14022,5 +14022,37 @@ SUITES["wasm-statistics-admission"] = (
       "    if false && work > work_limit {")],
 )
 
+SUITES["wasm-fps-admission-and-replay"] = (
+    "crates/axeyum-wasm/src/cas_fps.rs",
+    Cargo(("-p", "axeyum-wasm", "--lib", "fps::tests::"), "wasm-cas"),
+    [("drop order admission",
+      "        if order > self.limits.max_order as usize {",
+      "        if false && order > self.limits.max_order as usize {"),
+     ("drop coefficient count admission",
+      "            .checked_sub(values.len() as u64)",
+      "            .checked_sub((values.len() as u64).min(0))"),
+     ("drop component bit admission",
+      "                if bits > u64::from(self.limits.max_component_bits) {",
+      "                if false && bits > u64::from(self.limits.max_component_bits) {"),
+     ("drop nominal work admission",
+      "self.remaining.checked_sub(amount).ok_or_else(|| {",
+      "self.remaining.checked_sub(amount.min(0)).ok_or_else(|| {"),
+     ("drop vector address admission",
+      "    if count > isize::MAX as usize / slot {",
+      "    if false && count > isize::MAX as usize / slot {"),
+     ("drop producer statement binding",
+      "        if !bound {\n            return Err(Fault(",
+      "        if false && !bound {\n            return Err(Fault("),
+     ("drop inverse source comparison",
+      "            ) => series == input && inverse == result && *order == input.order(),",
+      "            ) => inverse == result && *order == input.order(),"),
+     ("drop stored certificate acceptance guard",
+      "        if !valid {",
+      "        if false && !valid {"),
+     ("erase noncanonical certificate tail",
+      "        if strict && input.coefficients.len() as u64 != n {",
+      "        if false && strict && input.coefficients.len() as u64 != n {")],
+)
+
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv))

@@ -416,6 +416,124 @@ export function checkRuntime(wasm) {
   const twentyOne = {kind: 'or', args: Array.from({length: 21}, (_, i) => bv(`v${i}`))};
   equal(boolean({op: 'properties', expr: twentyOne}, {max_rows: 4294967295}).reason, 'boolean_variable_limit', 'Boolean native cap');
   equal(boolean({op: 'evaluate', expr: {...bp, unexpected: 1}, assignment: {p: true}}).status, 'error', 'Boolean AST unknown fields');
+  const fps = (operation, limits = {}) => cas({op: 'fps', request: {operation, limits}});
+  const fq = n => ({numerator: String(n), denominator: '1'});
+  const fs = (order, coefficients) => ({order, coefficients: coefficients.map(fq)});
+  const fpsCatalog = fps({op: 'capabilities'});
+  equal(fpsCatalog.operations, ['capabilities', 'from_coefficients', 'zero', 'one', 'constant', 'identity', 'coefficient', 'truncate', 'add', 'sub', 'mul', 'neg', 'scale', 'shift_left', 'shift_right', 'derivative', 'integral', 'compose', 'inverse', 'reversion', 'rational_expansion', 'from_recurrence', 'check'], 'native formal series catalog');
+  const fmul = (a, b, order) => Array.from({length: order + 1}, (_, n) => {
+    let sum = 0n;
+    for (let i = 0; i <= n; i++) sum += (a[i] || 0n) * (b[n - i] || 0n);
+    return sum;
+  });
+  const fcompose = (a, b, order) => {
+    let powers = [1n, ...Array(order).fill(0n)], result = Array(order + 1).fill(0n);
+    for (let k = 0; k <= order; k++) {
+      result = result.map((value, n) => value + (a[k] || 0n) * powers[n]);
+      powers = fmul(powers, b, order);
+    }
+    return result;
+  };
+  const fvalues = result => result.series.coefficients.map(c => {
+    if (c.denominator !== '1') throw new Error('expected integer series reference');
+    return BigInt(c.numerator);
+  });
+  for (const a of [[0, 0, 0], [1, 2, -1], [-2, 0, 3]]) for (const b of [[1, 1, 1], [0, -1, 2]]) {
+    const left = fs(2, a), right = fs(2, b);
+    equal(fps({op: 'add', left, right}).series, fs(2, a.map((x, i) => x + b[i])), 'formal coefficientwise sum');
+    equal(fps({op: 'sub', left, right}).series, fs(2, a.map((x, i) => x - b[i])), 'formal coefficientwise difference');
+    equal(fps({op: 'mul', left, right}).series, fs(2, fmul(a.map(BigInt), b.map(BigInt), 2)), 'formal Cauchy product independently evaluated');
+    const inner = fs(2, [0, b[1], b[2]]);
+    equal(fps({op: 'compose', outer: left, inner}).series, fs(2, fcompose(a.map(BigInt), [0n, BigInt(b[1]), BigInt(b[2])], 2)), 'formal composition independently sums powers');
+  }
+  equal(fps({op: 'add', left: fs(4, [1, 2]), right: fs(1, [3, 4])}).series, fs(1, [4, 6]), 'binary formal precision is the minimum order');
+  equal(fps({op: 'from_coefficients', input: fs(1, [1, 2, 99])}).series, fs(1, [1, 2]), 'constructor truncates supplied coefficients');
+  equal(fps({op: 'from_coefficients', input: fs(3, [1])}).series, fs(3, [1, 0, 0, 0]), 'constructor pads known coefficients');
+  equal(fps({op: 'zero', order: 0}).series, fs(0, [0]), 'zero order contains one known coefficient');
+  equal(fps({op: 'one', order: 3}).series, fs(3, [1, 0, 0, 0]), 'formal one constructor');
+  equal(fps({op: 'identity', order: 3}).series, fs(3, [0, 1, 0, 0]), 'formal identity constructor');
+  equal(fps({op: 'neg', input: fs(2, [1, -2, 3])}).series, fs(2, [-1, 2, -3]), 'formal negation');
+  equal(fps({op: 'scale', input: fs(2, [1, -2, 3]), factor: fq(-2)}).series, fs(2, [-2, 4, -6]), 'formal scalar multiplication');
+  equal(fps({op: 'derivative', input: fs(3, [1, 2, 3, 4])}).series, fs(2, [2, 6, 12]), 'formal derivative loses one order');
+  equal(fps({op: 'integral', input: fs(2, [1, 2, 3])}).series, fs(3, [0, 1, 1, 1]), 'formal integral gains one order');
+  equal(fps({op: 'integral', input: fs(0, [2])}).series, fs(1, [0, 2]), 'order-zero integral retains precision');
+  equal(fps({op: 'derivative', input: fs(0, [1])}).reason, 'fps_derivative_precision', 'unknown derivative coefficient is not fabricated as zero');
+  equal(fps({op: 'coefficient', input: fs(1, [1, 2]), index: 4294967295}).reason, 'fps_coefficient_unknown', 'coefficient beyond truncation is unknown');
+  equal(fps({op: 'coefficient', input: fs(1, [1, 2]), index: 1}).value, fq(2), 'known formal coefficient');
+  equal(fps({op: 'truncate', input: fs(3, [1, 2, 3, 4]), order: 4294967295}).series, fs(3, [1, 2, 3, 4]), 're-truncation never invents precision');
+  equal(fps({op: 'shift_left', input: fs(3, [1, 2, 3, 4]), amount: 4294967295}).series, fs(3, [0, 0, 0, 0]), 'full-u32 shift is exactly zero without target overflow');
+  equal(fps({op: 'shift_left', input: fs(3, [1, 2]), amount: 2}).series, fs(3, [0, 0, 1, 2]), 'formal left shift');
+  equal(fps({op: 'shift_right', input: fs(3, [0, 0, 2, 3]), amount: 2}).series, fs(1, [2, 3]), 'formal division loses known orders');
+  const fg = fps({op: 'inverse', input: fs(128, [1, -1])});
+  equal(fg.status, 'certified', 'ordinary order128 geometric inverse remains admitted');
+  equal(fg.series, fs(128, Array(129).fill(1)), 'geometric inverse has independently known coefficients');
+  const producedFps = [fg];
+  for (const input of [fs(5, [1, 2, -1]), fs(7, [-1, 0, 1])]) {
+    const result = fps({op: 'inverse', input});
+    equal(result.status, 'certified', 'formal inverse carries native certificate');
+    equal(fmul(input.coefficients.map(c => BigInt(c.numerator)), fvalues(result), input.order).map(String), ['1', ...Array(input.order).fill('0')], 'inverse product independently checked');
+    producedFps.push(result);
+  }
+  const reversed = fps({op: 'reversion', input: fs(12, [0, 1, 1])});
+  equal(reversed.status, 'certified', 'formal reversion carries native certificate');
+  equal(fcompose([0n, 1n, 1n], fvalues(reversed), 12).map(String), ['0', '1', ...Array(11).fill('0')], 'reversion independently composes to x');
+  producedFps.push(reversed);
+  const rationalExpansion = fps({op: 'rational_expansion', numerator: [fq(1)], denominator: [fq(1), fq(-1), fq(-1)], order: 10});
+  equal(rationalExpansion.status, 'certified', 'rational expansion carries native certificate');
+  equal(rationalExpansion.series, fs(10, [1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89]), 'rational expansion independently known Fibonacci coefficients');
+  producedFps.push(rationalExpansion);
+  const recurrent = fps({op: 'from_recurrence', coefficients: [fq(1), fq(1)], initial_terms: [fq(0), fq(1)], order: 10});
+  equal([recurrent.status, recurrent.equations_checked], ['certified', 9], 'recurrence checks every produced non-initial term');
+  equal(recurrent.series, fs(10, [0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55]), 'native recurrence sequence independently known');
+  producedFps.push(recurrent);
+  for (const produced of producedFps) {
+    equal(fps({op: 'check', certificate: produced.certificate}).status, 'verified', 'stored formal-series evidence independently replays');
+    const forged = structuredClone(produced.certificate);
+    if (forged.kind === 'inverse') forged.inverse.coefficients[0] = fq(9);
+    else if (forged.kind === 'reversion') forged.reversion.coefficients[1] = fq(9);
+    else if (forged.kind === 'rational_expansion') forged.expansion.coefficients[0] = fq(9);
+    else forged.terms[forged.terms.length - 1] = fq(999);
+    equal(fps({op: 'check', certificate: forged}).status, 'rejected', 'forged formal-series coefficients rejected');
+    const wrongOrder = {...produced.certificate, order: produced.certificate.order + 1};
+    equal(fps({op: 'check', certificate: wrongOrder}, {max_order: 129}).status, 'rejected', 'declared identity/recurrence order is preserved and checked');
+  }
+  const noncanonicalFps = structuredClone(fg.certificate);
+  noncanonicalFps.series.coefficients.push(fq(0));
+  equal(fps({op: 'check', certificate: noncanonicalFps}).reason, 'fps_noncanonical_certificate_series', 'certificate series never truncate away carried data');
+  const extraNumerator = structuredClone(rationalExpansion.certificate);
+  extraNumerator.numerator = Array(12).fill(fq(0));
+  equal(fps({op: 'check', certificate: extraNumerator}).status, 'rejected', 'rational certificate data past truncation is rejected');
+  for (const patch of [{terms_fitted: 999}, {terms: [fq(0)], terms_fitted: 1}]) equal(fps({op: 'check', certificate: {...recurrent.certificate, ...patch}}).status, 'rejected', 'recurrence metadata/vacuity cannot be normalized away');
+  equal(fps({op: 'from_recurrence', coefficients: [fq(1)], initial_terms: [fq(1), fq(2)], order: 3}).status, 'invalid', 'inconsistent supplied initial recurrence equations rejected');
+  const fw = (1n << 256n) + 3n;
+  equal(fps({op: 'scale', input: fs(1, [fw, -fw]), factor: fq(fw)}).series, fs(1, [fw * fw, -fw * fw]), 'formal coefficients compute beyond i128');
+  const fpsWideInverse = fps({op: 'inverse', input: fs(2, [fw])});
+  equal(fpsWideInverse.series.coefficients[0], {numerator: '1', denominator: String(fw)}, 'formal inverse retains arbitrary-precision denominator');
+  equal(fps({op: 'check', certificate: fpsWideInverse.certificate}).status, 'verified', 'wide inverse identity independently replays');
+  for (const [operation, limits, reason] of [
+    [{op: 'zero', order: 3}, {max_order: 2}, 'fps_order_budget'],
+    [{op: 'from_coefficients', input: fs(1, [1, 2])}, {max_coefficients: 1}, 'fps_coefficient_budget'],
+    [{op: 'constant', order: 0, value: fq(1000)}, {max_component_bits: 2}, 'fps_component_bit_budget'],
+    [{op: 'zero', order: 0}, {max_estimated_work_bits: '0'}, 'fps_work_budget'],
+  ]) {
+    const result = fps(operation, limits);
+    equal([result.status, result.reason], ['unknown', reason], 'formal series admission refuses before native work');
+    equal(fps(operation, result.effective_limits), result, 'formal series effective profile replays');
+    equal(fps(operation).status, 'computed', 'raised default formal series limits admit same operation');
+  }
+  const impossibleFps = fps({op: 'zero', order: 4294967295}, {max_order: 4294967295, max_estimated_work_bits: '18446744073709551615'});
+  equal([impossibleFps.status, impossibleFps.reason], ['unknown', 'fps_address_space_limit'], 'raised formal order cannot overflow WASM vector capacity');
+  equal(fps({op: 'one', order: 0}).series, fs(0, [1]), 'instance remains usable after impossible formal order');
+  for (const operation of [
+    {op: 'inverse', input: fs(2, [0, 1])}, {op: 'reversion', input: fs(2, [1, 1])},
+    {op: 'reversion', input: fs(0, [0])}, {op: 'compose', outer: fs(2, [1, 1]), inner: fs(2, [1])},
+    {op: 'shift_right', input: fs(2, [1]), amount: 1}, {op: 'shift_right', input: fs(2, [0]), amount: 4294967295},
+    {op: 'rational_expansion', numerator: [fq(1)], denominator: [], order: 2},
+    {op: 'rational_expansion', numerator: [fq(1)], denominator: [fq(0)], order: 2},
+  ]) equal(fps(operation).reason, 'fps_native_decline', 'native formal fragment/side-condition declines preserved');
+  for (const limits of [{typo: 1}, {max_estimated_work_bits: 1}, {max_estimated_work_bits: 'bad'}]) equal(fps({op: 'capabilities'}, limits).status, 'error', 'strict formal series controls');
+  equal(fps({op: 'capabilities'}, {max_estimated_work_bits: '18446744073709551615'}).effective_limits.max_estimated_work_bits, '18446744073709551615', 'formal work budget crosses full u64 exactly');
+  equal(fps({op: 'constant', order: 0, value: {numerator: '1', denominator: '0'}}).status, 'error', 'zero rational denominator is not a formal coefficient');
   const statistics = (operation, limits = {}) => cas({op: 'statistics', request: {operation, limits}});
   equal(statistics({op: 'capabilities'}).operations, ['capabilities', 'mean', 'median', 'mode', 'variance', 'sample_variance', 'covariance'], 'native rational statistics catalog');
   function q(n, d = 1n) {

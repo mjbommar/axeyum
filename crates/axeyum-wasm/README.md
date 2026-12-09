@@ -114,3 +114,9 @@ variance and population covariance over rational data. Dataset count, decimal
 component width and nominal bit work have explicit admission. Native checked
 arithmetic declines remain distinct from undefined statistics and resource
 limits. See the [CAS guide](../../docs/user-guide/wasm-cas.md#exact-statistics).
+
+The CAS `fps` domain exposes first-class arbitrary-precision formal power
+series, finite-precision arithmetic/calculus and independently replayed inverse,
+reversion, rational expansion and recurrence receipts. It avoids the IR rational
+pool and preserves unknown coefficients beyond truncation. See the
+[CAS guide](../../docs/user-guide/wasm-cas.md#formal-power-series).

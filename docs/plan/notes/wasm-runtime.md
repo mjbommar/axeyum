@@ -1616,3 +1616,86 @@ mul_by_x_pow uses i+k, so a WASM bridge must not pass a full-u32 shift directly
 through unchecked target-width index addition; shifts beyond truncation should
 produce zero under an explicit contract. Constructors/order increments and
 certificate copies likewise need checked target-size admission.
+
+
+### First-class formal series and native identity replay (2026-12-09, ADR-3050)
+
+Added CAS fps with 23 wire operations: constructors, coefficient lookup,
+re-truncation, rational ring arithmetic, scaling, shifts, derivative/integral,
+composition, inverse/reversion, rational expansion, recurrence unrolling and
+stored certificate checking. Native BigRational algorithms do all arithmetic;
+shared Fraction parsing now has a direct BigRational path that avoids the IR
+promotion pool. Existing Rational promotion/decline controls remain green.
+
+Precision is explicit: known coefficients 0..=N, minimum binary order, derivative
+losing an order, integral gaining one. Order-zero derivative is unknown rather
+than fabricated zero. Full-u32 left shifts beyond truncation produce native zero
+without passing i+k overflow into wasm32. Unknown higher coefficients and native
+side-condition declines stay distinct from resource refusal. Target capacity is
+checked independently of raised limits before dense native construction.
+
+Native TruncationIdentity inverse/reversion/rational expansion and recurrence
+receipts are statement-bound and revalidated before publication. Stored evidence
+requires canonical full series lengths; all order/term metadata and every raw
+coefficient survive into verification. Actual source context is compared inside
+the publication helper. The negative control supplies a valid certificate for
+1 to a request context for -1, rather than merely injecting a false Boolean.
+Finite identities/recurrence equations are not kernel or convergence claims.
+
+Default admission: order 128, total decoded coefficients 65,536, raw component
+bits 1,048,576, nominal work 8,589,934,592 (u64 string). Raw parsing, dense
+construction, native operations and independent replay are charged; magnitude
+uses maximum numerator bits plus non-unit denominator bit sums with precision/
+nonzero-degree growth estimates. Effective limits, spent work and next cumulative
+required score are exposed. These are conservative estimates, not heap/CPU,
+gcd or comparison-count caps. Byte/literal admission remains at the enclosing CAS.
+
+Current host 94/all-target clippy pass. Actual debug/release WASM builds and target
+clippy pass; Node/Chromium 3071 each and UI 97 each pass in both profiles. Independent
+Cauchy products, power-sum composition, geometric order 128 inverse, Fibonacci
+rational expansion and recurrence sequences test the native results. Wide
+coefficients/denominators, reuse, certificate corruption across all four families,
+unknown precision, full-u32 shifts/orders, malformed data, strict/raised budgets,
+metadata mismatch and vacuity have controls. Mutation baseline 6 passes; each of 9
+individual deletions kills exactly 1 test, including source comparison, publication
+binding, stored acceptance and the noncanonical-tail guard.
+
+Receipts with current source context have log prefix/var/tmp/axeyum-wasm-fps-bound-:
+host,target,mutation,debug/release-browser,debug/release-ui,fmt,links. Earlier
+fps-mutation.log ended with an ambiguous publication-guard anchor; that is NOT
+measured evidence for that guard. The unique anchor and actual source-context
+control are measured in fps-bound-mutation.log. The first Node script's tampered
+order exceeded its configured admission; the corrected test admits that order
+before requiring native rejection. Current runtime controllers all pass.
+
+Final release web 14,298,653 bytes; deterministic gzip 4,139,811 bytes; SHA256
+0fbb6ff0ef2cd035d7b9004863e1d6253b447e0c4cdfbb166d42720f4f204130.
+Playground package byte-matches release. Glue target/wasm-fps-{debug,release}-
+{node,web}. No native source/manifests/dependencies changed.
+
+A pre-context-helper workspace run finished with94 WASM tests, but its frame is
+not the final source. Fresh supervisor1637994 / tool session28192 runs
+/var/tmp/axeyum-wasm-fps-bound-workspace.py after that predecessor terminated.
+Current log fps-bound-workspace.log, driver run.log/run.pid/run.exit and receipt
+sidecars share that prefix. It derives25 library populations from Cargo metadata,
+requires their nonzero aggregate results and matching Rust/manifest hashes
+before/after, and exits nonzero on an invalid finding. Source fingerprint
+bfeeacb2b4de950baff119f3da6647e6e3c9be7a0c4ac5d2c96b0a76ad716d48.
+FREEZE Rust/manifest changes until that current run is terminal; do not restart
+from an observation timeout or launch a duplicate. Documentation edits are fine.
+The normalization-frame native kernel supervisor1410676 also remains reserved
+at40G, unchanged; inspect live state and partial coverage before reporting it.
+
+Further FPS scope: expression conversion reaches the legacy symbolic normalizer;
+recurrence guessing, rational generating functions, P-recursive families and
+fps_analytic/fps_amplitude remain direct bridge candidates. P-recursive evidence
+adds polynomial operator degree, fitted terms and nonvacuity distinctions; carry
+all fields rather than flattening it into the constant-coefficient certificate.
+A fitted finite prefix is not a theorem about all future sequence terms.
+
+
+Post-FPS partial kernel audit: 70 valid batches/2240 distinct names of2655;
+actual binary --list, original SHA and every completed log's individual test
+names agree with manifest ranges, without duplicates. Supervisor1410676 is live
+at handoff; no completed kernel result is claimed. Current-context workspace
+supervisor1637994 is separately live and source-frozen as described above.

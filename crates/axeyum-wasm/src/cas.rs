@@ -5,6 +5,8 @@
 mod boolean;
 #[path = "cas_finite_field.rs"]
 mod finite_field;
+#[path = "cas_fps.rs"]
+mod fps;
 #[path = "cas_gf2.rs"]
 mod gf2;
 #[path = "cas_matrix.rs"]
@@ -115,6 +117,16 @@ impl Fraction {
         self,
         promote: impl FnOnce(&BigRational) -> Option<Rational>,
     ) -> Result<Rational, Failure> {
+        promote(&self.big()?).ok_or(Failure::RationalPool)
+    }
+
+    fn big_limited(self, limits: &resources::Limits) -> Result<BigRational, Failure> {
+        resources::literal(&self.numerator, limits)?;
+        resources::literal(&self.denominator, limits)?;
+        self.big()
+    }
+
+    fn big(self) -> Result<BigRational, Failure> {
         let n = self
             .numerator
             .parse::<BigInt>()
@@ -126,7 +138,7 @@ impl Fraction {
         if d == BigInt::from(0) {
             return Err("rational denominator must be nonzero".into());
         }
-        promote(&BigRational::new(n, d)).ok_or(Failure::RationalPool)
+        Ok(BigRational::new(n, d))
     }
 }
 
@@ -373,6 +385,7 @@ requests! {
     NumberTheory => "number_theory" { request: number_theory::Request },
     Permutation => "permutation" { request: permutation::Request },
     Statistics => "statistics" { request: statistics::Request },
+    Fps => "fps" { request: fps::Request },
     Normalize => "normalize" {
         expr: Expr,
     },
@@ -692,6 +705,7 @@ fn run(request: Request, limits: &resources::Limits) -> Result<Value, Failure> {
         Request::NumberTheory { request } => number_theory::run(request)?,
         Request::Permutation { request } => permutation::run(request),
         Request::Statistics { request } => statistics::run(request, limits),
+        Request::Fps { request } => fps::run(request, limits),
         Request::Capabilities {} => json!({"status":"ok", "operations":OPERATIONS,
             "unary_functions":function_examples(), "rational_input_components":"arbitrary-precision decimal strings",
             "rational_pool_capacity":Rational::big_pool_capacity(),
