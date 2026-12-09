@@ -1102,3 +1102,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [2650](adr-2650-wasm-constant-matrix-products-share-admission.md) | WASM constant matrix products share admission | accepted |
 | [2700](adr-2700-wasm-matrix-structural-work-is-admitted-before-recursion.md) | WASM matrix structural work is admitted before recursion | accepted |
 | [2750](adr-2750-wasm-numeric-matrix-powers-compose-native-wide-products.md) | WASM numeric matrix powers compose native wide products | accepted |
+| [2800](adr-2800-wasm-laplace-entry-clone-volume-uses-source-row-weights.md) | WASM Laplace entry clone volume uses source row weights | accepted |

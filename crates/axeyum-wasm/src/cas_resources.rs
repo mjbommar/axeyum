@@ -5,6 +5,11 @@ use axeyum_ir::Rational;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+#[path = "cas_matrix_clone.rs"]
+mod matrix_clone;
+pub(super) use matrix_clone::Work as CloneWork;
+pub(super) const MATRIX_ENTRY_CLONE_NODE_BYTES: u64 = matrix_clone::NODE_BYTES;
+
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub(super) struct Limits {
@@ -13,6 +18,7 @@ pub(super) struct Limits {
     pub max_estimated_bits: u32,
     pub max_evaluation_nodes: u32,
     pub max_estimated_work_bits: String,
+    pub max_matrix_entry_clone_bytes: String,
 }
 impl Default for Limits {
     fn default() -> Self {
@@ -22,10 +28,16 @@ impl Default for Limits {
             max_estimated_bits: 1_048_576,
             max_evaluation_nodes: 100_000,
             max_estimated_work_bits: "67108864".into(),
+            max_matrix_entry_clone_bytes: "67108864".into(),
         }
     }
 }
 impl Limits {
+    pub(super) fn clone_bytes(&self) -> Result<u64, Failure> {
+        self.max_matrix_entry_clone_bytes.parse().map_err(|_| {
+            Failure::Error("max_matrix_entry_clone_bytes must be a u64 decimal string".into())
+        })
+    }
     pub(super) fn work_bits(&self) -> Result<u64, Failure> {
         self.max_estimated_work_bits.parse().map_err(|_| {
             Failure::Error("max_estimated_work_bits must be a u64 decimal string".into())
@@ -135,8 +147,16 @@ struct Admission<'a> {
     limits: &'a Limits,
     remaining: u32,
     work_remaining: u64,
+    clone_remaining: u64,
 }
 impl Admission<'_> {
+    fn clones(&mut self, bytes: u64) -> Result<(), Failure> {
+        self.clone_remaining = self
+            .clone_remaining
+            .checked_sub(bytes)
+            .ok_or_else(matrix_clone::exhausted)?;
+        Ok(())
+    }
     fn node(&mut self) -> Result<(), Failure> {
         self.nodes(1)
     }
@@ -238,8 +258,16 @@ impl<'a> Evaluation<'a> {
                 limits,
                 remaining: limits.max_evaluation_nodes,
                 work_remaining: limits.work_bits()?,
+                clone_remaining: limits.clone_bytes()?,
             },
         })
+    }
+    pub(super) fn matrix_entry_clones(
+        &mut self,
+        matrix: &axeyum_cas::Matrix,
+        work: CloneWork,
+    ) -> Result<(), Failure> {
+        self.admission.clones(matrix_clone::estimate(matrix, work)?)
     }
     /// Raw Laplace recursion visits: T(0)=T(1)=1, T(n)=1+n*T(n-1).
     /// This covers structural recursion, not symbolic canonicalization cost.

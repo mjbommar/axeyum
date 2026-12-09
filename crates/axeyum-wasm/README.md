@@ -87,7 +87,8 @@ See the [CAS guide](../../docs/user-guide/wasm-cas.md#canonical-binary-polynomia
 exact-evaluation admission. The original `cas_json` uses documented defaults.
 Conservative growth and volume estimates decline as unknown before native
 wide evaluation. Laplace recursion and symbolic linear matrix-power work also consume
-the node budget; larger numeric determinants can use the separate Bareiss route.
+the node budget; Laplace operations also admit nominal source-entry cloning
+volume. Larger numeric determinants can use the separate Bareiss route.
 Numeric matrix powers use repeated squaring and shared admission for native exact
 rational products, supporting wide values and large finite-order exponents.
 See the [resource guide](../../docs/user-guide/wasm-cas.md#cas-resource-admission).

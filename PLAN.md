@@ -123,45 +123,44 @@ model § 1030(b) and the attempt clauses; model the (g) limitations period as da
 arithmetic; lift § 1029 and check a rule spanning both sections. Detail:
 [`docs/rules-as-code/ROADMAP.md`](docs/rules-as-code/ROADMAP.md).
 
-**WASM runtime expansion (`WIP`, wasm-runtime, 2026-12-08; CON consumer work, user-directed).**
+**WASM runtime expansion (`WIP`, wasm-runtime, 2026-12-09; CON consumer work, user-directed).**
 Exposes pure-Rust SMT-LIB, sessions, optimization/configuration; scalar/matrix,
 Boolean, prime-field, GF(2), number-theory and BigInt GCD CAS; Lean, CNF and
-geometry evidence. Canonical GF(2) preserves native bytes/statement and dual
-checkers. Native CRT repair765d58da1 remains the kernel dependency frame.
+geometry evidence. Native CRT repair765d58da1 remains the kernel dependency
+frame; no native crate or Cargo.lock changes after it.
 
-CAS admission configures bytes, literal digits, evaluation nodes, component
-widths and cumulative volume. Constant matrix products share the context;
-Laplace recursion and symbolic linear powers have structural admission.
-ADR-2750 adds exact numeric repeated squaring using native mul_wide, at most
-32 loops/63 products for u32 exponents. Wide fractions, output reuse and large
-finite-order powers are practical. Every product and loop is admitted. Zero
-exponent skips unused evaluation; syntax/shape and native symbolic behavior
-remain explicit. Native arithmetic produces results; no kernel theorem credit.
+CAS profiles admit bytes/literals, numeric growth/volume/nodes, Laplace recursion
+and symbolic linear powers. Exact numeric powers use admitted native mul_wide
+with repeated squaring (ADR-2750). ADR-2800 adds configurable nominal Laplace
+source-entry clone volume:64-byte AST nodes plus actual native name bytes,
+row-sensitive grid/minor weights, checked arithmetic and typed unknowns.
+Raised budgets preserve native results; no fixed extra dimension cutoff.
+Native arithmetic remains the value producer; no kernel theorem credit.
 
-Host70; host all-target and WASM debug/release clippy/builds pass. Actual Node
-and Chromium1601 and playground84 pass both profiles. Independent BigInt
-iteration checks dense signed powers. Numeric mutation baseline1, structural
-baseline2 green; six guard deletions each kill exactly1 intended test.
-Current workspace excluding kernel:5947 passed/0 failed/15 ignored,25 binaries,
-21 nonempty/4 zero-library populations. Includes binding70, solver2010, CAS2156.
-Release playground package SHA matches the validated release artifact. Digest,
-logs and the source-derived remaining-family inventory are in notes.
+Host73; host all-target and WASM debug/release clippy/builds pass. Actual Node
+and Chromium1622 and playground84 pass both profiles. Closed-form clone counts
+match independent recursive traces for dimensions0..6/all cofactors. Unicode,
+row-position, exact byte boundaries and native positive results pass. Dangerous
+large-name inputs run only in the arithmetic-free estimator. Clone mutation:
+1 baseline green; subtraction deletion kills exactly1 intended test.
+Current workspace excluding kernel:5950 passed/0 failed/15 ignored,25 binaries,
+21 nonempty/4 zero-library populations. Includes binding73, solver2010, CAS2156.
+Release playground package digest matches the tested release artifact.
 
-These estimates do not cover all symbolic expansion, entry-size/clone-byte
-amplification, elimination, ABI marshalling or persistent pool growth. No
-universal heap/CPU cap or full native API coverage is claimed.
+CURRENT native kernel gate completed:2654 passed/0 failed/1 ignored,83 valid
+nonempty batches,2655 authority names, exit0. Supervisor1102694 is gone; the
+40G reservation is free. Independent audit matches the actual binary --list,
+every log's individual test names, exact union/no duplicates and original/live
+binary SHA. Native source frame remains765d58da1. Compact completion receipt,
+digest, source-derived API inventory and other logs are in notes. Older pre-CRT
+completion is history. Dispatch12 passed pre-CRT;4 advisory, no baseline raised.
 
-PRE-CRT kernel completed2654 passed/1 ignored,83 valid batches, exit0 (old frame).
-Current post-CRT supervisor1102694 confirmed live after148min:70 valid batches,
-2239 passed/0 failed/1 ignored of2655 authority names. Isolated binary digest
-checked per batch; one40G reservation remains active. Do not overwrite it or
-count this incomplete aggregate as a full kernel gate. Dispatch12 passed
-pre-CRT; comparable frames,4 advisory; no baseline raised.
-
-Next:continue symbolic-volume/clone-byte and elimination review; finish kernel
-gates; expose remaining useful native families (direct CNF search, groups,
-algebra/analytic) from the source-derived inventory. Completed slices and
-linkage do not imply full WASM coverage.
+Remaining:canonical polynomial expansion, unrelated clone amplification,
+elimination, ABI marshalling and persistent pools are outside the scoped
+estimates; no universal heap/CPU cap or full native API coverage is claimed.
+Next:bounded native canonical expansion with caller/decline review; preserve
+ordinary polynomial capability. Continue elimination and expose useful remaining
+families (direct CNF search, groups, algebra/analytic) from the inventory.
 [Review and measurements](docs/plan/notes/wasm-runtime.md).
 
 ### SOL — Solver parity

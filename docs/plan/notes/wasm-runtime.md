@@ -1260,3 +1260,82 @@ Post-CRT kernel supervisor1102694 confirmed live after148min:70 valid batches,
 remains pending; preserve its isolated binary and one40G reservation. No native
 source change in this increment. Resource and unexposed-family audits remain
 open; this increment is not full-goal completion.
+
+### Laplace source-entry clone volume (2026-12-09, ADR-2800)
+
+Added max_matrix_entry_clone_bytes (default67108864, u64 decimal string) to strict
+CAS profiles. It is validated before request decoding, returned in effective
+profiles and shared in the request context. Before native determinant/cofactor/
+adjugate grid and minor construction, estimate source-entry clone volume using
+portable64-byte AST nodes plus actual native variable-name UTF8 bytes, including
+injective renaming. Rational pool entries are referenced, not copied payloads.
+Checked arithmetic declines on overflow; no saturated maximum admission.
+
+Source-derived row recurrence C(1,0)=1; C(n,0)=1;
+C(n,r)=(n-1)*(1+C(n-1,r-1)). Determinant adds one full-grid clone. Cofactor
+adds full grid, surviving minor and its recursive entry clones. Adjugate sums
+all native cofactors with row-sensitive weights; no worst-row charge for every
+entry and no extra dimension cutoff. Earlier recursive-visit admission remains
+first. New raw operator nodes, canonicalization/rendering/allocator overhead,
+other native clones and persistent pools remain outside this nominal volume.
+This is cumulative source-entry clone work, not measured or peak heap usage.
+
+Host73 and all host all-target/WASM debug/release build/clippy checks pass.
+Independent recursive traces match closed-form counts across dimensions0..6 and
+all cofactors; nested-node/UTF8 payload and checked-overflow controls pass.
+Actual debug/release Node1622 and Chromium1622 pass; playground84 passes both.
+Public cases preserve native values after raised budgets, distinguish rows and
+UTF8 bytes from character counts, preserve empty/invalid behavior and strict
+u64 profile replay. The dangerous8x8 large-name case runs only in the
+arithmetic-free estimator, never in native Laplace computation. Mutation
+baseline1 green; deleting clone subtraction kills exactly the volume-admission
+test. Initial test compile missed borrowing two String arguments; corrected
+before the73-test and all later gates. No native/kernel source changes.
+
+Logs /var/tmp/axeyum-wasm-clone-{host,build-gate,debug-node,release-node,
+debug-browser,release-browser,debug-ui,release-ui,mutation,workspace,links}.log.
+Read-only full formatting, JS syntax, ADR index and links checks pass.
+Release web13,749,078 bytes; deterministic gzip4,019,999 bytes; SHA256
+cd91dc63572598c85028a6c93f4d8a8bfa276b986dd2d2d8d99ac04fafccfbb7.
+Glue target/wasm-clone-{debug,release}-{node,web}; playground/pkg is release.
+
+### Current native kernel gate completed (2026-12-09)
+
+Post-CRT supervisor1102694 has terminated, exit0. Current manifest contains83
+valid nonempty batches spanning2655 authority names:2654 passed/0 failed/
+1 ignored. This is the765d58da1 native dependency frame, unlike the older
+pre-CRT completion. No non-WASM crate or Cargo.lock change since that commit,
+and none dirty in the current tree. The former40G runtime reservation is free.
+
+Independent completion audit compares the actual binary --list, every batch's
+individual test-name lines, manifest ranges and the authority set, with no
+missing/duplicate names. It explicitly handles the harness's '- should panic'
+label. All83 subprocess returns and summaries are valid; final exit file0.
+Live binary SHA matches the original and per-batch digest. Compact receipt:
+/var/tmp/axeyum-wasm-kernel-crt-completion-audit.json. Manifest and original
+artifact sidecar retain the full population and per-batch log paths.
+
+Binary /var/tmp/axeyum-kernel-crt-target/release/deps/
+axeyum_lean_kernel-067f98f60ed90300; SHA256
+dca547f51f9800402bf041b6a8be7d6f4ceffc9086b0f565287ac84767e8a8c9.
+Sorted authority-set SHA256
+79bdd7f866aa8cbe67f04c68a99de40f14be1a854d3acdc1952987ed19c363ed.
+This is a completed native unit gate, not proof that every native API is exposed
+or every theorem is exercised in the browser. Further native-source changes
+must establish their own dependency frame before claiming this gate as current.
+
+Remaining source risk: bounded MultiPoly multiplication/normalization has no
+work budget on its i128 path; a product of distinct (x_i+1) factors can grow
+exponentially without coefficient overflow. BigRatFunc fallback budgets do not
+bound that earlier path. Native expansion metering needs a deliberate API and
+caller review so resource refusal cannot turn previously infallible constructor
+assumptions into WASM panics. Preserve ordinary (x+y)^100 capability rather than
+using a naive2^exponent gate. This remains separate from clone-volume admission.
+
+Final clone workspace completed exit0:5950 passed/0 failed/15 ignored across25
+library binaries (21 nonempty/4 zero-library populations), including WASM73,
+solver2010 and CAS2156. Log /var/tmp/axeyum-wasm-clone-workspace.log. Generated
+playground package SHA matches the validated release artifact exactly. Combined
+with the separately audited native kernel gate, all required current native
+library populations have results; this is not a whole default-debug or browser
+coverage claim. The broader capability/resource goal remains active.

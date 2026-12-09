@@ -640,6 +640,34 @@ export function checkRuntime(wasm) {
       equal(r.data.map(x => x.denominator), ['1', '1', '1', '1'], 'integer matrix power denominators');
     }
   }
+  equal(cas({op: 'capabilities'}).matrix_entry_clone_node_bytes, 64, 'portable matrix clone node weight');
+  equal(cas({op: 'capabilities'}).default_resource_limits.max_matrix_entry_clone_bytes, '67108864', 'matrix entry clone default discovery');
+  const cloneLimited = (operation, bytes) => limitedCas({op: 'matrix', request: {operation}}, {max_matrix_entry_clone_bytes: String(bytes)});
+  const cloneName = 'λ'.repeat(64);
+  const cloneVar = {kind: 'var', name: cloneName};
+  const cloneBottom = {rows: 2, cols: 2, data: [budgetRational(1), budgetRational(0), budgetRational(0), cloneVar]};
+  for (const operation of [{op: 'determinant', input: cloneBottom}, {op: 'cofactor', input: cloneBottom, row: 0, col: 0}, {op: 'adjugate', input: cloneBottom}]) {
+    equal(cloneLimited(operation, 1).reason, 'cas_matrix_entry_clone_budget', `${operation.op} admits source-entry cloning volume`);
+    const r = cloneLimited(operation, 1000000);
+    equal(operation.op === 'adjugate' ? r.matrix.data : r.expr, operation.op === 'adjugate' ? [cloneVar, budgetRational(0), budgetRational(0), budgetRational(1)] : cloneVar, `${operation.op} clone admission raised-budget native result`);
+  }
+  const nameMatrix = name => ({rows: 2, cols: 2, data: [budgetRational(1), budgetRational(0), budgetRational(0), {kind: 'var', name}]});
+  equal(cloneLimited({op: 'determinant', input: nameMatrix('x'.repeat(100))}, 1600).expr, {kind: 'var', name: 'x'.repeat(100)}, 'ASCII clone volume positive control');
+  equal(cloneLimited({op: 'determinant', input: nameMatrix('λ'.repeat(100))}, 1600).reason, 'cas_matrix_entry_clone_budget', 'UTF8 bytes distinguish equal character counts');
+  equal(cloneLimited({op: 'determinant', input: nameMatrix('λ'.repeat(100))}, 3200).expr, {kind: 'var', name: 'λ'.repeat(100)}, 'UTF8 clone volume can be raised');
+  const cloneTop = {rows: 2, cols: 2, data: [cloneVar, budgetRational(0), budgetRational(0), budgetRational(1)]};
+  equal(cloneLimited({op: 'determinant', input: cloneTop}, 1300).expr, cloneVar, 'row-sensitive clone admission preserves cheaper source placement');
+  equal(cloneLimited({op: 'determinant', input: cloneBottom}, 1300).reason, 'cas_matrix_entry_clone_budget', 'later rows have greater native clone multiplicity');
+  const cloneBadProfile = JSON.parse(wasm.cas_json_with_limits('not JSON', '{"max_matrix_entry_clone_bytes":"bad"}'));
+  equal(cloneBadProfile.detail, 'max_matrix_entry_clone_bytes must be a u64 decimal string', 'clone profile validated before request decoding');
+  equal(limitedCas({op: 'capabilities'}, {max_matrix_entry_clone_bytes: 1}).status, 'error', 'clone byte budget requires an exact decimal string');
+  equal(limitedCas({op: 'capabilities'}, {max_matrix_entry_clone_bytes: '18446744073709551615'}).resource_limits.max_matrix_entry_clone_bytes, '18446744073709551615', 'clone profile preserves full u64 range');
+  equal(cloneLimited({op: 'determinant', input: structuralEmpty}, 0).expr, budgetRational(1), 'empty determinant needs no source-entry clones');
+  equal(cloneLimited({op: 'adjugate', input: structuralEmpty}, 0).matrix, structuralEmpty, 'empty adjugate needs no source-entry clones');
+  const invalidCloneCofactor = cloneLimited({op: 'cofactor', input: cloneBottom, row: 9, col: 0}, 0);
+  equal([invalidCloneCofactor.status, invalidCloneCofactor.reason], ['unknown', undefined], 'invalid cofactor skips unexecuted clone work');
+  equal(cloneLimited({op: 'cofactor', input: {rows: 1, cols: 1, data: [cloneVar]}, row: 0, col: 0}, 1).reason, 'cas_matrix_entry_clone_budget', 'one-cell cofactor still clones its input grid');
+  equal(cloneLimited({op: 'cofactor', input: {rows: 1, cols: 1, data: [cloneVar]}, row: 0, col: 0}, 1000000).expr, budgetRational(1), 'one-cell cofactor clone positive control');
   const gf2 = (operation, limits = {}) => cas({op: 'gf2', request: {operation, limits}});
   equal(gf2({op: 'capabilities'}).operations.length, 11, 'GF2 operation catalog');
   equal(gf2({op: 'capabilities'}).checkers, ['packed_rabin', 'dense_coefficients'], 'GF2 distinct arithmetic checkers');

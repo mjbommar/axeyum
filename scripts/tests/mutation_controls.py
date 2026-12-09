@@ -13946,5 +13946,13 @@ SUITES["wasm-numeric-power-admission"] = (
       "        // numeric power loop admission deleted")],
 )
 
+SUITES["wasm-matrix-entry-clone-admission"] = (
+    "crates/axeyum-wasm/src/cas_resources.rs",
+    Cargo(("-p", "axeyum-wasm", "--lib", "matrix_entry_clone_volume_has_configurable_admission"), "wasm-cas"),
+    [("drop source-entry clone volume admission",
+      "            .checked_sub(bytes)",
+      "            .checked_sub(bytes.min(0))")],
+)
+
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv))

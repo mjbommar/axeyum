@@ -275,6 +275,7 @@ fn execute(request: Request, limits: &super::resources::Limits) -> Result<Value,
         Operation::Determinant { input } => {
             let a = input.native(limit,limits)?;
             if a.rows() == a.cols() { evaluation.cofactor_expansion(a.rows(), 1)?; }
+            evaluation.matrix_entry_clones(&a, super::resources::CloneWork::Determinant)?;
             computed(a.determinant())
         },
         Operation::BareissDeterminant { input } => computed(input.native(limit,limits)?.bareiss_determinant()),
@@ -284,6 +285,7 @@ fn execute(request: Request, limits: &super::resources::Limits) -> Result<Value,
             let col = usize::try_from(col).map_err(|_| Fault::Cells)?;
             if a.rows() == a.cols() && row < a.rows() && col < a.cols() {
                 evaluation.cofactor_expansion(a.rows() - 1, 1)?;
+                evaluation.matrix_entry_clones(&a, super::resources::CloneWork::Cofactor { row, col })?;
             }
             computed(a.cofactor(row,col))
         }
@@ -291,6 +293,7 @@ fn execute(request: Request, limits: &super::resources::Limits) -> Result<Value,
             let a = input.native(limit,limits)?;
             if a.rows() == a.cols() {
                 evaluation.cofactor_expansion(a.rows().saturating_sub(1), a.rows().checked_mul(a.cols()).ok_or(Fault::Cells)?)?;
+                evaluation.matrix_entry_clones(&a, super::resources::CloneWork::Adjugate)?;
             }
             matrix(a.adjugate())
         },
@@ -351,6 +354,88 @@ mod tests {
         ))
         .unwrap()
     }
+    #[test]
+    fn matrix_entry_clone_volume_has_configurable_admission() {
+        let name = "λ".repeat(64);
+        let var = json!({"kind":"var","name":name});
+        let input = json!({"rows":2,"cols":2,"data":[entry(1),entry(0),entry(0),var]});
+        let bytes = u64::try_from(super::super::encode_variable(&name).len()).unwrap();
+        let call = |op: Value, limit: u64| -> Value {
+            serde_json::from_str(&crate::cas_json_with_limits(
+                &json!({"op":"matrix","request":{"operation":op}}).to_string(),
+                &json!({"max_matrix_entry_clone_bytes":limit.to_string()}).to_string(),
+            ))
+            .unwrap()
+        };
+        for (op, cost) in [
+            (
+                json!({"op":"determinant","input":input}),
+                10 * 64 + 3 * bytes,
+            ),
+            (
+                json!({"op":"cofactor","input":input,"row":0,"col":0}),
+                6 * 64 + 3 * bytes,
+            ),
+            (json!({"op":"adjugate","input":input}), 24 * 64 + 6 * bytes),
+        ] {
+            assert_eq!(
+                call(op.clone(), cost - 1)["reason"],
+                "cas_matrix_entry_clone_budget"
+            );
+            let result = call(op, cost);
+            assert_eq!(result["status"], "computed");
+            if let Some(matrix) = result.get("matrix") {
+                assert_eq!(matrix["data"], json!([var, entry(0), entry(0), entry(1)]));
+            } else {
+                assert_eq!(result["expr"], var);
+            }
+        }
+        // Moving the same label changes actual native clone multiplicity.
+        let top = json!({"rows":2,"cols":2,"data":[var,entry(0),entry(0),entry(1)]});
+        assert_eq!(
+            call(json!({"op":"determinant","input":top}), 10 * 64 + 2 * bytes)["expr"],
+            var
+        );
+        assert_eq!(
+            call(
+                json!({"op":"determinant","input":input}),
+                10 * 64 + 2 * bytes
+            )["reason"],
+            "cas_matrix_entry_clone_budget"
+        );
+        let empty = json!({"rows":0,"cols":0,"data":[]});
+        assert_eq!(
+            call(json!({"op":"determinant","input":empty}), 0)["expr"],
+            entry(1)
+        );
+        assert_eq!(
+            call(json!({"op":"cofactor","input":input,"row":9,"col":0}), 0)["reason"],
+            Value::Null
+        );
+        let bad: Value = serde_json::from_str(&crate::cas_json_with_limits(
+            "{}",
+            r#"{"max_matrix_entry_clone_bytes":"bad"}"#,
+        ))
+        .unwrap();
+        assert_eq!(bad["status"], "error");
+        assert_eq!(
+            bad["detail"],
+            "max_matrix_entry_clone_bytes must be a u64 decimal string"
+        );
+        // Test the dangerous large-label case only in the arithmetic-free preflight.
+        let mut data = vec![cas::CasExpr::int(0); 64];
+        data[63] = cas::CasExpr::var(&"x".repeat(1024 * 1024));
+        let large = Matrix::new(8, 8, data).unwrap();
+        let limits = super::super::resources::Limits::default();
+        let mut evaluation = super::super::resources::Evaluation::new(&limits).unwrap();
+        evaluation.cofactor_expansion(8, 1).unwrap();
+        assert!(
+            evaluation
+                .matrix_entry_clones(&large, super::super::resources::CloneWork::Determinant)
+                .is_err()
+        );
+    }
+
     #[test]
     fn cofactor_work_has_configurable_admission_and_native_edge_semantics() {
         let a = json!({"rows":3,"cols":3,"data":([1,2,3,0,4,5,1,0,6].map(entry))});

@@ -467,6 +467,7 @@ estimates, so a raised budget can admit the same mathematical question. Defaults
 | `max_estimated_bits` | 1048576 | Estimated numerator/denominator component widths |
 | `max_evaluation_nodes` | 100000 | Evaluation AST nodes, numeric matrix visits, and selected matrix structural work |
 | `max_estimated_work_bits` | `"67108864"` | Cumulative estimated intermediate volume, u64 decimal string |
+| `max_matrix_entry_clone_bytes` | `"67108864"` | Nominal source-entry cloning volume for Laplace matrix operations, u64 decimal string |
 
 Limits JSON itself has an8192-byte admission bound. Unknown controls, malformed
 profiles and invalid integers are errors; exceeded admission returns unknown
@@ -495,6 +496,21 @@ symbolic canonicalization or the sizes of entry expressions. With default
 admission, a9x9 Laplace determinant declines; `bareiss_determinant` remains the
 separate native cubic route for rational-constant matrices. Its arithmetic and
 operation counts are outside this structural admission.
+
+Laplace operations also admit source-entry cloning volume before native grid
+and minor construction. The estimate uses64 bytes per expression node plus the
+UTF-8 bytes of native variable names, including their injective renaming. It
+counts the native row-dependent cloning multiplicities for determinant, cofactor
+and adjugate rather than a worst-row bound for every entry. The node weight is
+portable across host/WASM builds and is reported by capabilities as
+`matrix_entry_clone_node_bytes`. Checked estimate overflow declines. Empty
+operations and invalid indices do not charge source clones they will not make.
+Exhaustion returns `unknown` with `cas_matrix_entry_clone_budget`; raising
+`max_matrix_entry_clone_bytes` can admit the same question.
+
+This is cumulative nominal source-entry clone volume, not measured allocations
+or peak heap use. New operator nodes, canonical polynomial expansion, rendering,
+allocator overhead and unrelated native clones are outside this estimate.
 
 Numeric `pow` uses repeated squaring: admit the closed input entries, one loop
 visit per exponent bit, and every actual native product using the shared numeric
