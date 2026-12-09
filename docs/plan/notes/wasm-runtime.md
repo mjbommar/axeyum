@@ -2658,3 +2658,32 @@ Native CAS source frame remains intact; branch gen-plan --check and links pass
 following a corrected generated CATALOG entry for the newly tracked note.
 Main workspace still compiles under2517101; kernel partial1119/0/1 across1120
 of2655 names (35 batches), no failures, incomplete. Source freezes preserved.
+
+
+### Broader exposure review and partial workspace audit
+
+Added a [scoped source-backed review](../../research/11-design-review/2026-12-09-wasm-capability-exposure-review.md)
+of further group enumeration, matrix groups, character tables, cofactor reduction,
+homology, number fields and binary-extension traces. It records observed native
+entry points and proposed admission/evidence obligations, explicitly separates
+implementation from validated exposure, and does not assert complete API coverage
+or measured performance. It is review input, not a new dispatch/architecture
+decision. Existing native size bounds are not assumed to cover wire conversion,
+aggregate storage or checker work.
+
+Read-only partial workspace auditor
+/var/tmp/axeyum-wasm-permgroup-workspace-partial-audit.py validates7 completed
+library populations,3024/0/11, against actual binary-listed names and hashes;
+source frame080f66366716ec143051c396ea255d2d3f34fd5a6b96f9ac6e6bf0e5a92903b3 unchanged.
+Main full25-population workspace gate still runs, followed by its complete audit,
+host Clippy and full solver. Isolated abelianness host all-target Clippy now
+passes; actual debug/release target builds are live under2555729. Browser2559753
+and wire mutation2556389 still wait their respective prerequisites. No new WASM
+runtime or complete workspace/kernel claim is made.
+
+
+Partial audits advanced before this checkpoint: main workspace17 completed
+populations3522/0/15 (actual name sets and binary hashes checked), native kernel
+1887/0/1 across1888/2655 names and59 batches. Both source frames unchanged;
+full gates still incomplete. Isolated debug WASM build completed and target
+Clippy is live; Node/Chromium checks have not yet produced results.
