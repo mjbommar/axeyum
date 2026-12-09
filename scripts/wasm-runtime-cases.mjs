@@ -382,6 +382,87 @@ export function checkRuntime(wasm) {
   const twentyOne = {kind: 'or', args: Array.from({length: 21}, (_, i) => bv(`v${i}`))};
   equal(boolean({op: 'properties', expr: twentyOne}, {max_rows: 4294967295}).reason, 'boolean_variable_limit', 'Boolean native cap');
   equal(boolean({op: 'evaluate', expr: {...bp, unexpected: 1}, assignment: {p: true}}).status, 'error', 'Boolean AST unknown fields');
+  const gf2 = (operation, limits = {}) => cas({op: 'gf2', request: {operation, limits}});
+  equal(gf2({op: 'capabilities'}).operations.length, 9, 'GF2 operation catalog');
+  equal(gf2({op: 'capabilities'}).checkers, ['packed_rabin', 'dense_coefficients'], 'GF2 distinct arithmetic checkers');
+  const binaryExponents = bits => {
+    const out = []; let n = bits; let index = 0;
+    while (n) { if (n & 1n) out.push(index); n >>= 1n; index++; }
+    return out;
+  };
+  const binaryDegree = n => n === 0n ? -1 : n.toString(2).length - 1;
+  const binaryProduct = (a, b) => {
+    let result = 0n;
+    for (; b; b >>= 1n, a <<= 1n) if (b & 1n) result ^= a;
+    return result;
+  };
+  const binaryDivision = (a, b) => {
+    let q = 0n;
+    while (a && binaryDegree(a) >= binaryDegree(b)) {
+      const shift = BigInt(binaryDegree(a) - binaryDegree(b));
+      q ^= 1n << shift; a ^= b << shift;
+    }
+    return [q, a];
+  };
+  equal(gf2({op: 'normalize', input: [3, 0, 3, 1]}).exponents, [0, 1], 'GF2 duplicate exponents cancel');
+  let zeroBinaryDivisors = 0; let nonzeroBinaryDivisors = 0;
+  for (let n = 0n; n < 32n; n++) {
+    const a = n; const b = n % 8n;
+    const left = binaryExponents(a); const right = binaryExponents(b);
+    equal(gf2({op: 'add', left, right}).exponents, binaryExponents(a ^ b), `GF2 xor oracle ${n}`);
+    equal(gf2({op: 'mul', left, right}).exponents, binaryExponents(binaryProduct(a, b)), `GF2 product oracle ${n}`);
+    equal(gf2({op: 'square', input: left}).exponents, binaryExponents(binaryProduct(a, a)), `GF2 square oracle ${n}`);
+    const div = gf2({op: 'div_rem', left, right});
+    if (!b) {
+      zeroBinaryDivisors++;
+      equal(div.reason, 'gf2_division_by_zero', `GF2 zero divisor ${n}`);
+    } else {
+      nonzeroBinaryDivisors++;
+      const [q, r] = binaryDivision(a, b);
+      equal([div.quotient, div.remainder], [binaryExponents(q), binaryExponents(r)], `GF2 division oracle ${n}`);
+    }
+    let u = a; let v = b;
+    while (v) [u, v] = [v, binaryDivision(u, v)[1]];
+    equal(gf2({op: 'gcd', left, right}).exponents, binaryExponents(u), `GF2 gcd oracle ${n}`);
+    const cert = gf2({op: 'certify_irreducible', input: left});
+    if (binaryDegree(a) < 1) equal(cert.reason, 'gf2_not_positive_degree', `GF2 constant ${n}`);
+    else {
+      let irreducible = true;
+      for (let d = 2n; binaryDegree(d) <= Math.floor(binaryDegree(a) / 2); d++) {
+        if (binaryDivision(a, d)[1] === 0n) { irreducible = false; break; }
+      }
+      equal(cert.irreducible, irreducible, `GF2 exhaustive divisor oracle ${n}`);
+      if (irreducible) equal(gf2({op: 'check_irreducible_certificate', input: left, certificate: cert.certificate}).status, 'checked', `GF2 independent receipt replay ${n}`);
+    }
+  }
+  equal([zeroBinaryDivisors, nonzeroBinaryDivisors], [4, 28], 'GF2 zero-divisor seed population');
+  equal(gf2({op: 'div_rem', left: [0], right: [1, 1]}).reason, 'gf2_division_by_zero', 'GF2 parity-normalized zero divisor');
+  const highLeft = (1n << 71n) | 3n; const highRight = (1n << 65n) | 5n;
+  const highProduct = gf2({op: 'mul', left: binaryExponents(highLeft), right: binaryExponents(highRight)}).exponents;
+  equal(highProduct, binaryExponents(binaryProduct(highLeft, highRight)), 'GF2 multiword carryless product');
+  const highDivision = gf2({op: 'div_rem', left: highProduct, right: binaryExponents(highRight)});
+  equal([highDivision.quotient, highDivision.remainder], [binaryExponents(highLeft), []], 'GF2 multiword division round trip');
+  const binaryReceipt = gf2({op: 'certify_irreducible', input: [0, 1, 2]}).certificate;
+  equal(gf2({op: 'check_irreducible_certificate', input: [0, 1, 3], certificate: binaryReceipt}).reason, 'gf2_certificate_subject_mismatch', 'GF2 receipt subject binding');
+  for (const [label, change] of [
+    ['quotient', c => { c.frobenius[0].quotient = []; }],
+    ['missing Frobenius', c => { c.frobenius.pop(); }],
+    ['missing Bezout', c => { c.bezout = []; }],
+    ['Bezout coefficient', c => { c.bezout[0].polynomial_coefficient = []; c.bezout[0].frobenius_coefficient = []; }],
+  ]) {
+    const c = JSON.parse(JSON.stringify(binaryReceipt)); change(c);
+    equal(gf2({op: 'check_irreducible_certificate', input: [0, 1, 2], certificate: c}).status, 'invalid', `GF2 tampered ${label}`);
+  }
+  equal(gf2({op: 'mul', left: [1], right: [1]}, {max_word_ops: '0'}).reason, 'gf2_work_limit', 'GF2 bounded work');
+  equal(gf2({op: 'normalize', input: [5]}, {max_input_degree: 4}).reason, 'gf2_degree_limit', 'GF2 input admission');
+  equal(gf2({op: 'normalize', input: [0, 1]}, {max_exponents: 1}).reason, 'gf2_exponent_budget', 'GF2 aggregate exponent admission');
+  equal(gf2({op: 'certify_irreducible', input: [0, 1, 3]}, {max_frobenius_steps: 2}).reason, 'gf2_frobenius_limit', 'GF2 Frobenius admission');
+  equal(gf2({op: 'normalize', input: [-1]}).status, 'error', 'GF2 rejects negative exponent');
+  equal(gf2({op: 'normalize', input: []}, {max_intermediate_degree: 4294967295}).reason, 'gf2_addressable_degree_limit', 'GF2 portable dense allocation arithmetic');
+  const denseBounded = gf2({op: 'certify_irreducible', input: [0, 1, 2]}, {max_coefficient_ops: '0'});
+  equal([denseBounded.status, denseBounded.reason, denseBounded.phase], ['unknown', 'gf2_work_limit', 'dense_coefficients'], 'GF2 separate dense replay budget');
+  const storedDenseBounded = gf2({op: 'check_irreducible_certificate', input: [0, 1, 2], certificate: binaryReceipt}, {max_coefficient_ops: '0'});
+  equal([storedDenseBounded.status, storedDenseBounded.phase], ['unknown', 'dense_coefficients'], 'GF2 stored receipt honors dense replay budget');
   const finiteField = (operation, prime = '5', limits = {}) => cas({op: 'finite_field', request: {prime, operation, ...limits}});
   const fieldCatalog = finiteField({op: 'capabilities'});
   equal(cas({op: 'finite_field', request: {operation: {op: 'capabilities'}}}).status, 'ok', 'finite-field discovery needs no prime');

@@ -13864,5 +13864,13 @@ SUITES["wasm-wide-rational-boundary"] = (
       "        if false && contains_wide(&expr) {\n            return Err(Failure::WideRoute);\n        }")],
 )
 
+SUITES["wasm-gf2-subject"] = (
+    "crates/axeyum-wasm/src/cas_gf2.rs",
+    Cargo(("-p", "axeyum-wasm", "--lib", "cas::gf2::tests::"), "wasm-cas"),
+    [("drop binary polynomial certificate subject binding",
+      "                if c.polynomial != p {",
+      "                if false && c.polynomial != p {")],
+)
+
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv))

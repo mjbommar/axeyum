@@ -126,36 +126,38 @@ arithmetic; lift § 1029 and check a rule spanning both sections. Detail:
 **WASM runtime expansion (`WIP`, wasm-runtime, 2026-12-08; CON consumer work, user-directed).**
 Full SMT-LIB/sessions/optimization/configuration; scalar/matrix/Boolean/prime-field
 CAS; checked BigInt GCD; Lean, CNF and exact geometry evidence are exposed.
-Added arbitrary rational input and typed literal-pool declines (ADR-2400).
-Native eval_wide and numeric matrix solve/product opt in; legacy checked routes
-stay bounded (ADR-1702). Wide computation: evaluation, closed normalization,
-transpose and rational product/solve/inverse. Other fragments return explicit
-range unknown before integer-only accessors. No global promotion/theorem claim.
+Arbitrary rational input and opt-in exact eval/matrix arithmetic landed6cf00a267
+(ADR-2400); bounded native checked semantics remain unchanged (ADR-1702).
 
-Current debug/release WASM507 checks pass Node/Chromium; playground60; binding47.
-Host all-targets, native CAS tests and target debug/release clippy pass. Range
-mutation baseline32; deleting guard kills1. Explicit wide arithmetic seeds8
-zero/24 defined; matrix seeds4 singular/4 invertible. Native CAS full2154/11
-ignored plus4 current opt-in controls cover current2155 population. Registry
-151 certified remains unchanged. Release web13,308,802 bytes/gzip3,899,548.
+GF(2) added (ADR-2450):9 operations, parity-exponent arrays, bounded arithmetic,
+complete Rabin receipts and separately callable subject-bound replay. Positive
+receipts pass packed and independent dense-byte checkers. Separate work budgets,
+input/intermediate degrees, cumulative exponent admission and wasm32 allocation
+arithmetic limits remain explicit; no hard JSON/heap/time or kernel-proof claim.
 
-Solver opt-level1/debug assertions on2010 passed (pre-wide-CAS frame); earlier
-full release2010, string158, Z3 five-suite20 passes retained. The unoptimized
-UF retry still times out600s; its tight-budget phase passed. Old4G debug full
-run was scope OOM, not a gate pass. Current non-kernel workspace release8G/two
-threads terminated143: cgroup OOM in solver (8,329,472kB anon RSS), not a pass.
-Previous5905/15 ignored is Boolean frame.
+Final host51 and host+target debug/release clippy pass. Actual debug/release
+Node/Chromium727 checks pass. Playground64 passes in both profiles (release retry; initial worker-init
+timeout retained in notes). Shared oracle covers all32 small polynomials,4 zero/28 nonzero
+divisors, parity-cancelled zero, multiword arithmetic, tampered receipts and
+both dense-budget routes. Final snapshot baseline4 passes; deleting the subject guard kills exactly1. First4G/two-compiler baseline was
+cgroup OOM, not a mutation measurement; serial retry passed. Release web
+13,454,777 bytes/gzip3,935,470; exact digest in notes.
 
-Old kernel finished2654 passed/1 ignored, old dependency frame. Binary archived
-with SHA. Fresh kernel compile and2655-name collection pass; supervisor981901
-runs40G/one thread,32-name batches, digest checked. Covered352 so far; logs and
-manifest under /var/tmp/axeyum-wasm-kernel-current-*. No full current aggregate.
+Workspace excluding kernel/solver passed3917/0 failed/15 ignored,24 binaries;
+its pre-dense binding51 is refreshed by final focused51. Native CAS production
+unchanged. Corrected full-feature solver2010 passes12G/serial. Combined non-kernel
+population5927 covered; no kernel included in that count.
+Previous full workspace8G/two threads was scope OOM in solver, not a gate pass.
+Dispatch12 passed; all five frames comparable,4 advisory; no baseline raised.
 
-Retries: workspace excluding solver4G/serial; solver12G/serial; dispatch4G.
-Next: finish running workspace/kernel plus dispatch gate; review bounded GF(2),
-then continue standalone
-capability, proof reconstruction and recursion/resource audits. Wide arithmetic
-is explicit and partial, not a replacement objective for the full WASM goal.
+Current kernel supervisor981901 remains live40G/one thread,32-name batches with
+binary digest checks;800/2655 names completed. Old2654/1 ignored pass is an older
+dependency frame and retained only as history. No full current aggregate claim.
+
+Next: finish current kernel gate; continue GF(2) artifact and number-theory
+certificate bridges, remaining portable families and resource review.
+Continue remaining portable families, proof reconstruction and recursion/resource
+audits. Full WASM coverage is not inferred from linkage or this domain slice.
 [Review and measurements](docs/plan/notes/wasm-runtime.md).
 
 ### SOL — Solver parity

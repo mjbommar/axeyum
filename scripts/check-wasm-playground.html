@@ -45,6 +45,9 @@ try {
   const wide = await runExample('wide-rational');
   assert(wide.status === 'computed', 'wide rational example computed');
   assert(wide.value.numerator === '-340282366920938463463374607431768211457' && wide.value.denominator === '3', 'wide rational example retains low bit and sign');
+  const binary = await runExample('gf2');
+  assert(binary.irreducible === true && binary.verification === 'rabin_identity_replay' && binary.checkers.join(',') === 'packed_rabin,dense_coefficients', 'binary polynomial certificate replayed');
+  assert(binary.certificate.polynomial.join(',') === '0,1,3' && binary.certificate.frobenius.length === 3, 'binary polynomial complete receipt displayed');
   const field = await runExample('finite-field');
   assert(field.status === 'computed' && field.factorization_rechecked, 'finite-field example replayed');
   assert(field.unit === '2' && field.factors.length === 2, 'finite-field example preserves non-monic unit');

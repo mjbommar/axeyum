@@ -66,3 +66,8 @@ roots explicitly. See the [CAS guide](../../docs/user-guide/wasm-cas.md#prime-fi
 Scalar and matrix rational inputs accept arbitrary-precision decimal components,
 so large exact outputs can be reused without narrowing. Literal promotion pool
 exhaustion remains an explicit unknown result through both routes.
+
+The CAS `gf2` domain exposes bounded binary polynomial arithmetic and Rabin
+irreducibility receipts, with a separately callable identity checker bound to
+the requested polynomial. Exponent arrays use parity: duplicates cancel.
+See the [CAS guide](../../docs/user-guide/wasm-cas.md#binary-polynomials-and-rabin-receipts).

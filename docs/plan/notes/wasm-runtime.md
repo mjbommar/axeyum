@@ -726,3 +726,92 @@ another heavy job while all four remain live. Logs respectively
 /var/tmp/axeyum-wasm-wide-workspace-without-solver.log,
 /var/tmp/axeyum-wasm-wide-solver-serial.log and
 /var/tmp/axeyum-wasm-progress-frontier-current.log.
+
+### GF(2) binding implementation (in progress)
+
+Added nine structured operations with u32 parity-exponent arrays, native degree/
+work limits, cumulative exponent admission and bounded receipt-record conversion.
+Separate checker binds the canonical receipt polynomial to the explicit input,
+then invokes native independent Rabin identity replay. Positive producer results
+also replay; reducibility remains computed, not independently certified. No
+kernel source or native CAS arithmetic changed. ADR-2450 records contracts.
+
+Host binding51 tests and all-target clippy pass; debug WASM builds, Node723
+checks pass. Includes exhaustive0..31 trial-divisor oracle,4 zero/28 nonzero
+binary divisors, parity-cancelled zero divisor and multiword product/division.
+Browser, snapshot mutation and optimized validation are pending.
+
+Dispatch current-source suite passed12 tests in141.50s. Preserved all five raw
+artifacts in /var/tmp/axeyum-wasm-progress-frontier-current-artifacts and reverted
+only the generated tracked artifacts this invocation overwrote. Source frame:
+wide native CAS, before GF(2) binding (binding not a dispatch dependency).
+Reference machine i9-12900K P-cores; host Xeon E3-1225v6,4CPUs. BV40(scale.759),
+LIA35(.789), NIA40(.791), NRA40(.788), strings40(.929); all comparable, firstfour
+non-ratchetable/advisory, strings ratchetable. Host load3.50→5.60 alongsideother
+jobs; no baseline increase inferred or committed.
+
+- Chromium debug also passes723 runtime checks; actual CDP-driven playground
+  passes64 interactions including the complete GF(2) receipt example. The first
+  virtual-time dump left the page running and is not counted as UI evidence.
+- First GF(2) mutation baseline did not build:4G/two compiler jobs hit cgroup
+  OOM at20:53:43, scope run-p1027993-i1023388, kernel rustc PID1028204 anon
+  RSS2,760,828kB alongside another compiler. No mutation kill measured. Retrying
+ 4G with one compiler job, same persistent cache, separate serial log.
+- Standalone solver retry initially omitted full features:102 default tests
+  passed, narrower than required. Corrected full-feature12G/one-thread gate is
+  now session8180, /var/tmp/axeyum-wasm-wide-solver-full-serial.log. Earlier
+ 102-test run is not substituted for the2010-test full population.
+
+- Subsequent source review found gf2_independent's dense-byte checker, separate
+  from packed arithmetic/division/gcd. Both positive production and stored
+  receipt replay now invoke it with separate max_coefficient_ops string budget.
+  Added dense-phase exhaustion and wasm32-addressable degree controls. Earlier
+ 51/723/64 checks precede this addition; current final validation is pending.
+  The running serial mutation snapshot also predates this addition, so record
+  its frame explicitly and refresh the subject guard control afterward.
+- GF(2) half-degree canonical artifacts also have native JSON encode/decode
+  routes with byte/provenance limits and both checkers. They carry a narrower
+  shape statement, so do not relabel the general Rabin receipt as that artifact.
+  A future artifact bridge should preserve that canonical format and statement.
+
+- Non-kernel/non-solver workspace retry completed exit0:3917 passed/0 failed/
+ 15 ignored across24 nonempty library binaries. This includes the first GF(2)
+ binding51 before dense replay; final focused51 run refreshes that source frame.
+ Native CAS/IR/kernel production code is unchanged by the GF(2) binding work.
+ Final gate session75672 covers host51, host+target clippy, debug/release WASM
+ builds and target release clippy. Full-feature solver8180 remains separate.
+
+- Final host51 passes; host all-target and target debug/release clippy pass.
+  Both debug and release WASM build. Final Node and Chromium727 each pass in
+  both profiles; debug CDP playground64 passes, release UI is pending.
+  Dense production and stored-receipt zero-budget controls both decline with
+  phase dense_coefficients; catalog names both actual checker implementations.
+- Optimized web artifact13,454,777 bytes; deterministic gzip3,935,470 bytes;
+  SHA25605fd1fa77b9621bc5cfd76bcaedfc101d5b8cdda5fbf7ab8ce7db44f36bd49fe.
+  Release Node/web glue in target/wasm-gf2-release-{node,web}; ignored playground
+  pkg now holds the release bundle. Final logs use /var/tmp/axeyum-wasm-gf2-final-*.
+- Pre-dense serial mutation completed:4 green baseline tests, subject-guard
+  deletion killed exactly certificate_is_bound_to_requested_polynomial. Fresh
+  final-source control session7380 runs8G/two compilers; scope totals60G with
+  kernel40G and full solver12G. Final kernel coverage640; same supervisor live.
+
+- Final-source mutation completed exit0:4 green baseline tests; dropping subject
+  binding killed exactly certificate_is_bound_to_requested_polynomial. This
+  snapshot includes dense replay and the portable allocation-degree guard.
+- Corrected current-source full-feature solver library passed2010/0 failed/
+ 0 ignored,357.35s,12G/one thread. Its tight UF phase and generous UNSAT phase
+  both passed; all reconstruction tests completed. Combined with the3917-test
+  non-kernel/non-solver partition, current non-kernel population5927 is covered
+  (binding refreshed separately at final51). Do not include kernel in this claim.
+- First final release UI run failed checks0, worker-initialization60s timeout.
+  Direct CDP inspection afterward showed engine ready within5s and no page
+  exception. Retrying the unchanged64-interaction test after compiler/solver
+  load ended; no timeout/assertion weakening. Preserve both failure and retry.
+
+- Unchanged release playground retry passed64 interactions after compile/solver
+  load ended. Both debug/release runtime727 and UI64 are now measured; first
+  worker-init timeout remains recorded above. No production change or test
+  relaxation was needed for this retry, and its cause is not asserted as proven.
+- Final current kernel800/2655 names completed, supervisor981901 still live.
+  Kernel remains the only pending library aggregate population. GF(2) work is a
+  completed expansion slice, not completion of the larger WASM capability goal.

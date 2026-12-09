@@ -277,3 +277,54 @@ Frobenius methods also require p to fit u64; linear arithmetic and roots work
 above u64 within the exact primality range. Limits do not bound total heap or
 wall time. Use a worker and Cancel for expensive computations. The playground
 includes a finite-field factorization example.
+
+## Binary polynomials and Rabin receipts
+
+The `gf2` domain operates on GF(2)[x]. A polynomial is an array of nonnegative
+u32 exponents: `[0,1,3]` means 1+x+x³, `[]` is zero, and repeated exponents
+cancel modulo two. Returned arrays are ascending and unique. All nine operation
+names are discoverable with `{"op":"gf2","request":{"operation":{"op":"capabilities"}}}`.
+
+```json
+{"op":"gf2","request":{"operation":{"op":"certify_irreducible","input":[0,1,3]}}}
+```
+
+Arithmetic operations are `normalize`/`square` with `input`, and
+`add`/`mul`/`div_rem`/`gcd` with `left` and `right` arrays. Results contain
+`exponents`; division contains `quotient` and `remainder`. Arithmetic responses
+include the native approximate `word_ops` as a decimal string. Division by zero
+returns `unknown` with reason `gf2_division_by_zero`; gcd(0,0) is zero.
+
+`certify_irreducible` returns `irreducible`, and a complete `certificate` for
+positive results after independent native replay. A negative result is a
+computation without a reducibility certificate. Zero and constant inputs decline
+with `gf2_not_positive_degree`. A positive receipt contains `polynomial`,
+`frobenius` entries (`quotient`, `remainder`), and `bezout` entries
+(`prime_divisor`, `polynomial_coefficient`, `frobenius_coefficient`).
+
+To check a stored receipt, send `check_irreducible_certificate` with a separate
+`input` polynomial and the `certificate`. The checker requires the certificate's
+canonical subject to equal the requested input, then independently checks all
+Rabin identities. Successful replay returns `status:"checked"`, `valid:true` and
+`evidence_scope:"cas-internal"`. Invalid subjects or identities return `invalid`;
+no kernel admission is implied. Unknown fields and malformed arrays are errors.
+
+Optional request `limits` defaults to `max_input_degree:4096`,
+`max_intermediate_degree:8192`, `max_frobenius_steps:4096`,
+`max_word_ops:"50000000"`, `max_coefficient_ops:"500000000"`,
+`max_exponents:100000`. Exponent admission is shared
+across input, receipt fields and output; duplicate entries also consume this
+budget. Degree, exponent, record, Frobenius and native word-work exhaustion
+return explicit unknown reasons. The work limit applies per native context;
+production and independent replay each receive one context. JSON decoding,
+wall time and total heap use are not capped by these controls. Worker
+cancellation terminates the runtime instance.
+
+Positive replay uses both native checkers: packed Rabin identities and a separate
+dense byte-coefficient implementation that shares no packed arithmetic, division,
+gcd or producer verdict. `max_coefficient_ops` (decimal string, default
+"500000000") bounds the dense checker's work separately; declines include
+`phase:"dense_coefficients"`. The result names both `checkers`. Degree settings
+above1073741822 decline with `gf2_addressable_degree_limit`, keeping two dense
+polynomial degrees plus one representable as a wasm32 vector capacity. This
+arithmetic bound does not promise that a requested allocation fits available RAM.
