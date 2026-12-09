@@ -1395,3 +1395,61 @@ counts, return codes and binary hash per batch; completion still pending.
 Next resource work includes other symbolic normalization callers, elimination,
 rendering and persistent rational pools. Remaining unexposed useful families
 remain part of the original goal; this increment does not complete it.
+
+
+### Direct native CNF search and normalization call audit (2026-12-09, ADR-2900)
+
+Added solve_cnf_json, the11th root export: native DIMACS parser and native CDCL
+producer, complete assignment evaluation, independent DRAT revalidation and
+returned text proof/assignment for separate evidence replay. Formula and proof
+byte digests preserve source binding. Default admission16 MiB JSON,100,000
+variables,200,000 clauses,100,000 conflicts and1,000,000 proof steps. Zero
+conflicts means no search. Proof-step admission is after production; this is
+not a heap/CPU cap. Strict optional u32 controls and effective-profile replay.
+Playground dedicated CNF mode/example runs through the existing worker.
+No native source, manifest, dependency or proof-format changes in this slice.
+
+Host79 and all-target clippy pass. Actual debug/release WASM builds and target
+clippy pass. Node/Chromium1836 each and playground88 each pass in both profiles.
+Runtime tests independently enumerate64 subsets of six unit/binary clauses,
+compare each verdict with all four truth assignments, and independently replay
+every returned model/proof. Include unused variables, empty formulas/clauses,
+tautologies, nontrivial search UNSAT, exact digest binding, deterministic repeat,
+malformed DIMACS, strict profiles and zero/raised admission controls.
+Release web13,774,117 bytes; deterministic gzip4,028,777 bytes; SHA256
+55da56c56f59954077048257641aa166dbef2f19162d7ffe17247e85e053de18.
+Playground package byte-matches release. Glue target/wasm-cnf-{debug,release}-
+{node,web}. Logs /var/tmp/axeyum-wasm-cnf-:host,target,debug/release-browser,
+debug/release-ui,mutation,workspace,fmt,links. Mutation baseline3 passed; deleting complete-proof acceptance kills exactly1
+negative test. Foreground release workspace excluding kernel completed exit0:
+5961 passed/0 failed/15 ignored across25 binaries (21 nonempty/4 zero-library
+populations), including CAS2161,solver2010 and WASM79. Counts independently
+recomputed from the log. Formatting, JS syntax, ADR index and links pass.
+
+Normalization source audit at b975185f4 (native sources unchanged here):
+
+| Caller | Actual native route | Remaining admission gap |
+|---|---|---|
+| WASM normalize | normalize_with_limits, except closed wide eval | Scoped budgets now present; output conversion/persistent rational pool separate |
+| WASM expand/cancel | normalize_rational -> normalize_rational_classified -> RatFunc arithmetic | Rational numerator/denominator expansion has no shared native budget |
+| WASM simplify | eager candidate array: cancel,expand,trigsimp,cancel(expand_trig), gamma transforms | Choosing a small result does not avoid computing every expensive candidate |
+| WASM equal and certificate replay | native equal -> rational normalization and independent recheck | Metering polynomial normalize alone cannot bound the rational/atom paths |
+| degree/coeff/leading_coeff/poly_gcd/poly_lcm/poly_div | normalize -> to_univariate | Input polynomial expansion unrestricted; dense degree materialization needs its own admission |
+| calculus and matrix symbolic callers | native simplify/equality/normalization transitively | Derivative AST/output growth and repeated candidate passes require end-to-end accounting |
+
+A preflight bounded polynomial call followed by an unrestricted native operation
+would repeat work and miss rational/atom expansion; it is not a complete fix.
+Next native design should carry explicit per-call budgets through RatFunc,
+atom canonicalization and rechecking, retaining radical/log/exp identities and
+ordinary binomials. Infallible native constructors must not receive fabricated
+zero/sentinel polynomials on exhaustion. Keep original APIs compatible while
+introducing explicit limited outcomes. This work remains open alongside
+incremental CNF/assumptions and the unexposed groups/algebra/analytic families.
+
+
+Kernel handoff after direct CNF gates: supervisor1410676 remains live; native
+source fingerprint independently matches the original normalization frame.
+Independent partial audit confirms the actual binary --list equals the2655-name
+authority and original binary SHA; every individual name in9 completed batches
+matches its manifest range,288 distinct names with no duplicates. This is partial
+evidence, not a completed kernel gate. Continue the same process and reservation.

@@ -64,6 +64,7 @@
     <button class="chip" data-ex="integer-gcd">integer GCD certificate</button>
     <button class="chip" data-ex="geometry">geometry certificate</button>
     <button class="chip" data-ex="lean">Lean kernel import</button>
+    <button class="chip" data-ex="cnf">CNF solve + proof</button>
     <button class="chip" data-ex="evidence">DRAT proof check</button>
     <button class="chip" data-ex="configured">configured solver</button>
   </div>
@@ -81,6 +82,7 @@
       <option value="cas-limits">CAS with admission limits (JSON)</option>
       <option value="cas">Computer algebra (JSON)</option>
       <option value="lean">Lean export (NDJSON)</option>
+      <option value="cnf">Direct CNF solve (JSON)</option>
       <option value="evidence">CNF evidence (JSON)</option>
       <option value="configured">Configured solver (JSON)</option>
       <option value="geometry">Geometry certificate (JSON)</option>
@@ -123,6 +125,7 @@ const EXAMPLES = {
   "matrix-power": JSON.stringify({op: "matrix", request: {operation: {op: "pow", input: {rows: 2, cols: 2, data: [0, -1, 1, 0].map(n => ({kind: "rational", numerator: String(n), denominator: "1"}))}, exponent: 4294967295}}}, null, 2),
   matrix: JSON.stringify({op: "matrix", request: {operation: {op: "inverse", input: {rows: 2, cols: 2, data: [1, 2, 3, 5].map(n => ({kind: "rational", numerator: String(n), denominator: "1"}))}}}}, null, 2),
   configured: JSON.stringify({op: "run", mode: "session", input: "(set-logic QF_BV) (declare-const x (_ BitVec 8)) (assert (= x #x2a)) (check-sat) (get-value (x))", config: {timeout_ms: 2000, node_budget: "10000", model_preference: "zero"}}, null, 2),
+  cnf: JSON.stringify({formula: "p cnf 2 4\n1 2 0\n-1 2 0\n1 -2 0\n-1 -2 0\n", limits: {max_conflicts: 100000, max_proof_steps: 100000}}, null, 2),
   evidence: JSON.stringify({op: "drat", formula: "p cnf 1 2\n1 0\n-1 0\n", proof: "0\n", max_steps: 100000}, null, 2),
   lean: "{\"meta\":{\"exporter\":{\"name\":\"lean4export\",\"version\":\"3.1.0\"},\"format\":{\"version\":\"3.1.0\"},\"lean\":{\"githash\":\"example-untrusted-provenance\",\"version\":\"4.30.0\"}}}\n{\"in\":1,\"str\":{\"pre\":0,\"str\":\"P\"}}\n{\"in\":2,\"str\":{\"pre\":0,\"str\":\"identity\"}}\n{\"in\":3,\"str\":{\"pre\":0,\"str\":\"h\"}}\n{\"ie\":0,\"sort\":0}\n{\"axiom\":{\"isUnsafe\":false,\"levelParams\":[],\"name\":1,\"type\":0}}\n{\"ie\":1,\"const\":{\"name\":1,\"us\":[]}}\n{\"ie\":2,\"bvar\":0}\n{\"ie\":3,\"forallE\":{\"binderInfo\":\"default\",\"body\":1,\"name\":3,\"type\":1}}\n{\"ie\":4,\"lam\":{\"binderInfo\":\"default\",\"body\":2,\"name\":3,\"type\":1}}\n{\"thm\":{\"all\":[2],\"levelParams\":[],\"name\":2,\"type\":3,\"value\":4}}\n",
   cas: JSON.stringify({op: "integrate", var: "x", expr: {
@@ -174,19 +177,19 @@ $("query").value = EXAMPLES.sat;
 for (const c of document.querySelectorAll(".chip"))
   c.onclick = () => {
     $("query").value = EXAMPLES[c.dataset.ex];
-    $("mode").value = c.dataset.ex === "resource" ? "cas-limits" : c.dataset.ex === "optimize" ? "lex" : ["matrix", "matrix-power", "integer-gcd", "boolean", "finite-field", "wide-rational", "gf2", "number-theory", "gf2-artifact"].includes(c.dataset.ex) ? "cas" : ["cas", "cas-limits", "lean", "evidence", "configured", "geometry"].includes(c.dataset.ex) ? c.dataset.ex : "session";
+    $("mode").value = c.dataset.ex === "resource" ? "cas-limits" : c.dataset.ex === "optimize" ? "lex" : ["matrix", "matrix-power", "integer-gcd", "boolean", "finite-field", "wide-rational", "gf2", "number-theory", "gf2-artifact"].includes(c.dataset.ex) ? "cas" : ["cas", "cas-limits", "lean", "evidence", "configured", "geometry", "cnf"].includes(c.dataset.ex) ? c.dataset.ex : "session";
     if (c.dataset.ex === "resource") $("cas-limits").value = JSON.stringify({max_estimated_bits: 128}, null, 2);
     updateMode();
   };
 
 function updateMode() {
-  const cas = ["cas", "cas-limits", "lean", "evidence", "configured", "geometry"].includes($("mode").value);
+  const cas = ["cas", "cas-limits", "lean", "evidence", "configured", "geometry", "cnf"].includes($("mode").value);
   $("timeout").disabled = cas;
   const limited = $("mode").value === "cas-limits";
   $("cas-limits-panel").hidden = !limited;
   $("cas-limits").disabled = !limited;
   $("budget-note").textContent = cas
-    ? "Configured solver uses its JSON budgets; CAS admission is separate from a deadline; import/evidence have no clock budget. Cancel stops the worker. Import: 16 MiB/record, 2M records. Geometry: 16 MiB input."
+    ? "CNF and configured solver use their JSON budgets; CAS admission is separate from a deadline; import/evidence have no clock budget. Cancel stops the worker. Import: 16 MiB/record, 2M records. Geometry: 16 MiB input."
     : "Timeout applies per query or objective.";
 }
 $("mode").onchange = updateMode;
@@ -263,7 +266,7 @@ function boot() {
 
 $("solve").onclick = () => {
   if (!worker || pending !== null) return;
-  const timeout = ["cas", "cas-limits", "lean", "evidence", "configured", "geometry"].includes($("mode").value) ? 0 : Number($("timeout").value);
+  const timeout = ["cas", "cas-limits", "lean", "evidence", "configured", "geometry", "cnf"].includes($("mode").value) ? 0 : Number($("timeout").value);
   if (!Number.isInteger(timeout) || timeout < 0 || timeout > 4294967295) {
     showResult("error", "Timeout must be an integer from 0 to 4294967295 ms.");
     return;

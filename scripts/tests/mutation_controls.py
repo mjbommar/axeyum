@@ -13986,5 +13986,13 @@ SUITES["wasm-polynomial-normalization-routing"] = (
       "                computed(cas::normalize(&expr).map(|p| p.to_expr()))")],
 )
 
+SUITES["wasm-cnf-search-proof-checker"] = (
+    "crates/axeyum-wasm/src/cnf.rs",
+    Cargo(("-p", "axeyum-wasm", "--lib", "cnf::tests::"), "wasm-cas"),
+    [("drop complete UNSAT revalidation",
+      "    if outcome != DratCheckOutcome::Verified(true) {",
+      "    if false && outcome != DratCheckOutcome::Verified(true) {")],
+)
+
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv))

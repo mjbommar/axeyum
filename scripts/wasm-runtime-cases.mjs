@@ -288,6 +288,40 @@ export function checkRuntime(wasm) {
   equal(JSON.parse(wasm.check_lean_export_json('invalid JSON', 1000000, 10000)).status, 'error', 'invalid export syntax');
   equal(JSON.parse(wasm.check_lean_export_json(leanStream, 0, 10000)).category, 'configuration', 'positive import limits');
   const evidence = request => JSON.parse(wasm.check_cnf_evidence_json(JSON.stringify(request)));
+  const cnfSolve = (formula, limits = {}) => JSON.parse(wasm.solve_cnf_json(JSON.stringify({formula, limits})));
+  const searchUnsat = 'p cnf 2 4\n1 2 0\n-1 2 0\n1 -2 0\n-1 -2 0\n';
+  const generatedProof = cnfSolve(searchUnsat);
+  equal([generatedProof.status, generatedProof.assurance], ['unsat', 'drat_rechecked'], 'native CDCL produces checked DRAT');
+  const proofReplay = evidence({op: 'drat', formula: searchUnsat, proof: generatedProof.proof, max_steps: 100});
+  equal(proofReplay.claim, 'unsat', 'generated proof independently replayed');
+  equal([generatedProof.formula_sha256, generatedProof.proof_sha256], [proofReplay.formula_sha256, proofReplay.evidence_sha256], 'search binds exact premise and proof bytes');
+  equal(cnfSolve(searchUnsat), generatedProof, 'direct CNF search is deterministic');
+  for (const [limits, reason] of [
+    [{max_conflicts: 0}, 'conflict_limit'], [{max_variables: 1}, 'variable_limit'],
+    [{max_clauses: 3}, 'clause_limit'], [{max_proof_steps: 0}, 'proof_step_limit'],
+    [{max_request_bytes: 0}, 'request_byte_limit'],
+  ]) {
+    const result = cnfSolve(searchUnsat, limits);
+    equal([result.status, result.reason, result.proof], ['unknown', reason, undefined], 'CNF admission is not a verdict');
+    equal(cnfSolve(searchUnsat, result.effective_limits), result, 'CNF effective profile replays');
+  }
+  equal(cnfSolve('p cnf 4294967295 0\n').reason, 'variable_limit', 'declared population admitted before solver allocation');
+  for (const formula of ['', 'p cnf 1 1\n2 0\n', 'p cnf 1 2\n1 0\n']) equal(cnfSolve(formula).status, 'error', 'malformed DIMACS rejected');
+  for (const limits of [{max_conflicts: '0'}, {typo: 1}]) equal(cnfSolve(searchUnsat, limits).status, 'error', 'strict CNF controls');
+  // Exhaust all subsets of a fixed clause population; brute force is independent of search.
+  const clausePopulation = [[1], [-1], [2], [-2], [1, 2], [-1, -2]];
+  for (let mask = 0; mask < 64; mask++) {
+    const clauses = clausePopulation.filter((_, i) => mask & (1 << i));
+    const formula = `p cnf 3 ${clauses.length}\n${clauses.map(c => c.join(' ') + ' 0').join('\n')}\n`;
+    const sat = [0, 1, 2, 3].some(bits => clauses.every(c => c.some(l => Boolean(bits & (1 << (Math.abs(l) - 1))) === (l > 0))));
+    const result = cnfSolve(formula);
+    equal(result.status, sat ? 'sat' : 'unsat', 'CNF exhaustive truth assignment comparison');
+    const replay = sat ? evidence({op: 'model', formula, assignment: result.assignment})
+      : evidence({op: 'drat', formula, proof: result.proof, max_steps: 100});
+    equal(replay.claim, result.status, 'every direct CNF result carries reusable evidence');
+    if (sat) equal(result.assignment.length, 3, 'CNF model includes unused declared variables');
+  }
+  for (const [formula, expected] of [['p cnf 0 0\n', 'sat'], ['p cnf 0 1\n0\n', 'unsat'], ['p cnf 2 1\n1 -1 0\n', 'sat']]) equal(cnfSolve(formula).status, expected, 'degenerate CNF remains supported');
   const unsatCnf = 'p cnf 1 2\n1 0\n-1 0\n';
   const satCnf = 'p cnf 1 1\n1 0\n';
   for (const [op, proof] of [['drat', '0\n'], ['drat_binary', [97, 0]], ['lrat', '3 0 1 2 0\n']]) {

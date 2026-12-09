@@ -182,6 +182,12 @@ solve_smtlib_json(input: string, timeout_ms: number) -> string
 solve_smtlib_session_json(input: string, timeout_ms: number) -> string
 optimize_smtlib_json(input: string, timeout_ms: number, lexicographic: boolean) -> string
 cas_json(request: string) -> string
+cas_json_with_limits(request: string, limits: string) -> string
+solver_json(request: string) -> string
+solve_cnf_json(request: string) -> string
+check_cnf_evidence_json(request: string) -> string
+check_lean_export_json(input: string, max_line_bytes: number, max_records: number) -> string
+check_geometry_certificate_json(input: string, max_bytes: number) -> string
 version() -> string
 ```
 
@@ -349,6 +355,40 @@ map or authenticate a producer. Text DRAT streams through the native checker;
 binary DRAT and LRAT parse before applying their step budgets. Step budgets are
 neither time nor hard memory budgets. Use a worker for cancellation; the
 playground's **DRAT proof check** example does this and displays the receipt.
+
+### Direct CNF search
+
+`solve_cnf_json(JSON.stringify({formula, limits: {max_conflicts: 100000}}))`
+searches DIMACS with the pure Rust CDCL engine. `formula` is DIMACS text;
+`limits` is optional, with optional u32 fields:
+
+| Field | Default | Admission point |
+|---|---:|---|
+| `max_request_bytes` | 16777216 | Entire JSON request; optional stricter limit after decoding |
+| `max_variables` | 100000 | Declared variable population before solver allocation |
+| `max_clauses` | 200000 | Parsed clause population before search |
+| `max_conflicts` | 100000 | Native deterministic conflict budget; zero admits no search |
+| `max_proof_steps` | 1000000 | Produced proof before checking/serialization |
+
+A fixed16 MiB ceiling also applies before JSON decoding. Unknown fields,
+incorrect types and malformed DIMACS return `error`. Scoped admission returns
+`unknown` with a reason; it never fabricates a verdict. Search responses and
+admission refusals report `effective_limits` and an exact `formula_sha256` under schema
+`axeyum.cnf-solve.v1`. A lower request-byte refusal still reports these fields;
+the fixed predecode refusal only reports schema/status/reason.
+
+SAT returns `assignment` (including unused declared variables) and assurance
+`model_rechecked`. UNSAT returns text `proof`, `proof_kind: "drat"`,
+`proof_sha256`, and assurance `drat_rechecked`. The binding independently
+checks the native result against the parsed source. Replay stored results with
+`check_cnf_evidence_json`, using `op: "model"` or `op: "drat"` and the original
+DIMACS bytes. A checker failure returns an error. These are CNF receipts;
+Lean admission and SMT lowering/lifting remain separate.
+
+Proof-step admission happens after proof production. Conflict counts do not
+bound propagation, and none of these controls is a hard heap/time ceiling.
+Calls are synchronous; the playground's **CNF solve + proof** example runs in
+a worker, which can be terminated to cancel. Its JSON controls supply budgets.
 
 ### Configured solver requests
 

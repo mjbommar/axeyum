@@ -83,6 +83,9 @@ try {
   assert(imported.status === 'checked', 'Lean import admitted');
   assert(imported.footprints.find(d => d.name === 'identity').assumptions[0].name === 'P', 'Lean actual axiom footprint');
   assert(get('timeout').disabled, 'import uses record limits and worker cancellation');
+  const directCnf = await runExample('cnf');
+  assert(directCnf.status === 'unsat' && directCnf.assurance === 'drat_rechecked' && typeof directCnf.proof === 'string', 'direct CDCL search returns checked proof');
+  assert(get('timeout').disabled, 'CNF uses JSON conflict budget');
   const checkedProof = await runExample('evidence');
   assert(checkedProof.status === 'verified' && checkedProof.claim === 'unsat', 'independent DRAT check');
   assert(get('timeout').disabled, 'proof checking uses step limit and worker cancellation');

@@ -36,6 +36,12 @@ actual kernel axiom footprints. No arena handles escape; see the
 text/binary DRAT or textual LRAT against explicit DIMACS premises. Proof step
 limits decline as unknown; incomplete proofs never certify UNSAT.
 
+`solve_cnf_json(request)` searches DIMACS directly with the native CDCL core.
+SAT returns a rechecked total Boolean assignment; UNSAT returns independently
+checked text DRAT. Both can be replayed through the evidence endpoint. Strict
+JSON controls admit input size, variables, clauses, conflicts and proof steps.
+See the [WASM guide](../../docs/user-guide/wasm.md#direct-cnf-search).
+
 `solver_json(request)` adds strict configured solve/session/box/lex requests,
 with budget strings, native BV policies, model preferences and replayable
 effective configuration. Request `{"op":"capabilities"}` for its control catalog.

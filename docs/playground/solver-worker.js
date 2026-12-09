@@ -18,6 +18,7 @@ self.onmessage = async ({data}) => {
       case 'lex': text = wasm.optimize_smtlib_json(data.input, data.timeout, true); break;
       case 'geometry': text = wasm.check_geometry_certificate_json(data.input, 16 * 1024 * 1024); break;
       case 'configured': text = wasm.solver_json(data.input); break;
+      case 'cnf': text = wasm.solve_cnf_json(data.input); break;
       case 'evidence': text = wasm.check_cnf_evidence_json(data.input); break;
       case 'cas': text = wasm.cas_json(data.input); break;
       case 'cas-limits': text = wasm.cas_json_with_limits(data.input, data.limits); break;
