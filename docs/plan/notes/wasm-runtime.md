@@ -2641,3 +2641,20 @@ Clippy and actual debug/release target builds/Node. Wire mutation supervisor
 Scripts/logs /var/tmp/axeyum-wasm-abelian-{bridge-validation,wire-mutations}.
 Keep worktree native sources frozen for their audit and main sources frozen for
 live gates. Main's validated browser artifact does not include this extension.
+
+
+### Abelianness host and browser isolation checkpoint
+
+Isolated branch latest9494effcf: all152 host tests pass, including all3 new
+abelianness cases. Host Clippy running in bridge2555729/tool27537; actual debug/
+release target+Node follow. A separately served worktree at localhost8766
+(server tool30660) preserves main's validated localhost8765 playground package.
+Browser supervisor2559753/tool63928, /var/tmp/axeyum-wasm-abelian-browser.py,
+waits debug Node7364 success before Chromium7364/UI164, then repeats after
+release target success. Records hashes of sources, runtime/UI test files, and
+JS/WASM artifacts before and after each profile. No browser pass claimed yet.
+Wire mutation supervisor2556389 still waits bridge success before its2 controls.
+Native CAS source frame remains intact; branch gen-plan --check and links pass
+following a corrected generated CATALOG entry for the newly tracked note.
+Main workspace still compiles under2517101; kernel partial1119/0/1 across1120
+of2655 names (35 batches), no failures, incomplete. Source freezes preserved.

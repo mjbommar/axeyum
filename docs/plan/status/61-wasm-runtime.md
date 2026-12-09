@@ -19,19 +19,20 @@ All15 WASM replay/codec mutations kill1 each, nonzero baselines, audited.
 Main source frame080f66366716ec143051c396ea255d2d3f34fd5a6b96f9ac6e6bf0e5a92903b3.
 
 Native kernel LIVE PID2495603, /var/tmp/axeyum-wasm-kernel-permgroup-bound:
-partial1056/2655 names,1055/0/1,33 batches. Source2713c681ceddc0427876d7212c5f9eac16d1ad1a6681836d7db3f2a20ea5f6b8.
+partial1120/2655 names,1119/0/1,35 batches. Source2713c681ceddc0427876d7212c5f9eac16d1ad1a6681836d7db3f2a20ea5f6b8.
 Main queue LIVE PID2517101/tool61684: codec controls completed, workspace25
 compiling, then exact source/binary/name audit, host Clippy and full solver.
 Prefix /var/tmp/axeyum-wasm-permgroup-. ALL main Rust/manifests/root Cargo FROZEN.
 One40G kernel runtime; at most two8G cargo jobs. Never restart a live gate.
 
 Isolated /var/tmp/axeyum-wasm-group-abelian, branch
-agent/wasm/group-abelian-admission (latest e3d61b106), preserves main freeze.
+agent/wasm/group-abelian-admission (latest9494effcf), preserves main freeze.
 Native direct abelianness: focused7/Clippy/full CAS2202/0/11 over2213 names and
-6 mutations kill1 PASS. WASM route/codec/examples implemented but UNVERIFIED.
-Bridge PID2555729/tool27537 compiles host, then Clippy/debug+release target/Node;
+6 mutations kill1 PASS. WASM route/codec/examples implemented; host152 PASS, actual WASM UNVERIFIED.
+Bridge PID2555729/tool27537 runs Clippy, then debug/release target+Node;
 wire mutation queue2556389/tool71967 waits bridge success. Branch lane62 has
-source/artifact context. Not integrated into main or validated browser release.
+source/artifact context. Browser queue2559753/tool63928 waits Node, then both profiles at localhost8766
+(server tool30660); main playground release preserved. Not integrated.
 
 Next: inspect both queues, resolve actual findings, run isolated browser checks,
 audit broad gates and integrate only after main freeze ends. Kernel gate remains
