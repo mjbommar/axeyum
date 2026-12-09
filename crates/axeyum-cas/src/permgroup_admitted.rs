@@ -129,7 +129,7 @@ impl GroupBudget {
         }
         Ok(())
     }
-    fn action_point(&self, degree: usize, point: usize) -> Result<(), GroupBuildError> {
+    pub(super) fn action_point(&self, degree: usize, point: usize) -> Result<(), GroupBuildError> {
         self.degree(degree)?;
         if point >= degree {
             return Err(GroupBuildError::PointOutOfRange);
@@ -734,12 +734,7 @@ impl PermutationGroup {
         point: usize,
         budget: &mut GroupBudget,
     ) -> Result<BTreeSet<usize>, GroupBuildError> {
-        budget.action_point(self.degree, point)?;
-        budget.slots(self.generators.len())?;
-        let indices: Vec<usize> = (0..self.generators.len()).collect();
-        let orbit = budget.orbit(point, &indices, &self.generators, self.degree)?;
-        budget.nodes(orbit.len())?;
-        Ok(orbit.into_keys().collect())
+        super::orbit_closure_admitted(&self.generators, self.degree, point, budget)
     }
     /// Construct the point stabilizer through admitted Schreier generators.
     ///

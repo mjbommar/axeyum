@@ -14329,5 +14329,33 @@ SUITES["native-group-signed-codes"] = (
     ],
 )
 
+SUITES["native-group-standalone-orbit"] = (
+    "crates/axeyum-cas/src/permgroup_orbit.rs",
+    Cargo(("-p", "axeyum-cas", "--lib", "permgroup::orbit::tests::"), "wasm-cas"),
+    [
+        ("drop point domain admission", "    budget.action_point(degree, point)?;", "    budget.degree(degree)?;"),
+        ("drop orbit action dimensions", "        if generator.len() != degree {", "        if false && generator.len() != degree {"),
+        ("omit generator traversal", "            for generator in generators {", "            for generator in generators.iter().take(0) {"),
+        ("drop exact orbit comparison", "    if left != right {", "    if false && left != right {"),
+        ("skip independent orbit recomputation", "        let computed =\n            orbit_closure_admitted(&self.original_generators, self.degree, self.point, budget)\n                .map_err(|e| match e {\n                    GroupBuildError::Limit(limit) => OrbitCheckError::Limit(limit),\n                    GroupBuildError::DegreeMismatch => {\n                        OrbitCheckError::Invalid(OrbitStabilizerFailure::DegreeMismatch)\n                    }\n                    GroupBuildError::PointOutOfRange => {\n                        OrbitCheckError::Invalid(OrbitStabilizerFailure::PointOutOfRange)\n                    }\n                    GroupBuildError::OrderOverflow => {\n                        OrbitCheckError::Invalid(OrbitStabilizerFailure::Overflow)\n                    }\n                })?;\n", "        let computed = self.orbit.clone();\n"),
+    ],
+)
+
+SUITES["wasm-group-receipt-checking"] = (
+    "crates/axeyum-wasm/src/cas_group.rs",
+    Cargo(("-p", "axeyum-wasm", "--lib", "cas::group::tests::each_check_route_spends_verification_budget"), "wasm-cas"),
+    [
+        ("skip order replay", "Claim::Order(o) => order_check(wire.native_order(o)?.verify_admitted(native)),", "Claim::Order(o) => { let _ = o; Ok(()) },"),
+        ("skip membership replay", "            member_check(result.verify_admitted(&group, native))", "            let _ = result; Ok(())"),
+        ("skip orbit replay", "Claim::Orbit(o) => orbit_check(wire.native_orbit(o)?.verify_admitted(native)),", "Claim::Orbit(o) => { let _ = o; Ok(()) },"),
+        ("skip stabilizer replay", "            orbit_check(wire.native_stabilizer(s)?.verify_admitted(native))", "            let _ = s; Ok(())"),
+    ],
+)
+SUITES["wasm-group-publication-replay"] = (
+    "crates/axeyum-wasm/src/cas_group.rs",
+    Cargo(("-p", "axeyum-wasm", "--lib", "cas::group::tests::producer_order_replay_uses_the_shared_budget"), "wasm-cas"),
+    [("skip encoded receipt replay", "    check_certificate(&certificate, wire, native)?;", "    let _ = &certificate;")],
+)
+
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv))

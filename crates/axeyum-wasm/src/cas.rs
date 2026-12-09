@@ -9,6 +9,8 @@ mod finite_field;
 mod fps;
 #[path = "cas_gf2.rs"]
 mod gf2;
+#[path = "cas_group.rs"]
+mod group;
 #[path = "cas_matrix.rs"]
 mod matrix;
 #[path = "cas_number_theory.rs"]
@@ -384,6 +386,7 @@ requests! {
     Gf2 => "gf2" { request: gf2::Request },
     NumberTheory => "number_theory" { request: number_theory::Request },
     Permutation => "permutation" { request: permutation::Request },
+    PermutationGroup => "permutation_group" { request: Box<group::Request> },
     Statistics => "statistics" { request: statistics::Request },
     Fps => "fps" { request: fps::Request },
     Sequences => "sequences" { request: fps::sequences::Request },
@@ -706,6 +709,7 @@ fn run(request: Request, limits: &resources::Limits) -> Result<Value, Failure> {
         Request::Gf2 { request } => gf2::run(request)?,
         Request::NumberTheory { request } => number_theory::run(request)?,
         Request::Permutation { request } => permutation::run(request),
+        Request::PermutationGroup { request } => group::run(*request),
         Request::Statistics { request } => statistics::run(request, limits),
         Request::Fps { request } => fps::run(request, limits),
         Request::Sequences { request } => fps::sequences::run(request, limits),

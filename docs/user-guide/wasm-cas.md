@@ -909,3 +909,46 @@ primitives retain width/cost limits even with a raised profile. The bridge
 avoids expression/IR promotion and retains the native arbitrary-precision root
 fallback and scalar-content normalization. The playground demonstrates a
 complex-root convergence radius and finite coefficient evidence separately.
+
+
+## Permutation groups
+
+The `permutation_group` domain exposes admitted native Schreier–Sims operations:
+`capabilities`, `order`, `membership`, `orbit`, `stabilizer`, and `check`.
+For example, the order of the symmetric group on three points:
+
+```json
+{"op":"permutation_group","request":{"operation":{"op":"order","degree":3,"generators":[[1,0,2],[1,2,0]]}}}
+```
+
+Points and permutation images are zero-based u32 JSON numbers. Each generator
+must be a bijection of the declared degree. Generator order and duplicates are
+preserved in receipts. Membership additionally takes `subject`; orbit and
+stabilizer take `point`. Ask `capabilities` for the exact limit profile.
+An orbit query computes closure directly from the supplied action: it does not
+construct an order chain or require the group order to fit u128.
+
+Successful production returns `certified` with a schema-versioned `certificate`.
+Submit that object through `{"op":"check","certificate":...}` as the inner
+operation to independently replay it. Production decodes and rechecks its own
+wire receipt before publication, using the same checker as imported receipts.
+Order checking includes original-generator inclusion, terminal stabilizer
+triviality and Schreier closure. Membership preserves member, nonmember and
+degree-mismatch conclusions. Stabilizer replay checks ambient membership and the
+orbit–stabilizer relation. These are native receipt checks, not kernel admissions.
+The playground supplies examples and a **Check group receipt** button.
+
+Orders are u128 decimal strings; signed generator-word codes are i64 decimal
+strings. A terminal nonmembership residual point is `null`; an actual point zero
+is `0`. `source_sha256` hashes the compact typed source statement (claim kind,
+degree, ordered original generators, subject and point, with unused fields null).
+`certificate_sha256` hashes compact typed certificate serialization, not arbitrary
+JSON formatting or a display's reordered keys.
+
+Optional `request.limits` admits cumulative native work, permutation-image
+volume, word-code volume, collection nodes, and wire payload items/bytes.
+Construction, conversion and replay share their respective budgets; checking
+does not reset them. Degree and target-addressability checks apply separately.
+The outer CAS input-byte limit applies before JSON decoding. These logical
+volume limits are not heap or wall-clock quotas. Exhaustion or unrepresentable
+order returns `unknown` without a certificate; it establishes no group claim.

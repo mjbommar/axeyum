@@ -123,40 +123,38 @@ model § 1030(b) and the attempt clauses; model the (g) limitations period as da
 arithmetic; lift § 1029 and check a rule spanning both sections. Detail:
 [`docs/rules-as-code/ROADMAP.md`](docs/rules-as-code/ROADMAP.md).
 
-**WASM runtime expansion (`WIP`, wasm-runtime, 2026-12-09; CON consumer work, user-directed).**
-Validated5a1cf3881/ADR3450: standalone CNF evidence admission. Workspace6036/0/15
-across25 non-kernel populations, full solver2010/0/0, debug/release target build/
-Clippy, Node/Chromium7081 each, playground124 each,19 mutations kill1 each.
-The earlier native kernel frame passed2654/0/1 across all2655 actual names;
-CAS now changes below, so that completed frame is historical, not current proof.
-Full scope/history in [notes](docs/plan/notes/wasm-runtime.md).
+**WASM runtime expansion (`WIP`, wasm-runtime, 2026-12-09; user-directed).**
+Full scope and historical checkpoints: [notes](docs/plan/notes/wasm-runtime.md).
+Validated5a1cf3881/ADR3450 remains the prior browser release: Node/Chromium7081,
+playground124; its earlier kernel frame is historical after native CAS changes.
 
-Current ADR3500: native prerequisites for permutation-group WASM functionality.
-Shared deterministic Schreier-Sims producer admits degree/work/image/word/node
-volume before growth. Default constructors use an unconfigured budget; bounded
-queries share one cumulative budget with no refunds. Identity checks avoid
-identity allocation; orbit traversal avoids generator clones.
-Independent order replay now checks canonical Schreier closure, terminal
-stabilizer triviality and original-generator inclusion, in addition to prior
-word/orbit/product checks. Relative nonmembership requires fixed prefixes;
-orbit/stabilizer replay requires common action and ambient-group membership.
-Signed-code inversion/decoding is total for the existing encoding.
-New controls use native valid receipts and ordinary mathematical predicate
-questions; no forged certificate, trigger or reproduction is constructed.
-Native checkpoint269b43454: focused89 and all-target CAS Clippy pass. Final
-source-matched CAS audit2191/0/11 across2202 actual names passes, frame
-2be09385db736f14fa2cf4660d6a75e20318188fb7cedd003e3cc2562584a8c8.
-All25 mutation controls each kill1 from nonzero baselines11/6/1/1/1; independent
-mutation audit valid. No native build/test jobs remain live. Prefix
-/var/tmp/axeyum-wasm-permgroup-. Source freeze for these local gates is lifted.
-Full workspace/kernel and WASM validation still pending for ADR3500.
+ADR3500 native group checking now includes complete Schreier closure, original
+source inclusion, terminal triviality, relative residual prefixes and ambient
+stabilizer membership. Native standalone orbit receipts avoid order construction.
+Current native focused93/full CAS2195/0/11 across2206 actual names and all-target
+Clippy pass. Existing25 mutations each kill1; standalone orbit5 each kill1 in a
+separate successful run (the combined launch exited2 on an unregistered label).
+CAS frame20588da0538def3e5ca7f8d37e2505fab4cc486d06243078fa3342dbb6d90258.
 
-Next: add standalone admitted orbit receipts before the fresh kernel gate, so
-orbit queries do not require a representable group order. Then expose the WASM
-group domain/codec with input/output admission and browser examples/checks. Keep native
-Schreier-Sims rather than restrict exposure to low-degree enumeration.
+Native kernel gate LIVE PID2495603, prefix
+/var/tmp/axeyum-wasm-kernel-permgroup-bound. Independently audited352/2655 names,
+352/0/0; incomplete. Source2713c681ceddc0427876d7212c5f9eac16d1ad1a6681836d7db3f2a20ea5f6b8.
+Native kernel/CAS/IR/arith/manifests/root Cargo remain FROZEN. One40G runtime;
+at most two8G cargo jobs concurrently. Do not restart a live gate.
+
+WASM bridge implemented: order/membership/orbit/stabilizer/check, source-bound
+versioned codec, shared construction/conversion/replay admission; produced wire
+receipts decoded and checked before publication. Host focused13 pass current
+source (149 total previously); current target debug/release build/Clippy/Node
+and5 isolated WASM replay mutations running. New runtime/browser expectations
+7292 and playground154 remain UNVERIFIED. Added five examples and receipt replay.
+No forged certificates or reproduction procedures are constructed.
+
+Next: inspect current target/mutation jobs, finish full host/workspace gates,
+run real Node/Chromium and playground on both profiles, audit exact sources and
+artifacts, and commit checkpoint. Update native kernel partial/full evidence.
 Other checker/elimination/cloning/pool/wide-symbolic-statistics routes remain.
-Broader WASM objective is active; no performance or completion claim.
+Broad goal active; no benchmark speedup or completion claim.
 
 ### SOL — Solver parity
 

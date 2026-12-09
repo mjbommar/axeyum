@@ -65,6 +65,11 @@
     <button class="chip" data-ex="wide-statistics">wide variance</button>
     <button class="chip" data-ex="statistics">exact statistics</button>
     <button class="chip" data-ex="permutation">permutation power</button>
+    <button class="chip" data-ex="permutation-group">group order</button>
+    <button class="chip" data-ex="group-membership">group membership</button>
+    <button class="chip" data-ex="group-orbit">group orbit</button>
+    <button class="chip" data-ex="group-stabilizer">point stabilizer</button>
+    <button class="chip" data-ex="group-bounded">bounded group work</button>
     <button class="chip" data-ex="boolean">Boolean simplification</button>
     <button class="chip" data-ex="matrix">exact matrix inverse</button>
     <button class="chip" data-ex="matrix-power">large matrix power</button>
@@ -84,6 +89,7 @@
   <div class="row">
     <button id="solve" disabled>Solve</button>
     <button id="cancel" disabled>Cancel</button>
+    <button id="group-replay" disabled>Check group receipt</button>
     <label>output <select id="mode">
       <option value="session">Session (models and proofs)</option>
       <option value="verdict">Single verdict</option>
@@ -143,6 +149,11 @@ const EXAMPLES = {
   "wide-statistics": JSON.stringify({op: "statistics", request: {operation: {op: "variance", input: [1n << 256n, (1n << 256n) + 1n].map(n => ({numerator: String(n), denominator: "1"}))}}}, null, 2),
   statistics: JSON.stringify({op: "statistics", request: {operation: {op: "sample_variance", input: [2, 4, 4, 4, 5, 5, 7, 9].map(n => ({numerator: String(n), denominator: "1"}))}}}, null, 2),
   permutation: JSON.stringify({op: "permutation", request: {operation: {op: "power", input: [1, 2, 0, 4, 3], exponent: "18446744073709551615"}}}, null, 2),
+  "permutation-group": JSON.stringify({op: "permutation_group", request: {operation: {op: "order", degree: 4, generators: [[1,2,3,0],[1,0,2,3]]}}}, null, 2),
+  "group-membership": JSON.stringify({op: "permutation_group", request: {operation: {op: "membership", degree: 3, generators: [[1,2,0]], subject: [1,0,2]}}}, null, 2),
+  "group-orbit": JSON.stringify({op: "permutation_group", request: {operation: {op: "orbit", degree: 35, generators: [Array.from({length: 35}, (_, i) => (i + 1) % 35)], point: 0}}}, null, 2),
+  "group-stabilizer": JSON.stringify({op: "permutation_group", request: {operation: {op: "stabilizer", degree: 4, generators: [[1,2,3,0],[1,0,2,3]], point: 0}}}, null, 2),
+  "group-bounded": JSON.stringify({op: "permutation_group", request: {limits: {max_work: "0"}, operation: {op: "order", degree: 4, generators: [[1,2,3,0],[1,0,2,3]]}}}, null, 2),
   "cnf-bounded": JSON.stringify({limits: {max_derived_clauses: 0}, operations: [
     {op: "set_phase", polarity: false}, {op: "set_keep_trail", enabled: true},
     {op: "add_clause", literals: [1, 2]}, {op: "add_clause", literals: [-1, 2]},
@@ -207,7 +218,7 @@ $("query").value = EXAMPLES.sat;
 for (const c of document.querySelectorAll(".chip"))
   c.onclick = () => {
     $("query").value = EXAMPLES[c.dataset.ex];
-    $("mode").value = c.dataset.ex === "resource" ? "cas-limits" : c.dataset.ex === "cnf-bounded" ? "cnf-session" : c.dataset.ex === "evidence-bounded" ? "evidence" : c.dataset.ex === "optimize" ? "lex" : ["matrix", "matrix-power", "integer-gcd", "boolean", "finite-field", "wide-rational", "gf2", "number-theory", "gf2-artifact", "permutation", "statistics", "wide-statistics", "fps", "sequences", "analytic-radius", "analytic-samples"].includes(c.dataset.ex) ? "cas" : ["cas", "cas-limits", "lean", "evidence", "configured", "geometry", "cnf", "cnf-session"].includes(c.dataset.ex) ? c.dataset.ex : "session";
+    $("mode").value = c.dataset.ex === "resource" ? "cas-limits" : c.dataset.ex === "cnf-bounded" ? "cnf-session" : c.dataset.ex === "evidence-bounded" ? "evidence" : c.dataset.ex === "optimize" ? "lex" : ["matrix", "matrix-power", "integer-gcd", "boolean", "finite-field", "wide-rational", "gf2", "number-theory", "gf2-artifact", "permutation", "permutation-group", "group-membership", "group-orbit", "group-stabilizer", "group-bounded", "statistics", "wide-statistics", "fps", "sequences", "analytic-radius", "analytic-samples"].includes(c.dataset.ex) ? "cas" : ["cas", "cas-limits", "lean", "evidence", "configured", "geometry", "cnf", "cnf-session"].includes(c.dataset.ex) ? c.dataset.ex : "session";
     if (c.dataset.ex === "resource") $("cas-limits").value = JSON.stringify({max_estimated_bits: 128}, null, 2);
     updateMode();
   };
@@ -226,8 +237,11 @@ $("mode").onchange = updateMode;
 let worker = null;
 let nextId = 0;
 let pending = null;
+let groupReceipt = null;
 
 function showResult(status, detail, logic, ms) {
+  groupReceipt = null;
+  $("group-replay").disabled = true;
   const cls = { sat: "v-sat", unsat: "v-unsat", unknown: "v-unknown", error: "v-error" }[status] || "v-unknown";
   const meta = [
     logic ? `logic: ${logic}` : null,
@@ -251,6 +265,10 @@ function showPayload(payload, ms) {
   const last = verdicts.at(-1);
   const status = payload.status === "ok" ? (last?.status || "ok") : payload.status;
   showResult(status, payload.detail, payload.logic, ms);
+  if (payload.status === "certified" && payload.certificate?.schema === "axeyum.permutation_group.v1") {
+    groupReceipt = {certificate: payload.certificate, limits: payload.effective_limits, resourceLimits: payload.resource_limits};
+    $("group-replay").disabled = false;
+  }
   if (payload.responses || payload.objectives || payload.schema) {
     const output = document.createElement("pre");
     output.textContent = JSON.stringify(payload.schema ? payload : payload.responses || payload.objectives || payload, null, 2);
@@ -261,6 +279,8 @@ function showPayload(payload, ms) {
 function boot() {
   if (worker) worker.terminate();
   pending = null;
+  groupReceipt = null;
+  $("group-replay").disabled = true;
   $("solve").disabled = true;
   $("cancel").disabled = true;
   $("status").textContent = "loading engine…";
@@ -274,6 +294,8 @@ function boot() {
     $("status").textContent = "demo mode (no engine)";
     $("solve").disabled = true;
     $("cancel").disabled = true;
+    $("group-replay").disabled = true;
+    groupReceipt = null;
     pending = null;
   }
   current.onerror = event => failed(event.message || "Worker failed");
@@ -301,11 +323,25 @@ $("solve").onclick = () => {
     showResult("error", "Timeout must be an integer from 0 to 4294967295 ms.");
     return;
   }
+  groupReceipt = null;
+  $("group-replay").disabled = true;
   pending = ++nextId;
   $("status").textContent = "solving…";
   $("solve").disabled = true;
   $("cancel").disabled = false;
   worker.postMessage({id: pending, input: $("query").value, timeout, mode: $("mode").value, limits: $("cas-limits").value});
+};
+$("group-replay").onclick = () => {
+  if (!groupReceipt || pending !== null) return;
+  const receipt = groupReceipt;
+  const input = JSON.stringify({op: "permutation_group", request: {limits: receipt.limits, operation: {op: "check", certificate: receipt.certificate}}}, null, 2);
+  const limits = {...(receipt.resourceLimits || {})};
+  limits.max_input_bytes = Math.max(limits.max_input_bytes || 0, new TextEncoder().encode(input).length);
+  $("query").value = input;
+  $("mode").value = "cas-limits";
+  $("cas-limits").value = JSON.stringify(limits);
+  updateMode();
+  $("solve").click();
 };
 $("cancel").onclick = () => {
   if (pending === null) return;

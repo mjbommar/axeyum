@@ -89,3 +89,22 @@ and exact binary/case audits are recorded in the lane notes. This is native
 local validation, not completed workspace/kernel/WASM validation. Standalone
 admitted orbit receipts remain to add before the next native dependency freeze;
 orbit queries must not depend on the order fitting u128.
+
+
+## Standalone orbit and WASM codec implementation
+
+Standalone admitted orbit receipts now recompute the action closure directly,
+without a BSGS or a representable order. The WASM group domain implements order,
+membership, orbit, stabilizer and receipt checking. Its v1 codec preserves the
+ordered original generators, full order chain and all membership distinctions.
+Orders and signed word codes use decimal strings; terminal residual points use
+null. Exact source-statement comparison precedes publication. The projected wire
+receipt is decoded and checked by the imported-receipt checker under the same
+cumulative native budget. Codec payload admission is separate and cumulative.
+Native receipt checking does not claim kernel admission.
+
+The current native orbit checkpoint has93 focused tests and full CAS2195/0/11
+across2206 names. Five standalone-orbit mutations each kill one test. The current
+WASM bridge has13 focused passing host tests. Full target/browser/workspace
+validation and the new live native kernel frame remain pending; the lane tracks
+those jobs and preserves their source frames.

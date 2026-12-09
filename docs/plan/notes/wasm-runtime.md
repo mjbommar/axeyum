@@ -2511,3 +2511,31 @@ comparison controls, then freeze native CAS for the kernel gate while adding
 the WASM domain, full receipt codec and browser coverage. Do not launch the long
 kernel gate before this API is included. No prior completed kernel frame is
 represented as validating the changed CAS tree.
+
+
+### Group bridge and standalone orbit checkpoint (2026-12-09)
+
+Standalone admitted orbit construction/replay is now implemented independently
+of group-order construction. Native focused93, full CAS2195/0/11 over2206 names,
+all-target Clippy pass; dependency-scoped source frame
+20588da0538def3e5ca7f8d37e2505fab4cc486d06243078fa3342dbb6d90258.
+The existing25 native mutations passed individually before the coordinator
+exited2 for a new unregistered label; registration was fixed and all5 standalone
+orbit controls passed in a separate exit0 run. No combined exit0 is claimed.
+
+Native kernel gate PID2495603 remains live, binary SHA
+5b609578be1bff7f11836032ab76fbe7961beaf3be2550eba1a11cb05875e223;
+source2713c681ceddc0427876d7212c5f9eac16d1ad1a6681836d7db3f2a20ea5f6b8.
+Partial audit352/0/0 across11 batches is incomplete (authority2655).
+Freeze native dependency sources while it runs. Prefix
+/var/tmp/axeyum-wasm-kernel-permgroup-bound, including partial/completion auditors.
+
+WASM cas_group implements all initial group operations, explicit versioned
+source-bound wire receipts, shared native/codec budgets, exact scalar widths,
+terminal residual nullability and post-wire native replay before publication.
+Focused13 tests pass on current Rust source; prior host total149/Clippy passed
+before a behavior-preserving schema-helper extraction. Current target driver
+/var/tmp/axeyum-wasm-permgroup-target.py and replay mutations are running.
+Five playground examples and receipt replay are implemented; expected runtime
+7292 and playground154 counts are not yet measured. Local playground package
+still represents the prior release until freshly generated artifacts are copied.

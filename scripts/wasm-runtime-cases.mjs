@@ -998,6 +998,102 @@ export function checkRuntime(wasm) {
   for (const limits of [{typo: 1}, {max_estimated_work_bits: 1}, {max_estimated_work_bits: '18446744073709551616'}]) equal(analytic({op: 'capabilities'}, limits).status, 'error', 'analytic profile rejects invalid controls');
   const analyticLiteral = JSON.parse(wasm.cas_json_with_limits(JSON.stringify({op: 'analytic_series', request: {operation: {op: 'radius_of_convergence', numerator: [fq(10)], denominator: [fq(1)]}}}), JSON.stringify({max_literal_digits: 1})));
   equal(analyticLiteral.reason, 'cas_integer_literal_digits', 'enclosing literal admission reaches analytic input parser');
+  // Complete native group receipts, independently replayed after wire encoding.
+  const groupCall = (operation, limits = {}) => cas({op: 'permutation_group', request: {operation, limits}});
+  function groupGenerators(n) {
+    if (n < 2) return [];
+    const cycle = Array.from({length: n}, (_, i) => (i + 1) % n);
+    const swap = Array.from({length: n}, (_, i) => i); [swap[0], swap[1]] = [swap[1], swap[0]];
+    return [cycle, swap];
+  }
+  const groupCatalog = groupCall({op: 'capabilities'});
+  equal(groupCatalog.operations, ['capabilities', 'order', 'membership', 'orbit', 'stabilizer', 'check'], 'group operation catalog');
+  equal(groupCatalog.certificate_schema, 'axeyum.permutation_group.v1', 'group schema version');
+  for (let n = 0; n <= 8; n++) {
+    const operation = {op: 'order', degree: n, generators: groupGenerators(n)};
+    const produced = groupCall(operation);
+    const order = Array.from({length: n}, (_, i) => BigInt(i + 1)).reduce((a, b) => a * b, 1n).toString();
+    equal(produced.status, 'certified', 'native group order is checked before publication');
+    equal(produced.order, order, 'symmetric group order');
+    equal(produced.certificate.schema, 'axeyum.permutation_group.v1', 'stored group receipt schema');
+    equal(produced.certificate.claim.data.original_generators, operation.generators, 'original ordered generators preserved');
+    equal(produced.certificate.claim.data.strong_generator_words.flat().every(c => typeof c === 'string'), true, 'signed group codes are decimal strings');
+    const checked = groupCall({op: 'check', certificate: produced.certificate});
+    equal(checked.status, 'verified', 'stored order receipt independently replays');
+    equal(checked.claim, 'group_order', 'order replay keeps claim scope');
+    equal(checked.source_sha256, produced.source_sha256, 'order source binding survives replay');
+    equal(checked.certificate_sha256, produced.certificate_sha256, 'canonical typed receipt hash survives replay');
+    equal(groupCall(operation), produced, 'native group output and counters deterministic');
+  }
+  const orderedGroup = groupCall({op: 'order', degree: 3, generators: groupGenerators(3)});
+  const changedSource = groupGenerators(3).reverse(); changedSource.push(changedSource[0]);
+  const sameGroup = groupCall({op: 'order', degree: 3, generators: changedSource});
+  equal(sameGroup.order, orderedGroup.order, 'source ordering does not change generated group order');
+  equal(sameGroup.source_sha256 === orderedGroup.source_sha256, false, 'ordered generator source remains bound');
+  for (const [subject, claim] of [[[1, 2, 0], 'member'], [[1, 0, 2], 'non_member'], [[], 'degree_mismatch']]) {
+    const produced = groupCall({op: 'membership', degree: 3, generators: [[1, 2, 0]], subject});
+    equal(produced.status, 'certified', 'relative membership receipt checked');
+    equal(produced.claim, claim, 'native membership distinction preserved');
+    equal(produced.certificate.claim.data.subject, subject, 'actual membership subject preserved');
+    equal(produced.certificate.claim.data.result.kind, claim, 'wire membership variant preserved');
+    if (claim === 'non_member') equal(produced.certificate.claim.data.result.residual_point, null, 'terminal residual is portable null');
+    const checked = groupCall({op: 'check', certificate: produced.certificate});
+    equal(checked.status, 'verified', 'membership receipt replays');
+    equal(checked.source_sha256, produced.source_sha256, 'membership question source binding');
+    equal(checked.certificate_sha256, produced.certificate_sha256, 'membership typed receipt hash');
+  }
+  const earlyNonmember = groupCall({op: 'membership', degree: 3, generators: [[0, 2, 1]], subject: [1, 0, 2]});
+  equal(earlyNonmember.claim, 'non_member', 'nonterminal nonmembership is checked');
+  equal(earlyNonmember.certificate.claim.data.result.residual_point, 0, 'zero residual point stays distinct from terminal null');
+  equal(groupCall({op: 'check', certificate: earlyNonmember.certificate}).status, 'verified', 'nonterminal witness replays');
+  for (const n of [1, 3, 35, 129]) {
+    const cycle = Array.from({length: n}, (_, i) => (i + 1) % n);
+    const produced = groupCall({op: 'orbit', degree: n, generators: [cycle], point: 0});
+    equal(produced.status, 'certified', 'standalone orbit receipt checked');
+    equal(produced.certificate.claim.data.orbit, Array.from({length: n}, (_, i) => i), 'complete cyclic orbit');
+    equal(produced.certificate.claim.data.claimed_order, undefined, 'orbit receipt does not need a group order');
+    equal(produced.native_usage.images, '0', 'standalone orbit avoids permutation temporaries');
+    equal(produced.native_usage.word_codes, '0', 'standalone orbit avoids transversal words');
+    const checked = groupCall({op: 'check', certificate: produced.certificate});
+    equal(checked.status, 'verified', 'orbit receipt replays');
+    equal(checked.source_sha256, produced.source_sha256, 'orbit source binding survives replay');
+  }
+  const fixedOrbit = groupCall({op: 'orbit', degree: 4096, generators: [], point: 4095});
+  equal(fixedOrbit.certificate.claim.data.orbit, [4095], 'empty generator family has a singleton orbit');
+  for (const n of [2, 3, 4, 5]) {
+    const produced = groupCall({op: 'stabilizer', degree: n, generators: groupGenerators(n), point: 0});
+    const order = Array.from({length: n}, (_, i) => BigInt(i + 1)).reduce((a, b) => a * b, 1n);
+    equal(produced.status, 'certified', 'stabilizer relation checked');
+    equal(produced.group_order, order.toString(), 'ambient group order');
+    equal(produced.stabilizer_order, (order / BigInt(n)).toString(), 'point stabilizer order');
+    equal(produced.orbit_size, String(n), 'orbit-stabilizer relation');
+    const checked = groupCall({op: 'check', certificate: produced.certificate});
+    equal(checked.status, 'verified', 'stabilizer receipt replays');
+    equal(checked.certificate_sha256, produced.certificate_sha256, 'stabilizer typed hash survives replay');
+  }
+  for (const [limits, reason] of [
+    [{max_degree: 0}, 'group_degree_budget'], [{max_work: '0'}, 'group_work_budget'],
+    [{max_images: '0'}, 'group_image_budget'], [{max_word_codes: '0'}, 'group_word_budget'],
+    [{max_nodes: '0'}, 'group_node_budget'], [{max_wire_items: 0}, 'group_wire_item_budget'],
+    [{max_wire_bytes: 0}, 'group_wire_byte_budget']
+  ]) {
+    const low = groupCall({op: 'order', degree: 3, generators: groupGenerators(3)}, limits);
+    equal(low.status, 'unknown', 'group admission remains undecided');
+    equal(low.reason, reason, 'typed group admission refusal');
+    equal(low.claim, undefined, 'refusal has no mathematical claim');
+    equal(low.certificate, undefined, 'refusal publishes no partial receipt');
+  }
+  const noReplay = groupCall({op: 'check', certificate: orderedGroup.certificate}, {max_work: '0'});
+  equal(noReplay.reason, 'group_work_budget', 'stored receipts spend checking work');
+  equal(noReplay.claim, undefined, 'unperformed checking is not verified');
+  for (const degree of [0, 1, 3]) equal(groupCall({op: 'orbit', degree, generators: [], point: degree}).status, 'invalid', 'orbit seed class includes out-of-range and empty actions');
+  for (const limits of [{typo: 1}, {max_work: 1}]) equal(groupCall({op: 'order', degree: 3, generators: groupGenerators(3)}, limits).status, 'error', 'group profiles are strict');
+  equal(groupCall({op: 'order', degree: 3, generators: groupGenerators(3)}, {max_work: '+1'}).status, 'invalid', 'group count literals are canonical unsigned decimals');
+  const groupAddress = groupCall({op: 'order', degree: 4294967295, generators: []}, {max_degree: 4294967295});
+  equal(groupAddress.status, 'unknown', 'actual wasm32 group degree addressing admitted before allocation');
+  equal(groupAddress.reason, 'group_address_space_limit', 'raised profile cannot bypass native target limits');
+  equal(groupAddress.certificate, undefined, 'target refusal has no certificate');
+
   const permutation = (operation, limits = {}) => cas({op: 'permutation', request: {operation, limits}});
   const permutationCatalog = permutation({op: 'capabilities'});
   equal(permutationCatalog.operations, ['capabilities', 'identity', 'from_cycles', 'compose', 'inverse', 'cycles', 'order', 'sign', 'apply', 'power'], 'complete native permutation operation catalog');

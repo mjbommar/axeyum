@@ -93,6 +93,10 @@ use std::collections::{BTreeMap, BTreeSet};
 mod admitted;
 #[path = "permgroup_chain.rs"]
 mod chain;
+#[path = "permgroup_orbit.rs"]
+mod orbit;
+pub use orbit::{OrbitCertificate, orbit_closure_admitted};
+
 pub use admitted::{
     GroupBudget, GroupBuildError, GroupCheckError, GroupLimit, GroupLimits, GroupUsage,
     MembershipCheckError, OrbitCheckError,

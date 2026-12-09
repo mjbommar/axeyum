@@ -143,3 +143,8 @@ asymptotic evidence, exact dominant-pole amplitudes and complete native replay.
 It preserves lower-bound and algebraic radius claims, all nested witnesses and
 finite-sample scope. Shape, width and nominal work admission precede native
 production/checking. See the [analytic guide](../../docs/user-guide/wasm-cas.md#analytic-series-evidence).
+
+The CAS `permutation_group` domain exposes native order, membership, standalone
+orbit and stabilizer operations with cumulative resource admission and complete
+receipt replay. Produced receipts can be checked again through the same domain;
+see [permutation groups](../../docs/user-guide/wasm-cas.md#permutation-groups).
