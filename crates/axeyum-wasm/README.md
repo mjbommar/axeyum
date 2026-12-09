@@ -92,3 +92,8 @@ volume. Larger numeric determinants can use the separate Bareiss route.
 Numeric matrix powers use repeated squaring and shared admission for native exact
 rational products, supporting wide values and large finite-order exponents.
 See the [resource guide](../../docs/user-guide/wasm-cas.md#cas-resource-admission).
+
+Symbolic polynomial normalization admits actual native term work and nominal
+monomial/name cloning through configurable profiles. It retains practical
+binomial expansion, cancellation and native overflow/fragment declines; see the
+[resource guide](../../docs/user-guide/wasm-cas.md#cas-resource-admission).

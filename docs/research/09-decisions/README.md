@@ -1103,3 +1103,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [2700](adr-2700-wasm-matrix-structural-work-is-admitted-before-recursion.md) | WASM matrix structural work is admitted before recursion | accepted |
 | [2750](adr-2750-wasm-numeric-matrix-powers-compose-native-wide-products.md) | WASM numeric matrix powers compose native wide products | accepted |
 | [2800](adr-2800-wasm-laplace-entry-clone-volume-uses-source-row-weights.md) | WASM Laplace entry clone volume uses source row weights | accepted |
+| [2850](adr-2850-wasm-polynomial-normalization-has-explicit-native-admission.md) | WASM polynomial normalization has explicit native admission | accepted |

@@ -465,9 +465,13 @@ estimates, so a raised budget can admit the same mathematical question. Defaults
 | `max_input_bytes` | 67108864 | UTF-8 request bytes before serde decoding |
 | `max_literal_digits` | 315000 | Significant rational-component/GCD integer characters before parsing |
 | `max_estimated_bits` | 1048576 | Estimated numerator/denominator component widths |
-| `max_evaluation_nodes` | 100000 | Evaluation AST nodes, numeric matrix visits, and selected matrix structural work |
+| `max_evaluation_nodes` | 100000 | Evaluation/polynomial AST nodes, numeric matrix visits, and selected structural work |
 | `max_estimated_work_bits` | `"67108864"` | Cumulative estimated intermediate volume, u64 decimal string |
 | `max_matrix_entry_clone_bytes` | `"67108864"` | Nominal source-entry cloning volume for Laplace matrix operations, u64 decimal string |
+| `max_polynomial_terms` | 65536 | Terms per completed intermediate in symbolic polynomial normalize |
+| `max_polynomial_depth` | 128 | Polynomial AST depth, root0 |
+| `max_polynomial_term_work` | `"1048576"` | Polynomial constructors/key visits and multiplication pairs |
+| `max_polynomial_clone_bytes` | `"67108864"` | Nominal polynomial monomial/name construction and cloning |
 
 Limits JSON itself has an8192-byte admission bound. Unknown controls, malformed
 profiles and invalid integers are errors; exceeded admission returns unknown
@@ -521,6 +525,24 @@ without evaluating entries and needs no multiplication visits. Non-square matric
 cofactor indices keep their native unknown result without charging work they
 will not execute. Raising `max_evaluation_nodes` can admit the same question.
 These counts do not measure arbitrary symbolic expression expansion.
+
+Symbolic polynomial `normalize` uses native `normalize_with_limits`. It admits
+input nodes/depth and each constructor or arithmetic operation using the actual
+prepared polynomial maps. Addition charges key visits; multiplication charges
+term pairs. Nominal payload is64 per monomial plus64 and UTF-8 name bytes per
+variable-power key. Arithmetic work/payload is admitted before native calls.
+Completed term counts are checked after each result; they are not instantaneous
+allocation limits. This supports cancellation under a one-term limit and
+`(x+y)^100` under101 terms instead of estimating2^100 outputs. Full-u32 variable
+powers remain supported. Original coefficient/exponent and fragment declines
+remain unknown; exhausted policies use `cas_normalization_*_budget` reasons.
+
+These polynomial controls apply to the symbolic `normalize` operation. Closed
+rational normalization retains its separately admitted wide evaluator. Other
+CAS operations invoking native normalization internally retain their existing
+policies; this does not meter every simplification/equality/calculus/matrix call.
+Native coefficient precision is unchanged. Output rendering, allocator overhead
+and persistent promoted values are outside this nominal clone-volume estimate.
 
 These limits do not impose a total heap, CPU or wall-clock cap. Literal
 normalization/interning precedes growth estimation. Matrix elimination

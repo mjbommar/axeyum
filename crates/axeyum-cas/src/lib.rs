@@ -68,6 +68,10 @@ pub mod algebraic;
 pub mod approx;
 pub mod assumptions;
 pub mod boolean;
+mod bounded_poly;
+pub use bounded_poly::{
+    PolynomialLimit, PolynomialLimits, PolynomialNormalization, normalize_with_limits,
+};
 pub mod boolean_anf;
 pub mod boolean_circuit;
 pub mod chartable;

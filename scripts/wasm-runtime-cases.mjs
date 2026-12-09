@@ -668,6 +668,49 @@ export function checkRuntime(wasm) {
   equal([invalidCloneCofactor.status, invalidCloneCofactor.reason], ['unknown', undefined], 'invalid cofactor skips unexecuted clone work');
   equal(cloneLimited({op: 'cofactor', input: {rows: 1, cols: 1, data: [cloneVar]}, row: 0, col: 0}, 1).reason, 'cas_matrix_entry_clone_budget', 'one-cell cofactor still clones its input grid');
   equal(cloneLimited({op: 'cofactor', input: {rows: 1, cols: 1, data: [cloneVar]}, row: 0, col: 0}, 1000000).expr, budgetRational(1), 'one-cell cofactor clone positive control');
+  const polynomialNormalize = (expr, limits = {}) => limitedCas({op: 'normalize', expr}, limits);
+  const polynomialBinomial = {kind: 'add', args: [{kind: 'var', name: 'x'}, {kind: 'var', name: 'y'}]};
+  const polynomialPower = n => ({kind: 'pow', base: polynomialBinomial, exponent: n});
+  const polynomialProduct = {kind: 'mul', args: Array.from({length: 6}, (_, i) => ({kind: 'add', args: [{kind: 'var', name: `p${i}`}, budgetRational(1)]}))};
+  equal(cas({op: 'capabilities'}).default_resource_limits.max_polynomial_terms, 65536, 'polynomial completed-term default discovery');
+  equal(cas({op: 'capabilities'}).default_resource_limits.max_polynomial_term_work, '1048576', 'polynomial work default discovery');
+  equal(polynomialNormalize(polynomialProduct, {max_polynomial_term_work: '32'}).reason, 'cas_normalization_work_budget', 'polynomial expansion work admission');
+  const admittedPolynomial = polynomialNormalize(polynomialProduct);
+  equal(admittedPolynomial.status, 'computed', 'raised polynomial work admits the same expression');
+  equal(polynomialNormalize(polynomialProduct, admittedPolynomial.resource_limits).expr, admittedPolynomial.expr, 'polynomial effective profile replay');
+  for (const point of [0n, 1n, 2n]) {
+    const bindings = Object.fromEntries(Array.from({length: 6}, (_, i) => [`p${i}`, {numerator: String(point), denominator: '1'}]));
+    equal(cas({op: 'eval', expr: admittedPolynomial.expr, bindings}).value.numerator, String((point + 1n) ** 6n), 'independent BigInt evaluation of normalized product');
+  }
+  equal(polynomialNormalize(polynomialPower(10), {max_polynomial_terms: 10}).reason, 'cas_normalization_term_budget', 'completed polynomial term admission');
+  equal(polynomialNormalize(polynomialPower(10), {max_evaluation_nodes: 3}).reason, 'cas_normalization_node_budget', 'polynomial input-node admission');
+  equal(polynomialNormalize(polynomialPower(10), {max_polynomial_depth: 1}).reason, 'cas_normalization_depth_budget', 'polynomial input-depth admission');
+  equal(polynomialNormalize(polynomialPower(10), {max_polynomial_terms: 11, max_evaluation_nodes: 4, max_polynomial_depth: 2}).expr.args.length, 11, 'polynomial input/term admission exact positive control');
+  const admittedBinomial = polynomialNormalize(polynomialPower(100), {max_polynomial_terms: 101});
+  equal(admittedBinomial.expr.args.length, 101, 'degree100 binomial remains practical with101 terms');
+  equal(cas({op: 'eval', expr: admittedBinomial.expr, bindings: {x: {numerator: '1', denominator: '1'}, y: {numerator: '1', denominator: '1'}}}).value.numerator, String(1n << 100n), 'independent BigInt evaluation of degree100 binomial');
+  const variableMaxPower = {kind: 'pow', base: {kind: 'var', name: 'x'}, exponent: 4294967295};
+  equal(polynomialNormalize(variableMaxPower).expr, variableMaxPower, 'full-u32 variable powers do not face a fixed exponent cutoff');
+  const cancellationPolynomial = {kind: 'add', args: [{kind: 'var', name: 'x'}, {kind: 'neg', arg: {kind: 'var', name: 'x'}}]};
+  equal(polynomialNormalize(cancellationPolynomial, {max_polynomial_terms: 1}).expr, budgetRational(0), 'actual completed-term counts preserve cancellation');
+  equal(polynomialNormalize({kind: 'var', name: 'x'}, {max_polynomial_terms: 0}).reason, 'cas_normalization_term_budget', 'variable constructor term admission');
+  equal(polynomialNormalize({kind: 'var', name: 'λ'.repeat(100)}, {max_polynomial_clone_bytes: '1'}).reason, 'cas_normalization_clone_budget', 'polynomial name cloning admitted before allocation');
+  equal(polynomialNormalize({kind: 'var', name: 'x'.repeat(100)}, {max_polynomial_clone_bytes: '450'}).expr, {kind: 'var', name: 'x'.repeat(100)}, 'polynomial ASCII clone positive control');
+  equal(polynomialNormalize({kind: 'var', name: 'λ'.repeat(100)}, {max_polynomial_clone_bytes: '450'}).reason, 'cas_normalization_clone_budget', 'polynomial clone admission counts UTF8 bytes');
+  equal(polynomialNormalize({kind: 'var', name: 'λ'.repeat(100)}, {max_polynomial_clone_bytes: '600'}).expr, {kind: 'var', name: 'λ'.repeat(100)}, 'polynomial Unicode clone raised-budget control');
+  for (const field of ['max_polynomial_term_work', 'max_polynomial_clone_bytes']) {
+    const malformed = JSON.parse(wasm.cas_json_with_limits('not JSON', JSON.stringify({[field]: 'bad'})));
+    equal(malformed.detail, `${field} must be a u64 decimal string`, 'polynomial profile validated before request decoding');
+    equal(limitedCas({op: 'capabilities'}, {[field]: 1}).status, 'error', 'polynomial u64 controls require decimal strings');
+    equal(limitedCas({op: 'capabilities'}, {[field]: '18446744073709551615'}).resource_limits[field], '18446744073709551615', 'polynomial u64 controls preserve exact maximum');
+  }
+  const polynomialDivisionZero = polynomialNormalize({kind: 'div', numerator: {kind: 'var', name: 'x'}, denominator: budgetRational(0)}, {max_evaluation_nodes: 0});
+  equal([polynomialDivisionZero.status, polynomialDivisionZero.reason], ['unknown', undefined], 'native non-polynomial division decline does not traverse children');
+  const polynomialUnsupported = polynomialNormalize({kind: 'call', function: 'sin', arg: budgetPower(4294967295)}, {max_evaluation_nodes: 0});
+  equal([polynomialUnsupported.status, polynomialUnsupported.reason], ['unknown', undefined], 'unsupported polynomial head avoids irrelevant huge argument');
+  const polynomialOverflow = polynomialNormalize(polynomialPower(131));
+  equal([polynomialOverflow.status, polynomialOverflow.reason], ['unknown', undefined], 'native bounded coefficient overflow remains a distinct decline');
+  equal(polynomialNormalize(budgetRational(1), {max_polynomial_terms: 0, max_polynomial_term_work: '0', max_polynomial_clone_bytes: '0'}).expr, budgetRational(1), 'closed rational normalization retains its separate wide evaluator');
   const gf2 = (operation, limits = {}) => cas({op: 'gf2', request: {operation, limits}});
   equal(gf2({op: 'capabilities'}).operations.length, 11, 'GF2 operation catalog');
   equal(gf2({op: 'capabilities'}).checkers, ['packed_rabin', 'dense_coefficients'], 'GF2 distinct arithmetic checkers');

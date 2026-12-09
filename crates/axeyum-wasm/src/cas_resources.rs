@@ -19,9 +19,14 @@ pub(super) struct Limits {
     pub max_evaluation_nodes: u32,
     pub max_estimated_work_bits: String,
     pub max_matrix_entry_clone_bytes: String,
+    pub max_polynomial_terms: u32,
+    pub max_polynomial_depth: u32,
+    pub max_polynomial_term_work: String,
+    pub max_polynomial_clone_bytes: String,
 }
 impl Default for Limits {
     fn default() -> Self {
+        let polynomial = axeyum_cas::PolynomialLimits::default();
         Self {
             max_input_bytes: 64 * 1024 * 1024,
             max_literal_digits: 315_000,
@@ -29,10 +34,31 @@ impl Default for Limits {
             max_evaluation_nodes: 100_000,
             max_estimated_work_bits: "67108864".into(),
             max_matrix_entry_clone_bytes: "67108864".into(),
+            max_polynomial_terms: polynomial.max_terms,
+            max_polynomial_depth: polynomial.max_depth,
+            max_polynomial_term_work: polynomial.max_term_work.to_string(),
+            max_polynomial_clone_bytes: polynomial.max_clone_bytes.to_string(),
         }
     }
 }
 impl Limits {
+    pub(super) fn polynomial(&self) -> Result<axeyum_cas::PolynomialLimits, Failure> {
+        let parse = |value: &str, field: &str| {
+            value
+                .parse::<u64>()
+                .map_err(|_| Failure::Error(format!("{field} must be a u64 decimal string")))
+        };
+        Ok(axeyum_cas::PolynomialLimits {
+            max_nodes: self.max_evaluation_nodes,
+            max_depth: self.max_polynomial_depth,
+            max_terms: self.max_polynomial_terms,
+            max_term_work: parse(&self.max_polynomial_term_work, "max_polynomial_term_work")?,
+            max_clone_bytes: parse(
+                &self.max_polynomial_clone_bytes,
+                "max_polynomial_clone_bytes",
+            )?,
+        })
+    }
     pub(super) fn clone_bytes(&self) -> Result<u64, Failure> {
         self.max_matrix_entry_clone_bytes.parse().map_err(|_| {
             Failure::Error("max_matrix_entry_clone_bytes must be a u64 decimal string".into())
@@ -42,6 +68,20 @@ impl Limits {
         self.max_estimated_work_bits.parse().map_err(|_| {
             Failure::Error("max_estimated_work_bits must be a u64 decimal string".into())
         })
+    }
+}
+pub(super) fn normalize(expr: &CasExpr, limits: &Limits) -> Result<Option<CasExpr>, Failure> {
+    use axeyum_cas::{PolynomialLimit, PolynomialNormalization};
+    match axeyum_cas::normalize_with_limits(expr, limits.polynomial()?) {
+        PolynomialNormalization::Normalized(poly) => Ok(Some(poly.to_expr())),
+        PolynomialNormalization::Declined => Ok(None),
+        PolynomialNormalization::Limited(limit) => Err(Failure::Resource(match limit {
+            PolynomialLimit::Nodes => "cas_normalization_node_budget",
+            PolynomialLimit::Depth => "cas_normalization_depth_budget",
+            PolynomialLimit::Terms => "cas_normalization_term_budget",
+            PolynomialLimit::TermWork => "cas_normalization_work_budget",
+            PolynomialLimit::CloneBytes => "cas_normalization_clone_budget",
+        })),
     }
 }
 pub(super) fn literal(value: &str, limits: &Limits) -> Result<(), Failure> {
@@ -389,6 +429,96 @@ mod tests {
     fn power() -> Value {
         json!({"kind":"pow","base":rational("2"),"exponent":256})
     }
+    #[test]
+    fn polynomial_work_admission_and_effective_profile_replay() {
+        let expr = json!({"kind":"mul","args":(0..6).map(|i| json!({"kind":"add","args":[{"kind":"var","name":format!("x{i}")},rational("1")]})).collect::<Vec<_>>()});
+        let request = json!({"op":"normalize","expr":expr});
+        assert_eq!(
+            limited(request.clone(), json!({"max_polynomial_term_work":"32"}))["reason"],
+            "cas_normalization_work_budget"
+        );
+        let admitted = limited(request.clone(), json!({}));
+        assert_eq!(admitted["status"], "computed");
+        assert_eq!(
+            limited(request, admitted["resource_limits"].clone())["expr"],
+            admitted["expr"]
+        );
+        let bindings = serde_json::Map::from_iter(
+            (0..6).map(|i| (format!("x{i}"), json!({"numerator":"1","denominator":"1"}))),
+        );
+        assert_eq!(
+            limited(
+                json!({"op":"eval","expr":admitted["expr"],"bindings":bindings}),
+                json!({})
+            )["value"]["numerator"],
+            "64"
+        );
+    }
+    #[test]
+    fn polynomial_terms_nodes_depth_and_bytes_have_positive_controls() {
+        let expr = json!({"kind":"pow","base":{"kind":"add","args":[{"kind":"var","name":"x"},{"kind":"var","name":"y"}]},"exponent":10});
+        let request = json!({"op":"normalize","expr":expr});
+        assert_eq!(
+            limited(request.clone(), json!({"max_polynomial_terms":10}))["reason"],
+            "cas_normalization_term_budget"
+        );
+        assert_eq!(
+            limited(request.clone(), json!({"max_evaluation_nodes":3}))["reason"],
+            "cas_normalization_node_budget"
+        );
+        assert_eq!(
+            limited(request.clone(), json!({"max_polynomial_depth":1}))["reason"],
+            "cas_normalization_depth_budget"
+        );
+        assert_eq!(
+            limited(
+                request,
+                json!({"max_polynomial_terms":11,"max_evaluation_nodes":4,"max_polynomial_depth":2})
+            )["status"],
+            "computed"
+        );
+        let variable = json!({"op":"normalize","expr":{"kind":"var","name":"λ".repeat(100)}});
+        assert_eq!(
+            limited(variable.clone(), json!({"max_polynomial_clone_bytes":"1"}))["reason"],
+            "cas_normalization_clone_budget"
+        );
+        assert_eq!(
+            limited(variable, json!({"max_polynomial_clone_bytes":"10000"}))["expr"]["name"],
+            "λ".repeat(100)
+        );
+        let bad: Value = serde_json::from_str(&crate::cas_json_with_limits(
+            "not JSON",
+            r#"{"max_polynomial_term_work":"bad"}"#,
+        ))
+        .unwrap();
+        assert_eq!(
+            bad["detail"],
+            "max_polynomial_term_work must be a u64 decimal string"
+        );
+    }
+    #[test]
+    fn polynomial_normalization_preserves_large_degree_and_native_declines() {
+        let expr = json!({"kind":"pow","base":{"kind":"add","args":[{"kind":"var","name":"x"},{"kind":"var","name":"y"}]},"exponent":100});
+        let result = limited(
+            json!({"op":"normalize","expr":expr}),
+            json!({"max_polynomial_terms":101}),
+        );
+        assert_eq!(result["expr"]["args"].as_array().unwrap().len(), 101);
+        let expr = json!({"kind":"pow","base":{"kind":"var","name":"x"},"exponent":u32::MAX});
+        assert_eq!(
+            limited(json!({"op":"normalize","expr":expr}), json!({}))["expr"],
+            expr
+        );
+        let undefined =
+            json!({"kind":"div","numerator":{"kind":"var","name":"x"},"denominator":rational("0")});
+        let r = limited(
+            json!({"op":"normalize","expr":undefined}),
+            json!({"max_evaluation_nodes":0}),
+        );
+        assert_eq!(r["status"], "unknown");
+        assert_eq!(r["reason"], Value::Null);
+    }
+
     #[test]
     fn byte_admission_precedes_request_decode_and_counts_utf8() {
         let r: Value = serde_json::from_str(&crate::cas_json_with_limits(

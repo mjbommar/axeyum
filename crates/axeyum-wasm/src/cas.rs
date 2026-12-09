@@ -546,7 +546,11 @@ pub fn cas_json_with_limits(request: &str, limits: &str) -> String {
     }
 }
 fn respond(request: &str, limits: &resources::Limits, report_limits: bool) -> String {
-    if let Err(f) = limits.work_bits().and_then(|_| limits.clone_bytes()) {
+    if let Err(f) = limits
+        .work_bits()
+        .and_then(|_| limits.clone_bytes())
+        .and_then(|_| limits.polynomial())
+    {
         return finish(f.response(), None);
     }
     let result = if request.len() > limits.max_input_bytes as usize {
@@ -686,6 +690,7 @@ fn run(request: Request, limits: &resources::Limits) -> Result<Value, Failure> {
             "bounded_entrypoint":"cas_json_with_limits","default_resource_limits":resources::Limits::default(),
             "growth_admission_scope":"scalar eval, closed normalization, closed matrix entry evaluation, constant matrix products and numeric matrix power products; not matrix elimination or symbolic expansion",
             "matrix_entry_clone_node_bytes":resources::MATRIX_ENTRY_CLONE_NODE_BYTES,
+            "polynomial_normalization_admission_scope":"symbolic polynomial normalize only: nodes, depth, completed terms, term work and nominal monomial/name clone bytes; other CAS normalization callers are separate",
             "structural_admission_scope":"Laplace source-entry clone volume and recursion visits for determinant/cofactor/adjugate and symbolic linear matrix-power work; not symbolic canonicalization cost",
             "wide_rational_routes":["eval", "constant_normalize", "matrix_transpose", "rational_matrix_mul", "rational_matrix_solve", "rational_matrix_inverse", "rational_matrix_pow"],
             "variables":"injectively renamed UTF-8; named constants are explicit",
@@ -697,7 +702,7 @@ fn run(request: Request, limits: &resources::Limits) -> Result<Value, Failure> {
             } else if contains_wide(&expr) {
                 return Err(Failure::WideRoute);
             } else {
-                computed(cas::normalize(&expr).map(|p| p.to_expr()))
+                computed(resources::normalize(&expr, limits)?)
             }
         }
         Request::Simplify { expr } => computed(Some(cas::simplify(&expr.native_limited(limits)?))),

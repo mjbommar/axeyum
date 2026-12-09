@@ -13954,5 +13954,37 @@ SUITES["wasm-matrix-entry-clone-admission"] = (
       "            .checked_sub(bytes.min(0))")],
 )
 
+SUITES["cas-bounded-polynomial-normalization"] = (
+    "crates/axeyum-cas/src/bounded_poly.rs",
+    Cargo(("-p", "axeyum-cas", "--lib", "bounded_poly::tests::"), "wasm-cas"),
+    [("drop term work admission",
+      ".checked_sub(work)", ".checked_sub(work.min(0))"),
+     ("drop monomial clone admission",
+      ".checked_sub(bytes)", ".checked_sub(bytes.min(0))"),
+     ("drop completed term admission",
+      "        if count(poly.terms.len())? > u64::from(self.limits.max_terms) {",
+      "        if false && count(poly.terms.len())? > u64::from(self.limits.max_terms) {"),
+     ("drop variable constructor term admission",
+      "        if self.limits.max_terms == 0 {",
+      "        if false && self.limits.max_terms == 0 {"),
+     ("drop constant constructor term admission",
+      "        if terms > u64::from(self.limits.max_terms) {",
+      "        if false && terms > u64::from(self.limits.max_terms) {"),
+     ("drop input node admission",
+      ".checked_sub(1).ok_or(PolynomialLimit::Nodes)?",
+      ".checked_sub(0).ok_or(PolynomialLimit::Nodes)?"),
+     ("drop input depth admission",
+      "        if depth > self.limits.max_depth {",
+      "        if false && depth > self.limits.max_depth {")],
+)
+
+SUITES["wasm-polynomial-normalization-routing"] = (
+    "crates/axeyum-wasm/src/cas.rs",
+    Cargo(("-p", "axeyum-wasm", "--lib", "polynomial_work_admission_and_effective_profile_replay"), "wasm-cas"),
+    [("restore unbounded polynomial normalization",
+      "                computed(resources::normalize(&expr, limits)?)",
+      "                computed(cas::normalize(&expr).map(|p| p.to_expr()))")],
+)
+
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv))

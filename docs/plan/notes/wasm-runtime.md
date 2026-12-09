@@ -1339,3 +1339,59 @@ playground package SHA matches the validated release artifact exactly. Combined
 with the separately audited native kernel gate, all required current native
 library populations have results; this is not a whole default-debug or browser
 coverage claim. The broader capability/resource goal remains active.
+
+
+### Explicit native polynomial admission (2026-12-09, ADR-2850)
+
+Added native `normalize_with_limits` and typed normalized/declined/limited
+results. It reuses existing MultiPoly arithmetic, including native overflow and
+unsupported-fragment declines. Limits cover visited nodes, recursion depth,
+completed intermediate terms, cumulative constructor/key/term-pair work and
+nominal monomial/name cloning. Work and payload are admitted before native
+operations; completed term limits do not claim a peak allocation bound. No
+ambient state, coefficient arithmetic copy or fabricated polynomial sentinel.
+WASM symbolic normalize exposes four new strict profile fields; node admission
+uses max_evaluation_nodes. Closed rational normalization keeps wide evaluation.
+Other native normalize callers and symbolic i128 precision remain unchanged.
+
+Positive controls include (x+y)^100 under101 terms, cancellation under1 term,
+full-u32 variable powers, UTF8 name payloads and low-budget refusals with raised
+limits succeeding. Runtime independent BigInt evaluation checks expansion values.
+Unsupported division/unary heads decline without traversing explosive children.
+
+Current verification: native focused5, WASM76; native CAS/WASM all-target clippy;
+WASM debug/release build/target-clippy. Actual Node and Chromium1653 checks each,
+UI84 each, both profiles. Seven native guard deletions and restoring unbounded
+WASM routing each kill exactly1 test, after green baselines5 and1. Mutation log
+/var/tmp/axeyum-wasm-poly-mutation.log. Foreground release workspace excluding
+kernel:5958 passed/0 failed/15 ignored across25 binaries (21 nonempty), including
+CAS2161/WASM76/solver2010; independently recounted from
+/var/tmp/axeyum-wasm-poly-workspace.log. Native trust registry1288 signatures:
+151 certified-signature,111 checker,1026 other; this is not proof coverage.
+Formatting, JS syntax, ADR index and links checks pass.
+
+Release web13,760,129 bytes; deterministic gzip4,023,879 bytes; SHA256
+aede3f4d9c41fe0a134f421e6d1d894faa8a98bc9175eff22b6d2b80e3816580.
+Playground package independently byte-compared with validated release artifact.
+Glue target/wasm-poly-{debug,release}-{node,web}. Gate log prefix
+/var/tmp/axeyum-wasm-poly- includes host-gate,target-gate,debug/release-node,
+debug/release-browser,debug/release-ui,trust-registry and workspace receipts.
+
+Native graph changed, so CRT completion above is historical. Fresh isolated
+kernel driver /var/tmp/axeyum-wasm-kernel-normalization-run.py, supervisor1410676,
+built successfully then began2655-authority-name partition (32 exact names per
+process, one thread, one40G reservation). First batch32 passed. Preserve the job
+and binary; an observation timeout is not terminal. Prefix
+/var/tmp/axeyum-wasm-kernel-normalization- holds source/artifact sidecars,
+partition manifest, per-batch logs, run.log and run.exit when terminal.
+Binary /var/tmp/axeyum-kernel-normalization-target/release/deps/
+axeyum_lean_kernel-067f98f60ed90300 SHA256
+4b5d3aaf1595d2304946f77d02e8134f2263f1dae12bb82c0748273982a253bd.
+Source fingerprint251c6809f5cb6675234367a3a371b3466e71f08e642babdde70194a5e20f08fd
+includes all Rust sources/manifests in kernel,CAS,IR,arith plus root manifests;
+independently revalidated after foreground gates. Runner validates exact names,
+counts, return codes and binary hash per batch; completion still pending.
+
+Next resource work includes other symbolic normalization callers, elimination,
+rendering and persistent rational pools. Remaining unexposed useful families
+remain part of the original goal; this increment does not complete it.
