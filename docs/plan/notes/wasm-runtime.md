@@ -4378,3 +4378,15 @@ executed-name audit valid, executable85f6292c retained under iso-frame-v1-retain
 FullCAS PID3338278 now runs; two controls still wait. No guard/search/WASM/kernel
 claim. Aggregate-v15 passed constant canonicity and credit transaction gates,
 still live; wire controls continue their genuine receipt scratch build.
+
+Positive-isomorphism followup-v1 terminal0, native2268/0/11 over2279 names and
+Clippy independently source/binary/list/log audited PASS; two scratch controls
+now live. No search/exhaustion/WASM/broad/kernel claim from that checkpoint.
+
+Wire broad-v1 scheduled behind actual target-v1 success, with preflighted helpers
+for workspace actual populations/audit, fullsolver/audit and minimum compile.
+Fresh kernel-admitted-invariant-wire-v1 run+auditor also launched, dependency
+source matched to11279f2f; waits actual target0 and mainaggregate-v15 success,
+then release kernel build and full authority batches. No build/result yet.
+Combinedb418b6ee kernel-v4 remains a separate waiter/context. All supervising
+processes confirmed live; no restart or source mutation of active frames.
