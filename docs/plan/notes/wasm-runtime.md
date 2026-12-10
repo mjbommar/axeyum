@@ -3289,3 +3289,11 @@ audit validates7 total baseline1/killed1 cohorts, retaining4 earlier native
 passes. ...-conjugacy-followup-v2-receipt.json and ...-all-controls-audit.json valid.
 Target v2 building actual debug wasm32; kernel v2 still compiling. No claim yet
 for both real runtime profiles, workspace, solver or kernel on this new frame.
+
+
+Conjugacy real debug wasm32 build/Clippy, Node7544/Chromium7544/UI198 PASS.
+Source/test/artifact audit valid on5b55c144, native validation97bb6ce5.
+Debug45073600/gzip9131061 bytes, SHA
+180c24a64583b1161b08a846a1d266448574db2ea373c9fc2cc1633a321a92e5;
+...-conjugacy-target-v2-debug-audit.json. Release building, broad/kernel still
+pending. Primary ignored package unchanged; isolated package currently debug.

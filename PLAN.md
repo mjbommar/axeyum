@@ -148,7 +148,8 @@ tests ran. Downstream queues stopped on prerequisites. Freed32603897856 bytes
 from idle incremental caches only; binaries/WASM retained. Failed logs preserved.
 
 Recovery followup v2 2790250/80839 completed0. Target v2 2790416/86158 now
-builds debug wasm32; both real Node/Chromium/UI profiles remain unverified.
+debug wasm32 build/Clippy/Node7544/Chromium7544/UI198 PASS; audit5b55c144
+valid. Release building; broad/kernel gates still pending.
 Kernel v2 2790458/26834 compiles8G/one worker on f73ed0ac, then40G waits center
 AND target0; auditor8430. Broad v2 2790650/47798 follows target0 for workspace/
 fullsolver/minimum compilation, then joins kernel/audit0. Aggregate v4
