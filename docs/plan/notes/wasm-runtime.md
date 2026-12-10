@@ -3927,3 +3927,32 @@ WASM followup verifies matching native dependency bytes; native all-target
 release Clippy PASS59.89s, now host compilation. Normality broad-v2 terminal0:
 workspace6140/0/15, fullsolver2010/0/0, minimum default-feature all-target
 compile26libraries/952artifact units PASS on frozenf50e4d56; fresh kernel absent.
+
+### Constant canonicity review complete for current population
+
+Reviewed the remaining45 builders:21 algebraic records (actual integer/rational/
+constructive-real/complex carrier/operation fields and typed forgetful projections),
+16 FO formula/context syntax constants, six geometry subtype/instance constants
+and two metric records. Counts partition45 as21+16+6+2. Typed same-name
+record distinctions carry explicit object references required by G10, justified
+by differing underlying carriers. FO axiom-formula definitions are syntax
+data, not kernel axioms. Rational/real line carriers are their respective
+nondegenerate coefficient subtypes; the real predicate uses positive witnesses.
+Metric.creal uses absolute difference; Metric.cpoint uses sqrt of distSq.
+No theorem, proof body, axiom or checker logic changed in this adjudication.
+
+Current admitted projection e6484d85,5080 declarations:83 constants over32
+carriers,83 registry rows,zero findings. Prior38 rows remain byte-for-byte
+unchanged;45 rows appended. Registry SHA
+c929afbaa7e1e54b0d6d6de37653ec4a2910fd0151ab2951cae5639f6be43c71.
+Independent consistency receipt `/var/tmp/axeyum-wasm-canonicity-final-audit-v1.json`.
+This checks admitted population/types and declared object consistency, not all
+mathematical distinctions as formal theorems. Unit32 and19 existing controls
+each baseline32/killed1 PASS, final logs under
+`/var/tmp/axeyum-wasm-canonicity-final-{unit,controls}-v1.log`; controls audit valid.
+V12 actual aggregate controller prepared with updated registry/test pins; original
+v11 terminal1 remains. No full aggregate pass yet.
+
+Normal-closure workspace25 populations6147/0/15 PASS, independent auditor
+re-executed valid on source1a939eec760cd8a9c5e10d6d4e7449ef4a398ad8fa9ebd8f9ffe00aca832e176.
+Full solver now compiling; minimum/kernel remain. Sylow host focus still compiling.

@@ -24,14 +24,15 @@ Full-solver2010/0/0 and minimum26libs/952units PASS; broad-v2 terminal0.
 Original failure retained; fresh kernel remains gated.
 Normal closure native4/host3, both Clippy,5 controls, CAS2246/0/11 and host175
 PASS on correctedf12f22a6. Both wasm32 profiles Node7730/Chromium7730/UI234
-PASS; independent2330-file/artifact/pkg audit valid. Broad-v2 PID3078915 live.
+PASS; independent2330-file/artifact/pkg audit valid. Workspace25/6147/0/15
+audited on1a939eec; broad-v2 PID3078915 full-solver compiling.
 
 Aggregatev11 terminal1 at constant canonicity:58 unadjudicated constants,
 not just Top.ballFrame. Earlier repaired trust/proposition/22shape gates PASS.
 Kernel proof-sharing9c81c6351 still passes focused11/0/0, independently audited;
 checker28 tests PASS. Current projection e6484d85 verifies5080decls/83constants.
-13 source-reviewed registry additions;45G1 remain, exit1. Unit32/19controls PASS;
-stale four-carrier smoke assertion corrected (HEAD already had8). No full pass.
+All83constants/32carriers now adjudicated, zero findings; prior38rows unchanged.
+Unit32/19controls PASS. V12 next; no aggregate success or new math proof claim.
 Derived kernelv8 exited1 with zero batches; normalityv5/closurev1 exited1 before
 build. Prerequisite failures retained. Earlier primary broader frames historical.
 
