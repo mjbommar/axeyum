@@ -18,8 +18,7 @@ Main aggregate-v15 failed133 binding findings; typed-carrier/shared-let repairs
 pass204tests, guards5/1+7/1 and genuine CReal/Int/structural checks. Floors and
 independent trust functions unchanged. v17 terminal1 before binding sweep due
 stale old carrier control metadata. Refreshed anchor:36harness tests and existing
-54binding controls PASS; carrier mutation kills1. Need new aggregate/kernel
-frames. Prior Fibonacci, trust/canonicity/footprint, census/orphan and scope
+54binding controls PASS; carrier mutation kills1. v18 actual aggregate running; fresh kernel supervisors v6/v3 await success. Prior Fibonacci, trust/canonicity/footprint, census/orphan and scope
 repairs retained; all required merged-source gates remain.
 
 Positive/search/presentation parents native/Clippy/guards PASS (notes).
@@ -33,7 +32,8 @@ remain pending; no primary exposure of these new routes yet.
 Root candidate f400ca996 isolated: shared normalization/dense/Sturm budget,
 true degree/address guards and checked output/refinement. Seven tests/two
 controls written. Initial test-API compile failure repaired; fresh all-target
-check/Clippy PASS, focused/fullCAS building. No root WASM route or proof claim.
+check/Clippy, focused7/0/0 and fullCAS2226/0/11 PASS; two controls running.
+No root WASM route or proof claim.
 
 Next: new aggregate after anchor repair; finish guards/actual target/broad/kernel
 and integration. Continue root native gates and full expression/conversion

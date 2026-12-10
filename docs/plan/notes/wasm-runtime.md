@@ -4758,3 +4758,19 @@ followup-v2 all-target compilation/Clippy PASS; focused/fullCAS building. Regist
 root WASM route. Root control anchor refreshed identically in its isolated
 context, preserving both new admission guard suites. Source under current
 root/group validations unchanged.
+
+### Fresh aggregate and root native completion
+
+Verified main anchor commit0e4ce71a2 (4files); clean main checkout before
+aggregate-v18. Actual `/var/tmp/axeyum-wasm-tables-postmerge-aggregate-v18.py`
+started after v17 failure and valid36test/54control anchor-refresh audit. Pins
+current Python/fixtures plus prior reviewed source repairs. Kernel supervisors
+integration-v6 and invariant-wire-v3 await this actual gate; both new auditors
+started after PID publication with matching explicit worktree/identity.
+
+Root source619e14e2 native followup-v2 terminal0: all-target release check/Clippy,
+focused7/0/0 and fullCAS2226/0/11,2237listed/executed names. Binary56801395 and
+source unchanged, recorded in rootlane commitf397ff8c8. Two native admission
+controls running; no root browser route or proof/speed claim. Codec source08
+currently first3of6controls complete1/1 each, remaining live; actual target
+supervisor still waits all six.
