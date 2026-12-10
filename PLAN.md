@@ -161,7 +161,7 @@ Static366controls/62examples/54CASoperations+discovery preserve parents.
 Control reachability, aggregate scope, formatting and links PASS.
 Full26-library workspace8891passed/16ignored independently PASS;8907actual
 names (22nonempty/4declared empty),kernel2654/1ignored. Source3e75568e.
-Latest matrix fullsolver running; all-target queued. Kernel binary retained.
+Latest matrix2010fullsolver independently PASS; all-target running. Binaries retained.
 Offline merge preview:2421crate/Cargo blobs match wire, primary checker kept;
 4doc conflicts only. No actual merge or validation conclusion.
 
