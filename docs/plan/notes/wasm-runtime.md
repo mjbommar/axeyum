@@ -3096,3 +3096,14 @@ No Rust source changed, no new runtime or speedup claim. An initial invocation
 of the table kernel partial auditor from primary correctly refused its different
 source frame; rerun from enumeration validated2623/0/1 across2624 names.
 Kernel2640621 remains live; this is partial evidence, not completion.
+
+
+### Table/coset full kernel completion verified
+
+Kernel2640621 completed0:2654 passed/0 failed/1 ignored,2655 authority names
+in83 batches. Independent completion audit valid, source699d1fd5 and binary
+9f15133d693fb58416fe770bbf8758333f74234d46ff1344a99d545914083b5c,
+/var/tmp/axeyum-wasm-kernel-admitted-tables-completion-audit.json.
+Table/coset minimum premerge all-target build2734733 running. Separate center
+kernel2732658 starts40G runtime only after earlier kernel terminal0; no result
+yet for center sourcee4d2902f. Integration still awaits table build audit.
