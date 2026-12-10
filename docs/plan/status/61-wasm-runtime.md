@@ -10,12 +10,12 @@ Concrete combined source521dc88cf/docs9597fb3ef in isolated capability-integrati
 checkout preserves group codec and bounded root normalization. Registry353suites,
 floor165/all-held,36harness and corrected hygiene-v2 PASS (shape/kernel checks
 explicitly skipped where unavailable). Native followup-v1 live on29cf29f6:
-All4CAS/host check/Clippy independently PASS; focused/full suites pending.
-Requires actual2298CAS/196host name unions,11CASignored. Controls-v2 queues
+All4check/Clippy,8native/6host-focused and full196host/2287CAS11ignored PASS.
+Full native/host independently retained, actual2298CAS/196host unions verified. Controls-v2 queues
 11suites/13deletions. Debug/release actual target-v1 then broad-v1 queued;
 UI expected324 derived from checked315+9, HTTP8780 exact bytes verified.
 Static catalog union53top-level/21group and59example/button mappings PASS.
-No combined native/full-runtime/broad/kernel pass or primary publication.
+No combined actual WASM/broad/kernel pass or primary publication.
 
 Parent codec08:190host,6guards1/1, both actual profiles8176Node/Chromium and
 315UI, workspace6195/0/15, fullsolver2010 and minimum26libraries PASS.

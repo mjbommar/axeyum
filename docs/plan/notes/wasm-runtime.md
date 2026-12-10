@@ -5129,3 +5129,22 @@ validation/factorization and shared conversion need cumulative accounting.
 No failing input, certificate construction, new WASM route or runtime claim.
 Current primary manifest native child and combined host compile remain live;
 no terminal state inferred from log silence.
+
+### 2026-12-10 — combined full native frame completes
+
+Combined followup-v1 exit0:196host/0/0 and2287CAS/0/11 over2298names.
+Independent source/binary/authority/executed-name/count audit and retention
+PASS on29cf29f6; actual full and ignored sets exactly equal required parent
+union. Hostfd127fdb/CAS7bfbffb9 retained under capability-integration-frame-v1-
+retained.13scratch guards now eligible/running; actual WASM/broad/kernel pending.
+
+Separate matrix-action worktree from3af9f9623: ADR4500/fd7ae46e1; admitted
+determinant prerequisite4b9d42860, docs1f40d10eb. Own matrix storage and shared
+GroupBudget work, exact primality domain, safe unsigned modular products,
+Fermat inverse, typed refusals; five tests/two guard controls written. Native
+all-target release check PASS44.51s, Clippy/focused/fullCAS queued-v1.
+No native determinant execution or matrix WASM route yet. Harness initially
+found stale inherited LRA completeness anchor (index+1→rest); refreshed in
+isolation.36harness and192baseline/54LRAcontrols PASS, completeness kills1.
+This anchor repair must accompany checker integration after current frozen
+source frames finish; no primary/combined mutation performed.
