@@ -4448,3 +4448,12 @@ Search full validation still waits parent guards. Separate read-only all-target
 preliminary search check session6555/PID3357496 queued on serialized slots,
 sourceb4a93b91 pinned/current hashes checked; no compile or test result yet.
 Wire publication/histogram and actual primary aggregate remain live.
+
+Further source-only presentation review maps admission through column vectors,
+optional-transition rows, redirects/alive markers, union-find visits, scans,
+coincidence queues, completion and compaction. Records retained-plus-output
+storage and same-engine replay costs. Existing declined-presentation verification
+checks relations/group order but does not replay the decline bound; the review
+requires an explicit metadata-versus-checked-result contract before export.
+No new test, malformed certificate, operational reproduction or defect claim.
+Preliminary search check remains queued on serialized slots at this review.

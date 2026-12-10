@@ -859,3 +859,41 @@ No isomorphism or presentation WASM operation is added by this review. Genuine
 receipt round trips, finite native comparisons and quota-boundary tests will
 be evidence for the eventual implementation, rather than universal proofs of
 these algorithms.
+
+### Coset-enumeration admission map and declined-result scope
+
+A further trace of `find`, `resolve`, `scan_and_close`,
+`process_coincidences` and `enumerate_cosets` in the same native module gives
+the following implementation requirements. These are source observations and
+requirements for an admitted replacement, not newly executed tests or a
+reported failing certificate.
+
+| Native phase observed | Admission required before exposure |
+| --- | --- |
+| Column preparation | Check doubled generator-count arithmetic, decoded relation indices and contiguous-vector headroom before converting all relation words to column vectors. Admit word visits, outer headers and retained column entries. |
+| Initial and newly defined cosets | Admit each optional-transition row, redirect index and alive marker before growth. Charge the outer row header separately from its cells. The native row bound counts retained backing rows, including rows later merged away. |
+| Union-find and transition resolution | Charge every pointer-halving step and transition lookup; the number of retained rows alone does not bound repeated visits. Preserve deterministic smaller-index survivors. |
+| Relation scans | Charge forward/backward scan iterations and all newly defined rows. A finite row-bound decline must stay distinct from shared work/storage refusal. |
+| Coincidence processing | Admit each queued pair before enqueueing, each queue visit, redirect traversal and per-column transplant/consistency check. Merging happens immediately in the current engine; changing that order would require renewed result/replay validation. |
+| Completion passes | Charge repeated passes and the scan for the lowest undefined transition. Preserve coset/relation/column order so replay remains deterministic. |
+| Compaction | Admit live-id and full backing-row index vectors, then new outer rows and every compacted transition cell. Old rows remain retained while the compact table is built, so final output size is insufficient admission. |
+| Completed receipt replay | Admit structural table checks, temporary relation-column lists, the new enumeration, exact table comparison, relation copies and group-order replay. Output conversion and publication replay remain separate consumers of the same request allowance. |
+
+`PresentationCertificate::verify` currently checks the group-order receipt and
+evaluates every carried relation before inspecting the enumeration outcome. Its
+`Declined` branch then returns success without re-running enumeration or checking
+the carried decline bound. The observed mathematical assurance of that branch
+is therefore the checked relations in the group; receipt success does not itself
+verify that enumeration exceeded that reported bound or completed a presented
+order argument. This is a scope distinction, not evidence of a demonstrated
+incorrect radius, isomorphism or group-order conclusion.
+
+Before a presentation export, close the result contract explicitly: distinguish
+checked relations, a completed table/order argument, algorithmic bound decline
+and shared resource refusal. If a decline-bound observation is advertised as
+replayed evidence, its corresponding bounded computation must be checked; if it
+is only producer metadata, label it accordingly. Neither a declined branch nor
+a structurally closed table alone establishes the full presented order. The
+existing completed checker also repeats its deterministic enumeration engine;
+that assurance must not be described as a second independent algorithm or
+kernel admission.
