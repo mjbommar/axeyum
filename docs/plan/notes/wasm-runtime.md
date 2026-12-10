@@ -3520,3 +3520,19 @@ current review/notes). Seven candidate Rust hashes match prior validated
 audit. Manifest /var/tmp/axeyum-wasm-group-integration-path-resolution.json;
 no merge performed. After integration regenerate ratchet for new admitted
 methods without dropping prior rows, run actual aggregate/runtime replay.
+
+Actual aggregate v6 terminal1/source unchanged at arithmetic naming boundary,
+after registry154/27 tests PASS. Two unallowlisted files named upstream number
+crates: stats/bounded.rs and ntheory_certify/ntheory_certify_tests.rs. Replaced
+references with existing axeyum_arith::big reexports; no arithmetic logic or
+test expectations changed, no allowlist exceptions. Boundary PASS38/38 allowed/
+zero stale; unit suite13716 running, stats focused release36431 compiling.
+Primary Rust fingerprints change; old results remain historical, revalidation
+required. Kernel v3 prerequisite1/zero tests; derived sources/binary unchanged.
+
+Normality isolated from derived621543bb5: contract6d41a3f07, native115504a93
+committed/verified stats. Shared-budget producer/replay: canonical enumeration,
+common action/containment, exhaustive conjugation or checked escaping witness,
+exact quotient arithmetic/admitted copies. Four genuine/resource/predicate
+tests compiling90646 under8G/one worker/separate target. Lane67 in isolated
+worktree; WASM route/integration/gates pending, no performance claim.

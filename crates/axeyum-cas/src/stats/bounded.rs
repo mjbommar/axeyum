@@ -3,8 +3,7 @@
 //! These are computed exact values, not proof certificates. Admission charges
 //! nominal component/temporary bit volume before arithmetic and copies; it is
 //! not a bound on gcd steps, CPU time, allocator overhead or total heap.
-use num_rational::BigRational;
-use num_traits::Zero;
+use axeyum_arith::big::{BigInt, BigRational, Zero};
 use std::cmp::Ordering;
 
 /// Which exact statistic to compute. Covariance uses population normalization.
@@ -228,7 +227,7 @@ impl Budget {
         }
         addressable(count)?;
         for v in xs.iter().chain(ys) {
-            if v.denom() <= &num_bigint::BigInt::zero() {
+            if v.denom() <= &BigInt::zero() {
                 return Err(Error::InvalidRational);
             }
             self.component(v)?;
@@ -337,7 +336,7 @@ pub fn compute(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use num_bigint::BigInt;
+    use axeyum_arith::big::BigInt;
     fn q(n: i64) -> BigRational {
         BigRational::from_integer(n.into())
     }

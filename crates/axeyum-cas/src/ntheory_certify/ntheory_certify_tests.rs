@@ -748,9 +748,9 @@ fn crt_extreme_residues_match_modular_semantics() {
     // Independent arbitrary-precision oracle, not the checker's signed-i128
     // arithmetic. These deliberately tiny moduli have exact small answers.
     let class = |value: i128, modulus: i128| {
-        let m = num_bigint::BigInt::from(modulus);
-        let result = ((num_bigint::BigInt::from(value) % &m) + &m) % &m;
-        num_traits::ToPrimitive::to_i128(&result).unwrap()
+        let m = axeyum_arith::big::BigInt::from(modulus);
+        let result = ((axeyum_arith::big::BigInt::from(value) % &m) + &m) % &m;
+        axeyum_arith::big::ToPrimitive::to_i128(&result).unwrap()
     };
     // Optimized signed wrapping previously accepted this false solution:
     // MIN mod3 is1, whereas the wrapped difference 2-MIN is divisible by3.
