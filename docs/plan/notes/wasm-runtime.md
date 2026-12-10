@@ -4432,3 +4432,11 @@ binary preserved. Search-v1/controls-v1 exited1 before builds on this prerequisi
 not a search test failure/pass. New positive native/control-v2 launched; search
 native/control-v2 wait for repaired parent. No source mutation of active wire,
 combined or primary Rust frames. Full goal remains active.
+
+Both wire replay guards now baseline1/killed1 independently current-source/
+terminal/log audited PASS; partial-v2 audit complete=false, publication/histogram
+remain. Repaired positive source13095368 focused5 and all-target release Clippy
+PASS, source/binary/list/executed names independently audited;1a839086 retained
+in iso-frame-v2-retained. FullCAS still live and controls-v2 await; no new
+mutation validation of repaired oracle yet. Search sourceb4a93b91 still waits
+parent gates; no search compilation/runtime pass. Primary aggregate remains live.

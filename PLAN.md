@@ -141,13 +141,14 @@ PID3307867 remains live; no aggregate pass. Required merged-source gates remain.
 
 Wire11279f2f adds invariants/distinction, complete tuples and independent action
 degrees. Nativecf6 fullCAS2263/0/11+Clippy/3controls PASS. Host183/0/0+Clippy
-independently audited PASS. First wire replay guard1/1 PASS;3 remain. Actual
+independently audited PASS. Both wire replay guards1/1 PASS;2 remain. Actual
 both-profile target waits for four controls; broad-v1 and fresh kernel-wire-v1
 wait for target success (kernel also aggregate0). No new runtime pass.
 
 Positive iso historicalca468229 focused5/Clippy/fullCAS2268/0/11 PASS; image
 source guard1/1 PASS, storage guard SURVIVED. Repaired self-calibrating test via
-fixed-length genuine C3 relation/helper; df29871f6 native/control-v2 running.
+fixed-length genuine C3 relation/helper;13095368 focused5/Clippy PASS,
+fullCAS/control-v2 still pending.
 Separate search9662030bf writes iterative indexed producer and negative replay,
 5 tests/2guards; v1 stopped before builds on parent failure. Search-v2 waits
 for repaired parent gates. No admitted search test or WASM exposure yet.
