@@ -3471,3 +3471,12 @@ and target v3 final0 after all joins. Preceding conjugacy kernel complete:
 first log steps are fmt checks. Independent root link gate passed. Derived
 kernel remains compiled/listed only, zero batches, waiting primary aggregate0.
 No merge or full-goal completion.
+
+Actual primary aggregate v4 terminal1 on1979971de, source unchanged: Spivak
+CAS-column gate could not see chapters28–30 because a standalone historical
+HTML comment split the existing table. Moved only that comment below row30;
+no claims/checker/test logic changed. Checker and nine existing unittest tests
+PASS. Later aggregate recipes unexecuted. Derived kernel v1 terminal1 at
+aggregate prerequisite, zero test batches, not a kernel-test failure. Existing
+969af7c6/dc293c7b compiled artifact and2655 authority names remain reusable
+with source/binary/list revalidation after actual aggregate v5 succeeds.

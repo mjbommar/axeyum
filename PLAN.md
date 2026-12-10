@@ -132,7 +132,7 @@ CAS2219/0/11, host159, Clippy and13 controls PASS. Both wasm32 profiles:
 Node7433/Chromium7433/UI180 PASS. Workspace25 6104/0/15, fullsolver2010/0/0,
 kernel2654/0/1 of2655, minimum all-target26 libraries PASS, exact audits.
 Primary pkg replay PASS. Hygiene PASS after census fix (25 tests, kills1);
-optional checks unavailable. Main aggregate now running just check; no next merge yet.
+optional checks unavailable. Main aggregate v4 failed at Spivak table boundary; fix passes checker/9 tests.
 
 Center isolated: native8/CAS2227/0/11/host162, Clippy and9 controls PASS.
 Both wasm32/Node7479/Chromium7479/UI189, workspace6115/0/15, fullsolver2010/0/0,
@@ -153,10 +153,11 @@ gzip4560318; isolated pkg matches, primary pkg unchanged. Broad v2
 2858249/41539 workspace25 6133/0/15 PASS, exactd05882ea. Fullsolver
 2010/0/0 PASS, exactd05882ea; minimum26libs/952units PASS on6363570f.
 
-Aggregate v4 2776030/63136 now executing exclusive40G just check after
-broad2858249 terminal0 and all prior joins. Links independently PASS. At most two8G jobs beside one40G runtime. Derived kernel2866080/26467 compiled/listed2655 names on969af7c6,
-binarydc293c7b, readiness audit valid; zero batches run, auditor6320;
-40G runtime waits prior kernel and aggregate0. Not an aggregate prerequisite.
+Aggregate v4 terminal1: HTML comment split existing Spivak rows28–30 from
+table. Comment moved below table; checker/9 existing tests PASS. Later recipes
+unexecuted. Derived kernel v1 prerequisite exit1, zero tests; compiled969af7c6/
+dc293c7b and2655-name authority retained. Next aggregate v5, then reuse/recheck
+artifact for kernel v2. Links independently PASS; no integration.
 
 Next: finish gates/integrate and continue
 [exposure review](docs/research/11-design-review/2026-12-09-wasm-capability-exposure-review.md).
