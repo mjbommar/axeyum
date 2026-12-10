@@ -4390,3 +4390,12 @@ source matched to11279f2f; waits actual target0 and mainaggregate-v15 success,
 then release kernel build and full authority batches. No build/result yet.
 Combinedb418b6ee kernel-v4 remains a separate waiter/context. All supervising
 processes confirmed live; no restart or source mutation of active frames.
+
+First wire guard completed: invariant replay baseline1/killed1, independent
+current-source/terminal/log partial audit valid (complete=false; three remain).
+Positive-isomorphism image-source guard has green baseline1, mutant still
+building, no kill claim. Native lane73 notes now specify a proposed indexed
+iterative search representation, canonical-order preservation and typed
+Found/Exhausted/decline boundary, including WASM32 cache-entry headroom. This
+is a design proposal, not implemented optimization or new negative evidence.
+Aggregate-v15 live advanced to adopted controls; no terminal aggregate pass.

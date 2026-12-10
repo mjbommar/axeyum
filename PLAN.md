@@ -157,7 +157,8 @@ Clippy PASS; three controls-v4 each1/1 PASS. New isolated wire83cd16f0d adds
 complete tuples and independent source degrees; followup PID3306089 live.
 Wire host frame36f330f8 focused4+histogram1 PASS independently audited;
 Host183/0/0+Clippy PASS; refreshed11279f2f retains Rust/Cargo bytes and
-passes same host checks. Four wire controls live; both-profile target waits.
+passes same host checks. Wire replay guard1/1 independently audited PASS;
+three guards remain; both-profile target waits.
 Runtime/integration pending; no speed/kernel-proof claim.
 
 Next native branch22fb7e3a4 writes admitted positive isomorphism replay.
