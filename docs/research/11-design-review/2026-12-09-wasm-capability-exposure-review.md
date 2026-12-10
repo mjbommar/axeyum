@@ -776,3 +776,19 @@ implicitly redirect `invariants` or its checker. Any future binding for the
 composite must explicitly select the admitted paths and maintain a shared
 budget through all of them. This is a source-level integration obligation,
 not evidence of a new runtime failure.
+
+For the Sylow routes, `p_adic_valuation` currently delegates to native integer
+factorization and selects the entry matching the requested prime. Thus it is
+not merely repeated division by an unchecked base. A new admitted route must
+account for that factorization or replace it with an independently checked,
+budgeted prime-domain and full-prime-part computation; bounding group
+enumeration alone does not account for the arithmetic helper. No measured
+arithmetic failure is asserted here.
+
+The count receipt carries two order receipts, a prime and a count; it does not
+carry a nested `SylowCertificate`. Its replay currently checks the two orders,
+common action, count congruence/divisibility and the recomputed conjugate count.
+A future admitted count route therefore needs an explicit independently checked
+Sylow premise for those same source groups before interpreting the conjugate
+count as the number of Sylow subgroups. This is an exposure requirement derived
+from the call path, not a constructed counterexample or a new runtime result.

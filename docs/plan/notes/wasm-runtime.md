@@ -3715,3 +3715,15 @@ Both profiles Node7672/Chromium7672/UI225. Independent script and receipt:
 `/var/tmp/axeyum-wasm-normality-target-v2-independent-audit.py` and `.json`.
 This validates the frozen isolated normality frame, not the changed primary
 kernel or the still-running broad suite.
+
+### Sylow follow-through while validation remains live
+
+Reviewed the legacy Sylow producer/checker and shared prime-part helper directly.
+The helper delegates to integer factorization, so future cumulative admission
+must include that arithmetic or use a checked budgeted replacement. The count
+receipt contains two orders/prime/count rather than a nested Sylow receipt;
+its admitted route must independently establish the same-input Sylow premise.
+Added these precise source-level obligations to the exposure review. No new
+runtime finding, counterexample, public route or measured speedup is claimed.
+Primary ideal-alias compiler PID3080704 and isolated controllers3062179,
+3062285 and3078915 were confirmed live; no restart or pass inferred.
