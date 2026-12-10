@@ -40,7 +40,7 @@ native Clippy PASS; wide-statistics8controls baseline11/killed1 each PASS.
 Kernel-v2 PID3211182 waits for combined followup/mainv13; v1 cannot pass v12
 prerequisite. Earlier missing branch kernel frames remain missing.
 
-Next: finish validation, refresh integration audit preserving primary repairs,
+Next: finish validation; audit-v5 covers39 paths/control merge; recheck heads,
 integrate only after required gates, and continue the full
 [exposure review](../../research/11-design-review/2026-12-09-wasm-capability-exposure-review.md).
 All candidate source frames remain frozen; earlier primary broader frames historical.

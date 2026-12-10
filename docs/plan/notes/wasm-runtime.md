@@ -4123,3 +4123,35 @@ past its v12 failure prerequisite and remains an unexecuted kernel frame.
 No source or evidence records are overwritten; combined Rust stays frozen.
 Final integration must retain these additional primary checker/prose repairs
 and reconcile the control registry while preserving qualified-impl controls.
+
+### 2026-12-10 — final path audit and next composite admission review
+
+Refreshed prospective path-resolution-v5 against primary2032e7608 and
+combined571379619:39 differing paths,2 regenerate,8 preserve-primary,26
+candidate-byte,1 pending lane lifecycle,1 additive trust registry and1 control
+registry merge. All four primary arithmetic/kernel Rust repair files are
+byte-identical in the combined worktree. Candidate registry retains every
+primary FN/VOCAB row and adds8 producer rows. Current combined frozen source
+b418b6ee verified from every file hash. No merge or validation pass implied.
+
+Prepared exact merged control registry at
+/var/tmp/axeyum-wasm-integration-controls-merged-v1.py, SHA
+0ce41cd6091fbdf5640b86b0c579e33dfea6d505af539c47011ecc1cbd5ca68f.
+It consists of all candidate bytes plus the exact AST-extracted primary
+hygienic-name suite. Removing that addition recovers candidate bytes exactly;
+syntax checked. Final merged anchor/execution checks remain required. Audit:
+/var/tmp/axeyum-wasm-group-integration-path-resolution-v5.json. Final heads
+and hashes must be revalidated before integration; primary footprint repair
+and composite review prose must be retained.
+
+Source review for next invariants/distinguish increment confirmed that
+Permutation::order uses cycle decomposition/checked LCM and Euclidean GCD.
+Admission must cover traversal, temporary cycle storage and arithmetic, plus
+nested order-receipt equality, histogram comparison and class-size sorting.
+Different source action degrees remain valid for distinction; native D4/Q8
+fixture uses4/8. Added these requirements to exposure review, without changing
+frozen source, adding a WASM route, or making a speed claim.
+
+Sylow controls progress now6 native suites complete, each actual baseline1/
+killed1; remaining3 WASM controls running. Combined host compilation and
+main aggregate-v13 live; target/broad/kernel controllers waiting.

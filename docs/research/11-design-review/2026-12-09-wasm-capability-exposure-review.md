@@ -777,6 +777,19 @@ composite must explicitly select the admitted paths and maintain a shared
 budget through all of them. This is a source-level integration obligation,
 not evidence of a new runtime failure.
 
+Further source inspection fixes two composite admission details. The native
+[`Permutation::order`](../../../crates/axeyum-cas/src/permutation.rs) computes
+cycle lengths and combines them with checked LCM arithmetic; its Euclidean GCD
+loop and cycle-storage allocations also need admission when called for every
+element in an invariant histogram. Arithmetic overflow must retain its native
+decline behavior. Structural equality of the nested ambient order receipts,
+histogram comparison, and sorting/comparison of class sizes need charged work
+as well as charged storage. Binding each component to its own source does not
+require the two groups passed to `distinguish` to have equal action degrees:
+the existing native D4/Q8 comparison uses degrees four and eight. Agreement of
+the invariant tuple remains only an agreement result. These are source-review
+requirements, not implemented admitted helpers or measured runtime gains.
+
 For the Sylow routes, `p_adic_valuation` currently delegates to native integer
 factorization and selects the entry matching the requested prime. Thus it is
 not merely repeated division by an unchecked base. A new admitted route must
