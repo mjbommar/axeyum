@@ -4317,3 +4317,15 @@ repair paths. Kernel-v4 (run+auditor) waits on v15 success; same combined kernel
 dependency frame, no new build/runtime yet. Parent native cf6 independent audit
 now validates source/binary/2274-name population,2263/0/11 counts and all three
 control logs; no native source change or implied WASM/kernel result.
+
+### Further isomorphism/presentation source review
+
+Traced positive three-order replay, candidate-list/backtracking construction,
+negative search reconstruction and presentation/table replay in permgroup_iso.rs.
+Exposure review records exact admission boundaries: cumulative candidate/word
+work and storage, recursion, subgroup rebuilds, transient coset rows and duplicate
+relation copies. Requires decline distinct from completed exhaustion and a
+declined presentation distinct from a completed order argument. Table replay
+uses the same deterministic engine plus structural checks; no independent
+algorithm/kernel claim. This is source evidence and requirements, not tests or
+a demonstrated defect. New invariant host compiler still live at this review.

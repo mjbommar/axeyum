@@ -805,3 +805,57 @@ A future admitted count route therefore needs an explicit independently checked
 Sylow premise for those same source groups before interpreting the conjugate
 count as the number of Sylow subgroups. This is an exposure requirement derived
 from the call path, not a constructed counterexample or a new runtime result.
+
+### Isomorphism and presentation replay review
+
+Further source inspection of
+[`permgroup_iso.rs`](../../../crates/axeyum-cas/src/permgroup_iso.rs)
+identifies the following requirements for the next admitted implementation.
+These are observed call paths and prospective admission requirements, not new
+runtime tests, demonstrated failures, kernel theorems or performance results.
+
+* Positive isomorphism replay verifies three complete orders: the left source,
+  right source and generated image subgroup. It checks image count/action,
+  image subgroup source equality, target membership, element-order preservation,
+  regenerated Schreier relations and full image order. Source actions can have
+  different degrees. Admission must cover these independent checks and receipt
+  copies, including the relation derivation; checking only the returned map or
+  equal source orders would omit existing obligations.
+* Search prepares conjugacy data for both sources and enumerates the target.
+  Each source strong generator gets a retained candidate list selected by its
+  element order and conjugacy-class size. Backtracking evaluates complete
+  assignments against relations and constructs generated image subgroups.
+  Charge candidate-list storage, repeated class/key comparisons, assignment
+  copies, relation evaluation and each subgroup construction to one allowance.
+  An explicit search-depth policy is also needed for the recursive traversal.
+  The native order ceiling alone does not measure any of these costs.
+* Native search returns an `Option` for its private search result, with `None`
+  covering both prerequisite declines and absence of a successful assignment.
+  An admitted replacement must distinguish a resource/representation decline
+  from completed exhaustion. Only completed exhaustion can support the native
+  negative-search conclusion. Its receipt replay reconstructs both source
+  groups and repeats the search; that repeated workload needs admission too.
+  A differing invariant remains a separate negative reason. Tuple agreement
+  alone supplies neither the positive nor the exhausted-search conclusion.
+* Presentation production retains a sorted set of Schreier relations and runs
+  bounded coset enumeration. A completed result carries another copy of the
+  relations and the table. Admit word construction, sorting/deduplication,
+  copies, table cells, scans, coincidence queues and redirects before growth.
+  Enumeration can retain merged-away rows, so admission must account for
+  transient allocated rows rather than just the final live coset count.
+* Presentation replay always checks the complete group order and evaluates
+  each carried relation in that group. The declined enumeration branch returns
+  after these checks: successful receipt replay in this branch does not assert
+  that coset enumeration completed or establish the presented group's order.
+  The wire result must retain that distinction explicitly.
+* A completed table is checked for shape, range, inverse columns and relation
+  closure, then compared to a new run of the same deterministic enumeration
+  engine. The presentation also binds generator count, exact relations and
+  order to the group receipt. Same-engine replay plus structural checks is the
+  observed guarantee; an independent enumeration algorithm or kernel admission
+  has not been established by this review.
+
+No isomorphism or presentation WASM operation is added by this review. Genuine
+receipt round trips, finite native comparisons and quota-boundary tests will
+be evidence for the eventual implementation, rather than universal proofs of
+these algorithms.
