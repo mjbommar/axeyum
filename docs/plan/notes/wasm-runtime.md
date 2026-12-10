@@ -3495,3 +3495,13 @@ admission boundaries. Two-file SHA manifest at /var/tmp/axeyum-wasm-structural-
 group-source-review.json. Legacy composites do not automatically use isolated
 admitted leaf methods; preserve premise/source binding and distinction-versus-
 isomorphism semantics. Source inspection only, no new test/performance claim.
+
+Actual aggregate v5 terminal1/source unchanged, after Spivak gate passed:
+trust registry omitted three integrated admitted functions (abelian, Cayley
+table, cosets). Generated ratchet update adds those three FN rows plus existing
+OrbitCertificate vocabulary, raises floor151→154, preserves every prior
+FN/VOCAB row (independent /var/tmp/axeyum-wasm-trust-ratchet-update-audit.json).
+Registry classification is syntactic, not mathematical proof. Existing27
+registry tests and actual checker PASS. Kernel v2 stopped at prerequisite
+again, zero batches. Preserve failures; reuse compiled artifact for v3 after
+actual aggregate v6 succeeds. No Rust/checker/test implementation changed.

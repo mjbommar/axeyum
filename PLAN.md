@@ -132,7 +132,7 @@ CAS2219/0/11, host159, Clippy and13 controls PASS. Both wasm32 profiles:
 Node7433/Chromium7433/UI180 PASS. Workspace25 6104/0/15, fullsolver2010/0/0,
 kernel2654/0/1 of2655, minimum all-target26 libraries PASS, exact audits.
 Primary pkg replay PASS. Hygiene PASS after census fix (25 tests, kills1);
-optional checks unavailable. Main aggregate v4 failed at Spivak table boundary; fix passes checker/9 tests.
+optional checks unavailable. Main aggregate v5 failed trust ratchet; registry update in progress.
 
 Center isolated: native8/CAS2227/0/11/host162, Clippy and9 controls PASS.
 Both wasm32/Node7479/Chromium7479/UI189, workspace6115/0/15, fullsolver2010/0/0,
@@ -153,11 +153,12 @@ gzip4560318; isolated pkg matches, primary pkg unchanged. Broad v2
 2858249/41539 workspace25 6133/0/15 PASS, exactd05882ea. Fullsolver
 2010/0/0 PASS, exactd05882ea; minimum26libs/952units PASS on6363570f.
 
-Aggregate v4 terminal1: HTML comment split existing Spivak rows28–30 from
-table. Comment moved below table; checker/9 existing tests PASS. Later recipes
-unexecuted. Derived kernel v1 prerequisite exit1, zero tests; compiled969af7c6/
-dc293c7b and2655-name authority retained. Aggregate v5 2913657/92005 executing.
-Kernel v2 2913687/98939 revalidated/reuses artifact, waits aggregate0; auditor89651. Links independently PASS; no integration.
+Aggregate v4 failed Spivak table boundary, fixed9ad215f24; checker/9 tests
+PASS. V5 terminal1 at trust ratchet: three integrated admitted functions
+unrecorded. Registry adds three FN rows/OrbitCertificate, preserves all prior
+rows; floor151→154. Checker/27 tests PASS. Both kernel attempts stopped at
+aggregate prerequisite, zero tests; reusable969af7c6/dc293c7b,2655 names.
+Next aggregate v6 then runtime-only kernel v3; no integration yet.
 
 Next: finish gates/integrate and continue
 [exposure review](docs/research/11-design-review/2026-12-09-wasm-capability-exposure-review.md).
