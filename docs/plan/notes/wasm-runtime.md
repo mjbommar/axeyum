@@ -3387,3 +3387,17 @@ Native distinguish agreement is inconclusive; isomorphism negatives separate
 invariants from exhaustion; coset enumeration separates completion/decline.
 No new route or runtime claim. Derived pair materialization requires cumulative
 admission beyond its2000-element ceiling. Existing kernel remains live.
+
+### Derived subgroup implementation progresses in isolation
+
+Branch agent/wasm/group-derived-admission, worktree /var/tmp/axeyum-wasm-group-derived
+at37b570cdf: native admitted exact commutators/closure and complete WASM codec,
+publication/import replay, source binding, runtime cases/UI example. Four native
+focused tests pass exact source/binary audit4f1a6948/c246b451; host compiling.
+Focused controller2835313/62729; followup2838178/35256 queues both Clippy,
+five isolated guard controls and fullCAS/host after focused0. Followup always
+joins preceding broad2790650 in finally, including failures, before becoming
+terminal. Primary aggregate's latest-PID prerequisite points to this controller.
+One8G build beside one40G kernel; no new40G runtime. Earlier single-slot
+wrapper retired before Cargo after confirming only sleep children/empty log.
+Primary/frozen center/conjugacy sources unchanged.

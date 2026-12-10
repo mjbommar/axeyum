@@ -22,18 +22,17 @@ No center integration yet. Source and binary evidence retained.
 Conjugacy isolated: exact-orbit/member-degree obligations, admitted native and
 WASM codec/replay/UI implemented. Native12/host4/BOTH Clippy PASS. FullCAS
 2234/0/11 over2245 names and fullhost166/0/0 PASS on97bb6ce5; exact audits.
-All7 controls each kill1, combined audit valid. First wire/kernel builds hit
-ENOSPC; failed logs preserved. Freed idle incremental caches only; recovery
-passed, binaries/WASM retained.
+All7 controls each kill1; audit valid. ENOSPC recovery/history in notes.
 
-Recovery followup v2 2790250/80839 completed0. Target v2 2790416/86158 now
+Target v2 2790416/86158
 BOTH wasm32 profiles build/Clippy/Node7544/Chromium7544/UI198 PASS; audit
 5b55c144 valid. Isolated release15845976/gzip4556906, main pkg unchanged.
 Kernel v2 2790458/26834 now executing2655 authority names on f73ed0ac
 after center0/target0; incomplete, auditor8430. Broad v2 2790650/47798 follows target0 for workspace/
 workspace25 now6126/0/15 PASS onab3300d9; fullsolver2010/0/0 PASS, minimum
 compilation26libs/952units PASS, then joins kernel/audit0. Aggregate v4
-2776030/63136 awaits latest PID (broad v2) before actual exclusive40G just check.
+2776030/63136 awaits derived followup2838178, which always joins broad2790650,
+before exclusive40G just check.
 No aggregate result/next merge. At most two8G jobs beside one40G runtime.
 
 Next: finish gates/integrate and continue
@@ -44,4 +43,6 @@ valid over33 files. No transitive coverage or comprehensive resource-admission
 claim. Root/polynomial follow-through requirements recorded, not implemented.
 Initial non-CAS exports traced (12 functions+1 class); no transitive claim.
 Six-file integration audit valid. Remaining group reexports reviewed.
-Conjugacy kernel32/0/0 of2655; incomplete. Center complete.
+Derived isolated branch37b570cdf adds native and wire/UI route. Native4 PASS
+with exact audit4f1a6948; host compiling62729. Followup35256 queues Clippy/
+controls/fullCAS/host. No derived browser/broad results; no new40G job.
