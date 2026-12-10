@@ -3242,3 +3242,31 @@ Focused conjugacy host4/0/0 PASS with independent source/binary/name audit,
 ...-conjugacy-host-focused-audit.json, source97bb6ce5 and binary
 7f62d2ee50a4280a8f202058d7cc3bae5590be75d1dbd41d5c07495c1e8440b8.
 V3 native controller now runs Clippy. Broad/control/wasm32 outcomes still pending.
+
+
+### Further native call traces, native guard passes, disk recovery
+
+Traced exact dispatch partitions for all13 finite-field,10 permutation and9
+Boolean labels. Source hashes/partitions in ...-finite-field-call-trace-audit.json
+and ...-permutation-boolean-call-trace-audit.json. Review distinguishes computed
+values, factor reconstruction/irreducibility replay and complete finite Boolean
+equivalence from finite-prefix asymptotic evidence. Named admission scopes and
+remaining cumulative/workspace/addressability obligations explicit. No new
+runtime or performance evidence, no altered certificate/reproduction.
+
+Conjugacy native v3 terminal0:12 native/4 host tests and both all-target Clippy
+PASS. Native controls4 each baseline1/killed1, independent audit valid on97bb6ce5.
+Three wire controls interrupted by ENOSPC (two baseline builds, third source copy).
+First kernel compilation failed ENOSPC before any test, tool98779 exit1; its
+status file was truncated empty. Target/broad/auditor failed prerequisites, not
+mathematical obligations. Original failures retained.
+
+Recovered32603897856 bytes by deleting only idle primary/abelian/enumeration
+debug/incremental caches after checking no live Cargo/rustc in those worktrees.
+Binaries/WASM/source/evidence retained; ...-wasm-disk-recovery-audit.json.
+Followup v2 2790250/80839 reruns only3 wire controls, then fullCAS/fullhost,
+incremental disabled. Target v2 2790416/86158 follows. Kernel v2 2790458/26834
+compiles unchangedf73ed0ac, then waits center and target0 before40G; auditor8430.
+Broad v2 2790650/47798 follows target0 for workspace/fullsolver/minimum build
+and joins final kernel/audit0. Latest active PID points broad v2, so aggregate
+2776030/63136 waits whole chain. No running job restarted; no two40G runtimes.

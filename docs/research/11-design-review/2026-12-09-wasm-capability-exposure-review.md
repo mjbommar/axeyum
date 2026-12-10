@@ -334,9 +334,10 @@ It is not added to the outer53 labels to manufacture a capability total.
 The primary group catalog above has nine labels. Isolated center and conjugacy
 branches add their own labels; their source and validation frames must remain
 separate until integration. This table supersedes only the earlier statement
-that nested catalogs had not been enumerated. Native call tracing and
-resource/result-contract review remain incomplete outside the separately traced
-statistics domain. The analytic catalog names do not strengthen finite-sample
+that nested catalogs had not been enumerated. Initial dispatch and result/admission-scope traces now cover statistics,
+finite_field, permutation and boolean below. The other seven nested catalogs
+still need call tracing; none of these traces is a transitive native-coverage
+or comprehensive allocator/work-admission proof. The analytic catalog names do not strengthen finite-sample
 asymptotic evidence into a limit proof.
 
 ## Conjugacy exposure prerequisite under isolated validation
@@ -349,5 +350,99 @@ Corrected native focused validation passed12 tests with exact source, binary and
 test-name audits. An initial diagnostic-order regression was corrected while
 retaining the existing test and its expected error priority. These are finite
 test results for source97bb6ce5, not a universal correctness proof or kernel
-admission. Host, guard-control and real WASM validation remain pending. No
+admission. Focused host4 and both crate Clippy gates have also passed. Four native guard
+controls each killed one test; wire controls, broad suites and real WASM
+validation remain pending. No
 altered certificate or acceptance reproduction was constructed.
+
+
+## Nested prime-field polynomial call trace
+
+Read the complete dispatch in
+[the finite-field binding](../../../crates/axeyum-wasm/src/cas_finite_field.rs)
+and the native entry points in [gfp](../../../crates/axeyum-cas/src/gfp.rs) and
+[number theory](../../../crates/axeyum-cas/src/ntheory.rs). The following disjoint
+partition matches all13 declared operation labels exactly. This is source
+evidence, without a new execution or a transitive native coverage claim.
+
+| Labels | Observed native path | Result scope |
+| --- | --- | --- |
+| `capabilities` | Binding catalogs and exact-primality limit metadata. | Metadata only. |
+| `normalize` | Parse coefficients, then native gfp addition with the zero polynomial. | Computed canonical coefficient vector. |
+| `add`, `sub`, `mul`, `scale`, `neg`, `div_rem`, `gcd`, `pow_mod` | Corresponding native gfp function over normalized inputs. | Computed coefficients or quotient/remainder; undefined division/modulus paths decline. |
+| `is_irreducible` | Native gfp irreducibility decision after Frobenius-workspace preflight. | Computed boolean or native decline; no portable irreducibility receipt. |
+| `factor_berlekamp`, `roots` | Native factorization followed by binding product reconstruction and irreducibility rechecks. Roots are selected from the resulting linear factors, sorted and deduplicated. | Computed factorization/root values with replay flag; no separately imported factorization receipt or kernel theorem. |
+
+Except for metadata, field admission parses the modulus as i128, checks that it
+is at least2 and below the native deterministic primality threshold, and calls
+the native primality predicate. Values outside that exactness range decline;
+a composite modulus is invalid. Coefficients use constant-first decimal strings,
+with the zero polynomial represented by an empty vector. For the zero
+polynomial, the roots route reports all field elements through a marker rather
+than enumerating them. This is distinct from an empty list of roots.
+
+Existing controls admit each coefficient vector before native integer projection
+and bound returned coefficient vectors. Multiplication and modular-power routes
+preflight nominal convolution workspace. Higher-degree factorization/root
+work additionally checks field-enumeration volume and individual degree-squared
+matrix size; Frobenius preflight also checks its supported modulus width.
+The factor replay constrains multiplicities and accumulated degree, reconstructs
+the original polynomial with its unit, and rechecks irreducibility.
+
+These named controls are not a shared cumulative polynomial-work allowance,
+an allocator quota, or a wall-clock bound. This trace does not establish
+admission of every factorization intermediate, repeated replay cost, output
+conversion allocation or target addressability under every raised profile.
+Those remain explicit review obligations before claiming comprehensive runtime
+admission. No altered certificate, operational reproduction or performance
+measurement was produced.
+
+
+## Nested permutation and Boolean call traces
+
+Read the complete dispatch and native entry points for
+[permutations](../../../crates/axeyum-wasm/src/cas_permutation.rs) /
+[native permutations](../../../crates/axeyum-cas/src/permutation.rs), and
+[Boolean expressions](../../../crates/axeyum-wasm/src/cas_boolean.rs) /
+[native Boolean expressions](../../../crates/axeyum-cas/src/boolean.rs).
+The following disjoint partitions match their ten and nine labels exactly.
+These traces add source evidence, without new runtime or benchmark results.
+
+| Permutation labels | Observed path and result |
+| --- | --- |
+| `capabilities` | Metadata and exact operation/limit catalog. |
+| `identity`, `from_cycles` | Native constructors followed by image projection; explicit zero-based action degree and disjoint-cycle validation. |
+| `compose`, `inverse` | Native permutation primitives; composition is left after right. |
+| `cycles`, `order`, `sign`, `apply` | Corresponding native methods. Order is a decimal u128 value with overflow declining; out-of-range points are invalid. |
+| `power` | Binding repeated squaring with native composition and identity, preserving the full parsed u64 exponent. |
+
+All permutation outputs are computed values, without a separately replayable
+permutation proof receipt. The mutable request budget charges input validation,
+primitive degree visits, explicit cycle/point visits and image projection.
+Degree admission includes target vector addressability using native and JSON
+slot sizes. These logical point charges do not count all allocator bytes or
+CPU instructions, and degree checks alone do not establish admission of every
+parser or projection allocation under arbitrarily raised profiles.
+
+| Boolean labels | Observed path and result |
+| --- | --- |
+| `capabilities` | Metadata and native variable ceiling. |
+| `inspect`, `evaluate` | Native variable/size inspection or evaluation; evaluation requires every used variable to have an assignment. |
+| `truth_table`, `properties` | Native truth-table enumeration; properties are computed over that table. |
+| `equivalent` | Native exhaustive equivalence over the union of input variables after row admission. |
+| `to_dnf`, `to_cnf`, `simplify_qmc` | Native transformation, output-node check, refusal of introduced variable names, and native exhaustive equivalence replay before returning the expression. |
+
+Boolean exhaustive replay covers the complete finite assignment population
+for the admitted variables. Under the native evaluator's semantics, it
+establishes that finite Boolean equivalence; it is not analogous to checking
+a finite prefix of an unbounded coefficient limit. The response is still a
+computed/rechecked value rather than a portable kernel proof.
+
+Row admission checks both the native variable ceiling and the requested row
+limit. CNF/DNF routes precompute the full normal-form node count before building
+the output AST; QMC's output-node check occurs after native simplification.
+Input AST conversion precedes these row checks. Consequently the output-node
+profile does not establish an input-AST or QMC-workspace cap, cumulative
+replay-work admission, or a hard heap/time bound. The outer request-byte limit
+remains a separate enclosing control. No altered receipt or operational
+reproduction was constructed.
