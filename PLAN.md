@@ -146,8 +146,8 @@ Conjugacy isolated from center: exact-orbit/member-degree prerequisite, admitted
 native producer/checker, complete WASM codec/replay/UI written.7 native/4 host
 tests and7 guard controls. Initial native11/1 found diagnostic precedence;
 source fix979c6065d preserves old guard priority. Corrected native12/0/0 PASS,
-exact source97bb6ce5/binary/name audit valid. V3 supervisor2776006/97234 compiles
-host next, then Clippy. Followup2776839/18606 queues controls/fullCAS/fullhost.
+exact source97bb6ce5/binary/name audit valid. Host focused4/0/0 also PASS,
+exact audit valid; V3 supervisor2776006/97234 now runs Clippy. Followup2776839/18606 queues controls/fullCAS/fullhost.
 No conjugacy real WASM/broad/control result yet. Rust source frames frozen.
 
 Conjugacy target2778176/40659 waits followup0 for both real wasm32/browser/UI

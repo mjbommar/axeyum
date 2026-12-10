@@ -3237,3 +3237,8 @@ then waits center2732658 AND target0 before40G runtime; auditor79381 queued.
 Latest atomic validation PID now kernel, so aggregate2776030/tool63136 awaits
 whole chain before its exclusive40G scope. At most two8G compilers alongside
 center40G; never two40G runtimes. No target/kernel/aggregate result yet.
+
+Focused conjugacy host4/0/0 PASS with independent source/binary/name audit,
+...-conjugacy-host-focused-audit.json, source97bb6ce5 and binary
+7f62d2ee50a4280a8f202058d7cc3bae5590be75d1dbd41d5c07495c1e8440b8.
+V3 native controller now runs Clippy. Broad/control/wasm32 outcomes still pending.
