@@ -151,10 +151,9 @@ and Clippy independently audited/retaineda10a2b1b PASS. Registry165 is signature
 classification, not proof credit. Static hygiene PASS with kernel checks absent.
 
 Codec9187af303 connects both operations, complete receipts, six host tests and
-five guards in isolated child. Host Clippy and fullhost189/0/0 PASS on f8e63d3a. Guards
-cancelled before scratch work for explicit decline/request-bound equality;
-scalar fix and21operation runtime/UI preview prepared outside pinned source.
-No new codec host/runtime pass. Kernel, broader integration and primary metadata
+five guards in isolated child. Host Clippy and fullhost189/0/0 PASS on f8e63d3a. Historical guards cancelled before work. Current2c994893d/08d24378 applies
+exact decline-bound binding and21operation runtime/UI cases. New host Clippy
+PASS, fullhost3458519 live; six guards3458553 wait. No current host/runtime pass. Kernel, broader integration and primary metadata
 reconciliation remain required.
 
 Next: repair root binding vocabulary without weakening floors, finish current

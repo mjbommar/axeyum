@@ -4642,3 +4642,18 @@ lean_expr does not model it. Current genuine raw module/stderr captured in
 compatibility obligation before a fresh full sweep/aggregate, not a reason to
 lower floors. Codec host-v1 separately terminal0:189/0/0; preserve its source
 before planned bound and runtime source update.
+
+### Bound/runtime candidate applied and source pinned
+
+After f8 host189/0/0 independent audit and retainedbinary594235f2, applied v2
+explicit carried/requested decline-bound equality with scalar test/sixth guard,
+connected runtime21catalog/complete result cases, four playground examples and
+replay conditions/guide. Commit2c994893d verified10files. Current08d24378 source
+hashes rechecked; all-target release Clippy0, fullhost3458519/exec11933 building;
+six correct guards3458553/exec69452 wait host0. No current host/actual WASM pass.
+Four inactive old target debug metadata caches recovered1.713GB after /proc
+checks, preserving all measured WASM hashes and all sources/rlibs/test binaries/
+receipts; separate -metadata-cache-recovery-v1.json audit retained. No budget
+threshold weakened. Root carrier repairf11eda865 remains separate from codec
+source and must survive integration. Structural shared-let compatibility still
+open before fresh full corpus/aggregate/kernel; no automatic kernel restart.
