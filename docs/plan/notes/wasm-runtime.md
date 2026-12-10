@@ -4329,3 +4329,10 @@ declined presentation distinct from a completed order argument. Table replay
 uses the same deterministic engine plus structural checks; no independent
 algorithm/kernel claim. This is source evidence and requirements, not tests or
 a demonstrated defect. New invariant host compiler still live at this review.
+
+Wire child commits35f3d40d5/86c0d22dc prepare a separate genuine-receipt runtime
+module (Node syntax PASS only, not hooked) and document nineteen operations,
+complete tuples and limited agreement. Existing frozen runtime files unchanged.
+Host followup PID3306089 confirmed advancing past kernel/CAS through solver
+compilation. Aggregate-v15 and kernel-v4 prerequisite waiter remain live.
+No new host/runtime pass; main playground/pkg unchanged.
