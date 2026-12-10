@@ -157,13 +157,10 @@ before build, then derivedv8/broad0. V4 stale-PID controller failed before build
 corrected to wait actual v11 receipt. Closure kernelv1 PID3085544 waits v11/
 normalityv5 before build, then own broad0. Original failures retained.
 
-Prospective five-family audit at a27c45b4e/ee7f0569f resolves61paths:
-31primary-preserve,21candidate,2regenerate,2stale-status-ignore,5archiveaftergates.
-Frozen candidatef12f22a6 matches;2310native source/manifests identical,13differ.
-Preserves primary kernel/arithmetic/gate repairs; refresh before actual merge.
+Prospective five-family audit a27c45b4e/ee7f0569f resolves61paths, preserves
+primary repairs and matches frozen candidatef12f22a6. Refresh before merge.
 Next: finish gates/integrate; continue [exposure review](docs/research/11-design-review/2026-12-09-wasm-capability-exposure-review.md).
-71 native modules/53 outer labels;11 nested catalogs/125 qualified labels and
-12 function exports/one class initially traced; admission remains incomplete.
+Initial trace71native modules/53outer labels,125nested labels; admission incomplete.
 
 Sylow isolated1cd244856 adds native admitted receipt replay and two tests;
 compile pending. Focused session91693 waits closuretarget0/normalitybroad0.
