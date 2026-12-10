@@ -3803,3 +3803,19 @@ not compiled. Initial focused-v1 waiting controller intentionally retired before
 build (no log/no tests) for source extension. Focused-v2 PID3103574/session69029
 pins new source and waits normality broad-v2 success before8G compilation; own
 closure target prerequisite now passed. Count/WASM remain to implement.
+
+### Sylow count native implementation, still uncompiled
+
+Child branch `agent/wasm/group-sylow-count-admission` in
+`/var/tmp/axeyum-wasm-group-sylow-count` preserves queued parent366a04c5f.
+Commit78395818f adds same-source/prime independently checked Sylow premise
+before admitted exact conjugate counting and replay. It charges receipt copies,
+prime arithmetic, complete chains, enumerations, inverse/products, nested image
+keys, conservative sort/comparison volume and retained distinct sets.
+Three new tests (six combined) cover genuine S3/S4 counts, ordinary subgroup/
+action questions, scalar arithmetic/equality predicates and exact/lower work/
+image/word/node boundaries for production/replay. Parsing/format/diff only;
+uncompiled. Controller session23989 waits parent focused-v2 and normality broad
+success before separate8G compilation. No WASM label or kernel proof claimed.
+Actual aggregatev11 advanced through fact validation to trust-closure checking;
+PID3083183 remains live. No aggregate success inferred.

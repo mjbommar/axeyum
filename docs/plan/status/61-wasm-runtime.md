@@ -36,11 +36,10 @@ before build, then derivedv8/broad0. V4 stale-PID controller failed before build
 corrected to wait actual v11 receipt. Closure kernelv1 PID3085544 waits v11/
 normalityv5 before build, then own broad0. Original failures retained.
 
-Prospective five-family audit a27c45b4e/ee7f0569f resolves61paths, preserves
-primary repairs and matches frozen candidatef12f22a6. Refresh before merge.
+Prospective61-path integration audit preserves primary repairs; refresh before merge.
 Next: finish gates/integrate; continue [exposure review](../../research/11-design-review/2026-12-09-wasm-capability-exposure-review.md).
-Initial trace71native modules/53outer labels,125nested labels; admission incomplete.
 
-Sylow isolated366a04c5f adds admitted production/replay and three tests;
-compile pending. Focused-v2 PID3103574/session69029 waits normalitybroad0.
-V1 retired before build for source extension. Count/WASM remain unfinished.
+Sylow subgroup366a04c5f and child count78395818f implement native admitted
+production/replay; six combined tests written, uncompiled. Parent focused-v2
+PID3103574 waits normalitybroad0; count session23989 waits parent0. WASM and
+controls remain unfinished. All earlier validation sources stay frozen.
