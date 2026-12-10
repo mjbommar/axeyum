@@ -3544,3 +3544,20 @@ explicitly updated for the two reviewed primary Rust files, not silently
 accepted against old hashes. Kernel runtime-only v4 PID2954348/tool40420
 revalidated unchanged derived969af7c6/dc293c7b/2655 names; waits v7 terminal0,
 independent auditor77506. Previous failed attempts kept; zero kernel batches.
+
+Primary stats11/0/0 and CRT extreme-residue1/0/0 PASS. Exact binary/actual-name
+audit matches logs and confirms only the two import-reference files differ
+from old table frame; /var/tmp/axeyum-wasm-arith-boundary-focused-audit.json.
+
+Aggregate v7 terminal1/source unchanged at stale safety matrix, after arithmetic
+boundary/unit tests PASS. Regenerated matrix/summary from current ledger:2971
+facts,2692 proved versus old2487. Exact-once independent coverage audit2692;
+generator controls12 and seven existing matrix tests PASS. No fact, theorem
+proof or checker changed; census refresh is not fresh theorem checking.
+Kernel v4 prerequisite1/zero batches; retain binary and failure receipts.
+
+Normality432cf92cb commits full WASM codec/binding/measurement/replay, three
+host tests, runtime cases, two playground examples and five registered controls.
+Native four tests and all-target Clippy PASS, source14a0d749/binaryba9f2329.
+Host1654 originally wrong-filtered; corrected30392 waits same artifact. No
+zero-test pass inferred. Runtime source manifest1cb93ef0; gates pending.

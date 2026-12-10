@@ -147,13 +147,15 @@ Isolated release15861674/gzip4560318 matches pkg; primary pkg unchanged.
 
 Aggregate v4 Spivak boundary fixed9ad215f24 (checker/9 tests PASS).
 V5 registry fixed2dd7b1143 (checker/27 tests PASS, prior rows preserved).
-V6 terminal1 at arithmetic boundary: two direct-number-crate imports. Changed
-only references to arith reexports4ba820dea; boundary/7 tests PASS, Rust36431
-compiling. V7 2954293/27464 running; kernel v4 2954348/40420 waits0, auditor77506.
-Primary Rust frame changed in two files; prior results remain historical.
-Kernel v3 prerequisite1, zero tests; reusable969af7c6/dc293c7b,2655 names.
-Normality isolated115504a93: admitted native normality/quotient producer/replay,
-four genuine/resource/predicate tests compiling90646. WASM codec/gates pending.
+V6 arithmetic naming fixed4ba820dea: boundary/7 tests, stats11/CRT1 PASS,
+actual binary/name audit valid. Two primary Rust files changed; old frames
+remain historical. V7 terminal1 at stale safety matrix; generated refresh
+covers all2692 proved facts exactly once, generator/7 tests PASS. Kernel v4
+prerequisite1, zero tests; reusable969af7c6/dc293c7b,2655 names.
+Normality isolated432cf92cb: native4/0/0 exact14a0d749/ba9f2329 and native
+all-target Clippy PASS. WASM codec, three host tests, runtime/UI examples and
+five controls written. Host1654 wrong-filter build pending; corrected30392
+queued. No host/runtime/control pass inferred. No integration yet.
 
 Next: finish gates/integrate and continue
 [exposure review](docs/research/11-design-review/2026-12-09-wasm-capability-exposure-review.md).
