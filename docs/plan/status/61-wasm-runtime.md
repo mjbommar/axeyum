@@ -20,10 +20,9 @@ PID3307867 remains live; no aggregate pass. Required merged-source gates remain.
 
 Wire11279f2f adds invariants/distinction, complete tuples and independent action
 degrees. Nativecf6 fullCAS2263/0/11+Clippy/3controls PASS. Host183/0/0+Clippy
-and all4 wire controls1/1 independently audited PASS. Actual debug build/Clippy,
-Node7983/Chromium7983/UI279 independently audited PASS on source11279f2f.
-Release build PASS; remaining release gates pending. Broad/kernel wait
-target0 (kernel also aggregate0).
+and all4 wire controls1/1 independently audited PASS. Both actual debug/release build/Clippy,
+each Node7983/Chromium7983/UI279 independently audited PASS on11279f2f.
+Broad-v1 workspace running; kernel waits aggregate0.
 
 Positive iso13095368 focused5/Clippy/fullCAS2268/0/11 and both repaired
 controls1/1 independently audited PASS; old self-calibrating guard failure retained.

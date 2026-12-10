@@ -4546,3 +4546,18 @@ measurement with exact wide/signed strings, charged lists and explicit decline.
 Formatted only, no typecheck, dispatch, replay or exposure yet; provenance in
 its -audit.json. Future source integration must add source/bound statement
 binding and shared publication/import replay, then actual consumer gates.
+
+### Invariant wire both actual profiles complete — 2026-12-10
+
+Target-v1 terminal0, independent all-source/artifact/log/exit audit valid at
+`/var/tmp/axeyum-wasm-invariant-wire-target-v1-independent-audit.json`.
+Debug and release each build/Clippy/glue/Node7983/Chromium7983/UI279 PASS on
+source11279f2f. Release16,089,287bytes/gzip4,621,324;
+WASM76ac62f9200e1ee4e869d0abccc6713cb77a28181ddfc221f6727d5d6a2498f9.
+Broad3344894 now running workspace; kernel waits main aggregate3307867.
+Separate native combined d0de3374 fullCAS compilation still active. Conversion
+draft now includes dual-source statements and presentation max_cosets binding
+and explicit result scopes; SHA3e2c327c362fe8fa76fe04b4570079ef5d3c8d201315be505d280eb031f7bbc0.
+Requires optional serde-omitted Statement field and None on old constructors;
+formatted draft only, not typechecked/connected/exposed. No source under live
+validation changed, no primary pkg update, no speed or kernel-proof claim.
