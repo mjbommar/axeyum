@@ -399,8 +399,10 @@ class RealRegistryTests(unittest.TestCase):
     def test_the_shipped_registry_loads(self):
         rows = MODULE.load_registry(MODULE.DEFAULT_REGISTRY)
         self.assertGreaterEqual(len(rows), 16)
-        self.assertEqual(
-            sorted({r.carrier for r in rows}), ["CReal", "Complex", "Int", "Rat"]
+        # The original carriers remain required; additional carriers are checked
+        # against the derived kernel population by the authority gate.
+        self.assertTrue(
+            {"CReal", "Complex", "Int", "Rat"}.issubset({r.carrier for r in rows})
         )
 
     def test_every_shipped_row_carries_a_reason(self):

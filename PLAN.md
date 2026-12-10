@@ -141,8 +141,8 @@ dc293c7b compiled2655-name authority remains reusable.
 Normality native/host, controls/full libraries PASS; corrected both wasm32 profiles
 Node7672/Chromium7672/UI225 PASS onf50e4d56; independent2329-file source/
 logs/artifacts/final-pkg audit PASS. Workspace25/6140/0/15 independently audited;
-Full-solver2010/0/0 independently audited; broad-v2 PID3062285 minimum
-compilation pending. Original failure retained.
+Full-solver2010/0/0 and minimum26libs/952units PASS; broad-v2 terminal0.
+Original failure retained; fresh kernel remains gated.
 Normal closure native4/host3, both Clippy,5 controls, CAS2246/0/11 and host175
 PASS on correctedf12f22a6. Both wasm32 profiles Node7730/Chromium7730/UI234
 PASS; independent2330-file/artifact/pkg audit valid. Broad-v2 PID3078915 live.
@@ -150,8 +150,9 @@ PASS; independent2330-file/artifact/pkg audit valid. Broad-v2 PID3078915 live.
 Aggregatev11 terminal1 at constant canonicity:58 unadjudicated constants,
 not just Top.ballFrame. Earlier repaired trust/proposition/22shape gates PASS.
 Kernel proof-sharing9c81c6351 still passes focused11/0/0, independently audited;
-checker28 tests PASS. No aggregate success. Current admitted projection capture
-PID3148586/session33468 under40G started for substantive registry review.
+checker28 tests PASS. Current projection e6484d85 verifies5080decls/83constants.
+13 source-reviewed registry additions;45G1 remain, exit1. Unit32/19controls PASS;
+stale four-carrier smoke assertion corrected (HEAD already had8). No full pass.
 Derived kernelv8 exited1 with zero batches; normalityv5/closurev1 exited1 before
 build. Prerequisite failures retained. Earlier primary broader frames historical.
 
@@ -159,10 +160,10 @@ Prospective61-path integration audit preserves primary repairs; refresh before m
 Next: finish gates/integrate; continue [exposure review](docs/research/11-design-review/2026-12-09-wasm-capability-exposure-review.md).
 
 Sylow subgroup366a04c5f/count78395818f implement admitted native routes;
-subgroup focus3/0/0 independently audited5d9243ad/6cc5ac50;
-count6 PID3114926/session5848 now queued for its build. WASM2ebc08a0a has codec, three host
+subgroup3/0/0 and count6/0/0 independently audited; count298453a8/fc26044b. WASM2ebc08a0a has codec, three host
 tests, runtime/UI/docs and eight controls; syntax/320suite anchors PASS, execution
-pending. Followup PID3136277/session80864 waits native0. Earlier frames frozen.
+pending. Followup PID3136277/session80864 native Clippy PASS, host compiling.
+Earlier frames frozen.
 
 ### SOL — Solver parity
 

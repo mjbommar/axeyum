@@ -3897,3 +3897,33 @@ kernel source and checks binary recency/hash under40G scope; prefix
 Derived kernelv8 terminal1 with zero batches; normalityv5 and closurev1 terminal1
 with no build manifests. These are prerequisite failures, not fresh kernel tests.
 Original aggregate/control receipts remain intact. No aggregate pass claimed.
+
+### First13 constant adjudications, gate remains red
+
+Fresh source/binary-checked admitted projection completed under40G. SHA
+e6484d850c03be559d816ba859afe5772dc9fa587e05420878e148294028d3c3, binary
+a63126a1d35f1a3e64711da82acf472be3b50409e6d467db90a24a88808a7711.
+5080 deduplicated declarations,83 derived constants. Added13 registry rows
+after reading their actual builders: geometric scalar four; the two different
+FO natural structures (binary interpretations differ); empty finset/multiset,
+Schur/Ramsey lower-bound witnesses; RN sequence carrier/zero; rational-ball
+predicate carrier/top/bottom and its frame record. Registry reasons name source
+builders. No new theorem/proof/axiom or checker logic. These are declarative
+object adjudications, not proofs of all pairwise distinctions.
+
+Current authority recheck exits1 with exactly45G1 UNADJUDICATED findings and
+no other guard findings; registry38 rows. Partial-review receipt:
+`/var/tmp/axeyum-wasm-canonicity-reviewed-current-v1-audit.json`. Remaining
+45 algebra/FO-formula/geometry/metric entries still need substantive review.
+Unit32 PASS and19 existing isolated guard controls each baseline32/killed1.
+The shipped-registry smoke test's hardcoded four-carrier equality was already
+wrong for committed HEAD (25rows/eight carriers). It now retains the original
+four as required subset; actual authority coverage still enforced by G1/G2/G3.
+Test logs `/var/tmp/axeyum-wasm-canonicity-reviewed-{unit,controls}-v2.log`.
+
+Sylow combined native focus6/0/0 independently audited on298453a8678005663a50d1a545e4620da9bbcd6f8c30ba8589f56f9b2dd0e9a0,
+binaryfc26044b2cdab0aa3eb6b95a75b352c88756d4dc724e545ac11fead5a9dbc3b4.
+WASM followup verifies matching native dependency bytes; native all-target
+release Clippy PASS59.89s, now host compilation. Normality broad-v2 terminal0:
+workspace6140/0/15, fullsolver2010/0/0, minimum default-feature all-target
+compile26libraries/952artifact units PASS on frozenf50e4d56; fresh kernel absent.
