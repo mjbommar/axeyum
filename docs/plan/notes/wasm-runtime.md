@@ -4936,3 +4936,32 @@ Files `/var/tmp/axeyum-wasm-prospective-combined-tree-v1.log`,
 `...combined-source-v1.py`/`...-audit.json`, previewdirectory
 `/var/tmp/axeyum-wasm-prospective-merge-v1`. No merged compile/semantic/runtime
 claim. Refresh against final heads before applying; active source frames frozen.
+
+### 2026-12-10 — live validation recheck and candidate separation
+
+Confirmed codec docs commit `aaefe648a` and root component docs commit
+`916b5501b`, each exactly three documentation files. Codec broad-v1 terminal
+exit0: workspace6195/0/15 over25nonkernel libraries, fullsolver2010/0/0,
+minimum all-target compile26libraries/952artifact units; independent audits
+remain under `/var/tmp/axeyum-wasm-iso-presentation-codec-*`.
+Root machine-domain full independent audit verifies164host/0/0 and
+2227CAS/0/11, retained binary hashes83472b91/93bae389 on source3d476e35.
+Its controls controller PID3592918 remains live; first native suites complete,
+shared-conversion stage exit0, output stage still running.
+Latest component-normalization controller PID3613784 remains live, host-focused
+compilation active; native8 and all4check/Clippy passed on sourcea9f036b2.
+No latest host/runtime completion inferred. Actual main aggregate-v18
+PID3539596 remains live in LRA binding sweep. Older integration-v6 and
+invariant-wire-v3 kernel waiters were retired before build as superseded;
+latest codec/root and final merged fresh kernel validation still required.
+Registry union352 and source preview precede latest component-normalization
+child and require refresh; no merged compile/runtime claim.
+
+Refreshed prospective control union-v4 against latest component-normalization
+source: primary289, codec343, root294 =>353 unique suites. AST and independent
+evaluated registry/value audits PASS, every chosen runner/mutation preserved;
+shared runner/helpers unchanged. Retained primary refreshed LRA typed-carrier
+anchor over obsolete codec version. OutputSHA256
+`dd136f08175e97de6c5cae55f10a27c09b75920d45bf0a1c7d9a9715249a5ea0`.
+Artifacts `/var/tmp/axeyum-wasm-integration-controls-merged-v4*`; prospective
+preparation only, not merged execution or fresh guard outcomes.
