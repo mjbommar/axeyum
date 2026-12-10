@@ -160,7 +160,7 @@ no new40G run until preceding kernel and primary aggregate terminal0.
 Next: finish gates/integrate and continue
 [exposure review](docs/research/11-design-review/2026-12-09-wasm-capability-exposure-review.md).
 71 native modules/53 outer labels inventoried;11 nested catalogs/125 qualified
-labels initially traced, plus12 non-CAS function/class exports reviewed.
+labels initially traced; all12 function exports and1 class catalogued.
 These are initial traces, not transitive coverage or comprehensive resource
 admission. Root/polynomial and remaining group reexport obligations recorded.
 
