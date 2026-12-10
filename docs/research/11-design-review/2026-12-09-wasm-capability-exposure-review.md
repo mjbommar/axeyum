@@ -1073,3 +1073,29 @@ Existing shared rational-pool infrastructure may support exact coefficient
 conversion, but retention, conversion and replay still need admission. No new
 WASM operation, certificate fixture, performance result or kernel theorem is
 introduced by this review.
+
+## Number-field and quadratic-unit exposure scopes
+
+Source inspection of `numberfield.rs` establishes the distinctions below. This
+is a review of prospective exposure, not an executed WASM route or evidence of
+a demonstrated invalid acceptance.
+
+| Native path | Checked scope and requirement for wire exposure |
+| --- | --- |
+| `NumberField::new` | Trims the polynomial, requires positive degree and monicity, and decides irreducibility through the native rational factorization path. Coefficients outside that path's representable domain can yield `IrreducibilityUndecided`; preserve that decline rather than assuming a field. Admit normalization, conversion, factorization, repeated work on error paths and retained field identity. |
+| `InverseCertificate::verify` | Checks coefficient-vector dimensions, nonzero element and the reduced product identity modulo the supplied polynomial. It does not call `NumberField::new`. A result labelled as a field inverse must separately bind the receipt to an admitted validated field; the polynomial identity alone is a different obligation. This is a source contract distinction, not a forged-receipt observation. |
+| `NormTraceCertificate::verify` | Reconstructs a validated field and multiplication matrix, checks a supplied monic degree-n polynomial annihilates that matrix, and independently checks norm by determinant and trace by diagonal sum. Preserve those concrete checks. A separate public full-characteristic-polynomial claim needs its own reviewed obligation rather than being inferred from the route's name or comment. Charge field revalidation, matrix construction, polynomial evaluation, determinant and exact coefficient growth cumulatively. |
+| Element minimal-polynomial route | Preserve the stated monic, annihilating and irreducible obligations, including the containing field and element identities. Admit polynomial evaluation, rational factorization and all intermediate coefficient/matrix storage before publication replay. |
+| `FundamentalUnitCertificate::verify` | Checks a positive nonsquare radicand, positive representative and exact norm ±1. `ExhaustiveBelow` additionally replays the search over smaller positive second coordinates; `Uncertified` carries no checked minimality conclusion. Preserve that distinction and the module's `Z[sqrt(d)]` ring scope rather than silently changing the ring of units. |
+
+The producer's minimality-search ceiling does not itself admit arbitrary imported
+receipt replay. The actual carried search bound and wide-integer arithmetic
+must consume the request allowance before loops or growth. A verified positive
+unit with unverified minimality remains a useful result, with precisely that
+scope; a resource refusal cannot promote it to a minimality conclusion.
+
+Exact coefficients need stable decimal rational encoding, complete modulus and
+element binding and shared-pool accounting where conversion uses the rational
+pool. Pool reuse is not evidence that coefficient growth, dense matrices or
+polynomial arithmetic have been admitted. No certificate fixture, trigger, new
+public route, benchmark or kernel proof is provided by this review.

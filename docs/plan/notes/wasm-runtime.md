@@ -5117,3 +5117,15 @@ Controller `/var/tmp/axeyum-wasm-structural-control-manifest-v1.py`. Initial
 worker-only source path corrected from kernel to actual solver crate before
 worker launch; no test outcome lost. Fresh source remains isolated until
 current pinned validations finish.
+
+### 2026-12-10 — number-field result scope review
+
+Numberfield source frame retained. Review separates field-constructor
+irreducibility decline from inverse polynomial-identity replay, spells out
+norm/trace matrix obligations, and preserves quadratic-unit minimality enum
+and Z[sqrt(d)] scope. Imported exhaustive-search work needs its own admission;
+producer ceiling is not a replay budget. Coefficient/matrix growth, field
+validation/factorization and shared conversion need cumulative accounting.
+No failing input, certificate construction, new WASM route or runtime claim.
+Current primary manifest native child and combined host compile remain live;
+no terminal state inferred from log silence.
