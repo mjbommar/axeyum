@@ -26,18 +26,16 @@ Isolated release15861674/gzip4560318 matches pkg; primary pkg unchanged.
 
 Aggregate v4 Spivak boundary fixed9ad215f24 (checker/9 tests PASS).
 V5 registry fixed2dd7b1143 (checker/27 tests PASS, prior rows preserved).
-V6 arithmetic naming fixed4ba820dea: boundary/7 tests, stats11/CRT1 PASS,
-actual binary/name audit valid. Two primary Rust files changed; old frames
-remain historical. V7 terminal1 at stale safety matrix; generated refresh
-covers all2692 proved facts exactly once, generator/7 tests PASS. Kernel v4
-prerequisite1, zero tests. V8 2973084/95434 running; kernel v5 2973115/10673
-waits0, auditor30425; reusable969af7c6/dc293c7b,2655 names.
-Normality isolated432cf92cb: native4/0/0 exact14a0d749/ba9f2329 and native
-all-target Clippy PASS. WASM codec, three host tests, runtime/UI examples and
-five controls written. Host1654 wrong-filter build pending; corrected30392
-queued. Followup2979976/43865 waits host0 then runs exact audit/Clippy/
-controls/full libraries; target2985306/43617 waits followup0 for both wasm32
-profiles/Node/Chromium/UI. No host/runtime/control pass or integration inferred.
+V6 naming fixed4ba820dea: boundary/7 tests, stats11/CRT1 PASS, exact audit.
+Two primary Rust files changed; old frames historical. V7 matrix refreshed
+ed31ac0ca:2692 exact-once rows, generator/7 tests PASS. V8 terminal1 at stale
+trust records. Reviewed actual64341-row/5080-declaration capture: identity
+classes15→22, no old class/type lost; disclosures14→13, count floors raised,
+ratio policy retained. Refreshed checker0 findings,22 cases/20 controls PASS.
+Derived kernel v5 prerequisite1/zero tests; reusable969af7c6/dc293c7b,2655 names.
+Normality432cf92cb: native4 exact14a0d749/ba9f2329, host3 exact1cb93ef0/
+fe16f252, both all-target Clippy PASS. Followup2979976/43865 now controls;
+full libraries/runtime/broad checks remain queued. No integration yet.
 
 Next: finish gates/integrate and continue
 [exposure review](../../research/11-design-review/2026-12-09-wasm-capability-exposure-review.md).

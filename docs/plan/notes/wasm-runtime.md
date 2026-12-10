@@ -3577,3 +3577,23 @@ Node/Chromium/UI225. Dedicated HTTP8771/tool38723. Native source frozen;
 isolated doc commit9c68a4178 updates lane67 accurately. Neither controller
 replaces the aggregate prerequisite; no cycle or new40G runtime. Aggregate
 v8 passed refreshed matrix and reached trust-closure audit; incomplete.
+
+Actual aggregate v8 terminal1/source unchanged at stale trust-closure records.
+Captured current kernel projection independently under40G:64341 rows/5080
+declarations, projectionSHA02bb042637bb7ac95430c8ba594ab14019bbed78b7902ef08c7828f1017b336d;
+binary253ff10c503f176887a8eaaa9ccb8c835df638b14e9723dd7d7b2aa3448b2458.
+Generated proposed updates in scratch, independently reviewed every class
+member as theorem with exact canonical type; old15 classes/types retained,
+seven added. Per-environment graph walk confirms Nat.succ_le_succ no longer
+reaches Nat.le_succ_succ. Backlog14→13 removes only that stale pair; no new
+exemptions. Floors subjects2123→2524, declarations2779→5080, isolated44→48;
+ratio0.9579 and explanatory note preserved. Applied only three generated
+artifacts; no theorem/checker/source edits. Checker on captured projection
+zero findings;22 existing cases/20 isolated guard deletions each kill exactly
+one PASS. Audit /var/tmp/axeyum-wasm-trust-closure-refresh-audit.json.
+
+Normality actual host3/0/0 PASS, independent source/binary/name audit1cb93ef0/
+fe16f25253531c58e75ea15b67fe6c3a0b8b7ca50a5e5bc08100b16503041aad valid.
+Wrong-filter initial run executed zero tests and is not evidence. Host all-
+target release Clippy PASS; followup now five scratch controls. Broad/kernel
+queues are recorded in isolated lane67; target and broad gates still pending.

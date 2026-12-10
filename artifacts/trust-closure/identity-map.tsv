@@ -1,13 +1,20 @@
 # Derived by scripts/check-trust-closure.py --update. Do not hand-edit.
 # Theorems whose Kernel::render_lean canonical type is byte-identical.
 # size	members	canonical-type
+2	AlgS.Ideal.addSwapMid,AlgS.add_add_add_comm	((x0 : AlgS.CommRing) -> ((x1 : AlgS.CommRing.carrier x0) -> ((x2 : AlgS.CommRing.carrier x0) -> ((x3 : AlgS.CommRing.carrier x0) -> ((x4 : AlgS.CommRing.carrier x0) -> AlgS.CommRing.equiv x0 (AlgS.CommRing.add x0 (AlgS.CommRing.add x0 x1 x2) (AlgS.CommRing.add x0 x3 x4)) (AlgS.CommRing.add x0 (AlgS.CommRing.add x0 x1 x3) (AlgS.CommRing.add x0 x2 x4)))))))
+2	AlgS.Ideal.mulNegR,AlgS.mul_neg_right	((x0 : AlgS.CommRing) -> ((x1 : AlgS.CommRing.carrier x0) -> ((x2 : AlgS.CommRing.carrier x0) -> AlgS.CommRing.equiv x0 (AlgS.CommRing.mul x0 x1 (AlgS.CommRing.neg x0 x2)) (AlgS.CommRing.neg x0 (AlgS.CommRing.mul x0 x1 x2)))))
 2	CPoint.apollonius_from_stewart,CPoint.apollonius_median	((x0 : CPoint) -> ((x1 : CPoint) -> ((x2 : CPoint) -> CReal.Equiv (CReal.add (CPoint.distSq x0 x1) (CPoint.distSq x0 x2)) (CReal.add (CReal.add (CPoint.distSq x0 (CPoint.midpoint x1 x2)) (CPoint.distSq x0 (CPoint.midpoint x1 x2))) (CReal.add (CPoint.distSq x1 (CPoint.midpoint x1 x2)) (CPoint.distSq x1 (CPoint.midpoint x1 x2)))))))
+2	CReal.integral_witness_independent,IntSpace.CReal.integral_witness_independent	((x0 : ((x0 : CReal) -> CReal)) -> ((x1 : CReal) -> ((x2 : CReal) -> ((x3 : CReal.le x1 x2) -> ((x4 : CReal.UniformlyContinuousOn x0 x1 x2) -> ((x5 : CReal.UniformlyContinuousOn x0 x1 x2) -> CReal.Equiv (CReal.integral x0 x1 x2 x3 x4) (CReal.integral x0 x1 x2 x3 x5)))))))
 2	CReal.rat_approx_lower,CReal.sampleLowerBound	((x0 : CReal) -> ((x1 : AxNat) -> CReal.le (CReal.ofRat (Rat.sub (CReal.seq x0 x1) (Rat.natDivSucc (AxNat.succ AxNat.zero) x1))) x0))
 2	CReal.rat_approx_upper,CReal.sampleUpperBound	((x0 : CReal) -> ((x1 : AxNat) -> CReal.le x0 (CReal.ofRat (Rat.add (CReal.seq x0 x1) (Rat.natDivSucc (AxNat.succ AxNat.zero) x1)))))
+2	Geo.RPlane.pointRefl,Metric.CPoint.equivRefl	((x0 : CPoint) -> CPoint.Equiv x0 x0)
+2	Geo.RPlane.pointSymm,Metric.CPoint.equivSymm	((x0 : CPoint) -> ((x1 : CPoint) -> ((x2 : CPoint.Equiv x0 x1) -> CPoint.Equiv x1 x0)))
+2	Geo.RPlane.pointTrans,Metric.CPoint.equivTrans	((x0 : CPoint) -> ((x1 : CPoint) -> ((x2 : CPoint) -> ((x3 : CPoint.Equiv x0 x1) -> ((x4 : CPoint.Equiv x1 x2) -> CPoint.Equiv x0 x2)))))
 2	Int.Characterization.discrete,Int.no_int_between	((x0 : Int) -> Not (And (Int.lt Int.zero x0) (Int.lt x0 Int.one)))
 2	Int.Characterization.le_total,Int.le_total	((x0 : Int) -> ((x1 : Int) -> Or (Int.le x0 x1) (Int.le x1 x0)))
 2	Int.Characterization.zero_lt_one,Int.zero_lt_one	Int.lt Int.zero Int.one
 2	Int.add_mul,Rat.int_right_distrib	((x0 : Int) -> ((x1 : Int) -> ((x2 : Int) -> Eq.{1} Int (Int.mul (Int.add x0 x1) x2) (Int.add (Int.mul x0 x2) (Int.mul x1 x2)))))
+2	Metric.creal_evt_approx_max,Metric.creal_evt_approx_max_via_metric	((x0 : ((x0 : CReal) -> CReal)) -> ((x1 : CReal) -> ((x2 : CReal) -> ((x3 : CReal.le x1 x2) -> ((x4 : CReal.UniformlyContinuousOn x0 x1 x2) -> ((x5 : AxNat) -> Exists.{1} CReal (fun (x6 : CReal) => And (Metric.Interval x1 x2 x6) (((x7 : CReal) -> ((x8 : Metric.Interval x1 x2 x7) -> CReal.le (x0 x7) (CReal.add (x0 x6) (CReal.ofRat (Rat.natDivSucc (AxNat.succ AxNat.zero) x5)))))))))))))
 2	Nat.Peano.succ_injective,Nat.succ_injective	((x0 : AxNat) -> ((x1 : AxNat) -> ((x2 : Eq.{1} AxNat (AxNat.succ x0) (AxNat.succ x1)) -> Eq.{1} AxNat x0 x1)))
 2	Nat.clog_mono_right,Nat.clog_monotone	((x0 : AxNat) -> ((x1 : AxNat) -> ((x2 : AxNat) -> ((x3 : AxNat.le x1 x2) -> AxNat.le (AxNat.clog x0 x1) (AxNat.clog x0 x2)))))
 2	Nat.coprime_dvd_left,Nat.coprime_of_dvd_left	((x0 : AxNat) -> ((x1 : AxNat) -> ((x2 : AxNat) -> ((x3 : AxNat.dvd x0 x1) -> ((x4 : Eq.{1} AxNat (AxNat.gcd x1 x2) (AxNat.succ AxNat.zero)) -> Eq.{1} AxNat (AxNat.gcd x0 x2) (AxNat.succ AxNat.zero))))))
