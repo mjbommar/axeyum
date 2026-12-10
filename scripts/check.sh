@@ -953,7 +953,7 @@ step adopted-controls scripts/check-adopted-controls.sh
 # query, with both sides normalized by independent Python parsers. Self-corrupts
 # and requires the corruption to be caught.
 step lra-hypothesis-binding python3 scripts/check-lra-hypothesis-binding.py
-step lra-hypothesis-binding-controls python3 -m unittest scripts.tests.test_check_lra_hypothesis_binding scripts.tests.test_check_lra_current_carriers
+step lra-hypothesis-binding-controls python3 -m unittest scripts.tests.test_check_lra_hypothesis_binding scripts.tests.test_check_lra_current_carriers scripts.tests.test_check_lra_shared_terms
 step kernel-trusted-core python3 scripts/check-kernel-trusted-core.py
 step kernel-trusted-core-controls python3 -m unittest scripts.tests.test_check_kernel_trusted_core
 # The landmark count beside the raw total (W1-4, ADR-1600): 2,487 proved facts

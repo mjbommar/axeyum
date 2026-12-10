@@ -4657,3 +4657,23 @@ receipts; separate -metadata-cache-recovery-v1.json audit retained. No budget
 threshold weakened. Root carrier repairf11eda865 remains separate from codec
 source and must survive integration. Structural shared-let compatibility still
 open before fresh full corpus/aggregate/kernel; no automatic kernel restart.
+
+### Shared rendered-term parser compatibility increment
+
+Current native structural rendering uses nonrecursive `_sN` aliases, including
+aliases in function position. Parser resolves lexical aliases and flattens
+left-associated applications; refuses forward/self/duplicate aliases,
+unsupported binders, malformed/incomplete syntax. Expanded nodes/depth,
+construction work, input/tokens and environment copies are admitted before
+unbounded downstream traversal/copying. Closed Not/And/Eq grammar, independent
+SMT and arithmetic normalizers, binding/revalidation and all floor constants
+remain byte/AST unchanged relative to carrier repair. No general Lean parsing
+or kernel-proof claim.
+
+Genuine captured declarations bind original query at262matchednodes. Seven new
+fixture/scalar/parser tests wired into both aggregates: total204PASS. Scratch
+expanded-node guard baseline7/killed1 PASS. Independent
+`/var/tmp/axeyum-wasm-lra-shared-expression-v1-audit.json` verifies focused logs,
+unchanged floors and trust functions. Scope575shell/631just retains64accepted
+differences;13scope controls PASS. This is not a full corpus pass. Fresh aggregate
+required before replacing the retained v15 failure; no failure count predicted.

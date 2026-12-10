@@ -19,7 +19,8 @@ Combined kernel-v4 and wire kernel-v1 terminal1 before builds on aggregate-v15.
 Main aggregate-v15 terminal1: LRA hypothesis binding133 findings, obsolete
 opaqueReal carrier and structural renderer vocabulary. Typed-carrier repair
 passes197tests and guard baseline5/killed1; genuine CReal/Int declarations bind
-original queries. Structural let-sharing compatibility/full corpus remain. Earlier
+original queries. Bounded shared-let parser204tests/guard7/1 PASS; genuine
+structural262nodes match. Full corpus/aggregate and fresh kernel remain. Earlier
 Fibonacci8tests/1guard, trust/canonicity/footprint, census/orphan and scope-parity
 repairs retained. No aggregate pass; required merged-source gates remain.
 

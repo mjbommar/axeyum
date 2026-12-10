@@ -8063,6 +8063,12 @@ SUITES["carrier-correspondence"] = (
 # check, so each kills exactly one test.
 # --------------------------------------------------------------------------
 
+SUITES["lra-shared-expression-admission"] = (
+    "scripts/check-lra-hypothesis-binding.py",
+    Unittest("scripts.tests.test_check_lra_shared_terms"),
+    [("expanded shared expression bound", "        if nodes > max_nodes or depth > 128:", "        if depth > 128:")],
+)
+
 SUITES["lra-current-carrier-vocabulary"] = (
     "scripts/check-lra-hypothesis-binding.py",
     Unittest("scripts.tests.test_check_lra_current_carriers"),

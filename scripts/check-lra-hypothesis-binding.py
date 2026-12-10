@@ -833,36 +833,97 @@ def read_query(path: pathlib.Path) -> tuple[dict[str, str], list[list[tuple]]]:
 # Side B: the rendered Lean module
 # ---------------------------------------------------------------------------
 
-LEAN_TOKEN = re.compile(r"\(|\)|[^\s()]+")
+LEAN_TOKEN = re.compile(r":=|[();]|[^\s();]+")
 AXIOM_LINE = re.compile(r"^axiom\s+(\S+)\s*:\s*(.*)$")
 
 
-def lean_expr(text: str):
-    """Parse a rendered Lean type into nested lists (application = a list)."""
-    tokens = LEAN_TOKEN.findall(text)
-    pos = 0
+def lean_expr(text: str, *, max_nodes: int = 1_000_000, max_work: int = 4_000_000):
+    """Parse applications and the renderer's nonrecursive `_sN` let aliases.
 
-    def parse_spine(depth: int):
-        nonlocal pos
-        items = []
-        while pos < len(tokens):
-            token = tokens[pos]
-            if token == ")":
-                if depth == 0:
-                    raise Unsupported("unbalanced `)` in a rendered type")
-                pos += 1
-                break
-            if token == "(":
-                pos += 1
-                items.append(parse_spine(depth + 1))
-                continue
-            pos += 1
-            items.append(token)
+    Alias application remains left associative. Shared AST references are
+    retained, while expanded node/depth and construction-work limits prevent a
+    small alias DAG from causing unbounded downstream tree traversals.
+    """
+    if max_nodes < 1 or max_work < 1 or len(text) > 16_000_000:
+        raise Unsupported("rendered expression admission limit")
+    tokens = LEAN_TOKEN.findall(text)
+    if len(tokens) > 100_000:
+        raise Unsupported("rendered token limit")
+    pos = 0
+    work = 0
+    metrics: dict[int, tuple[int, int]] = {}
+
+    def charge(amount: int) -> None:
+        nonlocal work
+        work += amount
+        if work > max_work:
+            raise Unsupported("rendered expression construction limit")
+
+    def measure(node) -> tuple[int, int]:
+        return (1, 1) if isinstance(node, str) else metrics[id(node)]
+
+    def application(items):
         if not items:
             raise Unsupported("empty rendered application")
-        return items[0] if len(items) == 1 else items
+        if len(items) == 1:
+            return items[0]
+        charge(len(items) + (len(items[0]) if isinstance(items[0], list) else 0))
+        if isinstance(items[0], list):
+            items = [*items[0], *items[1:]]
+        parts = [measure(item) for item in items]
+        nodes = sum(count for count, _depth in parts)
+        depth = 1 + max(depth for _count, depth in parts)
+        if nodes > max_nodes or depth > 128:
+            raise Unsupported("rendered expanded expression limit")
+        metrics[id(items)] = (nodes, depth)
+        return items
 
-    result = parse_spine(0)
+    def parse_spine(depth: int, env: dict, stop: str | None):
+        nonlocal pos
+        if depth > 128:
+            raise Unsupported("rendered syntax depth limit")
+        local = env
+        if pos < len(tokens) and tokens[pos] == "let":
+            charge(len(env))
+            local = dict(env)
+        while pos < len(tokens) and tokens[pos] == "let":
+            pos += 1
+            if pos >= len(tokens) or not re.fullmatch(r"_s[0-9]+", tokens[pos]):
+                raise Unsupported("unsupported rendered let binder")
+            name = tokens[pos]
+            pos += 1
+            if name in local or pos >= len(tokens) or tokens[pos] != ":=":
+                raise Unsupported("duplicate or malformed rendered let binder")
+            pos += 1
+            value = parse_spine(depth + 1, local, ";")
+            if pos >= len(tokens) or tokens[pos] != ";":
+                raise Unsupported("unterminated rendered let binding")
+            pos += 1
+            charge(1)
+            local[name] = value
+        items = []
+        while pos < len(tokens) and tokens[pos] != stop:
+            token = tokens[pos]
+            if token in (")", ";", ":=", "let"):
+                raise Unsupported("unexpected rendered delimiter or binder")
+            if token == "(":
+                pos += 1
+                value = parse_spine(depth + 1, local, ")")
+                if pos >= len(tokens) or tokens[pos] != ")":
+                    raise Unsupported("unbalanced rendered application")
+                pos += 1
+                items.append(value)
+            else:
+                pos += 1
+                if re.fullmatch(r"_s[0-9]+", token) and token not in local:
+                    raise Unsupported("unbound rendered let alias")
+                items.append(local.get(token, token))
+                charge(1)
+        if stop is not None and pos >= len(tokens):
+            raise Unsupported("missing rendered delimiter")
+        return application(items)
+
+    result = parse_spine(0, {}, None)
     if pos != len(tokens):
         raise Unsupported("trailing tokens in a rendered type")
     return result
