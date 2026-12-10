@@ -5018,3 +5018,24 @@ Full manifest recheck running on pinned source366e391b, unchanged floors, under
 Latest root native pipeline terminal0:6focused/165host/2227CAS with11ignored,
 sourcea9f036b2. Full independent retention still needed. Actual combined
 hygiene-v2 exit0; prebuilt shape/kernel projection explicitly skipped.
+
+### 2026-12-10 — root retention and combined validation underway
+
+Latest component sourcea9f036b2 independently rechecked and retained8native,
+6focused host,165fullhost and2227fullCAS/11ignored; actual authority equality
+checked against every executed test and binary hash. Retained under
+`/var/tmp/axeyum-wasm-root-component-normalization-frame-v1-retained`, full
+audit at followup-v1-independent-audit.json. Parent machine-domain all5guards
+across4suites independently baseline1/killed1 PASS, terminal0.
+Actual parent binary union-v2:2298CAS names/11ignored,196host/0ignored; these
+are required populations, not combined execution results. Combined followup-v1
+PID3649543 started, pins all Rust/Cargo and Python source29cf29f6 plusregistry
+ratchet; runs check/Clippy/focused/fullCAS/fullhost and actual union comparison.
+Combined13guard deletions/11suites queued-v2. Initial v1 waiter cancelled before
+any baseline because controller expected-count list accidentally included six
+single-deletion suites; corrected v2 distinguishes two root2-deletion suites.
+Inactive compiler cache recovery-v2 independently preserved503artifacts and
+relisted12test binaries; removed714static archives/4612962492nominal bytes
+from idle derived/normality/normal-closure targets. Free6251913216→10694426624.
+No source, receipt, executable, shared library, metadata or WASM deletion.
+Full manifest checker remains live waiting heavy-job lock; no restart.
