@@ -4702,3 +4702,19 @@ validation pending. Final merge must preserve primary typed/shared checker,
 two new unittest modules/three fixtures, both aggregate invocations and both
 new root guard suites in addition to all earlier primary repairs. Earlier
 prospective control union must be refreshed; root now adds two more suites.
+
+### Invariant broad validation complete; new codec target queued
+
+Wire112 broad-v1 terminal0: workspace6172/0/15 across25 nonkernel libraries,
+fullsolver2010/0/0, minimum26libraries/952artifact units. Independent all-source,
+stage-exit/binary/population audit valid in -broad-v1-independent-audit.json.
+Rust/Cargo source95d9662a and solver724c256e retained. This does not cover new
+codec08d24378. First codec positive-replay guard baseline1/killed1 independently
+audited, six-master3458553 remains incomplete. Actual codec target-v1 PID3484592/
+exec4814 queues debug/release builds, targetClippy, Node/Chromium/UI after six
+controls; source HTTP8776 and CDP9230 verified live. UI315 is anticipated from
+four new samples, not execution evidence. Current source/pins/primary pkg intact.
+Metadata recovery-v2 audits1.25GB idle debug rmeta removal with /proc exclusion
+and unchanged WASM hashes; no sources/rlibs/test binaries/receipts removed and
+no resource threshold lowered. Aggregate17 now executing formatting/facts;
+no aggregate/kernel pass yet. Native proof jobs still gate actual fresh kernels.

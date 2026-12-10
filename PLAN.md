@@ -134,7 +134,8 @@ fullsolver2010/0/0, minimum26/952 PASS; fresh kernel absent.
 
 Wire11279f2f invariants/distinction: nativecf6 fullCAS2263/0/11+Clippy/3controls,
 host183/0/0+Clippy/4controls1/1 PASS. Both actual profiles build/Clippy, each
-Node7983/Chromium7983/UI279 independently audited PASS. Broad3344894 running.
+Node7983/Chromium7983/UI279 independently audited PASS. Broad6172/0/15,
+fullsolver2010/0/0 and minimum26/952 independently audited PASS.
 Earlier kernel jobs stopped before builds; new combined-v5/wire-v2 await
 actual aggregate-v17 success.
 
@@ -156,7 +157,8 @@ classification, not proof credit. Static hygiene PASS with kernel checks absent.
 Codec9187af303 connects both operations, complete receipts, six host tests and
 five guards in isolated child. Host Clippy and fullhost189/0/0 PASS on f8e63d3a. Historical guards cancelled before work. Current2c994893d/08d24378 applies
 exact decline-bound binding and21operation runtime/UI cases. Current Clippy/fullhost190/0/0 independently audited, retained33f3b573.
-Six guards3458553 live; actual WASM/UI/broad/kernel remain pending. Kernel, broader integration and primary metadata
+Six guards3458553 live, first1/1 independently audited. Actual target3484592
+queued after guards; new codec WASM/UI/broad/kernel remain pending. Kernel, broader integration and primary metadata
 reconciliation remain required.
 
 Next: repair root binding vocabulary without weakening floors, finish current
