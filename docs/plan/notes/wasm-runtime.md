@@ -4774,3 +4774,17 @@ source unchanged, recorded in rootlane commitf397ff8c8. Two native admission
 controls running; no root browser route or proof/speed claim. Codec source08
 currently first3of6controls complete1/1 each, remaining live; actual target
 supervisor still waits all six.
+
+### Root adapter candidate written and compiled
+
+Separate worktree `/var/tmp/axeyum-wasm-root-analysis-wire`, basef397ff8c8,
+source commit75ffe8aa8: two public conversion-admission methods share existing
+root budget; nested expression/coefficients count/isolate/approximate and old
+isolation wrapper use checked machine input conversion, same work/payload
+allowance and output admission. New four ordinary/quota tests not yet executed.
+Followup-v1 all-target release check0, Clippy/tests live. Runtime/UI commit
+b1e4d2d92 includes exact small rational reference checks and3examples; syntax
+checks PASS only. Inactive metadata cache recovery audits preserved binary/
+receipt/WASM artifacts, recovered2910717777bytes (no active target references).
+No primary exposure. Original root controls firstdegree1/1 done, refinement
+still live; codec now4of6controls1/1, not all6.
