@@ -4465,3 +4465,27 @@ tests now queued (preliminary-tests-v1), while full native/controller-v2 keep
 parent guard prerequisites. Repaired positive image-source guard-v2 now1/1
 independently audited PASS; storage remains. Main aggregate and wire controls
 remain live. No new complete guard, search test, WASM or kernel result.
+
+### Presentation implementation and search native checkpoints
+
+Parent repaired13095368 controls-v2 terminal0: source/storage each baseline1/
+killed1 independently audited. Old SURVIVED retained. Searchb4a93b91 preliminary
+focused5 PASS independently source/binary/list/log audited and retainedbaf5b37f.
+Full followup-v2 focused5 PASS then failed two Clippy diagnostics; controls
+stopped before builds and fullCAS not run. Explicit remaining enum match and
+borrowed outcome fixedb3ec17b7a (5files verified); source3c68561c native/control-v3
+launched with Clippy first, no current-source pass yet.
+
+New isolated lane75 based on positive13095368 implements admitted deterministic
+coset engine, presentation producer, completed table replay and explicitly
+replayed bounded-decline metadata. All retained-row/queue/redirect/scan/compact
+growth and copies admitted. Completed presented-order and checked-relations
+scopes remain distinct, legacy formats unchanged. Six genuine/scalar/quota
+tests and three controls written. Source02e206e8c verified13files, native frame
+fd84f5f4 PID3372376 compiling; controls PID3372414 wait. Registry165 adds only
+one producer signature and preserves all164 FN/135 vocab rows, independent
+metadata audit valid. No presentation test/runtime/kernel/speed result yet.
+
+Third wire publication guard now1/1 independently audited with two replay
+guards on11279f2f. Partial-v3 complete=false, histogram remains; target/broad/
+kernel are still gated. Primary actual aggregate-v15 remains live.
