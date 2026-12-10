@@ -140,8 +140,8 @@ Chromium7597/UI207, workspace6133/0/15, solver/minimum PASS. Fresh derived
 kernel attempts stopped at aggregate prerequisites, zero tests;969af7c6/
 dc293c7b compiled2655-name authority remains reusable.
 Normality native/host, controls/full libraries PASS; corrected both wasm32 profiles
-Node7672/Chromium7672/UI225 PASS onf50e4d56 (final audit still to independently
-recheck). Broad v2 PID3062285 live; original UI failure retained.
+Node7672/Chromium7672/UI225 PASS onf50e4d56; independent2329-file source/
+logs/artifacts/final-pkg audit PASS. Broad v2 PID3062285 live; original failure retained.
 Normal closure native4/host3, both Clippy,5 controls, CAS2246/0/11 and host175
 PASS on correctedf12f22a6. Debug actual Node7730/UI234 PASS; target-v2
 PID3062179 live in release. Broad-v2 PID3078915 waits own target success.

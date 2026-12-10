@@ -3705,3 +3705,13 @@ PID3062179/broad-v2 PID3078915. Closure debug runtime log reports7730 checks,
 UI234; release compiling. Normality final target audit exists (independent
 full-file recheck pending). Aggregate-dependent derived/normality kernel
 controllers are absent after v10 failure, not passing fresh kernel runs.
+
+Independent normality target-v2 audit completed: current2329-file source frame
+`f50e4d56c176a98e15960d8f8b29d7aff8b0b9c38531814c685b02dbf4d692b2`,
+all seven stage exits for each profile, actual Node/browser/UI log counts,
+retained JS/WASM hashes, deterministic gzip sizes and final release playground
+package match. Debug45310582/gzip9180037 bytes; release15914687/gzip4575574.
+Both profiles Node7672/Chromium7672/UI225. Independent script and receipt:
+`/var/tmp/axeyum-wasm-normality-target-v2-independent-audit.py` and `.json`.
+This validates the frozen isolated normality frame, not the changed primary
+kernel or the still-running broad suite.
