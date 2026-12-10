@@ -4916,3 +4916,23 @@ broad/kernel pending. Prospective merged native/host test-population union
 auditor `/var/tmp/axeyum-wasm-integration-test-populations-v1.py` waits native
 completion before deriving actual name/ignored unions from checked retained
 group and fresh root binary authorities. It does not claim merged execution.
+
+### Prospective combined source and conflict preview
+
+Read-only git merge-tree of hardened root8453aa720 and codec4849cc2a2
+produced c8ceed317f458ad7aef06dba2c5eeeb6e646c6a5, base6348fc0d. No checkout/
+index mutation. Four conflicts: generated CATALOG, playground mode list,
+wasm-CAS guide and control registry. No Rust change overlaps. Independent
+source check proves43changed Rust/Cargo/Python/ratchet/aggregate-source files
+byte-identical to the respective originating branch. Shared runtime file is
+exact codec file plus the two intended root import/call lines.
+
+External preview retains both guide sections and both sets of CAS mode names;
+59unique chips and59example strings evaluated with Node VM, every chip mapped.
+All embedded JS parses. Control preview is the already independently audited
+352suite registry union with repaired primary LRA metadata. Generated PLAN
+and catalog must be regenerated in final selected lane state, not hand-resolved.
+Files `/var/tmp/axeyum-wasm-prospective-combined-tree-v1.log`,
+`...combined-source-v1.py`/`...-audit.json`, previewdirectory
+`/var/tmp/axeyum-wasm-prospective-merge-v1`. No merged compile/semantic/runtime
+claim. Refresh against final heads before applying; active source frames frozen.
