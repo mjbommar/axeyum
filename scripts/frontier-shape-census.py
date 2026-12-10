@@ -829,6 +829,13 @@ def comparable(census: dict[str, Any], snapshot_matches: bool) -> dict[str, Any]
                 strip(value)
 
     strip(reduced)
+    # Snapshot-only signature fields also participate in bucket tie breaking.
+    # Normalize the derived order and ranks after normalizing those fields.
+    for buckets in reduced.get("buckets", {}).values():
+        buckets.sort(key=lambda b: (-b["size"], -b["targetable_size"],
+                                    canonical_json(b["signature"])))
+        for index, bucket in enumerate(buckets, start=1):
+            bucket["rank"] = index
     return reduced
 
 

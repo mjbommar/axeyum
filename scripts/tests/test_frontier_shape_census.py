@@ -197,6 +197,35 @@ class ConclusionHeadTests(unittest.TestCase):
         self.assertIsNone(got["conclusion_constants_declared"])
 
 
+class SnapshotComparisonTests(unittest.TestCase):
+
+    def test_snapshot_normalization_preserves_bucket_membership(self) -> None:
+        def census(declared, reverse=False):
+            buckets = [
+                {"signature": {"fragment": name,
+                               "conclusion_constants_declared": declared},
+                 "size": 1, "targetable_size": 1, "fact_ids": ["F:" + name]}
+                for name in ("Int", "Nat")
+            ]
+            if reverse:
+                buckets.reverse()
+            for rank, bucket in enumerate(buckets, 1):
+                bucket["rank"] = rank
+            return {"environment_snapshot": {"snapshot_kernel_tree": str(declared)},
+                    "buckets": {"fine": buckets}}
+
+        stored, local = census(True, reverse=True), census(None)
+        self.assertNotEqual(CENSUS.comparable(stored, True),
+                            CENSUS.comparable(local, True))
+        self.assertEqual(CENSUS.comparable(stored, False),
+                         CENSUS.comparable(local, False))
+        local["buckets"]["fine"][0]["fact_ids"] = ["F:different"]
+        self.assertNotEqual(CENSUS.comparable(stored, False),
+                            CENSUS.comparable(local, False))
+        self.assertEqual(stored["buckets"]["fine"][0]["rank"], 1)
+        self.assertEqual(stored["buckets"]["fine"][0]["fact_ids"], ["F:Nat"])
+
+
 class BucketingTests(unittest.TestCase):
 
     def test_coarse_key_bands_hypothesis_counts(self) -> None:

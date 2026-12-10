@@ -3122,3 +3122,31 @@ recorded Rust/Cargo validation files still match SHA contents after archival.
 No certificate payload or altered-certificate reproduction constructed.
 Primary playground refresh, hygiene/pin recount and full aggregate remain next;
 center sourcee4d2902f kernel live separately, not integrated.
+
+
+### Post-integration runtime checks and census gate correction
+
+Integrated commit12c12f365 verified22 files. Primary ignored playground package
+now matches the audited table/coset release byte-for-byte. Primary Chromium7433
+and playground180 PASS; sourcefec9692c unchanged, receipt
+/var/tmp/axeyum-wasm-tables-primary-release-audit.json. Pinned-array scanner
+checked all6 integrated Rust files: each exit2/no subject, not6 inventory passes.
+
+Initial merge hygiene failed census comparison. Regeneration only replaced
+snapshot-derived fields with unknown and reordered tied buckets; restored the
+committed artifact rather than dropping its evidence. Comparable() normalized
+fields but retained order/ranks derived from those same fields. Fix normalizes
+bucket order/ranks after fields only when snapshot identities differ, preserving
+member/count/signature differences and exact comparison for matching snapshots.
+All25 tests PASS; isolated deletion of new normalization causes exactly1/25
+tests to fail. Actual census --check PASS with environment normalized.
+Snapshot command first failed default scratch permissions; rerun used explicit
+AXEYUM_AGENT/AXEYUM_SCRATCH on disk, no shared-source mutation.
+Hygiene97655 rerunning; optional unavailable checks must remain reported.
+
+Aggregate supervisor30826 waits for live center kernel2732658 terminal0 and
+independent completion audit before actual just check. Exclusive lane schedule,
+serialized batch plus40G/no-swap scope; no aggregate recipes executed yet.
+Controller /var/tmp/axeyum-wasm-tables-postmerge-aggregate.py checks frozen
+Rust/manifests plus gate-fix files/justfile before and after. First-failure
+semantics remain explicit; no next merge before a successful full gate.

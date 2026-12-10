@@ -136,8 +136,11 @@ Workspace25 6104/0/15, fullsolver2010/0/0 and kernel2654/0/1 over2655 names PASS
 exact audits valid. Minimum all-target build PASS26 libraries/952 artifact units.
 All2317 recorded source files unchanged after squash and lane archival.
 Release15767923/gzip4541783 SHA65836a586ad983af1bbbdf652335adf2897686d89bb418f0d38bdb7e31f07096.
-Primary ignored playground package still needs refresh to this tested release.
-Post-integration hygiene and full aggregate pending; no next merge before gate.
+Primary ignored package refreshed to exact release; Chromium7433/UI180 PASS.
+Hygiene initially found snapshot-dependent census ordering; comparison fix
+passes25 tests, isolated guard deletion kills exactly1/25; census artifact retained.
+Hygiene rerun97655 pending. Aggregate30826 waits for center kernel/audit0, then
+actual just check in exclusive40G scope; no recipe result yet. No next merge.
 
 Center branch /var/tmp/axeyum-wasm-group-center: native8/Clippy/CAS2227/0/11,
 7 native+2 wire controls PASS; audits valid. Host162/Clippy and both wasm32/
