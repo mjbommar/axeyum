@@ -135,12 +135,13 @@ host159, both wasm32 build/Clippy/Node7433/Chromium7433/UI180 profiles PASS.
 Workspace25 6104/0/15, fullsolver2010/0/0 and kernel2654/0/1 over2655 names PASS;
 exact audits valid. Minimum all-target build PASS26 libraries/952 artifact units.
 All2317 recorded source files unchanged after squash and lane archival.
-Release15767923/gzip4541783 SHA65836a586ad983af1bbbdf652335adf2897686d89bb418f0d38bdb7e31f07096.
+Release15767923/gzip4541783; exact SHA in notes.
 Primary ignored package refreshed to exact release; Chromium7433/UI180 PASS.
 Hygiene initially found snapshot-dependent census ordering; comparison fix
 passes25 tests, isolated guard deletion kills exactly1/25; census artifact retained.
 Hygiene97655 PASS; shape duplicates unavailable/kernel projection unanswerable.
-Aggregate2767738/30826 waits for center kernel/audit0, then
+Aggregate v3 2774560/42690 waits for center kernel/audit0 AND focused
+conjugacy2774212 terminal, then
 actual just check in exclusive40G scope; no recipe result yet. No next merge.
 
 Center branch /var/tmp/axeyum-wasm-group-center: native8/Clippy/CAS2227/0/11,
@@ -161,8 +162,8 @@ other nested/native mapping incomplete).
 Isolated conjugacy brancha8410c10b from center: exact-orbit/degree prerequisite,
 admitted native production/checker and complete WASM codec/replay route written.
 7 native/4 host tests, runtime/UI cases and7 controls written; static checks only.
-Frozen validation queue2773240/99193 follows actual aggregate terminal (success
-not assumed). No conjugacy Rust/runtime result yet. Center partial352/0/0 of2655
+Frozen v2 validation2774212/46976 compiling8G beside center40G; aggregate
+waits for both. Idle queue predecessors retired before any compiler/recipe. No conjugacy Rust/runtime result yet. Center partial352/0/0 of2655
 valid; incomplete. Both live source frames unchanged; aggregate waits as above.
 
 ### SOL — Solver parity

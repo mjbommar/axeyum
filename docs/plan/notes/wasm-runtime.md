@@ -3188,3 +3188,17 @@ queue2773240/tool99193 runs focused tests/Clippy after actual primary aggregate
 terminal, regardless of success; no integration without required passing gate.
 Center live partial352/0/0 over352 of2655 authority names valid on e4d2902f.
 Primary and center validation sources remain unchanged.
+
+
+### Focused conjugacy compilation uses spare native capacity
+
+Aggregate2767738 and intermediate2774131 were confirmed idle with no children
+or recipe log, retired143, and replaced by v3 controller2774560/tool42690. It
+waits BOTH center2732658 terminal0/audit and focused2774212 terminal before
+actual40G exclusive just check. Native2773240 preflight exited1 in readiness-file
+race before Cargo; v2 controller2774212/tool46976 now compiles focused tests
+on same frozen source with8G beside center40G. No compiler/test restarted.
+Distinct prefixes preserve evidence; handoff receipt
+/var/tmp/axeyum-wasm-tables-aggregate-queue-handoff.json. Future Cargo must use
+one semaphore slot or explicit aggregate dependency to avoid frontier overlap.
+No aggregate recipe result exists yet. Exact release hash retained above.
