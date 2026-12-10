@@ -159,9 +159,9 @@ checks:all8deletions/5suites independently PASS. Actual debug WASM
 both debug/release8291Node/Chromium/UI333 independently PASS.
 Static366controls/62examples/54CASoperations+discovery preserve parents.
 Control reachability and aggregate-scope drift checks PASS.
-Full26-library workspace including kernel executing on matrix candidate,40G/
-no-swap/one slot; source3e75568e, no result yet. Kernel binary retained. Latest
-matrix fullsolver/all-target successor queued after workspace/actual WASM.
+Kernel2654passed/1ignored independently PASS; full26-library workspace still
+executing on source3e75568e,40G/no-swap/one slot. Kernel binary retained.
+Latest matrix fullsolver/all-target successor waits workspace0.
 Offline merge preview:2421crate/Cargo blobs match wire, primary checker kept;
 4doc conflicts only. No actual merge or validation conclusion.
 

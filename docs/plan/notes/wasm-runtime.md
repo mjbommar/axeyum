@@ -5510,3 +5510,16 @@ Actual kernel process4023664 and workspace3969082 remain live. Independent
 workspace audit supervisor4050276 is live, waiting terminal0 before checking
 all26binary/listed/executed populations. Matrix broad3974287 waits the same
 workspace success before fullsolver/all-target. No source mutation/restart.
+
+## Latest kernel library independently complete
+
+Full workspace run completed its kernel library:2654passed/0failed/1ignored.
+The sole ignored test is the explicit linarith generic-vs-int timing report.
+Independent audit compares all2655retained --list names to exact executed
+results, current/retained executable SHA dd5370edecc49d6927a8c59f56a30d81160b571f19ce8131b858f0c24d01a276,
+source3e75568e and actual library summary.
+`/var/tmp/axeyum-wasm-matrix-action-wire-workspace-kernel-v1-kernel-independent-audit.json`.
+Workspace3969082 continues later libraries; no complete26-library result yet.
+Independent workspace audit4050276 and broad3974287 still wait workspace0.
+This kernel test pass does not promote matrix native receipts to kernel theorems.
+Primary package unchanged, integration/fresh final aggregate still pending.
