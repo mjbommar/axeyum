@@ -3337,3 +3337,13 @@ Fullsolver now executing; minimum compilation and kernel remain pending. Center
 partial independent audit valid2335/0/1 across2336/2655 names,73 batches, same
 e4d2902f source/bd019a3e binary. Both kernel controllers, broad controller and
 aggregate scheduler confirmed live; aggregate has not started recipes.
+
+### Polynomial/root admission continuation
+
+Traced real_root_intervals through coefficient extraction and native checked
+machine-rational Sturm isolation (GCD degree256, worklist100000). Added explicit
+future admission obligations for expansion, square-free/GCD/chain retention,
+endpoint evaluation, worklists, Sylvester determinant workspace, replay and
+conversion. Native count/approximation helpers remain candidates, not exposed
+outer labels. Accuracy postconditions are requirements, not a demonstrated
+failure; no input/certificate reproduction constructed.

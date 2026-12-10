@@ -162,7 +162,8 @@ Next: finish gates/integrate and continue
 71 native modules/53 outer labels inventoried;11 nested catalogs/125 qualified
 labels enumerated and initially traced in all11 domains; combined source audit
 valid over33 files. No transitive coverage or comprehensive resource-admission
-claim. Center partial2335/0/1 over2336 names; incomplete.
+claim. Root/polynomial follow-through requirements recorded, not implemented.
+Center partial2335/0/1 over2336 names; incomplete.
 
 ### SOL — Solver parity
 

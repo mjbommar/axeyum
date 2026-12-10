@@ -668,3 +668,37 @@ intermediates. Wide support is selected by operation; it must not be inferred
 for every matrix arm from a successful wide multiply/solve. These source traces
 provide neither an operational counterexample nor a hard heap/time or
 performance claim.
+
+
+## Polynomial and root-analysis admission follow-through
+
+The outer root route calls native `real_root_intervals`, which extracts
+univariate coefficients before calling [Sturm isolation](../../../crates/axeyum-cas/src/sturm.rs).
+The current native implementation uses checked machine rational arithmetic,
+a square-free GCD degree cap of256 and an isolation worklist guard of100,000
+iterations. These are observed local controls, not a cumulative request budget.
+The following are requirements for an admitted extension, not implemented or
+measured guarantees from this review:
+
+- Admit coefficient extraction and polynomial expansion before materializing
+  dense vectors, including degree, aggregate coefficients and arithmetic growth.
+- Share work and retained-storage accounting across square-free reduction, GCD,
+  Sturm-chain construction, sign evaluation and isolation worklists. Account for
+  simultaneously retained chains, coefficients and endpoint values.
+- Admit resultant matrix dimensions, cell population and determinant workspace
+  before construction. Native `resultant_of_coeffs` builds a Sylvester matrix;
+  a bound on either input degree alone is not total workspace accounting.
+- Include repeated analysis/replay and output conversion in request accounting.
+  Shared rational pools can reuse wide-value representation but require their
+  own retained-entry and component-growth admission; the current machine-rational
+  Sturm route must not be described as already using that wide path.
+- Preserve mathematical scope: distinct-root counts and half-open isolation
+  intervals differ from multiplicity, approximation accuracy and complete
+  symbolic solving. A proposed approximation export must verify its requested
+  accuracy postcondition on every successful return, including resource exits.
+
+The native `count_real_roots` and `approximate_real_roots` helpers are candidate
+capabilities; they are not labels in the current outer CAS catalog. Exposing
+those helpers requires an explicit result/decline contract and admission through
+the phases above. This review supplies no failing input, altered certificate,
+operational reproduction, demonstrated accuracy failure or performance result.
