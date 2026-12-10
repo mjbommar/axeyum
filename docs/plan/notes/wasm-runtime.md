@@ -4336,3 +4336,10 @@ complete tuples and limited agreement. Existing frozen runtime files unchanged.
 Host followup PID3306089 confirmed advancing past kernel/CAS through solver
 compilation. Aggregate-v15 and kernel-v4 prerequisite waiter remain live.
 No new host/runtime pass; main playground/pkg unchanged.
+
+First compiled invariant consumer evidence: source36f330f8 focused host4 and
+histogram1 PASS, independently checked actual filtered binary test listings,
+executed names/counts and current source hashes. Retained8ac263b6 executable and
+source manifest under invariant-wire-frame-v1-retained. Followup-v1 now at
+Clippy, no full-host/runtime pass yet. Aggregate-v15 live past trust-closure
+checking into its guard controls; kernel-v4 remains prerequisite waiter.

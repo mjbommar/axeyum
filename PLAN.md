@@ -155,7 +155,8 @@ waits for its terminal success.
 Native invariants/distinction cf6e78f4: fullCAS2263/0/11, focused4+3+4+6 and
 Clippy PASS; three controls-v4 each1/1 PASS. New isolated wire83cd16f0d adds
 complete tuples and independent source degrees; followup PID3306089 live.
-Host/runtime/integration pending; no speed or kernel-proof claim.
+Wire host frame36f330f8 focused4+histogram1 PASS independently audited;
+Clippy/full-host still pending. Runtime/integration pending; no speed/proof claim.
 
 Next: finish gates; audit-v5 covers39 paths/control merge, recheck final heads;
 integrate only after required checks, then continue the full
