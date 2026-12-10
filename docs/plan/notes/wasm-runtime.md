@@ -3568,3 +3568,12 @@ Runtime-only kernel v5 PID2973115/tool10673 revalidated unchanged source/
 binary/2655 names, waits aggregate0; independent auditor30425. Earlier
 prerequisite failures retained. Normality host build1654 still compiling,
 corrected selector30392 waits its artifact lock; no test success claimed.
+
+Normality followup2979976/tool43865 now waits actual host parents, then
+requires exact three-name source/artifact audit before host Clippy, five
+scratch controls and full CAS/host. Target2985306/tool43617 pins complete
+runtime harness/UI/worker and waits followup0 before both wasm32 profiles/
+Node/Chromium/UI225. Dedicated HTTP8771/tool38723. Native source frozen;
+isolated doc commit9c68a4178 updates lane67 accurately. Neither controller
+replaces the aggregate prerequisite; no cycle or new40G runtime. Aggregate
+v8 passed refreshed matrix and reached trust-closure audit; incomplete.

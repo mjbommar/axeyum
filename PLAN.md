@@ -156,7 +156,9 @@ waits0, auditor30425; reusable969af7c6/dc293c7b,2655 names.
 Normality isolated432cf92cb: native4/0/0 exact14a0d749/ba9f2329 and native
 all-target Clippy PASS. WASM codec, three host tests, runtime/UI examples and
 five controls written. Host1654 wrong-filter build pending; corrected30392
-queued. No host/runtime/control pass inferred. No integration yet.
+queued. Followup2979976/43865 waits host0 then runs exact audit/Clippy/
+controls/full libraries; target2985306/43617 waits followup0 for both wasm32
+profiles/Node/Chromium/UI. No host/runtime/control pass or integration inferred.
 
 Next: finish gates/integrate and continue
 [exposure review](docs/research/11-design-review/2026-12-09-wasm-capability-exposure-review.md).
