@@ -34,8 +34,9 @@ true degree/address guards and checked output/refinement. Seven tests/two
 controls written. Initial test-API compile failure repaired; fresh all-target
 check/Clippy, focused7/0/0 and fullCAS2226/0/11 PASS; two controls running.
 Isolated root-wire75ffe8aa8 now connects count/isolate/approximate + old isolation;
-all-target compile PASS, Clippy/tests pending. Runtime/UI cases written; no
-actual root WASM execution or proof claim.
+prior all-target compile PASS; refinedfd3ef49a0 has fresh native gates live,
+36harness tests PASS and3binding guards/actual target queued. Runtime/UI cases
+written; no actual root WASM execution or proof claim.
 
 Next: new aggregate after anchor repair; finish guards/actual target/broad/kernel
 and integration. Continue root native gates and full expression/conversion

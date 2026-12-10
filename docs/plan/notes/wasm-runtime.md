@@ -4788,3 +4788,13 @@ checks PASS only. Inactive metadata cache recovery audits preserved binary/
 receipt/WASM artifacts, recovered2910717777bytes (no active target references).
 No primary exposure. Original root controls firstdegree1/1 done, refinement
 still live; codec now4of6controls1/1, not all6.
+
+Root wire refinedfd3ef49a0: u64usage decimal strings, scalar syntax vs machine
+range classification, conservative output bound charged as conversion work,
+plus cross-phase allowance test (5focused written total) and3binding guard
+deletions. Prior native all-target check0 retained; queued Clippy intentionally
+cancelled before execution for these reviewed interface changes, not a failure/
+pass. Fresh followup-v2 live, harness36PASS; controls-v1 waits native and actual
+target-v1 waits both (HTTP8777 exact bytes verified). Prior baseline files
+match7433/180; new Node count and UI189 are future expectations, not results.
+Source bridge proves previous core bodies unchanged; it is not execution.
