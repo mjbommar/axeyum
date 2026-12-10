@@ -25,16 +25,17 @@ Normal closure native4/host3, both Clippy,5 controls, CAS2246/0/11 and host175
 PASS on correctedf12f22a6. Debug actual Node7730/UI234 PASS; target-v2
 PID3062179 live in release. Broad-v2 PID3078915 waits own target success.
 
-Aggregate v10 terminal1: two ideal lemmas independently rederive existing generic
-ring statements. Primary now forwards mulNegR/addSwapMid to earlier generic
-lemmas, preserving names/types; focused release kernel tests session13811 live
-(compiling PID3080704). No admission/pass claim yet; allowlist adjudication and
-new aggregate follow actual test result. Kernel source frame changed; old primary
-broader results historical. Derived/normality kernel v7/v3 prerequisites failed
-before tests; no new kernel result. All original gate failures retained.
+Aggregate v10 terminal1 on two duplicated ideal proofs. Kernel sharing9c81c6351
+preserves names/types; focused release11/0/0 PASS with independent actual-binary/
+name/source audit6fa87bb4/6ec81da8. Admission/axiom-footprint tests PASS.
+Two alias adjudications added; checker28 tests PASS. V11 aggregate next.
+Primary kernel source changed; older broader frames historical. Derived/
+normality kernel v7/v3 prerequisite failures ran no tests. Original failures retained.
 
-Prospective44-path/four-family audit preserves primary fixes; excludes new
-normal closure and latest fact metadata. Refresh before actual integration.
+Prospective five-family audit at a27c45b4e/ee7f0569f resolves61paths:
+31primary-preserve,21candidate,2regenerate,2stale-status-ignore,5archiveaftergates.
+Frozen candidatef12f22a6 matches;2310native source/manifests identical,13differ.
+Preserves primary kernel/arithmetic/gate repairs; refresh before actual merge.
 Next: finish gates/integrate; continue [exposure review](../../research/11-design-review/2026-12-09-wasm-capability-exposure-review.md).
 71 native modules/53 outer labels;11 nested catalogs/125 qualified labels and
 12 function exports/one class initially traced; admission remains incomplete.

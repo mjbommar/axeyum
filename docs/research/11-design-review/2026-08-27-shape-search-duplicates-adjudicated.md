@@ -281,3 +281,26 @@ when six of the ten instances are exactly the safe form of that (one proof,
 two names) and only three ever were the unsafe form (two independent
 proofs: Apollonius by design, `rat_approx`/`sample*Bound` and
 `succ_sub_succ_eq_sub` by accident, the latter now fixed).
+
+## Ideal ring aliases (2026-12-10)
+
+The actual aggregate gate reported two additional groups:
+`AlgS.Ideal.mulNegR` / `AlgS.mul_neg_right`, and
+`AlgS.Ideal.addSwapMid` / `AlgS.add_add_add_comm`. Inspection of their full
+statements and proof bodies found accidental independent re-derivations of
+right multiplication by a negative and the additive middle-four exchange.
+They were not documented independent cross-checks.
+
+The generic declarations are built before the ideal layer. The ideal helpers
+now retain their independently constructed statements and use constant values
+forwarding to those generic declarations, supplied explicitly through
+`IdealDeps`. The kernel accepts the ideal layer with these values, and the
+focused axiom-footprint test confirms its owned declarations remain axiom-free.
+Names remain available to existing ideal/quotient consumers; no new theorem
+statement is introduced. Shape search will continue reporting both pairs
+because their types are unchanged. The allowlist records the proof-sharing
+resolution rather than retaining the accidental independent proofs.
+
+The initial focused release run is recorded separately in the WASM lane notes;
+its complete outcome and the aggregate outcome must not be inferred from this
+adjudication.

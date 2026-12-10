@@ -3727,3 +3727,22 @@ Added these precise source-level obligations to the exposure review. No new
 runtime finding, counterexample, public route or measured speedup is claimed.
 Primary ideal-alias compiler PID3080704 and isolated controllers3062179,
 3062285 and3078915 were confirmed live; no restart or pass inferred.
+
+### Ideal aliases verified; aggregate v11 ready
+
+Focused release kernel suite completed11/0/0 (22.71s runtime;2644 filtered).
+Actual-binary authority list exactly matches logged executed test names.
+Source frame `6fa87bb41a298a47eb149dac0a86094dd9b64af3b414789ec312e0abb559424c`;
+binary `6ec81da8c6fc5bfa823242c22208063e224a6cb8e6f5b50c1fb248fd6512e65b`.
+Independent receipt `/var/tmp/axeyum-wasm-ideal-alias-focused-v1-audit.json`.
+This includes kernel admission and actual axiom-footprint tests; it is not the
+full2655-test kernel population. Existing negative fixtures were unchanged.
+The two duplicate groups are now documented as forwarding aliases and added
+to the shape allowlist; existing checker suite28/0 PASS. Checker logic unchanged.
+
+Prospective integration audit v3 at primarya27c45b4e/candidateee7f0569f
+verified frozen candidatef12f22a6 and61paths:31preserveprimary,21candidate,
+2regenerate,2ignore stale statuses,5candidate lanes to archive after gates.
+2310 native source/manifests unchanged;13differences explicitly resolved,
+including preserved primary kernel and arithmetic fixes. JSON/script under
+`/var/tmp/axeyum-wasm-group-integration-path-resolution-v3`. No merge occurred.
