@@ -303,3 +303,51 @@ The outer byte ceiling still precedes typed decoding. Domain numerical admission
 is subsequent to typed JSON parsing and is not a claim that every parser
 allocation is individually admitted. This trace adds no measured performance
 result and makes no claim about the other nested domain catalogs.
+
+
+## Complete nested CAS request-label census
+
+Primary source checkpoint f72da64d1 declares the following eleven nested domain
+catalogs. Extracted each complete operation macro or enum and checked unique
+labels. Separately spelled capability arrays match the corresponding enum
+labels exactly; macro catalogs generate their metadata from the same literals.
+The census has125 domain-qualified operation paths, including eleven
+`capabilities` entries and producer/checker routes. Repeated names in different
+domains are separate paths. This number is not a native-function count, a
+transitive call graph, a runtime result, or a completeness score for native CAS.
+It is not added to the outer53 labels to manufacture a capability total.
+
+| Domain | Declared labels | Operations |
+| --- | ---: | --- |
+| [matrix](../../../crates/axeyum-wasm/src/cas_matrix.rs) | 24 | `capabilities`, `identity`, `zeros`, `transpose`, `add`, `sub`, `mul`, `hadamard`, `kronecker`, `pow`, `determinant`, `bareiss_determinant`, `cofactor`, `adjugate`, `trace`, `rref`, `rank`, `solve`, `inverse`, `null_space`, `lu`, `properties`, `qr`, `cholesky` |
+| [boolean](../../../crates/axeyum-wasm/src/cas_boolean.rs) | 9 | `capabilities`, `inspect`, `evaluate`, `truth_table`, `properties`, `equivalent`, `to_dnf`, `to_cnf`, `simplify_qmc` |
+| [finite_field](../../../crates/axeyum-wasm/src/cas_finite_field.rs) | 13 | `capabilities`, `normalize`, `add`, `sub`, `mul`, `scale`, `neg`, `div_rem`, `gcd`, `pow_mod`, `is_irreducible`, `factor_berlekamp`, `roots` |
+| [gf2](../../../crates/axeyum-wasm/src/cas_gf2.rs) | 11 | `capabilities`, `normalize`, `add`, `mul`, `square`, `div_rem`, `gcd`, `certify_irreducible`, `encode_half_degree_artifact`, `check_half_degree_artifact`, `check_irreducible_certificate` |
+| [number_theory](../../../crates/axeyum-wasm/src/cas_number_theory.rs) | 9 | `capabilities`, `certify_prime`, `check_primality_certificate`, `certify_composite`, `check_composite_certificate`, `certify_factorization`, `check_factorization_certificate`, `certify_crt`, `check_crt_certificate` |
+| [permutation](../../../crates/axeyum-wasm/src/cas_permutation.rs) | 10 | `capabilities`, `identity`, `from_cycles`, `compose`, `inverse`, `cycles`, `order`, `sign`, `apply`, `power` |
+| [permutation_group](../../../crates/axeyum-wasm/src/cas_group.rs) | 9 | `capabilities`, `abelianness`, `cayley_table`, `cosets`, `order`, `membership`, `orbit`, `stabilizer`, `check` |
+| [statistics](../../../crates/axeyum-wasm/src/cas_statistics.rs) | 7 | `capabilities`, `mean`, `median`, `mode`, `variance`, `sample_variance`, `covariance` |
+| [fps](../../../crates/axeyum-wasm/src/cas_fps.rs) | 23 | `capabilities`, `from_coefficients`, `zero`, `one`, `constant`, `identity`, `coefficient`, `truncate`, `add`, `sub`, `mul`, `neg`, `scale`, `shift_left`, `shift_right`, `derivative`, `integral`, `compose`, `inverse`, `reversion`, `rational_expansion`, `from_recurrence`, `check` |
+| [sequences](../../../crates/axeyum-wasm/src/cas_fps_sequences.rs) | 5 | `capabilities`, `guess_linear_recurrence`, `rational_generating_function`, `guess_p_recursive`, `check` |
+| [analytic_series](../../../crates/axeyum-wasm/src/cas_fps_analytic.rs) | 5 | `capabilities`, `radius_of_convergence`, `coefficient_asymptotics`, `dominant_pole_amplitude`, `check` |
+
+The primary group catalog above has nine labels. Isolated center and conjugacy
+branches add their own labels; their source and validation frames must remain
+separate until integration. This table supersedes only the earlier statement
+that nested catalogs had not been enumerated. Native call tracing and
+resource/result-contract review remain incomplete outside the separately traced
+statistics domain. The analytic catalog names do not strengthen finite-sample
+asymptotic evidence into a limit proof.
+
+## Conjugacy exposure prerequisite under isolated validation
+
+The primary legacy conjugacy verifier checks partition and generator-conjugation
+closure. These checks alone do not explicitly establish that each block is one
+conjugation orbit. The isolated conjugacy branch adds that obligation and member
+action dimensions, then an admitted exact-orbit producer and independent replay.
+Corrected native focused validation passed12 tests with exact source, binary and
+test-name audits. An initial diagnostic-order regression was corrected while
+retaining the existing test and its expected error priority. These are finite
+test results for source97bb6ce5, not a universal correctness proof or kernel
+admission. Host, guard-control and real WASM validation remain pending. No
+altered certificate or acceptance reproduction was constructed.

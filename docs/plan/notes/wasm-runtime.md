@@ -3218,3 +3218,22 @@ Host compilation is live under v3 controller2776006/tool97234. Followup2776839/
 now followup, before actual40G gate. Previous v3 idle aggregate retired143
 without recipes; no compiler/test restart except failed-source correction.
 Center partial416/0/0 of2655 valid on e4d2902f. Broad objective remains active.
+
+
+### Complete nested catalog census and real conjugacy gate pipeline
+
+Census /var/tmp/axeyum-wasm-nested-catalog-census.json enumerates all11 primary
+nested CAS operation catalogs,125 qualified labels including11 capabilities.
+Explicit separately spelled metadata arrays checked for exact enum label set
+equality/uniqueness; macro catalogs derive metadata from same wire literals.
+Review table gives every label and source link. This is source inventory only,
+not transitive call tracing, native coverage, or a runtime result; not added to
+outer53 labels. Isolated center/conjugacy extra labels excluded from primary125.
+
+Target2778176/tool40659 waits native followup0, then actual debug/release
+wasm32 builds/Clippy/Node/Chromium/playground checks with source/artifact audits.
+Kernel2778788/tool98779 compiles8G/one worker now on native sourcef73ed0ac,
+then waits center2732658 AND target0 before40G runtime; auditor79381 queued.
+Latest atomic validation PID now kernel, so aggregate2776030/tool63136 awaits
+whole chain before its exclusive40G scope. At most two8G compilers alongside
+center40G; never two40G runtimes. No target/kernel/aggregate result yet.

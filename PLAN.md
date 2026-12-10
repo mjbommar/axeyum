@@ -150,15 +150,19 @@ exact source97bb6ce5/binary/name audit valid. V3 supervisor2776006/97234 compile
 host next, then Clippy. Followup2776839/18606 queues controls/fullCAS/fullhost.
 No conjugacy real WASM/broad/control result yet. Rust source frames frozen.
 
-Aggregate v4 controller2776030/63136 waits center0/audit and latest conjugacy
-validation PID (followup) before actual exclusive40G just check. Idle predecessor
+Conjugacy target2778176/40659 waits followup0 for both real wasm32/browser/UI
+profiles. Kernel2778788/98779 compiling8G/one worker on sourcef73ed0ac, then40G
+waits center AND target0; auditor79381. No target/kernel result yet.
+Aggregate v4 2776030/63136 waits center0/audit and latest validation PID (kernel)
+before actual exclusive40G just check. Idle predecessor
 queues retired before recipes; no validation restarted. No aggregate result yet;
 no next merge before success. At most two8G jobs beside one40G runtime.
 
 Next: finish gates/integrate and continue
 [exposure review](docs/research/11-design-review/2026-12-09-wasm-capability-exposure-review.md):
-71 modules inventoried;53 outer labels/7 nested statistics labels traced;
-other nested/native mapping incomplete.
+71 native modules/53 outer labels inventoried; all11 nested catalogs enumerated
+(125 qualified labels, including metadata). Native call tracing beyond statistics
+remains incomplete; catalog count is not a coverage or runtime claim.
 
 ### SOL — Solver parity
 
