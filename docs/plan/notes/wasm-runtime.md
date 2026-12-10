@@ -5482,3 +5482,14 @@ controller3969082 still live; matrix broad3974287 waits its success before
 fullsolver/all-target. No kernel/full-goal/final aggregate conclusion inferred.
 Capability review now reports both actual profiles, preserving native-only
 assurance and pending integration/kernel scope.
+
+## Latest candidate static gate wiring checked
+
+Read-only reachability exit0:345control modules/330executed,15existing orphan
+baseline preserved. Aggregate-scope exit0:check.sh575steps/just631steps, all64
+side-only differences recorded in the existing expectation. Pinned source99a286db
+unchanged; actual logs/exits hashed in
+`/var/tmp/axeyum-wasm-matrix-static-gate-wiring-v1-audit.json`.
+These checks establish no new orphan or unrecorded scope drift under their
+respective rules, not execution of allcontrols or a full aggregate pass. Kernel
+process4023664 remains live; no source mutation or running-job restart.
