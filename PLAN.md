@@ -141,9 +141,9 @@ PID3307867 remains live; no aggregate pass. Required merged-source gates remain.
 
 Wire11279f2f adds invariants/distinction, complete tuples and independent action
 degrees. Nativecf6 fullCAS2263/0/11+Clippy/3controls PASS. Host183/0/0+Clippy
-and all4 wire controls1/1 independently audited PASS. Actual debug build PASS;
-target Clippy/Node/Chromium/UI and release still live/pending. Broad/kernel wait
-target0 (kernel also aggregate0); no new runtime pass.
+and all4 wire controls1/1 independently audited PASS. Actual debug build/Clippy,
+Node7983/Chromium7983/UI279 independently audited PASS on source11279f2f.
+Release remains pending; broad/kernel wait target0 (kernel also aggregate0).
 
 Positive iso13095368 focused5/Clippy/fullCAS2268/0/11 and both repaired
 controls1/1 independently audited PASS; old self-calibrating guard failure retained.

@@ -4510,3 +4510,7 @@ build0, target Clippy in progress; Node/Chromium/UI/release and downstream
 broad/kernel still required. These actual profiles cover wire invariants/
 distinction, not the unexposed search/presentation families. Primary aggregate
 remains live, observed native hypothesis-binding dump advancing between cases.
+
+### Invariant wire actual debug audit — 2026-12-10
+
+Independent audit `/var/tmp/axeyum-wasm-invariant-wire-target-v1-debug-independent-audit.json` is valid for source11279f2f23d1dd4f18b7aedc0216674cfccb21f74d15797f544ff70c4b397034: target build/Clippy and actual Node7983, Chromium7983, playground279 passed. Debug WASM SHA25676df7b72d5f5da3f5f37dac72317c7f68676a79a7ced0ea1056ba8be30247dab, 45,890,074 bytes, gzip9,304,884 bytes. Release, broad and kernel results remain pending. This does not cover the separate new native search/presentation sources. Controllers3335399,3384605,3382931 and aggregate3307867 were confirmed live this turn; no restart or terminal pass inferred.
