@@ -4596,3 +4596,24 @@ host terminal and evidence review. Cancelled queued controls3444423 before any
 scratch suite began, SIGINT terminal1/-cancel-reason.json retained. No failed
 or passing control result follows. Main aggregate3307867 and wire broad3344894
 confirmed live. Current host source and primary source/pkg unchanged.
+
+### Aggregate-v15 terminal failure and next checker repair — 2026-12-10
+
+Actual aggregate-v15 terminal1, -receipt.json source_unchanged true. First failing
+recipe facts: hypothesis-binding sweep133 findings,135instances/38hypotheses,
+87structural/57structural+anchored/64anchored. Existing source comments document
+obsolete opaqueReal vocabulary after constructedCReal/Int migration plus changed
+structural renderings. Do not lower coverage/mutation floors or call old unit
+fixtures evidence of current corpus binding. Focused baseline192tests PASS.
+Need typed current-carrier/renderer review and genuine output validation while
+preserving independent normalization, injectivity, sort matching and axiom
+accounting. No kernel or soundness conclusion follows from compatibility errors.
+
+Combined kernel-v4-run and invariant-wire-kernel-v1-run terminal1 on aggregate
+prerequisite before builds, not fresh kernel test failures. No restart queued.
+Broad3344894 live. Codec host3443504 live, Clippy0 and fullhost compiling actual
+dependencies. Prepared runtime/UI preview `/var/tmp/axeyum-wasm-iso-runtime-preview-v2`
+and connector `/var/tmp/axeyum-wasm-connect-iso-runtime-v2.py`: shared21operation
+catalog, genuine complete-result tests and four playground samples with replay.
+JS/embedded HTML parse PASS only. Apply after current host evidence review and
+explicit decline-bound repair, then new source validation; no runtime pass.
