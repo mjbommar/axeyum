@@ -3845,3 +3845,17 @@ slots; prior closure-target success remains required and verified. Count-v2
 PID3114926/session5848 waits subgroup-v3 success then the same shared slots.
 The active40G aggregate occupies one of the three shared slots, leaving two8G
 slots. No compiler/test restarted or fresh pass inferred from rescheduling.
+
+### Isolated Sylow WASM codec candidate
+
+New child branch `agent/wasm/group-sylow-wasm`, worktree
+`/var/tmp/axeyum-wasm-group-sylow-wasm`, starts from native count3562f5655.
+Adds subgroup/count request/receipt codec, both complete order chains, canonical
+decimal prime, u32 exponent/decimal count, source binding and independently
+admitted publication/import replay. Optional prime statement field omitted on
+older routes; existing hash pins remain to validate. Three genuine-output/
+source/hash/resource/publication host tests written. Parsing/format/diff only;
+compilation, runtime cases/UI/docs/controls and all target/broad/kernel gates
+remain pending. Native test source branches stay unchanged. No release claim.
+Actual aggregate passed trust-closure/controls and advanced to proposition
+duplication; no full gate success inferred.

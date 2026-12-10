@@ -160,12 +160,12 @@ normalityv5 before build, then own broad0. Original failures retained.
 Prospective61-path integration audit preserves primary repairs; refresh before merge.
 Next: finish gates/integrate; continue [exposure review](docs/research/11-design-review/2026-12-09-wasm-capability-exposure-review.md).
 
-Sylow subgroup366a04c5f and child count78395818f implement native admitted
-production/replay; six combined tests written, uncompiled. Parent focused-v2
-PID3114903/session12506 queues serialized8G build; count PID3114926/session5848
-waits parent0. Unrelated broad dependency retired before builds. WASM and
-controls remain unfinished. Five guards registered3562f5655; anchors valid,
-mutations unrun. All earlier validation sources stay frozen.
+Sylow subgroup366a04c5f/count78395818f implement admitted native routes;
+six native tests uncompiled. Parent PID3114903/session12506 queues8G slot;
+count PID3114926/session5848 waits parent0. Five controls registered3562f5655,
+anchors valid, mutations unrun. Isolated WASM child adds codec/source binding/
+publication/import replay and three host tests, uncompiled. Runtime/UI/docs and
+all new gates pending. Earlier validation sources stay frozen.
 
 ### SOL — Solver parity
 
