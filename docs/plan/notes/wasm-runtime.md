@@ -5412,3 +5412,13 @@ Debug wasm32 build4m20s, target Clippy PASS. Actual8291 versus parent8231
 confirms60additional assertions; no performance/correctness generalization.
 Release build now live. Primary package unchanged. Complete workspace/kernel
 and latest fullsolver/all-target/final aggregate still require their own results.
+
+## Capability-review implementation checkpoint
+
+Appended a distinct isolated matrix implementation section to the capability
+review, preserving earlier prospective source observations. Records exact scalar
+conversion admission, shared construction/replay/native and cumulative wire
+budgets, expected source binding, vector/projective conclusion scope and native
+versus kernel assurance. Reports actual debug/native evidence with release and
+full workspace/kernel still pending. Latest full workspace entered actual tests;
+no completion inferred. No Rust/Cargo/runtime/package source changed.

@@ -1099,3 +1099,32 @@ element binding and shared-pool accounting where conversion uses the rational
 pool. Pool reuse is not evidence that coefficient growth, dense matrices or
 polynomial arithmetic have been admitted. No certificate fixture, trigger, new
 public route, benchmark or kernel proof is provided by this review.
+
+## Isolated matrix implementation and validation checkpoint
+
+The earlier matrix tables record the source review that motivated implementation.
+An isolated candidate now implements admitted determinant/primality prerequisites,
+canonical vector/projective point construction, native action/group construction
+and source-bound replay (ADR4500; native bridge473862575). The WASM adapter
+55ed1cf0a/ea787c23d exposes action, group-order and receipt-check requests in that
+candidate. Primary integration is still pending.
+
+The adapter uses nonnegative decimal strings for exact scalars, charges input
+conversion before scanning/parsing, and preserves typed representation/resource
+refusals. A shared native MatrixBudget spans construction and replay; cumulative
+wire accounting covers conversion and receipt projection. Imported receipts bind
+to explicit expected modulus, dimension, action and ordered generators. Action
+and order conclusions remain separate. Vector order describes the generated
+matrix group; projective order describes its image. Results explicitly label
+native replay with `kernel_admitted:false`. These are source contract observations,
+not a proof that every possible request is handled within every proposed limit.
+
+Finite validation evidence: native bridge2305CAS tests passed/11ignored; all9
+native bridge and8adapter guard deletions were independently checked with passing
+baselines and one failing designated test per deletion. The adapter206host tests
+passed. Actual debug WASM passed8291checks each in Node and Chromium plus333
+playground checks, with pinned source, stage-exit, log and artifact hash audits.
+Release compilation and full workspace/kernel validation remain in progress.
+These tests establish their observed results; they do not prove universal
+correctness, kernel admission, benchmark gains or primary deployment.
+[Execution evidence and retained limitations](../../plan/notes/wasm-runtime.md).
