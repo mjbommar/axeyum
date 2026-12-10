@@ -350,8 +350,8 @@ Corrected native focused validation passed12 tests with exact source, binary and
 test-name audits. An initial diagnostic-order regression was corrected while
 retaining the existing test and its expected error priority. These are finite
 test results for source97bb6ce5, not a universal correctness proof or kernel
-admission. Focused host4 and both crate Clippy gates have also passed. Four native guard
-and wire guard controls each killed one test (seven total). Full CAS2234/0/11
+admission. Focused host4 and both crate Clippy gates have also passed. Four native and three
+wire guard controls each killed one test (seven total). Full CAS2234/0/11
 and host166/0/0 passed. Real debug wasm32 Node7544/Chromium7544/UI198 passed
 with source/artifact audits; release and broader/kernel gates remain pending. No
 altered certificate or acceptance reproduction was constructed.
