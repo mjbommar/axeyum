@@ -3620,3 +3620,14 @@ group-integration-path-resolution-v2.json. This is prospective source/path
 review, not a merge or completed gates; refresh against final heads before
 actual integration. V9 and native scratch controls confirmed live via current
 processes; no restart based on buffered/quiet output.
+
+2026-12-10: normal closure started in isolated worktree from normalitye8d73c28b,
+leaving all previous source frames frozen. Contract284575f69 and native
+383368c7d committed with verified stats. New admitted normal_closure producer
+requires action/containment, canonical ambient enumeration, distinct conjugate
+images, admitted BSGS and three complete order copies. Replay checks all three
+orders, containment and exact regenerated closure. Four genuine/resource/
+ordinary-predicate tests compiling61544,8G/one worker/separate target. No WASM
+label, test pass or performance claim yet; lane68/notes in isolated worktree.
+Four-family44-path manifest does not yet include this fifth candidate. V9
+passed actual refreshed trust checker and is running its controls; incomplete.

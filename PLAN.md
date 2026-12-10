@@ -156,6 +156,10 @@ No pending new kernel/runtime/control pass inferred. No integration yet.
 Prospective44-path audit: eight frozen candidate Rust files, two primary Rust
 fixes preserved,2337 other native files match. Refresh audit before actual merge.
 
+Normal closure isolated383368c7d: admitted producer/replay written; four
+genuine/resource/predicate tests compiling61544, codec/runtime pending. This
+fifth candidate is not included in the four-family44-path audit yet.
+
 Next: finish gates/integrate; continue [exposure review](docs/research/11-design-review/2026-12-09-wasm-capability-exposure-review.md).
 71 native modules/53 outer labels;11 nested catalogs/125 qualified labels and
 12 function exports/one class initially traced. Not transitive coverage or
