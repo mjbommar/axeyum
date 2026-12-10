@@ -28,7 +28,8 @@ Mainv14 terminal1: stale Fibonacci qualification dependencies after historical
 ledger refresh. Preserve ledger; record exact candidate/direct-unlock lists.
 Eight tests and scratch guard baseline8/killed1 PASS. Earlier orphan12 wiring,
 census line-only refresh, remaining64 accepted scope differences preserved.
-No aggregate pass.
+No aggregate pass. V15 PID3307867 runs actual just check; fresh kernel-v4
+waits for its terminal success.
 
 Native invariants/distinction cf6e78f4: fullCAS2263/0/11, focused4+3+4+6 and
 Clippy PASS; three controls-v4 each1/1 PASS. New isolated wire83cd16f0d adds

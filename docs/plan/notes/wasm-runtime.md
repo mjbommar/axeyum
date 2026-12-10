@@ -4310,3 +4310,10 @@ each baseline1/killed1. Native cf6 remains isolated. New wire child83cd16f0d
 adds full invariant and dual-source distinction receipts; four host tests plus
 one histogram predicate written. Followup-v1 PID3306089 confirmed live compiling
 its own release kernel dependency; no host pass yet. Main playground unchanged.
+
+Qualification repair committed570486a1b, verified seven files. Actual aggregate-v15
+PID3307867 launched after v14 terminal1; source pins refreshed only for explicit
+repair paths. Kernel-v4 (run+auditor) waits on v15 success; same combined kernel
+dependency frame, no new build/runtime yet. Parent native cf6 independent audit
+now validates source/binary/2274-name population,2263/0/11 counts and all three
+control logs; no native source change or implied WASM/kernel result.
