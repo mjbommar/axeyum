@@ -4965,3 +4965,20 @@ anchor over obsolete codec version. OutputSHA256
 `dd136f08175e97de6c5cae55f10a27c09b75920d45bf0a1c7d9a9715249a5ea0`.
 Artifacts `/var/tmp/axeyum-wasm-integration-controls-merged-v4*`; prospective
 preparation only, not merged execution or fresh guard outcomes.
+
+### 2026-12-10 — latest component integration preview
+
+Refreshed merge-tree preview-v2 against latest component916b5501b and
+codeCAA codec docsaaefe648a (no index or working-tree merge). Prospective tree
+`e74957a5b2779d775f4d2a4d820e462b6a688cfa` preserves43changed source files
+byte-for-byte and has no overlapping Rust edits. Shared runtime differs from
+codec only by the two root import/call additions. Four conflicts remain:
+generated catalog, playground CAS mode list, user guide and control registry.
+External resolutions preserve both mode/example populations and both guide
+sections, use independently audited353-suite union-v4; inline JS parses.
+Receipt `/var/tmp/axeyum-wasm-prospective-combined-source-v2-audit.json`.
+No merged compile, runtime, semantic equivalence or kernel result inferred.
+Parent root controls independently rechecked4/5guard deletions; parent docs
+commit3fcaa04c2 records full native results and pre-build downstream retirement.
+Main aggregate confirmed active: binding checker child executing genuine
+regression dump at full CPU; no terminal outcome yet.

@@ -32,11 +32,11 @@ stale-anchor failures repaired:204checker tests, guards5/1+7/1,36harness tests
 and54binding controls PASS. Prior trust/canonicity/footprint, Fibonacci,
 census/orphan and scope repairs retained; merged-source gates remain required.
 
-Prospective integration: latest registry union353 independently audited; prior
-merge has no Rust overlap;43source files byte-preserved. Four text conflicts:
+Prospective integration: latest registry union353 independently audited; refreshed
+tree preview has no Rust overlap;43source files byte-preserved. Four text conflicts:
 generated catalog (regenerate), playground mode list, guide and control registry.
 Resolved external preview retains59chips/examples, both mode populations and
-prior352controls; static JS parses. Latest tree preview needs refresh. No merged compile/runtime claim or index edit.
+all353controls; static JS parses. No merged execution established. No merged compile/runtime claim or index edit.
 PLAN/catalog must regenerate from selected current lane states in final source.
 
 Next: finish latest root native/guard/target/broad/kernel gates, codec
