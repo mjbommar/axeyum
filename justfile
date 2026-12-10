@@ -568,7 +568,7 @@ facts:
     # instance it was built from -- a fact that said "the 30 axioms" for three
     # days after its footprint was corrected to 26, with the `--expect-axioms`
     # flag right beside it already correct.
-    python3 -m unittest scripts.tests.test_check_fact_derived_numbers
+    python3 -m unittest scripts.tests.test_check_fact_derived_numbers scripts.tests.test_check_fact_derived_numbers_hygienic_names
     python3 scripts/check-fact-derived-numbers.py --quiet
     python3 -m unittest scripts.tests.test_create_autogenesis_chain_catalog
     python3 scripts/create-autogenesis-chain-catalog.py --check

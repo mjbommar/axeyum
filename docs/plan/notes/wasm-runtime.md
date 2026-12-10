@@ -4090,3 +4090,36 @@ v2 checks every helper path exists. Retained terminal1 records support no
 test conclusion. Current wide controls have baseline11/first6 killed1 each;
 Sylow controls first2 complete. All remaining guards and stages pending.
 Source frames remain frozen.
+
+### 2026-12-10 — aggregate-v12 footprint-number failure repaired
+
+Actual v12 terminal1 at fact-derived-number unit gate; later recipes not run.
+The failing EVT/IVT import records did not assert three kernel axioms: their
+three refers to route assumptions. Existing notes already enumerate eight
+trusted kernel declarations plus those assumptions. The anchored supports
+classifier treats a lone cardinal as the declaration total, and its identifier
+regex also failed to recognize an exported wrapped._@ name, counting7.
+
+Changed only evidence[1].supports in each fact to explicitly state eight
+trusted declarations and refer to the documented route assumptions. Proof
+terms, statements, footprint arrays, statuses and all other JSON fields
+unchanged (independent JSON comparison). Extended declaration-name character
+recognition for exported @ components; added one focused regression. Both
+just/check.sh include it. Unit14 PASS, new isolated control baseline1/killed1
+and existing7 controls baseline13/killed1 each PASS. All284suites/1405anchors
+current, zero stale. Fact validator terminal0; no new kernel proof claim.
+Audit:/var/tmp/axeyum-wasm-derived-number-scope-repair-v1.json and
+/var/tmp/axeyum-wasm-derived-number-controls-v3-audit.json. Two earlier test
+runner setup errors are retained in controls-v1/v2 logs; only v3 is green.
+Main wide-statistics anchor spelling also synchronized with preserved BigInt
+reference cleanup, already verified by combined8guard controls.
+
+Actual main aggregate-v13 PID3211040/session18682 now running under40G scope,
+pinning repaired sources. Combined followup native6 and Clippy now PASS;
+wide-statistics suite terminal0 baseline11 with8 guards each killing1.
+Combined kernel-v2 PID3211182/session48397 plus independent auditor46770
+waits on fresh combined followup and mainv13. Old kernel-v1 cannot advance
+past its v12 failure prerequisite and remains an unexecuted kernel frame.
+No source or evidence records are overwritten; combined Rust stays frozen.
+Final integration must retain these additional primary checker/prose repairs
+and reconcile the control registry while preserving qualified-impl controls.

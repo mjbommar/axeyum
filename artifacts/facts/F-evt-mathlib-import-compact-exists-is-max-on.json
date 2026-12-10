@@ -43,7 +43,7 @@
     {
       "id": "footprint-IsCompact.exists_isMaxOn",
       "kind": "exhaustive-enumeration",
-      "supports": "axiom_footprint: the imported proof term's trusted-declaration footprint inside the imported environment, plus the three import-route assumptions this route always carries.",
+      "supports": "axiom_footprint: eight trusted declarations in the imported environment, plus the import-route assumptions documented below.",
       "check_status": "checked",
       "checkers": [
         "Kernel::axiom_footprint (our kernel, over the imported environment)",

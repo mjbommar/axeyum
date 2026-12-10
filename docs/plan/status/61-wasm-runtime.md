@@ -28,15 +28,17 @@ fresh host3/CAS2252/0/11/host178 and both Clippy independently audited PASS.
 Nine scratch controls PID3194636 running. Old Sylow target retired before
 builds; combined target-v2 PID3206758 and broad-v2 PID3207201 now queued.
 Combined sourceb4d3d306b preserves primary repairs; registry scanner fix passes
-28tests/11controls, floor162. Combined followup PID3202758 runs onb418b6ee; fresh kernel PID3202965 waits
-for it and mainv12 (fe972f9c dependencies). No runtime/broad/kernel pass yet.
+28tests/11controls, floor162. Combined followup PID3202758 runs onb418b6ee; kernel validation waits
+for fresh followup/aggregate (fe972f9c dependencies). No runtime/broad/kernel pass yet.
 
-Aggregatev11 terminal1 at constant canonicity. Kernel sharing9c81c6351 passes
-focused11/0/0 and checker28. Current projection e6484d85:5080decls/83constants.
-All83/32carriers adjudicated; zero findings, unit32/19controls PASS. Registry is
-declarative, not new mathematical proofs. V12 PID3161919/session63667 submitted
-under40G serialization; no aggregate pass. Derivedv8 ran zero batches;
-normalityv5/closurev1 exited1 before builds at v11 prerequisite.
+Aggregatev12 terminal1 at footprint-number gate: imported route-assumption
+count was read as declaration total; exported @ name was missed. Supports
+now explicitly name8 declarations; footprint/proof/status arrays unchanged.
+Classifier regression14tests,8controls, fact validator and anchors PASS.
+V13 PID3211040/session18682 running; no aggregate pass. Combined native6 and
+native Clippy PASS; wide-statistics8controls baseline11/killed1 each PASS.
+Kernel-v2 PID3211182 waits for combined followup/mainv13; v1 cannot pass v12
+prerequisite. Earlier missing branch kernel frames remain missing.
 
 Next: finish validation, refresh integration audit preserving primary repairs,
 integrate only after required gates, and continue the full

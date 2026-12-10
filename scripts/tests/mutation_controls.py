@@ -459,6 +459,11 @@ SUITES: dict[str, tuple[str, "str | Unittest | Cargo", list[tuple[str, ...]]]] =
             ),
         ],
     ),
+    "fact-derived-numbers-hygienic-name": (
+        "scripts/check-fact-derived-numbers.py",
+        "scripts.tests.test_check_fact_derived_numbers_hygienic_names",
+        [("exported hygienic declaration name classification", 'DECLARATION = re.compile(r"^[A-Za-z_][A-Za-z0-9_@.\']*$")', 'DECLARATION = re.compile(r"^[A-Za-z_][A-Za-z0-9_.\']*$")')],
+    ),
     "fact-derived-numbers": (
         "scripts/check-fact-derived-numbers.py",
         "scripts.tests.test_check_fact_derived_numbers",
@@ -14180,8 +14185,8 @@ SUITES["native-wide-statistics-admission"] = (
       "                .checked_mul(128)",
       "                .checked_mul(0)"),
      ("drop raw denominator validation",
-      "            if v.denom() <= &num_bigint::BigInt::zero() {",
-      "            if false && v.denom() <= &num_bigint::BigInt::zero() {")],
+      "            if v.denom() <= &BigInt::zero() {",
+      "            if false && v.denom() <= &BigInt::zero() {")],
 )
 
 SUITES["native-cnf-derived-admission"] = (

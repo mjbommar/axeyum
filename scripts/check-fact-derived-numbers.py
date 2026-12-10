@@ -110,7 +110,7 @@ MAX_UNCHECKED_SLOTS = 1   # exactly one today: F:prop-excluded-middle-classical
 
 # A kernel declaration name: a dotted identifier. An assumption id in the same
 # array is lowercase-hyphenated prose (`lean4export-3.1.0-stream-faithfulness`).
-DECLARATION = re.compile(r"^[A-Za-z_][A-Za-z0-9_.']*$")
+DECLARATION = re.compile(r"^[A-Za-z_][A-Za-z0-9_@.']*$")
 
 ANCHOR = "axiom_footprint"
 EMPTY_LITERAL = "axiom_footprint: []"
