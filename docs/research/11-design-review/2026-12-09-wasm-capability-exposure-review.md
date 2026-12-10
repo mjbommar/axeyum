@@ -16,13 +16,16 @@ Module availability alone establishes neither a JSON route nor admitted executio
 A symbolic expression bearing a function name is also not evidence that its native
 algorithm is exposed.
 
-The main-checkout group bridge exposes admitted order, membership, standalone
-orbit, stabilizer and receipt-checking operations. Its debug/release Node and
-Chromium checks and playground checks have passed. The isolated
-`agent/wasm/group-abelian-admission` branch adds direct abelianness production and
-replay. That extension has passed host and both debug/release Node/Chromium/playground
-validation and its additional wire replay guard controls. These are separate source frames. Neither runtime checkpoint implies
-completion of the live workspace or full kernel gates.
+The main-checkout group bridge now includes admitted order, membership, standalone
+orbit, stabilizer, abelianness, Cayley-table, coset and receipt-checking operations.
+The abelianness/table/coset extension was integrated from enumeration branch
+403d97ea1 after source-bound native, host, both wasm32 runtime profiles, workspace,
+full solver and complete kernel test audits passed. The minimum premerge
+all-target build passed as well. Center remains a separate isolated extension;
+its runtime checks have passed but its kernel validation is still running.
+These checkpoints do not establish complete native coverage or a full post-merge
+aggregate result. Earlier scoped observations below retain their historical
+source frames; later implementation checkpoints supersede their pending status.
 
 ## Source-backed candidates for further review
 

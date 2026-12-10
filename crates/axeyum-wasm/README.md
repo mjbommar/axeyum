@@ -145,6 +145,7 @@ finite-sample scope. Shape, width and nominal work admission precede native
 production/checking. See the [analytic guide](../../docs/user-guide/wasm-cas.md#analytic-series-evidence).
 
 The CAS `permutation_group` domain exposes native order, membership, standalone
-orbit and stabilizer operations with cumulative resource admission and complete
+orbit, stabilizer, abelianness, Cayley-table and coset operations with cumulative
+resource admission and complete
 receipt replay. Produced receipts can be checked again through the same domain;
 see [permutation groups](../../docs/user-guide/wasm-cas.md#permutation-groups).

@@ -929,7 +929,8 @@ complex-root convergence radius and finite coefficient evidence separately.
 ## Permutation groups
 
 The `permutation_group` domain exposes admitted native Schreier–Sims operations:
-`capabilities`, `order`, `membership`, `orbit`, `stabilizer`, and `check`.
+`capabilities`, `order`, `membership`, `orbit`, `stabilizer`, `abelianness`,
+`cayley_table`, `cosets`, and `check`.
 For example, the order of the symmetric group on three points:
 
 ```json
@@ -967,3 +968,43 @@ does not reset them. Degree and target-addressability checks apply separately.
 The outer CAS input-byte limit applies before JSON decoding. These logical
 volume limits are not heap or wall-clock quotas. Exhaustion or unrepresentable
 order returns `unknown` without a certificate; it establishes no group claim.
+
+
+`abelianness` takes `degree` and `generators` and checks their commutativity
+directly, without enumeration or a group-order chain. The result's `abelian`
+Boolean distinguishes the conclusions. A nonabelian receipt records two source
+generator indices whose products differ. An abelian receipt rechecks all pairs.
+The explicit degree and ordered generators are part of the source digest, and
+publication decodes and checks the wire receipt before returning it. Native work
+admission is shared across production and replay; codec conversion has its own
+payload admission. No temporary native product permutations are allocated.
+
+```json
+{"op":"permutation_group","request":{"operation":{"op":"abelianness","degree":3,"generators":[[1,0,2],[0,2,1]]}}}
+```
+
+`cayley_table` takes `degree` and `generators` and returns a canonical element
+list and its exact multiplication table. `cosets` additionally takes
+`subgroup_generators` of the same degree and returns representatives of a
+verified disjoint cover. Both source order receipts are checked. A subgroup
+that is not contained in the ambient group is an invalid request.
+
+```json
+{"op":"permutation_group","request":{"operation":{"op":"cosets","degree":3,"generators":[[1,2,0],[1,0,2]],"subgroup_generators":[[1,0,2]]},"limits":{"max_elements":100}}}
+```
+
+These two operations enumerate elements. Their `max_elements` limit defaults to
+10,000 and applies to production and imported replay; it does not restrict order,
+membership, orbit, stabilizer or abelianness queries. Work and storage-volume
+budgets can refuse a request below that ceiling. Table cells and row headers,
+enumeration keys, native receipt copies and wire payloads are admitted before
+growth. There is no partial certificate on exhaustion. The native legacy table
+producer retains its separate fixed ceiling; the admitted route uses the caller's
+ceiling, including for groups larger than 120 elements.
+
+Coset source hashes additionally bind the ordered `subgroup_generators`, including
+duplicates. That field is omitted for earlier claim kinds, preserving their typed
+source serialization. Table replay checks the certified source order, distinct
+correct-degree elements, source inclusion and every multiplication entry. These
+facts identify the entire generated permutation group, whose group laws are
+inherited from permutation composition. No kernel admission is claimed.

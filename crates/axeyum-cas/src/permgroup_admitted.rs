@@ -12,7 +12,7 @@ pub struct GroupLimits {
     pub max_degree: u64,
     /// Nominal point/word/collection visits across operations.
     pub max_work: u64,
-    /// Cumulative admitted image slots, including temporary permutations.
+    /// Cumulative admitted permutation/key image slots, including temporaries.
     pub max_images: u64,
     /// Cumulative handled/copied word codes and index-vector slots.
     pub max_word_codes: u64,
@@ -652,7 +652,10 @@ pub(super) fn trace(
 }
 
 impl GroupBudget {
-    fn clone_order(&mut self, c: &OrderCertificate) -> Result<OrderCertificate, GroupLimit> {
+    pub(super) fn clone_order(
+        &mut self,
+        c: &OrderCertificate,
+    ) -> Result<OrderCertificate, GroupLimit> {
         self.nodes(
             c.original_generators
                 .len()

@@ -11,7 +11,7 @@ rg -n 'QF_LRA' docs/plan/archive/lanes/      # every archived lane that mentions
 rg -n '<lane-or-topic>' docs/plan/CATALOG.md  # find the file, then open it
 ```
 
-Counts: 770 archived lanes (177 not DONE when archived), 55 older archive files, 341 dated plan notes, 73 lane notes, 508 strand and planning documents.
+Counts: 772 archived lanes (177 not DONE when archived), 55 older archive files, 341 dated plan notes, 75 lane notes, 508 strand and planning documents.
 
 ## Lanes that were not DONE when archived
 
@@ -1232,6 +1232,8 @@ Result notes, designs, handoffs and earlier queues. Evidence for claims; never t
 | 2026-08-18 | [`docs/plan/notes/101-expect-axioms.md`](notes/101-expect-axioms.md) | notes: expect-axioms — the ledger must see a trusted number move both ways |
 | 2026-08-17 | [`docs/plan/notes/99-capability-assurance.md`](notes/99-capability-assurance.md) | Notes: 99-capability-assurance |
 | 2026-08-15 | [`docs/plan/notes/100-ledger-freshness.md`](notes/100-ledger-freshness.md) | Notes: 100-ledger-freshness |
+|  | [`docs/plan/notes/wasm-group-enumeration.md`](notes/wasm-group-enumeration.md) | Group enumeration and Cayley admission prerequisites |
+|  | [`docs/plan/notes/wasm-group-abelian.md`](notes/wasm-group-abelian.md) | Direct abelianness WASM extension |
 |  | [`docs/plan/notes/reals-design.md`](notes/reals-design.md) | Notes: reals-design |
 |  | [`docs/plan/notes/creal.md`](notes/creal.md) | Notes: creal |
 |  | [`docs/plan/notes/creal-lattice.md`](notes/creal-lattice.md) | Notes: creal-lattice |
@@ -1350,6 +1352,8 @@ Result notes, designs, handoffs and earlier queues. Evidence for claims; never t
 
 | Date | Lane | Status | Title |
 |---|---|---|---|
+| 2026-12-09 | [63-wasm-group-enumeration](archive/lanes/63-wasm-group-enumeration.md) | DONE | wasm-group-enumeration — admitted table/coset work |
+| 2026-12-09 | [62-wasm-group-abelian](archive/lanes/62-wasm-group-abelian.md) | DONE | wasm-group-abelian — admitted direct commutativity |
 | 2026-09-17 | [nra-algebraic-witness](archive/lanes/nra-algebraic-witness.md) | - | `nra-algebraic-witness` — exact replay at an algebraic sample (ADR-2134) |
 | 2026-09-17 | [coordinator-three-repos-2026-09-16](archive/lanes/coordinator-three-repos-2026-09-16.md) | CLOSED? | coordinator-solver — the three improvement lists (cindergraph, Glaurung, Axeyum) |
 | 2026-09-17 | [ax-warm2](archive/lanes/ax-warm2.md) | LANDED | ax-warm2 — the linear residual after ADR-2142: keep the surviving scopes' trail across `pop`/`check` (ADR-2145) |

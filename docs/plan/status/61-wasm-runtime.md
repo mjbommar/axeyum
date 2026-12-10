@@ -6,20 +6,17 @@
 History/exact source receipts: [notes](../notes/wasm-runtime.md).
 Broad objective active; no completion or benchmark-speedup claim.
 
-Main Rust baseline080f6636: order/member/orbit/stabilizer/check, native and real
-WASM gates passed in separately audited frames. Primary local pkg stays on its
-validated release. All original counts/controls/artifacts recorded in notes.
-Isolated abelian b31112d1a also has native/host/both target/runtime/UI gates and
-controls PASS; not integrated.
-
-Table/coset branch /var/tmp/axeyum-wasm-group-enumeration: native117/Clippy/
-CAS2219/0/11,9 corrected native+4 wire controls PASS. Initial2 self-referential
-budget-test survivors corrected and retained. Host159 and both wasm32/Clippy/
-Node7433/Chromium7433/UI180 profiles PASS; audits valid (fec9692c). Release
-15767923/gzip4541783; isolated pkg matches release. Workspace25 6104/0/15 and
-full solver2010/0/0 PASS, exact audits valid. Kernel2640621 PASS:2654/0/1
-over2655 names/83 batches, source699d1fd5; exact completion audit valid.
-Minimum all-target build2734733/71473 running. Clean preview preserves2317 Rust/Cargo files; no merge yet.
+Integrated abelianness, Cayley tables and cosets from enum403d97ea1 (includes
+abelian b31112d1a). Complete native producer/imported-wire replay, shared
+construction/production/replay budgets and explicit element ceilings.
+Validated sourcefec9692c: native117/Clippy/CAS2219/0/11;9 native+4 wire controls,
+host159, both wasm32 build/Clippy/Node7433/Chromium7433/UI180 profiles PASS.
+Workspace25 6104/0/15, fullsolver2010/0/0 and kernel2654/0/1 over2655 names PASS;
+exact audits valid. Minimum all-target build PASS26 libraries/952 artifact units.
+All2317 recorded source files unchanged after squash and lane archival.
+Release15767923/gzip4541783 SHA65836a586ad983af1bbbdf652335adf2897686d89bb418f0d38bdb7e31f07096.
+Primary ignored playground package still needs refresh to this tested release.
+Post-integration hygiene and full aggregate pending; no next merge before gate.
 
 Center branch /var/tmp/axeyum-wasm-group-center: native8/Clippy/CAS2227/0/11,
 7 native+2 wire controls PASS; audits valid. Host162/Clippy and both wasm32/

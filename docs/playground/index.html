@@ -69,6 +69,10 @@
     <button class="chip" data-ex="group-membership">group membership</button>
     <button class="chip" data-ex="group-orbit">group orbit</button>
     <button class="chip" data-ex="group-stabilizer">point stabilizer</button>
+    <button class="chip" data-ex="group-table">multiplication table</button>
+    <button class="chip" data-ex="group-cosets">subgroup cosets</button>
+    <button class="chip" data-ex="group-abelian">commuting generators</button>
+    <button class="chip" data-ex="group-nonabelian">noncommuting generators</button>
     <button class="chip" data-ex="group-bounded">bounded group work</button>
     <button class="chip" data-ex="boolean">Boolean simplification</button>
     <button class="chip" data-ex="matrix">exact matrix inverse</button>
@@ -153,6 +157,10 @@ const EXAMPLES = {
   "group-membership": JSON.stringify({op: "permutation_group", request: {operation: {op: "membership", degree: 3, generators: [[1,2,0]], subject: [1,0,2]}}}, null, 2),
   "group-orbit": JSON.stringify({op: "permutation_group", request: {operation: {op: "orbit", degree: 35, generators: [Array.from({length: 35}, (_, i) => (i + 1) % 35)], point: 0}}}, null, 2),
   "group-stabilizer": JSON.stringify({op: "permutation_group", request: {operation: {op: "stabilizer", degree: 4, generators: [[1,2,3,0],[1,0,2,3]], point: 0}}}, null, 2),
+  "group-table": JSON.stringify({op: "permutation_group", request: {operation: {op: "cayley_table", degree: 3, generators: [[1,2,0],[1,0,2]]}, limits: {max_elements: 100}}}, null, 2),
+  "group-cosets": JSON.stringify({op: "permutation_group", request: {operation: {op: "cosets", degree: 3, generators: [[1,2,0],[1,0,2]], subgroup_generators: [[1,0,2]]}, limits: {max_elements: 100}}}, null, 2),
+  "group-abelian": JSON.stringify({op: "permutation_group", request: {operation: {op: "abelianness", degree: 3, generators: [[1,2,0],[2,0,1]]}}}, null, 2),
+  "group-nonabelian": JSON.stringify({op: "permutation_group", request: {operation: {op: "abelianness", degree: 3, generators: [[1,0,2],[0,2,1]]}}}, null, 2),
   "group-bounded": JSON.stringify({op: "permutation_group", request: {limits: {max_work: "0"}, operation: {op: "order", degree: 4, generators: [[1,2,3,0],[1,0,2,3]]}}}, null, 2),
   "cnf-bounded": JSON.stringify({limits: {max_derived_clauses: 0}, operations: [
     {op: "set_phase", polarity: false}, {op: "set_keep_trail", enabled: true},
@@ -218,7 +226,7 @@ $("query").value = EXAMPLES.sat;
 for (const c of document.querySelectorAll(".chip"))
   c.onclick = () => {
     $("query").value = EXAMPLES[c.dataset.ex];
-    $("mode").value = c.dataset.ex === "resource" ? "cas-limits" : c.dataset.ex === "cnf-bounded" ? "cnf-session" : c.dataset.ex === "evidence-bounded" ? "evidence" : c.dataset.ex === "optimize" ? "lex" : ["matrix", "matrix-power", "integer-gcd", "boolean", "finite-field", "wide-rational", "gf2", "number-theory", "gf2-artifact", "permutation", "permutation-group", "group-membership", "group-orbit", "group-stabilizer", "group-bounded", "statistics", "wide-statistics", "fps", "sequences", "analytic-radius", "analytic-samples"].includes(c.dataset.ex) ? "cas" : ["cas", "cas-limits", "lean", "evidence", "configured", "geometry", "cnf", "cnf-session"].includes(c.dataset.ex) ? c.dataset.ex : "session";
+    $("mode").value = c.dataset.ex === "resource" ? "cas-limits" : c.dataset.ex === "cnf-bounded" ? "cnf-session" : c.dataset.ex === "evidence-bounded" ? "evidence" : c.dataset.ex === "optimize" ? "lex" : ["matrix", "matrix-power", "integer-gcd", "boolean", "finite-field", "wide-rational", "gf2", "number-theory", "gf2-artifact", "permutation", "permutation-group", "group-membership", "group-orbit", "group-stabilizer", "group-bounded", "group-table", "group-cosets", "group-abelian", "group-nonabelian", "statistics", "wide-statistics", "fps", "sequences", "analytic-radius", "analytic-samples"].includes(c.dataset.ex) ? "cas" : ["cas", "cas-limits", "lean", "evidence", "configured", "geometry", "cnf", "cnf-session"].includes(c.dataset.ex) ? c.dataset.ex : "session";
     if (c.dataset.ex === "resource") $("cas-limits").value = JSON.stringify({max_estimated_bits: 128}, null, 2);
     updateMode();
   };

@@ -3107,3 +3107,18 @@ in83 batches. Independent completion audit valid, source699d1fd5 and binary
 Table/coset minimum premerge all-target build2734733 running. Separate center
 kernel2732658 starts40G runtime only after earlier kernel terminal0; no result
 yet for center sourcee4d2902f. Integration still awaits table build audit.
+
+
+### Integrate admitted abelianness, Cayley tables and cosets
+
+Squash source branch403d97ea1 (including abelian b31112d1a) into primary after
+all source-bound native/host/target/runtime/UI/workspace/fullsolver/kernel gates
+and default-feature all-target build passed. Minimum build audit:26 libraries,
+952 artifact units, sourcefec9692c unchanged. Completed lanes62/63 archived.
+Archive helper initially refused git-rm because squash-staged lane content
+differed from the edited DONE file. Removed only its partial newly generated
+archive, staged owned DONE statuses and reran helper successfully. All2317
+recorded Rust/Cargo validation files still match SHA contents after archival.
+No certificate payload or altered-certificate reproduction constructed.
+Primary playground refresh, hygiene/pin recount and full aggregate remain next;
+center sourcee4d2902f kernel live separately, not integrated.

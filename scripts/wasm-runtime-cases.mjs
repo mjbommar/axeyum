@@ -1007,8 +1007,82 @@ export function checkRuntime(wasm) {
     return [cycle, swap];
   }
   const groupCatalog = groupCall({op: 'capabilities'});
-  equal(groupCatalog.operations, ['capabilities', 'order', 'membership', 'orbit', 'stabilizer', 'check'], 'group operation catalog');
+  equal(groupCatalog.operations, ['capabilities', 'order', 'membership', 'orbit', 'stabilizer', 'abelianness', 'cayley_table', 'cosets', 'check'], 'group operation catalog');
   equal(groupCatalog.certificate_schema, 'axeyum.permutation_group.v1', 'group schema version');
+  // Tables and cosets use admitted enumeration and replay genuine native receipts.
+  for (const [degree, generators, order] of [
+    [0, [], 1], [1, [], 1], [3, groupGenerators(3), 6],
+    [4, groupGenerators(4), 24], [5, groupGenerators(5), 120],
+    [129, [Array.from({length:129}, (_, i) => (i + 1) % 129)], 129],
+  ]) {
+    const produced = groupCall({op:'cayley_table', degree, generators});
+    equal(produced.status, 'certified', 'admitted Cayley table publication');
+    equal(produced.order, String(order), 'table exact order');
+    equal(produced.certificate.claim.data.table.length, order, 'table row count');
+    equal(produced.certificate.claim.data.table.every(row => row.length === order), true, 'table square shape');
+    const checked = groupCall({op:'check', certificate:produced.certificate});
+    equal(checked.status, 'verified', 'table independent wire replay');
+    equal(checked.source_sha256, produced.source_sha256, 'table source binding');
+    equal(checked.certificate_sha256, produced.certificate_sha256, 'table receipt binding');
+  }
+  const cosetSource = {op:'cosets', degree:4, generators:groupGenerators(4), subgroup_generators:[[0,2,1,3],[0,1,3,2]]};
+  const cosetReceipt = groupCall(cosetSource);
+  equal(cosetReceipt.status, 'certified', 'coset publication');
+  equal([cosetReceipt.group_order, cosetReceipt.subgroup_order, cosetReceipt.coset_count], ['24','6','4'], 'coset cardinalities');
+  equal(groupCall({op:'check',certificate:cosetReceipt.certificate}).status, 'verified', 'coset wire replay');
+  const reorderedCosets = groupCall({...cosetSource, subgroup_generators:[[0,1,3,2],[0,2,1,3],[0,2,1,3]]});
+  equal(reorderedCosets.coset_count, '4', 'duplicate subgroup sources preserve index');
+  equal(reorderedCosets.source_sha256 === cosetReceipt.source_sha256, false, 'subgroup source order and multiplicity are bound');
+  for (const operation of [
+    {op:'cayley_table',degree:3,generators:groupGenerators(3)},
+    {op:'cosets',degree:3,generators:groupGenerators(3),subgroup_generators:[]},
+  ]) {
+    for (const limits of [{max_elements:5},{max_work:'0'},{max_wire_items:0},{max_wire_bytes:0}]) {
+      const refused = groupCall(operation, limits);
+      equal(refused.status, 'unknown', 'table/coset admission refusal');
+      equal(refused.certificate, undefined, 'table/coset refusal has no receipt');
+    }
+    const valid = groupCall(operation);
+    equal(groupCall({op:'check',certificate:valid.certificate},{max_elements:0}).reason, 'group_element_budget', 'imported enumeration cap');
+    equal(groupCall({op:'check',certificate:valid.certificate},{max_work:'0'}).reason, 'group_work_budget', 'imported native replay work');
+  }
+  equal(groupCall({op:'order',degree:8,generators:groupGenerators(8)},{max_elements:0}).order, '40320', 'enumeration cap leaves nonenumerating order available');
+  equal(groupCall({op:'cosets',degree:3,generators:[[1,0,2]],subgroup_generators:[[0,2,1]]}).status, 'invalid', 'ordinary nonnested sources refused');
+  // Direct commutativity uses source generators, without an order certificate.
+  for (const [degree, generators, abelian] of [
+    [0, [], true], [1, [[0]], true], [3, [[1,2,0],[2,0,1]], true],
+    [3, [[1,0,2],[0,2,1]], false],
+    [129, [Array.from({length:129},(_,i)=>(i+1)%129)], true],
+    [8, groupGenerators(8), false],
+  ]) {
+    const result = groupCall({op:'abelianness',degree,generators});
+    equal(result.status,'certified','direct commutativity receipt');
+    equal(result.abelian,abelian,'direct commutativity conclusion');
+    equal(result.certificate.claim.data.original_generators,generators,'commutativity source preserved');
+    equal('order' in result,false,'direct commutativity has no group order');
+    for (const counter of ['images','word_codes','nodes']) equal(result.native_usage[counter],'0','direct commutativity avoids native products and chains');
+    const checked=groupCall({op:'check',certificate:result.certificate});
+    equal(checked.status,'verified','direct commutativity replay');
+    equal(checked.source_sha256,result.source_sha256,'commutativity source digest');
+    equal(checked.certificate_sha256,result.certificate_sha256,'commutativity receipt digest');
+  }
+  const emptyCommutativity={op:'abelianness',degree:0,generators:[]};
+  for (const limits of [{max_work:'0'},{max_work:'1'},{max_wire_items:0}]) {
+    const result=groupCall(emptyCommutativity,limits);
+    equal(result.status,'unknown','commutativity shares bounded production and replay');
+    equal('certificate' in result,false,'bounded commutativity publishes no receipt');
+  }
+  const emptyCommutativityReceipt=groupCall(emptyCommutativity);
+  const emptyCommutativityCheck=groupCall({op:'check',certificate:emptyCommutativityReceipt.certificate},{max_work:'0'});
+  equal(emptyCommutativityCheck.status,'unknown','imported commutativity replay admits work');
+  equal('certificate' in emptyCommutativityCheck,false,'declined check publishes no receipt');
+  const noncommutingOperation={op:'abelianness',degree:3,generators:[[1,0,2],[0,2,1]]};
+  const noProductCommutativity=groupCall(noncommutingOperation,{max_images:'0',max_nodes:'0',max_word_codes:'0'});
+  equal(noProductCommutativity.status,'certified','zero native volume admits direct comparison');
+  equal(noProductCommutativity.abelian,false,'noncommutativity survives zero native volume');
+  equal(groupCall({op:'abelianness',degree:3,generators:[[0]]}).status,'invalid','commutativity rejects mixed action dimensions');
+  const reorderedCommutativity=groupCall({...noncommutingOperation,generators:[[0,2,1],[1,0,2],[1,0,2]]});
+  equal(reorderedCommutativity.source_sha256===noProductCommutativity.source_sha256,false,'commutativity binds generator order and duplicates');
   for (let n = 0; n <= 8; n++) {
     const operation = {op: 'order', degree: n, generators: groupGenerators(n)};
     const produced = groupCall(operation);

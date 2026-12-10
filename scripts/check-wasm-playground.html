@@ -120,6 +120,24 @@ try {
   assert(groupStabilizer.group_order === '24' && groupStabilizer.stabilizer_order === '6' && groupStabilizer.orbit_size === '4', 'point stabilizer relation');
   assert(groupStabilizer.certificate.claim.kind === 'orbit_stabilizer', 'full stabilizer relation receipt displayed');
   assert(/^[0-9a-f]{64}$/.test(groupStabilizer.source_sha256), 'stabilizer source digest displayed');
+  for (const [name, abelian] of [['group-abelian',true],['group-nonabelian',false]]) {
+    const result=await runExample(name);
+    assert(result.status==='certified' && result.abelian===abelian,'commutativity conclusion displayed');
+    assert(!('order' in result) && result.native_usage.images==='0','direct comparison does not require order or product allocation');
+    assert(!get('group-replay').disabled,'direct commutativity receipt is replayable');
+  }
+  for (const [name, kind] of [['group-table','cayley_table'],['group-cosets','cosets']]) {
+    const produced = await runExample(name);
+    assert(produced.status === 'certified' && produced.certificate.claim.kind === kind, 'enumerated group receipt displayed');
+    assert(produced.effective_limits.max_elements === 100, 'enumeration profile displayed');
+    assert(!get('group-replay').disabled, 'enumerated receipt enables replay');
+    get('group-replay').click();
+    await waitFor(() => get('status').textContent === 'done', 'enumerated receipt replay');
+    const replayed = JSON.parse(get('result').querySelector('pre').textContent);
+    assert(replayed.status === 'verified', 'enumerated receipt independently checked');
+    assert(replayed.source_sha256 === produced.source_sha256 && replayed.certificate_sha256 === produced.certificate_sha256, 'enumerated replay binds both hashes');
+    assert(replayed.effective_limits.max_elements === 100, 'enumeration profile retained for replay');
+  }
   const groupBounded = await runExample('group-bounded');
   assert(groupBounded.status === 'unknown' && groupBounded.reason === 'group_work_budget', 'group work refusal is undecided');
   assert(groupBounded.certificate === undefined, 'refusal exposes no partial group receipt');

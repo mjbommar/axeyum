@@ -2,9 +2,11 @@
 use axeyum_cas::{
     Permutation,
     permgroup::{
-        GroupBudget, GroupBuildError, GroupCheckError, GroupLimit, GroupLimits,
-        MembershipCertificate, MembershipCheckError, OrbitCertificate, OrbitCheckError,
-        OrbitStabilizerCertificate, OrderCertificate, PermutationGroup,
+        AbelianCertificate, AbelianCheckError, CayleyCheckError, CayleyTableCertificate,
+        CosetCertificate, CosetCheckError, GroupBudget, GroupBuildError, GroupCheckError,
+        GroupLimit, GroupLimits, GroupTableBuildError, MembershipCertificate, MembershipCheckError,
+        OrbitCertificate, OrbitCheckError, OrbitStabilizerCertificate, OrderCertificate,
+        PermutationGroup, abelian_admitted,
     },
 };
 use serde::{Deserialize, Serialize};
@@ -62,6 +64,7 @@ fn orbit_check(result: Result<(), OrbitCheckError>) -> Reply<()> {
 #[serde(default, deny_unknown_fields)]
 struct Limits {
     max_degree: u32,
+    max_elements: u32,
     max_work: String,
     max_images: String,
     max_word_codes: String,
@@ -74,6 +77,7 @@ impl Default for Limits {
         let native = GroupLimits::default();
         Self {
             max_degree: native.max_degree as u32,
+            max_elements: 10_000,
             max_work: native.max_work.to_string(),
             max_images: native.max_images.to_string(),
             max_word_codes: native.max_word_codes.to_string(),
@@ -113,6 +117,19 @@ pub(super) struct Request {
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Operation {
     Capabilities {},
+    Abelianness {
+        degree: u32,
+        generators: Vec<Vec<u32>>,
+    },
+    CayleyTable {
+        degree: u32,
+        generators: Vec<Vec<u32>>,
+    },
+    Cosets {
+        degree: u32,
+        generators: Vec<Vec<u32>>,
+        subgroup_generators: Vec<Vec<u32>>,
+    },
     Order {
         degree: u32,
         generators: Vec<Vec<u32>>,
@@ -150,6 +167,9 @@ struct Certificate {
     deny_unknown_fields
 )]
 enum Claim {
+    Abelianness(AbelianWire),
+    CayleyTable(CayleyWire),
+    Cosets(CosetWire),
     Order(OrderWire),
     Membership(MemberWire),
     Orbit(OrbitWire),
@@ -194,6 +214,44 @@ enum MemberResult {
         subject_degree: u32,
         group_degree: u32,
     },
+}
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CayleyWire {
+    group_order: OrderWire,
+    elements: Vec<Vec<u32>>,
+    table: Vec<Vec<u32>>,
+}
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CosetWire {
+    group_order: OrderWire,
+    subgroup_order: OrderWire,
+    representatives: Vec<Vec<u32>>,
+}
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AbelianWire {
+    degree: u32,
+    original_generators: Vec<Vec<u32>>,
+    result: AbelianResult,
+}
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+enum AbelianResult {
+    Abelian,
+    NonAbelian { i: u32, j: u32 },
+}
+impl AbelianResult {
+    fn native(&self) -> AbelianCertificate {
+        match *self {
+            Self::Abelian => AbelianCertificate::Abelian,
+            Self::NonAbelian { i, j } => AbelianCertificate::NonAbelian {
+                i: i as usize,
+                j: j as usize,
+            },
+        }
+    }
 }
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -449,6 +507,81 @@ impl WireBudget<'_> {
         })
     }
 }
+fn table_build_error(error: GroupTableBuildError) -> Value {
+    match error {
+        GroupTableBuildError::Limit(l) => native_limit(l),
+        GroupTableBuildError::ElementLimit => limited("group_element_budget"),
+        GroupTableBuildError::EnumerationMismatch => limited("native_group_enumeration_mismatch"),
+        other => invalid(&format!("{other:?}")),
+    }
+}
+fn require_square_rows(rows: &[Vec<u32>], n: usize) -> Reply<()> {
+    if rows.len() != n || rows.iter().any(|row| row.len() != n) {
+        return Err(rejected("table shape does not match element count"));
+    }
+    Ok(())
+}
+impl WireBudget<'_> {
+    fn elements(&self, n: usize) -> Reply<()> {
+        if n > self.limits.max_elements as usize {
+            return Err(limited("group_element_budget"));
+        }
+        Ok(())
+    }
+    fn cayley(&mut self, c: &CayleyTableCertificate) -> Reply<CayleyWire> {
+        self.elements(c.elements.len())?;
+        self.object()?;
+        let group_order = self.order(&c.group_order)?;
+        let elements = self.permutations(&c.elements)?;
+        self.list(c.table.len())?;
+        let table = c
+            .table
+            .iter()
+            .map(|row| self.output_indices(row))
+            .collect::<Reply<_>>()?;
+        Ok(CayleyWire {
+            group_order,
+            elements,
+            table,
+        })
+    }
+    fn native_cayley(&mut self, c: &CayleyWire) -> Reply<CayleyTableCertificate> {
+        self.elements(c.elements.len())?;
+        self.object()?;
+        self.list(c.table.len())?;
+        require_square_rows(&c.table, c.elements.len())?;
+        let group_order = self.native_order(&c.group_order)?;
+        let elements = self.native_permutations(&c.elements)?;
+        let table = c
+            .table
+            .iter()
+            .map(|row| self.input_indices(row))
+            .collect::<Reply<_>>()?;
+        Ok(CayleyTableCertificate {
+            group_order,
+            elements,
+            table,
+        })
+    }
+    fn cosets(&mut self, c: &CosetCertificate) -> Reply<CosetWire> {
+        self.elements(c.representatives.len())?;
+        self.object()?;
+        Ok(CosetWire {
+            group_order: self.order(&c.group_order)?,
+            subgroup_order: self.order(&c.subgroup_order)?,
+            representatives: self.permutations(&c.representatives)?,
+        })
+    }
+    fn native_cosets(&mut self, c: &CosetWire) -> Reply<CosetCertificate> {
+        self.elements(c.representatives.len())?;
+        self.object()?;
+        Ok(CosetCertificate {
+            group_order: self.native_order(&c.group_order)?,
+            subgroup_order: self.native_order(&c.subgroup_order)?,
+            representatives: self.native_permutations(&c.representatives)?,
+        })
+    }
+}
 fn signed_code(value: &str) -> Reply<i64> {
     if value.len() > 20 {
         return Err(invalid("signed word code exceeds i64 width"));
@@ -578,6 +711,23 @@ impl WireBudget<'_> {
     fn measure_certificate(&mut self, c: &Certificate) -> Reply<()> {
         self.object()?;
         match &c.claim {
+            Claim::Abelianness(a) => {
+                self.object()?;
+                self.measure_matrix(&a.original_generators)?;
+                self.object()?;
+            }
+            Claim::CayleyTable(c) => {
+                self.object()?;
+                self.measure_order(&c.group_order)?;
+                self.measure_matrix(&c.elements)?;
+                self.measure_matrix(&c.table)?;
+            }
+            Claim::Cosets(c) => {
+                self.object()?;
+                self.measure_order(&c.group_order)?;
+                self.measure_order(&c.subgroup_order)?;
+                self.measure_matrix(&c.representatives)?;
+            }
             Claim::Order(o) => self.measure_order(o)?,
             Claim::Membership(m) => {
                 self.object()?;
@@ -647,16 +797,43 @@ struct Statement<'a> {
     original_generators: &'a [Vec<u32>],
     subject: Option<&'a [u32]>,
     point: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    subgroup_generators: Option<&'a [Vec<u32>]>,
 }
 impl Claim {
     fn statement(&self) -> Statement<'_> {
         match self {
+            Self::Abelianness(a) => Statement {
+                kind: "abelianness",
+                degree: a.degree,
+                original_generators: &a.original_generators,
+                subject: None,
+                point: None,
+                subgroup_generators: None,
+            },
+            Self::CayleyTable(c) => Statement {
+                kind: "cayley_table",
+                degree: c.group_order.degree,
+                original_generators: &c.group_order.original_generators,
+                subject: None,
+                point: None,
+                subgroup_generators: None,
+            },
+            Self::Cosets(c) => Statement {
+                kind: "cosets",
+                degree: c.group_order.degree,
+                original_generators: &c.group_order.original_generators,
+                subject: None,
+                point: None,
+                subgroup_generators: Some(&c.subgroup_order.original_generators),
+            },
             Self::Order(o) => Statement {
                 kind: "order",
                 degree: o.degree,
                 original_generators: &o.original_generators,
                 subject: None,
                 point: None,
+                subgroup_generators: None,
             },
             Self::Membership(m) => Statement {
                 kind: "membership",
@@ -664,6 +841,7 @@ impl Claim {
                 original_generators: &m.group.original_generators,
                 subject: Some(&m.subject),
                 point: None,
+                subgroup_generators: None,
             },
             Self::Orbit(o) => Statement {
                 kind: "orbit",
@@ -671,6 +849,7 @@ impl Claim {
                 original_generators: &o.original_generators,
                 subject: None,
                 point: Some(o.point),
+                subgroup_generators: None,
             },
             Self::OrbitStabilizer(s) => Statement {
                 kind: "orbit_stabilizer",
@@ -678,11 +857,21 @@ impl Claim {
                 original_generators: &s.group_order.original_generators,
                 subject: None,
                 point: Some(s.point),
+                subgroup_generators: None,
             },
         }
     }
     fn summary(&self) -> Value {
         match self {
+            Self::Abelianness(a) => {
+                json!({"claim":"abelianness","abelian":matches!(a.result, AbelianResult::Abelian)})
+            }
+            Self::CayleyTable(c) => {
+                json!({"claim":"cayley_table","order":c.group_order.claimed_order})
+            }
+            Self::Cosets(c) => {
+                json!({"claim":"cosets","group_order":c.group_order.claimed_order,"subgroup_order":c.subgroup_order.claimed_order,"coset_count":c.representatives.len().to_string()})
+            }
             Self::Order(o) => json!({"claim":"group_order","order":o.claimed_order}),
             Self::Membership(m) => {
                 json!({"claim":match m.result {MemberResult::Member {..}=>"member",MemberResult::NonMember {..}=>"non_member",MemberResult::DegreeMismatch {..}=>"degree_mismatch"}})
@@ -700,6 +889,9 @@ fn statement_digest(c: &Certificate, wire: &mut WireBudget<'_>) -> Reply<String>
     let s = c.claim.statement();
     wire.object()?;
     wire.measure_matrix(s.original_generators)?;
+    if let Some(subgroup) = s.subgroup_generators {
+        wire.measure_matrix(subgroup)?;
+    }
     if let Some(subject) = s.subject {
         wire.indices(subject.len())?;
     }
@@ -719,6 +911,40 @@ fn check_certificate(
 ) -> Reply<()> {
     require_schema(&c.schema)?;
     match &c.claim {
+        Claim::Abelianness(a) => {
+            wire.degree(a.degree as usize)?;
+            wire.object()?;
+            let generators = wire.native_permutations(&a.original_generators)?;
+            a.result
+                .native()
+                .verify_admitted(&generators, a.degree as usize, native)
+                .map_err(|e| match e {
+                    AbelianCheckError::Limit(limit) => native_limit(limit),
+                    other => rejected(other),
+                })
+        }
+        Claim::CayleyTable(c) => {
+            let ceiling = wire.limits.max_elements as usize;
+            let receipt = wire.native_cayley(c)?;
+            receipt
+                .verify_admitted(ceiling, native)
+                .map_err(|e| match e {
+                    CayleyCheckError::Limit(l) => native_limit(l),
+                    CayleyCheckError::ElementLimit => limited("group_element_budget"),
+                    CayleyCheckError::Invalid(f) => rejected(f),
+                })
+        }
+        Claim::Cosets(c) => {
+            let ceiling = wire.limits.max_elements as usize;
+            let receipt = wire.native_cosets(c)?;
+            receipt
+                .verify_admitted(ceiling, native)
+                .map_err(|e| match e {
+                    CosetCheckError::Limit(l) => native_limit(l),
+                    CosetCheckError::ElementLimit => limited("group_element_budget"),
+                    CosetCheckError::Invalid(f) => rejected(f),
+                })
+        }
         Claim::Order(o) => order_check(wire.native_order(o)?.verify_admitted(native)),
         Claim::Membership(m) => {
             let (group, result) = wire.native_member(m)?;
@@ -769,6 +995,9 @@ fn require_statement(actual: &Statement<'_>, expected: &Statement<'_>) -> Reply<
 fn measure_statement(statement: &Statement<'_>, wire: &mut WireBudget<'_>) -> Reply<()> {
     wire.object()?;
     wire.measure_matrix(statement.original_generators)?;
+    if let Some(subgroup) = statement.subgroup_generators {
+        wire.measure_matrix(subgroup)?;
+    }
     if let Some(subject) = statement.subject {
         wire.indices(subject.len())?;
     }
@@ -782,12 +1011,81 @@ fn run_operation(
     let (claim, expected) = match operation {
         Operation::Capabilities {} => {
             return Ok(
-                json!({"status":"ok","operations":["capabilities","order","membership","orbit","stabilizer","check"],"default_limits":Limits::default(),"certificate_schema":CERTIFICATE_SCHEMA,"points":"zero-based","orders":"u128 decimal strings; overflow is unknown","signed_word_codes":"i64 decimal strings","orbit_scope":"standalone; no group order required","admission_scope":"cumulative native work and codec payload; not heap or time quotas"}),
+                json!({"status":"ok","operations":["capabilities","order","membership","orbit","stabilizer","abelianness","cayley_table","cosets","check"],"default_limits":Limits::default(),"certificate_schema":CERTIFICATE_SCHEMA,"points":"zero-based","orders":"u128 decimal strings; overflow is unknown","signed_word_codes":"i64 decimal strings","orbit_scope":"standalone; no group order required","admission_scope":"cumulative native work and codec payload; not heap or time quotas"}),
             );
         }
         Operation::Check { certificate } => {
             check_certificate(certificate, wire, native)?;
             return finish_certificate(certificate, false, wire);
+        }
+        Operation::Abelianness { degree, generators } => {
+            wire.degree(*degree as usize)?;
+            let source = wire.native_permutations(generators)?;
+            let receipt =
+                abelian_admitted(&source, *degree as usize, native).map_err(build_error)?;
+            wire.object()?;
+            wire.object()?;
+            let result = match receipt {
+                AbelianCertificate::Abelian => AbelianResult::Abelian,
+                AbelianCertificate::NonAbelian { i, j } => AbelianResult::NonAbelian {
+                    i: index(i)?,
+                    j: index(j)?,
+                },
+            };
+            (
+                Claim::Abelianness(AbelianWire {
+                    degree: *degree,
+                    original_generators: wire.permutations(&source)?,
+                    result,
+                }),
+                Statement {
+                    kind: "abelianness",
+                    degree: *degree,
+                    original_generators: generators,
+                    subject: None,
+                    point: None,
+                    subgroup_generators: None,
+                },
+            )
+        }
+        Operation::CayleyTable { degree, generators } => {
+            let group = group(*degree, generators, wire, native)?;
+            let receipt = group
+                .cayley_table_admitted(wire.limits.max_elements as usize, native)
+                .map_err(table_build_error)?;
+            (
+                Claim::CayleyTable(wire.cayley(&receipt)?),
+                Statement {
+                    kind: "cayley_table",
+                    degree: *degree,
+                    original_generators: generators,
+                    subject: None,
+                    point: None,
+                    subgroup_generators: None,
+                },
+            )
+        }
+        Operation::Cosets {
+            degree,
+            generators,
+            subgroup_generators,
+        } => {
+            let ambient = group(*degree, generators, wire, native)?;
+            let subgroup = group(*degree, subgroup_generators, wire, native)?;
+            let receipt = ambient
+                .cosets_admitted(&subgroup, wire.limits.max_elements as usize, native)
+                .map_err(table_build_error)?;
+            (
+                Claim::Cosets(wire.cosets(&receipt)?),
+                Statement {
+                    kind: "cosets",
+                    degree: *degree,
+                    original_generators: generators,
+                    subject: None,
+                    point: None,
+                    subgroup_generators: Some(subgroup_generators),
+                },
+            )
         }
         Operation::Order { degree, generators } => {
             let g = group(*degree, generators, wire, native)?;
@@ -799,6 +1097,7 @@ fn run_operation(
                     original_generators: generators,
                     subject: None,
                     point: None,
+                    subgroup_generators: None,
                 },
             )
         }
@@ -820,6 +1119,7 @@ fn run_operation(
                     original_generators: generators,
                     subject: Some(subject),
                     point: None,
+                    subgroup_generators: None,
                 },
             )
         }
@@ -845,6 +1145,7 @@ fn run_operation(
                     original_generators: generators,
                     subject: None,
                     point: Some(*point),
+                    subgroup_generators: None,
                 },
             )
         }
@@ -865,6 +1166,7 @@ fn run_operation(
                     original_generators: generators,
                     subject: None,
                     point: Some(*point),
+                    subgroup_generators: None,
                 },
             )
         }
@@ -1194,6 +1496,7 @@ mod tests {
             original_generators: &generators,
             subject: None,
             point: Some(0),
+            subgroup_generators: None,
         };
         let other = Statement {
             kind: "orbit",
@@ -1201,6 +1504,7 @@ mod tests {
             original_generators: &generators,
             subject: None,
             point: Some(1),
+            subgroup_generators: None,
         };
         assert!(require_statement(&source, &other).is_err());
         require_statement(&source, &source).unwrap();
@@ -1213,5 +1517,241 @@ mod tests {
         );
         assert_eq!(r["reason"], "group_degree_budget");
         assert!(r.get("certificate").is_none());
+    }
+    #[test]
+    fn direct_abelianness_round_trips_without_order_or_native_products() {
+        for (degree, generators, abelian) in [
+            (0, json!([]), true),
+            (1, json!([[0]]), true),
+            (3, json!([[1, 2, 0], [2, 0, 1]]), true),
+            (3, json!([[1, 0, 2], [0, 2, 1]]), false),
+            (
+                129,
+                json!([
+                    (0..129).collect::<Vec<u32>>(),
+                    (0..129).map(|i| (i + 1) % 129).collect::<Vec<u32>>()
+                ]),
+                true,
+            ),
+        ] {
+            let operation = json!({"op":"abelianness","degree":degree,"generators":generators});
+            let r = receipt(operation);
+            assert_eq!(r["abelian"], abelian);
+            assert_eq!(
+                r["certificate"]["claim"]["data"]["original_generators"],
+                generators
+            );
+            assert!(r.get("order").is_none());
+            for counter in ["images", "word_codes", "nodes"] {
+                assert_eq!(r["native_usage"][counter], "0");
+            }
+            let checked = replay(&r, json!({}));
+            assert_eq!(checked["status"], "verified");
+            assert_eq!(checked["abelian"], abelian);
+            assert_eq!(checked["source_sha256"], r["source_sha256"]);
+            assert_eq!(checked["certificate_sha256"], r["certificate_sha256"]);
+        }
+    }
+    #[test]
+    fn direct_abelianness_admits_publication_and_imported_replay() {
+        let operation = json!({"op":"abelianness","degree":0,"generators":[]});
+        let r = call(operation.clone(), json!({"max_work":"1"}));
+        assert_eq!(r["status"], "unknown");
+        assert!(r.get("certificate").is_none());
+        let valid = receipt(operation);
+        let r = replay(&valid, json!({"max_work":"0"}));
+        assert_eq!(r["reason"], "group_work_budget");
+        assert!(r.get("certificate").is_none());
+        let r = call(
+            json!({"op":"abelianness","degree":3,"generators":[[1,0,2],[0,2,1]]}),
+            json!({"max_images":"0","max_nodes":"0","max_word_codes":"0"}),
+        );
+        assert_eq!(r["status"], "certified");
+        assert_eq!(r["abelian"], false);
+    }
+    #[test]
+    fn direct_abelianness_preserves_source_and_rejects_inconsistent_actions() {
+        let a = receipt(json!({"op":"abelianness","degree":3,"generators":[[1,0,2],[0,2,1]]}));
+        let b =
+            receipt(json!({"op":"abelianness","degree":3,"generators":[[0,2,1],[1,0,2],[1,0,2]]}));
+        assert_eq!(a["abelian"], b["abelian"]);
+        assert_ne!(a["source_sha256"], b["source_sha256"]);
+        let r = call(
+            json!({"op":"abelianness","degree":3,"generators":[[0],[0,1,2]]}),
+            json!({}),
+        );
+        assert_eq!(r["status"], "invalid");
+        assert!(r.get("certificate").is_none());
+    }
+    #[test]
+    fn cayley_tables_are_projected_decoded_and_rechecked() {
+        for (n, size) in [(0, 1), (1, 1), (3, 6), (4, 24), (5, 120)] {
+            let r = receipt(json!({"op":"cayley_table","degree":n,"generators":generators(n)}));
+            assert_eq!(r["order"], size.to_string());
+            let table = r["certificate"]["claim"]["data"]["table"]
+                .as_array()
+                .unwrap();
+            assert_eq!(table.len(), size);
+            assert!(
+                table
+                    .iter()
+                    .all(|row| row.as_array().unwrap().len() == size)
+            );
+            let checked = replay(&r, json!({}));
+            assert_eq!(checked["status"], "verified");
+            assert_eq!(checked["source_sha256"], r["source_sha256"]);
+            assert_eq!(checked["certificate_sha256"], r["certificate_sha256"]);
+        }
+    }
+    #[test]
+    fn cyclic_table_above_legacy_bound_crosses_the_wire() {
+        let n = 129u32;
+        let source = vec![(0..n).map(|i| (i + 1) % n).collect::<Vec<_>>()];
+        let r = receipt(json!({"op":"cayley_table","degree":n,"generators":source}));
+        assert_eq!(r["order"], "129");
+        assert_eq!(
+            r["certificate"]["claim"]["data"]["elements"]
+                .as_array()
+                .unwrap()
+                .len(),
+            129
+        );
+        assert_eq!(replay(&r, json!({}))["status"], "verified");
+    }
+    #[test]
+    fn cosets_bind_both_ordered_generator_sources() {
+        let source = generators(4);
+        let subgroup = json!([[0, 2, 1, 3], [0, 1, 3, 2]]);
+        let r = receipt(
+            json!({"op":"cosets","degree":4,"generators":source,"subgroup_generators":subgroup}),
+        );
+        assert_eq!(r["group_order"], "24");
+        assert_eq!(r["subgroup_order"], "6");
+        assert_eq!(r["coset_count"], "4");
+        assert_eq!(
+            r["certificate"]["claim"]["data"]["group_order"]["original_generators"],
+            json!(source)
+        );
+        assert_eq!(
+            r["certificate"]["claim"]["data"]["subgroup_order"]["original_generators"],
+            subgroup
+        );
+        let checked = replay(&r, json!({}));
+        assert_eq!(checked["status"], "verified");
+        assert_eq!(checked["source_sha256"], r["source_sha256"]);
+        assert_eq!(checked["certificate_sha256"], r["certificate_sha256"]);
+        let other =
+            receipt(json!({"op":"cosets","degree":4,"generators":source,"subgroup_generators":[]}));
+        assert_eq!(other["coset_count"], "24");
+        assert_ne!(other["source_sha256"], r["source_sha256"]);
+        let duplicate = receipt(
+            json!({"op":"cosets","degree":4,"generators":source,"subgroup_generators":[[0,1,3,2],[0,2,1,3],[0,2,1,3]]}),
+        );
+        assert_eq!(duplicate["coset_count"], "4");
+        assert_ne!(duplicate["source_sha256"], r["source_sha256"]);
+    }
+    #[test]
+    fn table_and_coset_refusals_publish_no_claim() {
+        for op in [
+            json!({"op":"cayley_table","degree":3,"generators":generators(3)}),
+            json!({"op":"cosets","degree":3,"generators":generators(3),"subgroup_generators":[]}),
+        ] {
+            for limits in [
+                json!({"max_elements":5}),
+                json!({"max_work":"0"}),
+                json!({"max_wire_items":0}),
+                json!({"max_wire_bytes":0}),
+            ] {
+                let r = call(op.clone(), limits);
+                assert_eq!(r["status"], "unknown");
+                assert!(r.get("certificate").is_none());
+                assert!(r.get("claim").is_none());
+            }
+            let valid = receipt(op);
+            assert_eq!(
+                replay(&valid, json!({"max_elements":0}))["reason"],
+                "group_element_budget"
+            );
+            assert_eq!(
+                replay(&valid, json!({"max_work":"0"}))["reason"],
+                "group_work_budget"
+            );
+        }
+        let nonnested = call(
+            json!({"op":"cosets","degree":3,"generators":[[1,0,2]],"subgroup_generators":[[0,2,1]]}),
+            json!({}),
+        );
+        assert_eq!(nonnested["status"], "invalid");
+        assert!(nonnested.get("certificate").is_none());
+    }
+    #[test]
+    fn legacy_empty_order_source_and_receipt_hashes_remain_unchanged() {
+        let r = receipt(order_operation(0));
+        assert_eq!(
+            r["source_sha256"],
+            "eddfbfb60496f5e86c6ec79e6c2106220f58a67a0dd53cfbdc2e8e81192f4951"
+        );
+        assert_eq!(
+            r["certificate_sha256"],
+            "0f657e35a480870b8871883631199091006e4fe9390ffea6427f35374231cd52"
+        );
+        let r = call(order_operation(8), json!({"max_elements":0}));
+        assert_eq!(r["status"], "certified");
+        assert_eq!(r["order"], "40320");
+    }
+    #[test]
+    fn matrix_shape_and_two_source_statements_are_explicit() {
+        require_square_rows(&[vec![0]], 1).unwrap();
+        require_square_rows(&[], 0).unwrap();
+        assert!(require_square_rows(&[vec![]], 1).is_err());
+        let source = generators(3);
+        let empty: Vec<Vec<u32>> = vec![];
+        let a = Statement {
+            kind: "cosets",
+            degree: 3,
+            original_generators: &source,
+            subject: None,
+            point: None,
+            subgroup_generators: Some(&empty),
+        };
+        let b = Statement {
+            kind: "cosets",
+            degree: 3,
+            original_generators: &source,
+            subject: None,
+            point: None,
+            subgroup_generators: Some(&source),
+        };
+        assert!(require_statement(&a, &b).is_err());
+        require_statement(&a, &a).unwrap();
+    }
+    #[test]
+    fn table_and_coset_publication_spends_native_replay_budget() {
+        for cosets in [false, true] {
+            let mut measured = GroupBudget::new(GroupLimits::default());
+            let ambient =
+                PermutationGroup::from_generators_admitted(native_generators(3), 3, &mut measured)
+                    .unwrap();
+            let operation = if cosets {
+                let subgroup =
+                    PermutationGroup::from_generators_admitted(vec![], 3, &mut measured).unwrap();
+                ambient
+                    .cosets_admitted(&subgroup, 10_000, &mut measured)
+                    .unwrap();
+                json!({"op":"cosets","degree":3,"generators":generators(3),"subgroup_generators":[]})
+            } else {
+                ambient
+                    .cayley_table_admitted(10_000, &mut measured)
+                    .unwrap();
+                json!({"op":"cayley_table","degree":3,"generators":generators(3)})
+            };
+            let r = call(
+                operation,
+                json!({"max_work":measured.usage().work.to_string()}),
+            );
+            assert_eq!(r["reason"], "group_work_budget", "{r}");
+            assert!(r.get("certificate").is_none());
+            assert!(r.get("claim").is_none());
+        }
     }
 }

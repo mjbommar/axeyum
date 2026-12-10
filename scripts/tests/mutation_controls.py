@@ -14447,5 +14447,213 @@ SUITES['wasm-group-subject-degree'] = (
       'if false && n > self.limits.max_degree as usize {')],
 )
 
+SUITES['native-group-abelian-action'] = (
+    "crates/axeyum-cas/src/permgroup_abelian.rs",
+    Cargo(("-p", "axeyum-cas", "--lib", 'permgroup::abelian::tests::action_dimensions_are_checked_before_pair_operations'), "wasm-group-abelian"),
+    [('drop common action dimensions',
+      'if generator.len() != degree {',
+      'if false && generator.len() != degree {')],
+)
+
+SUITES['native-group-abelian-profiles'] = (
+    "crates/axeyum-cas/src/permgroup_abelian.rs",
+    Cargo(("-p", "axeyum-cas", "--lib", 'permgroup::abelian::tests::degree_and_work_profiles_cover_empty_actions'), "wasm-group-abelian"),
+    [('drop degree admission', '    budget.degree(degree)?;', '    let _ = degree;'),
+     ('drop source admission work', '    budget.tick(generators.len())?;', '    let _ = generators;')],
+)
+
+SUITES['native-group-abelian-replay'] = (
+    "crates/axeyum-cas/src/permgroup_abelian.rs",
+    Cargo(("-p", "axeyum-cas", "--lib", 'permgroup::abelian::tests::independent_replay_admits_even_the_empty_action'), "wasm-group-abelian"),
+    [('skip replay source admission',
+      '        action(generators, degree, budget).map_err(|error| match error {',
+      '        Ok::<(), GroupBuildError>(()).map_err(|error| match error {')],
+)
+
+SUITES['native-group-abelian-predicate'] = (
+    "crates/axeyum-cas/src/permgroup_abelian.rs",
+    Cargo(("-p", "axeyum-cas", "--lib", 'permgroup::abelian::tests::commuting_predicate_distinguishes_ordinary_group_elements'), "wasm-group-abelian"),
+    [('ignore noncommuting images',
+      '    Ok((0..degree).all(|point| {',
+      '    Ok((0..degree).take(0).all(|point| {')],
+)
+
+SUITES['native-group-abelian-production'] = (
+    "crates/axeyum-cas/src/permgroup_abelian.rs",
+    Cargo(("-p", "axeyum-cas", "--lib", 'permgroup::abelian::tests::valid_receipts_agree_with_exhaustive_small_action_products'), "wasm-group-abelian"),
+    [('omit nonabelian witness',
+      '                return Ok(AbelianCertificate::NonAbelian { i, j });',
+      '                continue;')],
+)
+
+SUITES['wasm-group-abelian-wire-replay'] = (
+    "crates/axeyum-wasm/src/cas_group.rs",
+    Cargo(("-p", "axeyum-wasm", "--lib", 'cas::group::tests::direct_abelianness_admits_publication_and_imported_replay'), "wasm-group-abelian"),
+    [('skip direct commutativity receipt replay',
+      '        Claim::Abelianness(a) => {\n'
+      '            wire.degree(a.degree as usize)?;\n'
+      '            wire.object()?;\n'
+      '            let generators = wire.native_permutations(&a.original_generators)?;\n'
+      '            a.result\n'
+      '                .native()\n'
+      '                .verify_admitted(&generators, a.degree as usize, native)\n'
+      '                .map_err(|e| match e {\n'
+      '                    AbelianCheckError::Limit(limit) => native_limit(limit),\n'
+      '                    other => rejected(other),\n'
+      '                })\n'
+      '        }\n',
+      '        Claim::Abelianness(a) => { let _ = a; Ok(()) },\n')],
+)
+
+
+SUITES['wasm-group-table-wire-replay'] = (
+    'crates/axeyum-wasm/src/cas_group.rs',
+    Cargo(('-p', 'axeyum-wasm', '--lib', 'cas::group::tests::table_and_coset_refusals_publish_no_claim'), 'wasm-group-table-wire'),
+    [('skip CayleyTable native wire replay', '        Claim::CayleyTable(c) => {\n            let ceiling = wire.limits.max_elements as usize;\n            let receipt = wire.native_cayley(c)?;\n            receipt\n                .verify_admitted(ceiling, native)\n                .map_err(|e| match e {\n                    CayleyCheckError::Limit(l) => native_limit(l),\n                    CayleyCheckError::ElementLimit => limited("group_element_budget"),\n                    CayleyCheckError::Invalid(f) => rejected(f),\n                })\n        }\n', '        Claim::CayleyTable(c) => { let _ = c; Ok(()) },\n'), ('skip Cosets native wire replay', '        Claim::Cosets(c) => {\n            let ceiling = wire.limits.max_elements as usize;\n            let receipt = wire.native_cosets(c)?;\n            receipt\n                .verify_admitted(ceiling, native)\n                .map_err(|e| match e {\n                    CosetCheckError::Limit(l) => native_limit(l),\n                    CosetCheckError::ElementLimit => limited("group_element_budget"),\n                    CosetCheckError::Invalid(f) => rejected(f),\n                })\n        }\n', '        Claim::Cosets(c) => { let _ = c; Ok(()) },\n')],
+)
+
+SUITES['wasm-group-table-publication'] = (
+    "crates/axeyum-wasm/src/cas_group.rs",
+    Cargo(("-p", "axeyum-wasm", "--lib", 'cas::group::tests::table_and_coset_publication_spends_native_replay_budget'), "wasm-group-table-wire"),
+    [('skip admitted table/coset publication replay',
+      '    check_certificate(&certificate, wire, native)?;',
+      '    let _ = &certificate;')],
+)
+
+SUITES['wasm-group-table-shape'] = (
+    "crates/axeyum-wasm/src/cas_group.rs",
+    Cargo(("-p", "axeyum-wasm", "--lib", 'cas::group::tests::matrix_shape_and_two_source_statements_are_explicit'), "wasm-group-table-wire"),
+    [('drop table square-shape guard',
+      '    if rows.len() != n || rows.iter().any(|row| row.len() != n) {',
+      '    if false && (rows.len() != n || rows.iter().any(|row| row.len() != n)) {')],
+)
+
+SUITES['wasm-group-abelian-publication'] = (
+    "crates/axeyum-wasm/src/cas_group.rs",
+    Cargo(("-p", "axeyum-wasm", "--lib", 'cas::group::tests::direct_abelianness_admits_publication_and_imported_replay'), "wasm-group-abelian"),
+    [('skip direct commutativity publication replay',
+      '    check_certificate(&certificate, wire, native)?;',
+      '    let _ = &certificate;')],
+)
+
+SUITES["native-group-cayley-source"] = (
+    "crates/axeyum-cas/src/permgroup.rs",
+    Cargo(("-p", "axeyum-cas", "--lib", "permgroup::tests::cayley_source_inclusion_compares_ordinary_element_sets"), "wasm-group-enumeration"),
+    [("drop Cayley source-generator inclusion",
+      "        if !index.contains_key(&image_key(permutation, degree)) {",
+      "        if false && !index.contains_key(&image_key(permutation, degree)) {")],
+)
+
+SUITES['native-group-enumeration-action'] = (
+    "crates/axeyum-cas/src/permgroup_enumerate.rs",
+    Cargo(("-p", "axeyum-cas", "--lib", 'permgroup::enumerate::tests::action_dimensions_cover_degenerate_sources'), "wasm-group-enumeration"),
+    [('drop enumeration action dimensions',
+      'if generator.len() != degree {',
+      'if false && generator.len() != degree {')],
+)
+
+SUITES['native-group-enumeration-bound'] = (
+    "crates/axeyum-cas/src/permgroup_enumerate.rs",
+    Cargo(("-p", "axeyum-cas", "--lib", 'permgroup::enumerate::tests::element_ceiling_declines_instead_of_publishing_a_prefix'), "wasm-group-enumeration"),
+    [('drop empty element ceiling', 'if max_elements == 0 {', 'if false && max_elements == 0 {'),
+     ('drop retained element ceiling',
+      'if elements.len() >= max_elements {',
+      'if false && elements.len() >= max_elements {')],
+)
+
+SUITES['native-group-enumeration-volumes'] = (
+    "crates/axeyum-cas/src/permgroup_enumerate.rs",
+    Cargo(("-p", "axeyum-cas", "--lib", 'permgroup::enumerate::tests::native_profiles_charge_keys_and_retained_nodes_before_growth'), "wasm-group-enumeration"),
+    [('omit canonical key image admission',
+      '    budget.charge(degree.max(1) as u64, degree as u64, 0, 1)?;',
+      '    let _ = budget;')],
+)
+
+SUITES["native-group-cayley-action"] = (
+    "crates/axeyum-cas/src/permgroup.rs",
+    Cargo(("-p", "axeyum-cas", "--lib", "permgroup::tests::cayley_action_degree_compares_ordinary_permutations"), "wasm-group-enumeration"),
+    [("drop Cayley action degree admission",
+      "        if permutation.len() != degree {",
+      "        if false && permutation.len() != degree {")],
+)
+
+SUITES['native-group-table-orders'] = (
+    "crates/axeyum-cas/src/permgroup_tables.rs",
+    Cargo(('-p', 'axeyum-cas', '--lib', '--', 'permgroup::tables::tests::cayley_replay_spends_the_source_order_check', 'permgroup::tables::tests::coset_replay_spends_both_source_order_checks'), "wasm-group-tables"),
+    [('skip Cayley source order',
+      'fn cayley_order(c: &OrderCertificate, budget: &mut GroupBudget) -> Result<(), CayleyCheckError> '
+      '{\n'
+      '    c.verify_admitted(budget).map_err(|e| match e {\n'
+      '        GroupCheckError::Limit(l) => CayleyCheckError::Limit(l),\n'
+      '        GroupCheckError::Invalid(_) => {\n'
+      '            CayleyCheckError::Invalid(CayleyTableFailure::GroupCertificateInvalid)\n'
+      '        }\n'
+      '    })\n'
+      '}',
+      'fn cayley_order(c: &OrderCertificate, budget: &mut GroupBudget) -> Result<(), CayleyCheckError> '
+      '{\n'
+      '    Ok::<(), GroupCheckError>(()).map_err(|e| match e {\n'
+      '        GroupCheckError::Limit(l) => CayleyCheckError::Limit(l),\n'
+      '        GroupCheckError::Invalid(_) => {\n'
+      '            CayleyCheckError::Invalid(CayleyTableFailure::GroupCertificateInvalid)\n'
+      '        }\n'
+      '    })\n'
+      '}'),
+     ('skip both coset source orders',
+      'fn coset_order(\n'
+      '    c: &OrderCertificate,\n'
+      '    failure: CosetFailure,\n'
+      '    budget: &mut GroupBudget,\n'
+      ') -> Result<(), CosetCheckError> {\n'
+      '    c.verify_admitted(budget).map_err(|e| match e {\n'
+      '        GroupCheckError::Limit(l) => CosetCheckError::Limit(l),\n'
+      '        GroupCheckError::Invalid(_) => CosetCheckError::Invalid(failure),\n'
+      '    })\n'
+      '}',
+      'fn coset_order(\n'
+      '    c: &OrderCertificate,\n'
+      '    failure: CosetFailure,\n'
+      '    budget: &mut GroupBudget,\n'
+      ') -> Result<(), CosetCheckError> {\n'
+      '    Ok::<(), GroupCheckError>(()).map_err(|e| match e {\n'
+      '        GroupCheckError::Limit(l) => CosetCheckError::Limit(l),\n'
+      '        GroupCheckError::Invalid(_) => CosetCheckError::Invalid(failure),\n'
+      '    })\n'
+      '}')],
+)
+
+SUITES['native-group-table-predicates'] = (
+    "crates/axeyum-cas/src/permgroup_tables.rs",
+    Cargo(('-p', 'axeyum-cas', '--lib', '--', 'permgroup::tables::tests::exact_product_entry_predicate_compares_ordinary_indices', 'permgroup::tables::tests::exact_cover_and_disjointness_compare_ordinary_sets', 'permgroup::tables::tests::native_element_index_preserves_action_and_uniqueness'), "wasm-group-tables"),
+    [('drop exact product entry', 'if actual != claimed {', 'if false && actual != claimed {'),
+     ('drop complete coset cover',
+      'if !group.keys().eq(covered.iter()) {',
+      'if false && !group.keys().eq(covered.iter()) {'),
+     ('drop disjoint coset cover', 'if !inserted {', 'if false && !inserted {'),
+     ('drop unique element index', 'if previous.is_some() {', 'if false && previous.is_some() {')],
+)
+
+SUITES['native-group-table-volume'] = (
+    "crates/axeyum-cas/src/permgroup_tables.rs",
+    Cargo(('-p', 'axeyum-cas', '--lib', 'permgroup::tables::tests::native_table_storage_and_lifetime_profiles_are_admitted'), "wasm-group-tables"),
+    [('omit native table index volume',
+      '        budget.slots(cells)?;',
+      '        budget.tick(cells)?;')],
+)
+
+SUITES['native-group-coset-source'] = (
+    "crates/axeyum-cas/src/permgroup_tables.rs",
+    Cargo(('-p', 'axeyum-cas', '--lib', 'permgroup::tables::tests::ordinary_non_nested_actions_are_declined_before_receipt_publication'), "wasm-group-tables"),
+    [('drop source subgroup containment',
+      'if !remaining.contains_key(&key) {',
+      'if false && !remaining.contains_key(&key) {')],
+)
+
+SUITES['native-group-table-ceiling'] = (
+    "crates/axeyum-cas/src/permgroup_tables.rs",
+    Cargo(('-p', 'axeyum-cas', '--lib', 'permgroup::tables::tests::caller_element_ceiling_can_exceed_the_legacy_table_bound'), "wasm-group-tables"),
+    [('drop imported table element ceiling', 'if n > max_elements {', 'if false && n > max_elements {')],
+)
+
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv))

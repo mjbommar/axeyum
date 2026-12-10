@@ -119,3 +119,99 @@ valid. All5 isolated replay mutations kill exactly1 test from baseline1.
 Codec controls, workspace checks and the full native kernel frame remain in
 progress; this runtime checkpoint does not imply their completion. Exact source
 and artifact identities are recorded in the lane notes.
+
+
+## Direct abelianness extension (isolated implementation)
+
+Abelianness need not require group-order construction or enumeration. The next
+admitted native route validates every source permutation's action degree, then
+compares generator products pointwise. This avoids allocating either product
+per pair. The checker independently tests all pairs for an abelian claim or the
+witness pair for a nonabelian claim. Producer and replay consume the same native
+work budget; dimension checks precede unchecked group primitives. WASM exposure
+will bind the explicit degree and ordered source generators to the receipt.
+This extension is developed separately while the earlier source-bound gates run;
+it is not yet integrated into the validated main checkout or browser artifact.
+
+
+The isolated branch now implements the `abelianness` wire operation and claim
+variant. Source degree and ordered generators are preserved; nonabelian witness
+indices are u32. It uses the existing v1 receipt schema and post-wire replay
+pipeline. Two new examples, host checks and shared runtime/browser cases cover
+both conclusions and budget refusal. Host and actual WASM validation remain
+pending on this branch; earlier main runtime results do not cover this extension.
+
+
+## Cayley source binding prerequisite (isolated source review)
+
+Before bounded Cayley-table exposure, source review found an explicit original-
+generator inclusion obligation absent from native replay. A separate isolated
+branch adds that guard: the supplied closed table must contain the original
+source generators as well as have the independently verified source order.
+Together those establish equality with the named generated group. Existing
+product and group-law checks remain. The new control compares ordinary element
+sets and uses a guard deletion; no altered certificate is constructed. This is a
+source-level finding and unvalidated isolated implementation, not a demonstrated
+acceptance or a completed WASM route. Enumeration/storage admission still remains.
+
+
+### Admitted enumeration primitive
+
+The isolated enumeration branch also adds enumerate_group_admitted. It borrows
+source generators, checks their explicit common action degree, and shares native
+work/image/key/node admission with later operations. An independent element
+ceiling declines before retaining another element. Canonical image order is
+obtained by moving indexed permutations into BTreeMap order, rather than cloning
+permutations or allocating comparison keys during sorting. Degree/order-chain
+construction is unnecessary. This is native infrastructure for several future
+routes, not a new WASM endpoint or a completed table/coset admission contract.
+Validation remains pending; no performance improvement is established here.
+
+
+### Cayley action degree before projection
+
+The first isolated enumeration snapshot passes106 focused tests, Clippy,5 guard
+controls and full CAS2208/0/11 over2219 names. Its source/binary are preserved in
+lane notes. Further source review found per-element action-degree admission must
+precede table image-key projection. The follow-up adds that explicit guard and
+failure reason, with ordinary-permutation predicate coverage. Focused107 passes;
+fresh Clippy/control/full CAS gates remain pending. No altered certificate or
+acceptance reproduction was constructed. This native prerequisite still does
+not establish a bounded public WASM Cayley or coset route.
+
+### Admitted table and coset methods
+
+Add native producer and checker variants taking an explicit element ceiling and
+a shared GroupBudget. Legacy fixed-bound entry points retain their contracts;
+the admitted variants may use a different caller-selected ceiling. Table cells
+are native index-vector slots and consume the existing word/index volume budget.
+Enumeration, key maps, temporary products, retained representatives and order
+receipt copies are admitted before growth. Resource refusal and invalid evidence
+remain distinct typed results.
+
+Cayley replay checks the complete source order, common action, unique cardinality,
+source-generator inclusion and every exact product/entry. A nonempty finite
+closed set of permutations is a group; containing the source generators and
+having the independently verified source cardinality identifies exactly the
+source group. Its multiplication inherits identity, inverses and associativity.
+Thus the new admitted checker does not repeat the legacy cubic associativity
+loop. This is a checking-algorithm decision, not a benchmarked speedup or kernel
+admission. Coset replay independently enumerates both sources and verifies the
+representative cosets are disjoint and cover the ambient group exactly.
+
+
+### Admitted table and coset wire routes
+
+The WASM v1 claim union adds Cayley tables and cosets. Both use the admitted
+native producers and checkers, sharing cumulative native admission through
+construction, production and post-conversion replay. The wire profile adds
+max_elements (default10,000), used only for enumeration routes; it is an element
+ceiling, not a guarantee of feasibility under the other quotas. Conversion
+admits table rows/cells and both native order receipts before allocation.
+
+A coset source statement appends subgroup_generators; serde omits that optional
+field for all earlier statement kinds, preserving their old source hashes.
+Both ordered generator lists, including duplicates, are bound for cosets. Host
+compatibility uses an actual previously generated empty-order receipt hash.
+New receipt tests use valid native outputs and budget boundaries. They do not
+construct altered certificates or claim kernel admission.

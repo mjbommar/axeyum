@@ -29,10 +29,10 @@
 //! - [`OrbitStabilizerCertificate::verify`] re-verifies both underlying order
 //!   certificates and re-closes the orbit itself before checking the
 //!   product identity.
-//! - [`CosetCertificate::verify`] and [`CayleyTableCertificate::verify`]
-//!   re-enumerate the group(s) named by (already independently verified)
-//!   order certificates and re-check the partition / the group axioms from
-//!   scratch.
+//! - [`CosetCertificate::verify`] re-enumerates the groups named by verified
+//!   order certificates and checks the partition. [`CayleyTableCertificate::verify`]
+//!   checks source-generator inclusion, cardinality, exact products and group
+//!   axioms; source inclusion binds the closed table to the named group.
 //!
 //! The one shared piece of code between production and verification is the
 //! low-level breadth-first orbit closure (`bfs_orbit`) and word
@@ -89,10 +89,19 @@
 use crate::permutation::Permutation;
 use std::collections::{BTreeMap, BTreeSet};
 
+#[path = "permgroup_abelian.rs"]
+mod abelian;
+pub use abelian::{AbelianCheckError, abelian_admitted};
 #[path = "permgroup_admitted.rs"]
 mod admitted;
 #[path = "permgroup_chain.rs"]
 mod chain;
+#[path = "permgroup_enumerate.rs"]
+mod enumerate;
+pub use enumerate::{GroupEnumerationError, enumerate_group_admitted};
+#[path = "permgroup_tables.rs"]
+mod tables;
+pub use tables::{CayleyCheckError, CosetCheckError, GroupTableBuildError};
 #[path = "permgroup_orbit.rs"]
 mod orbit;
 pub use orbit::{OrbitCertificate, orbit_closure_admitted};
@@ -1449,10 +1458,20 @@ pub enum CayleyTableFailure {
     GroupCertificateInvalid,
     /// `elements.len() != table.len()`, or some row's length differs.
     TableShapeMismatch,
+    /// A table element acts on a different degree than the certified source.
+    ElementDegreeMismatch {
+        /// Index in the table's element list.
+        element: usize,
+    },
     /// Two entries of `elements` are equal.
     DuplicateElements,
     /// `elements.len()` does not match `group_order.claimed_order`.
     ElementCountMismatch,
+    /// A source generator is absent from the table's element set.
+    SourceGeneratorMissing {
+        /// Index in the order certificate's original generator list.
+        generator: usize,
+    },
     /// `elements[i] * elements[j]` (recomputed) is not itself in `elements`
     /// — the claimed table is not closed.
     NotClosed {
@@ -1491,9 +1510,34 @@ pub enum CayleyTableFailure {
     },
 }
 
+// Validate the action before image-key projection, not merely before products.
+fn cayley_action_degree(elements: &[Permutation], degree: usize) -> Result<(), CayleyTableFailure> {
+    for (element, permutation) in elements.iter().enumerate() {
+        if permutation.len() != degree {
+            return Err(CayleyTableFailure::ElementDegreeMismatch { element });
+        }
+    }
+    Ok(())
+}
+
+// Closure and the certified order determine the source group only when the
+// table includes its original generators. Check that inclusion independently.
+fn cayley_source_generators(
+    generators: &[Permutation],
+    degree: usize,
+    index: &BTreeMap<Vec<usize>, usize>,
+) -> Result<(), CayleyTableFailure> {
+    for (generator, permutation) in generators.iter().enumerate() {
+        if !index.contains_key(&image_key(permutation, degree)) {
+            return Err(CayleyTableFailure::SourceGeneratorMissing { generator });
+        }
+    }
+    Ok(())
+}
+
 impl CayleyTableCertificate {
-    /// Independently re-checks closure, identity, inverses, and
-    /// associativity, returning the first axiom (or precondition) that
+    /// Independently re-checks source-generator inclusion, closure, identity,
+    /// inverses and associativity, returning the first axiom (or precondition) that
     /// fails.
     ///
     /// # Errors
@@ -1516,6 +1560,7 @@ impl CayleyTableCertificate {
         if self.table.len() != n || self.table.iter().any(|row| row.len() != n) {
             return Err(F::TableShapeMismatch);
         }
+        cayley_action_degree(&self.elements, degree)?;
         let index: BTreeMap<Vec<usize>, usize> = self
             .elements
             .iter()
@@ -1525,6 +1570,7 @@ impl CayleyTableCertificate {
         if index.len() != n {
             return Err(F::DuplicateElements);
         }
+        cayley_source_generators(&self.group_order.original_generators, degree, &index)?;
 
         for (i, gi) in self.elements.iter().enumerate() {
             for (j, gj) in self.elements.iter().enumerate() {
@@ -2214,6 +2260,58 @@ mod tests {
         let cert = s4.cosets(&a4).unwrap();
         assert_eq!(cert.representatives.len(), 2);
         assert!(cert.verify().is_ok());
+    }
+
+    #[test]
+    fn cayley_action_degree_compares_ordinary_permutations() {
+        for degree in 0..=3 {
+            let consistent = [Permutation::identity(degree), Permutation::identity(degree)];
+            cayley_action_degree(&consistent, degree).unwrap();
+            let larger = [
+                Permutation::identity(degree),
+                Permutation::identity(degree + 1),
+            ];
+            assert_eq!(
+                cayley_action_degree(&larger, degree),
+                Err(CayleyTableFailure::ElementDegreeMismatch { element: 1 })
+            );
+            if degree > 0 {
+                let smaller = [
+                    Permutation::identity(degree),
+                    Permutation::identity(degree - 1),
+                ];
+                assert_eq!(
+                    cayley_action_degree(&smaller, degree),
+                    Err(CayleyTableFailure::ElementDegreeMismatch { element: 1 })
+                );
+            }
+        }
+        cayley_action_degree(&[], 0).unwrap();
+    }
+
+    #[test]
+    fn cayley_source_inclusion_compares_ordinary_element_sets() {
+        let n = 3;
+        let source = [cycle(n, &[0, 1, 2]), transposition(n, 0, 1)];
+        let cyclic_elements = enumerate_group(&source[..1], n, ENUMERATION_BOUND).unwrap();
+        let cyclic_index = cyclic_elements
+            .iter()
+            .enumerate()
+            .map(|(i, p)| (image_key(p, n), i))
+            .collect();
+        assert_eq!(
+            cayley_source_generators(&source, n, &cyclic_index),
+            Err(CayleyTableFailure::SourceGeneratorMissing { generator: 1 })
+        );
+        cayley_source_generators(&source[..1], n, &cyclic_index).unwrap();
+        let all_elements = enumerate_group(&source, n, ENUMERATION_BOUND).unwrap();
+        let all_index = all_elements
+            .iter()
+            .enumerate()
+            .map(|(i, p)| (image_key(p, n), i))
+            .collect();
+        cayley_source_generators(&source, n, &all_index).unwrap();
+        cayley_source_generators(&[], 0, &BTreeMap::new()).unwrap();
     }
 
     #[test]
