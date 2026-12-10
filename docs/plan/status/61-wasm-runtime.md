@@ -36,7 +36,7 @@ check/Clippy/10focused/full206host independently PASS. Eight adapter guard
 checks:all8deletions/5suites independently PASS. Actual debug WASM
 8291Node/Chromium/UI333 independently PASS; release compiling.
 Static366controls/62examples/54CASoperations+discovery preserve parents.
-Full26-library workspace including kernel compiling on matrix candidate,40G/
+Full26-library workspace including kernel executing on matrix candidate,40G/
 no-swap/one slot; source3e75568e, no result yet. Old binaries retained. Latest
 matrix fullsolver/all-target successor queued after workspace/actual WASM.
 Offline merge preview:2421crate/Cargo blobs match wire, primary checker kept;

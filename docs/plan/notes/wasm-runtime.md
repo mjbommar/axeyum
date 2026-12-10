@@ -5434,3 +5434,12 @@ tests and release compilation remain live. No final aggregate conclusion.
 Offline integration bundle-v3 preserves4archives/11documentation files and
 exact candidate crate/Cargo entries; primary docs must refresh after later
 commits, as recorded in its manifest. No actual source/index merge.
+
+## Latest workspace kernel execution underway
+
+Workspace-kernel-v1 completed compilation and entered the actual2655-test kernel
+population on source3e75568e. Controller3969082 and child test process remain
+live; tests have advanced from complex through constructive-real cases. This
+is execution evidence only, not a completed kernel/workspace pass. Matrix debug
+runtime independently passed; release and combined all-target compilation remain
+live. Lane status now says executing rather than compiling.
