@@ -4890,3 +4890,15 @@ new proof claim. ADR4000 updated in child. Fresh native/host check/Clippy/
 focused/fullCAS/fullhost supervisor started with separate target. Parent
 passing results do not certify this source; fresh merged/target validation
 still required. Old runtime/controller frames remain unchanged.
+
+Codec debug actual build/Clippy/Node8176/Chromium8176/UI315 PASS independently
+audited on source08, generatedWASM69af63d3 (46337904/gzip9396748). Release
+build active; broad/kernel wait. No primary bundle change.
+
+Machine-domain child70f7dd24e native all-target release check0/36harness PASS;
+remaining native/host gates run,4suites/5guard deletions and fresh actualtarget/
+broad/kernel waiters queued on exact source. HTTP8778bytes verified. Parent
+root-wire unfinished controls intentionally cancelled with no baseline result
+recorded; dependent target/broad/kernel terminal1 before builds. Earlier
+parent fullCAS/host/focused passing artifacts retained. Supersession is not a
+test failure/pass. Main aggregate-v18 still runs actual LRA sweep.
