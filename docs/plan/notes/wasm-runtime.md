@@ -3769,3 +3769,21 @@ broad/target success. Auditor session59219. No new kernel tests ran yet.
 Actual v11 PID3083183 is live waiting serialized Cargo; normality workspace
 and closure release were observed actively compiling. Controllers are not
 aggregate prerequisites, so this schedule adds no dependency cycle.
+
+### Normal-closure kernel queue and next admitted family
+
+Normal-closure kernelv1 PID3085544/session52410 confirms its four-crate native
+source matches the frozen closure runtime source. It waits aggregatev11 and
+normalityv5 kernel success/audit before a fresh8G build in a separate target,
+then requires its own broad/target success before40G batches. Auditor88220.
+No build/tests executed yet. Closure release WASM build finished15m01s; later
+stages remain unconfirmed.
+
+New isolated branch `agent/wasm/group-sylow-admission`, worktree
+`/var/tmp/axeyum-wasm-group-sylow`, from closureee7f0569f. Commit1cd244856
+adds native admitted Sylow receipt replay with explicitly charged prime-domain
+and full-prime-part arithmetic plus two genuine/scalar/resource tests. Parsing/
+formatting/diff checks only; tests unrun. Focused controller session91693 waits
+closure target-v2 and normality broad-v2 success before its8G build; source pinned.
+All prior validation source trees remain unchanged. Production, count admission
+and WASM codec remain to implement. Separate lane69/notes hold this new work.

@@ -6,11 +6,10 @@
 Exact source/binary frames, fixes and failures: [notes](../notes/wasm-runtime.md).
 Broad objective active; no completion or measured speedup claim.
 
-Primary abelianness/table/coset12c12f365 sourcefec9692c passed native117,
-CAS2219/0/11, host159,13 controls, both wasm32 profiles Node7433/Chromium7433/
-UI180, workspace6104/0/15, solver2010/0/0, kernel2654/0/1 and minimum build.
-Two later arithmetic-reference fixes4ba820dea pass stats11/CRT1 and boundary/
-7 tests; old broader frames remain historical. Primary pkg unchanged.
+Primary group9 baseline12c12f365 passed native/full libraries, controls,
+both WASM profiles and broad/kernel/minimum gates; exact frames in notes.
+Later arithmetic-reference and kernel-sharing fixes require fresh primary
+broader validation. Primary pkg remains the older release.
 
 Center/conjugacy isolated native/full libraries, controls, both wasm32/browser/
 UI profiles, workspace/solver/minimum builds and kernel2654/0/1 each PASS.
@@ -34,7 +33,8 @@ Primary kernel source changed; older broader frames historical. Derived/
 normality kernel v7/v3 prerequisite failures ran no tests. Derivedv8 PID3084318
 reuses checked2655-name binary, waits v11; normalityv5 PID3084708 waits v11
 before build, then derivedv8/broad0. V4 stale-PID controller failed before build;
-corrected to wait actual v11 receipt. Original failures retained.
+corrected to wait actual v11 receipt. Closure kernelv1 PID3085544 waits v11/
+normalityv5 before build, then own broad0. Original failures retained.
 
 Prospective five-family audit at a27c45b4e/ee7f0569f resolves61paths:
 31primary-preserve,21candidate,2regenerate,2stale-status-ignore,5archiveaftergates.
@@ -43,3 +43,7 @@ Preserves primary kernel/arithmetic/gate repairs; refresh before actual merge.
 Next: finish gates/integrate; continue [exposure review](../../research/11-design-review/2026-12-09-wasm-capability-exposure-review.md).
 71 native modules/53 outer labels;11 nested catalogs/125 qualified labels and
 12 function exports/one class initially traced; admission remains incomplete.
+
+Sylow isolated1cd244856 adds native admitted receipt replay and two tests;
+compile pending. Focused session91693 waits closuretarget0/normalitybroad0.
+Production/count/WASM remain to implement. Earlier branches stay frozen.
