@@ -4580,3 +4580,19 @@ that message. Sparse worktree originally caused lane-commit refusal for
 unpopulated tracked paths; fully populated it, then verified actual commit.
 No deletion landed and no approval bypass was used. Original failed attempt
 was not a commit. Updated route runtime/UI cases and actual target gates remain.
+
+### Codec Clippy and requested-bound contract review — 2026-12-10
+
+Frozenf8e63d3a host all-target release Clippy0, fullhost3443504 remains live.
+Shared runtime draft syntax passes only; prior order/invariant/distinction
+source+receipt compatibility hashes captured from real release WASM76ac62f9
+in `/var/tmp/axeyum-wasm-prior-group-statements-v1.json`. No new runtime result.
+Source review requires adapter equality of carried decline bound and requested
+statement bound; native admitted replay argument is instead a maximum policy
+limit. No failing/altered certificate or reproduction executed. Explicit scalar
+check/import fix and sixth guard prepared outside pinned source in
+`/var/tmp/axeyum-wasm-tighten-presentation-bound-v2.py`, not applied until current
+host terminal and evidence review. Cancelled queued controls3444423 before any
+scratch suite began, SIGINT terminal1/-cancel-reason.json retained. No failed
+or passing control result follows. Main aggregate3307867 and wire broad3344894
+confirmed live. Current host source and primary source/pkg unchanged.

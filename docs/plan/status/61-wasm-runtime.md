@@ -37,8 +37,9 @@ format/registry/Clippy and fullCAS2279/0/11 over2290 names independently
 audited/retaineda10a2b1b PASS. Merge hygiene
 v2 static PASS after census refresh; kernel duplicate/projection checks
 skipped/unanswerable. Codec9187af303 connects both routes, six host tests and
-five guards in isolated child; host Clippy3443504 live, controls3444423 wait.
-No consumer/runtime pass yet.
+five guards in isolated child; host Clippy PASS, fullhost3443504 live.
+Queued guards cancelled before work for explicit decline/request-bound equality
+review; scalar fix prepared for after host terminal. No host/runtime pass yet.
 
 Next: finish controls/runtime/aggregate/kernel gates and integration, then
 continue search, presentation, polynomial/root admission and the full
