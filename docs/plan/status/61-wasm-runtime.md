@@ -9,7 +9,8 @@ Broad objective active; no completion/speedup claim. Primary pkg unchanged.
 Combined isolated capability-integration preserves group codec and bounded
 root normalization. Native check/Clippy,196host/2287CAS11ignored independently
 PASS. All13guard deletions across11suites independently PASS. Actual profiles
-and broad queued; UI324 expected. No combined WASM/kernel/publication claim.
+debug actual8231Node/Chromium/UI324 independently PASS; release compiling.
+Broad queued. No combined release/kernel/publication claim.
 
 Codec actual debug/release8176Node/Chromium/UI315,native/broad/solver PASS.
 Root normalization actual debug/release7488Node/Chromium/UI189 independently
@@ -30,7 +31,8 @@ Points2297CAS11ignored/all4guards PASS; native slice archivedca161f68c.
 Bridge native check/Clippy/18focused/2305CAS11ignored independently PASS;
 all9guard deletions across8suites independently PASS. Wireea787c23d native
 check/Clippy/10focused/full206host independently PASS. Eight adapter guard
-checks live; actual WASM profiles wait. UI333 prepared, no matrix WASM result.
+checks live;4of8deletions independently PASS. Actual profiles wait; UI333
+prepared, no matrix WASM result.
 Static366controls/62examples/54CASoperations+discovery preserve parents.
 Full26-library workspace including kernel live on matrix candidate,40G/no-swap/
 one slot; source3e75568e, no result yet. Old binaries retained before cache reuse.

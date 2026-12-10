@@ -5307,3 +5307,23 @@ Fresh full workspace including kernel live controller3969082, source3e75568ed9b0
 `/var/tmp/axeyum-wasm-matrix-action-wire-workspace-kernel-v1`. Inactive root
 cache reused only after retaining/verifying all26old test executables. Adapter
 guards live; actual WASM waits. Primary package unchanged; integration pending.
+
+## Combined debug actual WASM and disk admission
+
+Combined target-v1 debug independently PASS:8231Node/8231Chromium/324UI.
+Verified all3756pinned sources,7stage exits/logs, generated glue/WASM hashes,
+46,606,250WASM bytes and9,459,038gzip bytes. Artifact
+`/var/tmp/axeyum-wasm-capability-integration-target-v1-debug-independent-audit.json`.
+Release compiler still live; this does not establish release/kernel completion.
+Matrix adapter partial independently confirms3suites/4guard deletions; remainder
+live. Artifact `/var/tmp/axeyum-wasm-matrix-action-wire-controls-v1-partial-independent-audit-v1.json`.
+
+Disk recovery-v7 removed only261inactive compiler .rlib archives,864,448,772bytes
+from completed native matrix/combined mutation targets. Process command/env and
+supervisor source scans found no active references;142executables/shared/WASM
+artifacts retained with identical hashes and7positive test listings rechecked.
+Free space4,566,323,200 to5,431,345,152bytes;4GiB gate unchanged. Audit
+`/var/tmp/axeyum-wasm-idle-static-cache-recovery-v7.json`.
+Refreshed offline preview-v2 against6f33f0a05/b4becaed1: allcrate/Cargo entries
+exact candidate; latest primary docs retained in external resolution-v2.
+No actual source/index merge. Full workspace/kernel controller3969082 still live.
