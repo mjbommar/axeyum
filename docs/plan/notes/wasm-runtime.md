@@ -5468,3 +5468,17 @@ new-Cargo admission gate unchanged. No running job restarted or cancelled.
 `/var/tmp/axeyum-wasm-idle-static-cache-recovery-v9.json`.
 Latest matrix kernel execution has reached integral cases; matrix release
 compilation remains live. No latest full-workspace/release result yet.
+
+## Matrix both-profile actual WASM independently complete
+
+Target-v1 terminal0: debug and release each8291Node/8291Chromium/333UI.
+Independent audit verifies all3761pinned sources,14stage exit0/log hashes, both
+generated profile artifacts/bytes/gzip and exact isolated release playground
+package. Release16,519,049WASM bytes/4,733,115gzip; SHA
+37b302014fa48e9e653bfb9a5952aa8ac27bc6127f3e11b3da8d7070e759041e.
+`/var/tmp/axeyum-wasm-matrix-action-wire-target-v1-independent-audit.json`.
+Primary package remains unchanged. Latest complete workspace including kernel
+controller3969082 still live; matrix broad3974287 waits its success before
+fullsolver/all-target. No kernel/full-goal/final aggregate conclusion inferred.
+Capability review now reports both actual profiles, preserving native-only
+assurance and pending integration/kernel scope.

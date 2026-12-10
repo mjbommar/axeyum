@@ -1122,9 +1122,10 @@ not a proof that every possible request is handled within every proposed limit.
 Finite validation evidence: native bridge2305CAS tests passed/11ignored; all9
 native bridge and8adapter guard deletions were independently checked with passing
 baselines and one failing designated test per deletion. The adapter206host tests
-passed. Actual debug WASM passed8291checks each in Node and Chromium plus333
+passed. Actual debug and release WASM each passed8291checks in Node and Chromium plus333
 playground checks, with pinned source, stage-exit, log and artifact hash audits.
-Release compilation and full workspace/kernel validation remain in progress.
+Full workspace/kernel validation remains in progress; both WASM profiles are
+independently verified.
 These tests establish their observed results; they do not prove universal
 correctness, kernel admission, benchmark gains or primary deployment.
 [Execution evidence and retained limitations](../../plan/notes/wasm-runtime.md).
