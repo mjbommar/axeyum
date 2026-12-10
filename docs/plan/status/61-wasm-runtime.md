@@ -19,21 +19,22 @@ independently audited PASS. Combined wide-statistics8controls PASS,
 baseline11/killed1 each. Scanner28tests/11controls PASS, registry floor162
 retains all prior rows. These signature counts are not mathematical proofs.
 
-Actual combined target-v2 PID3206758 debug build PASS; both-profile
-Clippy/Node/Chromium/UI still running/pending. Broad-v2 PID3207201 waits for target, then
-workspace/full-solver/minimum. Kernel-v2 PID3211182 waits for followup and main
-aggregate-v13;1020 dependency filesfe972f9c. No fresh runtime/broad/kernel pass.
+Combinedb418b6ee actual debug AND release build/Clippy PASS; each profile
+Node7827/Chromium7827/UI252 independently artifact/log audited PASS.
+Broad-v2 PID3207201 now runs workspace/full-solver/minimum. Fresh kernel-v3
+PID3258242 waits on main aggregate-v14. Earlier kernel-v2 exited1 before build.
 
-Main aggregate-v12 terminal1 at footprint-number gate. Imported supports now
-explicitly count8 declarations; exported @ name recognition fixed. Proofs,
-statements/status/footprint arrays unchanged. Unit14,8controls, fact validator
-and anchors PASS. Actual v13 PID3211040/session18682 running. Retain earlier
-constant-canonicity and trust-metadata repairs; full aggregate still unpassed.
+Mainv13 terminal1 at orphan-control ratchet. Wire12 modules in both gates;
+custom census now9 real tests. Combined231tests/1skip,2 guard controls each
+baseline9/killed1 PASS. Inventory refresh changes only line references.
+Orphan baseline15 retained. Align15 unrecorded aggregate differences;
+remaining64 previously accepted differences unchanged. V14 PID3258232 running,
+no aggregate pass. Preserve earlier footprint/canonicity/trust repairs.
 
-Next batch847bac2bc separately adds private admitted cycle/LCM element order
-for invariant-route prerequisites and Sylow production. Source49a01ba6;
-helper4/Sylow6/Clippy PID3230841 and storage-control PID3231328 submitted.
-Helper4/Sylow6/native Clippy independently audited PASS; storage guard running.
+Next batch native invariantsf880f2c85/lintc607c34d7: source40cb67c4 passes
+invariant3/helper4/Sylow6/native Clippy/fullCAS2259/0/11 independently audited.
+Two storage/source controls-v3 PID3252695 run; old helper49a01ba6 storage1/1
+PASS with immutable Git/binary audit. Distinction/WASM binding remain pending.
 No new WASM operation or speed claim yet; current combined frozen.
 
 Next: finish gates; audit-v5 covers39 paths/control merge, recheck final heads;

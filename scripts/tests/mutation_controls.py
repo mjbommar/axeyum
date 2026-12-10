@@ -8063,6 +8063,15 @@ SUITES["carrier-correspondence"] = (
 # check, so each kills exactly one test.
 # --------------------------------------------------------------------------
 
+SUITES["private-helper-census-artifact"] = (
+    "scripts/private-helper-census.py",
+    Unittest("scripts.tests.test_private_helper_census"),
+    [
+        ("stale artifact refusal", "        if have != text:", "        if False:"),
+        ("missing artifact refusal", "        if not ARTIFACT.is_file():", "        if False:"),
+    ],
+)
+
 SUITES["cas-trust-registry"] = (
     "scripts/check-cas-trust-registry.py",
     Unittest("scripts.tests.test_check_cas_trust_registry"),

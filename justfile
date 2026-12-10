@@ -592,7 +592,19 @@ facts:
     # fail, so it is not a control. Runners name modules one by one, so wiring a
     # new one is a separate forgettable step -- measured 2026-08-17, 63 of 137
     # control modules were executed by nothing, and 6 of them no longer import.
-    python3 -m unittest scripts.tests.test_check_control_tests_reachable
+    python3 -m unittest scripts.tests.test_check_control_tests_reachable \
+        scripts.tests.test_declaration_spec \
+        scripts.tests.test_frontier_shape_census \
+        scripts.tests.test_header_settled_fact_statements \
+        scripts.tests.test_lean_surface_screen \
+        scripts.tests.test_outer_row_surrogate \
+        scripts.tests.test_private_helper_census \
+        scripts.tests.test_quant_preprocess_census \
+        scripts.tests.test_quant_reach_diff_classify \
+        scripts.tests.test_safety_matrix \
+        scripts.tests.test_semantic_control_fixtures \
+        scripts.tests.test_strip_quantified_assertions \
+        scripts.tests.test_z3_proof_instances
     python3 scripts/check-control-tests-reachable.py
     # The mutation harness itself. Every "exactly one test died" in this repository
     # rests on the mutant having been BUILT and RUN, and until 2026-08-18 nothing
@@ -713,6 +725,16 @@ aggregate-scope:
 # with its guard deleted (a mutation test on our own gate). ~30 s, no workspace
 # build -- it runs against a throwaway one-crate workspace.
 gate-controls:
+    # Execute the checks previously present only in the shell fallback.
+    bash scripts/tests/test-annotate-trust-closure-kernel-theorem.sh
+    python3 -m unittest scripts.tests.test_outcome_ledger
+    python3 scripts/check-theorem-inventory-completeness.py
+    python3 scripts/tests/test-route-trace-reader.py
+    python3 scripts/uscode_query.py docs/rules-as-code/uscode/lifted/usc-t18-s1030.json cited-by c/4/A/i
+    scripts/check-loss-list-freshness.py
+    scripts/tests/test-holdout-price-controls.sh
+    scripts/tests/test-parity-nonverdict-classifier.sh
+    scripts/tests/test-producer-channel-controls.sh
     scripts/tests/test-gate-scope-controls.sh
     # Controls for the cargo slot semaphore (scripts/cargo-serialized.sh): a job
     # must take any slot that frees rather than queue on slot 1. Private lock

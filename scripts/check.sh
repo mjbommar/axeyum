@@ -917,7 +917,19 @@ step external-certificate-controls python3 -m unittest scripts.tests.test_check_
 # 2026-08-17: 63 of 137 control modules were executed by nothing, and running the
 # 51 that need no cargo found 6 that no longer even import. Ratchet, not a wall.
 step control-tests-reachable python3 scripts/check-control-tests-reachable.py
-step control-tests-reachable-controls python3 -m unittest scripts.tests.test_check_control_tests_reachable
+step control-tests-reachable-controls python3 -m unittest scripts.tests.test_check_control_tests_reachable \
+        scripts.tests.test_declaration_spec \
+        scripts.tests.test_frontier_shape_census \
+        scripts.tests.test_header_settled_fact_statements \
+        scripts.tests.test_lean_surface_screen \
+        scripts.tests.test_outer_row_surrogate \
+        scripts.tests.test_private_helper_census \
+        scripts.tests.test_quant_preprocess_census \
+        scripts.tests.test_quant_reach_diff_classify \
+        scripts.tests.test_safety_matrix \
+        scripts.tests.test_semantic_control_fixtures \
+        scripts.tests.test_strip_quantified_assertions \
+        scripts.tests.test_z3_proof_instances
 # The mutation harness itself. Every "exactly one test died" in this repository
 # rests on the mutant having been BUILT and RUN, and until 2026-08-18 nothing
 # checked either: a mutation that broke compilation, and a suite that executed
@@ -1059,8 +1071,8 @@ step loss-list-freshness-controls ./scripts/tests/test-check-loss-list-freshness
 # L1 phase G0 (docs/plan/graph-directed-library-roadmap-2026-08-30.md): the
 # Mathlib module-import baseline receipt reproduces, and source/parser drift
 # each fail independently -- see scripts/check-module-baseline.py's header.
-step module-baseline ./scripts/check-module-baseline.py
-step module-baseline-controls ./scripts/tests/test-module-baseline.py
+step module-baseline python3 scripts/check-module-baseline.py
+step module-baseline-controls python3 scripts/tests/test-module-baseline.py
 step module-baseline-mutations ./scripts/tests/test-module-baseline-mutations.sh
 step new-fact-controls ./scripts/tests/test-new-fact-controls.sh
 step lane-commit-controls ./scripts/tests/test-lane-commit.sh
@@ -1423,7 +1435,7 @@ step kernel-differential-mutants python3 scripts/check-kernel-differential-mutan
 # divergent cases plus a fixed sample when the corpus is present, and says so
 # by name when it does not.
 step kernel-conformance-controls python3 scripts/check-kernel-conformance.py --self-test
-step kernel-conformance python3 scripts/check-kernel-conformance.py
+step kernel-conformance python3 scripts/check-kernel-conformance.py --require-corpus --rerun
 # The divergence ledger: lean4lean's `divergences.md` shape, with the standing
 # rule that an unlisted divergence from Lean 4 is a bug. Derived from the
 # authorities (the differential's EXPLAINED_INCOMPLETENESS, the conformance

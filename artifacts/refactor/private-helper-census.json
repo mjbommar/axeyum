@@ -942,7 +942,7 @@
         "crates/axeyum-lean-kernel/src/nat_prelude/category_setoid/groups/groups_tests.rs:23",
         "crates/axeyum-lean-kernel/src/nat_prelude/category_setoid/products/products_tests.rs:26",
         "crates/axeyum-lean-kernel/src/nat_prelude/field_setoid_tests.rs:34",
-        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:2444",
+        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:2389",
         "crates/axeyum-lean-kernel/src/nat_prelude/module_setoid.rs:1693",
         "crates/axeyum-lean-kernel/src/nat_prelude/polynomial_setoid.rs:3322",
         "crates/axeyum-lean-kernel/src/nat_prelude/subgroup_setoid.rs:1466",
@@ -8458,7 +8458,7 @@
       "signature": "fn declare_accessor( k: &mut Kernel, lg: &LogicPrelude, cr: &RecordNames, is_ideal: NameId, which: usize, suffix: &str, ns: NameId, ) -> Result<NameId, KernelError>",
       "test_file_members": 0,
       "sites": [
-        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:872",
+        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:817",
         "crates/axeyum-lean-kernel/src/nat_prelude/module_setoid.rs:473",
         "crates/axeyum-lean-kernel/src/nat_prelude/subgroup_setoid.rs:420"
       ]
@@ -8981,7 +8981,7 @@
       "test_file_members": 0,
       "sites": [
         "crates/axeyum-lean-kernel/src/int_prelude/two_squares.rs:773",
-        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:367",
+        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:371",
         "crates/axeyum-lean-kernel/src/rat_prelude/binomial_s.rs:316"
       ]
     },
@@ -14235,7 +14235,7 @@
       "signature": "fn declare_bot(k: &mut Kernel, cr: &RecordNames, ns: NameId) -> Result<NameId, KernelError>",
       "test_file_members": 0,
       "sites": [
-        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:920",
+        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:865",
         "crates/axeyum-lean-kernel/src/nat_prelude/subgroup_setoid.rs:397"
       ]
     },
@@ -16544,7 +16544,7 @@
       "signature": "fn declare_quotient_equiv( k: &mut Kernel, lg: &LogicPrelude, cr: &RecordNames, is_ideal: NameId, quotient: NameId, quot_equiv: NameId, ns: NameId, ) -> Result<NameId, KernelError>",
       "test_file_members": 0,
       "sites": [
-        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:2131",
+        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:2076",
         "crates/axeyum-lean-kernel/src/nat_prelude/structures_setoid.rs:3506"
       ]
     },
@@ -16902,7 +16902,7 @@
       "signature": "fn declare_top( k: &mut Kernel, lg: &LogicPrelude, cr: &RecordNames, ns: NameId, ) -> Result<NameId, KernelError>",
       "test_file_members": 0,
       "sites": [
-        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:931",
+        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:876",
         "crates/axeyum-lean-kernel/src/nat_prelude/subgroup_setoid.rs:368"
       ]
     },
@@ -17101,7 +17101,7 @@
       "signature": "fn declare_zero_mul( k: &mut Kernel, cr: &RecordNames, deps: &IdealDeps, ns: NameId, ) -> Result<NameId, KernelError>",
       "test_file_members": 0,
       "sites": [
-        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:437",
+        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:441",
         "crates/axeyum-lean-kernel/src/rat_prelude/probability_s.rs:1422"
       ]
     },
@@ -17420,7 +17420,7 @@
       "signature": "fn div_succ_var(d: &mut IntDev<'_>, p: CRealPrelude, k: ExprId, j: ExprId) -> ExprId",
       "test_file_members": 0,
       "sites": [
-        "crates/axeyum-lean-kernel/src/creal/geometric.rs:4084",
+        "crates/axeyum-lean-kernel/src/creal/geometric.rs:4080",
         "crates/axeyum-lean-kernel/src/creal/series.rs:2013"
       ]
     },
@@ -18815,7 +18815,7 @@
       "signature": "fn int_lit(k: &mut Kernel, rp: &crate::rat_prelude::RatPrelude, n: u32) -> ExprId",
       "test_file_members": 1,
       "sites": [
-        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:3070",
+        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:3040",
         "crates/axeyum-lean-kernel/src/rat_prelude/cas_ivt_bridge_tests.rs:153"
       ]
     },
@@ -18883,7 +18883,7 @@
       "signature": "fn intro_and( k: &mut Kernel, lg: &LogicPrelude, props: &[ExprId; N_CONJ], proofs: &[ExprId; N_CONJ], ) -> ExprId",
       "test_file_members": 0,
       "sites": [
-        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:797",
+        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:742",
         "crates/axeyum-lean-kernel/src/nat_prelude/subgroup_setoid.rs:220"
       ]
     },
@@ -20609,7 +20609,7 @@
       "signature": "fn nest_and(k: &mut Kernel, lg: &LogicPrelude, props: &[ExprId; N_CONJ]) -> ExprId",
       "test_file_members": 0,
       "sites": [
-        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:787",
+        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:732",
         "crates/axeyum-lean-kernel/src/nat_prelude/subgroup_setoid.rs:210"
       ]
     },
@@ -21810,7 +21810,7 @@
       "signature": "fn project_and( k: &mut Kernel, lg: &LogicPrelude, props: &[ExprId; N_CONJ], h: ExprId, which: usize, ) -> ExprId",
       "test_file_members": 0,
       "sites": [
-        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:815",
+        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:760",
         "crates/axeyum-lean-kernel/src/nat_prelude/subgroup_setoid.rs:238"
       ]
     },
@@ -22374,7 +22374,7 @@
       "signature": "fn respects_stmt(k: &mut Kernel, c: &RCtx, i: ExprId) -> ExprId",
       "test_file_members": 0,
       "sites": [
-        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:720",
+        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:665",
         "crates/axeyum-lean-kernel/src/nat_prelude/subgroup_setoid.rs:159"
       ]
     },
@@ -23590,7 +23590,7 @@
       "signature": "fn tail_fn(d: &mut NatDev<'_>, f_fn: ExprId, succ_pow_k: ExprId) -> ExprId",
       "test_file_members": 0,
       "sites": [
-        "crates/axeyum-lean-kernel/src/nat_prelude/perfect.rs:2769",
+        "crates/axeyum-lean-kernel/src/nat_prelude/perfect.rs:2768",
         "crates/axeyum-lean-kernel/src/string_prelude/cancel.rs:160"
       ]
     },
@@ -25586,7 +25586,7 @@
         "crates/axeyum-lean-kernel/src/creal.rs:8224",
         "crates/axeyum-lean-kernel/src/creal/archimedean.rs:53",
         "crates/axeyum-lean-kernel/src/creal/convergence.rs:276",
-        "crates/axeyum-lean-kernel/src/creal/geometric.rs:4084",
+        "crates/axeyum-lean-kernel/src/creal/geometric.rs:4080",
         "crates/axeyum-lean-kernel/src/creal/inverse.rs:173",
         "crates/axeyum-lean-kernel/src/creal/product.rs:137",
         "crates/axeyum-lean-kernel/src/creal/series.rs:2013",
@@ -42622,7 +42622,7 @@
       "signature": "fn declare_accessor( k: &mut Kernel, lg: &LogicPrelude, cr: &RecordNames, is_ideal: NameId, which: usize, suffix: &str, ns: NameId, ) -> Result<NameId, KernelError>",
       "test_file_members": 0,
       "sites": [
-        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:872",
+        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:817",
         "crates/axeyum-lean-kernel/src/nat_prelude/module_setoid.rs:473",
         "crates/axeyum-lean-kernel/src/nat_prelude/subgroup_setoid.rs:420"
       ]
@@ -43145,7 +43145,7 @@
       "test_file_members": 0,
       "sites": [
         "crates/axeyum-lean-kernel/src/int_prelude/two_squares.rs:773",
-        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:367",
+        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:371",
         "crates/axeyum-lean-kernel/src/rat_prelude/binomial_s.rs:316"
       ]
     },
@@ -46527,7 +46527,7 @@
       "signature": "fn declare_bot(k: &mut Kernel, cr: &RecordNames, ns: NameId) -> Result<NameId, KernelError>",
       "test_file_members": 0,
       "sites": [
-        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:920",
+        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:865",
         "crates/axeyum-lean-kernel/src/nat_prelude/subgroup_setoid.rs:397"
       ]
     },
@@ -48800,7 +48800,7 @@
       "signature": "fn declare_quotient_equiv( k: &mut Kernel, lg: &LogicPrelude, cr: &RecordNames, is_ideal: NameId, quotient: NameId, quot_equiv: NameId, ns: NameId, ) -> Result<NameId, KernelError>",
       "test_file_members": 0,
       "sites": [
-        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:2131",
+        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:2076",
         "crates/axeyum-lean-kernel/src/nat_prelude/structures_setoid.rs:3506"
       ]
     },
@@ -49158,7 +49158,7 @@
       "signature": "fn declare_top( k: &mut Kernel, lg: &LogicPrelude, cr: &RecordNames, ns: NameId, ) -> Result<NameId, KernelError>",
       "test_file_members": 0,
       "sites": [
-        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:931",
+        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:876",
         "crates/axeyum-lean-kernel/src/nat_prelude/subgroup_setoid.rs:368"
       ]
     },
@@ -49357,7 +49357,7 @@
       "signature": "fn declare_zero_mul( k: &mut Kernel, cr: &RecordNames, deps: &IdealDeps, ns: NameId, ) -> Result<NameId, KernelError>",
       "test_file_members": 0,
       "sites": [
-        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:437",
+        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:441",
         "crates/axeyum-lean-kernel/src/rat_prelude/probability_s.rs:1422"
       ]
     },
@@ -49592,7 +49592,7 @@
       "signature": "fn div_succ_var(d: &mut IntDev<'_>, p: CRealPrelude, k: ExprId, j: ExprId) -> ExprId",
       "test_file_members": 0,
       "sites": [
-        "crates/axeyum-lean-kernel/src/creal/geometric.rs:4084",
+        "crates/axeyum-lean-kernel/src/creal/geometric.rs:4080",
         "crates/axeyum-lean-kernel/src/creal/series.rs:2013"
       ]
     },
@@ -50373,7 +50373,7 @@
       "signature": "fn intro_and( k: &mut Kernel, lg: &LogicPrelude, props: &[ExprId; N_CONJ], proofs: &[ExprId; N_CONJ], ) -> ExprId",
       "test_file_members": 0,
       "sites": [
-        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:797",
+        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:742",
         "crates/axeyum-lean-kernel/src/nat_prelude/subgroup_setoid.rs:220"
       ]
     },
@@ -51716,7 +51716,7 @@
       "signature": "fn nest_and(k: &mut Kernel, lg: &LogicPrelude, props: &[ExprId; N_CONJ]) -> ExprId",
       "test_file_members": 0,
       "sites": [
-        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:787",
+        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:732",
         "crates/axeyum-lean-kernel/src/nat_prelude/subgroup_setoid.rs:210"
       ]
     },
@@ -52438,7 +52438,7 @@
       "signature": "fn project_and( k: &mut Kernel, lg: &LogicPrelude, props: &[ExprId; N_CONJ], h: ExprId, which: usize, ) -> ExprId",
       "test_file_members": 0,
       "sites": [
-        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:815",
+        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:760",
         "crates/axeyum-lean-kernel/src/nat_prelude/subgroup_setoid.rs:238"
       ]
     },
@@ -52884,7 +52884,7 @@
       "signature": "fn respects_stmt(k: &mut Kernel, c: &RCtx, i: ExprId) -> ExprId",
       "test_file_members": 0,
       "sites": [
-        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:720",
+        "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:665",
         "crates/axeyum-lean-kernel/src/nat_prelude/subgroup_setoid.rs:159"
       ]
     },
@@ -54930,7 +54930,7 @@
         "crates/axeyum-lean-kernel/src/creal.rs:8224",
         "crates/axeyum-lean-kernel/src/creal/archimedean.rs:53",
         "crates/axeyum-lean-kernel/src/creal/convergence.rs:276",
-        "crates/axeyum-lean-kernel/src/creal/geometric.rs:4084",
+        "crates/axeyum-lean-kernel/src/creal/geometric.rs:4080",
         "crates/axeyum-lean-kernel/src/creal/inverse.rs:173",
         "crates/axeyum-lean-kernel/src/creal/product.rs:137",
         "crates/axeyum-lean-kernel/src/creal/series.rs:2013",

@@ -37,6 +37,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts" / "private-helper-census.py"
@@ -51,11 +52,11 @@ def load_module():
     return mod
 
 
-def run_check(cwd: pathlib.Path) -> int:
+def run_check(cwd: pathlib.Path) -> subprocess.CompletedProcess:
     return subprocess.run(
         [sys.executable, str(cwd / "scripts" / "private-helper-census.py"),
          "--check"],
-        cwd=cwd, capture_output=True, text=True, check=False).returncode
+        cwd=cwd, capture_output=True, text=True, check=False)
 
 
 def sandbox(work: pathlib.Path) -> pathlib.Path:
@@ -89,34 +90,31 @@ def sites_of(mod, source: str) -> list[dict]:
         return mod.scan(path, "m.rs")
 
 
-def main() -> int:
+def controls() -> list[tuple[str, bool, str]]:
     mod = load_module()
-    fails: list[str] = []
+    rows: list[tuple[str, bool, str]] = []
 
     def check(name: str, ok: bool, detail: str) -> None:
-        if ok:
-            print(f"  ok   {name}: {detail}")
-        else:
-            fails.append(f"{name}: {detail}")
-            print(f"  FAIL {name}: {detail}")
-
-    print("private-helper-census controls")
+        rows.append((name, ok, detail))
 
     # --- GREEN / STALE / MISSING ------------------------------------------
     with tempfile.TemporaryDirectory() as td:
         root = sandbox(pathlib.Path(td))
-        check("GREEN", run_check(root) == 0,
+        green = run_check(root)
+        check("GREEN", green.returncode == 0 and "PRIVATE_HELPER_CENSUS ok" in green.stdout,
               "--check is 0 against an unmodified tree")
 
         target = root / "artifacts" / "refactor" / ARTIFACT.name
         original = target.read_text()
         target.write_text(original.replace('"schema_version": 1',
                                            '"schema_version": 2', 1))
-        check("STALE", run_check(root) == 1,
+        stale = run_check(root)
+        check("STALE", stale.returncode == 1 and "is stale" in stale.stdout,
               "--check is 1 when the committed artifact's bytes differ")
 
         target.unlink()
-        check("MISSING", run_check(root) == 1,
+        missing = run_check(root)
+        check("MISSING", missing.returncode == 1 and "is missing" in missing.stdout,
               "--check is 1 when the artifact is absent")
 
     # --- NORMALIZE ---------------------------------------------------------
@@ -164,11 +162,43 @@ def main() -> int:
     check("PUBLIC", got == {"hidden": "pub(crate)", "bare": "private"},
           f"`pub` is excluded and the rest are classified; got {got}")
 
-    print()
-    if fails:
-        print(f"PRIVATE_HELPER_CENSUS_CONTROLS FAIL ({len(fails)})")
+    return rows
+
+
+class PrivateHelperCensusControls(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        rows = controls()
+        expected = {"GREEN", "STALE", "MISSING", "NORMALIZE", "NORMALIZE-neg", "STRINGS", "COMMENTS", "LIFETIME", "PUBLIC"}
+        if len(rows) != len(expected) or {name for name, _, _ in rows} != expected:
+            raise AssertionError("private-helper control population changed")
+        cls.results = {name: (ok, detail) for name, ok, detail in rows}
+
+    def check_case(self, name: str) -> None:
+        ok, detail = self.results[name]
+        self.assertTrue(ok, detail)
+
+    def test_current_artifact(self): self.check_case("GREEN")
+    def test_stale_artifact(self): self.check_case("STALE")
+    def test_missing_artifact(self): self.check_case("MISSING")
+    def test_receiver_normalization(self): self.check_case("NORMALIZE")
+    def test_distinct_steps_remain_distinct(self): self.check_case("NORMALIZE-neg")
+    def test_literal_content(self): self.check_case("STRINGS")
+    def test_comments_and_braces(self): self.check_case("COMMENTS")
+    def test_lifetimes(self): self.check_case("LIFETIME")
+    def test_public_exclusion(self): self.check_case("PUBLIC")
+
+
+def main() -> int:
+    rows = controls()
+    print("private-helper-census controls")
+    for name, ok, detail in rows:
+        print(f"  {'ok' if ok else 'FAIL'} {name}: {detail}")
+    failures = sum(not ok for _, ok, _ in rows)
+    if failures:
+        print(f"PRIVATE_HELPER_CENSUS_CONTROLS FAIL ({failures})")
         return 1
-    print("PRIVATE_HELPER_CENSUS_CONTROLS ok|controls=8")
+    print(f"PRIVATE_HELPER_CENSUS_CONTROLS ok|controls={len(rows)}")
     return 0
 
 

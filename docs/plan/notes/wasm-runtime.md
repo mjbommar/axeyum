@@ -4214,3 +4214,51 @@ tests use genuine receipts, ordinary genuine source comparisons and quotas.
 Only rustfmt parsing, not typecheck/tests/wiring. It is no exposed API or
 completed route; distinction and WASM codec remain to write. Keep v1 retained.
 Mainv13 and fresh runtime/broad/kernel gates remain active/incomplete.
+
+### 2026-12-10 — both actual WASM profiles pass; gate reachability repaired
+
+Combinedb418b6ee target-v2 terminal0: debug AND release build/Clippy, each
+Node7827/Chromium7827/UI252 PASS. Independent current-source, stage-exit,
+actual-log, artifact/gzip and final release-pkg audit valid:
+/var/tmp/axeyum-wasm-integration-target-v2-independent-audit.json. Debug
+SHAc70e417a2f28c4bb677c06d92394f49c1e7eb697afc27b83e19b13714b54a56e.
+These are finite runtime checks, no universal theorem or speedup. Broad-v2
+PID3207201 now executes workspace/full-solver/minimum; still no fresh kernel.
+
+Main aggregate-v13 terminal1 at control reachability (27 vs baseline15).
+Twelve modules were missing gate wiring. Eleven separately passed202 tests;
+private-helper census used a custom CLI runner, so unittest ran0/exit5.
+Adapted its existing nine checks into nine named standard tests, preserving
+the CLI and correcting its reported control count. Stale/missing checks now
+require proper refusal text as well as exit1, so a crash cannot substitute.
+Generated census refresh changes only27 line references; every other JSON
+value, population and grouping unchanged (independent normalized comparison).
+No kernel/proof content changed. Full combined13-module runner231tests/1skip
+PASS; private9 PASS and2 scratch guard deletions each baseline9/killed1 PASS.
+Reachability343modules/328executed/15orphans; baseline15 unchanged.
+Audit:/var/tmp/axeyum-wasm-reachable-controls-repair-v2-audit.json.
+
+Read-only aggregate-scope check exposed15 unrecorded differences. Added nine
+previously shell-only checks to preferred gate; normalized two Python
+invocations and made fallback kernel conformance use the preferred required
+corpus/rerun flags. Scope now573 shell/629 just steps; all64 remaining
+differences already accepted, expectation file unchanged. No weakening or
+raised baseline. Actual mainv14 PID3258232/session80933 now running under40G,
+pins all repaired inputs. Kernel-v3 PID3258242/session68751 plus auditor94207
+waits for v14; v2 failed v13 prerequisite before build, no kernel test result.
+
+Next native batchf880f2c85 implemented admitted invariant production and
+independent replay from draft-v2, with charged component work, complete source
+comparison, histogram, sorting and copies. Retained old49a01ba6 binary and
+immutable Git2333-file audit before extension; storage guard1/1 PASS.
+Initial compositef2e5f8df passed3+4+6 tests but Clippy failed4 diagnostics;
+full CAS/guards unexecuted, binary retained. Lint-only fixc607c34d7 borrows
+component errors and names variants explicitly, no suppression. New40cb67c4
+passes invariant3/helper4/Sylow6/native Clippy/fullCAS2259/0/11 (2270 authority)
+independently source/binary/list/log audited. Binary
+0ca1e71fe1a982e111185eacb5b43174744457444cb0eb01b9a5019e2671934b;
+/var/tmp/axeyum-wasm-invariants-followup-v3-independent-audit.json.
+Storage/source controls-v3 PID3252695 remain running; no host/runtime/broad/
+kernel passes for this new batch. Distinction and WASM codec remain required.
+Final integration path review must additionally preserve these new primary
+gate/test/inventory repairs and merge both new control registrations.
