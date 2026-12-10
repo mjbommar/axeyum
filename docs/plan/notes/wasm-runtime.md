@@ -3068,3 +3068,17 @@ successfully reports just1.58.0 and parses current Justfile --summary (234 names
 No recipes run, no full aggregate green claim. No global installation or repo
 code change. Receipts ...-just-local-audit.json, ...-just-parse-audit.json and
 ...-center-fmt-audit.json; use local executable/PATH for post-merge aggregate.
+
+
+### Source-preserving integration preview and center build gate
+
+Refreshed clean merge preview primary9b18ac3d6 versus enum352136aeb yields
+tree0e4b9bb9d92e89d3070b53576144d1a2b342adb4. All2317 recorded source files
+match validation SHA-256 contents, sourcefec9692c. Receipt
+/var/tmp/axeyum-wasm-tables-integration-preview-audit.json; no merge performed.
+
+Center fullsolver2010/0/0 passed, independent exact source/binary/name audit valid,
+sourcefebb8ae5. Minimum premerge all-target compilation completed0, audit valid:
+26 workspace libraries/952 compiler units; not test execution/full aggregate.
+Kernel compiled2655 authority names, waits for earlier40G runtime terminal0.
+Earlier live partial2527/0/1 across2528 names valid; incomplete. No source edits.
