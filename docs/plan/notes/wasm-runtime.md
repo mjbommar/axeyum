@@ -4155,3 +4155,32 @@ frozen source, adding a WASM route, or making a speed claim.
 Sylow controls progress now6 native suites complete, each actual baseline1/
 killed1; remaining3 WASM controls running. Combined host compilation and
 main aggregate-v13 live; target/broad/kernel controllers waiting.
+
+### 2026-12-10 — admitted cycle-order prerequisite isolated
+
+Created /var/tmp/axeyum-wasm-group-invariants branch
+agent/wasm/group-invariants-admission from combined571379619, leaving all
+current validation source frozen. Read architecture review and foundational
+DAG before refactor. Commit847bac2bc (8files/stat verified) adds private
+budgeted cycle/checked-LCM element order and wires it into admitted Sylow
+production, retaining ambient-order consistency and overflow refusal.
+Visited storage/header admitted before allocation, degree and point/GCD work
+share one GroupBudget. No cycle-list or temporary permutation is retained.
+Resource accounting differs from repeated powers; no benchmark/speed claim.
+
+Four finite tests written: all874 permutations through degree6 against
+independent repeated multiplication, disjoint coprime-cycle overflow, shared/
+exact/lower budgets, and zero/positive visited storage. No certificate altered
+or forged. One scratch storage guard registered. Anchors323/1446/0stale PASS.
+No test result yet. Focused native/helper4+Sylow6+Clippy controller PID3230841/
+session5382 pins49a01ba648e892469f15020949599999a78759a65883ed123e8a493baebbfeb5
+(2333files); guard PID3231328/session16067 waits for it and requires baseline1/
+killed1. Full/host/runtime/broad/kernel scopes not run on this new batch.
+Admitted invariants/distinction and their WASM routes remain to implement.
+
+Earlier combinedb418b6ee now host-focused3/0/0 PASS, binary
+f3333c5424a4c870f04e2c4bc5cff76d37812f345fb66f662c8e6846c96ba7c5,
+actual-list/executed-name audit valid. Full combined host/native checks still
+running. Mainv13 live at trust-closure controls; actual target/broad/kernel
+controllers waiting, not passed. Root lane compacted with detailed historical
+frames retained in these notes; full objective and outstanding gates unchanged.
