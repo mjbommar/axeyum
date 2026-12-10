@@ -96,9 +96,22 @@ def validate(manifest: dict[str, Any] | None = None) -> dict[str, Any]:
             raise QualificationError(
                 "settled candidate lacks checked axiom-free kernel evidence"
             )
+        unlock_dependencies = candidate.get("direct_unlock_dependencies")
+        if (
+            not isinstance(unlock_dependencies, dict)
+            or set(unlock_dependencies) != set(candidate["direct_unlocks"])
+        ):
+            raise QualificationError("candidate direct unlock population changed")
         for unlock_id in candidate["direct_unlocks"]:
+            dependencies = unlock_dependencies[unlock_id]
+            if (
+                not isinstance(dependencies, list)
+                or dependencies != sorted(set(dependencies))
+                or candidate["fact_id"] not in dependencies
+            ):
+                raise QualificationError("candidate direct unlock dependencies invalid")
             unlock = load(FACTS / (unlock_id.replace("F:", "F-") + ".json"))
-            if unlock.get("depends_on") != [candidate["fact_id"]]:
+            if unlock.get("depends_on") != dependencies:
                 raise QualificationError("candidate direct unlock changed")
         stream = pathlib.Path(source["coverage_root"]) / "streams" / candidate[
             "artifact_file"

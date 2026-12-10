@@ -8063,6 +8063,12 @@ SUITES["carrier-correspondence"] = (
 # check, so each kills exactly one test.
 # --------------------------------------------------------------------------
 
+SUITES["fib-child-unlock-dependencies"] = (
+    "scripts/check-autogenesis-nat-fib-child-qualification.py",
+    Unittest("scripts.tests.test_check_autogenesis_nat_fib_child_qualification"),
+    [("exact direct unlock dependencies", '            if unlock.get("depends_on") != dependencies:', "            if False:")],
+)
+
 SUITES["private-helper-census-artifact"] = (
     "scripts/private-helper-census.py",
     Unittest("scripts.tests.test_private_helper_census"),

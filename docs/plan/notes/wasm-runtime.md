@@ -4289,3 +4289,24 @@ source has no host/runtime/broad/kernel pass. WASM invariant/distinction
 codecs/publication still to implement; reviewed required wire data and
 independent second-source statement binding. Older combinedb418b6ee runtime
 passes remain on that frozen batch and are not relabeled for this extension.
+
+### 2026-12-10 — aggregate v14 terminal and exact qualification refresh
+
+Actual aggregate v14 terminal1 in facts: Fibonacci qualification expected stale
+dependency lists. Ledger commit237c1abdd had added native Fibonacci-recurrence
+and monotonicity edges. Preserve ledger and proof/status/authority fields; refresh
+only candidate dependency metadata and add complete direct-unlock dependency
+receipts checked for exact population, sorted uniqueness, candidate inclusion and
+live equality. Existing checker singleton assumption replaced with exact receipts.
+Eight focused tests PASS; scratch guard deletion baseline8/killed exactly1 PASS.
+Initial candidate-only refresh still failed direct-unlock check; retained as a
+failed intermediate attempt, not a pass. No qualification proof credit added.
+
+Combined broad-v2 terminal0: independently audited workspace6156/0/15, full-feature
+solver2010/0/0, minimum-feature compilation26 libraries/952 artifact units.
+Fresh combined kernel-v3 terminal1 before build because aggregate v14 failed;
+no kernel execution claim. Native distinction controls-v4 terminal0, three suites
+each baseline1/killed1. Native cf6 remains isolated. New wire child83cd16f0d
+adds full invariant and dual-source distinction receipts; four host tests plus
+one histogram predicate written. Followup-v1 PID3306089 confirmed live compiling
+its own release kernel dependency; no host pass yet. Main playground unchanged.

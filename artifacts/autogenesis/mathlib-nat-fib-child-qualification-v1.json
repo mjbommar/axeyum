@@ -38,12 +38,18 @@
       "prior_producer_outcome": "producer-decline:terminal-not-constant-headed-equality",
       "original_head": "Nat.Coprime",
       "whnf_head": "Eq",
-      "direct_unlocks": ["F:ml430-nat-gcd-fib-add-self-5a92d5e3"]
+      "direct_unlocks": ["F:ml430-nat-gcd-fib-add-self-5a92d5e3"],
+      "direct_unlock_dependencies": {
+        "F:ml430-nat-gcd-fib-add-self-5a92d5e3": [
+          "F:ml430-nat-fib-coprime-fib-succ-162fc738"
+        ]
+      }
     },
     {
       "fact_id": "F:ml430-nat-fib-le-fib-succ-d1ef4a3d",
       "fact_dependencies": [
         "F:ml430-nat-fib-add-two-b86e0c82",
+        "F:nat-fib-add-two",
         "F:nat-le-add-right",
         "F:nat-zero-le"
       ],
@@ -57,7 +63,13 @@
       "prior_producer_outcome": "producer-decline:terminal-not-exact-equality",
       "original_head": "LE.le",
       "whnf_head": "Nat.le",
-      "direct_unlocks": ["F:ml430-nat-fib-mono-cc6afe09"]
+      "direct_unlocks": ["F:ml430-nat-fib-mono-cc6afe09"],
+      "direct_unlock_dependencies": {
+        "F:ml430-nat-fib-mono-cc6afe09": [
+          "F:ml430-nat-fib-le-fib-succ-d1ef4a3d",
+          "F:nat-monotone-of-le-succ"
+        ]
+      }
     }
   ],
   "selection": {

@@ -52,6 +52,14 @@ class FibChildQualificationTests(unittest.TestCase):
         with self.assertRaisesRegex(MODULE.QualificationError, "direct unlock"):
             MODULE.validate(changed)
 
+    def test_direct_unlock_dependencies_are_exact(self) -> None:
+        changed = copy.deepcopy(self.manifest)
+        candidate = changed["candidates"][1]
+        unlock_id = candidate["direct_unlocks"][0]
+        candidate["direct_unlock_dependencies"][unlock_id] = [candidate["fact_id"]]
+        with self.assertRaisesRegex(MODULE.QualificationError, "direct unlock changed"):
+            MODULE.validate(changed)
+
     def test_dependency_receipt_mutation_is_rejected(self) -> None:
         changed = copy.deepcopy(self.manifest)
         changed["candidates"][1]["fact_dependencies"] = [

@@ -142,22 +142,19 @@ retains all prior rows. These signature counts are not mathematical proofs.
 
 Combinedb418b6ee actual debug AND release build/Clippy PASS; each profile
 Node7827/Chromium7827/UI252 independently artifact/log audited PASS.
-Broad-v2 PID3207201 now runs workspace/full-solver/minimum. Fresh kernel-v3
-PID3258242 waits on main aggregate-v14. Earlier kernel-v2 exited1 before build.
+Broad-v2 terminal0: workspace6156/0/15, fullsolver2010/0/0, minimum26/952.
+Kernel-v3 exited1 before build on aggregate-v14 prerequisite; no kernel pass.
 
-Mainv13 terminal1 at orphan-control ratchet. Wire12 modules in both gates;
-custom census now9 real tests. Combined231tests/1skip,2 guard controls each
-baseline9/killed1 PASS. Inventory refresh changes only line references.
-Orphan baseline15 retained. Align15 unrecorded aggregate differences;
-remaining64 previously accepted differences unchanged. V14 PID3258232 running,
-no aggregate pass. Preserve earlier footprint/canonicity/trust repairs.
+Mainv14 terminal1: stale Fibonacci qualification dependencies after historical
+ledger refresh. Preserve ledger; record exact candidate/direct-unlock lists.
+Eight tests and scratch guard baseline8/killed1 PASS. Earlier orphan12 wiring,
+census line-only refresh, remaining64 accepted scope differences preserved.
+No aggregate pass.
 
-Next batch native invariantsf880f2c85/lintc607c34d7: source40cb67c4 passes
-invariant3/helper4/Sylow6/native Clippy/fullCAS2259/0/11 independently audited.
-Two storage/source controls-v3 each1/1 PASS; old helper49a01ba6 storage1/1
-PASS with immutable Git/binary audit. Distinction/WASM binding remain pending.
-New distinctionf15f96491 oncf6e78f4: focused4 PASS; followup PID3283341 and
-three controls PID3283427 running/waiting. No new WASM binding or speed claim.
+Native invariants/distinction cf6e78f4: fullCAS2263/0/11, focused4+3+4+6 and
+Clippy PASS; three controls-v4 each1/1 PASS. New isolated wire83cd16f0d adds
+complete tuples and independent source degrees; followup PID3306089 live.
+Host/runtime/integration pending; no speed or kernel-proof claim.
 
 Next: finish gates; audit-v5 covers39 paths/control merge, recheck final heads;
 integrate only after required checks, then continue the full
