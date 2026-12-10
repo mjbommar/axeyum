@@ -3155,3 +3155,20 @@ Merge hygiene97655 completed0/PASS: census current, generated tables and
 partition edges current. Shape duplicates skipped(no-binary); kernel projection
 not-answerable without live declaration count. These are not passed checks.
 Aggregate2767738/tool30826 remains live waiting for center kernel terminal0.
+
+
+### Isolated conjugacy exact-orbit prerequisite
+
+New worktree /var/tmp/axeyum-wasm-group-conjugacy, branch
+agent/wasm/group-conjugacy-admission from centercee6765c6, early7da475b5e and
+source89acbf45b. Legacy verifier source checks partition/closure but lacked
+explicit single-orbit condition. Added one-orbit breadth-first comparison and
+member-degree guard;3 tests use genuine native receipts or ordinary predicates.
+No altered receipt/acceptance construction. Formatted/whitespace checked only;
+no Rust compilation/test result. ADR3500 distinguishes this prerequisite from
+pending cumulative admission. No merge before center and primary aggregate.
+Center partial224/0/0 of2655 valid on sourcee4d2902f, binary
+bd019a3ee450c05f1c828dff7f264e2429d16fa67c8ef0ff6047aea001a34e90.
+Controllers2732658/2767738 still live; aggregate has not run recipes.
+Status append initially exceeded3000-byte budget and was refused before writing;
+removed duplicated integration procedure to keep status compact.

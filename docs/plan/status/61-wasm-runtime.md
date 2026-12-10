@@ -32,13 +32,13 @@ older kernel terminal0. Auditor72164 queued. Minimum all-target build7214 PASS:2
 libraries/952 artifact units; source unchanged. Compilation is not test execution.
 All tested Rust fixed; at most two8G jobs beside one40G, never two40G runs.
 
-Integration: documented minimum premerge all-target compilation, squash via
-mandated lane-commit (active MERGE_HEAD refused), archive finished lanes, merge
-hygiene/pinned recount, then full aggregate before any subsequent merge.
-Checksum-verified local just1.58.0 at /var/tmp/axeyum-just-local/just parses234
-recipe names; no recipes/aggregate executed yet. Center fmt check PASS.
-
 Next: finish gates and integrate; continue
 [exposure review](../../research/11-design-review/2026-12-09-wasm-capability-exposure-review.md)
 (71 modules inventoried;53 outer labels and7 nested statistics labels traced;
 other nested/native mapping incomplete).
+
+Isolated conjugacy branch89acbf45b from center adds explicit single-orbit
+and member-degree obligations to legacy replay.3 genuine-output/ordinary
+predicate tests written; formatted only, not compiled/run. Admitted production,
+wire route and controls next. Both live validation frames unchanged.
+Center partial224/0/0 of2655 valid; incomplete. Aggregate waits as above.
