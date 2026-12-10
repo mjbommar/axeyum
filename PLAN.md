@@ -135,6 +135,7 @@ All4CAS/host check/Clippy independently PASS; focused/full suites pending.
 Requires actual2298CAS/196host name unions,11CASignored. Controls-v2 queues
 11suites/13deletions. Debug/release actual target-v1 then broad-v1 queued;
 UI expected324 derived from checked315+9, HTTP8780 exact bytes verified.
+Static catalog union53top-level/21group and59example/button mappings PASS.
 No combined native/full-runtime/broad/kernel pass or primary publication.
 
 Parent codec08:190host,6guards1/1, both actual profiles8176Node/Chromium and

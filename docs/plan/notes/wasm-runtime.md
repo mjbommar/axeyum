@@ -5069,3 +5069,18 @@ charges; i128coordinates need their own size-aware storage check; private
 ntheory mul_mod is only a reuse candidate and inversion needs separate work/
 representation analysis. Source frame retained in matrix-budget-review-v1-
 sources.json. No runtime failure, new public API or speedup asserted.
+
+### 2026-12-10 — combined catalog and example population audit
+
+Source catalog union independently compared checked codec/root branches with
+actual combined tree: codec52top-level/21group, root53top-level/9group, combined
+53top-level/21group equals union with no duplicates/loss. All nested catalog
+operation names appear in shared runtime cases; this is source presence only.
+Receipt `/var/tmp/axeyum-wasm-capability-integration-catalog-union-v1-audit.json`.
+Evaluated actual combined EXAMPLES definition in isolated NodeVM and compared
+all chips:59unique example keys/59unique buttons, all mapping to string inputs.
+Receipt `/var/tmp/axeyum-wasm-capability-integration-examples-v1-audit.json`.
+These checks do not execute operations, worker flows or mathematical algorithms
+and do not establish complete native coverage. Full manifest native dump and
+combined validation controllers revalidated live; no restart or terminal result
+inferred from observation delay.
