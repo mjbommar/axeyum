@@ -18,7 +18,8 @@ Release15767923/gzip4541783 SHA65836a586ad983af1bbbdf652335adf2897686d89bb418f0d
 Primary ignored package refreshed to exact release; Chromium7433/UI180 PASS.
 Hygiene initially found snapshot-dependent census ordering; comparison fix
 passes25 tests, isolated guard deletion kills exactly1/25; census artifact retained.
-Hygiene rerun97655 pending. Aggregate30826 waits for center kernel/audit0, then
+Hygiene97655 PASS; shape duplicates unavailable/kernel projection unanswerable.
+Aggregate2767738/30826 waits for center kernel/audit0, then
 actual just check in exclusive40G scope; no recipe result yet. No next merge.
 
 Center branch /var/tmp/axeyum-wasm-group-center: native8/Clippy/CAS2227/0/11,

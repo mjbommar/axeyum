@@ -3150,3 +3150,8 @@ serialized batch plus40G/no-swap scope; no aggregate recipes executed yet.
 Controller /var/tmp/axeyum-wasm-tables-postmerge-aggregate.py checks frozen
 Rust/manifests plus gate-fix files/justfile before and after. First-failure
 semantics remain explicit; no next merge before a successful full gate.
+
+Merge hygiene97655 completed0/PASS: census current, generated tables and
+partition edges current. Shape duplicates skipped(no-binary); kernel projection
+not-answerable without live declaration count. These are not passed checks.
+Aggregate2767738/tool30826 remains live waiting for center kernel terminal0.
