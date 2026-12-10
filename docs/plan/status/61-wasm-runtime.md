@@ -22,10 +22,9 @@ No center integration yet. Source and binary evidence retained.
 Conjugacy isolated: exact-orbit/member-degree obligations, admitted native and
 WASM codec/replay/UI implemented. Native12/host4/BOTH Clippy PASS. FullCAS
 2234/0/11 over2245 names and fullhost166/0/0 PASS on97bb6ce5; exact audits.
-All7 controls each kill1, combined audit valid. Original three
-wire controls and first kernel compilation interrupted by disk ENOSPC; no kernel
-tests ran. Downstream queues stopped on prerequisites. Freed32603897856 bytes
-from idle incremental caches only; binaries/WASM retained. Failed logs preserved.
+All7 controls each kill1, combined audit valid. First wire/kernel builds hit
+ENOSPC; failed logs preserved. Freed idle incremental caches only; recovery
+passed, binaries/WASM retained.
 
 Recovery followup v2 2790250/80839 completed0. Target v2 2790416/86158 now
 BOTH wasm32 profiles build/Clippy/Node7544/Chromium7544/UI198 PASS; audit
@@ -44,5 +43,5 @@ labels enumerated and initially traced in all11 domains; combined source audit
 valid over33 files. No transitive coverage or comprehensive resource-admission
 claim. Root/polynomial follow-through requirements recorded, not implemented.
 Initial non-CAS exports traced (12 functions+1 class); no transitive claim.
-Six-file integration source audit valid.
+Six-file integration audit valid. Remaining group reexports reviewed.
 Conjugacy kernel32/0/0 of2655; incomplete. Center complete.

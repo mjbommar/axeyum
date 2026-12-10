@@ -730,3 +730,25 @@ do not establish global request cancellation, cumulative heap admission or
 complete proof availability for every solver verdict. The Lean report's
 provenance is untrusted metadata rather than byte authentication. No altered
 artifact or operational reproduction was constructed during this review.
+
+
+## Remaining native permutation-group candidates
+
+The main module reexports [Sylow/structural operations](../../../crates/axeyum-cas/src/permgroup_sylow.rs)
+and [isomorphism/presentation operations](../../../crates/axeyum-cas/src/permgroup_iso.rs).
+They must be included when assessing further group exposure; reading only the
+main file's methods misses this surface. These names are candidates, not
+additional labels in the current primary WASM catalog:
+
+| Native family | Admission and result obligations before exposure |
+| --- | --- |
+| `derived_subgroup` | Native production currently materializes all ordered-pair commutators after an element ceiling of2,000. Admit pair work, permutation products/inverses, retained generators and subgroup construction/replay cumulatively; preserve both complete orders and action dimensions. |
+| `sylow_subgroup`, `sylow_count` | Admit candidate search, subgroup construction, conjugation/recount and certificate copying; preserve prime/source identities and the distinction between a subgroup and a certified count. |
+| `is_normal`, `normal_closure`, `quotient_order` | Preserve ambient/subgroup action, containment and normality obligations. Admit conjugation/closure and both producer/checker paths; a quotient order is not a quotient multiplication table. |
+| `invariants`, `distinguish` | Review their dependent center/derived/order/conjugacy computations. A differing invariant can distinguish groups; agreement of the carried tuple is not an isomorphism conclusion. |
+| `isomorphism` | Preserve explicit isomorphic, not-isomorphic and unknown outcomes. The native negative reasons distinguish an invariant difference from constrained-search exhaustion. Admission must cover candidate generation, backtracking/relators, subgroup construction and replay; an element bound alone is not a search-work bound. |
+| `presentation` | Preserve relators, source order and completed-versus-declined coset enumeration. Admit relator word volume, table construction and checker work. A declined enumeration must not be promoted to a completed cardinality argument. |
+
+These are source-review requirements, not completed admitted implementations,
+new runtime evidence or a claim that every native group helper was traced.
+The prospective center/conjugacy integration remains separate and gated.

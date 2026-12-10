@@ -3377,3 +3377,13 @@ All-target default-feature workspace compilation terminal0. Audit valid on
 build-finished success and unchanged source identities. Compilation is not
 test execution. Conjugacy kernel first32-name batch passes32/0/0; remainder
 live. Broad waits for kernel/audit; aggregate remains queued. No integration.
+
+### Remaining group reexports reviewed
+
+Reviewed permgroup_sylow and permgroup_iso public families in addition to main
+methods: Sylow/count, normality/closure/quotient order, invariants/distinguish,
+isomorphism and presentation. Added scoped exposure obligations to review.
+Native distinguish agreement is inconclusive; isomorphism negatives separate
+invariants from exhaustion; coset enumeration separates completion/decline.
+No new route or runtime claim. Derived pair materialization requires cumulative
+admission beyond its2000-element ceiling. Existing kernel remains live.
