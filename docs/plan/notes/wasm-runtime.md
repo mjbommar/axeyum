@@ -4184,3 +4184,33 @@ actual-list/executed-name audit valid. Full combined host/native checks still
 running. Mainv13 live at trust-closure controls; actual target/broad/kernel
 controllers waiting, not passed. Root lane compacted with detailed historical
 frames retained in these notes; full objective and outstanding gates unchanged.
+
+### 2026-12-10 — combined full-library audit and helper prerequisite pass
+
+Combined followup-v1 terminal0, sourceb418b6ee: native6/host3, both all-target
+release Clippy, fullCAS2252/0/11 over2263 authority names, fullhost178/0/0.
+Independent source/binary/list/executed-log audit valid:
+/var/tmp/axeyum-wasm-integration-followup-v1-independent-audit.json.
+All9 original Sylow controls terminal0 and independently source/exit/log audited
+on36150e94, each baseline1/killed1:
+/var/tmp/axeyum-wasm-sylow-controls-v1-independent-audit.json. Scope retained
+as original guards, not relabeled as combined runtime evidence. Actual combined
+WASM target-v2 debug build exit0 (4m15s compile, not a runtime benchmark);
+Clippy/glue/Node/Chromium/UI and release profile remain running/pending.
+
+Separate helper49a01ba6 followup-v1 terminal0:4 helper tests (including actual
+874-small-permutation check),6 genuine Sylow tests and native Clippy PASS.
+Independent source/binary/list/log audit valid; binary
+41d271d1c58c4b2cceddfa9071ca350da3e5ed1db0e218e7a234aece6d8458b3.
+Audit:/var/tmp/axeyum-wasm-invariants-followup-v1-independent-audit.json.
+Storage control baseline1 has passed; mutant still running, no guard pass yet.
+
+Prepared native invariant composition outside the frozen crate source at
+/var/tmp/axeyum-wasm-invariants-admitted-draft-v2.rs. It composes admitted
+component paths, full source-order comparison, histogram/cycle arithmetic,
+class-size sorting/copies and independent component replay. V2 additionally
+charges borrowed word/index comparisons to handled-word quota. Three draft
+tests use genuine receipts, ordinary genuine source comparisons and quotas.
+Only rustfmt parsing, not typecheck/tests/wiring. It is no exposed API or
+completed route; distinction and WASM codec remain to write. Keep v1 retained.
+Mainv13 and fresh runtime/broad/kernel gates remain active/incomplete.
