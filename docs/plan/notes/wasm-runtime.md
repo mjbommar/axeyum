@@ -4997,3 +4997,24 @@ regenerated, hygiene-v2 running. Inventory-v1 omitted paths (usage error);
 explicit changed-Rust scan-v2 finds no pinned subjects. No native compilation,
 actual WASM, broad/fullsolver or kernel pass on combined source yet. Main pkg
 unchanged; all parent validation remains frozen and independent.
+
+### 2026-12-10 — aggregate failure, bounded binding search repair
+
+Actual aggregate-v18 terminal1, source unchanged: genuine loadplan-hazmat
+binding exhausted2Mnode allowance. Counts135instances/284hypotheses/282represented
+and351structural corruptions caught also miss unchanged floors290/290/370.
+No floor lowered, no success inferred for skipped later recipes or dependent
+kernels. Native dump captured unchanged genuine module plus binary/query/module
+hashes under `/var/tmp/axeyum-wasm-lra-loadplan-capture-v1*`.
+Search now prefers constraints connected to already bound variables and matches
+known factors first. Changes traversal only; all candidates remain eligible,
+sort/injectivity/atom guards and independent verify_binding unchanged. Genuine
+29declaration excerpt (15carriers/14hypotheses) test binds under fixed10Knodes
+and independently verifies; prior source exhausts same bound. Budget1 still
+refuses. Regression audit `/var/tmp/axeyum-wasm-lra-connected-regression-v1-audit.json`.
+205focused tests PASS; isolated route-vocabulary guard baseline6/killed1 PASS.
+Full manifest recheck running on pinned source366e391b, unchanged floors, under
+40G/no-swap scope; no general performance or full aggregate claim.
+Latest root native pipeline terminal0:6focused/165host/2227CAS with11ignored,
+sourcea9f036b2. Full independent retention still needed. Actual combined
+hygiene-v2 exit0; prebuilt shape/kernel projection explicitly skipped.

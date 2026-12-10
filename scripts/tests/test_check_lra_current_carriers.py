@@ -64,3 +64,28 @@ class CurrentCarrierTests(unittest.TestCase):
         self.assertIsNotNone(phi, detail)
         self.assertEqual(len(hypotheses), 2)
         self.assertEqual(HB.verify_binding(phi, hypotheses, allowed, carriers, sorts), [])
+
+    def test_genuine_loadplan_binding_fits_connected_search_budget(self):
+        fixture = json.loads((ROOT / "scripts/tests/fixtures/lra-current-loadplan-excerpt-v1.json").read_text())
+        query = ROOT / fixture["instance"]
+        self.assertEqual(hashlib.sha256(query.read_bytes()).hexdigest(), fixture["instance_sha256"])
+        source = "\n".join(fixture["declarations"])
+        carriers, raw, unaccounted = HB.read_module(source)
+        self.assertEqual(unaccounted, [])
+        sorts, assertions = HB.read_query(query)
+        self.assertEqual(len(assertions), 90)
+        hypotheses = [(name, carrier, HB.lean_atom(ty, carrier)) for name, carrier, ty in raw]
+        self.assertEqual(len(hypotheses), 14)
+        pool, allowed = {}, set()
+        for index in fixture["indices"]:
+            for atom in assertions[index]:
+                if atom not in allowed:
+                    pool.setdefault(HB.signature(atom), []).append((atom, index))
+                    allowed.add(atom)
+        inputs = [(name, atom) for name, _, atom in hypotheses]
+        phi, _, detail = HB.bind(inputs, carriers, pool, sorts, budget=10_000)
+        self.assertIsNotNone(phi, detail)
+        self.assertEqual(HB.verify_binding(phi, hypotheses, allowed, carriers, sorts), [])
+        refused, _, detail = HB.bind(inputs, carriers, pool, sorts, budget=1)
+        self.assertIsNone(refused)
+        self.assertIn("exhausted", detail)

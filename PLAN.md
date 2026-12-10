@@ -148,15 +148,17 @@ standalone normalizer unchanged. Parent a8195focused/164host/fullCAS2226/0/11
 retained; remaining parent pipeline cancelled as superseded, no failure/pass
 inferred. Original native root guards1/1 passed on619e source (notes).
 
-Main aggregate-v18 live in full LRA binding sweep. Retained v15 binding/v17
-stale-anchor failures repaired:204checker tests, guards5/1+7/1,36harness tests
-and54binding controls PASS. Prior trust/canonicity/footprint, Fibonacci,
-census/orphan and scope repairs retained; merged-source gates remain required.
+Main aggregate-v18 terminal1: genuine loadplan binding exhausted2Mnodes;
+structural-mutation/hypothesis/represented floors also unmet. No floor lowered.
+Connected-variable/known-factor search order now binds captured14hypotheses
+within10Knodes; prior search exhausted that allowance. Independent replay and
+205focused tests PASS; guard control baseline6/killed1 PASS. Full manifest
+recheck live; aggregate/kernel still incomplete. Prior primary repairs retained.
 
 Combined source44e0ee8ae in isolated capability-integration checkout preserves
 43preview source files and353control suites. Registry floor165/all-held and
-36harness PASS. PLAN/catalog/census regenerated; hygiene-v2 running after stale
-census finding. No combined compile/runtime/kernel result or primary pkg change.
+36harness PASS. PLAN/catalog/census regenerated; hygiene-v2 PASS after census regeneration; missing
+prebuilt shape/kernel projection remain skipped. No combined compile/runtime/kernel result or primary pkg change.
 
 Next: finish latest root native/guard/target/broad/kernel gates, codec
 kernel and actual aggregate; refresh tree preview for latest root, integrate

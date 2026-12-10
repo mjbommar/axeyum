@@ -2107,11 +2107,21 @@ def bind(
 
     state = {"nodes": 0, "exhausted": False}
 
+    variables = [frozenset(f for mono, _ in atom[1] for f in mono)
+                 for _, atom in ordered]
+
     def extend(
-        index: int, phi: dict[str, str], used: frozenset[str], origins: tuple[int, ...]
+        remaining: tuple[int, ...], phi: dict[str, str], used: frozenset[str],
+        origins: tuple[int, ...]
     ) -> tuple[dict[str, str], tuple[int, ...]] | None:
-        if index == len(ordered):
+        if not remaining:
             return (phi, origins)
+        # Prefer constraints connected to the current correspondence. This only
+        # changes traversal order: every candidate and matching remains eligible.
+        index = min(remaining, key=lambda i: (
+            -len(variables[i].intersection(phi)),
+            len(source_atoms[signature(ordered[i][1])]), i))
+        rest = tuple(i for i in remaining if i != index)
         _name, atom = ordered[index]
         _, terms, _ = atom
         for candidate, origin in source_atoms.get(signature(atom), ()):
@@ -2129,14 +2139,14 @@ def bind(
                 if state["nodes"] > budget:
                     state["exhausted"] = True
                     return None
-                found = extend(index + 1, next_phi, next_used, origins + (origin,))
+                found = extend(rest, next_phi, next_used, origins + (origin,))
                 if found is not None:
                     return found
                 if state["exhausted"]:
                     return None
         return None
 
-    found = extend(0, {}, frozenset(), ())
+    found = extend(tuple(range(len(ordered))), {}, frozenset(), ())
     if found is not None:
         return (found[0], list(found[1]), "")
     if state["exhausted"]:
@@ -2221,7 +2231,11 @@ def _matchings(
     if not terms:
         yield phi, used
         return
-    mono, coeff = terms[0]
+    # Match already bound factors first, before branching on fresh names.
+    # Preserve all term pairings; the independent verifier is unchanged.
+    first = max(range(len(terms)), key=lambda i: sum(f in phi for f in terms[i][0]))
+    mono, coeff = terms[first]
+    rest = terms[:first] + terms[first + 1 :]
     for i, (cand_mono, cand_coeff) in enumerate(cand_terms):
         if cand_coeff != coeff:
             continue
@@ -2229,7 +2243,7 @@ def _matchings(
             mono, cand_mono, phi, used, carriers, sorts
         ):
             yield from _matchings(
-                terms[1:],
+                rest,
                 cand_terms[:i] + cand_terms[i + 1 :],
                 next_phi,
                 next_used,
