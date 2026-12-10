@@ -125,7 +125,7 @@ arithmetic; lift § 1029 and check a rule spanning both sections. Detail:
 
 **WASM expansion (`WIP`, wasm-runtime, 2026-12-10; user-directed).**
 Broad objective active; no completion/speedup claim. Primary pkg unchanged.
-Inactive archive recovery-v8 verified;4GiB disk gate unchanged.
+Inactive archive recovery-v9 verified;4GiB disk gate unchanged.
 [Evidence and failures](docs/plan/notes/wasm-runtime.md).
 
 Combined isolated capability-integration preserves group codec and bounded

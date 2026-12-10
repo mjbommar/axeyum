@@ -5455,3 +5455,16 @@ Together with independently audited6209nonkernel workspace/15ignored and
 all-target compilation is not kernel test execution or an MSRV claim. Latest
 matrix fullworkspace kernel tests and release compilation still live; no final
 aggregate, primary package publication or full-goal completion inferred.
+
+## Completed combined cache recovery for remaining matrix gates
+
+After combined broad completion and all independent audits, recovery-v9 confirmed
+no live command/environment/supervisor-source references to its compiler target.
+Removed only237inactive .rlib archives,1,551,228,964nominal bytes. All164native
+executables/shared/WASM artifacts retained with identical hashes;4CAS/WASM test
+executables relisted positively. Source, receipt, rmeta and runtime files remain.
+Free disk3,831,738,368 to5,319,163,904bytes during concurrent release work;4GiB
+new-Cargo admission gate unchanged. No running job restarted or cancelled.
+`/var/tmp/axeyum-wasm-idle-static-cache-recovery-v9.json`.
+Latest matrix kernel execution has reached integral cases; matrix release
+compilation remains live. No latest full-workspace/release result yet.
