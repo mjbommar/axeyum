@@ -3746,3 +3746,10 @@ verified frozen candidatef12f22a6 and61paths:31preserveprimary,21candidate,
 2310 native source/manifests unchanged;13differences explicitly resolved,
 including preserved primary kernel and arithmetic fixes. JSON/script under
 `/var/tmp/axeyum-wasm-group-integration-path-resolution-v3`. No merge occurred.
+
+Aggregate v11 launched after committed adjudicationb3066a507:
+PID3083183/session7397, actual `just check` under serialized40G/no-swap scope.
+Controller pins the updated two kernel files and alias allowlist along with all
+previous source repairs. It confirmed prerequisite completion and started the
+actual aggregate command; no aggregate success inferred. Prefix:
+`/var/tmp/axeyum-wasm-tables-postmerge-aggregate-v11`.

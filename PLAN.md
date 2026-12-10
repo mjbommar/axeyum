@@ -149,7 +149,8 @@ PID3062179 live in release. Broad-v2 PID3078915 waits own target success.
 Aggregate v10 terminal1 on two duplicated ideal proofs. Kernel sharing9c81c6351
 preserves names/types; focused release11/0/0 PASS with independent actual-binary/
 name/source audit6fa87bb4/6ec81da8. Admission/axiom-footprint tests PASS.
-Two alias adjudications added; checker28 tests PASS. V11 aggregate next.
+Two alias adjudications b3066a507; checker28 tests PASS. V11 aggregate
+PID3083183/session7397 live under40G/no-swap; no aggregate pass yet.
 Primary kernel source changed; older broader frames historical. Derived/
 normality kernel v7/v3 prerequisite failures ran no tests. Original failures retained.
 
