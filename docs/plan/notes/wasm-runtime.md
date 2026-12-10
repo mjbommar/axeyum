@@ -3082,3 +3082,17 @@ sourcefebb8ae5. Minimum premerge all-target compilation completed0, audit valid:
 26 workspace libraries/952 compiler units; not test execution/full aggregate.
 Kernel compiled2655 authority names, waits for earlier40G runtime terminal0.
 Earlier live partial2527/0/1 across2528 names valid; incomplete. No source edits.
+
+
+### Nested statistics exposure audit
+
+Traced all7 statistics catalog labels and both binding/native execution matches.
+Exact catalog equality verified; source SHA receipts in
+/var/tmp/axeyum-wasm-statistics-call-trace-audit.json. Review records computed
+result scope, population/sample distinction, undefined/invalid behavior and
+shared preflight/native work allowance. Statistics avoids Rational-pool
+interning; logical accounting does not measure CPU/GCD steps/total heap.
+No Rust source changed, no new runtime or speedup claim. An initial invocation
+of the table kernel partial auditor from primary correctly refused its different
+source frame; rerun from enumeration validated2623/0/1 across2624 names.
+Kernel2640621 remains live; this is partial evidence, not completion.

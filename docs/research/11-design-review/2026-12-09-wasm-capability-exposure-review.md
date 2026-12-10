@@ -266,3 +266,37 @@ roots. Its `computed` result must not become a general no-root or complete-solve
 claim. `real_root_intervals` has a distinct native contract but the outer binding
 does not emit a separately replayable root-analysis receipt. No acceptance
 example, altered certificate or operational reproduction was constructed.
+
+
+## Nested statistics call trace
+
+Read the complete nested catalog and execution match in
+[the statistics binding](../../../crates/axeyum-wasm/src/cas_statistics.rs),
+and the corresponding execution match in
+[native bounded statistics](../../../crates/axeyum-cas/src/stats/bounded.rs).
+The catalog has exactly seven labels: `capabilities`, `mean`, `median`, `mode`,
+`variance`, `sample_variance`, `covariance`. Exact catalog equality was checked;
+this is source evidence, not a new runtime run or a transitive coverage score.
+
+All six numerical labels select the corresponding native bounded operation.
+Variance and covariance use population divisors; sample variance uses n−1.
+Median averages the middle pair for even populations. Mode returns all tied
+maximal-frequency values in sorted order, including an empty list for empty
+input. Outputs are exact computed rational values, without a portable
+statistics proof receipt or kernel-admission claim. Undefined native results
+map to `unknown`; mismatched covariance lengths map to `invalid`.
+
+Admission has two layers: raw count/component-text estimates before BigRational
+conversion, then native bounded arithmetic using the remaining work budget.
+Native accounting includes comparisons and source/result copies, with separate
+component/intermediate width checks and addressability checks. The estimate and
+charged native work share the reported work allowance. Conservative unreduced
+bounds can refuse a calculation whose final reduced result would be small.
+These logical charges do not count GCD steps, CPU time or total heap use.
+This route explicitly avoids shared Rational-pool interning; shared-pool
+conversion opportunities elsewhere must not be attributed to this implementation.
+
+The outer byte ceiling still precedes typed decoding. Domain numerical admission
+is subsequent to typed JSON parsing and is not a claim that every parser
+allocation is individually admitted. This trace adds no measured performance
+result and makes no claim about the other nested domain catalogs.

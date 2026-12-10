@@ -160,7 +160,8 @@ recipe names; no recipes/aggregate executed yet. Center fmt check PASS.
 
 Next: finish gates and integrate; continue
 [exposure review](docs/research/11-design-review/2026-12-09-wasm-capability-exposure-review.md)
-(71 modules inventoried;53 outer labels traced; nested/native mapping incomplete).
+(71 modules inventoried;53 outer labels and7 nested statistics labels traced;
+other nested/native mapping incomplete).
 
 ### SOL — Solver parity
 
