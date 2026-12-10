@@ -5422,3 +5422,15 @@ budgets, expected source binding, vector/projective conclusion scope and native
 versus kernel assurance. Reports actual debug/native evidence with release and
 full workspace/kernel still pending. Latest full workspace entered actual tests;
 no completion inferred. No Rust/Cargo/runtime/package source changed.
+
+## Combined full-feature solver independently complete
+
+Fullsolver-v1 exit0:2010passed/0failed/0ignored,298.58s execution. Independent
+source/binary/listed/executed set/log/exit audit PASS on source1052a3a7.
+Binary SHA c7f32a90dad1c09daf9fdf4e4887bcf98fe77b09b3212e58acbd0b1206731770;
+`/var/tmp/axeyum-wasm-capability-integration-full-solver-v1-independent-audit.json`.
+Combined all-target compilation now live, not completed. Latest matrix kernel
+tests and release compilation remain live. No final aggregate conclusion.
+Offline integration bundle-v3 preserves4archives/11documentation files and
+exact candidate crate/Cargo entries; primary docs must refresh after later
+commits, as recorded in its manifest. No actual source/index merge.
