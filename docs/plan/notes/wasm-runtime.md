@@ -4262,3 +4262,30 @@ Storage/source controls-v3 PID3252695 remain running; no host/runtime/broad/
 kernel passes for this new batch. Distinction and WASM codec remain required.
 Final integration path review must additionally preserve these new primary
 gate/test/inventory repairs and merge both new control registrations.
+
+### 2026-12-10 — admitted distinction implemented in next native batch
+
+Revalidated mainv14 PID3258232, combined broad-v2 PID3207201 and fresh
+kernel-v3 PID3258242 as live, no terminal result. New invariant source40cb67c4
+controls-v3 terminal0, storage/source each baseline1/killed1. Retained full
+native binary and immutable source/Git checkpoint before extension at
+/var/tmp/axeyum-wasm-invariants-frame-v3-retained/audit.json.
+
+Committedf15f96491 (8files/stat verified) adds native admitted distinction
+producer and independent replay. Both invariant tuples are computed/replayed
+under one GroupBudget; fixed first-field priority and charged comparisons
+are preserved, and input action degrees remain independent. Agreement makes
+no isomorphism claim. Four genuine/scalar/quota tests cover order/abelian/
+agreement outcomes, D4/Q8 degrees4/8, independent Option-field predicate and
+shared/exact/lower two-source budgets. No certificate altered or forged.
+One new difference-guard control registered; registry floor164 adds only the
+new producer signature and retains all previous rows.
+
+Followup-v4 PID3283341/session35944 pins2335 files SHA
+cf6e78f479dcfa9beb50759b886b639b99fd4b1d01b3aa3c2404f4a06d689dd2.
+Distinction4/0/0 PASS, remaining focused/Clippy/full CAS running. Three-control
+controller PID3283427/session43033 waits for it; no controls result yet. This
+source has no host/runtime/broad/kernel pass. WASM invariant/distinction
+codecs/publication still to implement; reviewed required wire data and
+independent second-source statement binding. Older combinedb418b6ee runtime
+passes remain on that frozen batch and are not relabeled for this extension.

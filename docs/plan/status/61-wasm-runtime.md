@@ -33,9 +33,10 @@ no aggregate pass. Preserve earlier footprint/canonicity/trust repairs.
 
 Next batch native invariantsf880f2c85/lintc607c34d7: source40cb67c4 passes
 invariant3/helper4/Sylow6/native Clippy/fullCAS2259/0/11 independently audited.
-Two storage/source controls-v3 PID3252695 run; old helper49a01ba6 storage1/1
+Two storage/source controls-v3 each1/1 PASS; old helper49a01ba6 storage1/1
 PASS with immutable Git/binary audit. Distinction/WASM binding remain pending.
-No new WASM operation or speed claim yet; current combined frozen.
+New distinctionf15f96491 oncf6e78f4: focused4 PASS; followup PID3283341 and
+three controls PID3283427 running/waiting. No new WASM binding or speed claim.
 
 Next: finish gates; audit-v5 covers39 paths/control merge, recheck final heads;
 integrate only after required checks, then continue the full
