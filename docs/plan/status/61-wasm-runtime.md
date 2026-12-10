@@ -14,13 +14,15 @@ fullsolver2010/0/0, minimum26/952 PASS; fresh kernel absent.
 Wire11279f2f invariants/distinction: nativecf6 fullCAS2263/0/11+Clippy/3controls,
 host183/0/0+Clippy/4controls1/1 PASS. Both actual profiles build/Clippy, each
 Node7983/Chromium7983/UI279 independently audited PASS. Broad3344894 running.
-Combined kernel-v4 and wire kernel-v1 terminal1 before builds on aggregate-v15.
+Earlier kernel jobs stopped before builds; new combined-v5/wire-v2 await
+actual aggregate-v17 success.
 
 Main aggregate-v15 terminal1: LRA hypothesis binding133 findings, obsolete
 opaqueReal carrier and structural renderer vocabulary. Typed-carrier repair
 passes197tests and guard baseline5/killed1; genuine CReal/Int declarations bind
 original queries. Bounded shared-let parser204tests/guard7/1 PASS; genuine
-structural262nodes match. Full corpus/aggregate and fresh kernel remain. Earlier
+structural262nodes match. Fresh aggregate-v17 PID3472611 live/serialized;
+full corpus/aggregate and fresh kernel remain unverified. Earlier
 Fibonacci8tests/1guard, trust/canonicity/footprint, census/orphan and scope-parity
 repairs retained. No aggregate pass; required merged-source gates remain.
 
@@ -32,8 +34,8 @@ classification, not proof credit. Static hygiene PASS with kernel checks absent.
 
 Codec9187af303 connects both operations, complete receipts, six host tests and
 five guards in isolated child. Host Clippy and fullhost189/0/0 PASS on f8e63d3a. Historical guards cancelled before work. Current2c994893d/08d24378 applies
-exact decline-bound binding and21operation runtime/UI cases. New host Clippy
-PASS, fullhost3458519 live; six guards3458553 wait. No current host/runtime pass. Kernel, broader integration and primary metadata
+exact decline-bound binding and21operation runtime/UI cases. Current Clippy/fullhost190/0/0 independently audited, retained33f3b573.
+Six guards3458553 live; actual WASM/UI/broad/kernel remain pending. Kernel, broader integration and primary metadata
 reconciliation remain required.
 
 Next: repair root binding vocabulary without weakening floors, finish current

@@ -4677,3 +4677,28 @@ expanded-node guard baseline7/killed1 PASS. Independent
 unchanged floors and trust functions. Scope575shell/631just retains64accepted
 differences;13scope controls PASS. This is not a full corpus pass. Fresh aggregate
 required before replacing the retained v15 failure; no failure count predicted.
+
+### Fresh aggregate and kernel waiters; current codec host audited
+
+Actual aggregate-v17 PID3472611/exec24827 submitted with all current Python
+checkers and three new genuine declaration fixtures pinned, plus prior source
+pins. v16 failed BEFORE invoking aggregate because inherited reachable-control
+metadata pinned justfile before reviewed unit additions; -preflight-failure.json
+and terminal1 retained. Additive wiring audit proves justfile/check.sh differ
+from907cdedd7 only by the two new LRA modules. v17 corrects that reviewed pin;
+its wrapper is live awaiting serialization, no aggregate pass.
+
+Fresh combined kernel-v5 run3473275/exec82876 and wire-kernel-v2 run3473272/
+exec29187 wait actual aggregate17 success. Independent auditors exec69952/12951
+use explicit worktree roots and live run identities. Initial auditor launches
+failed before kernel work (PID creation race, inherited old-version identity);
+failed scripts retained, corrected -audit-v2.py launched only after run PIDs
+confirmed. No supervisor restarted, build or test result claimed.
+
+Codec-v2 source08d24378 Clippy/fullhost190/0/0 independently audited, actual
+190authority/executed-name equality, retainedbinary33f3b573484595317c42d1da949b25e9798ec40d198da70f266edb82b496d400
+in -frame-v2-retained. Six guards3458553 live, no guard pass yet; actual WASM
+validation pending. Final merge must preserve primary typed/shared checker,
+two new unittest modules/three fixtures, both aggregate invocations and both
+new root guard suites in addition to all earlier primary repairs. Earlier
+prospective control union must be refreshed; root now adds two more suites.
