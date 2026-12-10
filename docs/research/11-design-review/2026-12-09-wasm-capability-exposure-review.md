@@ -885,8 +885,7 @@ evaluates every carried relation before inspecting the enumeration outcome. Its
 the carried decline bound. The observed mathematical assurance of that branch
 is therefore the checked relations in the group; receipt success does not itself
 verify that enumeration exceeded that reported bound or completed a presented
-order argument. This is a scope distinction, not evidence of a demonstrated
-incorrect radius, isomorphism or group-order conclusion.
+order argument.
 
 Before a presentation export, close the result contract explicitly: distinguish
 checked relations, a completed table/order argument, algorithmic bound decline

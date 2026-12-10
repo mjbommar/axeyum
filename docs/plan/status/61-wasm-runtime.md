@@ -33,6 +33,9 @@ Separate search9662030bf writes iterative indexed producer and negative replay,
 for repaired parent gates. No admitted search test or WASM exposure yet.
 Finite genuine negative-search population independently audited; not kernel proof.
 
+Presentation coset admission and declined-result assurance traced; admitted
+implementation remains pending.
+
 Next: finish controls/runtime/aggregate/kernel gates and integration, then
 continue search, presentation, polynomial/root admission and the full
 [exposure review](../../research/11-design-review/2026-12-09-wasm-capability-exposure-review.md).
