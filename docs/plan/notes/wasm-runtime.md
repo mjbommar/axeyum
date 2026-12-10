@@ -4399,3 +4399,15 @@ iterative search representation, canonical-order preservation and typed
 Found/Exhausted/decline boundary, including WASM32 cache-entry headroom. This
 is a design proposal, not implemented optimization or new negative evidence.
 Aggregate-v15 live advanced to adopted controls; no terminal aggregate pass.
+
+Positive-isomorphism source guard baseline1/killed1 independently audited PASS;
+one storage guard remains. Native sourceca468229 frozen. During this wait,
+legacy-native ordinary group probes found a genuine exhausted-search example
+with agreeing carried tuples: second sampled prefix38 sources,31 comparisons,
+30 positive and1 negative native receipts all replayed. Separate complete
+32-element/checked-derived/membership computation gives different quotient-order
+histograms. Probe1 had16 sources/19 agreeing positive pairs, no negative;
+probe3 failed compile (no evidence), correctedprobe4 retained. Source/binary/rlib
+hashes and exact finite populations/pair match independently audited at
+/var/tmp/axeyum-wasm-iso-population-independent-audit-v1.json. This prepares a
+future admitted-search test; no admitted-search, kernel, census or speed claim.

@@ -42,7 +42,8 @@ Runtime/integration pending; no speed/kernel-proof claim.
 
 Next native branch22fb7e3a4 writes admitted positive isomorphism replay.
 Sourceca468229 focused5/Clippy/fullCAS2268/0/11 independently audited PASS.
-Two guards live; no search/exposure claim.
+Image-source guard1/1 independently audited PASS; storage guard live.
+Genuine finite negative-search population found; no admitted search/exposure.
 
 Next: finish gates; audit-v5 covers39 paths/control merge, recheck final heads;
 integrate only after required checks, then continue the full
