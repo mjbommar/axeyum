@@ -4735,3 +4735,5 @@ Next implementation boundary: admitted coefficient engine plus bounded expressio
 adapter, typed resource/arithmetic/zero-polynomial outcomes and explicit accuracy/
 ordering postconditions; direct coefficients alone do not complete outer-route
 admission. No implementation or optimization result follows from this review.
+
+Current queue corrected to completed focused checker/host work versus pending aggregate/guards/runtime. Aggregate3472611 remains live, progressed to proposition duplication after trust-closure checks; codec guards3458553 and target waiter3484592 remain live, first guard independently1/1 only. Root review next implementation must enforce a real pre-dense degree/addressability bound separately from IR Euclidean iteration control. Current analytic factor-bound verify already contains explicit zero-multiplicity refusal on source inspection; no new failing certificate, trigger or broader soundness result inferred. No current source under validation modified.

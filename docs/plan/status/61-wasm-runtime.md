@@ -40,7 +40,7 @@ Six guards3458553 live, first1/1 independently audited. Actual target3484592
 queued after guards; new codec WASM/UI/broad/kernel remain pending. Kernel, broader integration and primary metadata
 reconciliation remain required.
 
-Next: repair root binding vocabulary without weakening floors, finish current
-host and reviewed bound fix, then actual runtime/UI/guards/broad/kernel and
-integration. Continue polynomial/root admission and full
+Next: finish aggregate, six guards, actual runtime/UI/broad/kernel and
+integration; implement polynomial/root admission across normalization, dense
+extraction and analysis. GCD iteration256 is not a dense-degree bound. Continue full
 [exposure review](../../research/11-design-review/2026-12-09-wasm-capability-exposure-review.md).
