@@ -3828,3 +3828,20 @@ Count congruence needs an additional discriminating scalar control in a future
 Rust frame. Registration changes Python/docs only; pinned native frame unchanged.
 Actual aggregate and normality/closure broad controllers plus both Sylow focused
 controllers were confirmed live. No new validation pass inferred.
+
+### Normality workspace pass and native queue decoupling
+
+Normality workspace25 metadata-derived populations6140/0/15 PASS on source
+04c521a364e9ee8532cfc187852657bac135887884cc89556b39d8c09615c1fe.
+Independent binary/name/source completion auditor re-executed valid. Broad-v2
+PID3062285 now full-solver compilation; all-target minimum remains.
+Actual aggregatev11 trust-closure passed and controls started; not aggregate success.
+
+Sylow focused-v2 PID3103574 and count-v1 PID3110729 were intentionally retired
+while still waiting (no build logs/tests) to remove an unrelated entire-broad-suite
+success dependency. Native sources unchanged. New subgroup focused-v3
+PID3114903/session12506 has submitted its8G Cargo job to the existing serialized
+slots; prior closure-target success remains required and verified. Count-v2
+PID3114926/session5848 waits subgroup-v3 success then the same shared slots.
+The active40G aggregate occupies one of the three shared slots, leaving two8G
+slots. No compiler/test restarted or fresh pass inferred from rescheduling.

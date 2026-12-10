@@ -19,7 +19,8 @@ kernel attempts stopped at aggregate prerequisites, zero tests;969af7c6/
 dc293c7b compiled2655-name authority remains reusable.
 Normality native/host, controls/full libraries PASS; corrected both wasm32 profiles
 Node7672/Chromium7672/UI225 PASS onf50e4d56; independent2329-file source/
-logs/artifacts/final-pkg audit PASS. Broad v2 PID3062285 live; original failure retained.
+logs/artifacts/final-pkg audit PASS. Workspace25/6140/0/15 independently audited;
+broad-v2 PID3062285 now full-solver compile. Original failure retained.
 Normal closure native4/host3, both Clippy,5 controls, CAS2246/0/11 and host175
 PASS on correctedf12f22a6. Both wasm32 profiles Node7730/Chromium7730/UI234
 PASS; independent2330-file/artifact/pkg audit valid. Broad-v2 PID3078915 live.
@@ -30,10 +31,9 @@ name/source audit6fa87bb4/6ec81da8. Admission/axiom-footprint tests PASS.
 Two alias adjudications b3066a507; checker28 tests PASS. V11 aggregate
 PID3083183/session7397 live under40G/no-swap; no aggregate pass yet.
 Primary kernel source changed; older broader frames historical. Derived/
-normality kernel v7/v3 prerequisite failures ran no tests. Derivedv8 PID3084318
+kernel prerequisite failures ran no tests. Derivedv8 PID3084318
 reuses checked2655-name binary, waits v11; normalityv5 PID3084708 waits v11
-before build, then derivedv8/broad0. V4 stale-PID controller failed before build;
-corrected to wait actual v11 receipt. Closure kernelv1 PID3085544 waits v11/
+before build, then derivedv8/broad0. Closure kernelv1 PID3085544 waits v11/
 normalityv5 before build, then own broad0. Original failures retained.
 
 Prospective61-path integration audit preserves primary repairs; refresh before merge.
@@ -41,6 +41,7 @@ Next: finish gates/integrate; continue [exposure review](../../research/11-desig
 
 Sylow subgroup366a04c5f and child count78395818f implement native admitted
 production/replay; six combined tests written, uncompiled. Parent focused-v2
-PID3103574 waits normalitybroad0; count session23989 waits parent0. WASM and
+PID3114903/session12506 queues serialized8G build; count PID3114926/session5848
+waits parent0. Unrelated broad dependency retired before builds. WASM and
 controls remain unfinished. Five guards registered3562f5655; anchors valid,
 mutations unrun. All earlier validation sources stay frozen.
