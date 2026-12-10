@@ -43,7 +43,7 @@ valid over33 files. No transitive coverage or comprehensive resource-admission
 claim. Root/polynomial requirements recorded.
 Initial non-CAS exports traced (12 functions+1 class); no transitive claim.
 Six-file integration audit valid. Remaining group reexports reviewed.
-Derived isolated native/wire/UI implemented. Native4/host3 exact audit26807412
-and BOTH all-target Clippy PASS. Correction/failure history retained. Controls
-running23830; target61290 queued. Full/browser/broad gates pending. All exits
-join prior controllers; no new40G runtime. Conjugacy kernel partial832/0/0.
+Derived isolated native/wire/UI implemented. Focus native4/host3 exact audit
+26807412, BOTH Clippy PASS. Five controls each baseline1/killed1, fullCAS
+2238/0/11 of2249 and host169/0/0 PASS on92a20bf9; exact audits. Target61290
+now wasm32 debug building; browser/broad pending. No new40G runtime.

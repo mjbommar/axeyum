@@ -3416,3 +3416,10 @@ with exact binary-derived populations. Both all-target Clippy now terminal0.
 Controls running followup v2 2842671/23830, target v2 2842745/61290 queued;
 no full/target result. Conjugacy kernel independent partial832/0/0 of2655.
 All prior failures retained and queue dependency joins unchanged.
+
+Derived guard controls independently audited: five baselines1 and killed1 each.
+FullCAS2238/0/11 over2249 names and fullhost169/0/0 pass exact binary/name/
+source audits on92a20bf9 (native focused frame26807412 has narrower hash
+population). Followup v2 stages0, controller only joining preceding queue.
+Target v2 actual wasm32 debug build started; no target/browser result yet.
+Workspace/fullsolver/minimum compilation/new kernel frame remain outstanding.
