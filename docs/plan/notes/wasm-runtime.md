@@ -5523,3 +5523,18 @@ Workspace3969082 continues later libraries; no complete26-library result yet.
 Independent workspace audit4050276 and broad3974287 still wait workspace0.
 This kernel test pass does not promote matrix native receipts to kernel theorems.
 Primary package unchanged, integration/fresh final aggregate still pending.
+
+## Complete latest workspace independently verified
+
+Workspace-kernel-v1 terminal0, independent audit supervisor4050276 terminal0.
+All26metadata-derived library targets,22nonempty/4declared empty:8891passed/
+0failed/16ignored,8907unique actual test names. Exact per-binary list/executed
+sets, hashes, source3e75568e, summaries/exits verified. Kernel2654/0/1 agrees
+with independently retained executabledd5370ed. A second reader independently
+counts every event status for each library and confirms totals and retained
+kernel identity. Artifacts
+`/var/tmp/axeyum-wasm-matrix-action-wire-workspace-kernel-v1-independent-audit.json`,
+`/var/tmp/axeyum-wasm-matrix-action-wire-workspace-kernel-v1-final-crosscheck-v1.json`.
+Matrix broad3974287 now executing explicit full-feature solver tests, with
+all-target release compilation next. Both actual WASM profiles already verified.
+No primary integration/package change or final aggregate pass yet.

@@ -1124,8 +1124,9 @@ native bridge and8adapter guard deletions were independently checked with passin
 baselines and one failing designated test per deletion. The adapter206host tests
 passed. Actual debug and release WASM each passed8291checks in Node and Chromium plus333
 playground checks, with pinned source, stage-exit, log and artifact hash audits.
-Full workspace validation remains in progress; kernel library tests independently
-passed2654/1ignored. Both WASM profiles are independently verified.
+Full workspace libraries independently passed8891/16ignored, including kernel
+2654/1ignored. Latest full-feature solver/all-target followup remains pending.
+Both WASM profiles are independently verified.
 These tests establish their observed results; they do not prove universal
 correctness, kernel admission, benchmark gains or primary deployment.
 [Execution evidence and retained limitations](../../plan/notes/wasm-runtime.md).
