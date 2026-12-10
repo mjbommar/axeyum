@@ -5538,3 +5538,14 @@ kernel identity. Artifacts
 Matrix broad3974287 now executing explicit full-feature solver tests, with
 all-target release compilation next. Both actual WASM profiles already verified.
 No primary integration/package change or final aggregate pass yet.
+
+## Latest candidate formatting and links complete
+
+Read-only `cargo fmt --all --check` exit0 and `check-links.sh` exit0 with
+`all links ok` on the frozen matrix candidate. All3761source99a286db file hashes
+remain unchanged. Exit/log hashes retained in
+`/var/tmp/axeyum-wasm-matrix-format-links-v1-audit.json`.
+Explicit full-feature solver compilation remains live; all-target and final
+aggregate are separate unfinished checks. Independent broad auditor4106992
+waits broad3974287 terminal0; it compares solver populations to the completed
+workspace and Cargo all-target library authority. No source changes or restart.

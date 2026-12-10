@@ -158,7 +158,7 @@ check/Clippy/10focused/full206host independently PASS. Eight adapter guard
 checks:all8deletions/5suites independently PASS. Actual debug WASM
 both debug/release8291Node/Chromium/UI333 independently PASS.
 Static366controls/62examples/54CASoperations+discovery preserve parents.
-Control reachability and aggregate-scope drift checks PASS.
+Control reachability, aggregate scope, formatting and links PASS.
 Full26-library workspace8891passed/16ignored independently PASS;8907actual
 names (22nonempty/4declared empty),kernel2654/1ignored. Source3e75568e.
 Latest matrix fullsolver running; all-target queued. Kernel binary retained.
