@@ -3044,3 +3044,27 @@ and the mandated path-scoped helper, retaining branch lineage in notes. No
 history rewrite. Archive completed lanes in the integration commit; check merge
 hygiene and recount actual pinned sites. Full aggregate required before next
 merge. No merge performed and no source changed during this preparation.
+
+
+### Both center real runtimes/workspace and aggregate-tool readiness
+
+Center targets43437/browser96522/workspace9472 completed0: both wasm32 build/
+Clippy/Node7479/Chromium7479/UI189 profiles PASS; source/artifact/test audits
+valid, sourcefebb8ae5. Release15790532/gzip4547537,
+SHAa176af72ac1a6f65f61a0a6315c1668385641fbaeb993b9b27d555d6c08f6f27.
+Isolated pkg matches release; primary/other worktrees unchanged. Workspace25
+6115/0/15 PASS, exact audit valid. Full solver87299 now compiling; center kernel
+96095 compiling sourcee4d2902fccdb090d738c3d1e2432e20772856e4607d79fc59fdda33a6ebe0743,
+still gated on older kernel0 before40G runtime. No new broad-kernel result yet.
+Older kernel partial2271/0/1 across2272 of2655 names valid. All Rust frames fixed.
+
+Center workspace fmt --check completed0, sourcefebb8ae5 unchanged before/after.
+Root rustc reports1.94.1. just is absent on PATH/three standard locations with no
+cached crate, but staged /nas3/data/axeyum/bin/just exists; its in-place --version
+probe timed out10s (terminal probe failure, not a test failure). Private local
+copy /var/tmp/axeyum-just-local/just has identical SHA256
+4483c7e52b9bf5bcdd0a2b262dbd10baa90d2236313ebac7da76c4e4f1f48bbe,
+successfully reports just1.58.0 and parses current Justfile --summary (234 names).
+No recipes run, no full aggregate green claim. No global installation or repo
+code change. Receipts ...-just-local-audit.json, ...-just-parse-audit.json and
+...-center-fmt-audit.json; use local executable/PATH for post-merge aggregate.

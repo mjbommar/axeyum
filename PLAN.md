@@ -124,44 +124,40 @@ arithmetic; lift § 1029 and check a rule spanning both sections. Detail:
 [`docs/rules-as-code/ROADMAP.md`](docs/rules-as-code/ROADMAP.md).
 
 **WASM expansion (`WIP`, wasm-runtime, 2026-12-09; user-directed).**
-Full scope/history/source receipts: [notes](docs/plan/notes/wasm-runtime.md).
+History/exact source receipts: [notes](docs/plan/notes/wasm-runtime.md).
 Broad objective active; no completion or benchmark-speedup claim.
 
-Main Rust baseline080f6636: admitted order/member/orbit/stabilizer/check.
-Native/CAS/Clippy,30 native+15 WASM controls, both real target/runtime/UI profiles,
-workspace25/full solver/kernel gates passed in separately audited source frames.
-Main local playground still matches its validated release. Historical counts,
-artifacts, failed registration launch and audits remain in notes.
+Main Rust baseline080f6636: order/member/orbit/stabilizer/check, native and real
+WASM gates passed in separately audited frames. Primary local pkg stays on its
+validated release. All original counts/controls/artifacts recorded in notes.
+Isolated abelian b31112d1a also has native/host/both target/runtime/UI gates and
+controls PASS; not integrated.
 
-Isolated group-abelian b31112d1a: native7/Clippy/CAS2202/0/11,6 native+2 wire
-controls PASS. Host152, both wasm32/Clippy, Node/Chromium7364 each/UI164 each
-PASS; source/artifact audits valid. Not integrated; main package preserved.
+Table/coset branch /var/tmp/axeyum-wasm-group-enumeration: native117/Clippy/
+CAS2219/0/11,9 corrected native+4 wire controls PASS. Initial2 self-referential
+budget-test survivors corrected and retained. Host159 and both wasm32/Clippy/
+Node7433/Chromium7433/UI180 profiles PASS; audits valid (fec9692c). Release
+15767923/gzip4541783; isolated pkg matches release. Workspace25 6104/0/15 and
+full solver2010/0/0 PASS, exact audits valid. Kernel2640621 LIVE: partial2271/0/1
+across2272 of2655 names, source699d1fd5. Minimum all-target build2734733/71473
+queues after kernel0. Clean preview preserves2317 Rust/Cargo files; no merge yet.
 
-Isolated /var/tmp/axeyum-wasm-group-enumeration: admitted Cayley/coset native and
-wire routes. Native117/Clippy/CAS2219/0/11 over2230 names;9 corrected native+
-4 wire controls each kill1. Initial2 survivors exposed self-referential budgets;
-corrected independent expectations and original failures recorded. Host159,
-both wasm32/Clippy/Node7433/Chromium7433/UI180 profiles PASS. Source/artifact/test
-audits valid (fec9692c); release15767923/gzip4541783. Isolated pkg matches release.
-Workspace25 6104/0/15 and full solver2010/0/0 PASS, exact audits valid.
-Kernel2640621 LIVE: partial2111/0/1 across2112 of2655 names,
-source699d1fd5. Rust frozen. Clean merge preview preserves all2317 Rust/Cargo
-files; minimum all-target build2734733/71473 queues after kernel0.
-Integration awaits both; squash via lane-commit, then hygiene/recount and full
-aggregate before any subsequent merge (integration guide requirement).
+Center branch /var/tmp/axeyum-wasm-group-center: native8/Clippy/CAS2227/0/11,
+7 native+2 wire controls PASS; audits valid. Host162/Clippy and both wasm32/
+Clippy/Node7479/Chromium7479/UI189 profiles PASS; full sourcefebb8ae5, native4b4a8892.
+Release15790532/gzip4547537; isolated pkg matches release. Workspace25
+6115/0/15 PASS, exact audit valid. Full solver87299 compiling. Kernel96095
+compiling8G on sourcee4d2902f, waits for older kernel0 before40G runtime;
+auditor72164 queued. Minimum all-target build7214 follows solver/targets0.
+All tested Rust fixed; at most two8G jobs beside one40G, never two40G runs.
 
-Separate /var/tmp/axeyum-wasm-group-center, agent/wasm/group-center-admission:
-native center production/replay and complete wire codecs/source binding.
-Native8/Clippy/CAS2227/0/11 PASS;7 native+2 wire controls each kill1; audits valid.
-Host162/Clippy, debug wasm32/Clippy/Node7479/Chromium7479/UI189 PASS; source/
-artifact/test audits valid (fullfebb8ae5, native4b4a8892). Release43437 waits for
-workspace9472 artifact lock; fullsolver87299 follows workspace audit. Center
-kernel96095 waits for targets/wire0, builds8G, then waits for old kernel0 before
-its40G runtime. Auditor72164 queued. Never two40G runs; at most two8G jobs beside
-one40G. All tested sources fixed; release/broad gates pending (lane64). Center minimum
-all-target build2736963/7214 queues after targets/fullsolver0.
+Integration: documented minimum premerge all-target compilation, squash via
+mandated lane-commit (active MERGE_HEAD refused), archive finished lanes, merge
+hygiene/pinned recount, then full aggregate before any subsequent merge.
+Checksum-verified local just1.58.0 at /var/tmp/axeyum-just-local/just parses234
+recipe names; no recipes/aggregate executed yet. Center fmt check PASS.
 
-Next: finish gates, integrate verified group extensions, continue
+Next: finish gates and integrate; continue
 [exposure review](docs/research/11-design-review/2026-12-09-wasm-capability-exposure-review.md)
 (71 modules inventoried;53 outer labels traced; nested/native mapping incomplete).
 
