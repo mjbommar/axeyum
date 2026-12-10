@@ -4844,3 +4844,19 @@ No altered certificate/input constructed, no observed panic/overflow claimed,
 no new matrix-group route or API decision. Review source hashes retained in
 `/var/tmp/axeyum-wasm-matrix-action-review-v1-sources.json`. Rust and current
 validation manifests unchanged; root/group execution gates remain live.
+
+### Remaining root gates and inactive static cache recovery
+
+Root broad-v1 and kernel-admitted-root-wire-v1 supervisors now live waiters.
+Broad waits actual target0/audit, derives workspace authority excludingkernel,
+then fullsolver/minimum checks. Kernel waits host-v2, target, actual main
+aggregate-v18 and broad success; auditor afterPID with correct root identity
+and ADR4000 source label. No new runtime/broad/kernel result yet.
+
+Audited inactive .rlib compiler archives reclaimed in abelian/center/enumeration/
+conjugacy targets:994archives/9324662210nominal bytes, actual free5858861056
+to14950178816. No active command/env/supervisor references;620retained
+executable/shared-library/WASM artifact hashes unchanged,16test binaries
+still list nonzero populations. Only static compiler archives removed; no
+source/receipt/shared-library/test binary/WASM deletion. Full receipt:
+`/var/tmp/axeyum-wasm-idle-static-cache-recovery-v1.json`. Thresholds unchanged.
