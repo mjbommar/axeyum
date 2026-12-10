@@ -3878,3 +3878,22 @@ Actual receipt `/var/tmp/axeyum-wasm-normality-full-solver-v2-audit.json`.
 Minimum all-target compilation remains. Native Sylow subgroup focus now compiling.
 Aggregatev11 passed all22 adjudicated duplicate groups and advanced to constant
 canonicity; full aggregate still unproven.
+
+### Sylow subgroup pass and actual aggregatev11 canonicity failure
+
+Subgroup focused-v3 completed3/0/0; independent current source/binary/actual-name
+audit valid. Source5d9243ada5eabd1dc1ad1a1f6ed025644f0f3ca97eff21e9de0232d3feea6ac2,
+binary6cc5ac5059970275076dad3af2a1ae8ae9d7730579ffc9fb5b06943376beca7b.
+Receipt `/var/tmp/axeyum-wasm-sylow-native-focused-v3-independent-audit.json`.
+This validates subgroup366a04c5f only; child count6/WASM3 remain uncompiled.
+
+Actual aggregatev11 terminal1 at constant-canonicity after prior repaired trust/
+proposition/22shape groups passed. It reports58G1 unadjudicated constants,
+including Top.ballFrame and algebraic/FO/geometry/topology declarations. No
+registry edits made yet: actual bodies/canonical-object relationships need review.
+Fresh current admitted projection capture PID3148586/session33468 pins current
+kernel source and checks binary recency/hash under40G scope; prefix
+`/var/tmp/axeyum-wasm-canonical-constants-projection-v1`. No capture result yet.
+Derived kernelv8 terminal1 with zero batches; normalityv5 and closurev1 terminal1
+with no build manifests. These are prerequisite failures, not fresh kernel tests.
+Original aggregate/control receipts remain intact. No aggregate pass claimed.

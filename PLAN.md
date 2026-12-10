@@ -147,23 +147,20 @@ Normal closure native4/host3, both Clippy,5 controls, CAS2246/0/11 and host175
 PASS on correctedf12f22a6. Both wasm32 profiles Node7730/Chromium7730/UI234
 PASS; independent2330-file/artifact/pkg audit valid. Broad-v2 PID3078915 live.
 
-Aggregate v10 terminal1 on two duplicated ideal proofs. Kernel sharing9c81c6351
-preserves names/types; focused release11/0/0 PASS with independent actual-binary/
-name/source audit6fa87bb4/6ec81da8. Admission/axiom-footprint tests PASS.
-Two alias adjudications b3066a507; checker28 tests PASS. V11 aggregate
-PID3083183/session7397 live under40G/no-swap; no aggregate pass yet.
-Primary kernel source changed; older broader frames historical. Derived/
-kernel prerequisite failures ran no tests. Derivedv8 PID3084318
-reuses checked2655-name binary, waits v11; normalityv5 PID3084708 waits v11
-before build, then derivedv8/broad0. Closure kernelv1 PID3085544 waits v11/
-normalityv5 before build, then own broad0. Original failures retained.
+Aggregatev11 terminal1 at constant canonicity:58 unadjudicated constants,
+not just Top.ballFrame. Earlier repaired trust/proposition/22shape gates PASS.
+Kernel proof-sharing9c81c6351 still passes focused11/0/0, independently audited;
+checker28 tests PASS. No aggregate success. Current admitted projection capture
+PID3148586/session33468 under40G started for substantive registry review.
+Derived kernelv8 exited1 with zero batches; normalityv5/closurev1 exited1 before
+build. Prerequisite failures retained. Earlier primary broader frames historical.
 
 Prospective61-path integration audit preserves primary repairs; refresh before merge.
 Next: finish gates/integrate; continue [exposure review](docs/research/11-design-review/2026-12-09-wasm-capability-exposure-review.md).
 
 Sylow subgroup366a04c5f/count78395818f implement admitted native routes;
-six native tests uncompiled. Parent PID3114903/session12506 now compiling;
-count PID3114926/session5848 waits parent0. WASM2ebc08a0a has codec, three host
+subgroup focus3/0/0 independently audited5d9243ad/6cc5ac50;
+count6 PID3114926/session5848 now queued for its build. WASM2ebc08a0a has codec, three host
 tests, runtime/UI/docs and eight controls; syntax/320suite anchors PASS, execution
 pending. Followup PID3136277/session80864 waits native0. Earlier frames frozen.
 
