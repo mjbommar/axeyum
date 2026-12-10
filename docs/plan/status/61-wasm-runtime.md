@@ -33,7 +33,7 @@ BOTH wasm32 profiles build/Clippy/Node7544/Chromium7544/UI198 PASS; audit
 Kernel v2 2790458/26834 now executing2655 authority names on f73ed0ac
 after center0/target0; incomplete, auditor8430. Broad v2 2790650/47798 follows target0 for workspace/
 workspace25 now6126/0/15 PASS onab3300d9; fullsolver2010/0/0 PASS, minimum
-compilation running, then joins kernel/audit0. Aggregate v4
+compilation26libs/952units PASS, then joins kernel/audit0. Aggregate v4
 2776030/63136 awaits latest PID (broad v2) before actual exclusive40G just check.
 No aggregate result/next merge. At most two8G jobs beside one40G runtime.
 
@@ -44,5 +44,5 @@ labels enumerated and initially traced in all11 domains; combined source audit
 valid over33 files. No transitive coverage or comprehensive resource-admission
 claim. Root/polynomial follow-through requirements recorded, not implemented.
 Initial non-CAS exports traced (12 functions+1 class); no transitive claim.
-Six-file prospective integration source audit valid; merge conflicts expected.
-Conjugacy kernel incomplete; center complete.
+Six-file integration source audit valid.
+Conjugacy kernel32/0/0 of2655; incomplete. Center complete.

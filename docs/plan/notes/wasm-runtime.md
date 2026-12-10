@@ -3369,3 +3369,11 @@ befc6654af2ad467df70e04c4f82b89cbb82e223dfb78c6c67d9374645cf4119.
 Broad controller executing premerge all-target compilation. Conjugacy kernel
 2790458 now executing after center terminal0; no second40G runtime overlap.
 Aggregate still queued. No integration yet.
+
+### Conjugacy minimum premerge compilation passes
+
+All-target default-feature workspace compilation terminal0. Audit valid on
+5b55c144:26 metadata-derived libraries,952 compiler artifact units,
+build-finished success and unchanged source identities. Compilation is not
+test execution. Conjugacy kernel first32-name batch passes32/0/0; remainder
+live. Broad waits for kernel/audit; aggregate remains queued. No integration.
