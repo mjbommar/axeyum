@@ -4829,3 +4829,18 @@ nonkernel library populations from authority and reconciling binary lists/logs;
 fullsolver/minimum compilation follow. Fresh codec kernel-v1 waits target,
 actual aggregate-v18 and broad success; matching auditor afterPID. Neither
 broad nor freshkernel has started execution. All failed/cancelled frames remain.
+
+### Matrix-action exposure requirements reviewed
+
+Extended capability review with actual matrixgroup constructor/replay/element
+order call paths. Source obligations: upstream determinant work precedes point
+enumeration; raw projective-vector scan differs from retained line count;
+direct i128 modular intermediates require range/checked-arithmetic admission;
+primality predicate scope must remain exact in a certified field domain;
+producer+independent action replay and admitted permutation construction must
+share one allowance. Faithful vector order differs from projective image order;
+determinant-one generators do not identify the full named classical group.
+No altered certificate/input constructed, no observed panic/overflow claimed,
+no new matrix-group route or API decision. Review source hashes retained in
+`/var/tmp/axeyum-wasm-matrix-action-review-v1-sources.json`. Rust and current
+validation manifests unchanged; root/group execution gates remain live.

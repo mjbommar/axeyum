@@ -14,12 +14,11 @@ host183/0/0+Clippy/4guards1/1 PASS. Both actual profiles each Node7983/Chromium7
 UI279; broad6172/0/15/fullsolver2010/0/0/minimum26/952 independently audited PASS.
 Fresh kernels remain absent after aggregate prerequisite failures.
 
-Main aggregate-v15 failed133 binding findings; typed-carrier/shared-let repairs
-pass204tests, guards5/1+7/1 and genuine CReal/Int/structural checks. Floors and
-independent trust functions unchanged. v17 terminal1 before binding sweep due
-stale old carrier control metadata. Refreshed anchor:36harness tests and existing
-54binding controls PASS; carrier mutation kills1. v18 actual aggregate running; fresh kernel supervisors v6/v3 await success. Prior Fibonacci, trust/canonicity/footprint, census/orphan and scope
-repairs retained; all required merged-source gates remain.
+Main aggregate-v18 live; fresh kernels v6/v3 await success. Retained v15
+binding/v17 stale-anchor failures repaired:204checker tests, guards5/1+7/1,
+36harness tests and54binding controls PASS. Prior trust/canonicity/footprint,
+Fibonacci, census/orphan and scope repairs retained (notes). Required merged
+source gates remain.
 
 Positive/search/presentation parents native/Clippy/guards PASS (notes).
 Combined natived0de3374 Clippy/fullCAS2279/0/11 over2290 names independently
@@ -31,8 +30,7 @@ Broad-v1/kernel-v1 queued; actual codec WASM/UI/broad/kernel
 remain pending; no primary exposure of these new routes yet.
 
 Root candidate f400ca996 isolated: shared normalization/dense/Sturm budget,
-true degree/address guards and checked output/refinement. Seven tests/two
-controls written. Initial test-API compile failure repaired; fresh all-target
+true degree/address guards and checked output/refinement. All-target
 check/Clippy, focused7/0/0/fullCAS2226/0/11 and both native controls1/1 PASS.
 Isolated root-wire75ffe8aa8 now connects count/isolate/approximate + old isolation;
 refinedfd3ef49a0 fresh compilation/Clippy PASS, execution building,
@@ -41,5 +39,6 @@ written; no actual root WASM execution or proof claim.
 
 Next: new aggregate after anchor repair; finish guards/actual target/broad/kernel
 and integration (prospective registry union352 audited; no merge yet).
+Matrix-action upstream/replay/arithmetic scope reviewed; no new route.
 Continue root native gates and full expression/conversion
 admission, then remaining [exposure review](../../research/11-design-review/2026-12-09-wasm-capability-exposure-review.md).

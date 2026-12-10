@@ -968,3 +968,37 @@ all consume the same request allowance. Preserve distinct-root rather than
 multiplicity semantics, empty results for nonzero constants, explicit zero-
 polynomial scope and arithmetic/resource refusals. No new native or WASM route
 is implemented or verified by this review.
+
+## Matrix-group action and arithmetic admission review
+
+This is a source trace of `matgroup.rs`, `ntheory.rs` and the existing
+`permgroup_admitted.rs`, not an executed matrix-group WASM route or a
+demonstrated failing input. The public surface includes modular determinants,
+vector/projective constructors, action certificates, special-determinant
+classification and single-element order certificates. A native action
+certificate and a permutation-group order certificate establish different
+obligations; neither should be replaced with an unbound order summary.
+
+| Phase and source observation | Requirement before exposure |
+| --- | --- |
+| `MatrixGroup::build` checks primality/dimension and validates/inverts generators before calling `enumerate_points`. Each determinant copies a square matrix and performs elimination. | Admit dimensions, all matrix cells/headers/copies, repeated primality/inversion/elimination work and generator volume before that work. The later point ceiling does not account for these earlier phases. |
+| `enumerate_points` computes a checked target-width power, visits raw vectors, and uses a sorted set of retained points. Projective normalization occurs during that scan. The set-size ceiling is checked after insertion. | Admit raw-vector visits as well as retained-point count, vector coordinates, set nodes/comparisons, normalization inversions and eventual list conversion. A projective image count alone does not describe the scan's work. Check addressability separately from portable logical counters. |
+| Matrix-vector products, matrix-matrix products, determinant elimination and projective normalization use direct signed integer multiply/add/subtract before modular reduction. | Establish a sufficient arithmetic range before calling this path, or use checked/overflow-safe modular primitives and typed refusal. Valid residues alone do not supply that range argument. No overflow execution is asserted here. |
+| `ntheory::is_prime` documents exact correctness below its deterministic range and probable-prime scope above it. Matrix-group construction calls that predicate. | A field-labelled certified route needs an exact primality obligation in its admitted domain or independent exact prime evidence. Do not silently upgrade the predicate's documented scope for a wider field parameter. |
+| Producer and `ActionCertificate::verify` independently enumerate points and recompute each generator image, including determinant validation, index maps and bijection checks. Production retains original matrices/points plus a clone of generator images before downstream group construction. | Charge both complete action computations, every retained copy and temporary vector/map under one request allowance. Bind prime, dimension, action kind, ordered matrices, canonical ordered point set and corresponding ordered permutation images. Replay imported wire data before publication. |
+| `MatrixGroup::build` enters the ordinary `PermutationGroup::from_generators` after action construction; the admitted constructor takes a caller-owned mutable `GroupBudget`. Some existing constructors/order paths use `expect` after downstream `Option` results. | A new admitted action path must enter `from_generators_admitted` with the remaining allowance and carry build/order-representation declines as typed results. A valid action dimension is not itself an argument that every order representation fits. This source review establishes no panic input. |
+| `special_certificate` recomputes determinants and clones matrices; `is_special` constructs that receipt even when returning a boolean. Its checker recomputes determinants/classification. | Admit repeated elimination and copies; bind the determinant classification to the already validated action/source. All supplied generators having determinant one establishes the generated group's containment condition; it does not alone identify that group with the full special linear group. |
+| `order_of_element` uses the faithful vector action. Its checker recomputes the action/permutation order, then checks matrix powers and reduced powers using order factorization. | Admit the action twice, cycle/order work, factorization, matrix powering and copies; preserve both checks and exact representation refusals. Complete source/action binding remains necessary even if a scalar claimed order agrees. |
+
+Vector action and projective action require different result labels. The
+faithful vector-action image has the original generated matrix group's order.
+A projective action reports the order of the generated image on lines; it
+need not retain the order of the original matrix group. Determinant-one or
+invertible generator classification alone does not prove that the generators
+generate the full named classical group. An adapter must report the actual
+generated source and action, without assigning a stronger group identity.
+
+The first implementation boundary to resolve is cumulative admission for
+action construction and independent action replay before using the existing
+admitted permutation machinery. These are requirements for further work,
+not a chosen new public API, a performance measurement or new proof evidence.
