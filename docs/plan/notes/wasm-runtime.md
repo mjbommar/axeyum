@@ -3410,3 +3410,9 @@ followup v2 2842671/23830 and target v2 2842745/61290 queued in new prefixes.
 Main aggregate observes newtarget, which joins newfollowup, oldtarget, oldfollowup
 and broad2790650 even on failures. Earlier stage failures remain preserved;
 controllers waiting solely for joins are not restarted as if they were live work.
+
+Derived corrected-source focus audit valid26807412: native4/0/0 and host3/0/0
+with exact binary-derived populations. Both all-target Clippy now terminal0.
+Controls running followup v2 2842671/23830, target v2 2842745/61290 queued;
+no full/target result. Conjugacy kernel independent partial832/0/0 of2655.
+All prior failures retained and queue dependency joins unchanged.
