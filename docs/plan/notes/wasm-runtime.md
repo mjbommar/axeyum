@@ -3463,3 +3463,11 @@ complete on969af7c6, binarydc293c7b, actual2655 authority names independently
 matched. Readiness audit records zero executed batches; runtime waits prior
 kernel and primary aggregate0. Conjugacy kernel partial2399/0/1 over2400.
 No kernel-test or aggregate/integration success inferred from compilation.
+
+Derived all-target compilation PASS26libs/952units, source6363570f. Broad v2
+and target v3 final0 after all joins. Preceding conjugacy kernel complete:
+2654/0/1 over2655 names,83 batches, independent audit rerun valid onf73ed0ac/
+24fcb479. Primary actual just check has begun under exclusive40G scope;
+first log steps are fmt checks. Independent root link gate passed. Derived
+kernel remains compiled/listed only, zero batches, waiting primary aggregate0.
+No merge or full-goal completion.

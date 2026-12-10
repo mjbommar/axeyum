@@ -11,7 +11,7 @@ CAS2219/0/11, host159, Clippy and13 controls PASS. Both wasm32 profiles:
 Node7433/Chromium7433/UI180 PASS. Workspace25 6104/0/15, fullsolver2010/0/0,
 kernel2654/0/1 of2655, minimum all-target26 libraries PASS, exact audits.
 Primary pkg replay PASS. Hygiene PASS after census fix (25 tests, kills1);
-optional checks unavailable. Main aggregate has not run; no next merge yet.
+optional checks unavailable. Main aggregate now running just check; no next merge yet.
 
 Center isolated: native8/CAS2227/0/11/host162, Clippy and9 controls PASS.
 Both wasm32/Node7479/Chromium7479/UI189, workspace6115/0/15, fullsolver2010/0/0,
@@ -20,8 +20,8 @@ minimum all-target PASS. Kernel2654/0/1 of2655 PASS on e4d2902f, exact83-batch a
 Conjugacy isolated: native12/host4, fullCAS2234/0/11 over2245, host166, both
 Clippy and7 controls PASS. Both wasm32/Node7544/Chromium7544/UI198 PASS on
 5b55c144. Workspace25 6126/0/15, fullsolver2010/0/0, minimum26libs/952units
-PASS. Kernel2790458/26834 LIVE on f73ed0ac; partial2399/0/1 of2400/2655.
-Broad2790650/47798 waits its completion/audit; not integrated.
+PASS. Kernel2654/0/1 of2655 PASS on f73ed0ac, exact83-batch audit.
+Broad2790650/47798 terminal0; not integrated.
 
 Derived isolated: native4/host3 exact26807412, both Clippy, five controls,
 fullCAS2238/0/11 over2249 and host169/0/0 on92a20bf9 PASS. Historical Clippy
@@ -30,11 +30,10 @@ without changing Rust. Target v3 2857982/20975 BOTH profiles build/Clippy/
 Node7597/Chromium7597/UI207 PASS, independent audit6363570f. Release15861674/
 gzip4560318; isolated pkg matches, primary pkg unchanged. Broad v2
 2858249/41539 workspace25 6133/0/15 PASS, exactd05882ea. Fullsolver
-2010/0/0 PASS, exactd05882ea; minimum compilation running.
+2010/0/0 PASS, exactd05882ea; minimum26libs/952units PASS on6363570f.
 
-Aggregate v4 2776030/63136 awaits broad2858249, which always joins target
-and all preceding controllers, including on failure, before exclusive40G
-just check. At most two8G jobs beside one40G runtime. Derived kernel2866080/26467 compiled/listed2655 names on969af7c6,
+Aggregate v4 2776030/63136 now executing exclusive40G just check after
+broad2858249 terminal0 and all prior joins. Links independently PASS. At most two8G jobs beside one40G runtime. Derived kernel2866080/26467 compiled/listed2655 names on969af7c6,
 binarydc293c7b, readiness audit valid; zero batches run, auditor6320;
 40G runtime waits prior kernel and aggregate0. Not an aggregate prerequisite.
 
