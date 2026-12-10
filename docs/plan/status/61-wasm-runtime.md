@@ -45,5 +45,6 @@ Six-file integration audit valid. Remaining group reexports reviewed.
 Derived isolated: native4/host3 exact26807412, both Clippy, five controls,
 CAS2238/0/11 of2249 and host169/0/0 on92a20bf9 PASS. Node first failed stale
 catalog; JS expectation fixed, Rust unchanged. Target v3 2857982/20975 debug
-build/Clippy/Node7597 PASS; Chromium running. Broad v2 2858249/41539 queued.
+build/Clippy/Node7597/Chromium7597/UI207 PASS, audit6363570f. Release
+compiling; broad2858249/41539 queued.
 New kernel unscheduled; no new40G job. Failed logs retained.
