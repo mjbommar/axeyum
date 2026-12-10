@@ -4006,3 +4006,36 @@ count, exercises playground252 assertions (expected from source, not yet
 measured), and records artifact/gzip hashes. Server8773 serves only the
 isolated Sylow worktree; no primary package replaced. Missing runtime, broad,
 kernel and integration gates remain missing. No performance claim.
+
+### 2026-12-10 — combined source assembled; signature scanner repaired
+
+Fresh Sylow followup-v2 terminal0 on36150e94. Independent current-source,
+binary/hash/list/executed-name audit confirms native6/0/0, host3/0/0,
+fullCAS2252/0/11 (2263 authority), fullhost178/0/0; both native/host Clippy
+passed. Audit:/var/tmp/axeyum-wasm-sylow-followup-v2-independent-audit.json.
+Nine guard controls are running, actual target-v1 waits for their success.
+
+Prospective integration audit refreshed to v4 against primary6348fc0dd and
+Sylow3e7ce0bb7:2310 unchanged native source files,15 native differences;
+35 preserve-primary paths,24 candidate paths,2 regenerated,2 stale incoming
+statuses ignored and6 lanes awaiting archive only after final gates.
+Isolated combined worktree:/var/tmp/axeyum-wasm-group-integration, commit
+b4d3d306b (30 files, stat verified), not merged. All primary arithmetic/kernel/
+registry/metadata/gate repairs retained. Source is distinct from prior runtime
+frames and needs independent native/host, broad/kernel and actual WASM gates.
+
+Combined review found signature scanner skipped the public admitted Sylow
+constructor because it parsed `impl super::PermutationGroup` as carrier
+`super`. Final path identifier handling fixes this;28 unit tests and11
+isolated controls each baseline28/killed1 pass. Registry retained all previous
+FN/VOCAB rows, adds8 admitted producers, floor162; signature classification
+does not establish proof correctness.322suite/1445anchor check has0 stale.
+One wide-statistics anchor was refreshed for the preserved primary BigInt
+reference change; its isolated native controls are launched under8G
+(/var/tmp/axeyum-wasm-integration-wide-controls-v1.py), no pass claimed.
+
+Disk recovery removed only two idle debug/incremental caches after verifying
+no live Cargo target environment used them; binaries/source/receipts retained.
+Free disk rose from5.1GB to14.1GB. Audit:
+/var/tmp/axeyum-wasm-integration-disk-recovery-v1.json. Main aggregate-v12
+remains live at the constant-canonicity stage; no aggregate success claimed.
