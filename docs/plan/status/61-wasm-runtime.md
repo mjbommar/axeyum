@@ -14,7 +14,7 @@ All4check/Clippy,8native/6host-focused and full196host/2287CAS11ignored PASS.
 Full native/host independently retained, actual2298CAS/196host unions verified.
 Controls-v2:2of13deletions independently verified, remaining unverified. Debug/release actual target-v1 then broad-v1 queued;
 UI expected324 derived from checked315+9, HTTP8780 exact bytes verified.
-Static catalog union53top-level/21group and59example/button mappings PASS.
+Catalog53top-level/21group,59examples PASS.
 No combined actual WASM/broad/kernel pass or primary publication.
 
 Parent codec08 both actual profiles8176Node/Chromium/UI315, native/broad/solver
@@ -35,8 +35,7 @@ normalized shared-type controls,206focused tests PASS; isolated guard8/1.
 Primary completeness anchor refreshed:192baseline/54controls all kill>=1;
 completeness kills1.
 Corrected-control full replay remains live/waiting exclusive slot; floors unchanged.
-Earlier primary trust,
-canonicity/footprint, Fibonacci, census/orphan and scope repairs retained.
+Primary trust, canonicity, Fibonacci, census and scope repairs retained.
 
 Matrix determinant671b9e86:check/Clippy,5focused and2292CAS/0/11 independently
 PASS/retained; both guards1/1 independently PASS. Point child6ec154ce:
