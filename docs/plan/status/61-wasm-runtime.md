@@ -23,12 +23,10 @@ source gates remain.
 Positive/search/presentation parents native/Clippy/guards PASS (notes).
 Combined natived0de3374 Clippy/fullCAS2279/0/11 over2290 names independently
 audited/retaineda10a2b1b PASS. Registry165 is signature classification only.
-Codec2c994893d/08d24378 exact bound binding and21operation runtime/UI cases:
-Clippy/fullhost190/0/0 independently audited/retained33f3b573 PASS. All6guards
-independently audited1/1; debug build/Clippy/Node8176/Chromium8176/UI315
-independently audited PASS. Release builds.
-Broad-v1/kernel-v1 queued; actual codec WASM/UI/broad/kernel
-remain pending; no primary exposure of these new routes yet.
+Codec08d24378: host190/0/0 retained33f3b573 and all6guards1/1 independently
+audited PASS. Both actual debug/release each Node8176/Chromium8176/UI315
+independently audited PASS; releasee4a5f137. Broad-v1 now runs25nonkernel
+workspace populations; fullsolver/minimum/fresh kernel pending. Main pkg unchanged.
 
 Root candidate f400ca996 isolated: shared normalization/dense/Sturm budget,
 true degree/address guards and checked output/refinement. All-target
@@ -41,8 +39,9 @@ written; no actual root WASM execution or proof claim.
 
 Next: new aggregate after anchor repair; finish guards/actual target/broad/kernel
 and integration (prospective registry union352 audited; no merge yet).
-Machine-domain child70f7dd24e enforces native scalar/constant input scope;
-8focused tests written, native compile/36harness PASS; fresh gates queued.
+Machine-domain child70f7dd24e/source3d476e35: native/host all-target check/
+Clippy,36harness and8focused PASS (retained93bae389). Fullhost builds, fullCAS
+and5guards/actualWASM/broad/kernel pending on hardened source.
 Matrix-action upstream/replay/arithmetic scope reviewed; no new route.
 Continue root native gates and full expression/conversion
 admission, then remaining [exposure review](../../research/11-design-review/2026-12-09-wasm-capability-exposure-review.md).

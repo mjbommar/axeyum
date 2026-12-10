@@ -4902,3 +4902,17 @@ root-wire unfinished controls intentionally cancelled with no baseline result
 recorded; dependent target/broad/kernel terminal1 before builds. Earlier
 parent fullCAS/host/focused passing artifacts retained. Supersession is not a
 test failure/pass. Main aggregate-v18 still runs actual LRA sweep.
+
+Both codec actual profiles complete: each Node8176/Chromium8176/UI315 and
+build/Clippy PASS. Independent allsource/artifact/14stage/count/size audit:
+`/var/tmp/axeyum-wasm-iso-presentation-codec-target-v1-independent-audit.json`.
+Releasee4a5f137 (16284135/gzip4673161). Broad started25nonkernel authority
+populations, Rust/Cargo source45effe59; no broad/fullsolver/kernel result yet.
+
+Hardened root source3d476e35 all4native/host check/Clippy stages independently
+audited;8focused tests passed and actual source/list/log/binary independently
+rechecked/retained93bae389. Fullhost compiling, fullCAS/5guards/actualtarget/
+broad/kernel pending. Prospective merged native/host test-population union
+auditor `/var/tmp/axeyum-wasm-integration-test-populations-v1.py` waits native
+completion before deriving actual name/ignored unions from checked retained
+group and fresh root binary authorities. It does not claim merged execution.
