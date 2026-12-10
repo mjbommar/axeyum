@@ -31,8 +31,8 @@ Kernel v2 2790458/26834 now executing2655 authority names on f73ed0ac
 after center0/target0; incomplete, auditor8430. Broad v2 2790650/47798 follows target0 for workspace/
 workspace25 now6126/0/15 PASS onab3300d9; fullsolver2010/0/0 PASS, minimum
 compilation26libs/952units PASS, then joins kernel/audit0. Aggregate v4
-2776030/63136 awaits target2842745/61290, which always joins followup2842671
-and broad2790650 before exclusive40G just check.
+2776030/63136 awaits broad2855499/3744, which joins target2842745 and all
+prior controllers before exclusive40G just check.
 No aggregate result/next merge. At most two8G jobs beside one40G runtime.
 
 Next: finish gates/integrate and continue
