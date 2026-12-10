@@ -3322,3 +3322,18 @@ binary24fcb47961c77a28344815074371d6d437738b426741d774d87e4c7733500f9a.
 Manifest currently zero executed batches;40G runtime waits center0 while target
 0 is verified. Center partial audit separately valid2111/0/1 across2112 of2655
 on e4d2902f, incomplete. Compilation is not kernel test execution.
+
+### All nested catalogs initially traced; conjugacy workspace passes
+
+Completed FPS23, primary group9 and matrix24 label traces. Combined
+/var/tmp/axeyum-wasm-all-nested-traces-audit.json valid:11 domains,125 qualified
+labels,33 source files. This is initial dispatch/result/admission-scope coverage,
+not transitive native coverage or a comprehensive resource bound. FPS coefficient
+limits count decoded coefficients; group production replays projected receipts;
+matrix results are computed values with operation-specific wide support.
+
+Conjugacy workspace exact audit valid onab3300d9:25 populations,6126/0/15.
+Fullsolver now executing; minimum compilation and kernel remain pending. Center
+partial independent audit valid2335/0/1 across2336/2655 names,73 batches, same
+e4d2902f source/bd019a3e binary. Both kernel controllers, broad controller and
+aggregate scheduler confirmed live; aggregate has not started recipes.

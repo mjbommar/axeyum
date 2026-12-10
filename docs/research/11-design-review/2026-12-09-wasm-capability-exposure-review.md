@@ -334,9 +334,8 @@ It is not added to the outer53 labels to manufacture a capability total.
 The primary group catalog above has nine labels. Isolated center and conjugacy
 branches add their own labels; their source and validation frames must remain
 separate until integration. This table supersedes only the earlier statement
-that nested catalogs had not been enumerated. Initial dispatch and result/admission-scope traces now cover statistics,
-finite_field, permutation, boolean, gf2, number_theory, sequences and
-analytic_series below. The other three nested catalogs still need call tracing; none of these traces is a transitive native-coverage
+that nested catalogs had not been enumerated. Initial dispatch and result/admission-scope traces now cover all eleven nested
+catalogs below, including the primary matrix/group catalogs; none of these traces is a transitive native-coverage
 or comprehensive allocator/work-admission proof. The analytic catalog names do not strengthen finite-sample
 asymptotic evidence into a limit proof.
 
@@ -549,7 +548,7 @@ the previously reviewed zero-multiplicity issue is not reproduced here.
 Analytic admission checks source/analysis degree, expanded degree, factor and
 multiplicity populations, coefficient widths/counts and sample count/index.
 Producer-shape estimates and receipt-replay estimates consume the shared FPS
-allowance. Native Sturm/resultant/field computations still require attention to
+nominal work allowance. Native Sturm/resultant/field computations still require attention to
 intermediate growth and lifetime retention; nominal bit-work is not a hard heap
 or time quota. Shared rational-pool conversion can avoid duplicate representation
 work but does not by itself establish admission of cumulative pool growth.
@@ -562,3 +561,110 @@ which differs from the new group route's automatic post-projection replay.
 Native computational declines map to unknown; a native producer's failed
 mathematical verification is an error and an imported failed receipt is rejected.
 No forged certificate, trigger construction or operational reproduction was made.
+
+
+## Nested formal-series call trace
+
+Read the complete [FPS binding](../../../crates/axeyum-wasm/src/cas_fps.rs),
+publication/import helpers and named [native series methods](../../../crates/axeyum-cas/src/fps.rs).
+This partition matches all23 labels exactly; it is source evidence rather than
+a new runtime result or transitive native coverage measurement.
+
+| Labels | Observed path and scope |
+| --- | --- |
+| `capabilities` | Known-order, exact coefficient and finite-identity metadata. |
+| `from_coefficients`, `zero`, `one`, `constant`, `identity` | Native finite-series construction; ordinary input arrays are padded/truncated to the declared precision. |
+| `coefficient`, `truncate` | Query a known coefficient or lower precision; an unknown coefficient remains unknown. |
+| `add`, `sub`, `mul`, `neg`, `scale` | Corresponding native arithmetic with computed finite output; binary precision is the smaller input order. |
+| `shift_left`, `shift_right` | Native multiplication/division by a power of x, preserving the operation's known precision and side conditions. |
+| `derivative`, `integral` | Native calculus with precision adjustment; the binding refuses an order-zero derivative rather than asserting an unknown coefficient. |
+| `compose` | Native composition after nominal work admission; native side-condition decline is unknown. |
+| `inverse`, `reversion`, `rational_expansion` | Native producer, exact request/result/order binding and native finite truncation-identity replay before publication. |
+| `from_recurrence` | Native unrolling, initial-prefix consistency, returned recurrence/result binding and finite-equation replay. |
+| `check` | Decode and replay the carried inverse/reversion/expansion identity or recurrence certificate. Imported identity series require canonical full known-coefficient arrays. |
+
+Known order N describes coefficients through N, rather than analytic
+convergence. An identity at that order does not certify an infinite analytic
+function or an external sequence's future terms. Recurrence construction
+requires an equation to check; the binding records the initial prefix through
+the requested output precision rather than claiming a statement about
+unreturned higher terms.
+
+This route uses owned arbitrary-precision rational coefficients without IR
+promotion-pool interning. `max_coefficients` counts decoded input/receipt
+coefficients, not all generated or retained output coefficients. Order and
+target slot-addressability checks govern series expansion; raw text/component
+checks precede rational parsing, and arithmetic, replay and projection consume
+one nominal bit-work allowance. Output projection does not become a separately
+instrumented total-allocation budget. Publication verifies native receipts
+before wire projection, while imported checking decodes and verifies wire
+receipts. These phase facts are review obligations, not evidence of a
+projection defect, a hard heap/time bound or a newly measured performance gain.
+No altered certificate or operational reproduction was constructed.
+
+
+## Nested primary permutation-group call trace
+
+Read the complete [primary group dispatch](../../../crates/axeyum-wasm/src/cas_group.rs),
+common publication/import path and named admitted native methods. This
+partition matches the primary catalog's nine labels exactly. Isolated center
+and conjugacy extensions have their own source/runtime receipts; they are not
+counted as integrated primary operations here.
+
+| Labels | Native path and receipt scope |
+| --- | --- |
+| `capabilities` | Metadata, complete receipt schema and separate native/wire limit profiles. |
+| `order` | Admitted group construction and complete order-certificate projection/replay. |
+| `membership` | Admitted construction and native containment receipt, preserving member, nonmember and action-degree mismatch distinctions. |
+| `orbit` | Standalone admitted orbit production/replay over the supplied generators and point; no group-order construction is required. |
+| `stabilizer` | Native admitted orbit/stabilizer production with both complete order receipts and point/orbit relation replay. |
+| `abelianness` | Native pointwise generator commutation and matching positive/negative receipt replay, without constructing a group order or temporary product permutations. |
+| `cayley_table`, `cosets` | Admitted finite enumeration and native table/coset producer/checker, including complete source orders and the explicit element ceiling. Cosets bind both ordered generator sources. |
+| `check` | Decode the carried typed receipt and use the corresponding admitted native checker. |
+
+Production compares the receipt's complete statement with the request, then
+checks the wire-projected receipt before publication. Imported checking uses
+the same path. Source statements preserve ordered original generators, plus
+subject, point or subgroup source where applicable. Native construction,
+production and replay share one GroupBudget; codecs and digest preparation
+share a separate cumulative WireBudget. Neither counter is a literal allocator
+or wall-clock quota. The enumeration ceiling must not be applied to unrelated
+order/orbit/commutation routes. CAS receipt verification is not kernel admission.
+
+## Nested symbolic-matrix call trace
+
+Read all24 labels in [the matrix binding](../../../crates/axeyum-wasm/src/cas_matrix.rs),
+its conversion/power helpers, [evaluation admission](../../../crates/axeyum-wasm/src/cas_resources.rs),
+and named native [Matrix methods](../../../crates/axeyum-cas/src/matrix.rs) /
+[free functions](../../../crates/axeyum-cas/src/lib.rs). This route carries
+structured symbolic CAS entries, not the separate native matrix-group action
+certificate family. The following partition matches the catalog exactly.
+
+| Labels | Observed native path |
+| --- | --- |
+| `capabilities` | Operation, representation, power-algorithm and shape-limit metadata. |
+| `identity`, `zeros` | Native constructors after independent dimension/cell checks. |
+| `transpose` | Wide-capable structural conversion and native transpose. |
+| `add`, `sub`, `hadamard` | Corresponding native symbolic matrix methods. |
+| `mul` | Evaluate closed rational entries with the shared evaluator, admit the product, then select wide exact or ordinary native multiplication. |
+| `kronecker` | Check product dimensions and output shape before native Kronecker construction. |
+| `pow` | Exact numeric repeated squaring with per-product admission, or admitted native symbolic fallback. Zero power/shape rejection avoids evaluating unused entries. |
+| `determinant`, `bareiss_determinant`, `cofactor`, `adjugate`, `trace` | Matching native operations; recursive cofactor routes additionally use expansion and entry-clone preflight. |
+| `rref`, `rank`, `null_space` | Native elimination/rank/basis routines, with the binding's relevant materialization checks. |
+| `solve`, `inverse` | Closed-rational conversion, augmented-shape admission and native wide solve; inverse solves against identity. |
+| `lu`, `qr`, `cholesky` | Native decomposition routines and structured computed matrices; QR additionally checks its square auxiliary shape. |
+| `properties` | Native structural recognition flags, explicitly named recognized rather than general symbolic property decisions. |
+
+Matrix results are computed values, with native declines remaining unknown;
+this binding does not emit separately replayable matrix proof receipts.
+Shape validation checks exact row-major data length, dimensions and individual
+cell materializations. Selected multiplication/power/recursive-cofactor paths
+use the shared evaluator's work, growth or clone estimates. Other arms do not
+therefore acquire an implicit cumulative native workspace allowance.
+
+A per-matrix cell ceiling is not a total bound on retained matrices, expression
+growth, wide-value pool retention, output conversion or all elimination/decomposition
+intermediates. Wide support is selected by operation; it must not be inferred
+for every matrix arm from a successful wide multiply/solve. These source traces
+provide neither an operational counterexample nor a hard heap/time or
+performance claim.
