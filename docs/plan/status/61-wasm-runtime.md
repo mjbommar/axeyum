@@ -19,14 +19,15 @@ minimum all-target build PASS. Kernel2732658/96095 LIVE on e4d2902f; incomplete.
 No center integration yet. Source and binary evidence retained.
 
 Conjugacy isolated: exact-orbit/member-degree obligations, admitted native and
-WASM codec/replay/UI implemented. Native12/0/0, host4/0/0 and BOTH Clippy PASS,
-exact audits on97bb6ce5. Four native controls each kill1, audit valid. Three
+WASM codec/replay/UI implemented. Native12/host4/BOTH Clippy PASS. FullCAS
+2234/0/11 over2245 names and fullhost166/0/0 PASS on97bb6ce5; exact audits.
+All7 controls each kill1, combined audit valid. Original three
 wire controls and first kernel compilation interrupted by disk ENOSPC; no kernel
 tests ran. Downstream queues stopped on prerequisites. Freed32603897856 bytes
 from idle incremental caches only; binaries/WASM retained. Failed logs preserved.
 
-Recovery same source: followup v2 2790250/80839 runs3 wire controls/fullCAS/
-fullhost; target v2 2790416/86158 follows for both real wasm32/browser/UI profiles.
+Recovery followup v2 2790250/80839 completed0. Target v2 2790416/86158 now
+builds debug wasm32; both real Node/Chromium/UI profiles remain unverified.
 Kernel v2 2790458/26834 compiles8G/one worker on f73ed0ac, then40G waits center
 AND target0; auditor8430. Broad v2 2790650/47798 follows target0 for workspace/
 fullsolver/minimum compilation, then joins kernel/audit0. Aggregate v4
@@ -37,5 +38,5 @@ Next: finish gates/integrate and continue
 [exposure review](../../research/11-design-review/2026-12-09-wasm-capability-exposure-review.md):
 71 native modules/53 outer labels inventoried;11 nested catalogs/125 qualified
 labels enumerated. Initial dispatch/result/admission traces: statistics, finite
-field, permutation, Boolean. Remaining seven need native call tracing; no
+field, permutation, Boolean, GF2 and number theory. Remaining five need tracing; no
 transitive coverage or comprehensive resource-admission claim.

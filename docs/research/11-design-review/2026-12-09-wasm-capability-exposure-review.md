@@ -335,8 +335,8 @@ The primary group catalog above has nine labels. Isolated center and conjugacy
 branches add their own labels; their source and validation frames must remain
 separate until integration. This table supersedes only the earlier statement
 that nested catalogs had not been enumerated. Initial dispatch and result/admission-scope traces now cover statistics,
-finite_field, permutation and boolean below. The other seven nested catalogs
-still need call tracing; none of these traces is a transitive native-coverage
+finite_field, permutation, boolean, gf2 and number_theory below. The other five
+nested catalogs still need call tracing; none of these traces is a transitive native-coverage
 or comprehensive allocator/work-admission proof. The analytic catalog names do not strengthen finite-sample
 asymptotic evidence into a limit proof.
 
@@ -446,3 +446,62 @@ profile does not establish an input-AST or QMC-workspace cap, cumulative
 replay-work admission, or a hard heap/time bound. The outer request-byte limit
 remains a separate enclosing control. No altered receipt or operational
 reproduction was constructed.
+
+
+## Nested binary-polynomial and number-theory call traces
+
+Read both complete binding dispatches and their named native producer/checker
+entry points. Exact disjoint partitions below match all11 GF2 and9 number-theory
+labels. This is source evidence; no new runtime, mutation or performance result
+is attributed to this trace.
+
+| [GF2 labels](../../../crates/axeyum-wasm/src/cas_gf2.rs) | Observed path and result scope |
+| --- | --- |
+| `capabilities` | Metadata, operation catalog and portable degree/format limits. |
+| `normalize`, `add`, `mul`, `square`, `div_rem`, `gcd` | Native packed polynomial construction or Gf2Context arithmetic; computed exponent vectors or quotient/remainder. |
+| `certify_irreducible`, `check_irreducible_certificate` | Native certificate production/import, then both packed Rabin and dense-coefficient replay. Imported replay binds the exact input polynomial. |
+| `encode_half_degree_artifact`, `check_half_degree_artifact` | Native canonical artifact encoding/decoding and validation, with exact subject binding on encode. Report includes the raw-byte digest and the artifact's restricted statement. |
+
+The [GF2 native producer](../../../crates/axeyum-cas/src/gf2.rs) documents `None`
+as reducibility; the binding returns a computed false irreducibility result in
+that case. Resource errors instead decline. A positive certificate is replayed
+by [both representations](../../../crates/axeyum-cas/src/gf2_independent.rs).
+[Artifact validation](../../../crates/axeyum-cas/src/gf2_artifact.rs) additionally
+checks the half-degree nonleading-tail restriction and both replay routes.
+The artifact's producer label is untrusted metadata. These are CAS-internal
+claims, without kernel admission or an unrestricted search-family conclusion.
+
+GF2 profiles bound candidate/intermediate degree, Frobenius records, native
+word work, independent coefficient work, projected exponent volume and artifact
+bytes/labels. Input and projected-output exponents share an allowance. However,
+`output()` extracts the native exponent vector before debiting that allowance;
+this is not an admission-before-every-allocation proof. Producer, packed replay
+and dense replay use their own native contexts/limits, so their named work caps
+must not be described as one cumulative lifetime allowance. The portable degree
+guard does not establish a total heap/time bound.
+
+| [Number-theory labels](../../../crates/axeyum-wasm/src/cas_number_theory.rs) | Observed path and result scope |
+| --- | --- |
+| `capabilities` | Metadata, i128 encoding and receipt/depth/residue limits. |
+| `certify_prime`, `check_primality_certificate` | Native Pratt producer and checker, with recursively encoded/imported receipts. |
+| `certify_composite`, `check_composite_certificate` | Native compositeness producer and checker over the exact supplied subject. |
+| `certify_factorization`, `check_factorization_certificate` | Native factorization producer and checker; subject records absolute-value factorization and original input/unit. |
+| `certify_crt`, `check_crt_certificate` | Native CRT producer and checker over the ordered residue/modulus pairs; preserves solution and inconsistency variants. |
+
+Every successful number-theory producer is replayed with its matching
+[native checker](../../../crates/axeyum-cas/src/ntheory_certify.rs) before
+publication. Imported receipts use that same checker. A native unavailable
+producer maps to `unknown`; it is not a primality, compositeness or CRT
+inconsistency conclusion. This differs from the explicitly documented GF2
+reducibility `None` contract. Receipt checks remain CAS-internal, without a
+kernel proof or a completeness guarantee for native search.
+
+Number-theory controls count recursive receipt nodes and factor/child slots,
+limit decoding/encoding depth, bound CRT residue population, and admit producer
+magnitude for prime/composite/factorization routes. Producer magnitude is not
+a bound on imported subjects or CRT inputs. Recursive source receipt conversion
+is charged, but these controls do not establish admission of native search or
+every arithmetic replay step. In prime/factor production, most certificate
+volume is charged during encoding after native search/replay, rather than
+before every producer allocation. No single cumulative work, total heap or
+wall-clock bound follows. No altered certificate or reproduction was constructed.

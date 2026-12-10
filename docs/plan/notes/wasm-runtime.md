@@ -3270,3 +3270,22 @@ compiles unchangedf73ed0ac, then waits center and target0 before40G; auditor8430
 Broad v2 2790650/47798 follows target0 for workspace/fullsolver/minimum build
 and joins final kernel/audit0. Latest active PID points broad v2, so aggregate
 2776030/63136 waits whole chain. No running job restarted; no two40G runtimes.
+
+
+### GF2/number-theory traces and recovered native validation completion
+
+Added exact11/9-label dispatch partitions with source hashes in
+...-gf2-number-theory-call-trace-audit.json. Review distinguishes native GF2
+reducibility None from number-theory unavailable-producer unknown, scoped
+Rabin/dense replay and restricted artifact statement from general search claims,
+and phase-specific limits from cumulative resource admission. Six nested domains
+now have initial traces; remaining five need tracing. No new runtime evidence
+from these source reviews and no altered receipt/reproduction.
+
+Recovered followup v2 80839 completed0: all3 wire controls each baseline1/killed1;
+fullCAS2234/0/11 over2245 actual authority names; fullhost166/0/0. Exact source,
+binary SHA, complete names and counts audited on97bb6ce5. Combined control
+audit validates7 total baseline1/killed1 cohorts, retaining4 earlier native
+passes. ...-conjugacy-followup-v2-receipt.json and ...-all-controls-audit.json valid.
+Target v2 building actual debug wasm32; kernel v2 still compiling. No claim yet
+for both real runtime profiles, workspace, solver or kernel on this new frame.
