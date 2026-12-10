@@ -3819,3 +3819,12 @@ uncompiled. Controller session23989 waits parent focused-v2 and normality broad
 success before separate8G compilation. No WASM label or kernel proof claimed.
 Actual aggregatev11 advanced through fact validation to trust-closure checking;
 PID3083183 remains live. No aggregate success inferred.
+
+Sylow count branch3562f5655 registers five scratch guard-deletion controls
+(prime domain, primality, Sylow premise, cofactor, exact count). Existing harness
+anchor authority317suites/1440anchors has zero stale entries; Python parsing
+passes. No baseline/mutant runs yet and no comprehensive guard-coverage claim.
+Count congruence needs an additional discriminating scalar control in a future
+Rust frame. Registration changes Python/docs only; pinned native frame unchanged.
+Actual aggregate and normality/closure broad controllers plus both Sylow focused
+controllers were confirmed live. No new validation pass inferred.

@@ -163,7 +163,8 @@ Next: finish gates/integrate; continue [exposure review](docs/research/11-design
 Sylow subgroup366a04c5f and child count78395818f implement native admitted
 production/replay; six combined tests written, uncompiled. Parent focused-v2
 PID3103574 waits normalitybroad0; count session23989 waits parent0. WASM and
-controls remain unfinished. All earlier validation sources stay frozen.
+controls remain unfinished. Five guards registered3562f5655; anchors valid,
+mutations unrun. All earlier validation sources stay frozen.
 
 ### SOL — Solver parity
 
