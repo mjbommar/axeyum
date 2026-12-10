@@ -3608,3 +3608,15 @@ normality v2 PID2998459/tool15352 compares original native source manifest,
 waits followup0 AND aggregate v9 success before8G compilation; then40G
 runtime also requires derived v6/broad0. Auditor20100. No compile/test result
 for new kernel; no retirement/restart based on observation timeout.
+
+Prospective four-family integration audit expanded against primary3faa6a38d
+and normalitye8d73c28b. All44 differing paths classified:19 candidate-byte,
+two generated views, four lanes to archive, two stale incoming statuses to
+ignore,17 primary paths preserved. Eight candidate Rust hashes match frozen
+1cb93ef0; two primary import-reference fixes preserved,2337 other native
+source/manifest paths agree. Main census/Spivak/registry/matrix/trust fixes
+and current review/history/archives retained. Manifest /var/tmp/axeyum-wasm-
+group-integration-path-resolution-v2.json. This is prospective source/path
+review, not a merge or completed gates; refresh against final heads before
+actual integration. V9 and native scratch controls confirmed live via current
+processes; no restart based on buffered/quiet output.
