@@ -4718,3 +4718,20 @@ Metadata recovery-v2 audits1.25GB idle debug rmeta removal with /proc exclusion
 and unchanged WASM hashes; no sources/rlibs/test binaries/receipts removed and
 no resource threshold lowered. Aggregate17 now executing formatting/facts;
 no aggregate/kernel pass yet. Native proof jobs still gate actual fresh kernels.
+
+### Root-analysis admission boundary traced
+
+Reviewed machine Sturm and IR polynomial implementations during pinned group/
+aggregate jobs. Corrected prior review shorthand: GCD_DEGREE_CAP256 is passed
+as an Euclidean iteration parameter (IR loop parameter+4), not an input-degree
+or pre-allocation dense-vector bound. Traced normalize→to_univariate growth,
+square-free/chain retention, repeated endpoint evaluation/worklist storage,
+duplicate square-free work in approximation, success-path accuracy obligations
+and resultant constant-cell/matrix workspace. Review now distinguishes source
+facts, proposed prepared-analysis reuse and absent runtime evidence. No failing
+accuracy/order input, forged certificate or reproduction constructed. Preserve
+old machine/bignum independence and shared pool's representation-only scope.
+Next implementation boundary: admitted coefficient engine plus bounded expression
+adapter, typed resource/arithmetic/zero-polynomial outcomes and explicit accuracy/
+ordering postconditions; direct coefficients alone do not complete outer-route
+admission. No implementation or optimization result follows from this review.

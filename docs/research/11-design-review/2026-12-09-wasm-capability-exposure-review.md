@@ -675,8 +675,11 @@ performance claim.
 The outer root route calls native `real_root_intervals`, which extracts
 univariate coefficients before calling [Sturm isolation](../../../crates/axeyum-cas/src/sturm.rs).
 The current native implementation uses checked machine rational arithmetic,
-a square-free GCD degree cap of256 and an isolation worklist guard of100,000
-iterations. These are observed local controls, not a cumulative request budget.
+passes256 to square-free reduction as the GCD iteration parameter, and has an
+isolation worklist guard of100,000 iterations. The IR GCD uses that parameter
+as a loop bound plus four; it does not reject input degree above256. These are
+observed local controls, not a cumulative request budget or a pre-allocation
+dense-degree limit.
 The following are requirements for an admitted extension, not implemented or
 measured guarantees from this review:
 
@@ -929,3 +932,39 @@ Before runtime exposure, validate the combined native source, genuine positive
 and both negative receipt families, explicit unknown/decline outcomes, and
 quota refusals in host and both actual WASM profiles. Existing native-suite and
 debug invariant-wire results do not establish these new consumer paths.
+
+
+### Root-analysis phase and result contract
+
+Further inspection of `Polynomial::to_univariate`, `univariate_coeffs`,
+`resultant_of_coeffs` in the CAS library, the machine Sturm module and the IR
+polynomial helpers establishes these call paths. These are source observations
+and implementation requirements, not new runtime measurements or demonstrated
+incorrect outputs.
+
+| Phase | Observed work and admission required |
+| --- | --- |
+| Expression to coefficients | `univariate_coeffs` calls native `normalize` and then `to_univariate`. The latter grows a dense vector from monomial exponents. Admit normalization work, monomial/name retention, dense length and target addressability before growth; a later GCD iteration bound cannot cover this allocation. |
+| Square-free reduction | Derivative, Euclidean remainders, monic normalization and exact division retain coefficient vectors. Charge their visits, arithmetic, copies and overlapping storage. Keep representation overflow distinct from work/storage refusal and from a zero polynomial's non-finite root set. |
+| Sturm chain | Retain the input, derivative and successive negated remainders. Admit each retained member and temporary remainder before growth, plus sign evaluation of every coefficient at every endpoint. |
+| Isolation | Build the chain and Cauchy bound, then visit a worklist of endpoint/count tuples. A split evaluates variations at its midpoint and both endpoints; charge repeated visits and both new tuples. The legacy worklist guard returns a decline when exhausted. |
+| Approximation | The outer helper computes square-free reduction and calls isolation, which computes it again. Refinement evaluates a lower-endpoint sign and successive midpoint signs. A prepared analysis could retain one square-free polynomial/chain for repeated operations; that is a design option, not a measured optimization. |
+| Refinement success | The legacy refinement guard leaves its loop and proceeds to a midpoint return; exact midpoint evaluation is another success path. An admitted implementation must verify the requested accuracy condition or exact-root condition on every success path and return a typed refusal when the condition cannot be established. This trace establishes no failing input or observed accuracy violation. |
+| Interval scope and ordering | Isolation intervals are half-open and may use root endpoints. Refine using a condition valid for those endpoints, such as checked variation counts, rather than silently adding a non-root endpoint assumption. Legacy final sorting maps an unavailable checked comparison to equality; an admitted output must establish ordering/disjointness or decline. No ordering failure is asserted here. |
+| Resultants | Coefficients are wrapped as constant-polynomial cells before the Sylvester matrix and determinant routines. Admit checked summed dimensions, every cell/header and determinant workspace before construction; include coefficient-vector copies and output conversion. |
+
+The machine Sturm implementation is deliberately retained as an independent
+counterpart to the bignum arithmetic route, as documented in its module and
+ADR-1710. Admission work must preserve that distinction; replacing both with
+one chain would erase the differential check. A shared rational pool can help
+wide input/output representation, but it does not turn this checked i128 engine
+into a wide-arithmetic engine. Pool retention and component growth need their
+own accounting if the wide path is extended.
+
+A coefficient-input engine is a useful implementation boundary. It does not
+finish admission for the existing expression-input root route until bounded
+normalization/dense extraction, analysis, repeated checking and output conversion
+all consume the same request allowance. Preserve distinct-root rather than
+multiplicity semantics, empty results for nonzero constants, explicit zero-
+polynomial scope and arithmetic/resource refusals. No new native or WASM route
+is implemented or verified by this review.
