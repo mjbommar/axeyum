@@ -138,9 +138,9 @@ PASS. No combined WASM/broad/kernel pass or primary publication.
 Codec08 actual debug/release8176Node/Chromium/UI315,native/broad/solver PASS.
 Kernel waiter failed prerequisite before build (no tests). Roota9f all native/
 host checks,8native/6focused/165host/2227CAS11ignored,all7guards independently
-PASS. Actual debug7488Node/Chromium/189UI PASS; target-v1 stopped before release
-at4GiB guard. Audited inactive cache recovery; target-v2 release compilation
-live, fresh broad-v2 gated on its success. No release result.
+PASS. Target-v1 disk stop retained. Target-v2 debug/release each7488Node/
+Chromium/189UI independently PASS, source/artifacts/exits/counts verified.
+Fresh broad-v2 workspace executing; fullsolver/kernel still unverified.
 
 Aggregate-v18 terminal1:loadplan binding exhausted2Mnodes; floors unmet.
 Search05a52c5b4 binds genuine14hypotheses within10Knodes;205focused/guard6/1
@@ -153,10 +153,12 @@ floors unchanged. Primary trust/canonicity/Fibonacci/census repairs retained.
 
 Matrix determinant671b9e86 native2292CAS11ignored/5focused and both guards1/1
 independently PASS. Points6ec154ce:2297CAS11ignored,2308names preserve parent;
-three controls independently PASS; fourth live. Bridge84521d13 native check/
+all4controls independently PASS; native slice archivedca161f68c. Bridge84521d13 native check/
 Clippy/18focused/2305CAS11ignored independently PASS,2316names preserve parent.
-Nine guards live. Wire55ed1cf0a written,7tests/check queued; no matrix runtime
-validation. Exact scalars, expected-source binding, existing order codec.
+2of9bridge guards independently PASS; others live. Wireea787c23d written:
+10tests,8adapter guards/runtime cases/UI333 prepared; check-v2 queued.
+Static366control union/62examples/54CASoperations+discovery preserve parents.
+No matrix host/runtime validation. Exact scalars/source binding/order codec.
 
 Next: finish actual gates/full manifest, resolve aggregate findings, fresh
 kernel and primary integration. Continue matrix adapter assurance; remaining

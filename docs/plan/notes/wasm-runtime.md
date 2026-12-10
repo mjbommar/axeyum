@@ -5226,3 +5226,23 @@ externally for installation after the compiler frame ends: native construction
 work measured independently of adapter replay; zero-work genuine imports; a
 fixed12000-byte output profile with projective positive/vector refusal.
 These tests are prepared, not executed; no result inferred from their source.
+
+## Root profiles complete, point slice closed, bridge guard partial
+
+Root target-v2 terminal0, independently audited actual debug/release each
+7488Node/7488Chromium/189UI; native a9f036b2/runtime6344eaa5 source unchanged,
+artifact hashes/counts/all14stage exits verified. Release WASM SHA256
+7f49368f68fc4153c6f5164488b867e4ec95a28c920f24a5cd3a785a47435dc5,
+15783925bytes. Broad-v2 workspace executing; no broad/kernel outcome yet.
+Root docsf2bc55ac6 retain exact audit links.
+
+Point native source6ec154ce complete:10focused,2297CAS/11ignored,all4guard
+deletions independently PASS, each baseline1/kills1. Archived scoped native
+lane inca161f68c; no claim about successor WASM exposure. Bridgeca3cf03d
+first2of9guard deletions independently verified (partial-independent-audit-v1).
+
+Wireea787c23d adds10tests,5suites/8guards, shared actual runtime cases,3UI
+examples. Native check-v2 live/waiting with Rust/runtime/control sources frozen.
+Static audit366-suite union/62examples/54CASoperations plus discovery preserves
+parents; UI333 is derived, not executed. First check-v1 retained retirement143
+before any Cargo process for required additional tests; no test result inferred.
