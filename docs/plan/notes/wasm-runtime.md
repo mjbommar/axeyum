@@ -3359,3 +3359,13 @@ Prospective center/conjugacy source audit confirms six changed Rust files and
 Read-only merge-tree detects expected conflicts from prior squash integration;
 preserve candidate six-file bytes and primary census fix when gates permit.
 No actual merge performed. Controllers confirmed live.
+
+### Center kernel complete; conjugacy full solver passes
+
+Center controller2732658 terminal0. Independent final auditor rerun valid:
+83 batches, exact2655 names,2654/0/1, sourcee4d2902f, binarybd019a3e.
+Conjugacy fullsolver independent audit valid onab3300d9:2010/0/0, actual binary
+befc6654af2ad467df70e04c4f82b89cbb82e223dfb78c6c67d9374645cf4119.
+Broad controller executing premerge all-target compilation. Conjugacy kernel
+2790458 now executing after center terminal0; no second40G runtime overlap.
+Aggregate still queued. No integration yet.

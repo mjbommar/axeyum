@@ -15,7 +15,8 @@ comparison fix (25 tests, guard removal kills1); optional checks unavailable.
 
 Center isolated: native8/Clippy/CAS2227/0/11,7 native+2 wire controls, host162,
 both wasm32/Node7479/Chromium7479/UI189, workspace6115/0/15, fullsolver2010/0/0,
-minimum all-target build PASS. Kernel2732658/96095 LIVE on e4d2902f; incomplete.
+minimum all-target build PASS. Kernel2654/0/1 of2655 PASS on e4d2902f;
+complete independent83-batch audit valid.
 No center integration yet. Source and binary evidence retained.
 
 Conjugacy isolated: exact-orbit/member-degree obligations, admitted native and
@@ -29,10 +30,10 @@ from idle incremental caches only; binaries/WASM retained. Failed logs preserved
 Recovery followup v2 2790250/80839 completed0. Target v2 2790416/86158 now
 BOTH wasm32 profiles build/Clippy/Node7544/Chromium7544/UI198 PASS; audit
 5b55c144 valid. Isolated release15845976/gzip4556906, main pkg unchanged.
-Kernel v2 2790458/26834 compiled2655 authority names on f73ed0ac; no batches
-run yet.40G waits center0 (target0 verified); auditor8430. Broad v2 2790650/47798 follows target0 for workspace/
-workspace25 now6126/0/15 PASS onab3300d9; fullsolver running, minimum
-compilation pending, then joins kernel/audit0. Aggregate v4
+Kernel v2 2790458/26834 now executing2655 authority names on f73ed0ac
+after center0/target0; incomplete, auditor8430. Broad v2 2790650/47798 follows target0 for workspace/
+workspace25 now6126/0/15 PASS onab3300d9; fullsolver2010/0/0 PASS, minimum
+compilation running, then joins kernel/audit0. Aggregate v4
 2776030/63136 awaits latest PID (broad v2) before actual exclusive40G just check.
 No aggregate result/next merge. At most two8G jobs beside one40G runtime.
 
@@ -44,4 +45,4 @@ valid over33 files. No transitive coverage or comprehensive resource-admission
 claim. Root/polynomial follow-through requirements recorded, not implemented.
 Initial non-CAS exports traced (12 functions+1 class); no transitive claim.
 Six-file prospective integration source audit valid; merge conflicts expected.
-Center partial2367/0/1 over2368 names; incomplete.
+Conjugacy kernel incomplete; center complete.
