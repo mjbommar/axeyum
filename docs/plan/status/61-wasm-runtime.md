@@ -29,7 +29,7 @@ controls1/1 independently audited PASS; old self-calibrating guard failure retai
 Search535eccca focused5/Clippy/fullCAS2273/0/11 over2284 names independently
 audited/retained72f4feac PASS. Two controls-v5 PID3384605 live.
 Presentation3e5a6781 focused6/Clippy/fullCAS2274/0/11 over2285 names independently
-audited/retained0d9820e0 PASS. Three controls-v2 PID3382931 live. Both new
+audited/retained0d9820e0 PASS. All three controls-v2 each1/1 independently audited PASS. Both new
 native families remain unexposed in WASM; consumer/broad/kernel gates required.
 Registry165 adds one signature row, all prior rows retained; no proof credit.
 Combined native consumer branch684efdf7f assembled both families over wire112;
