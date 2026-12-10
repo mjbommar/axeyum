@@ -20,7 +20,8 @@ dc293c7b compiled2655-name authority remains reusable.
 Normality native/host, controls/full libraries PASS; corrected both wasm32 profiles
 Node7672/Chromium7672/UI225 PASS onf50e4d56; independent2329-file source/
 logs/artifacts/final-pkg audit PASS. Workspace25/6140/0/15 independently audited;
-broad-v2 PID3062285 now full-solver compile. Original failure retained.
+Full-solver2010/0/0 independently audited; broad-v2 PID3062285 minimum
+compilation pending. Original failure retained.
 Normal closure native4/host3, both Clippy,5 controls, CAS2246/0/11 and host175
 PASS on correctedf12f22a6. Both wasm32 profiles Node7730/Chromium7730/UI234
 PASS; independent2330-file/artifact/pkg audit valid. Broad-v2 PID3078915 live.
@@ -40,8 +41,7 @@ Prospective61-path integration audit preserves primary repairs; refresh before m
 Next: finish gates/integrate; continue [exposure review](../../research/11-design-review/2026-12-09-wasm-capability-exposure-review.md).
 
 Sylow subgroup366a04c5f/count78395818f implement admitted native routes;
-six native tests uncompiled. Parent PID3114903/session12506 queues8G slot;
-count PID3114926/session5848 waits parent0. Five controls registered3562f5655,
-anchors valid, mutations unrun. Isolated WASM child adds codec/source binding/
-publication/import replay and three host tests, uncompiled. Runtime/UI/docs and
-all new gates pending. Earlier validation sources stay frozen.
+six native tests uncompiled. Parent PID3114903/session12506 now compiling;
+count PID3114926/session5848 waits parent0. WASM2ebc08a0a has codec, three host
+tests, runtime/UI/docs and eight controls; syntax/320suite anchors PASS, execution
+pending. Followup PID3136277/session80864 waits native0. Earlier frames frozen.

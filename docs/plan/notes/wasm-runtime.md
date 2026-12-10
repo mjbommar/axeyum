@@ -3859,3 +3859,22 @@ compilation, runtime cases/UI/docs/controls and all target/broad/kernel gates
 remain pending. Native test source branches stay unchanged. No release claim.
 Actual aggregate passed trust-closure/controls and advanced to proposition
 duplication; no full gate success inferred.
+
+### Sylow runtime/UI prepared; normality solver audited
+
+Isolated WASM2ebc08a0a adds genuine S3/S4 runtime cases, both resource refusal/
+import paths, two explicitly CAS-routed playground samples/replay assertions,
+user docs and three WASM scratch controls (eight total with native guards).
+Node syntax and inline JS syntax2files PASS; anchor authority320suites/1443anchors
+zero stale. Execution unrun. Native files remain identical to frozen count frame.
+Followup-v1 PID3136277/session80864 pins full candidate source/runtime files,
+waits actual native count focused success and verifies matching native dependencies
+before native Clippy, host focus3/Clippy and full CAS/host populations. No actual
+wasm32, controls, broad or kernel job claimed by this controller.
+
+Normality full-solver2010/0/0 PASS, independent actual binary/name/source audit
+valid: source04c521a3, binary93b4389541089f2eb1ef96136df8fe066340b8a5a4e9391524e596df3cd5f3f3.
+Actual receipt `/var/tmp/axeyum-wasm-normality-full-solver-v2-audit.json`.
+Minimum all-target compilation remains. Native Sylow subgroup focus now compiling.
+Aggregatev11 passed all22 adjudicated duplicate groups and advanced to constant
+canonicity; full aggregate still unproven.
