@@ -2,44 +2,40 @@
 
 <!-- plan-section: lane-status -->
 
-**WASM expansion (`WIP`, wasm-runtime, 2026-12-09; user-directed).**
-Exact source/binary frames, fixes and failure history: [notes](../notes/wasm-runtime.md).
+**WASM expansion (`WIP`, wasm-runtime, 2026-12-10; user-directed).**
+Exact source/binary frames, fixes and failures: [notes](../notes/wasm-runtime.md).
 Broad objective active; no completion or measured speedup claim.
 
-Primary abelianness/table/coset12c12f365 sourcefec9692c: native117,
-CAS2219/0/11, host159, Clippy/13 controls PASS. Both wasm32 profiles:
-Node7433/Chromium7433/UI180 PASS. Workspace6104/0/15, solver2010/0/0,
-kernel2654/0/1 of2655, minimum all-target and primary pkg replay PASS.
-Later two arithmetic-reference files changed4ba820dea; stats11/CRT1 and
-boundary/7 tests PASS, exact audit. Earlier source frames remain historical.
+Primary abelianness/table/coset12c12f365 sourcefec9692c passed native117,
+CAS2219/0/11, host159,13 controls, both wasm32 profiles Node7433/Chromium7433/
+UI180, workspace6104/0/15, solver2010/0/0, kernel2654/0/1 and minimum build.
+Two later arithmetic-reference fixes4ba820dea pass stats11/CRT1 and boundary/
+7 tests; old broader frames remain historical. Primary pkg unchanged.
 
-Center isolated: native8/CAS2227/0/11/host162, Clippy/9 controls, both profiles
-Node7479/Chromium7479/UI189, workspace6115/0/15, solver2010/0/0, minimum
-all-target and kernel2654/0/1 PASS. Conjugacy: native12/CAS2234/0/11/host166,
-Clippy/7 controls, Node7544/Chromium7544/UI198 both profiles, workspace6126/0/15,
-solver2010/0/0, minimum all-target and kernel2654/0/1 PASS. Exact audits retained.
-Derived: native4/host3 exact26807412, Clippy/5 controls, CAS2238/0/11/host169,
-both profiles Node7597/Chromium7597/UI207 on6363570f, workspace6133/0/15,
-solver2010/0/0 and minimum all-target PASS. Kernel v6 2998382/61918 reuses
-969af7c6/dc293c7b/2655 names, waits primary aggregate0; auditor30983.
-Normality432cf92cb: native4 exact14a0d749/ba9f2329, host3 exact1cb93ef0/
-fe16f252, both all-target Clippy PASS. Followup2979976/43865 controls compiling;
-full libraries, target2985306/43617 and broad2989829/7711 queued. Kernel v2
-2998459/15352 waits followup/aggregate0 before build; auditor20100.
+Center/conjugacy isolated native/full libraries, controls, both wasm32/browser/
+UI profiles, workspace/solver/minimum builds and kernel2654/0/1 each PASS.
+Derived native4/host3,5 controls, CAS2238/0/11/host169, both profiles Node7597/
+Chromium7597/UI207, workspace6133/0/15, solver/minimum PASS. Fresh derived
+kernel attempts stopped at aggregate prerequisites, zero tests;969af7c6/
+dc293c7b compiled2655-name authority remains reusable.
+Normality: native4/host3, both Clippy,5 controls and fullCAS2242/0/11/host172
+PASS, exact1cb93ef0. Debug wasm32 build/Clippy/Node7672/Chromium7672 PASS;
+UI failed159 checks because new chips selected SMT mode. HTML routing fixed,
+Rust unchanged; new runtime f50e4d56 needs recheck. Broad prerequisites failed.
+Normal closure e06001c85: native4 exacte7469def/53e2ef12 and native Clippy
+PASS. Complete WASM codec/host/runtime/UI/control cases written; host98362
+compiles. Same inherited routing omission fixed, UI-only framef12f22a6 replaces
+9e10d2a6; fresh validation coordination pending. No integration yet.
 
-Earlier aggregate failures repaired: Spivak table boundary, registry, arithmetic
-naming, safety matrix, trust ratchets. Trust af1ecb968: old15 identity classes
-retained/seven added, disclosures14→13, count floors raised/ratio retained;
-checker0 findings,22 cases/20 controls PASS. V9 2998191/99595 running.
-No pending new kernel/runtime/control pass inferred. No integration yet.
-Prospective44-path audit: eight frozen candidate Rust files, two primary Rust
-fixes preserved,2337 other native files match. Refresh audit before actual merge.
+Aggregate v9 terminal1 on proposition metadata. Reviewed12 exact same-declaration/
+formal-statement pairs, added restatement markers; removed one marker outside
+exact-type contract and clarified its note. Statements/proofs/statuses unchanged.
+Checker0 findings,11 cases/10 controls and fact validation PASS; safety matrix
+unchanged. Earlier Spivak/registry/naming/matrix/trust fixes retained. Next v10;
+old kernel prerequisites failed before tests/build. No pending success inferred.
 
-Normal closure isolated383368c7d: admitted producer/replay written; four
-genuine/resource/predicate tests compiling61544, codec/runtime pending. This
-fifth candidate is not included in the four-family44-path audit yet.
-
+Prospective44-path/four-family audit preserves primary fixes; excludes new
+normal closure and latest fact metadata. Refresh before actual integration.
 Next: finish gates/integrate; continue [exposure review](../../research/11-design-review/2026-12-09-wasm-capability-exposure-review.md).
 71 native modules/53 outer labels;11 nested catalogs/125 qualified labels and
-12 function exports/one class initially traced. Not transitive coverage or
-comprehensive admission; polynomial/root/structural obligations recorded.
+12 function exports/one class initially traced, not comprehensive admission.

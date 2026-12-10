@@ -3631,3 +3631,32 @@ ordinary-predicate tests compiling61544,8G/one worker/separate target. No WASM
 label, test pass or performance claim yet; lane68/notes in isolated worktree.
 Four-family44-path manifest does not yet include this fifth candidate. V9
 passed actual refreshed trust checker and is running its controls; incomplete.
+
+Aggregate v9 terminal1/source unchanged at proposition-duplication gate:12
+same-declaration/formal-statement pairs lacked markers; one existing Rat
+marker did not meet the schema exact-rendered-type contract. Reviewed actual
+02bb0426 projection and exact formal statements, designated declaration-named
+facts canonical and descriptive aliases as restatements. All13 facts retain
+statements, proof/evidence, statuses and other fields, except one Rat note
+clarified to match marker removal. No claim about broader logical inequivalence.
+Current checker0 findings,2697 settled/32 restatements/2665 distinct;11 cases/
+10 guard controls PASS, fact validator0, safety matrix unchanged. Metadata
+audit /var/tmp/axeyum-wasm-proposition-metadata-refresh-audit.json.
+
+Normality controls5 baseline1/killed1 and fullCAS2242/0/11 over2253 actual
+names, host172/0/0 PASS, independent1cb93ef0 audits. Debug actual wasm32
+build/Clippy/Node7672/Chromium7672 PASS; UI failed159 with null result pre.
+Source diagnosis: new group-normality/group-quotient chips omitted from CAS
+mode list, selecting SMT session. Added explicit mode entries in normality;
+normal-closure descendant also adds its new chip. Only HTML index changes;
+all Rust unchanged. New full source frames f50e4d56 (normality), f12f22a6
+(normal closure); original failure receipts retained. Need UI/profile reruns.
+Normality target/broad original attempts terminal1; no release/broad success.
+
+Normal closure e06001c85 committed11 files (stat checked): full three-order
+codec/binding/measurement/replay, three host tests, runtime/UI and five
+registered controls. Native four-test exact audite7469def/53e2ef12 PASS and
+native all-target Clippy PASS. Followup3032804/tool98362 host compiling;
+old9e10d2a6 full frame will detect UI-only correction, so finish existing Rust
+build then reschedule against new frame. No compile restart for observation
+timeout; unchanged Rust tests remain evidence for their explicit scope.

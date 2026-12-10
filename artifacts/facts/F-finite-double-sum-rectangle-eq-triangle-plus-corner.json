@@ -73,5 +73,8 @@
       }
     ]
   },
-  "notes": "WHAT IS NOT PROVED, stated so it is not inferred: the finite Cauchy product over the complex numbers. Complex.sumRange_mul_double, sumRange_diagonal, sumRange_split, sumRange_add and sumRange_congr_lt all exist, and the single missing piece is the Equiv-port of this headline. THAT PORT IS NOT MECHANICAL: Complex.Equiv has no free single-sided congruence, so every substitution needs an explicit add_congr + Equiv.refl -- the same warning already recorded for sumRange_diagonal's own port.\n\nThe proof is constructive throughout: no Classical.em, no propext, no funext, no Quot.sound.\n\nexternal_status is `proved`: this is formalization of elementary classical combinatorics, not discovery. What is locally notable is the direction of travel -- the claim entered the queue FALSE, was refuted by a lane rather than proved-adjacent under the briefed name, and the repair is what got recorded."
+  "notes": "WHAT IS NOT PROVED, stated so it is not inferred: the finite Cauchy product over the complex numbers. Complex.sumRange_mul_double, sumRange_diagonal, sumRange_split, sumRange_add and sumRange_congr_lt all exist, and the single missing piece is the Equiv-port of this headline. THAT PORT IS NOT MECHANICAL: Complex.Equiv has no free single-sided congruence, so every substitution needs an explicit add_congr + Equiv.refl -- the same warning already recorded for sumRange_diagonal's own port.\n\nThe proof is constructive throughout: no Classical.em, no propext, no funext, no Quot.sound.\n\nexternal_status is `proved`: this is formalization of elementary classical combinatorics, not discovery. What is locally notable is the direction of travel -- the claim entered the queue FALSE, was refuted by a lane rather than proved-adjacent under the briefed name, and the repair is what got recorded.",
+  "equivalent_to": [
+    "F:nat-sumrange-rect-eq-diag-add-corner"
+  ]
 }

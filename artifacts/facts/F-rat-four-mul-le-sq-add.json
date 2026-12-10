@@ -74,9 +74,6 @@
     "established_by": "crate::psatz::rat::prove, admitted by axeyum-lean-kernel build_rat_prelude",
     "source": "Statement written in `rat_prelude/psatz_inequalities.rs`; PROOF TERM searched for by the psatz producer (ADR-1649) and never written by hand. Canonical type copied verbatim from `target/release/examples/rat_theorem_inventory four_mul_le_sq_add`, one name per invocation, release build. depends_on is the direct-edge set from `target/release/examples/theorem_dependency_inventory Rat.four_mul_le_sq_add`, one name per invocation, restricted to edges that are themselves registered ledger facts -- every edge was, so nothing was dropped."
   },
-  "notes": "The same mathematics as `F:rat-two-mul-le-sq-add-sq` in a different goal SHAPE: the right-hand side is a product of sums, so the producer's parser has to distribute before a Gram matrix exists at all. Certificate `(a - b)^2` at scale 1. Kept as a separate row rather than folded into the other because what it establishes about the PRODUCER is different -- it is the case that exercises the polynomial multiplication in the parse -- while what it establishes about mathematics is the same inequality. `equivalent_to` records that, so two ledger rows do not read as two results. depends_on is the measured direct-edge set from `theorem_dependency_inventory`.",
-  "external_status": "proved",
-  "equivalent_to": [
-    "F:rat-two-mul-le-sq-add-sq"
-  ]
+  "notes": "The same mathematics as `F:rat-two-mul-le-sq-add-sq` in a different goal SHAPE: the right-hand side is a product of sums, so the producer's parser has to distribute before a Gram matrix exists at all. Certificate `(a - b)^2` at scale 1. Kept as a separate row rather than folded into the other because what it establishes about the PRODUCER is different -- it is the case that exercises the polynomial multiplication in the parse -- while what it establishes about mathematics is the same inequality. No `equivalent_to` marker is used because the canonical rendered kernel types differ; the registry's exact-type rule does not establish or refute a broader logical equivalence. depends_on is the measured direct-edge set from `theorem_dependency_inventory`.",
+  "external_status": "proved"
 }
