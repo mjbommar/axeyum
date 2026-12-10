@@ -4860,3 +4860,8 @@ executable/shared-library/WASM artifact hashes unchanged,16test binaries
 still list nonzero populations. Only static compiler archives removed; no
 source/receipt/shared-library/test binary/WASM deletion. Full receipt:
 `/var/tmp/axeyum-wasm-idle-static-cache-recovery-v1.json`. Thresholds unchanged.
+
+Root-wire sourcea8191541:5focused/164fullhost PASS; independent authority/
+execution/source/binary audit and retainedd2930779 under frame-v2-retained.
+Both populations exact, no ignored tests. FullCAS now compiling; downstream
+controls/actualtarget/broad/kernel remain waiting. No actual root WASM claim.

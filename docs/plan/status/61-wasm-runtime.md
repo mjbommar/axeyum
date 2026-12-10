@@ -33,7 +33,8 @@ Root candidate f400ca996 isolated: shared normalization/dense/Sturm budget,
 true degree/address guards and checked output/refinement. All-target
 check/Clippy, focused7/0/0/fullCAS2226/0/11 and both native controls1/1 PASS.
 Isolated root-wire75ffe8aa8 now connects count/isolate/approximate + old isolation;
-refinedfd3ef49a0 fresh compilation/Clippy PASS, execution building,
+refinedfd3ef49a0 compilation/Clippy+5focused/164host PASS, independently
+audited/retainedd2930779; fullCAS building,
 36harness tests PASS and3binding guards/actual target queued. Runtime/UI cases
 written; no actual root WASM execution or proof claim.
 
