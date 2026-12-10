@@ -3,48 +3,35 @@
 <!-- plan-section: lane-status -->
 
 **WASM expansion (`WIP`, wasm-runtime, 2026-12-10; user-directed).**
-Broad objective active. Exact source/binary frames and failures:
-[notes](../notes/wasm-runtime.md). No completion or measured speedup claim.
+Broad objective active; no completion or measured speedup claim. Exact source,
+binary and failed frames: [notes](../notes/wasm-runtime.md).
 
-Primary group9 integrated. Arithmetic-reference and kernel proof-sharing
-repairs need fresh aggregate/broad validation; primary playground pkg unchanged.
-Center/conjugacy earlier scoped gates/kernel PASS. Derived/normality/closure
-have native/host, controls, both profiles and workspace/full-solver/minimum
-passes recorded in notes; their old missing kernel frames remain missing.
+Primary group9 integrated; main playground pkg unchanged. Combined six-family
+candidateb418b6ee preserves primary Rust repairs. FullCAS2252/0/11, host178,
+Clippy, Sylow9 controls1/1, wide8 controls11/1, scanner28tests/11controls PASS.
+Both actual WASM profiles: Node7827/Chromium7827/UI252 independently audited PASS.
+Broad6156/0/15, fullsolver2010/0/0, minimum26/952 PASS. Combined kernel-v4 waits
+for main aggregate-v15; earlier missing kernel frames remain missing.
 
-Combined six-family sourceb418b6ee in isolated branch preserves primary Rust
-repairs. Followup terminal0: native6/host3, both Clippy, fullCAS2252/0/11 and host178
-independently audited PASS. All9 original Sylow controls baseline1/killed1
-independently audited PASS. Combined wide-statistics8controls PASS,
-baseline11/killed1 each. Scanner28tests/11controls PASS, registry floor162
-retains all prior rows. These signature counts are not mathematical proofs.
+Mainv14 failed stale Fibonacci qualification dependencies; exact metadata and
+unlock checking repaired,8tests/1guard PASS. Earlier trust/canonicity/footprint,
+orphan wiring/census and scope-parity fixes retained. Actual aggregate-v15
+PID3307867 remains live; no aggregate pass. Required merged-source gates remain.
 
-Combinedb418b6ee actual debug AND release build/Clippy PASS; each profile
-Node7827/Chromium7827/UI252 independently artifact/log audited PASS.
-Broad-v2 terminal0: workspace6156/0/15, fullsolver2010/0/0, minimum26/952.
-Kernel-v3 exited1 before build on aggregate-v14 prerequisite; no kernel pass.
+Wire11279f2f adds invariants/distinction, complete tuples and independent action
+degrees. Nativecf6 fullCAS2263/0/11+Clippy/3controls PASS. Host183/0/0+Clippy
+independently audited PASS. First wire replay guard1/1 PASS;3 remain. Actual
+both-profile target waits for four controls; broad-v1 and fresh kernel-wire-v1
+wait for target success (kernel also aggregate0). No new runtime pass.
 
-Mainv14 terminal1: stale Fibonacci qualification dependencies after historical
-ledger refresh. Preserve ledger; record exact candidate/direct-unlock lists.
-Eight tests and scratch guard baseline8/killed1 PASS. Earlier orphan12 wiring,
-census line-only refresh, remaining64 accepted scope differences preserved.
-No aggregate pass. V15 PID3307867 runs actual just check; fresh kernel-v4
-waits for its terminal success.
+Positive iso historicalca468229 focused5/Clippy/fullCAS2268/0/11 PASS; image
+source guard1/1 PASS, storage guard SURVIVED. Repaired self-calibrating test via
+fixed-length genuine C3 relation/helper; df29871f6 native/control-v2 running.
+Separate search9662030bf writes iterative indexed producer and negative replay,
+5 tests/2guards; v1 stopped before builds on parent failure. Search-v2 waits
+for repaired parent gates. No admitted search test or WASM exposure yet.
+Finite genuine negative-search population independently audited; not kernel proof.
 
-Native invariants/distinction cf6e78f4: fullCAS2263/0/11, focused4+3+4+6 and
-Clippy PASS; three controls-v4 each1/1 PASS. New isolated wire83cd16f0d adds
-complete tuples and independent source degrees; followup PID3306089 live.
-Wire host frame36f330f8 focused4+histogram1 PASS independently audited;
-Host183/0/0+Clippy PASS; refreshed11279f2f retains Rust/Cargo bytes and
-passes same host checks. Wire replay guard1/1 independently audited PASS;
-three guards remain; both-profile target waits.
-Runtime/integration pending; no speed/kernel-proof claim.
-
-Next native branch22fb7e3a4 writes admitted positive isomorphism replay.
-Sourceca468229 focused5/Clippy/fullCAS2268/0/11 independently audited PASS.
-Image-source guard1/1 independently audited PASS; storage guard live.
-Genuine finite negative-search population found; no admitted search/exposure.
-
-Next: finish gates; audit-v5 covers39 paths/control merge, recheck final heads;
-integrate only after required checks, then continue the full
+Next: finish controls/runtime/aggregate/kernel gates and integration, then
+continue search, presentation, polynomial/root admission and the full
 [exposure review](../../research/11-design-review/2026-12-09-wasm-capability-exposure-review.md).

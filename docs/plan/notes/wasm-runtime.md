@@ -4411,3 +4411,24 @@ probe3 failed compile (no evidence), correctedprobe4 retained. Source/binary/rli
 hashes and exact finite populations/pair match independently audited at
 /var/tmp/axeyum-wasm-iso-population-independent-audit-v1.json. This prepares a
 future admitted-search test; no admitted-search, kernel, census or speed claim.
+
+### Admitted search implementation and surviving storage-control repair
+
+New lane74 isolated child writes native iterative indexed isomorphism producer
+and full negative replay, preserving native invariant/exhausted negatives and
+above-bound unknown. Checked class data, candidates, key-cache headroom,
+positions, assignments, relation/subgroup work and receipt copies share one
+allowance; Found/Exhausted distinct from errors. Commitc21a522db verified11files;
+five genuine/scalar/quota tests and two guards written, source parses only.
+New producer remains scanner-uncertified by its decision return type; prior164
+rows held. No mathematical trust upgrade inferred from the signature scan.
+
+Positive controls-v1 terminal1: source guard1/1 PASS; storage guard SURVIVED.
+The old test measured its own changed implementation cost. Extract signed-word
+construction and replace oracle with genuine C3 length3, legacy-set/identity
+controls and exact/lower/shared/preallocation refusals. Parentdf29871f6 and
+search9662030bf each verified5files; all old failures and ca468229 retained
+binary preserved. Search-v1/controls-v1 exited1 before builds on this prerequisite,
+not a search test failure/pass. New positive native/control-v2 launched; search
+native/control-v2 wait for repaired parent. No source mutation of active wire,
+combined or primary Rust frames. Full goal remains active.
