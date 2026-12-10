@@ -5211,3 +5211,18 @@ observer hashes and canonical module/result/compressed hashes agree. Audit
 No cached substitution, full coverage result or kernel admission follows.
 Combined guard partial-v3 independently verified5of13deletions; points now
 three completed controls, third requires independent audit before claiming it.
+
+## Additional completed guard audit and adapter test review
+
+Combined partial-v4 independently verifies5suites/7deletions, each baseline1
+and each deletion kills1, source/log/exits match. Point partial-v4 verifies
+3suites/3deletions with the same checks. Remaining guards are unverified.
+Root release WASM build completed; Clippy is queued. Matrix adapter first
+all-target check still waits its slot, source unchanged.
+
+Review identified missing adapter-specific replay/publication controls beyond
+ordinary genuine-data success. Prepared three ordinary/genuine-data tests
+externally for installation after the compiler frame ends: native construction
+work measured independently of adapter replay; zero-work genuine imports; a
+fixed12000-byte output profile with projective positive/vector refusal.
+These tests are prepared, not executed; no result inferred from their source.
