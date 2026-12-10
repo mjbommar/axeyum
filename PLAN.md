@@ -163,7 +163,9 @@ Next: finish gates/integrate and continue
 labels enumerated and initially traced in all11 domains; combined source audit
 valid over33 files. No transitive coverage or comprehensive resource-admission
 claim. Root/polynomial follow-through requirements recorded, not implemented.
-Center partial2335/0/1 over2336 names; incomplete.
+Initial non-CAS exports traced (12 functions+1 class); no transitive claim.
+Six-file prospective integration source audit valid; merge conflicts expected.
+Center partial2367/0/1 over2368 names; incomplete.
 
 ### SOL — Solver parity
 

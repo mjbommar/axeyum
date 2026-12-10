@@ -3347,3 +3347,15 @@ endpoint evaluation, worklists, Sylvester determinant workspace, replay and
 conversion. Native count/approximation helpers remain candidates, not exposed
 outer labels. Accuracy postconditions are requirements, not a demonstrated
 failure; no input/certificate reproduction constructed.
+
+### Initial non-CAS exports and prospective integration review
+
+Generated primary JS census:12 functions plus CnfSession class; seven binding
+source identities in /var/tmp/axeyum-wasm-non-cas-export-review-audit.json.
+Reviewed solver/configuration, CNF search/session/evidence, geometry and Lean
+result/admission scopes; no new runtime or transitive coverage claim.
+Prospective center/conjugacy source audit confirms six changed Rust files and
+2339 matching Rust/Cargo files against main9e6096f7d/candidateeb90ae5d8.
+Read-only merge-tree detects expected conflicts from prior squash integration;
+preserve candidate six-file bytes and primary census fix when gates permit.
+No actual merge performed. Controllers confirmed live.

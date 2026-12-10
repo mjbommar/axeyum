@@ -702,3 +702,31 @@ capabilities; they are not labels in the current outer CAS catalog. Exposing
 those helpers requires an explicit result/decline contract and admission through
 the phases above. This review supplies no failing input, altered certificate,
 operational reproduction, demonstrated accuracy failure or performance result.
+
+
+## Initial non-CAS export review
+
+The primary generated JavaScript module exports twelve functions and one class.
+Two functions are the previously reviewed CAS entry points. The remaining
+export partition below is an initial binding trace, not transitive native
+coverage or a new browser test. The generated module also contains loading
+helpers, which are outside this application-export count.
+
+| Exports | Result and admission scope observed in the binding |
+| --- | --- |
+| `version` | Crate version metadata. |
+| `solve_smtlib_json` | Native pure-Rust dispatcher verdict and logic/expected-status metadata. Expected status is not solver evidence. |
+| `solve_smtlib_session_json` | Ordered native session responses, including model/value/core/proof queries and explicit unsupported/error responses. Timeout is per query. |
+| `optimize_smtlib_json` | Native box or lexicographic optimization outcomes with decimal exact values. Timeout is cooperative per objective; parsing is outside it. |
+| `solver_json` | Typed configuration plus solve/session/box/lex dispatch. u64 limits use decimal strings; effective settings are returned. Memory admission is a portable encoding estimate, not a WASM RSS probe or hard heap cap. |
+| `solve_cnf_json` | Native CDCL search, source-model revalidation for SAT and independent DRAT revalidation for UNSAT before proof publication. Request/formula/search/proof counters have distinct scopes. |
+| `CnfSession`, `cnf_session_json` | Warm incremental native CDCL instance or operation batch; session controls include variables, clauses/literals, operations/scopes, conflicts, derived clauses and proof/response volume. Batch response accounting includes accumulated results. |
+| `check_cnf_evidence_json` | Source-formula assignment evaluation or DRAT/binary-DRAT/LRAT checking; proof bytes, steps, literals/references and addressability checks are distinct. Parsing and checker admission occur in format-specific phases. |
+| `check_geometry_certificate_json` | Exact original bytes reach the native geometry codec after byte/nesting checks; requires a polynomial conclusion. Native cofactor/saturation identities are checked, while theorem titles and prose are not interpreted. The byte ceiling is not total algebra-work admission. |
+| `check_lean_export_json` | Native NDJSON importer and kernel admission, declaration identities and actual environment axiom footprints. Line/record limits include metadata/newlines; delivered bytes have no authenticated completeness footer. This is stronger evidence than a CAS computed result, with the reported assumptions still relevant. |
+
+These exports are synchronous. Their local counters and cooperative timeouts
+do not establish global request cancellation, cumulative heap admission or
+complete proof availability for every solver verdict. The Lean report's
+provenance is untrusted metadata rather than byte authentication. No altered
+artifact or operational reproduction was constructed during this review.
