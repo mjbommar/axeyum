@@ -21,8 +21,8 @@ Normality native/host, controls/full libraries PASS; corrected both wasm32 profi
 Node7672/Chromium7672/UI225 PASS onf50e4d56; independent2329-file source/
 logs/artifacts/final-pkg audit PASS. Broad v2 PID3062285 live; original failure retained.
 Normal closure native4/host3, both Clippy,5 controls, CAS2246/0/11 and host175
-PASS on correctedf12f22a6. Debug actual Node7730/UI234 PASS; target-v2
-PID3062179 live in release. Broad-v2 PID3078915 waits own target success.
+PASS on correctedf12f22a6. Both wasm32 profiles Node7730/Chromium7730/UI234
+PASS; independent2330-file/artifact/pkg audit valid. Broad-v2 PID3078915 live.
 
 Aggregate v10 terminal1 on two duplicated ideal proofs. Kernel sharing9c81c6351
 preserves names/types; focused release11/0/0 PASS with independent actual-binary/
@@ -41,6 +41,6 @@ primary repairs and matches frozen candidatef12f22a6. Refresh before merge.
 Next: finish gates/integrate; continue [exposure review](../../research/11-design-review/2026-12-09-wasm-capability-exposure-review.md).
 Initial trace71native modules/53outer labels,125nested labels; admission incomplete.
 
-Sylow isolated1cd244856 adds native admitted receipt replay and two tests;
-compile pending. Focused session91693 waits closuretarget0/normalitybroad0.
-Production/count/WASM remain to implement. Earlier branches stay frozen.
+Sylow isolated366a04c5f adds admitted production/replay and three tests;
+compile pending. Focused-v2 PID3103574/session69029 waits normalitybroad0.
+V1 retired before build for source extension. Count/WASM remain unfinished.

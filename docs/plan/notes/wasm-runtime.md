@@ -3787,3 +3787,19 @@ formatting/diff checks only; tests unrun. Focused controller session91693 waits
 closure target-v2 and normality broad-v2 success before its8G build; source pinned.
 All prior validation source trees remain unchanged. Production, count admission
 and WASM codec remain to implement. Separate lane69/notes hold this new work.
+
+### Normal-closure profiles complete; Sylow production added
+
+Independent target-v2 audit confirms frozenf12f22a6/2330files, both profiles
+build/Clippy/Node7730/Chromium7730/UI234, stage exits/logs/artifacts/gzip and
+final release playground pkg. Debug45378923/gzip9197449; release15944162/
+gzip4581700 bytes. Receipt `/var/tmp/axeyum-wasm-normal-closure-target-v2-
+independent-audit.json`. Broad-v2 remains live; primary pkg unchanged.
+
+Sylow isolated366a04c5f extends initial replay with admitted production: canonical
+enumeration, charged repeated-power element orders, candidate lists/copies,
+membership, BSGS and receipt copying. Three tests written; syntax/diff checked,
+not compiled. Initial focused-v1 waiting controller intentionally retired before
+build (no log/no tests) for source extension. Focused-v2 PID3103574/session69029
+pins new source and waits normality broad-v2 success before8G compilation; own
+closure target prerequisite now passed. Count/WASM remain to implement.
