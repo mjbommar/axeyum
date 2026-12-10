@@ -896,3 +896,36 @@ a structurally closed table alone establishes the full presented order. The
 existing completed checker also repeats its deterministic enumeration engine;
 that assurance must not be described as a second independent algorithm or
 kernel admission.
+
+### Consumer contract for admitted isomorphism and presentation
+
+Source review of the separate native search frame535eccca and presentation
+frame3e5a6781 identifies the next wire requirements. These implementations are
+not yet combined with the invariant wire frame11279f2f or exposed in WASM.
+Their repaired positive-replay helper files are byte-identical; their module
+and public-export additions require an additive merge. The prospective consumer
+must retain these distinctions rather than reduce them to a boolean:
+
+| Native result | Wire data and replay required |
+| --- | --- |
+| Isomorphic | Carry all three complete order receipts and ordered generator images. Bind both independent source actions and generator sequences to the statement; replay the positive certificate under the request allowance before publication. |
+| Not isomorphic: invariant difference | Carry the complete distinction receipt, including both nested invariant receipts and the named differing field. Preserve the existing distinction codec and replay rather than replacing it with a tuple summary. |
+| Not isomorphic: exhausted search | Carry both complete source-order receipts. Replay reconstructs both groups and repeats the complete admitted search, including fresh conjugacy data. Producer success alone does not pay for or establish publication replay. |
+| Unknown: native search ceiling | Preserve the native bound and both source orders as decimal wide values. This branch provides no positive or negative isomorphism certificate. A caller element limit or shared-budget refusal remains a separate resource outcome. |
+| Presentation: completed enumeration | Carry source order, signed relators, generator count, complete transition table and its claimed order. Replay checks the presentation obligations, structural table conditions and the deterministic enumeration result. This is same-engine replay, not an independent enumeration algorithm or kernel theorem. |
+| Presentation: algorithmic bound decline | Carry source order, signed relators and the actual carried coset bound. The new admitted replay checks relations and repeats that bounded enumeration, requiring a decline. This does not establish a completed presentation-order argument. |
+| Resource or representation refusal | Preserve the typed refusal and omit a mathematical conclusion/certificate. A refusal while importing, converting or independently replaying a successful producer result prevents publication of that result as checked. |
+
+Import must charge every nested receipt, generator image, signed word, row
+header and transition cell before allocation, using checked target-width
+conversions. Signed relator letters need an explicit wire representation and
+range checks before conversion to the native signed index type. Wide orders
+must retain exact decimal encoding. The current dual-source statement fields
+supply the two action degrees; presentation also needs its requested coset
+bound bound into the statement. One shared allowance must cover construction,
+production, wire conversion, import and publication replay.
+
+Before runtime exposure, validate the combined native source, genuine positive
+and both negative receipt families, explicit unknown/decline outcomes, and
+quota refusals in host and both actual WASM profiles. Existing native-suite and
+debug invariant-wire results do not establish these new consumer paths.
