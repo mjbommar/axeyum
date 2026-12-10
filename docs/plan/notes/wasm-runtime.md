@@ -5347,3 +5347,18 @@ Retains exact solver test executable and derives list/executed population.
 `/var/tmp/axeyum-wasm-matrix-action-wire-broad-v1.py`; no execution result yet.
 Scoped structural repair lane archivedbd01f6994 on its isolated branch; carry
 that archive alongside point archiveca161f68c at final integration.
+
+## Inactive archive recovery before latest matrix target
+
+Recovery-v8 removed231inactive .rlib compiler archives (998,773,984bytes) from
+completed root-normalization, isomorphism-codec and invariant-wire mutation
+targets. Live process command/environment and Python supervisor source scans
+found no references. All120executables/shared/WASM artifacts retained with
+identical hashes;5test executables relisted with nonzero populations. Sources,
+receipts, rmeta, binaries and actual WASM preserved. Free space4,901,912,576 to
+5,901,209,600bytes;4GiB gate unchanged.
+`/var/tmp/axeyum-wasm-idle-static-cache-recovery-v8.json`.
+Live matrix full workspace compilation reached solver; adapter import controls
+still executing. No new test outcome. Independent full26-library workspace
+audit prepared at `/var/tmp/axeyum-wasm-matrix-action-wire-workspace-kernel-independent-v1.py`;
+will execute only after terminal workspace0.
