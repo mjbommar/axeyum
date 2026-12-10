@@ -4371,3 +4371,10 @@ PID3338278 live compiling, controls-v1 PID3338344 wait. Trust scan retains all16
 producer rows; this is signature evidence, not proof. No admitted search,
 negative exhaustion, presentation or WASM isomorphism route yet. Frozen wire
 controls/target and combined/runtime frames remain unchanged.
+
+Native positive-isomorphism sourceca468229 focused5 PASS and release all-target
+Clippy PASS. Independent current-source/binary/actual filtered test-list versus
+executed-name audit valid, executable85f6292c retained under iso-frame-v1-retained.
+FullCAS PID3338278 now runs; two controls still wait. No guard/search/WASM/kernel
+claim. Aggregate-v15 passed constant canonicity and credit transaction gates,
+still live; wire controls continue their genuine receipt scratch build.

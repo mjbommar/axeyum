@@ -40,7 +40,8 @@ passes same host checks. Four wire controls live; both-profile target waits.
 Runtime/integration pending; no speed/kernel-proof claim.
 
 Next native branch22fb7e3a4 writes admitted positive isomorphism replay.
-Focused5/native Clippy/fullCAS live; two guards wait. No test/exposure claim.
+Sourceca468229 focused5/native Clippy PASS; fullCAS live, two guards wait.
+Focused source/binary/list/log independently audited. No search/exposure claim.
 
 Next: finish gates; audit-v5 covers39 paths/control merge, recheck final heads;
 integrate only after required checks, then continue the full
