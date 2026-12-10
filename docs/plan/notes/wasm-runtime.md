@@ -4617,3 +4617,5 @@ and connector `/var/tmp/axeyum-wasm-connect-iso-runtime-v2.py`: shared21operatio
 catalog, genuine complete-result tests and four playground samples with replay.
 JS/embedded HTML parse PASS only. Apply after current host evidence review and
 explicit decline-bound repair, then new source validation; no runtime pass.
+
+Genuine current native CReal module captured successfully from an existing regression input, without altering input/module. `/var/tmp/axeyum-wasm-lra-current-real-module-v1-audit.json` pins module/dumper/input hashes and confirms existing checker assigns both hypotheses opaqueReal while rejecting actual CReal variable declaration. This directly confirms a vocabulary mismatch, not a forged-certificate result. Raw1,386,976-byte rendered module/stderr retained. Future repair must preserve exact carrier sorts and axiom accounting. Runtime/UI preview scripts and embedded HTML parse only; current codec host3443504 remains active in native compilation.
