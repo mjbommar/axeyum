@@ -3202,3 +3202,19 @@ Distinct prefixes preserve evidence; handoff receipt
 /var/tmp/axeyum-wasm-tables-aggregate-queue-handoff.json. Future Cargo must use
 one semaphore slot or explicit aggregate dependency to avoid frontier overlap.
 No aggregate recipe result exists yet. Exact release hash retained above.
+
+
+### Conjugacy native focused pass after diagnostic correction
+
+Initial native compilation succeeded; focused12 tests ran11 pass/1 fail because
+new exact-orbit guard preceded existing divisibility diagnostic. Source979c6065d
+moves orbit guard after existing class-size guard without changing test payloads
+or expectations. Corrected run12/0/0 PASS; exact binary authority/source audit
+valid, source97bb6ce5, binaryaab578f8ca214de9fd42dfd4f1d4473b4cd9e5709ef6061735a901b98e68a59e.
+Receipt /var/tmp/axeyum-wasm-conjugacy-native-focused-audit.json.
+Host compilation is live under v3 controller2776006/tool97234. Followup2776839/
+18606 waits focused+Clippy0 then7 controls/fullCAS/fullhost. Aggregate v4
+2776030/tool63136 waits center and latest atomically published validation PID,
+now followup, before actual40G gate. Previous v3 idle aggregate retired143
+without recipes; no compiler/test restart except failed-source correction.
+Center partial416/0/0 of2655 valid on e4d2902f. Broad objective remains active.
