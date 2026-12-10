@@ -3753,3 +3753,19 @@ Controller pins the updated two kernel files and alias allowlist along with all
 previous source repairs. It confirmed prerequisite completion and started the
 actual aggregate command; no aggregate success inferred. Prefix:
 `/var/tmp/axeyum-wasm-tables-postmerge-aggregate-v11`.
+
+### Deferred kernel validation reconnected to aggregate v11
+
+Derived runtime-only v8 PID3084318/session97313 independently rechecked its
+original unchanged native source, binary hash and2655-name authority list before
+waiting for actual aggregatev11 success. Auditor session55451 waits terminal
+receipt. Earlier v7 remains terminal1 at the prerequisite with zero batches.
+Normality v4 controller retained a stale aggregate PID and failed before build
+when the new aggregate terminal receipt did not yet exist; auditor also failed
+at that prerequisite. Corrected versionv5 PID3084708/session67298 waits for the
+actual v11 terminal receipt while checking its live controller, before8G build.
+Its40G runtime additionally requires derivedv8 completion/audit and own corrected
+broad/target success. Auditor session59219. No new kernel tests ran yet.
+Actual v11 PID3083183 is live waiting serialized Cargo; normality workspace
+and closure release were observed actively compiling. Controllers are not
+aggregate prerequisites, so this schedule adds no dependency cycle.
