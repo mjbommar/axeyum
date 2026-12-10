@@ -4489,3 +4489,24 @@ metadata audit valid. No presentation test/runtime/kernel/speed result yet.
 Third wire publication guard now1/1 independently audited with two replay
 guards on11279f2f. Partial-v3 complete=false, histogram remains; target/broad/
 kernel are still gated. Primary actual aggregate-v15 remains live.
+
+### Current full native checkpoints and actual wire target progress
+
+Presentation23ef1f26c borrow fix verified5files: current3e5a6781 focused6,
+all-target release Clippy and fullCAS2274/0/11 over2285 names independently
+source/binary/list/log audited PASS. Retained0d9820e0 in presentation-frame-v2.
+Three controls-v2 live. Initialfd84f5f4 six-test pass/one-lint failure preserved.
+
+Searchv4 failed2 similar-name test-helper lints before native tests. Replace
+fixture aliases with indexed action/translation arrays (e7d42df19,4files
+verified), unchanged values. Current535eccca followup-v5 focused5/Clippy/
+fullCAS2273/0/11 over2284 actual names independently audited PASS; retained
+72f4feac in iso-search-frame-v5. Two controls-v5 live. All earlier pre-build/
+lint failures retained; no suppressed diagnostics or input certificate edits.
+
+All4 wire controls-v1 each baseline1/killed1 independently current11279f2f
+source/terminal/log audited PASS, including histogram. Actual target-v1 debug
+build0, target Clippy in progress; Node/Chromium/UI/release and downstream
+broad/kernel still required. These actual profiles cover wire invariants/
+distinction, not the unexposed search/presentation families. Primary aggregate
+remains live, observed native hypothesis-binding dump advancing between cases.

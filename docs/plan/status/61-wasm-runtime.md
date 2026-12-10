@@ -20,20 +20,17 @@ PID3307867 remains live; no aggregate pass. Required merged-source gates remain.
 
 Wire11279f2f adds invariants/distinction, complete tuples and independent action
 degrees. Nativecf6 fullCAS2263/0/11+Clippy/3controls PASS. Host183/0/0+Clippy
-independently audited PASS. Wire replay/publication3 guards1/1 PASS;1 remains.
-both-profile target waits for four controls; broad-v1 and fresh kernel-wire-v1
-wait for target success (kernel also aggregate0). No new runtime pass.
+and all4 wire controls1/1 independently audited PASS. Actual debug build PASS;
+target Clippy/Node/Chromium/UI and release still live/pending. Broad/kernel wait
+target0 (kernel also aggregate0); no new runtime pass.
 
-Positive iso historicalca468229 focused5/Clippy/fullCAS2268/0/11 PASS; image
-source guard1/1 PASS, storage guard SURVIVED. Repaired self-calibrating test via
-fixed-length genuine C3 relation/helper;13095368 focused5/Clippy/fullCAS
-2268/0/11 and both repaired controls1/1 independently audited PASS.
-Search historicalb4a93b91 all-target compile33/41 and focused5 PASS; full-v2
-failed2 Clippy diagnostics. Fixedb3ec17b7a, current3c68561c native/control-v3
-running/waiting. No current search gate or WASM pass. Finite genuine negative
-search population independently audited; not kernel proof.
-Presentation02e206e8c writes admitted coset/presentation production/replay,
-6 tests/3guards. Framefd84f5f4 native-v1 compiling, controls wait; no test pass.
+Positive iso13095368 focused5/Clippy/fullCAS2268/0/11 and both repaired
+controls1/1 independently audited PASS; old self-calibrating guard failure retained.
+Search535eccca focused5/Clippy/fullCAS2273/0/11 over2284 names independently
+audited/retained72f4feac PASS. Two controls-v5 PID3384605 live.
+Presentation3e5a6781 focused6/Clippy/fullCAS2274/0/11 over2285 names independently
+audited/retained0d9820e0 PASS. Three controls-v2 PID3382931 live. Both new
+native families remain unexposed in WASM; consumer/broad/kernel gates required.
 Registry165 adds one signature row, all prior rows retained; no proof credit.
 
 Next: finish controls/runtime/aggregate/kernel gates and integration, then
