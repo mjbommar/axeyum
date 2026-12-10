@@ -150,7 +150,10 @@ Main aggregate-v18 terminal1: loadplan binding exhausted2Mnodes; structural-
 mutation/hypothesis/represented floors also unmet. No floor lowered.
 Connected-variable/known-factor search05a52c5b4 binds genuine14hypotheses within
 10Knodes; independent replay/205focused tests and guard baseline6/killed1 PASS.
-Full manifest recheck live, waiting heavy-job lock. Earlier primary trust,
+Full manifest recheck live. Isolated control repair2403e9b5b fixes four observed
+no-op swap/drop controls on genuine shared types:206tests PASS,guard8/1.
+Corrected-control full replay queued after current manifest; no floor lowered.
+Earlier primary trust,
 canonicity/footprint, Fibonacci, census/orphan and scope repairs retained.
 
 Next: finish actual combined/parent gates and full manifest, resolve remaining

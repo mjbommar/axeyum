@@ -5098,3 +5098,22 @@ Initial source snapshot named a sibling file absent in main; corrected to
 actual chartable/permgroup authority before writing review. No certificate
 constructed, failing input, runtime measurement or new route. Combined native
 and full manifest jobs remain live; genuine manifest dump observed at full CPU.
+
+### 2026-12-10 — structural-control no-op observed and isolated repair
+
+Existing genuine shared excerpt has two structural hypotheses; swap/drop helper
+reports applicable but returns unchanged types in all4cases. Observation only
+flags recorded, no changed module emitted/executed. Helper locates a parsed/
+expanded subtree but replaces its normalized text in original shared-format
+type. Isolated worktree `/var/tmp/axeyum-wasm-structural-control-replay`, commit
+2403e9b5b, replaces in normalized full parsed rendering instead. Acceptance
+checker/floors unchanged. New regression fails exactly1of8tests before repair;
+repaired206focused PASS and isolated guard baseline8/killed1 PASS.
+This establishes a control helper defect, not that the complete351vs370 deficit
+is explained. Full manifest on primary remains source-frozen. Corrected-control
+full replay queued after its terminal result, same native dumper/binary hash
+and byte-matched actual solver example source; no rebuild or aggregate claim.
+Controller `/var/tmp/axeyum-wasm-structural-control-manifest-v1.py`. Initial
+worker-only source path corrected from kernel to actual solver crate before
+worker launch; no test outcome lost. Fresh source remains isolated until
+current pinned validations finish.
