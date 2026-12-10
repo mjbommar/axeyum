@@ -150,8 +150,8 @@ from idle incremental caches only; binaries/WASM retained. Failed logs preserved
 Recovery followup v2 2790250/80839 completed0. Target v2 2790416/86158 now
 BOTH wasm32 profiles build/Clippy/Node7544/Chromium7544/UI198 PASS; audit
 5b55c144 valid. Isolated release15845976/gzip4556906, main pkg unchanged.
-Kernel v2 2790458/26834 compiles8G/one worker on f73ed0ac, then40G waits center
-AND target0; auditor8430. Broad v2 2790650/47798 follows target0 for workspace/
+Kernel v2 2790458/26834 compiled2655 authority names on f73ed0ac; no batches
+run yet.40G waits center0 (target0 verified); auditor8430. Broad v2 2790650/47798 follows target0 for workspace/
 fullsolver/minimum compilation, then joins kernel/audit0. Aggregate v4
 2776030/63136 awaits latest PID (broad v2) before actual exclusive40G just check.
 No aggregate result/next merge. At most two8G jobs beside one40G runtime.

@@ -3316,3 +3316,9 @@ assertions; documents preflight/replay estimates and native-before-wire phase
 order without asserting a projection defect or supplying a counterexample.
 Eight nested domains traced initially; remaining matrix/FPS/group need tracing.
 No transitive native coverage, hard-heap or theorem-admission claim.
+
+Conjugacy kernel v2 compiled and listed2655 authority names, sourcef73ed0ac,
+binary24fcb47961c77a28344815074371d6d437738b426741d774d87e4c7733500f9a.
+Manifest currently zero executed batches;40G runtime waits center0 while target
+0 is verified. Center partial audit separately valid2111/0/1 across2112 of2655
+on e4d2902f, incomplete. Compilation is not kernel test execution.
