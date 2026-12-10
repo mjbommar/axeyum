@@ -32,10 +32,12 @@ ed31ac0ca:2692 exact-once rows, generator/7 tests PASS. V8 terminal1 at stale
 trust records. Reviewed actual64341-row/5080-declaration capture: identity
 classes15→22, no old class/type lost; disclosures14→13, count floors raised,
 ratio policy retained. Refreshed checker0 findings,22 cases/20 controls PASS.
-Derived kernel v5 prerequisite1/zero tests; reusable969af7c6/dc293c7b,2655 names.
+Trust refresh af1ecb968 committed; V9 2998191/99595 running. Derived kernel
+v6 2998382/61918 reuses969af7c6/dc293c7b/2655 names, waits0; auditor30983.
 Normality432cf92cb: native4 exact14a0d749/ba9f2329, host3 exact1cb93ef0/
 fe16f252, both all-target Clippy PASS. Followup2979976/43865 now controls;
-full libraries/runtime/broad checks remain queued. No integration yet.
+full libraries/runtime/broad pending. Normality kernel v2 2998459/15352
+waits followup/aggregate0 before build; auditor20100. No integration yet.
 
 Next: finish gates/integrate and continue
 [exposure review](../../research/11-design-review/2026-12-09-wasm-capability-exposure-review.md).

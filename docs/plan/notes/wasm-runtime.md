@@ -3597,3 +3597,14 @@ fe16f25253531c58e75ea15b67fe6c3a0b8b7ca50a5e5bc08100b16503041aad valid.
 Wrong-filter initial run executed zero tests and is not evidence. Host all-
 target release Clippy PASS; followup now five scratch controls. Broad/kernel
 queues are recorded in isolated lane67; target and broad gates still pending.
+
+Trust ratchet refresh af1ecb968 committed (six-file stat verified). Actual
+aggregate v9 PID2998191/tool99595 running with all three trust artifacts pinned.
+Derived runtime-only kernel v6 PID2998382/tool61918 revalidates unchanged
+969af7c6/dc293c7b/2655 names and waits aggregate0; auditor30983.
+Normality queued kernel2989978 intentionally retired before build because
+its actual aggregate prerequisite failed (no build-jsonl, terminal1). New
+normality v2 PID2998459/tool15352 compares original native source manifest,
+waits followup0 AND aggregate v9 success before8G compilation; then40G
+runtime also requires derived v6/broad0. Auditor20100. No compile/test result
+for new kernel; no retirement/restart based on observation timeout.
