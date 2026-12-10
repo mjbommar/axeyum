@@ -4358,3 +4358,16 @@ all shared suites AST-identical, union312. Candidate already retains hygiene
 suite. Prospective syntax/population audit valid; not applied/executed. Earlier
 expected-three preflight failed before output because hygiene already present;
 corrected against actual files. Artifact:/var/tmp/axeyum-wasm-integration-controls-merged-v2-audit.json.
+
+### Positive isomorphism replay implementation started in isolated lane73
+
+Branch agent/wasm/group-iso-admission at22fb7e3a4, nine files verified, based
+on wire7487dbedb. Adds IsoCertificate::verify_admitted, typed resource/invalid/
+representation refusals and admitted exact sorted Schreier relation derivation.
+All three orders, both source actions, ordered image source, target membership,
+element orders, relations and full image order retained. ADR3500 records scope.
+Five tests and two scalar/storage guard controls written; native followup-v1
+PID3338278 live compiling, controls-v1 PID3338344 wait. Trust scan retains all164
+producer rows; this is signature evidence, not proof. No admitted search,
+negative exhaustion, presentation or WASM isomorphism route yet. Frozen wire
+controls/target and combined/runtime frames remain unchanged.

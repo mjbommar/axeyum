@@ -160,6 +160,9 @@ Host183/0/0+Clippy PASS; refreshed11279f2f retains Rust/Cargo bytes and
 passes same host checks. Four wire controls live; both-profile target waits.
 Runtime/integration pending; no speed/kernel-proof claim.
 
+Next native branch22fb7e3a4 writes admitted positive isomorphism replay.
+Focused5/native Clippy/fullCAS live; two guards wait. No test/exposure claim.
+
 Next: finish gates; audit-v5 covers39 paths/control merge, recheck final heads;
 integrate only after required checks, then continue the full
 [exposure review](docs/research/11-design-review/2026-12-09-wasm-capability-exposure-review.md).
