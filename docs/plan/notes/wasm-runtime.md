@@ -4982,3 +4982,18 @@ Parent root controls independently rechecked4/5guard deletions; parent docs
 commit3fcaa04c2 records full native results and pre-build downstream retirement.
 Main aggregate confirmed active: binding checker child executing genuine
 regression dump at full CPU; no terminal outcome yet.
+
+### 2026-12-10 — concrete combined integration source committed
+
+New worktree `/var/tmp/axeyum-wasm-capability-integration`, branch
+`agent/wasm/capability-integration`, base916b5501b, squash-applied codecaaefe648a.
+Commit44e0ee8ae verified61files: combined admitted group and root capabilities,
+reviewed conflict resolutions/353-suite union, latest primary review/status
+evidence and regenerated PLAN/catalog/frontier census. Assembly source audit-v2
+verifies43preview source files, no overlapping Rust edits; registry floor165
+all-held and36harness tests PASS16.403s. Corrected stale predecessor kernel
+waiter statuses in combined tree. Initial hygiene correctly found stale census;
+regenerated, hygiene-v2 running. Inventory-v1 omitted paths (usage error);
+explicit changed-Rust scan-v2 finds no pinned subjects. No native compilation,
+actual WASM, broad/fullsolver or kernel pass on combined source yet. Main pkg
+unchanged; all parent validation remains frozen and independent.

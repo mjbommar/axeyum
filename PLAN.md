@@ -153,12 +153,10 @@ stale-anchor failures repaired:204checker tests, guards5/1+7/1,36harness tests
 and54binding controls PASS. Prior trust/canonicity/footprint, Fibonacci,
 census/orphan and scope repairs retained; merged-source gates remain required.
 
-Prospective integration: latest registry union353 independently audited; refreshed
-tree preview has no Rust overlap;43source files byte-preserved. Four text conflicts:
-generated catalog (regenerate), playground mode list, guide and control registry.
-Resolved external preview retains59chips/examples, both mode populations and
-all353controls; static JS parses. No merged execution established. No merged compile/runtime claim or index edit.
-PLAN/catalog must regenerate from selected current lane states in final source.
+Combined source44e0ee8ae in isolated capability-integration checkout preserves
+43preview source files and353control suites. Registry floor165/all-held and
+36harness PASS. PLAN/catalog/census regenerated; hygiene-v2 running after stale
+census finding. No combined compile/runtime/kernel result or primary pkg change.
 
 Next: finish latest root native/guard/target/broad/kernel gates, codec
 kernel and actual aggregate; refresh tree preview for latest root, integrate
