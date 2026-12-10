@@ -139,14 +139,14 @@ UI225 independently audited PASS onf50e4d56. Workspace6140/0/15, solver2010/0/0
 and minimum26libs/952units PASS; broad terminal0. Fresh kernel remains gated.
 Normal closure native4/host3, both Clippy,5controls, CAS2246/0/11/host175,
 both profiles Node7730/Chromium7730/UI234 independently audited PASS onf12f22a6.
-Workspace6147/0/15 and solver2010/0/0 audited on1a939eec; broad PID3078915
-minimum compilation pending. Earlier failures retained.
+Workspace6147/0/15 and solver2010/0/0 audited on1a939eec; minimum26libs/952units
+PASS and broad terminal0. Earlier failures retained.
 
-Sylow subgroup3/0/0 and count6/0/0 independently audited; count298453a8/fc26044b.
-Isolated WASM2ebc08a0a has codec, three host tests, runtime/UI/docs and eight
-controls; syntax/320suite anchors PASS. Followup PID3136277/session80864 native
-Clippy PASS; host focus3/0/0 audited on80c88160/3aa5df8e. Actual WASM, controls,
-full library/broad/kernel gates still pending.
+Sylow v1 native/host Clippy, host3, CAS2252/0/11 and host178 PASS; actual
+binaries retained. Test-only scalar congruence coverage added in3e7ce0bb7;
+production prefix unchanged. Fresh36150e94 native6/0/0 and native Clippy PASS;
+host/full-library followup PID3187542 live. Nine scratch controls PID3194636
+wait for followup; actual wasm32 target-v1 waits for both. No runtime pass yet.
 
 Aggregatev11 terminal1 at constant canonicity. Kernel sharing9c81c6351 passes
 focused11/0/0 and checker28. Current projection e6484d85:5080decls/83constants.

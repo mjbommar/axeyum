@@ -3980,3 +3980,29 @@ Receipt `/var/tmp/axeyum-wasm-sylow-followup-v1-host-focused-audit.json`.
 Native and host all-target release Clippy PASS; full CAS/host populations remain
 in progress. No actual WASM/runtime/mutation/broad/kernel pass implied.
 Actual aggregatev12 advanced into fmt recipes; not merely a live queue file.
+
+### 2026-12-10 — fresh Sylow scalar coverage and target validation queued
+
+Revalidated live main aggregate-v12 PID3161919, followup-v2 PID3187542 and
+nine-control controller PID3194636; all were live, not successful receipts.
+Main aggregate had reached proposition-duplication after earlier recipes.
+Normal-closure minimum receipt independently read: terminal0,26 libraries/952
+artifact units compiled (not tests executed); corrected stale lane entry.
+
+Sylow candidate commit3e7ce0bb7 changes only the count test below cfg(test),
+registers its ninth control, and records retained v1 binaries. Current frame
+36150e94e21f070fa8da6614e6f20216003583e1256f9ec001c9e48767bdc09d
+has actual native focused6/0/0, binary
+4c40cec681015dd639bdd9d30ac47c53e164cbb7b8ee8fd275073ff7f8e741b7,
+and native all-target release Clippy exit0. Host followup remains running.
+The new scalar case distinguishes congruence from cofactor divisibility;
+this is test coverage improvement, not evidence of a production wrong result.
+
+Prepared and launched /var/tmp/axeyum-wasm-sylow-target-v1.py, waiting for
+fresh followup success and all nine scratch controls before any target build.
+It pins source, checks disk, builds and lints both actual wasm32 profiles,
+generates Node/web glue, measures Node checks, requires the same Chromium
+count, exercises playground252 assertions (expected from source, not yet
+measured), and records artifact/gzip hashes. Server8773 serves only the
+isolated Sylow worktree; no primary package replaced. Missing runtime, broad,
+kernel and integration gates remain missing. No performance claim.
