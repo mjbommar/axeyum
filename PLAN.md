@@ -154,8 +154,8 @@ gzip4560318; isolated pkg matches, primary pkg unchanged. Broad v2
 
 Aggregate v4 2776030/63136 awaits broad2858249, which always joins target
 and all preceding controllers, including on failure, before exclusive40G
-just check. At most two8G jobs beside one40G runtime. Derived kernel unscheduled;
-no new40G run until preceding kernel and primary aggregate terminal0.
+just check. At most two8G jobs beside one40G runtime. Derived kernel2866080/26467 build8G/SLOTS1 queued on969af7c6, auditor6320;
+40G runtime waits prior kernel and aggregate0. Not an aggregate prerequisite.
 
 Next: finish gates/integrate and continue
 [exposure review](docs/research/11-design-review/2026-12-09-wasm-capability-exposure-review.md).

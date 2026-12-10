@@ -3443,3 +3443,10 @@ isolated pkg matches, main pkg unchanged. Broad v2 workspace compiling;
 fullsolver/minimum build/new kernel frame still required. Conjugacy kernel
 partial2015/0/1 over2016 names, incomplete. Lane summary compacted; exact
 evidence/failure history retained here. No integration or goal completion.
+
+Fresh derived kernel2866080/26467 queued on969af7c6, separate target,
+8G/SLOTS1 build/one compiler worker/incremental0. Runtime40G/SLOTS1 waits
+preceding kernel and primary aggregate0 plus current broad/target0 receipts.
+Not a prerequisite of that aggregate: latest PID remains broad2858249,
+preventing a dependency cycle. Independent auditor6320 queued. No kernel
+binary/test result yet. Workspace compilation remains live.
