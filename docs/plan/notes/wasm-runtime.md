@@ -4798,3 +4798,25 @@ pass. Fresh followup-v2 live, harness36PASS; controls-v1 waits native and actual
 target-v1 waits both (HTTP8777 exact bytes verified). Prior baseline files
 match7433/180; new Node count and UI189 are future expectations, not results.
 Source bridge proves previous core bodies unchanged; it is not execution.
+
+### Full control-registry integration preparation and native controls
+
+Native root original source619e14e2 controls-v1 terminal0: bothdegree and
+refinement baseline1/killed1, independently audited with source/exits/logs.
+Refined root-wirefd3ef49a0 all-target release compilation0; Clippy executing,
+no wire test result yet. Group codec still4of6 controls complete.
+
+Prospective merge preparation-v2 was incomplete: its AST parser ignored the
+initial annotated SUITES dictionary. Rebuilt v3 handles AnnAssign and ordinary
+assignments with duplicate rejection; primary289, codec343, roots293, union352.
+All runner/helper ASTs equal after extracting actual suite definitions. Keeps
+primary repaired lra-hypothesis-binding metadata instead of stale codec carrier
+anchor; adds all59codec and4root-only suites. Outputf22b3a6f remains external
+and unapplied. Independent evaluated import/value audit confirms352entries
+and every runner/mutation under primary-first conflict resolution. Initial
+import from /var/tmp failed for absent adjacent self-harness table; corrected
+isolated scripts/tests layout with identical verified sibling bytes, then
+independent import passed. No mutation execution or merged-tree freshness
+claim. Files: `/var/tmp/axeyum-wasm-integration-controls-merge-v3.py`,
+`...controls-merged-v3.py`, `...-v3-audit.json`,
+`...-v3-independent-audit.py`/`.json`. Do not apply old v2 preparation.
