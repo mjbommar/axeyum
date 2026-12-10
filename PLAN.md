@@ -148,7 +148,8 @@ production prefix unchanged. Fresh36150e94 native6/0/0 and native Clippy PASS;
 fresh host3/CAS2252/0/11/host178 and both Clippy independently audited PASS.
 Nine scratch controls PID3194636 running; actual wasm32 target-v1 waits.
 Combined sourceb4d3d306b preserves primary repairs; registry scanner fix passes
-28tests/11controls, floor162. Own runtime/broad/kernel gates still required.
+28tests/11controls, floor162. Combined followup PID3202758 runs onb418b6ee; fresh kernel PID3202965 waits
+for it and mainv12 (fe972f9c dependencies). Own runtime/broad gates pending.
 
 Aggregatev11 terminal1 at constant canonicity. Kernel sharing9c81c6351 passes
 focused11/0/0 and checker28. Current projection e6484d85:5080decls/83constants.

@@ -4039,3 +4039,28 @@ no live Cargo target environment used them; binaries/source/receipts retained.
 Free disk rose from5.1GB to14.1GB. Audit:
 /var/tmp/axeyum-wasm-integration-disk-recovery-v1.json. Main aggregate-v12
 remains live at the constant-canonicity stage; no aggregate success claimed.
+
+### 2026-12-10 — combined native and fresh kernel validation running/waiting
+
+Revalidated previous turn as progress: isolated combined source and scanner
+repair committed, actual focused/full-library audit completed. Current live
+combined followup-v1 PID3202758/session84277 fingerprints2332 files
+b418b6ee890f661cdef62ac9c8d42cdd07fccc6135f642812a176c654944e24d;
+native/host focused and full libraries plus both Clippy scopes submitted
+under8G serialization, not yet passed.
+
+Combined kernel-v1 PID3202965/session44432 plus independent auditor80927
+uses1020 dependency files, fingerprint
+fe972f9cf94c75f383c91696d024a8b5c9be86b67fa1be993a73b56c55ae336a.
+It waits for combined followup and main aggregate-v12 terminal0, then builds
+the kernel release test binary under8G and runs the entire actual authority
+in32-name batches under40G/no-swap/one thread. No dependency cycle or reliance
+on failed intermediate kernel prerequisites. Missing derived/normality/closure
+branch kernel results remain missing; this is fresh combined-source validation,
+not a relabel of historical frames. No kernel build/tests started yet.
+
+Wide-statistics guard controller PID3201577/session79259 has baseline11;
+controls running after the stale anchor spelling repair. Sylow9 controls and
+its isolated target-v1 controller remain live. Mainv12 advanced past constant
+canonicity to credit-ledger checks, still no terminal receipt. Combined actual
+WASM, workspace/full-solver and minimum-feature submissions remain next work.
