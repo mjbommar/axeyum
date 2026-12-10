@@ -3401,3 +3401,12 @@ terminal. Primary aggregate's latest-PID prerequisite points to this controller.
 One8G build beside one40G kernel; no new40G runtime. Earlier single-slot
 wrapper retired before Cargo after confirming only sleep children/empty log.
 Primary/frozen center/conjugacy sources unchanged.
+
+Derived focused host3 passes exact audit on4f1a6948. Subsequent native
+all-target Clippy failed comparison_chain in a new test expectation. Replaced
+native/host expected-value chains with match; production/checker unchanged.
+Old validation receipts remain historical. Focused v3 2842574/64130 recompiles;
+followup v2 2842671/23830 and target v2 2842745/61290 queued in new prefixes.
+Main aggregate observes newtarget, which joins newfollowup, oldtarget, oldfollowup
+and broad2790650 even on failures. Earlier stage failures remain preserved;
+controllers waiting solely for joins are not restarted as if they were live work.
