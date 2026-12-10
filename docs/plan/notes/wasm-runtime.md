@@ -3456,3 +3456,10 @@ binary/name/source audit rerun validd05882ea. Fullsolver features full release
 compiling; minimum build remains pending. Conjugacy kernel partial2239/0/1
 over2240/2655 names,70 batches; incomplete. Derived kernel8G build remains
 queued on serialization, no binary/test result yet. No integration.
+
+Derived fullsolver2010/0/0 PASS on d05882ea with exact source/binary/name
+audit rerun; minimum all-target compilation running. Fresh kernel build
+complete on969af7c6, binarydc293c7b, actual2655 authority names independently
+matched. Readiness audit records zero executed batches; runtime waits prior
+kernel and primary aggregate0. Conjugacy kernel partial2399/0/1 over2400.
+No kernel-test or aggregate/integration success inferred from compilation.
