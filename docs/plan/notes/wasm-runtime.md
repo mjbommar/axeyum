@@ -3536,3 +3536,11 @@ common action/containment, exhaustive conjugation or checked escaping witness,
 exact quotient arithmetic/admitted copies. Four genuine/resource/predicate
 tests compiling90646 under8G/one worker/separate target. Lane67 in isolated
 worktree; WASM route/integration/gates pending, no performance claim.
+
+Arithmetic reference fix4ba820dea committed (five files, stat verified).
+Boundary checker and seven existing boundary tests PASS. Stats focused Rust
+still compiling36431. Actual aggregate v7 PID2954293/tool27464 running; pins
+explicitly updated for the two reviewed primary Rust files, not silently
+accepted against old hashes. Kernel runtime-only v4 PID2954348/tool40420
+revalidated unchanged derived969af7c6/dc293c7b/2655 names; waits v7 terminal0,
+independent auditor77506. Previous failed attempts kept; zero kernel batches.

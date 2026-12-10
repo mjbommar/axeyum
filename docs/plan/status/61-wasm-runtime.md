@@ -27,7 +27,8 @@ Isolated release15861674/gzip4560318 matches pkg; primary pkg unchanged.
 Aggregate v4 Spivak boundary fixed9ad215f24 (checker/9 tests PASS).
 V5 registry fixed2dd7b1143 (checker/27 tests PASS, prior rows preserved).
 V6 terminal1 at arithmetic boundary: two direct-number-crate imports. Changed
-only references to arith reexports; boundary PASS, tests compiling36431.
+only references to arith reexports4ba820dea; boundary/7 tests PASS, Rust36431
+compiling. V7 2954293/27464 running; kernel v4 2954348/40420 waits0, auditor77506.
 Primary Rust frame changed in two files; prior results remain historical.
 Kernel v3 prerequisite1, zero tests; reusable969af7c6/dc293c7b,2655 names.
 Normality isolated115504a93: admitted native normality/quotient producer/replay,
