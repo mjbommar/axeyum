@@ -22,18 +22,19 @@ Wire11279f2f adds invariants/distinction, complete tuples and independent action
 degrees. Nativecf6 fullCAS2263/0/11+Clippy/3controls PASS. Host183/0/0+Clippy
 and all4 wire controls1/1 independently audited PASS. Actual debug build/Clippy,
 Node7983/Chromium7983/UI279 independently audited PASS on source11279f2f.
-Release remains pending; broad/kernel wait target0 (kernel also aggregate0).
+Release build PASS; remaining release gates pending. Broad/kernel wait
+target0 (kernel also aggregate0).
 
 Positive iso13095368 focused5/Clippy/fullCAS2268/0/11 and both repaired
 controls1/1 independently audited PASS; old self-calibrating guard failure retained.
 Search535eccca focused5/Clippy/fullCAS2273/0/11 over2284 names independently
-audited/retained72f4feac PASS. Two controls-v5 PID3384605 live.
+audited/retained72f4feac PASS. Both controls-v5 each1/1 independently audited PASS.
 Presentation3e5a6781 focused6/Clippy/fullCAS2274/0/11 over2285 names independently
 audited/retained0d9820e0 PASS. All three controls-v2 each1/1 independently audited PASS. Both new
 native families remain unexposed in WASM; consumer/broad/kernel gates required.
 Registry165 adds one signature row, all prior rows retained; no proof credit.
 Combined native consumer branch684efdf7f assembled both families over wire112;
-format/registry PASS, fresh Clippy/fullCAS waits parent controls. Merge hygiene
+format/registry and fresh all-target release Clippy PASS; fullCAS running. Merge hygiene
 v2 static PASS after census refresh; kernel duplicate/projection checks
 skipped/unanswerable. No new wire route yet.
 

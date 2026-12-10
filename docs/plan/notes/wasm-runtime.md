@@ -4528,3 +4528,21 @@ Presentation controls-v2 now terminal0, all three baseline1/killed1 independentl
 ### Isolated census staleness repaired — 2026-12-10
 
 Consumer branch e65109edf regenerates the authoritative census for its own ledger. Current --check primary56/targetable36 PASS; independent normalized comparison proves only ledger/frontier provenance digests changed, fact population2971 and all bucket data unchanged. Old artifact retained; unavailable historical kernel snapshot is now unknown in freshly generated output. Merge-hygiene-v2 terminal0 explicitly skips shape duplicate binary and cannot answer kernel projection; neither gap closed. Main aggregate3307867, target3335399, search3384605 and combined waiter3409090 confirmed live. Main aggregate active child3412176 is a fresh LRA binding dump. Main source/pkg unchanged; no new consumer/runtime pass.
+
+### Native search guards and combined Clippy — 2026-12-10
+
+Both search controls-v5 terminal0, eachbaseline1/killed1 independently audited
+current535eccca via -independent-audit.json. Combined frame d0de3374 has exact
+nine-path change population versus invariant wire11279f2f, six unchanged parent
+native leaf files and AST retention of all317controls plus seven additions324;
+independent assembly audit valid. Fresh combined all-target release Clippy0,
+source hashes rechecked; fullCAS is running, not passed. Controller3409090 live.
+Actual invariant wire release build0, remaining release gates pending under
+controller3335399. Main aggregate3307867 live; no restart.
+
+Outside frozen source, draft `/var/tmp/axeyum-wasm-iso-presentation-codec-draft-v1.rs`
+implements complete positive/exhaustion/presentation/table wire conversion and
+measurement with exact wide/signed strings, charged lists and explicit decline.
+Formatted only, no typecheck, dispatch, replay or exposure yet; provenance in
+its -audit.json. Future source integration must add source/bound statement
+binding and shared publication/import replay, then actual consumer gates.
