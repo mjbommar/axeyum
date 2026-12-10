@@ -17,8 +17,9 @@ Node7983/Chromium7983/UI279 independently audited PASS. Broad3344894 running.
 Combined kernel-v4 and wire kernel-v1 terminal1 before builds on aggregate-v15.
 
 Main aggregate-v15 terminal1: LRA hypothesis binding133 findings, obsolete
-opaqueReal carrier and structural renderer vocabulary. Baseline unit192 PASS
-does not validate current corpus. Preserve floors/independent matching. Earlier
+opaqueReal carrier and structural renderer vocabulary. Typed-carrier repair
+passes197tests and guard baseline5/killed1; genuine CReal/Int declarations bind
+original queries. Structural let-sharing compatibility/full corpus remain. Earlier
 Fibonacci8tests/1guard, trust/canonicity/footprint, census/orphan and scope-parity
 repairs retained. No aggregate pass; required merged-source gates remain.
 
@@ -29,7 +30,7 @@ and Clippy independently audited/retaineda10a2b1b PASS. Registry165 is signature
 classification, not proof credit. Static hygiene PASS with kernel checks absent.
 
 Codec9187af303 connects both operations, complete receipts, six host tests and
-five guards in isolated child. Host Clippy PASS, fullhost3443504 live. Guards
+five guards in isolated child. Host Clippy and fullhost189/0/0 PASS on f8e63d3a. Guards
 cancelled before scratch work for explicit decline/request-bound equality;
 scalar fix and21operation runtime/UI preview prepared outside pinned source.
 No new codec host/runtime pass. Kernel, broader integration and primary metadata

@@ -4619,3 +4619,26 @@ JS/embedded HTML parse PASS only. Apply after current host evidence review and
 explicit decline-bound repair, then new source validation; no runtime pass.
 
 Genuine current native CReal module captured successfully from an existing regression input, without altering input/module. `/var/tmp/axeyum-wasm-lra-current-real-module-v1-audit.json` pins module/dumper/input hashes and confirms existing checker assigns both hypotheses opaqueReal while rejecting actual CReal variable declaration. This directly confirms a vocabulary mismatch, not a forged-certificate result. Raw1,386,976-byte rendered module/stderr retained. Future repair must preserve exact carrier sorts and axiom accounting. Runtime/UI preview scripts and embedded HTML parse only; current codec host3443504 remains active in native compilation.
+
+### Typed carrier checker increment
+
+Explicit supported Real/CReal/Int vocabulary follows current LRA namespace;
+Int-only routes remain Int-only. Relation carrier is read from exact typed
+heads/equality sorts; mixed declared-carrier use is refused. Constructed reals
+may bind numeric Real/Int query symbols, while Int cannot borrow Real. Existing
+independent arithmetic normalization, injective renaming, axiom accounting and
+all floors unchanged. Two genuine native declaration excerpts (not proof
+certificates) include provenance/input hashes and bind their original CReal/Int
+regression queries, with independent verify_binding. New five-test module wired
+into both aggregate entrypoints, plus192existing cases:197PASS. Scratch carrier
+vocabulary guard baseline5/killed1 PASS, no alteration of certificates. Aggregate
+scope574shell/630just retains64accepted differences;13scope controls PASS with
+actual local just on PATH. Initial control run lacked that PATH and failed10
+availability checks, retained separately; not checker evidence.
+
+Structural source capture confirms current renderer uses let-sharing; legacy
+lean_expr does not model it. Current genuine raw module/stderr captured in
+`/var/tmp/axeyum-wasm-current-structural-module-v1.*`. This remains an open
+compatibility obligation before a fresh full sweep/aggregate, not a reason to
+lower floors. Codec host-v1 separately terminal0:189/0/0; preserve its source
+before planned bound and runtime source update.

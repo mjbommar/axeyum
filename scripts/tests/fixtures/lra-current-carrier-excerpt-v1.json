@@ -1,0 +1,12 @@
+{
+  "scope": "genuine native declaration excerpt for parser tests; not a proof certificate or independent kernel validation",
+  "instance": "corpus/regression/qf_lra/unsat_empty_interval.smt2",
+  "instance_sha256": "556fd9fcc3c7fd923cc3cfd0145f4ebaa4c32d3eb77199c4d644d1b6ab54ad48",
+  "captured_module_sha256": "0531a62ef17752b64209590cd0970b5db431ee6e2ffa42d49dbec422d4c3d7da",
+  "dumper_sha256": "238265bf9eef265b118ca40831104b33ad1bc21545234ca32ccb60ea2b40b54d",
+  "declarations": [
+    "axiom axeyum.reconstruct.lra.x._0 : CReal",
+    "axiom axeyum.reconstruct.lra.hyp._1 : CReal.lt (CReal.add axeyum.reconstruct.lra.x._0 CReal.zero) CReal.zero",
+    "axiom axeyum.reconstruct.lra.hyp._2 : CReal.lt (CReal.add (CReal.neg axeyum.reconstruct.lra.x._0) (CReal.add CReal.one CReal.zero)) CReal.zero"
+  ]
+}

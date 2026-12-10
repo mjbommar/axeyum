@@ -33,7 +33,7 @@ For each instance: obtain the rendered module from
    into the linear atoms it *entails* (`and` splits, `=` gives both bounds, `not`
    flips the relation, anything else contributes nothing — fail-closed).
 2. **Parse the rendered module TEXT here, in Python**, recovering each
-   `hyp`/`int_hyp` axiom as a linear atom over the module's opaque carrier
+   `hyp`/`int_hyp` axiom as a linear atom over the module's typed carrier
    constants.
 3. **Require an injective renaming** φ from the module's carrier constants to the
    query's declared symbols under which *every* rendered hypothesis is one of the
@@ -42,7 +42,7 @@ For each instance: obtain the rendered module from
    identifying two variables, so it would prove nothing). Sort-respecting: an
    `Int` carrier may only bind an `Int`-declared symbol.
 4. **Account for every axiom in the module.** Each is a carrier
-   (`x`/`int_var`, opaque, type `Real`/`Int`), a matched hypothesis, or a pinned
+   (`x`/`int_var`, exact type `Real`/`CReal`/`Int`), a matched hypothesis, or a pinned
    prelude law. An axiom that is none of those fails the run — otherwise
    `axiom smuggled : False` would sail past a checker that only inspects the
    axioms it recognizes.
@@ -313,14 +313,10 @@ DECLINED_MANIFEST = ROOT / "scripts/hypothesis-binding-declined-instances.txt"
 # 102 structural instances over 3372 matched term nodes, 5 attestations, 17
 # declined, 0 self-refuting modules, and 296 of 541 spine assertions represented.
 #
-# THAT RUN IS FROM BEFORE `a6ee37c6a`. On HEAD 570b5c738 the same sweep reports
-# 133 FAILURES and it is not this checker's doing: 107 instances now render
-# `axeyum.reconstruct.lra.x._N : CReal` where the carrier table expects `Real`,
-# 10 render `Int` under the same prefix, and 19 structural modules changed shape.
-# The shipped LRA route was migrated to the constructed reals without the
-# transcription checker's carrier vocabulary following it. Migrating it is the
-# reals lane's call, not a loosening this lane may make; the numbers above are
-# the last measurement taken with the carrier the table describes.
+# The floors remain the reference population, including after the producer's
+# migration to constructed CReal/Int under the original LRA namespace. Exact
+# carrier parsing must follow those typed declarations; structural-renderer
+# compatibility is a separate obligation, never a reason to lower these floors.
 MIN_INSTANCES = 130
 MIN_HYPOTHESES = 290
 MIN_REQUIRED_MUTATIONS = 1200
@@ -451,6 +447,35 @@ CARRIER_PREFIXES = {
     "axeyum.reconstruct.lra.int_var.": "Int",
     "axeyum.reconstruct.dio.x.": "Int",
 }
+# Current LRA emitters retain the lra.x/hyp namespace for constructed reals
+# and integer reconstruction. Carrier names are still exact, never arbitrary.
+LRA_RENDERED_CARRIERS = frozenset({"Real", "CReal", "Int"})
+
+
+def supported_route_carrier(prefix: str, ty: str) -> bool:
+    """Only the explicit producer carrier vocabulary, including legacy Real."""
+    if prefix not in CARRIER_PREFIXES:
+        return False
+    allowed = (LRA_RENDERED_CARRIERS if prefix == "axeyum.reconstruct.lra.x."
+               else frozenset({CARRIER_PREFIXES[prefix]}))
+    return ty in allowed
+
+
+def rendered_route_carrier(ty: str, default: str) -> str:
+    """Read an explicit supported relation sort; preserve unsupported rejection."""
+    if default != "Real":
+        return default
+    expr = lean_expr(ty)
+    if isinstance(expr, list) and expr:
+        if len(expr) == 4 and expr[0] in EQ_HEADS:
+            return expr[1] if isinstance(expr[1], str) and expr[1] in LRA_RENDERED_CARRIERS else default
+        if isinstance(expr[0], str):
+            for carrier in sorted(LRA_RENDERED_CARRIERS):
+                if expr[0] in (f"{carrier}.le", f"{carrier}.lt"):
+                    return carrier
+    return default
+
+
 QUERY_NAMESPACE = "axeyum.reconstruct."
 
 
@@ -948,22 +973,30 @@ def read_module(source: str) -> tuple[dict[str, str], list[tuple[str, str, str]]
         if not match:
             continue
         name, ty = match.group(1), match.group(2).strip()
-        carrier_hit = next(
-            (c for prefix, c in CARRIER_PREFIXES.items() if name.startswith(prefix)), None
+        carrier_entry = next(
+            ((prefix, c) for prefix, c in CARRIER_PREFIXES.items() if name.startswith(prefix)), None
         )
-        if carrier_hit is not None:
-            if ty != carrier_hit:
+        if carrier_entry is not None:
+            prefix, carrier_hit = carrier_entry
+            allowed = (LRA_RENDERED_CARRIERS if prefix == "axeyum.reconstruct.lra.x."
+                       else frozenset({carrier_hit}))
+            if not supported_route_carrier(prefix, ty):
                 unaccounted.append(
-                    f"{name} declares type `{ty}`, not the opaque carrier `{carrier_hit}`"
+                    f"{name} declares type `{ty}`, not a supported route carrier {sorted(allowed)}"
                 )
             else:
-                carriers[name] = carrier_hit
+                carriers[name] = ty
             continue
         route_hit = next(
             (c for prefix, (c, _) in ROUTES.items() if name.startswith(prefix)), None
         )
         if route_hit is not None:
-            hypotheses.append((name, route_hit, ty))
+            try:
+                actual = rendered_route_carrier(ty, route_hit)
+            except Unsupported as error:
+                unaccounted.append(f"{name}: {error}")
+            else:
+                hypotheses.append((name, actual, ty))
             continue
         if name.startswith(QUERY_NAMESPACE):
             unaccounted.append(
@@ -1981,7 +2014,7 @@ def sort_compatible(carrier: str | None, declared: str | None) -> bool:
         return False
     if carrier == "Int":
         return declared == "Int"
-    if carrier == "Real":
+    if carrier in ("Real", "CReal"):
         return declared in ("Real", "Int")
     return False
 
@@ -2456,7 +2489,13 @@ def check_instance(
     hypotheses: list[tuple[str, str, tuple]] = []
     for name, carrier, ty in raw_hypotheses:
         try:
-            hypotheses.append((name, carrier, lean_atom(ty, carrier)))
+            atom = lean_atom(ty, carrier)
+            for monomial, _coefficient in atom[1]:
+                for factor in monomial:
+                    if factor in carriers and carriers[factor] != carrier:
+                        return (None, [], set(),
+                                f"{name}: {factor} has carrier {carriers[factor]}, not {carrier}")
+            hypotheses.append((name, carrier, atom))
         except Unsupported as error:
             return (None, [], set(), f"{name}: {error}")
 

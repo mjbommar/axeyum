@@ -8063,6 +8063,12 @@ SUITES["carrier-correspondence"] = (
 # check, so each kills exactly one test.
 # --------------------------------------------------------------------------
 
+SUITES["lra-current-carrier-vocabulary"] = (
+    "scripts/check-lra-hypothesis-binding.py",
+    Unittest("scripts.tests.test_check_lra_current_carriers"),
+    [("explicit route type vocabulary", "    return ty in allowed", "    return True")],
+)
+
 SUITES["fib-child-unlock-dependencies"] = (
     "scripts/check-autogenesis-nat-fib-child-qualification.py",
     Unittest("scripts.tests.test_check_autogenesis_nat_fib_child_qualification"),

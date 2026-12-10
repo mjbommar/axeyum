@@ -1,0 +1,13 @@
+{
+  "scope": "genuine native declaration excerpt for parser tests; not a proof certificate or independent kernel validation",
+  "instance": "corpus/regression/cvc5/qf_lia/cvc5__cli__regress0__dump-unsat-core-full.smt2",
+  "instance_sha256": "1092a2fd33e90d9e96adc07423a08e8c3c7057734b7c18a1879b18ac2d571a85",
+  "captured_module_sha256": "297a53142634eaf150fd3cd8787da48e7b73121835a33ab14ad9cd514c22bd03",
+  "dumper_sha256": "238265bf9eef265b118ca40831104b33ad1bc21545234ca32ccb60ea2b40b54d",
+  "declarations": [
+    "axiom axeyum.reconstruct.lra.x._0 : Int",
+    "axiom axeyum.reconstruct.lra.x._1 : Int",
+    "axiom axeyum.reconstruct.lra.hyp._2 : Int.lt (Int.add axeyum.reconstruct.lra.x._1 (Int.add (Int.neg axeyum.reconstruct.lra.x._0) Int.zero)) Int.zero",
+    "axiom axeyum.reconstruct.lra.hyp._3 : Int.le (Int.add (Int.neg axeyum.reconstruct.lra.x._1) (Int.add axeyum.reconstruct.lra.x._0 Int.zero)) Int.zero"
+  ]
+}

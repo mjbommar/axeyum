@@ -683,7 +683,7 @@ facts:
     # Corrupts each hypothesis five ways on every run and requires the
     # corruptions to be caught, because a checker that cannot fail is worse than
     # none.
-    python3 -m unittest scripts.tests.test_check_lra_hypothesis_binding
+    python3 -m unittest scripts.tests.test_check_lra_hypothesis_binding scripts.tests.test_check_lra_current_carriers
     python3 scripts/check-lra-hypothesis-binding.py
 
 # Re-run the evidence behind every settled fact, route-agnostically. `facts`
