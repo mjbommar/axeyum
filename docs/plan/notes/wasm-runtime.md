@@ -3660,3 +3660,26 @@ native all-target Clippy PASS. Followup3032804/tool98362 host compiling;
 old9e10d2a6 full frame will detect UI-only correction, so finish existing Rust
 build then reschedule against new frame. No compile restart for observation
 timeout; unchanged Rust tests remain evidence for their explicit scope.
+
+Metadata correction cd41ad0c7 committed16 files, stat verified. Statement pins
+2697/2697,zero drift PASS. Aggregate v10 PID3046218/tool28061 now pins all13
+reviewed fact files plus prior fixes. Derived kernel v7 PID3063520/tool46454
+revalidates unchanged969af7c6/dc293c7b/2655 names; waits aggregate0, auditor41532.
+Normality kernel v3 PID3063588/tool69119 waits aggregate0 BEFORE8G build,
+then derived v7/corrected broad v2/target v2 success for40G runtime; auditor89572.
+
+Normality HTML routing f61f98b12 committed; manual UI225 PASS and full target
+v2 PID3058626/tool18265 debug build/Clippy/Node7672/Chromium7672/UI225 PASS
+onf50e4d56. Independent source/artifact/stage/log/gzip audit valid, WAsm
+c8999ba3821733fa89b850a95c9af6c7be6799b7b8723da616fb5e57795193f0.
+Release compiling; broad v2 PID3062285/tool2932 waits current target0, all
+helper/output prefixes corrected. Browser calls now serialized by flock.
+
+Normal closure routing e1e7a1e83 committed; old followup rejected UI drift
+after successful Rust host command, old target stopped before build. Retired
+only its unexecuted-stage auditors3037920/3037921 after verified terminal1.
+Followup v2 PID3062132/tool81890 host3/0/0 exactf12f22a6/3dc73134 PASS;
+host all-target release Clippy PASS, controls running. Auditors32129/75738.
+Target v2 PID3062179/tool32455 waits followup0. Native focused4/Clippy still
+valid on unchanged Rust e7469def. No release/broad/control/new-kernel result
+inferred; primary pkg unchanged, no integration or goal completion.
