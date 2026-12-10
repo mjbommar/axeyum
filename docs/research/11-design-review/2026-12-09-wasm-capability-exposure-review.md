@@ -1002,3 +1002,38 @@ The first implementation boundary to resolve is cumulative admission for
 action construction and independent action replay before using the existing
 admitted permutation machinery. These are requirements for further work,
 not a chosen new public API, a performance measurement or new proof evidence.
+
+### Matrix bridge budget and arithmetic reuse boundary
+
+A further source trace identifies implementation boundaries before an admitted
+matrix adapter can reuse the permutation-group engine. These observations do
+not establish a runtime failure or a chosen new public API.
+
+- `GroupBudget::charge`, `tick`, `slots` and `nodes` are `pub(super)` inside
+  `permgroup_admitted`; the sibling public `matgroup` module cannot call them
+  directly. An admitted bridge needs an explicit internal charging boundary or
+  a caller-owned composition that shares work with the downstream group budget.
+  Merely passing the remaining budget after unrestricted action construction
+  cannot account for the earlier work. The exact internal interface remains
+  an implementation decision to record before changing that boundary.
+- `storage_addressable` sizes image slots as `usize`, word slots as at least
+  `i64`, and collection headers separately. Matrix entries/point coordinates
+  are `i128`. Reusing an image count as a matrix-cell count would not establish
+  the corresponding contiguous-vector size check. Admit actual coordinate and
+  row/header sizes with checked arithmetic, including retained and temporary
+  copies, before allocation. Portable logical counters and target byte limits
+  remain distinct obligations.
+- `ntheory::mul_mod` already implements the unsigned modular multiplication
+  used by its primality/exponentiation paths, but it is private to that module.
+  Its existence is a reuse candidate, not evidence that the direct signed
+  products in matrix arithmetic use it. Before sharing it, state and preserve
+  its reduced-operand/modulus preconditions and charge its work. Inversion
+  additionally enters `extended_gcd`; a multiplication change alone does not
+  establish admission or representation bounds for that path.
+
+The intended exposure remains vector and projective actions with their distinct
+result scopes, complete source-bound action data and independent replay. These
+requirements do not select an arbitrary small-field shortcut as the final
+capability. Wider domains still require exact field evidence and arithmetic and
+resource obligations; unsupported evidence must remain a typed decline. No new
+matrix route, benchmark result or kernel theorem follows from this trace.

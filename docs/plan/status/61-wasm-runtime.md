@@ -10,7 +10,7 @@ Concrete combined source521dc88cf/docs9597fb3ef in isolated capability-integrati
 checkout preserves group codec and bounded root normalization. Registry353suites,
 floor165/all-held,36harness and corrected hygiene-v2 PASS (shape/kernel checks
 explicitly skipped where unavailable). Native followup-v1 live on29cf29f6:
-CAS check/Clippy and host check PASS; hostClippy/focused/full suites pending.
+All4CAS/host check/Clippy independently PASS; focused/full suites pending.
 Requires actual2298CAS/196host name unions,11CASignored. Controls-v2 queues
 11suites/13deletions. Debug/release actual target-v1 then broad-v1 queued;
 UI expected324 derived from checked315+9, HTTP8780 exact bytes verified.

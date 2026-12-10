@@ -5055,3 +5055,17 @@ now terminal0; no full combined execution yet. Codec kernel waiter terminal1
 before build because actual aggregate-v18 failed. Root kernel waiter still
 waiting earlier prerequisites; no kernel result inferred. Full manifest PID
 3648097 verified live waiting heavy lock; never restarted on observation delay.
+
+### 2026-12-10 — combined compile frame and matrix adapter prerequisites
+
+All4combined native CAS/host all-target check/Clippy stages independently
+verified terminal0 with Finished logs and exact frozen source29cf29f6. Receipt
+`/var/tmp/axeyum-wasm-capability-integration-followup-v1-compile-independent-audit.json`.
+Focused/full execution still pending. Full manifest checker now confirmed
+executing genuine native dump at full CPU, rather than merely waiting lock.
+Matrix review extended with source-only budget visibility/storage/arithmetic
+reuse boundaries: sibling matgroup cannot directly call GroupBudget pub(super)
+charges; i128coordinates need their own size-aware storage check; private
+ntheory mul_mod is only a reuse candidate and inversion needs separate work/
+representation analysis. Source frame retained in matrix-budget-review-v1-
+sources.json. No runtime failure, new public API or speedup asserted.
