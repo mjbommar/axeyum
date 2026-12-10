@@ -5193,3 +5193,21 @@ completeness guard deletion kills exactly1. Independently counted retained log
 and recorded source/log hashes in
 `/var/tmp/axeyum-wasm-primary-lra-controls-v1-independent-audit.json`.
 No suites removed, acceptance changes or full aggregate pass.
+
+## Matrix adapter and live actual producer capture
+
+Native bridge84521d13 full CAS independently2316names:2305passed/11ignored;
+every2308parent test preserved plus eight. Nine isolated guards now live.
+Child55ed1cf0a implements matrix_group action/order/check, exact scalar strings,
+expected-source binding, existing order codec, shared native replay allowance
+and cumulative wire admission. Seven tests written; native all-target check
+queued. No matrix runtime validation or primary package integration.
+
+Corrected structural-control manifest worker3742845 is executing retained
+native dumper processes, no longer merely waiting its exclusive slot. A live
+snapshot independently verified10lossless capture records:input,producer,
+observer hashes and canonical module/result/compressed hashes agree. Audit
+`/var/tmp/axeyum-wasm-structural-control-native-captures-partial-independent-v1.json`.
+No cached substitution, full coverage result or kernel admission follows.
+Combined guard partial-v3 independently verified5of13deletions; points now
+three completed controls, third requires independent audit before claiming it.
