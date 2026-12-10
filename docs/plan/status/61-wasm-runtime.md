@@ -32,6 +32,8 @@ Connected-variable/known-factor search05a52c5b4 binds genuine14hypotheses within
 Connected manifest terminal1:298hypotheses/296represented now meet floors;
 structural_caught351<370 remains. Repair2403e9b5b integrated into primary:
 normalized shared-type controls,206focused tests PASS; isolated guard8/1.
+Primary completeness anchor refreshed:192baseline/54controls all kill>=1;
+completeness kills1.
 Corrected-control full replay remains live/waiting exclusive slot; floors unchanged.
 Earlier primary trust,
 canonicity/footprint, Fibonacci, census/orphan and scope repairs retained.

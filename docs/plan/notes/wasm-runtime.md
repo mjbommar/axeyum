@@ -5183,3 +5183,13 @@ not started because unchanged4GiB guard. Audited inactive recovery-v4 restores
 Matrix bridge473862575 plus inventory repairc59b3766c has check/Clippy PASS;
 18focused/fullCAS currently running. Parent point2297CAS/11ignored independently
 verified full2308-name union; determinant both guard controls1/1 verified.
+
+## Primary control anchor refresh
+
+Updated exactly two completeness-control anchor strings from the pre-reorder
+recursive search to current `extend(rest,...)`. Primary isolated control run
+exit0:192baseline tests,54guard controls, all54 kill at least one test; the
+completeness guard deletion kills exactly1. Independently counted retained log
+and recorded source/log hashes in
+`/var/tmp/axeyum-wasm-primary-lra-controls-v1-independent-audit.json`.
+No suites removed, acceptance changes or full aggregate pass.

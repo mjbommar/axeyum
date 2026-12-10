@@ -603,8 +603,8 @@ SUITES: dict[str, tuple[str, "str | Unittest | Cargo", list[tuple[str, ...]]]] =
             ),
             (
                 "search completeness (all permutations, not the first)",
-                "                found = extend(index + 1, next_phi, next_used, origins + (origin,))\n                if found is not None:\n                    return found",
-                "                return extend(index + 1, next_phi, next_used, origins + (origin,))",
+                "                found = extend(rest, next_phi, next_used, origins + (origin,))\n                if found is not None:\n                    return found",
+                "                return extend(rest, next_phi, next_used, origins + (origin,))",
             ),
             (
                 "unaccounted-axiom guard",
