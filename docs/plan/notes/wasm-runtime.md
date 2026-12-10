@@ -4870,3 +4870,23 @@ Codec controls-v2 terminal0: all6expected suites independently audited1/1,
 complete source08 unchanged; final independent-audit.json retained. Actual
 target-v1 has advanced to debug WASM build. No runtime/build result yet.
 Root-wire5focused/164host PASS remains checked/retained; fullCAS compiling.
+
+### Root parent native completion and machine-domain child
+
+Root-wire followup-v2 terminal0: fullCAS2226/0/11 over2237names independently
+audited and retained5079cdaf; sourcea819 unchanged. Host164/0/0/focused5/0/0
+remain checked/retainedd293. Parent conversion/output guards now active;
+actualWASM/broad/kernel wait those. Codec actual debugbuild0, targetClippy
+and runtime still pending. Main aggregate-v18 reached actual LRA binding sweep.
+
+Separate child `/var/tmp/axeyum-wasm-root-machine-domain`, base5be9d8446,
+commit70f7dd24e: source finding that reusable native entrypoints must enforce
+machine-rational preconditions independently of decoder. Typed WideInput at
+coefficient/scalar boundaries; root-only normalization rejects promoted constants
+before arithmetic, standalone normalizer unchanged. One new ordinary valid
+scalar/refusal test (native wide arithmetic produces value), not a failing-call
+reproduction;8native focused total written. No observed failing execution or
+new proof claim. ADR4000 updated in child. Fresh native/host check/Clippy/
+focused/fullCAS/fullhost supervisor started with separate target. Parent
+passing results do not certify this source; fresh merged/target validation
+still required. Old runtime/controller frames remain unchanged.
