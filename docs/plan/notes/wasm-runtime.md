@@ -5493,3 +5493,20 @@ unchanged; actual logs/exits hashed in
 These checks establish no new orphan or unrecorded scope drift under their
 respective rules, not execution of allcontrols or a full aggregate pass. Kernel
 process4023664 remains live; no source mutation or running-job restart.
+
+## Retained final release package and current kernel executable
+
+Exact final matrix release JS/WASM retained independently at
+`/var/tmp/axeyum-wasm-matrix-release-package-retained-v1`, with source99a286db
+and verified full14-stage runtime receipt SHA in provenance.json. Primary pkg
+unchanged. Release WASM37b302014fa48e9e653bfb9a5952aa8ac27bc6127f3e11b3da8d7070e759041e.
+Current kernel test executable retained at
+`/var/tmp/axeyum-wasm-matrix-kernel-test-retained-v1`;52,502,856bytes, SHA
+dd5370edecc49d6927a8c59f56a30d81160b571f19ce8131b858f0c24d01a276.
+Independent --list confirms2655unique tests, listing SHA
+bb1b977cc6f7a1dd1ce8e4f9d4b7f8e9df60c836fe1d2139fd410f96d281ceec.
+Retention establishes executable/population identity, not execution success.
+Actual kernel process4023664 and workspace3969082 remain live. Independent
+workspace audit supervisor4050276 is live, waiting terminal0 before checking
+all26binary/listed/executed populations. Matrix broad3974287 waits the same
+workspace success before fullsolver/all-target. No source mutation/restart.

@@ -39,7 +39,7 @@ both debug/release8291Node/Chromium/UI333 independently PASS.
 Static366controls/62examples/54CASoperations+discovery preserve parents.
 Control reachability and aggregate-scope drift checks PASS.
 Full26-library workspace including kernel executing on matrix candidate,40G/
-no-swap/one slot; source3e75568e, no result yet. Old binaries retained. Latest
+no-swap/one slot; source3e75568e, no result yet. Kernel binary retained. Latest
 matrix fullsolver/all-target successor queued after workspace/actual WASM.
 Offline merge preview:2421crate/Cargo blobs match wire, primary checker kept;
 4doc conflicts only. No actual merge or validation conclusion.
