@@ -3435,3 +3435,11 @@ Derived debug source/artifact audit6363570f independently matched: actual
 wasm32 build/Clippy,Node7597,Chromium7597,playground207 PASS. Release
 compiling; primary pkg unchanged. Earlier conjugacy kernel partial1887/0/1
 across1888/2655 names,59 batches; incomplete. No release/broad result inferred.
+
+Derived BOTH actual wasm32 profiles complete: build/Clippy/Node7597/
+Chromium7597/UI207 per profile PASS, source/artifact audit6363570f independently
+rechecked. Release15861674/gzip4560318, SHA536ea05880a10feda138f14f7490944ae830213b9e7bbaf8d40f6ad0bcd6451d;
+isolated pkg matches, main pkg unchanged. Broad v2 workspace compiling;
+fullsolver/minimum build/new kernel frame still required. Conjugacy kernel
+partial2015/0/1 over2016 names, incomplete. Lane summary compacted; exact
+evidence/failure history retained here. No integration or goal completion.

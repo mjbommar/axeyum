@@ -3,48 +3,42 @@
 <!-- plan-section: lane-status -->
 
 **WASM expansion (`WIP`, wasm-runtime, 2026-12-09; user-directed).**
-History/exact source receipts: [notes](../notes/wasm-runtime.md).
+Exact source/binary frames and failure history: [notes](../notes/wasm-runtime.md).
+Broad objective active; no completion or measured speedup claim.
 
-Primary integrated abelianness/table/coset12c12f365, sourcefec9692c. Native117/
-Clippy/CAS2219/0/11;9 native+4 wire controls; host159; both wasm32 build/Clippy/
+Primary integrated abelianness/table/coset12c12f365, sourcefec9692c. Native117,
+CAS2219/0/11, host159, Clippy and13 controls PASS. Both wasm32 profiles:
 Node7433/Chromium7433/UI180 PASS. Workspace25 6104/0/15, fullsolver2010/0/0,
-kernel2654/0/1 of2655, minimum all-target build26 libraries PASS, exact audits.
-Primary release refreshed; browser7433/UI180 PASS. Hygiene PASS after census
-comparison fix (25 tests, guard removal kills1); optional checks unavailable.
+kernel2654/0/1 of2655, minimum all-target26 libraries PASS, exact audits.
+Primary pkg replay PASS. Hygiene PASS after census fix (25 tests, kills1);
+optional checks unavailable. Main aggregate has not run; no next merge yet.
 
-Center isolated: native8/Clippy/CAS2227/0/11,7 native+2 wire controls, host162,
-both wasm32/Node7479/Chromium7479/UI189, workspace6115/0/15, fullsolver2010/0/0,
-minimum all-target build PASS. Kernel2654/0/1 of2655 PASS on e4d2902f;
-complete independent83-batch audit valid.
-No center integration yet.
+Center isolated: native8/CAS2227/0/11/host162, Clippy and9 controls PASS.
+Both wasm32/Node7479/Chromium7479/UI189, workspace6115/0/15, fullsolver2010/0/0,
+minimum all-target PASS. Kernel2654/0/1 of2655 PASS on e4d2902f, exact83-batch audit.
 
-Conjugacy isolated: exact-orbit/member-degree obligations, admitted native and
-WASM codec/replay/UI implemented. Native12/host4/BOTH Clippy PASS. FullCAS
-2234/0/11 over2245 names and fullhost166/0/0 PASS on97bb6ce5; exact audits.
-All7 controls each kill1; audit valid. ENOSPC recovery/history in notes.
+Conjugacy isolated: native12/host4, fullCAS2234/0/11 over2245, host166, both
+Clippy and7 controls PASS. Both wasm32/Node7544/Chromium7544/UI198 PASS on
+5b55c144. Workspace25 6126/0/15, fullsolver2010/0/0, minimum26libs/952units
+PASS. Kernel2790458/26834 LIVE on f73ed0ac; partial2015/0/1 of2016/2655.
+Broad2790650/47798 waits its completion/audit; not integrated.
 
-Target v2 2790416/86158
-BOTH wasm32 profiles build/Clippy/Node7544/Chromium7544/UI198 PASS; audit
-5b55c144 valid. Isolated release15845976/gzip4556906, main pkg unchanged.
-Kernel v2 2790458/26834 now executing2655 authority names on f73ed0ac
-after center0/target0; incomplete, auditor8430. Broad v2 2790650/47798 follows target0 for workspace/
-workspace25 now6126/0/15 PASS onab3300d9; fullsolver2010/0/0 PASS, minimum
-compilation26libs/952units PASS, then joins kernel/audit0. Aggregate v4
-2776030/63136 awaits broad2858249/41539, which joins target2857982 and all
-prior controllers before exclusive40G just check.
-No aggregate result/next merge. At most two8G jobs beside one40G runtime.
+Derived isolated: native4/host3 exact26807412, both Clippy, five controls,
+fullCAS2238/0/11 over2249 and host169/0/0 on92a20bf9 PASS. Historical Clippy
+comparison-chain failure fixed; first Node failed stale catalog, JS fixed
+without changing Rust. Target v3 2857982/20975 BOTH profiles build/Clippy/
+Node7597/Chromium7597/UI207 PASS, independent audit6363570f. Release15861674/
+gzip4560318; isolated pkg matches, primary pkg unchanged. Broad v2
+2858249/41539 workspace compiling; fullsolver/minimum build/new kernel pending.
+
+Aggregate v4 2776030/63136 awaits broad2858249, which always joins target
+and all preceding controllers, including on failure, before exclusive40G
+just check. At most two8G jobs beside one40G runtime. Derived kernel unscheduled;
+no new40G run until preceding kernel and primary aggregate terminal0.
 
 Next: finish gates/integrate and continue
-[exposure review](../../research/11-design-review/2026-12-09-wasm-capability-exposure-review.md):
+[exposure review](../../research/11-design-review/2026-12-09-wasm-capability-exposure-review.md).
 71 native modules/53 outer labels inventoried;11 nested catalogs/125 qualified
-labels enumerated and initially traced in all11 domains; combined source audit
-valid over33 files. No transitive coverage or comprehensive resource-admission
-claim. Root/polynomial requirements recorded.
-Initial non-CAS exports traced (12 functions+1 class); no transitive claim.
-Six-file integration audit valid. Remaining group reexports reviewed.
-Derived isolated: native4/host3 exact26807412, both Clippy, five controls,
-CAS2238/0/11 of2249 and host169/0/0 on92a20bf9 PASS. Node first failed stale
-catalog; JS expectation fixed, Rust unchanged. Target v3 2857982/20975 debug
-build/Clippy/Node7597/Chromium7597/UI207 PASS, audit6363570f. Release
-compiling; broad2858249/41539 queued.
-New kernel unscheduled; no new40G job. Failed logs retained.
+labels initially traced, plus12 non-CAS function/class exports reviewed.
+These are initial traces, not transitive coverage or comprehensive resource
+admission. Root/polynomial and remaining group reexport obligations recorded.
