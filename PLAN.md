@@ -130,8 +130,8 @@ Broad objective active; no completion/speedup claim. Primary pkg unchanged.
 Combined isolated capability-integration preserves group codec and bounded
 root normalization. Native check/Clippy,196host/2287CAS11ignored independently
 PASS. All13guard deletions across11suites independently PASS. Actual profiles
-debug actual8231Node/Chromium/UI324 independently PASS; release compiling.
-Broad queued. No combined release/kernel/publication claim.
+both debug/release actual8231Node/Chromium/UI324 independently PASS.
+Broad live; no kernel/primary publication claim.
 
 Codec actual debug/release8176Node/Chromium/UI315,native/broad/solver PASS.
 Root normalization actual debug/release7488Node/Chromium/UI189 independently
@@ -155,8 +155,9 @@ check/Clippy/10focused/full206host independently PASS. Eight adapter guard
 checks live;4of8deletions independently PASS. Actual profiles wait; UI333
 prepared, no matrix WASM result.
 Static366controls/62examples/54CASoperations+discovery preserve parents.
-Full26-library workspace including kernel live on matrix candidate,40G/no-swap/
-one slot; source3e75568e, no result yet. Old binaries retained before cache reuse.
+Full26-library workspace including kernel compiling on matrix candidate,40G/
+no-swap/one slot; source3e75568e, no result yet. Old binaries retained. Latest
+matrix fullsolver/all-target successor queued after workspace/actual WASM.
 Offline merge preview:2421crate/Cargo blobs match wire, primary checker kept;
 4doc conflicts only. No actual merge or validation conclusion.
 

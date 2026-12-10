@@ -5327,3 +5327,23 @@ Free space4,566,323,200 to5,431,345,152bytes;4GiB gate unchanged. Audit
 Refreshed offline preview-v2 against6f33f0a05/b4becaed1: allcrate/Cargo entries
 exact candidate; latest primary docs retained in external resolution-v2.
 No actual source/index merge. Full workspace/kernel controller3969082 still live.
+
+## Combined both-profile WASM complete and latest broad successor
+
+Combined target-v1 terminal0, sourcec3ca1cd342e453055cadd152e441535884bb55e73cd565109a500f596439f156.
+Both debug/release each8231Node/8231Chromium/324UI independently PASS. All3756
+pinned inputs,14stage exits/log hashes, per-profile artifacts, gzip/byte sizes
+and isolated release playground package verified. Release16,361,006WASM bytes,
+4,695,690gzip; SHAeed267c8cbafe3d6be307f36b2406fe36eace3de891cec545f929eac679245da.
+`/var/tmp/axeyum-wasm-capability-integration-target-v1-independent-audit.json`.
+Primary package unchanged; no kernel/final aggregate conclusion.
+
+Latest matrix full workspace including kernel acquired slot1 and is compiling.
+Matrix broad-v1 supervisor3974287 live: waits full workspace/kernel0 and actual
+WASM target0, then executes full-feature solver tests and all-target release
+compilation against pinned source3e75568e plus native frame99a286db. Requires
+4GiB disk,8G/3slots/jobs1; uses the same root target sequentially after workspace.
+Retains exact solver test executable and derives list/executed population.
+`/var/tmp/axeyum-wasm-matrix-action-wire-broad-v1.py`; no execution result yet.
+Scoped structural repair lane archivedbd01f6994 on its isolated branch; carry
+that archive alongside point archiveca161f68c at final integration.
