@@ -3956,3 +3956,27 @@ v11 terminal1 remains. No full aggregate pass yet.
 Normal-closure workspace25 populations6147/0/15 PASS, independent auditor
 re-executed valid on source1a939eec760cd8a9c5e10d6d4e7449ef4a398ad8fa9ebd8f9ffe00aca832e176.
 Full solver now compiling; minimum/kernel remain. Sylow host focus still compiling.
+
+Committed final constant review0d06d13de and launched actual aggregatev12
+PID3161919/session63667. Controller pins current canonical registry and
+updated carrier smoke test along with all previous repairs, requiring actual
+v11 terminal1 plus current83-constant and32/19 control audits. It is live in the
+serialized40G schedule; no completed recipe/full aggregate pass inferred.
+
+Normal-closure fullsolver2010/0/0 PASS (297.27s), independent actual-binary/name/
+source auditor re-executed valid on1a939eec. Solver binary
+6d93e5d3e8b20ad558da8c334c50d1532d58be960716a13559700b14f741ec12.
+Receipt `/var/tmp/axeyum-wasm-normal-closure-full-solver-v2-audit.json`.
+Minimum all-target compilation remains. Earlier kernel-v1 exited1 before
+build; no fresh kernel result. Sylow host compilation remains live.
+
+Normal-closure broad-v2 now terminal0 with valid join receipt onf12f22a6:
+workspace6147/0/15, solver2010/0/0 and minimum default-feature all-target
+compile26libraries/952artifact units PASS. Fresh kernel remains outstanding.
+Sylow host focus3/0/0 PASS, actual binary/name/source audit valid. Full runtime
+source80c88160ecc5f3b4a1534998bbb324c22008c9a75a20b03872076c46a5685940,
+binary3aa5df8eaf863afe125d0a51130a33bb1c135a1ac1383132cec42fed254dd0e3.
+Receipt `/var/tmp/axeyum-wasm-sylow-followup-v1-host-focused-audit.json`.
+Native and host all-target release Clippy PASS; full CAS/host populations remain
+in progress. No actual WASM/runtime/mutation/broad/kernel pass implied.
+Actual aggregatev12 advanced into fmt recipes; not merely a live queue file.
