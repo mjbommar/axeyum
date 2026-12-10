@@ -147,8 +147,8 @@ wait for target success (kernel also aggregate0). No new runtime pass.
 
 Positive iso historicalca468229 focused5/Clippy/fullCAS2268/0/11 PASS; image
 source guard1/1 PASS, storage guard SURVIVED. Repaired self-calibrating test via
-fixed-length genuine C3 relation/helper;13095368 focused5/Clippy PASS,
-fullCAS/control-v2 still pending.
+fixed-length genuine C3 relation/helper;13095368 focused5/Clippy/fullCAS
+2268/0/11 independently audited PASS; controls-v2 live.
 Separate search9662030bf writes iterative indexed producer and negative replay,
 5 tests/2guards; v1 stopped before builds on parent failure. Search-v2 waits
 for repaired parent gates. No admitted search test or WASM exposure yet.

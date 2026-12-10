@@ -4440,3 +4440,11 @@ PASS, source/binary/list/executed names independently audited;1a839086 retained
 in iso-frame-v2-retained. FullCAS still live and controls-v2 await; no new
 mutation validation of repaired oracle yet. Search sourceb4a93b91 still waits
 parent gates; no search compilation/runtime pass. Primary aggregate remains live.
+
+Repaired positive followup-v2 terminal0: focused5/Clippy/fullCAS2268/0/11 over
+2279 actual names independently current-source/binary/list/log audited PASS.
+Controls-v2 remains live; original storage SURVIVED remains a failed gate.
+Search full validation still waits parent guards. Separate read-only all-target
+preliminary search check session6555/PID3357496 queued on serialized slots,
+sourceb4a93b91 pinned/current hashes checked; no compile or test result yet.
+Wire publication/histogram and actual primary aggregate remain live.
