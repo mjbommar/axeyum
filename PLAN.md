@@ -152,8 +152,8 @@ Kernel v2 2790458/26834 now executing2655 authority names on f73ed0ac
 after center0/target0; incomplete, auditor8430. Broad v2 2790650/47798 follows target0 for workspace/
 workspace25 now6126/0/15 PASS onab3300d9; fullsolver2010/0/0 PASS, minimum
 compilation26libs/952units PASS, then joins kernel/audit0. Aggregate v4
-2776030/63136 awaits derived followup2838178, which always joins broad2790650,
-before exclusive40G just check.
+2776030/63136 awaits target2839325/81957, which always joins followup2838178
+and broad2790650 before exclusive40G just check.
 No aggregate result/next merge. At most two8G jobs beside one40G runtime.
 
 Next: finish gates/integrate and continue
@@ -161,12 +161,12 @@ Next: finish gates/integrate and continue
 71 native modules/53 outer labels inventoried;11 nested catalogs/125 qualified
 labels enumerated and initially traced in all11 domains; combined source audit
 valid over33 files. No transitive coverage or comprehensive resource-admission
-claim. Root/polynomial follow-through requirements recorded, not implemented.
+claim. Root/polynomial requirements recorded.
 Initial non-CAS exports traced (12 functions+1 class); no transitive claim.
 Six-file integration audit valid. Remaining group reexports reviewed.
 Derived isolated branch37b570cdf adds native and wire/UI route. Native4 PASS
 with exact audit4f1a6948; host compiling62729. Followup35256 queues Clippy/
-controls/fullCAS/host. No derived browser/broad results; no new40G job.
+controls/fullCAS/host. Target awaits followup stages0; browser/broad pending, no new40G job.
 
 ### SOL — Solver parity
 
