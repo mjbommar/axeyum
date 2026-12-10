@@ -153,6 +153,9 @@ Presentation3e5a6781 focused6/Clippy/fullCAS2274/0/11 over2285 names independent
 audited/retained0d9820e0 PASS. Three controls-v2 PID3382931 live. Both new
 native families remain unexposed in WASM; consumer/broad/kernel gates required.
 Registry165 adds one signature row, all prior rows retained; no proof credit.
+Combined native consumer branch684efdf7f assembled both families over wire112;
+format/registry PASS, fresh Clippy/fullCAS waits parent controls. Merge hygiene
+FAIL stale census plus missing kernel artifacts; no new wire route yet.
 
 Next: finish controls/runtime/aggregate/kernel gates and integration, then
 continue search, presentation, polynomial/root admission and the full
