@@ -335,8 +335,8 @@ The primary group catalog above has nine labels. Isolated center and conjugacy
 branches add their own labels; their source and validation frames must remain
 separate until integration. This table supersedes only the earlier statement
 that nested catalogs had not been enumerated. Initial dispatch and result/admission-scope traces now cover statistics,
-finite_field, permutation, boolean, gf2 and number_theory below. The other five
-nested catalogs still need call tracing; none of these traces is a transitive native-coverage
+finite_field, permutation, boolean, gf2, number_theory, sequences and
+analytic_series below. The other three nested catalogs still need call tracing; none of these traces is a transitive native-coverage
 or comprehensive allocator/work-admission proof. The analytic catalog names do not strengthen finite-sample
 asymptotic evidence into a limit proof.
 
@@ -352,8 +352,8 @@ retaining the existing test and its expected error priority. These are finite
 test results for source97bb6ce5, not a universal correctness proof or kernel
 admission. Focused host4 and both crate Clippy gates have also passed. Four native and three
 wire guard controls each killed one test (seven total). Full CAS2234/0/11
-and host166/0/0 passed. Real debug wasm32 Node7544/Chromium7544/UI198 passed
-with source/artifact audits; release and broader/kernel gates remain pending. No
+and host166/0/0 passed. Both debug/release wasm32 build/Clippy/Node7544/Chromium7544/UI198 passed
+with source/artifact audits; workspace/solver/kernel gates remain pending. No
 altered certificate or acceptance reproduction was constructed.
 
 
@@ -506,3 +506,59 @@ every arithmetic replay step. In prime/factor production, most certificate
 volume is charged during encoding after native search/replay, rather than
 before every producer allocation. No single cumulative work, total heap or
 wall-clock bound follows. No altered certificate or reproduction was constructed.
+
+
+## Nested sequence and analytic-series call traces
+
+Read the complete [sequence dispatch](../../../crates/axeyum-wasm/src/cas_fps_sequences.rs)
+and [analytic dispatch](../../../crates/axeyum-wasm/src/cas_fps_analytic.rs),
+their publication/import paths and named native entry points. Each partition
+below matches all five labels exactly. This is source review, without new
+certificate acceptance evidence or a mathematical completeness claim.
+
+| Sequence labels | Observed path and checked scope |
+| --- | --- |
+| `capabilities` | Metadata explicitly limits claims to the supplied finite term population. |
+| `guess_linear_recurrence` | Native recurrence search; publication binds and rechecks the supplied terms and fitted count. Native decline is unknown. |
+| `rational_generating_function` | Recheck imported recurrence, produce native generating function, bind its denominator/numerator shape and fitted terms to that recurrence, then replay its expansion receipt. |
+| `guess_p_recursive` | Admit candidate search shapes, call native search, bind/recheck the returned finite equations and terms. Zero requested order is normalized to one and reported as effective search. |
+| `check` | Core FPS receipt checker or the extra P-recursive/generating-function checker, preserving the carried kind and scope. |
+
+These routes certify compatibility with the supplied prefix, not that an
+external infinite sequence obeys the recurrence or generating function. Failed
+bounded search is unknown, not a proof of global non-recurrence. The binding
+shares FPS raw-value, width and nominal work admission through search,
+revalidation and conversion. P-recursive preflight charges shape visits and
+estimates viable matrix shapes using actual row/column dimensions. Those
+estimates are not a measured CPU or total allocator bound.
+
+| Analytic labels | Observed path and checked scope |
+| --- | --- |
+| `capabilities` | Metadata distinguishes native replay from a coefficient-asymptotic limit proof. |
+| `radius_of_convergence` | Native radius producer, request binding and native receipt verification. Preserve exact/algebraic, infinite or lower-bound scope as carried. |
+| `coefficient_asymptotics` | Native producer with bound source function and requested sample schedule; replay finite coefficients, ratios/errors and nested radius/exponent claims. Publication status is sampled. |
+| `dominant_pole_amplitude` | Native amplitude producer and request-bound replay of pole/amplitude/tail-gap data plus its finite coefficient cross-check window. |
+| `check` | Decode, admit and call the matching native verifier for radius, coefficient samples, amplitude or standalone factor-modulus bound. |
+
+A finite coefficient window does not itself establish an asymptotic limit or
+an unrestricted remainder estimate. Replay conclusions must retain their
+carried structural and bound distinctions. A factor-product identity alone
+does not validate every factor annotation that influences a radius conclusion;
+the previously reviewed zero-multiplicity issue is not reproduced here.
+
+Analytic admission checks source/analysis degree, expanded degree, factor and
+multiplicity populations, coefficient widths/counts and sample count/index.
+Producer-shape estimates and receipt-replay estimates consume the shared FPS
+allowance. Native Sturm/resultant/field computations still require attention to
+intermediate growth and lifetime retention; nominal bit-work is not a hard heap
+or time quota. Shared rational-pool conversion can avoid duplicate representation
+work but does not by itself establish admission of cumulative pool growth.
+
+Publication currently verifies the native analytic receipt before wire
+projection; imported checking decodes and verifies the wire representation.
+This source trace does not prove every projection preserves every distinction
+or provide a malformed counterexample. It records the order of those phases,
+which differs from the new group route's automatic post-projection replay.
+Native computational declines map to unknown; a native producer's failed
+mathematical verification is an error and an imported failed receipt is rejected.
+No forged certificate, trigger construction or operational reproduction was made.

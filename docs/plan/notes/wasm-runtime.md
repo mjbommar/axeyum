@@ -3297,3 +3297,22 @@ Debug45073600/gzip9131061 bytes, SHA
 180c24a64583b1161b08a846a1d266448574db2ea373c9fc2cc1633a321a92e5;
 ...-conjugacy-target-v2-debug-audit.json. Release building, broad/kernel still
 pending. Primary ignored package unchanged; isolated package currently debug.
+
+
+### Both conjugacy runtime profiles pass; sequence/analytic traces complete
+
+Target86158 terminal0. Debug AND release build/Clippy/Node7544/Chromium7544/
+playground198 per profile PASS, source/test/artifact audits valid on5b55c144,
+native validation97bb6ce5. Release15845976/gzip4556906 bytes, SHA
+b053f7bf9385cc4b336bf58fa0855d72e1c5ace984655a789abcc775260c839b.
+Isolated package matches release, primary package unchanged. Broad v2 begins
+workspace25 on Rust/manifestsab3300d9; fullsolver/minimum compilation/kernel
+results remain pending. All artifact identities are scoped to their source frame.
+
+Added5/5 exact-label sequence/analytic dispatch traces. Source hashes/partitions
+in ...-sequence-analytic-call-trace-audit.json. Review preserves finite-prefix
+sequence and asymptotic sample scope versus carried radius/amplitude/tail
+assertions; documents preflight/replay estimates and native-before-wire phase
+order without asserting a projection defect or supplying a counterexample.
+Eight nested domains traced initially; remaining matrix/FPS/group need tracing.
+No transitive native coverage, hard-heap or theorem-admission claim.

@@ -148,8 +148,8 @@ tests ran. Downstream queues stopped on prerequisites. Freed32603897856 bytes
 from idle incremental caches only; binaries/WASM retained. Failed logs preserved.
 
 Recovery followup v2 2790250/80839 completed0. Target v2 2790416/86158 now
-debug wasm32 build/Clippy/Node7544/Chromium7544/UI198 PASS; audit5b55c144
-valid. Release building; broad/kernel gates still pending.
+BOTH wasm32 profiles build/Clippy/Node7544/Chromium7544/UI198 PASS; audit
+5b55c144 valid. Isolated release15845976/gzip4556906, main pkg unchanged.
 Kernel v2 2790458/26834 compiles8G/one worker on f73ed0ac, then40G waits center
 AND target0; auditor8430. Broad v2 2790650/47798 follows target0 for workspace/
 fullsolver/minimum compilation, then joins kernel/audit0. Aggregate v4
@@ -160,7 +160,8 @@ Next: finish gates/integrate and continue
 [exposure review](docs/research/11-design-review/2026-12-09-wasm-capability-exposure-review.md):
 71 native modules/53 outer labels inventoried;11 nested catalogs/125 qualified
 labels enumerated. Initial dispatch/result/admission traces: statistics, finite
-field, permutation, Boolean, GF2 and number theory. Remaining five need tracing; no
+field, permutation, Boolean, GF2, number theory, sequences and analytic series.
+Remaining three need tracing; no
 transitive coverage or comprehensive resource-admission claim.
 
 ### SOL — Solver parity
