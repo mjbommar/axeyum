@@ -131,7 +131,7 @@ Combined521dc88cf isolated capability-integration preserves group codec and
 bounded root normalization. Registry353suites/floor165,36harness/hygiene PASS.
 Native29cf29f6 all4check/Clippy,8native/6host-focused,196host/2287CAS11ignored
 independently PASS; actual2298CAS/196host parent unions retained.
-Controls-v2:7of13deletions independently PASS; remaining live. Actual profiles
+Controls-v2:8of13deletions independently PASS; remaining live. Actual profiles
 and broad queued, HTTP8780/UI324 expected. Catalog53top-level/21group,59examples
 PASS. No combined WASM/broad/kernel pass or primary publication.
 

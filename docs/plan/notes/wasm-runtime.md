@@ -5246,3 +5246,14 @@ examples. Native check-v2 live/waiting with Rust/runtime/control sources frozen.
 Static audit366-suite union/62examples/54CASoperations plus discovery preserves
 parents; UI333 is derived, not executed. First check-v1 retained retirement143
 before any Cargo process for required additional tests; no test result inferred.
+
+## Combined guard progress: eight deletions independently verified
+
+Combined controls-v2 partial-v5 independently checks6completed suites with
+8guard deletions, each baseline1 and each deletion kills1; source29cf29f6,
+logs and per-stage exit0 receipts agree. Newly complete positive isomorphism
+replay guard joins prior root checks. Five guard deletions remain unverified.
+Artifact `/var/tmp/axeyum-wasm-capability-integration-controls-v2-partial-independent-audit-v5.json`.
+Native corrected-control full replay still active (52capture calls observed);
+no final coverage/aggregate/kernel result. Matrix check-v2 remains queued;
+source unchanged, no compiler result yet.
