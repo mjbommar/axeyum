@@ -4457,3 +4457,11 @@ checks relations/group order but does not replay the decline bound; the review
 requires an explicit metadata-versus-checked-result contract before export.
 No new test, malformed certificate, operational reproduction or defect claim.
 Preliminary search check remains queued on serialized slots at this review.
+
+Search preliminary release all-target compilation terminal0, independently
+sourceb4a93b91/build-finished/metadata-target audited:33 target names,41 units,
+including test configuration. Compilation only. Five focused early diagnostic
+tests now queued (preliminary-tests-v1), while full native/controller-v2 keep
+parent guard prerequisites. Repaired positive image-source guard-v2 now1/1
+independently audited PASS; storage remains. Main aggregate and wire controls
+remain live. No new complete guard, search test, WASM or kernel result.

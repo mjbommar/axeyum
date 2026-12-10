@@ -151,7 +151,8 @@ fixed-length genuine C3 relation/helper;13095368 focused5/Clippy/fullCAS
 2268/0/11 independently audited PASS; controls-v2 live.
 Separate search9662030bf writes iterative indexed producer and negative replay,
 5 tests/2guards; v1 stopped before builds on parent failure. Search-v2 waits
-for repaired parent gates. No admitted search test or WASM exposure yet.
+parent gates; preliminary all-target compile33/41 PASS, focused execution
+queued. No search test pass or WASM exposure yet.
 Finite genuine negative-search population independently audited; not kernel proof.
 
 Presentation coset admission and declined-result assurance traced; admitted
