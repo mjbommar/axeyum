@@ -5400,3 +5400,15 @@ this run excludes kernel and does not establish final matrix workspace completio
 Native bridge archivecca12f4b1 and determinant prerequisite archive0e1ff21d8
 now exist on isolated parent branches; carry them with point/structural archives
 at final integration. No production source/package changes in this checkpoint.
+
+## Matrix debug actual runtime independently complete
+
+Target-v1 debug actual8291Node/8291Chromium/333UI independently PASS on frozen
+source99a286db. Verified all3761pinned inputs,7stage exit0/log hashes, node/web
+glue, generated WASM hashes/bytes/gzip and isolated debug playground package.
+47,044,033WASM bytes/9,541,663gzip; WASM SHAe6292533252bb41dd2aedbc6934767657024091ed81950a8e9aa10215770b2a6.
+`/var/tmp/axeyum-wasm-matrix-action-wire-target-v1-debug-independent-audit.json`.
+Debug wasm32 build4m20s, target Clippy PASS. Actual8291 versus parent8231
+confirms60additional assertions; no performance/correctness generalization.
+Release build now live. Primary package unchanged. Complete workspace/kernel
+and latest fullsolver/all-target/final aggregate still require their own results.

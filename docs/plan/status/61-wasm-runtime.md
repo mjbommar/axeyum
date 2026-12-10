@@ -33,8 +33,8 @@ Points2297CAS11ignored/all4guards PASS; native slice archivedca161f68c.
 Bridge native check/Clippy/18focused/2305CAS11ignored independently PASS;
 all9guard deletions across8suites independently PASS. Wireea787c23d native
 check/Clippy/10focused/full206host independently PASS. Eight adapter guard
-checks:all8deletions/5suites independently PASS. Actual debug WASM build
-started; UI333 prepared, no matrix runtime result.
+checks:all8deletions/5suites independently PASS. Actual debug WASM
+8291Node/Chromium/UI333 independently PASS; release compiling.
 Static366controls/62examples/54CASoperations+discovery preserve parents.
 Full26-library workspace including kernel compiling on matrix candidate,40G/
 no-swap/one slot; source3e75568e, no result yet. Old binaries retained. Latest
