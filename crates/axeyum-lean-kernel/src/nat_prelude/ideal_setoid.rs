@@ -341,7 +341,7 @@ fn definition(
 // iota-reduce to `R`'s own, the same route `field_setoid` uses).
 // ---------------------------------------------------------------------------
 
-/// Dependencies this module borrows from [`super::structures_setoid`].
+/// Previously admitted structural and generic ring lemmas used by this module.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct IdealDeps {
     /// `AlgS.CommRing.toRingS : AlgS.CommRing -> AlgS.Ring`.
@@ -353,6 +353,10 @@ pub struct IdealDeps {
     pub mul_neg_one: NameId,
     /// `AlgS.neg_neg : forall (R : Ring) a, R.equiv (R.neg (R.neg a)) a`.
     pub neg_neg: NameId,
+    /// Generic `AlgS.mul_neg_right`, shared by the ideal alias.
+    pub mul_neg_right: NameId,
+    /// Generic `AlgS.add_add_add_comm`, shared by the ideal alias.
+    pub add_add_add_comm: NameId,
 }
 
 /// `AlgS.Ring`-level lemma `thm` applied at `AlgS.CommRing.toRingS R`.
@@ -470,39 +474,16 @@ fn declare_mul_neg_r(
     let c = rctx(k, cr);
     let a = k.fvar(A_FV);
     let b = k.fvar(B_FV);
-    let mno = at_ring(k, &c, deps, deps.mul_neg_one);
-    let none = c.ng(k, c.one);
-
     let nb = c.ng(k, b);
     let lhs = c.tm(k, a, nb);
-    let b_none = c.tm(k, b, none);
-    let a_b_none = c.tm(k, a, b_none);
     let ab = c.tm(k, a, b);
-    let ab_none = c.tm(k, ab, none);
     let nab = c.ng(k, ab);
-
-    let mut ch = Chain::start(k, &c, lhs);
-    // `a * (-b) ~ a * (b * (-1))`
-    let mno_b = k.app(mno, b);
-    let s0 = c.sy(k, b_none, nb, mno_b);
-    let ra = c.rf(k, a);
-    let s1 = c.mulc(k, a, a, nb, b_none, ra, s0);
-    ch.step(k, &c, a_b_none, s1);
-    // `a * (b * (-1)) ~ (a * b) * (-1)`
-    let assoc = t_app(k, c.mul_assoc, &[a, b, none]);
-    let s2 = c.sy(k, ab_none, a_b_none, assoc);
-    ch.step(k, &c, ab_none, s2);
-    // `(a * b) * (-1) ~ -(a * b)`
-    let s3 = k.app(mno, ab);
-    ch.step(k, &c, nab, s3);
 
     let concl = c.eqv(k, lhs, nab);
     let ty = pi_over(k, B_FV, c.carrier, concl);
     let ty = pi_over(k, A_FV, c.carrier, ty);
     let ty = close_r(k, &c, ty, false);
-    let value = lam_over(k, B_FV, c.carrier, ch.p);
-    let value = lam_over(k, A_FV, c.carrier, value);
-    let value = close_r(k, &c, value, true);
+    let value = k.const_(deps.mul_neg_right, vec![]);
     theorem(k, ns, "mulNegR", ty, value)
 }
 
@@ -602,6 +583,7 @@ fn declare_neg_add_dist(
 fn declare_add_swap_mid(
     k: &mut Kernel,
     cr: &RecordNames,
+    deps: &IdealDeps,
     ns: NameId,
 ) -> Result<NameId, KernelError> {
     let c = rctx(k, cr);
@@ -613,42 +595,9 @@ fn declare_add_swap_mid(
     let ax = c.pl(k, a, x);
     let by = c.pl(k, b, y);
     let lhs = c.pl(k, ax, by);
-    let x_by = c.pl(k, x, by);
-    let a_x_by = c.pl(k, a, x_by);
-    let xb = c.pl(k, x, b);
-    let xb_y = c.pl(k, xb, y);
-    let bx = c.pl(k, b, x);
-    let bx_y = c.pl(k, bx, y);
     let xy = c.pl(k, x, y);
-    let b_xy = c.pl(k, b, xy);
-    let a_b_xy = c.pl(k, a, b_xy);
     let ab = c.pl(k, a, b);
     let rhs = c.pl(k, ab, xy);
-
-    // inner : `x + (b + y) ~ b + (x + y)`
-    let inner = {
-        let mut ic = Chain::start(k, &c, x_by);
-        let assoc = t_app(k, c.add_assoc, &[x, b, y]);
-        let i1 = c.sy(k, xb_y, x_by, assoc);
-        ic.step(k, &c, xb_y, i1);
-        let comm = t_app(k, c.add_comm, &[x, b]);
-        let ry = c.rf(k, y);
-        let i2 = c.addc(k, xb, bx, y, y, comm, ry);
-        ic.step(k, &c, bx_y, i2);
-        let i3 = t_app(k, c.add_assoc, &[b, x, y]);
-        ic.step(k, &c, b_xy, i3);
-        ic.p
-    };
-
-    let mut ch = Chain::start(k, &c, lhs);
-    let s1 = t_app(k, c.add_assoc, &[a, x, by]);
-    ch.step(k, &c, a_x_by, s1);
-    let ra = c.rf(k, a);
-    let s2 = c.addc(k, a, a, x_by, b_xy, ra, inner);
-    ch.step(k, &c, a_b_xy, s2);
-    let assoc2 = t_app(k, c.add_assoc, &[a, b, xy]);
-    let s3 = c.sy(k, rhs, a_b_xy, assoc2);
-    ch.step(k, &c, rhs, s3);
 
     let concl = c.eqv(k, lhs, rhs);
     let ty = pi_over(k, Y_FV, c.carrier, concl);
@@ -656,11 +605,7 @@ fn declare_add_swap_mid(
     let ty = pi_over(k, X_FV, c.carrier, ty);
     let ty = pi_over(k, A_FV, c.carrier, ty);
     let ty = close_r(k, &c, ty, false);
-    let value = lam_over(k, Y_FV, c.carrier, ch.p);
-    let value = lam_over(k, B_FV, c.carrier, value);
-    let value = lam_over(k, X_FV, c.carrier, value);
-    let value = lam_over(k, A_FV, c.carrier, value);
-    let value = close_r(k, &c, value, true);
+    let value = k.const_(deps.add_add_add_comm, vec![]);
     theorem(k, ns, "addSwapMid", ty, value)
 }
 
@@ -2303,7 +2248,7 @@ pub(crate) fn declare_ideal_setoid(
     let mul_neg_r = declare_mul_neg_r(k, comm_ring, &deps, ns)?;
     let mul_neg_l = declare_mul_neg_l(k, comm_ring, mul_neg_r, ns)?;
     let neg_add_dist = declare_neg_add_dist(k, comm_ring, &deps, ns)?;
-    let add_swap_mid = declare_add_swap_mid(k, comm_ring, ns)?;
+    let add_swap_mid = declare_add_swap_mid(k, comm_ring, &deps, ns)?;
     let add_regroup = declare_add_regroup(k, comm_ring, ns)?;
 
     // -- the predicate and its accessors -----------------------------------
@@ -2451,11 +2396,36 @@ mod ideal_setoid_tests {
         let st = declare_structures_s_all(k, &p, &lg).expect("AlgS spine builds");
         let extra = declare_structures_s_extra(k, &lg, &p, &st, &alg_p, &alg_st)
             .expect("AlgS extras must admit");
+        let poly = super::super::polynomial_setoid::declare_poly_setoid(
+            k,
+            &lg,
+            &st.comm_ring,
+            &st.comm_group,
+            super::super::polynomial_setoid::PolyDeps {
+                comm_ring_to_ring_s: extra.comm_ring_to_ring_s,
+                mul_zero: extra.mul_zero,
+            },
+            p.algs,
+        )
+        .expect("generic polynomial lemmas admit");
+        let field = super::super::field_setoid::declare_field_setoid(
+            k,
+            &lg,
+            &st.comm_ring,
+            super::super::field_setoid::FieldDeps {
+                comm_ring_to_ring_s: extra.comm_ring_to_ring_s,
+                mul_neg_one: extra.mul_neg_one,
+            },
+            p.algs,
+        )
+        .expect("generic field lemmas admit");
         let deps = IdealDeps {
             comm_ring_to_ring_s: extra.comm_ring_to_ring_s,
             mul_zero: extra.mul_zero,
             mul_neg_one: extra.mul_neg_one,
             neg_neg: extra.neg_neg,
+            mul_neg_right: field.mul_neg_right,
+            add_add_add_comm: poly.add_add_add_comm,
         };
         let id = declare_ideal_setoid(k, &lg, l1, &st.comm_ring, deps, p.algs)
             .expect("the ideal layer and the quotient ring must admit");

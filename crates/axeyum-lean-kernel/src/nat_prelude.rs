@@ -7926,6 +7926,8 @@ pub(crate) fn build_nat_prelude_uncached(kernel: &mut Kernel) -> Result<NatPrelu
                     mul_zero: structures_s_extra.mul_zero,
                     mul_neg_one: structures_s_extra.mul_neg_one,
                     neg_neg: structures_s_extra.neg_neg,
+                    mul_neg_right: field_s.mul_neg_right,
+                    add_add_add_comm: poly_s.add_add_add_comm,
                 },
                 structures_s_names.algs,
             )?

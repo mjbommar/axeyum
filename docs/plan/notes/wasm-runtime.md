@@ -3683,3 +3683,25 @@ host all-target release Clippy PASS, controls running. Auditors32129/75738.
 Target v2 PID3062179/tool32455 waits followup0. Native focused4/Clippy still
 valid on unchanged Rust e7469def. No release/broad/control/new-kernel result
 inferred; primary pkg unchanged, no integration or goal completion.
+
+### 2026-12-10: ideal proof sharing after actual aggregate v10 failure
+
+Actual v10 stopped on `AlgS.Ideal.mulNegR` / `AlgS.mul_neg_right` and
+`AlgS.Ideal.addSwapMid` / `AlgS.add_add_add_comm`. Inspected their actual
+statements and proof bodies: independent re-derivations of the same generic
+ring laws, with no documented independent-cross-check purpose. Primary now
+threads the already-admitted generic handles into `IdealDeps` and uses constant
+forwarding values while retaining independently constructed alias statements.
+The fixture builds the generic polynomial/field layers before the ideal layer.
+No theorem name or statement is intentionally changed. Kernel type checking
+must confirm the forwarding values; do not treat the edit as proof of admission.
+Focused release `ideal_setoid_tests` session13811/PID3080686 is live, compiler
+PID3080704 observed; log `/var/tmp/axeyum-wasm-ideal-alias-focused-v1.log`.
+No allowlist addition yet. Primary kernel source changes invalidate older
+primary source-frame claims; frozen isolated group worktrees remain unchanged.
+
+Revalidated live normality broad-v2 PID3062285 and normal-closure target-v2
+PID3062179/broad-v2 PID3078915. Closure debug runtime log reports7730 checks,
+UI234; release compiling. Normality final target audit exists (independent
+full-file recheck pending). Aggregate-dependent derived/normality kernel
+controllers are absent after v10 failure, not passing fresh kernel runs.
