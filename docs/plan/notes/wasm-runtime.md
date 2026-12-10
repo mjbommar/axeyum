@@ -4064,3 +4064,29 @@ controls running after the stale anchor spelling repair. Sylow9 controls and
 its isolated target-v1 controller remain live. Mainv12 advanced past constant
 canonicity to credit-ledger checks, still no terminal receipt. Combined actual
 WASM, workspace/full-solver and minimum-feature submissions remain next work.
+
+### 2026-12-10 — runtime/broad validation consolidated on combined source
+
+Retired the waiting isolated Sylow target controller before any builds or
+runtime checks; terminal1 plus retirement record retained. Combined source
+includes primary arithmetic/kernel repairs and requires fresh actual target
+evidence. First combined target controller stopped before build due to my
+incorrect prerequisite path. Corrected target-v2 PID3206758/session97328
+waits for fresh combined followup plus Sylow9 and wide-statistics8 guard
+checks. It explicitly verifies the five source differences from Sylow guard
+frame, retaining guard evidence scope rather than relabeling it as combined.
+
+Server8774 serves the isolated combined worktree. Target-v2 builds/lints both
+actual wasm32 profiles, measures Node checks, requires Chromium to match,
+measures playground252 assertions and records hashes/sizes. Independent
+audit session34612 additionally checks current sources, stage exits, actual
+logs and both artifacts. No primary pkg changed, no runtime pass claimed.
+
+Broad-v2 PID3207201/session57884 waits on actual combined target success;
+then default workspace libraries (separate kernel authority), independent
+population audit, full solver and minimum-feature all-target compilation.
+Initial broad-v1 retired before Cargo at helper-path preflight; corrected
+v2 checks every helper path exists. Retained terminal1 records support no
+test conclusion. Current wide controls have baseline11/first6 killed1 each;
+Sylow controls first2 complete. All remaining guards and stages pending.
+Source frames remain frozen.

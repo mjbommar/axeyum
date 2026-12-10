@@ -25,10 +25,11 @@ Sylow v1 native/host Clippy, host3, CAS2252/0/11 and host178 PASS; actual
 binaries retained. Test-only scalar congruence coverage added in3e7ce0bb7;
 production prefix unchanged. Fresh36150e94 native6/0/0 and native Clippy PASS;
 fresh host3/CAS2252/0/11/host178 and both Clippy independently audited PASS.
-Nine scratch controls PID3194636 running; actual wasm32 target-v1 waits.
+Nine scratch controls PID3194636 running. Old Sylow target retired before
+builds; combined target-v2 PID3206758 and broad-v2 PID3207201 now queued.
 Combined sourceb4d3d306b preserves primary repairs; registry scanner fix passes
 28tests/11controls, floor162. Combined followup PID3202758 runs onb418b6ee; fresh kernel PID3202965 waits
-for it and mainv12 (fe972f9c dependencies). Own runtime/broad gates pending.
+for it and mainv12 (fe972f9c dependencies). No runtime/broad/kernel pass yet.
 
 Aggregatev11 terminal1 at constant canonicity. Kernel sharing9c81c6351 passes
 focused11/0/0 and checker28. Current projection e6484d85:5080decls/83constants.
