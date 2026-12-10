@@ -4561,3 +4561,22 @@ and explicit result scopes; SHA3e2c327c362fe8fa76fe04b4570079ef5d3c8d201315be505
 Requires optional serde-omitted Statement field and None on old constructors;
 formatted draft only, not typechecked/connected/exposed. No source under live
 validation changed, no primary pkg update, no speed or kernel-proof claim.
+
+### Connected isomorphism/presentation candidate — 2026-12-10
+
+Combined native d0de3374 followup-v1 terminal0, fresh Clippy/fullCAS2279/0/11,
+2290 actual authority names independently audited and binary a10a2b1b retained.
+New child `/var/tmp/axeyum-wasm-group-iso-presentation-codec`, branch agent/wasm/group-iso-presentation-codec,
+commit9187af303 verified9files connects two operations, complete positive,
+invariant-negative, exhaustion and presentation receipts, source/request-bound
+statements, independent publication/import native replay, six genuine/ordinary/
+quota host tests and five isolated guard suites. Native Rust unchanged.
+Source f8e63d3a911ddeba881f4965f55aa43f5a914f20cc612c3512f8d5d87125b870; host controller3443504/exec86643
+running all-target release Clippy then fullhost, guards3444423/exec56983 wait.
+No codec compile/test/actual WASM/broad/kernel pass yet. The guards controller
+startup message has an inherited three-presentation label; configured five
+suite names and eventual audit scope are correct; do not infer coverage from
+that message. Sparse worktree originally caused lane-commit refusal for
+unpopulated tracked paths; fully populated it, then verified actual commit.
+No deletion landed and no approval bypass was used. Original failed attempt
+was not a commit. Updated route runtime/UI cases and actual target gates remain.

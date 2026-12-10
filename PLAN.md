@@ -154,9 +154,12 @@ audited/retained0d9820e0 PASS. All three controls-v2 each1/1 independently audit
 native families remain unexposed in WASM; consumer/broad/kernel gates required.
 Registry165 adds one signature row, all prior rows retained; no proof credit.
 Combined native consumer branch684efdf7f assembled both families over wire112;
-format/registry and fresh all-target release Clippy PASS; fullCAS running. Merge hygiene
+format/registry/Clippy and fullCAS2279/0/11 over2290 names independently
+audited/retaineda10a2b1b PASS. Merge hygiene
 v2 static PASS after census refresh; kernel duplicate/projection checks
-skipped/unanswerable. No new wire route yet.
+skipped/unanswerable. Codec9187af303 connects both routes, six host tests and
+five guards in isolated child; host Clippy3443504 live, controls3444423 wait.
+No consumer/runtime pass yet.
 
 Next: finish controls/runtime/aggregate/kernel gates and integration, then
 continue search, presentation, polynomial/root admission and the full
