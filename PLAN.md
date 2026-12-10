@@ -155,7 +155,7 @@ canonicity/footprint, Fibonacci, census/orphan and scope repairs retained.
 
 Next: finish actual combined/parent gates and full manifest, resolve remaining
 aggregate findings, fresh combined kernel and primary integration. Continue
-matrix-action requirements and remaining
+matrix-action and character-table assurance/admission requirements; remaining
 [exposure review](docs/research/11-design-review/2026-12-09-wasm-capability-exposure-review.md).
 
 ### SOL — Solver parity

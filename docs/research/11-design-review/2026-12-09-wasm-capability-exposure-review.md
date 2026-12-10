@@ -1037,3 +1037,39 @@ requirements do not select an arbitrary small-field shortcut as the final
 capability. Wider domains still require exact field evidence and arithmetic and
 resource obligations; unsupported evidence must remain a typed decline. No new
 matrix route, benchmark result or kernel theorem follows from this trace.
+
+## Character-table assurance and admission boundary
+
+These observations come from `chartable.rs`, particularly its explicit
+checker-scope documentation, `CharacterTableCertificate::verify`, cyclotomic
+arithmetic and the abelian producer. They are source observations, not runtime
+results or a constructed acceptance counterexample.
+
+The supplied-table checker validates classes, square dimensions, the field
+determined by the recomputed group exponent, row/column orthogonality, positive
+integral degrees dividing the group order, exactly one trivial row and Galois
+consistency. The module explicitly states that these checks do not establish
+that every row is the character of a representation. A future imported-table
+route must retain that limited conclusion. The module has no nonabelian table
+producer.
+
+The abelian producer additionally requires singleton classes and constructs
+rows by propagating generator images as homomorphisms over the element list.
+That producer property does not transfer to arbitrary imported rows merely
+because the necessary-condition checker passes. A route seeking the stronger
+abelian conclusion needs independent imported-row homomorphism checks bound
+to complete checked group/class data, plus row distinctness, cardinality and
+completeness obligations. This is a future contract requirement, not a claim
+that such admitted replay exists.
+
+| Observed work | Admission required before exposure |
+| --- | --- |
+| Cyclotomic degree performs a totient scan; reduction reconstructs the modulus and retains rational vectors. Products allocate convolution storage; Galois substitution constructs powers and scaled coefficients. | Charge conductor scans, modulus construction/reduction, coefficient widths, vectors and temporaries before growth. Modulus reuse is an optimization hypothesis, without measured benefit here. |
+| Class replay derives representatives, orders and exponent. Galois checking builds image keys and repeatedly composes powers. | Charge action-degree-dependent keys, class storage, order/exponent work, powers and complete replay. Use checked exponent/dimension arithmetic and typed representation refusals. |
+| Orthogonality traverses triples of indices using exact cyclotomic arithmetic; every cell retains a coefficient vector. | Admit cells, aggregate coefficient slots/widths, cubic relation work, conjugations and reduction temporaries. Row count alone does not bound bytes or arithmetic. |
+| Abelian production bounds generator-image tuples by4096 after class construction and element/key copies; each tuple propagates over element/generator edges and may retain a full row. | Charge upstream group/class work, every propagation, assignments, retained rows, sorting/deduplication and conversion. The tuple ceiling is not a cumulative request budget. |
+
+Existing shared rational-pool infrastructure may support exact coefficient
+conversion, but retention, conversion and replay still need admission. No new
+WASM operation, certificate fixture, performance result or kernel theorem is
+introduced by this review.

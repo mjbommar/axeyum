@@ -5084,3 +5084,17 @@ These checks do not execute operations, worker flows or mathematical algorithms
 and do not establish complete native coverage. Full manifest native dump and
 combined validation controllers revalidated live; no restart or terminal result
 inferred from observation delay.
+
+### 2026-12-10 — character-table contract review
+
+Native checker scope is necessary class/field/orthogonality/degree/trivial-row/
+Galois consistency, not row representation existence. Abelian producer builds
+homomorphisms; an imported stronger abelian claim requires independent row
+homomorphism/completeness replay. Reviewed conductor scans/modulus rebuilds,
+coefficient growth, cubic relations, class/order work and tuple propagation;
+4096tuple ceiling does not cover upstream work or dimension-dependent storage.
+Source hashes in `/var/tmp/axeyum-wasm-character-table-review-v1-sources.json`.
+Initial source snapshot named a sibling file absent in main; corrected to
+actual chartable/permgroup authority before writing review. No certificate
+constructed, failing input, runtime measurement or new route. Combined native
+and full manifest jobs remain live; genuine manifest dump observed at full CPU.
