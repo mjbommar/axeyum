@@ -4969,7 +4969,7 @@ preparation only, not merged execution or fresh guard outcomes.
 ### 2026-12-10 — latest component integration preview
 
 Refreshed merge-tree preview-v2 against latest component916b5501b and
-codeCAA codec docsaaefe648a (no index or working-tree merge). Prospective tree
+codec docsaaefe648a (no index or working-tree merge). Prospective tree
 `e74957a5b2779d775f4d2a4d820e462b6a688cfa` preserves43changed source files
 byte-for-byte and has no overlapping Rust edits. Shared runtime differs from
 codec only by the two root import/call additions. Four conflicts remain:
