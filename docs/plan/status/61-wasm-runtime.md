@@ -10,7 +10,7 @@ Combined521dc88cf isolated capability-integration preserves group codec and
 bounded root normalization. Registry353suites/floor165,36harness/hygiene PASS.
 Native29cf29f6 all4check/Clippy,8native/6host-focused,196host/2287CAS11ignored
 independently PASS; actual2298CAS/196host parent unions retained.
-Controls-v2:8of13deletions independently PASS; remaining live. Actual profiles
+Controls-v2:9of13deletions independently PASS; remaining live. Actual profiles
 and broad queued, HTTP8780/UI324 expected. Catalog53top-level/21group,59examples
 PASS. No combined WASM/broad/kernel pass or primary publication.
 
@@ -35,8 +35,9 @@ independently PASS. Points6ec154ce:2297CAS11ignored,2308names preserve parent;
 all4controls independently PASS; native slice archivedca161f68c. Bridge84521d13 native check/
 Clippy/18focused/2305CAS11ignored independently PASS,2316names preserve parent.
 2of9bridge guards independently PASS; others live. Wireea787c23d written:
-10tests,8adapter guards/runtime cases/UI333 prepared; check-v2 queued.
-Static366control union/62examples/54CASoperations+discovery preserve parents.
+Check/Clippy PASS;10focused/full206host expected queued. Eight adapter
+guards wait host0; runtime cases/UI333 prepared, no matrix execution pass.
+Static366controls/62examples/54CASoperations+discovery preserve parents.
 No matrix host/runtime validation. Exact scalars/source binding/order codec.
 Offline merge preview:2421crate/Cargo blobs match wire, primary checker kept;
 4doc conflicts only. No actual merge or validation conclusion.

@@ -5271,3 +5271,19 @@ Artifacts `/var/tmp/axeyum-wasm-matrix-primary-merge-preview-v1-audit.json` and
 `/var/tmp/axeyum-wasm-matrix-primary-merge-preview-v1-code-bridge-audit.json`.
 No worktree/index mutation or actual merge occurred. This is preparation only;
 compiler/host/guard/runtime/broad/kernel requirements remain outstanding.
+
+## Matrix execution/guard pipeline and ninth combined control
+
+Matrix source99a286db native host all-target check/Clippy independently PASS
+(1m45s/2m16s). Native-v1 registry166held;10focused/full206host expected
+execution queued, not passed. Adapter controls-v1 live waiting for actual host
+exit0 and count/source audits, then5suites/8guard deletions under the same
+frozen source. No actual matrix wasm32 or host test pass follows.
+
+Combined partial-v6 independently verifies7suites/9guard deletions, each
+baseline1 and each deletion kills1; source29cf29f6/logs/exits agree. Four
+remaining guard deletions unverified. Source artifact:
+`/var/tmp/axeyum-wasm-capability-integration-controls-v2-partial-independent-audit-v6.json`.
+Root workspace is executing tests after compilation; no aggregate broad
+outcome yet. Corrected native manifest still executing;68captures observed,
+no final coverage/aggregate/kernel conclusion.
