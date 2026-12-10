@@ -4343,3 +4343,18 @@ executed names/counts and current source hashes. Retained8ac263b6 executable and
 source manifest under invariant-wire-frame-v1-retained. Followup-v1 now at
 Clippy, no full-host/runtime pass yet. Aggregate-v15 live past trust-closure
 checking into its guard controls; kernel-v4 remains prerequisite waiter.
+
+Wire4c8c21a8f connects genuine runtime module, catalog19 and three playground
+examples/replay checks. Four replay/publication/histogram scratch suites added.
+Host-v1 and refreshed-v2 complete183/0/0+Clippy independently audited; refreshed
+source11279f2f has identical Rust/Cargo to v1. Four controls live, target-v1
+waits then both profiles/Node/Chromium/UI (expected279), not a runtime pass.
+7.2GB idle old wasm32 incremental caches recovered with no active target
+references and preserved WASM hashes; audit disk-recovery-v2.
+
+Prospective combined integration registry merge-v2 refreshes current primary
+changes: two missing suites (fib qualification and private-helper artifact),
+all shared suites AST-identical, union312. Candidate already retains hygiene
+suite. Prospective syntax/population audit valid; not applied/executed. Earlier
+expected-three preflight failed before output because hygiene already present;
+corrected against actual files. Artifact:/var/tmp/axeyum-wasm-integration-controls-merged-v2-audit.json.
