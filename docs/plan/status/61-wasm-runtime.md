@@ -12,7 +12,8 @@ root normalization. Native check/Clippy,196host/2287CAS11ignored independently
 PASS. All13guard deletions across11suites independently PASS. Actual profiles
 both debug/release actual8231Node/Chromium/UI324 independently PASS.
 Broad:6209workspace excluding kernel/15ignored independently PASS;
-2010fullsolver independently PASS; all-target live. No kernel/publication claim.
+2010fullsolver and26-library/952-unit compilation independently PASS.
+No combined kernel/primary publication claim.
 
 Codec actual debug/release8176Node/Chromium/UI315,native/broad/solver PASS.
 Root normalization actual debug/release7488Node/Chromium/UI189 independently

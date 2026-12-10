@@ -5443,3 +5443,15 @@ live; tests have advanced from complex through constructive-real cases. This
 is execution evidence only, not a completed kernel/workspace pass. Matrix debug
 runtime independently passed; release and combined all-target compilation remain
 live. Lane status now says executing rather than compiling.
+
+## Combined broad validation complete
+
+Combined broad-v1 terminal0. Fresh independent all-target audit verifies Cargo
+metadata26library package authority, all952workspace compiler artifact units,
+build-finished success, exit0 and sourcec3ca1cd3 unchanged.
+`/var/tmp/axeyum-wasm-capability-integration-premerge-check-v1-independent-audit.json`.
+Together with independently audited6209nonkernel workspace/15ignored and
+2010fullsolver tests, the combined candidate broad scope is complete. Default
+all-target compilation is not kernel test execution or an MSRV claim. Latest
+matrix fullworkspace kernel tests and release compilation still live; no final
+aggregate, primary package publication or full-goal completion inferred.
