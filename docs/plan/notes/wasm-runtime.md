@@ -5384,3 +5384,19 @@ confirmed live and started actual debug-build after host/native/combined guard
 prerequisites passed. No matrix WASM execution conclusion yet. Workspace/kernel
 controller3969082 remains live compiling kernel test binary; combined broad
 controller3652411 remains live running workspace solver tests.
+
+## Combined nonkernel workspace independently complete
+
+Combined workspace-v1 terminal0, source1052a3a7b42061b391a1d95c090735645935460155ccbe8d601e0f9be812703b.
+Independent Cargo metadata/binary hash/listed/executed set/log/source/exit audit
+verifies25library targets (21nonempty,4declared empty),6209passed/0failed/15ignored,
+6224actual test names. Artifact
+`/var/tmp/axeyum-wasm-capability-integration-workspace-v1-independent-audit.json`.
+Initial audit copied an obsolete6133report label despite correctly asserting
+6224actual names; retained initial-label-diagnostic, changed report to derive
+total from actual binary authorities and reran audit successfully. No product
+test failure or count threshold change. Fullsolver/all-target followup now live;
+this run excludes kernel and does not establish final matrix workspace completion.
+Native bridge archivecca12f4b1 and determinant prerequisite archive0e1ff21d8
+now exist on isolated parent branches; carry them with point/structural archives
+at final integration. No production source/package changes in this checkpoint.

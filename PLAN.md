@@ -132,7 +132,8 @@ Combined isolated capability-integration preserves group codec and bounded
 root normalization. Native check/Clippy,196host/2287CAS11ignored independently
 PASS. All13guard deletions across11suites independently PASS. Actual profiles
 both debug/release actual8231Node/Chromium/UI324 independently PASS.
-Broad live; no kernel/primary publication claim.
+Broad:6209workspace excluding kernel/15ignored independently PASS;
+fullsolver/all-target live. No kernel/primary publication claim.
 
 Codec actual debug/release8176Node/Chromium/UI315,native/broad/solver PASS.
 Root normalization actual debug/release7488Node/Chromium/UI189 independently
