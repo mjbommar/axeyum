@@ -4865,3 +4865,8 @@ Root-wire sourcea8191541:5focused/164fullhost PASS; independent authority/
 execution/source/binary audit and retainedd2930779 under frame-v2-retained.
 Both populations exact, no ignored tests. FullCAS now compiling; downstream
 controls/actualtarget/broad/kernel remain waiting. No actual root WASM claim.
+
+Codec controls-v2 terminal0: all6expected suites independently audited1/1,
+complete source08 unchanged; final independent-audit.json retained. Actual
+target-v1 has advanced to debug WASM build. No runtime/build result yet.
+Root-wire5focused/164host PASS remains checked/retained; fullCAS compiling.

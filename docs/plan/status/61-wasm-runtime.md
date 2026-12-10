@@ -24,8 +24,8 @@ Positive/search/presentation parents native/Clippy/guards PASS (notes).
 Combined natived0de3374 Clippy/fullCAS2279/0/11 over2290 names independently
 audited/retaineda10a2b1b PASS. Registry165 is signature classification only.
 Codec2c994893d/08d24378 exact bound binding and21operation runtime/UI cases:
-Clippy/fullhost190/0/0 independently audited/retained33f3b573 PASS. Six guards
-3458553 live, first5of6 independently audited1/1; target3484592 waits all six.
+Clippy/fullhost190/0/0 independently audited/retained33f3b573 PASS. All6guards
+independently audited1/1; target3484592 now builds actual debug WASM.
 Broad-v1/kernel-v1 queued; actual codec WASM/UI/broad/kernel
 remain pending; no primary exposure of these new routes yet.
 
