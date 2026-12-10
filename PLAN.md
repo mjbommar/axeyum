@@ -159,6 +159,8 @@ Clippy/18focused/2305CAS11ignored independently PASS,2316names preserve parent.
 10tests,8adapter guards/runtime cases/UI333 prepared; check-v2 queued.
 Static366control union/62examples/54CASoperations+discovery preserve parents.
 No matrix host/runtime validation. Exact scalars/source binding/order codec.
+Offline merge preview:2421crate/Cargo blobs match wire, primary checker kept;
+4doc conflicts only. No actual merge or validation conclusion.
 
 Next: finish actual gates/full manifest, resolve aggregate findings, fresh
 kernel and primary integration. Continue matrix adapter assurance; remaining

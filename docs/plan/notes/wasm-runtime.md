@@ -5257,3 +5257,17 @@ Artifact `/var/tmp/axeyum-wasm-capability-integration-controls-v2-partial-indepe
 Native corrected-control full replay still active (52capture calls observed);
 no final coverage/aggregate/kernel result. Matrix check-v2 remains queued;
 source unchanged, no compiler result yet.
+
+## Offline primary/matrix merge preview
+
+Read-only merge-tree preview at primary58c380905/wire126c69aff, base5a9f8d8f7.
+No primary changes under crates or Cargo since the base. Preview tree
+627873b8ef6c87eecd29e44d535939016a451885 has4documentation conflicts:
+PLAN, runtime notes/status and capability exposure review. No source conflict.
+Independently compared all2421crate/Cargo tree entries:exact wire identities.
+Primary checker and shared-expression regression blobs remain exact primary;
+366-suite registry/runtime cases/UI blobs remain exact wire.
+Artifacts `/var/tmp/axeyum-wasm-matrix-primary-merge-preview-v1-audit.json` and
+`/var/tmp/axeyum-wasm-matrix-primary-merge-preview-v1-code-bridge-audit.json`.
+No worktree/index mutation or actual merge occurred. This is preparation only;
+compiler/host/guard/runtime/broad/kernel requirements remain outstanding.
