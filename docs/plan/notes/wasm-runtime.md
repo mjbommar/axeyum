@@ -3488,3 +3488,10 @@ sources, dc293c7b binary and2655 actual authority names against original
 zero-batch manifest; waits aggregate v5 terminal0 before any40G runtime.
 Independent final auditor89651 waits same controller; no recompile or
 source change. Original aggregate/kernel failure receipts preserved.
+
+Structural-group source review expanded with native normality/closure/quotient,
+Sylow/count and invariant composition call paths and concrete cumulative
+admission boundaries. Two-file SHA manifest at /var/tmp/axeyum-wasm-structural-
+group-source-review.json. Legacy composites do not automatically use isolated
+admitted leaf methods; preserve premise/source binding and distinction-versus-
+isomorphism semantics. Source inspection only, no new test/performance claim.

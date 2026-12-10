@@ -752,3 +752,27 @@ additional labels in the current primary WASM catalog:
 These are source-review requirements, not completed admitted implementations,
 new runtime evidence or a claim that every native group helper was traced.
 The prospective center/conjugacy integration remains separate and gated.
+
+
+### Structural group call paths and admission boundaries
+
+Source inspection of `permgroup_sylow.rs` distinguishes the following native
+paths. These are implementation observations, not new test results or
+additional WASM labels. The existing fixed enumeration ceilings do not
+constitute cumulative admission for these paths.
+
+| Candidate | Current producer and replay path | Required admitted boundary |
+| --- | --- | --- |
+| Normality | `is_normal` checks common action and subgroup-generator membership, enumerates both groups, then checks conjugation of subgroup elements by ambient elements. `NormalityCertificate::verify` rechecks both order receipts and containment; the positive branch repeats the exhaustive conjugation check. The negative branch checks witness membership and tests its conjugate against an enumeration of the subgroup. | Account for both order replays, membership traces, enumerations, inverse/product images, canonical keys and lookups, receipt copies, and result publication. Preserve distinct normal/non-normal outcomes and limit refusal. Both branches need admission even though their enumeration scopes differ. |
+| Normal closure | `normal_closure` enumerates the ambient group, collects conjugates of the supplied subgroup generators, constructs a new group and copies three order receipts. Replay checks all three orders and action dimensions, checks containment, regenerates the conjugate generators and compares complete canonical element sets. | Admit the retained conjugate-generator volume before subgroup construction, both canonical sets, each enumeration and independent replay. Preserve the requirement that the input subgroup lies in the ambient group. Deduplicating conjugate generators is a possible implementation choice; no memory or speed improvement has been measured here. |
+| Quotient order | `quotient_order` calls `is_normal`; replay verifies its nested normality receipt, requires the normal branch, checks nonzero divisor and divisibility, then compares the exact order quotient. | Carry the normality workload and complete source/subgroup identities into both production and replay budgets. The returned scalar establishes an order, not representatives, multiplication, or a quotient action. |
+| Sylow subgroup | Production enumerates the ambient group, collects prime-power-order elements and repeatedly constructs candidate generated subgroups until reaching the target prime part. Replay checks both orders, common action, the claimed exponent/order and generator containment. | Validate the prime-domain precondition independently before making a Sylow claim; admit element-order calculations, candidate-list storage, repeated subgroup construction/membership, receipt copying and replay. These requirements do not assert a demonstrated failure. |
+| Sylow count | Production and replay enumerate the ambient and supplied subgroup, materialize canonical conjugate-subgroup sets and count distinct sets. Replay also checks the arithmetic count conditions. | Bind the supplied subgroup to a checked Sylow premise for the same ambient group and prime, rather than treating a conjugate count alone as that premise. Admit the nested retained image sets, conjugations, sorting/comparison and all premise replay. Arithmetic count conditions do not replace the subgroup premise. |
+| Invariants and distinction | Production composes abelianness, center, derived-subgroup and conjugacy results, plus an element-order histogram. Replay checks the component receipts, equality of their ambient order receipts, scalar fields, histogram and sorted class sizes. `distinguish` compares the tuple in a fixed priority order. | Share cumulative admission across all component computations and repeated receipts; admit element-order arithmetic, histogram nodes, class-size storage and copies. Preserve agreement as failure to distinguish by this tuple, with no isomorphism conclusion. |
+
+The isolated admitted center/conjugacy/derived implementations are separate
+from these legacy composing methods: adding admitted leaf methods does not
+implicitly redirect `invariants` or its checker. Any future binding for the
+composite must explicitly select the admitted paths and maintain a shared
+budget through all of them. This is a source-level integration obligation,
+not evidence of a new runtime failure.

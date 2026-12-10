@@ -164,7 +164,8 @@ Next: finish gates/integrate and continue
 71 native modules/53 outer labels inventoried;11 nested catalogs/125 qualified
 labels initially traced; all12 function exports and1 class catalogued.
 These are initial traces, not transitive coverage or comprehensive resource
-admission. Root/polynomial and remaining group reexport obligations recorded.
+admission. Root/polynomial obligations recorded; structural group producer/replay paths
+and cumulative admission boundaries traced, including legacy composites.
 
 ### SOL — Solver parity
 
