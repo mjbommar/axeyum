@@ -156,8 +156,8 @@ gzip4560318; isolated pkg matches, primary pkg unchanged. Broad v2
 Aggregate v4 terminal1: HTML comment split existing Spivak rows28–30 from
 table. Comment moved below table; checker/9 existing tests PASS. Later recipes
 unexecuted. Derived kernel v1 prerequisite exit1, zero tests; compiled969af7c6/
-dc293c7b and2655-name authority retained. Next aggregate v5, then reuse/recheck
-artifact for kernel v2. Links independently PASS; no integration.
+dc293c7b and2655-name authority retained. Aggregate v5 2913657/92005 executing.
+Kernel v2 2913687/98939 revalidated/reuses artifact, waits aggregate0; auditor89651. Links independently PASS; no integration.
 
 Next: finish gates/integrate and continue
 [exposure review](docs/research/11-design-review/2026-12-09-wasm-capability-exposure-review.md).

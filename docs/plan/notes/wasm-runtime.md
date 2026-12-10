@@ -3480,3 +3480,11 @@ PASS. Later aggregate recipes unexecuted. Derived kernel v1 terminal1 at
 aggregate prerequisite, zero test batches, not a kernel-test failure. Existing
 969af7c6/dc293c7b compiled artifact and2655 authority names remain reusable
 with source/binary/list revalidation after actual aggregate v5 succeeds.
+
+Committed table-boundary fix9ad215f24 (four files, verified stat). Actual
+aggregate v5 PID2913657/tool92005 executing just check under40G scope.
+Runtime-only derived kernel v2 PID2913687/tool98939 revalidated all969af7c6
+sources, dc293c7b binary and2655 actual authority names against original
+zero-batch manifest; waits aggregate v5 terminal0 before any40G runtime.
+Independent final auditor89651 waits same controller; no recompile or
+source change. Original aggregate/kernel failure receipts preserved.
