@@ -3561,3 +3561,10 @@ host tests, runtime cases, two playground examples and five registered controls.
 Native four tests and all-target Clippy PASS, source14a0d749/binaryba9f2329.
 Host1654 originally wrong-filtered; corrected30392 waits same artifact. No
 zero-test pass inferred. Runtime source manifest1cb93ef0; gates pending.
+
+Matrix refresh ed31ac0ca committed (five-file stat checked). Actual aggregate
+v8 PID2973084/tool95434 running; pins include regenerated matrix artifacts.
+Runtime-only kernel v5 PID2973115/tool10673 revalidated unchanged source/
+binary/2655 names, waits aggregate0; independent auditor30425. Earlier
+prerequisite failures retained. Normality host build1654 still compiling,
+corrected selector30392 waits its artifact lock; no test success claimed.

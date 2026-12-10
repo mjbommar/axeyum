@@ -151,7 +151,8 @@ V6 arithmetic naming fixed4ba820dea: boundary/7 tests, stats11/CRT1 PASS,
 actual binary/name audit valid. Two primary Rust files changed; old frames
 remain historical. V7 terminal1 at stale safety matrix; generated refresh
 covers all2692 proved facts exactly once, generator/7 tests PASS. Kernel v4
-prerequisite1, zero tests; reusable969af7c6/dc293c7b,2655 names.
+prerequisite1, zero tests. V8 2973084/95434 running; kernel v5 2973115/10673
+waits0, auditor30425; reusable969af7c6/dc293c7b,2655 names.
 Normality isolated432cf92cb: native4/0/0 exact14a0d749/ba9f2329 and native
 all-target Clippy PASS. WASM codec, three host tests, runtime/UI examples and
 five controls written. Host1654 wrong-filter build pending; corrected30392
