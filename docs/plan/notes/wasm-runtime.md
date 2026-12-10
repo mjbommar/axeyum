@@ -5287,3 +5287,23 @@ remaining guard deletions unverified. Source artifact:
 Root workspace is executing tests after compilation; no aggregate broad
 outcome yet. Corrected native manifest still executing;68captures observed,
 no final coverage/aggregate/kernel conclusion.
+
+## Completed full binding replay and native guard gates
+
+Corrected full manifest terminal0:298hypotheses/296represented,385structural
+caught against unchanged370floor,0failures. Independent audit verifies all268
+configured genuine native captures and current input/producer/checker hashes:
+`/var/tmp/axeyum-wasm-structural-control-manifest-v1-independent-audit.json`.
+Producer238265bf9eef265b118ca40831104b33ad1bc21545234ca32ccb60ea2b40b54d retained.
+This is not a fresh aggregate or kernel pass.
+Combined11suites/13deletions and bridge8suites/9deletions independently verified
+against pinned sources, terminal exits and actual logs (baseline1/kills1 each):
+`/var/tmp/axeyum-wasm-capability-integration-controls-v2-independent-audit.json`,
+`/var/tmp/axeyum-wasm-matrix-action-bridge-controls-v1-independent-audit.json`.
+Matrix10focused/206host passed; executable independently retained. Root broad
+6118nonkernel/15ignored,2010fullsolver,26-library compilation independently PASS.
+Fresh full workspace including kernel live controller3969082, source3e75568ed9b0741be2f1e9ee695197d84fbf383eac5f3093ea0d4841373b22f3,
+26metadata-derived libraries,40G/no-swap/one slot; no result yet. Prefix
+`/var/tmp/axeyum-wasm-matrix-action-wire-workspace-kernel-v1`. Inactive root
+cache reused only after retaining/verifying all26old test executables. Adapter
+guards live; actual WASM waits. Primary package unchanged; integration pending.
