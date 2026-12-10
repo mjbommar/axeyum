@@ -26,7 +26,8 @@ Combined natived0de3374 Clippy/fullCAS2279/0/11 over2290 names independently
 audited/retaineda10a2b1b PASS. Registry165 is signature classification only.
 Codec2c994893d/08d24378 exact bound binding and21operation runtime/UI cases:
 Clippy/fullhost190/0/0 independently audited/retained33f3b573 PASS. Six guards
-3458553 live; target3484592 waits all six. Actual codec WASM/UI/broad/kernel
+3458553 live, first5of6 independently audited1/1; target3484592 waits all six.
+Broad-v1/kernel-v1 queued; actual codec WASM/UI/broad/kernel
 remain pending; no primary exposure of these new routes yet.
 
 Root candidate f400ca996 isolated: shared normalization/dense/Sturm budget,
@@ -34,7 +35,7 @@ true degree/address guards and checked output/refinement. Seven tests/two
 controls written. Initial test-API compile failure repaired; fresh all-target
 check/Clippy, focused7/0/0/fullCAS2226/0/11 and both native controls1/1 PASS.
 Isolated root-wire75ffe8aa8 now connects count/isolate/approximate + old isolation;
-prior all-target compile PASS; refinedfd3ef49a0 has fresh native gates live,
+refinedfd3ef49a0 fresh compilation/Clippy PASS, execution building,
 36harness tests PASS and3binding guards/actual target queued. Runtime/UI cases
 written; no actual root WASM execution or proof claim.
 

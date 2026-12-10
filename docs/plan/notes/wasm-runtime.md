@@ -4820,3 +4820,12 @@ independent import passed. No mutation execution or merged-tree freshness
 claim. Files: `/var/tmp/axeyum-wasm-integration-controls-merge-v3.py`,
 `...controls-merged-v3.py`, `...-v3-audit.json`,
 `...-v3-independent-audit.py`/`.json`. Do not apply old v2 preparation.
+
+Refined root wire followup-v2 release all-target check0/Clippy0; five focused
+tests now building, no execution result yet. Native/root source remains frozen.
+Codec first5of6 controls independently audited baseline1/killed1 (partial-v2);
+sixth live. Codec broad-v1 queued behind actualtarget stages0, deriving25
+nonkernel library populations from authority and reconciling binary lists/logs;
+fullsolver/minimum compilation follow. Fresh codec kernel-v1 waits target,
+actual aggregate-v18 and broad success; matching auditor afterPID. Neither
+broad nor freshkernel has started execution. All failed/cancelled frames remain.
