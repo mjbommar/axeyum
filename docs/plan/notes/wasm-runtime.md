@@ -5039,3 +5039,19 @@ relisted12test binaries; removed714static archives/4612962492nominal bytes
 from idle derived/normality/normal-closure targets. Free6251913216→10694426624.
 No source, receipt, executable, shared library, metadata or WASM deletion.
 Full manifest checker remains live waiting heavy-job lock; no restart.
+
+### 2026-12-10 — combined browser and broad preparation verified
+
+Actual combined target-v1 and broad-v1 controllers queued in isolated checkout;
+all source frozen. Expected UI324 follows exact checked codec315 runner plus
+three root runs adding two busy/idle and one result assertion each. Byte
+equality audit of runner remainder PASS; expected count is not execution.
+HTTP8780source equality verified on five files. Actual Node count must exceed
+parent8176, profiles agree and Chromium matches actual Node. Source pins
+include every wasm case module; broad requires actual package metadata/test
+listing/execution equality plus fullsolver and all-target compiler coverage.
+Combined docs9597fb3ef records complete queue. CAScheck/Clippy and hostcheck
+now terminal0; no full combined execution yet. Codec kernel waiter terminal1
+before build because actual aggregate-v18 failed. Root kernel waiter still
+waiting earlier prerequisites; no kernel result inferred. Full manifest PID
+3648097 verified live waiting heavy lock; never restarted on observation delay.
