@@ -4737,3 +4737,24 @@ ordering postconditions; direct coefficients alone do not complete outer-route
 admission. No implementation or optimization result follows from this review.
 
 Current queue corrected to completed focused checker/host work versus pending aggregate/guards/runtime. Aggregate3472611 remains live, progressed to proposition duplication after trust-closure checks; codec guards3458553 and target waiter3484592 remain live, first guard independently1/1 only. Root review next implementation must enforce a real pre-dense degree/addressability bound separately from IR Euclidean iteration control. Current analytic factor-bound verify already contains explicit zero-multiplicity refusal on source inspection; no new failing certificate, trigger or broader soundness result inferred. No current source under validation modified.
+
+### Aggregate-v17 control metadata repair and root candidate
+
+v17 terminal1/source unchanged, facts stopped at two anchor-freshness harness
+failures before binding sweep. Old LRA carrier control still searched the
+pre-migration guard. Refreshed full declaration-admission/type-retention block;
+checker semantics and certificate fixtures unchanged. Harness36tests PASS;
+existing LRA baseline192/all54controls killed, refreshed carrier exactly1test.
+`/var/tmp/axeyum-wasm-lra-anchor-refresh-v1-audit.json` pins current registry and
+logs. v17 failure retained; combined-v5/wire-v2 kernels stopped before builds.
+New aggregate required; no full binding/kernel pass inferred.
+
+Root native branch e9e2d0fe3/f400ca996 implements shared normalization/dense/
+Sturm work, coefficient/tuple storage, reusable analysis and typed refusals,
+ADR4000. First check failed five test constructor unwraps and dependent inference
+before tests ran; fixed with unused import, prior frame retained. Fresh native
+followup-v2 all-target compilation/Clippy PASS; focused/fullCAS building. Registry
+154floor held (signature count only). Legacy machine/bignum unchanged; no new
+root WASM route. Root control anchor refreshed identically in its isolated
+context, preserving both new admission guard suites. Source under current
+root/group validations unchanged.

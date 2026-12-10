@@ -612,9 +612,9 @@ SUITES: dict[str, tuple[str, "str | Unittest | Cargo", list[tuple[str, ...]]]] =
                 "    if False:\n        return (None, [], set(), \"; \".join(unaccounted))",
             ),
             (
-                "carrier is an opaque constant of the right sort",
-                "            if ty != carrier_hit:",
-                "            if False:",
+                "carrier declaration admission and exact type retention",
+                '            if not supported_route_carrier(prefix, ty):\n                unaccounted.append(\n                    f"{name} declares type `{ty}`, not a supported route carrier {sorted(allowed)}"\n                )\n            else:\n                carriers[name] = ty',
+                '            carriers[name] = carrier_hit',
             ),
             (
                 "re-check of whatever the search returned",
