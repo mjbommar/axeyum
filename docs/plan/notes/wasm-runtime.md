@@ -5362,3 +5362,13 @@ Live matrix full workspace compilation reached solver; adapter import controls
 still executing. No new test outcome. Independent full26-library workspace
 audit prepared at `/var/tmp/axeyum-wasm-matrix-action-wire-workspace-kernel-independent-v1.py`;
 will execute only after terminal workspace0.
+
+## Matrix import controls independently complete
+
+Adapter controls-v1 partial-v2 verifies4suites/6deletions against all frozen
+source99a286db files, actual logs and terminal suite exits. Every baseline1
+and each deletion kills1, including both import replay guards. Artifact
+`/var/tmp/axeyum-wasm-matrix-action-wire-controls-v1-partial-independent-audit-v2.json`.
+Final output-admission suite now executing; no full adapter/actual WASM result.
+Primary generated-plan check and full link check PASS (`all links ok`).
+Workspace/kernel and combined broad compiler jobs remain live.
