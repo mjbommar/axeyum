@@ -11,7 +11,7 @@ CAS2219/0/11, host159, Clippy and13 controls PASS. Both wasm32 profiles:
 Node7433/Chromium7433/UI180 PASS. Workspace25 6104/0/15, fullsolver2010/0/0,
 kernel2654/0/1 of2655, minimum all-target26 libraries PASS, exact audits.
 Primary pkg replay PASS. Hygiene PASS after census fix (25 tests, kills1);
-optional checks unavailable. Main aggregate v5 failed trust ratchet; registry update in progress.
+optional checks unavailable. Registry2dd7b1143 passes checker/27 tests.
 
 Center isolated: native8/CAS2227/0/11/host162, Clippy and9 controls PASS.
 Both wasm32/Node7479/Chromium7479/UI189, workspace6115/0/15, fullsolver2010/0/0,
@@ -37,12 +37,11 @@ PASS. V5 terminal1 at trust ratchet: three integrated admitted functions
 unrecorded. Registry adds three FN rows/OrbitCertificate, preserves all prior
 rows; floor151→154. Checker/27 tests PASS. Both kernel attempts stopped at
 aggregate prerequisite, zero tests; reusable969af7c6/dc293c7b,2655 names.
-Next aggregate v6 then runtime-only kernel v3; no integration yet.
+V6 2935516/21356 running; kernel v3 2935541/11862 waits0; auditor60575.
 
 Next: finish gates/integrate and continue
 [exposure review](../../research/11-design-review/2026-12-09-wasm-capability-exposure-review.md).
 71 native modules/53 outer labels inventoried;11 nested catalogs/125 qualified
 labels initially traced; all12 function exports and1 class catalogued.
 These are initial traces, not transitive coverage or comprehensive resource
-admission. Root/polynomial obligations recorded; structural group producer/replay paths
-and cumulative admission boundaries traced, including legacy composites.
+admission. Root/polynomial and structural-group admission obligations traced.

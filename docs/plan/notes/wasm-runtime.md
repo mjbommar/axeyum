@@ -3505,3 +3505,18 @@ Registry classification is syntactic, not mathematical proof. Existing27
 registry tests and actual checker PASS. Kernel v2 stopped at prerequisite
 again, zero batches. Preserve failures; reuse compiled artifact for v3 after
 actual aggregate v6 succeeds. No Rust/checker/test implementation changed.
+
+Registry fix2dd7b1143 committed (four-file stat verified). Actual aggregate
+v6 PID2935516/tool21356 running; source pins additionally include ratchet and
+Spivak fix. Runtime-only kernel v3 PID2935541/tool11862 revalidated original
+source/binary/2655 names, waits v6 terminal0; independent auditor60575.
+No recompilation or executed kernel batch yet.
+
+Prospective integration path audit covers all34 changed paths between
+primary2dd7b1143 and derived683dec506:17 candidate-byte paths, two generated
+indexes, three lanes to archive, two stale incoming statuses to ignore, ten
+primary paths to preserve (census/Spivak/ratchet fixes, existing archives,
+current review/notes). Seven candidate Rust hashes match prior validated
+audit. Manifest /var/tmp/axeyum-wasm-group-integration-path-resolution.json;
+no merge performed. After integration regenerate ratchet for new admitted
+methods without dropping prior rows, run actual aggregate/runtime replay.
