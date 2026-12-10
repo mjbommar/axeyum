@@ -5166,3 +5166,20 @@ Canonical points childac792f3af/source6ec154ce compile independently PASS;
 preserves prior suite values except verified completeness-anchor repair; helper
 normalized-type repair remains separately required. No matrix action/WASM
 exposure or general performance result inferred. Primary pkg unchanged.
+
+## Primary normalized-control integration
+
+Applied only the reviewed checker/helper test diff from2403e9b5b to primary,
+with clean preflight and exact two-file diff. Current primary focused unittest
+discovery executed206tests, all PASS, exit0; retained log
+`/var/tmp/axeyum-wasm-primary-structural-focused-v1.log`. Acceptance/floors
+unchanged. The corrected full manifest still waits its exclusive batch slot;
+no full aggregate pass follows. Connected manifest-v1 terminal1 now has
+298hypotheses/296represented but structural_caught351 below370.
+
+Root target-v1 debug independently passes7488Node/Chromium/189UI; release
+not started because unchanged4GiB guard. Audited inactive recovery-v4 restores
+2.19GB archive space, artifacts preserved. Target-v2 runs unchanged source.
+Matrix bridge473862575 plus inventory repairc59b3766c has check/Clippy PASS;
+18focused/fullCAS currently running. Parent point2297CAS/11ignored independently
+verified full2308-name union; determinant both guard controls1/1 verified.

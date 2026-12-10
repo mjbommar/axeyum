@@ -2454,7 +2454,10 @@ def mutate_structural(ty: str, kind: str) -> str | None:
         damaged = _render(replacement)
         if rendered == damaged:
             return None
-        return ty.replace(rendered, damaged, 1)
+        # `target` came from the parsed tree, which expands native shared lets
+        # and normalizes application grouping. Its rendering need not occur in
+        # the original source text. Replace in the same normalized tree text.
+        return _render(expr).replace(rendered, damaged, 1)
     names: list[str] = []
     for side in sides:
         leaves(side, names)

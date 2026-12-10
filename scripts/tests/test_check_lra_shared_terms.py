@@ -57,3 +57,18 @@ class SharedTermTests(unittest.TestCase):
         self.assertEqual(HB.lean_expr("(" * 20 + "a" + ")" * 20), "a")
         with self.assertRaises(HB.Unsupported):
             HB.lean_expr("(" * 140 + "a" + ")" * 140)
+
+    def test_argument_controls_change_genuine_shared_type_trees(self):
+        fixture = json.loads((ROOT / "scripts/tests/fixtures/lra-current-shared-excerpt-v1.json").read_text())
+        checked = 0
+        for line in fixture["declarations"]:
+            match = HB.AXIOM_LINE.match(line)
+            if not match or not match.group(1).startswith(HB.ATTESTATION_HYP_PREFIXES):
+                continue
+            original = match.group(2).strip()
+            for kind in ("swap-arguments", "drop-argument"):
+                changed = HB.mutate_structural(original, kind)
+                self.assertIsNotNone(changed)
+                self.assertNotEqual(HB.lean_expr(changed), HB.lean_expr(original))
+                checked += 1
+        self.assertEqual(checked, 4)

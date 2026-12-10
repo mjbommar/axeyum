@@ -127,7 +127,7 @@ arithmetic; lift § 1029 and check a rule spanning both sections. Detail:
 Broad objective active; no completion/speedup claim. Exact frames/failures:
 [notes](docs/plan/notes/wasm-runtime.md). Primary pkg unchanged.
 
-Concrete combined source521dc88cf/docs9597fb3ef in isolated capability-integration
+Combined source521dc88cf in isolated capability-integration
 checkout preserves group codec and bounded root normalization. Registry353suites,
 floor165/all-held,36harness and corrected hygiene-v2 PASS (shape/kernel checks
 explicitly skipped where unavailable). Native followup-v1 terminal0 on29cf29f6:
@@ -142,22 +142,25 @@ Parent codec08 both actual profiles8176Node/Chromium/UI315, native/broad/solver
 PASS (notes); kernel waiter failed prerequisite before build, no kernel tests.
 Latest roota9f:all4check/Clippy,8native/6focused/165host/2227CAS11ignored
 independently audited/retained PASS. All7guards independently PASS; actual
-debug target build now eligible; broad/kernel remain gated. Hardened parent3d all5guards1/1 independently PASS.
+debug7488Node/Chromium/189UI independently PASS; release stopped at4GiB
+disk guard. Cache recovery2.19GB audited; target-v2 live. Broad/kernel gated.
 These parent outcomes do not establish combined execution.
 
 Main aggregate-v18 terminal1: loadplan binding exhausted2Mnodes; structural-
 mutation/hypothesis/represented floors also unmet. No floor lowered.
 Connected-variable/known-factor search05a52c5b4 binds genuine14hypotheses within
 10Knodes; independent replay/205focused tests and guard baseline6/killed1 PASS.
-Full manifest recheck live. Isolated control repair2403e9b5b fixes four observed
-no-op swap/drop controls on genuine shared types:206tests PASS,guard8/1.
-Corrected-control full replay queued after current manifest; no floor lowered.
+Connected manifest terminal1:298hypotheses/296represented now meet floors;
+structural_caught351<370 remains. Repair2403e9b5b integrated into primary:
+normalized shared-type controls,206focused tests PASS; isolated guard8/1.
+Corrected-control full replay remains live/waiting exclusive slot; floors unchanged.
 Earlier primary trust,
 canonicity/footprint, Fibonacci, census/orphan and scope repairs retained.
 
 Matrix determinant671b9e86:check/Clippy,5focused and2292CAS/0/11 independently
-PASS/retained; two guards eligible. Separate canonical point child6ec154ce
-all-target compile PASS; native tests/guards queued. No matrix WASM route yet.
+PASS/retained; both guards1/1 independently PASS. Point child6ec154ce:
+2297CAS/0/11,2308names preserve parent; guards live. Bridge473862575
+check/Clippy PASS,18focused/fullCAS live. No matrix WASM route yet.
 
 Next: finish actual combined/parent gates and full manifest, resolve remaining
 aggregate findings, fresh combined kernel and primary integration. Continue
