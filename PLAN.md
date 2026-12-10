@@ -130,20 +130,19 @@ Broad objective active; no completion/speedup claim. Exact frames/failures:
 Concrete combined source521dc88cf/docs9597fb3ef in isolated capability-integration
 checkout preserves group codec and bounded root normalization. Registry353suites,
 floor165/all-held,36harness and corrected hygiene-v2 PASS (shape/kernel checks
-explicitly skipped where unavailable). Native followup-v1 live on29cf29f6:
+explicitly skipped where unavailable). Native followup-v1 terminal0 on29cf29f6:
 All4check/Clippy,8native/6host-focused and full196host/2287CAS11ignored PASS.
-Full native/host independently retained, actual2298CAS/196host unions verified. Controls-v2 queues
-11suites/13deletions. Debug/release actual target-v1 then broad-v1 queued;
+Full native/host independently retained, actual2298CAS/196host unions verified.
+Controls-v2:2of13deletions independently verified, remaining unverified. Debug/release actual target-v1 then broad-v1 queued;
 UI expected324 derived from checked315+9, HTTP8780 exact bytes verified.
 Static catalog union53top-level/21group and59example/button mappings PASS.
 No combined actual WASM/broad/kernel pass or primary publication.
 
-Parent codec08:190host,6guards1/1, both actual profiles8176Node/Chromium and
-315UI, workspace6195/0/15, fullsolver2010 and minimum26libraries PASS.
-Its fresh kernel waiter exited1 before build on aggregate-v18 prerequisite.
+Parent codec08 both actual profiles8176Node/Chromium/UI315, native/broad/solver
+PASS (notes); kernel waiter failed prerequisite before build, no kernel tests.
 Latest roota9f:all4check/Clippy,8native/6focused/165host/2227CAS11ignored
-independently audited/retained PASS. Seven guards still running; own target/
-broad/kernel queued. Hardened parent3d all5guards1/1 independently PASS.
+independently audited/retained PASS. All7guards independently PASS; actual
+debug target build now eligible; broad/kernel remain gated. Hardened parent3d all5guards1/1 independently PASS.
 These parent outcomes do not establish combined execution.
 
 Main aggregate-v18 terminal1: loadplan binding exhausted2Mnodes; structural-
@@ -155,6 +154,10 @@ no-op swap/drop controls on genuine shared types:206tests PASS,guard8/1.
 Corrected-control full replay queued after current manifest; no floor lowered.
 Earlier primary trust,
 canonicity/footprint, Fibonacci, census/orphan and scope repairs retained.
+
+Matrix determinant671b9e86:check/Clippy,5focused and2292CAS/0/11 independently
+PASS/retained; two guards eligible. Separate canonical point child6ec154ce
+all-target compile PASS; native tests/guards queued. No matrix WASM route yet.
 
 Next: finish actual combined/parent gates and full manifest, resolve remaining
 aggregate findings, fresh combined kernel and primary integration. Continue

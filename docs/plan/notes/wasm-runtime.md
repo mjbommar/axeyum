@@ -5148,3 +5148,21 @@ found stale inherited LRA completeness anchor (index+1→rest); refreshed in
 isolation.36harness and192baseline/54LRAcontrols PASS, completeness kills1.
 This anchor repair must accompany checker integration after current frozen
 source frames finish; no primary/combined mutation performed.
+
+### 2026-12-10 — root guards and determinant full native milestones
+
+Roota9f all7guard deletions across5suites independently baseline1/killed1 PASS,
+terminal0. Actual target now eligible; no WASM result yet. Full independent
+receipt controls-v1-independent-audit.json; root docs0adb3e548.
+
+Determinant671b9e86 native followup-v2 terminal0: check/Clippy,5focused and
+fullCAS2292/0/11 across2303names independently audited/retainedce5b514b. Full
+population exactly parent combined union plus five determinant cases; no tests
+dropped. Receipts matrix-native-followup-v2-{focused,full}-independent-audit
+.json; docs409e5b55f. Native two admission controls eligible/running, not passed.
+
+Canonical points childac792f3af/source6ec154ce compile independently PASS;
+10focused/fullCAS/four controls pending. Four-source registry union357 exactly
+preserves prior suite values except verified completeness-anchor repair; helper
+normalized-type repair remains separately required. No matrix action/WASM
+exposure or general performance result inferred. Primary pkg unchanged.
