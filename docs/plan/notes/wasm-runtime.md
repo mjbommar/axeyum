@@ -3172,3 +3172,19 @@ bd019a3ee450c05f1c828dff7f264e2429d16fa67c8ef0ff6047aea001a34e90.
 Controllers2732658/2767738 still live; aggregate has not run recipes.
 Status append initially exceeded3000-byte budget and was refused before writing;
 removed duplicated integration procedure to keep status compact.
+
+
+### Complete isolated conjugacy source slice and queued validation
+
+Nativec272d3ff3 plus wirea8410c10b implement admitted exact generator-conjugation
+orbits and independent partition replay. Shared GroupBudget covers retained
+images/keys/frontiers/indexes/source receipt; wire codecs admit total class-member
+volume and use the same native checker for imports and publication. Ordered raw
+source remains statement-bound; mathematical class/member order is immaterial.
+Seven native and4 host tests plus runtime/UI cases and7 guard controls written.
+Static Rust formatting, JS syntax, Python compile, ADR index and whitespace
+checks pass; no Rust compilation/control/runtime result. Frozen validation
+queue2773240/tool99193 runs focused tests/Clippy after actual primary aggregate
+terminal, regardless of success; no integration without required passing gate.
+Center live partial352/0/0 over352 of2655 authority names valid on e4d2902f.
+Primary and center validation sources remain unchanged.

@@ -158,11 +158,12 @@ Next: finish gates and integrate; continue
 (71 modules inventoried;53 outer labels and7 nested statistics labels traced;
 other nested/native mapping incomplete).
 
-Isolated conjugacy branch89acbf45b from center adds explicit single-orbit
-and member-degree obligations to legacy replay.3 genuine-output/ordinary
-predicate tests written; formatted only, not compiled/run. Admitted production,
-wire route and controls next. Both live validation frames unchanged.
-Center partial224/0/0 of2655 valid; incomplete. Aggregate waits as above.
+Isolated conjugacy brancha8410c10b from center: exact-orbit/degree prerequisite,
+admitted native production/checker and complete WASM codec/replay route written.
+7 native/4 host tests, runtime/UI cases and7 controls written; static checks only.
+Frozen validation queue2773240/99193 follows actual aggregate terminal (success
+not assumed). No conjugacy Rust/runtime result yet. Center partial352/0/0 of2655
+valid; incomplete. Both live source frames unchanged; aggregate waits as above.
 
 ### SOL — Solver parity
 
