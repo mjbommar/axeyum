@@ -3450,3 +3450,9 @@ preceding kernel and primary aggregate0 plus current broad/target0 receipts.
 Not a prerequisite of that aggregate: latest PID remains broad2858249,
 preventing a dependency cycle. Independent auditor6320 queued. No kernel
 binary/test result yet. Workspace compilation remains live.
+
+Derived workspace passed25 nonkernel library populations,6133/0/15; exact
+binary/name/source audit rerun validd05882ea. Fullsolver features full release
+compiling; minimum build remains pending. Conjugacy kernel partial2239/0/1
+over2240/2655 names,70 batches; incomplete. Derived kernel8G build remains
+queued on serialization, no binary/test result yet. No integration.

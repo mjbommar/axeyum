@@ -141,7 +141,7 @@ minimum all-target PASS. Kernel2654/0/1 of2655 PASS on e4d2902f, exact83-batch a
 Conjugacy isolated: native12/host4, fullCAS2234/0/11 over2245, host166, both
 Clippy and7 controls PASS. Both wasm32/Node7544/Chromium7544/UI198 PASS on
 5b55c144. Workspace25 6126/0/15, fullsolver2010/0/0, minimum26libs/952units
-PASS. Kernel2790458/26834 LIVE on f73ed0ac; partial2015/0/1 of2016/2655.
+PASS. Kernel2790458/26834 LIVE on f73ed0ac; partial2239/0/1 of2240/2655.
 Broad2790650/47798 waits its completion/audit; not integrated.
 
 Derived isolated: native4/host3 exact26807412, both Clippy, five controls,
@@ -150,7 +150,8 @@ comparison-chain failure fixed; first Node failed stale catalog, JS fixed
 without changing Rust. Target v3 2857982/20975 BOTH profiles build/Clippy/
 Node7597/Chromium7597/UI207 PASS, independent audit6363570f. Release15861674/
 gzip4560318; isolated pkg matches, primary pkg unchanged. Broad v2
-2858249/41539 workspace compiling; fullsolver/minimum build/new kernel pending.
+2858249/41539 workspace25 6133/0/15 PASS, exactd05882ea. Fullsolver
+compiling; minimum build/new kernel pending.
 
 Aggregate v4 2776030/63136 awaits broad2858249, which always joins target
 and all preceding controllers, including on failure, before exclusive40G
