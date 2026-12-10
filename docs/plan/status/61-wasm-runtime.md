@@ -4,7 +4,6 @@
 
 **WASM expansion (`WIP`, wasm-runtime, 2026-12-09; user-directed).**
 History/exact source receipts: [notes](../notes/wasm-runtime.md).
-Broad objective active; no completion or measured speedup claim.
 
 Primary integrated abelianness/table/coset12c12f365, sourcefec9692c. Native117/
 Clippy/CAS2219/0/11;9 native+4 wire controls; host159; both wasm32 build/Clippy/
@@ -17,7 +16,7 @@ Center isolated: native8/Clippy/CAS2227/0/11,7 native+2 wire controls, host162,
 both wasm32/Node7479/Chromium7479/UI189, workspace6115/0/15, fullsolver2010/0/0,
 minimum all-target build PASS. Kernel2654/0/1 of2655 PASS on e4d2902f;
 complete independent83-batch audit valid.
-No center integration yet. Source and binary evidence retained.
+No center integration yet.
 
 Conjugacy isolated: exact-orbit/member-degree obligations, admitted native and
 WASM codec/replay/UI implemented. Native12/host4/BOTH Clippy PASS. FullCAS
@@ -31,7 +30,7 @@ Kernel v2 2790458/26834 now executing2655 authority names on f73ed0ac
 after center0/target0; incomplete, auditor8430. Broad v2 2790650/47798 follows target0 for workspace/
 workspace25 now6126/0/15 PASS onab3300d9; fullsolver2010/0/0 PASS, minimum
 compilation26libs/952units PASS, then joins kernel/audit0. Aggregate v4
-2776030/63136 awaits broad2855499/3744, which joins target2842745 and all
+2776030/63136 awaits broad2858249/41539, which joins target2857982 and all
 prior controllers before exclusive40G just check.
 No aggregate result/next merge. At most two8G jobs beside one40G runtime.
 
@@ -43,7 +42,8 @@ valid over33 files. No transitive coverage or comprehensive resource-admission
 claim. Root/polynomial requirements recorded.
 Initial non-CAS exports traced (12 functions+1 class); no transitive claim.
 Six-file integration audit valid. Remaining group reexports reviewed.
-Derived isolated native/wire/UI implemented. Focus native4/host3 exact audit
-26807412, BOTH Clippy PASS. Five controls each baseline1/killed1, fullCAS
-2238/0/11 of2249 and host169/0/0 PASS on92a20bf9; exact audits. Target61290
-now wasm32 debug building; browser/broad pending. No new40G runtime.
+Derived isolated: native4/host3 exact26807412, both Clippy, five controls,
+CAS2238/0/11 of2249 and host169/0/0 on92a20bf9 PASS. Node first failed stale
+catalog; JS expectation fixed, Rust unchanged. Target v3 2857982/20975 debug
+build/Clippy/Node7597 PASS; Chromium running. Broad v2 2858249/41539 queued.
+New kernel unscheduled; no new40G job. Failed logs retained.

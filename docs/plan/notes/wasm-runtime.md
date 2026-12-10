@@ -3423,3 +3423,10 @@ source audits on92a20bf9 (native focused frame26807412 has narrower hash
 population). Followup v2 stages0, controller only joining preceding queue.
 Target v2 actual wasm32 debug build started; no target/browser result yet.
 Workspace/fullsolver/minimum compilation/new kernel frame remain outstanding.
+
+Derived debug build/Clippy passed; Node failed the exact catalog expectation
+that omitted derived_subgroup. Added that label only; Rust/native gates
+unchanged, failed logs preserved. Target v3 2857982/20975 debug Node7597
+PASS, Chromium running, release pending, runtime frame6363570f. Broad v2
+2858249/41539 uses current runtime pins and joins newtarget/all preceding
+controllers before main aggregate. No new40G job or integration.
