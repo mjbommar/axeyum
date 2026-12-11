@@ -121,7 +121,8 @@ replay with one allowance. Scalar literal/division positions are explicit;
 no dummy constants stand in for roots. Four tests added and all-kind coverage
 extended. Native binding lib/tests compilation PASS after fixing an omitted scalar
 lookup flatten; first compile failure retained. Native all-target Clippy PASS;
-full binding tests compiling. Negative controls, actual WASM package/browser checks remain pending.
+full binding tests compiling. Actual release wasm32 binding build/Clippy running
+on hashed frozen Rust inputs. Negative controls and browser checks pending.
 Baseline decimal input/output:150IRunit/120integration/10query tests and Clippy
 PASS; independent native population audit PASS. Actual wasm32 query build/
 Clippy PASS. Query/pow2 guard controls: three exactly-one-death reports PASS.

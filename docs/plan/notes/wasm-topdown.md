@@ -925,3 +925,18 @@ private cache; `/var/tmp/axeyum-wasm-algebraic-model-wire-v1-tests.log`. Expecte
 base262 plus four new tests will be measured from the binary. Real browser
 package, conversion/wire negative controls and final-source broad gates remain
 required. README clarifies aggregate/function values are outside this schema.
+
+### 2026-12-11: algebraic model gate and baseline audit
+
+Both prior binding populations reconcile to executable listings and events:
+261 and262 tests, exact difference is the request-allowance exhaustion test.
+Executables retained on NAS; clean post-run source inventories retained. Audit:
+`/var/tmp/axeyum-wasm-binding-baselines-independent-v1-audit.json`. This is prior
+source evidence, not a pass for the algebraic model wire.
+Current native binding test session47844 is live and compiling axeyum-wasm.
+Actual release wasm32 binding build followed by target Clippy session2947 is
+live in a fresh private target. Source inventory/pre-post stage verification:
+`/var/tmp/axeyum-wasm-algebraic-model-wire-portable-v1-sources.json` and runner
+`...-portable-v1.py`; no terminal build/Clippy/runtime claim. Rust source frozen.
+Additional genuine-value resource cases are drafted outside the tree at
+`/var/tmp/axeyum-algebraic-model-resource-cases-draft.rs`; not applied or tested.
