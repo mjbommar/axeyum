@@ -191,3 +191,26 @@ host/controls remain live and were not interrupted.
 The stop observer initially sampled the last exit file during its write and
 failed its immediate content assertion; reinspection confirmed all9terminated
 with exit1 and no source/measurement records. No process was restarted.
+
+## Earlier combined host checkpoint independently validated
+
+`combined-host-overlap-v1` and independent-v1 both exited0 on frozenb2168f79e.
+Actual check/Clippy PASS; normal-form10focused and homology9focused PASS; full
+host225passed/0failed/0ignored; fullCAS2343passed/0failed/11ignored. Independent
+audit preserved the parent populations, compared165native/30WASM code files,
+verified source/stage exits and listed both retained actual binaries.
+Source frame6d677f8ecd037430ad0f6479415b94f11ee4c6b5794986903259ddb5e9e1f018.
+Host binaryb810330a217f64521044cd0332b37a54ac212998c2c7be30650d786eeef96206;
+CAS binarycd50d856d85eea42315e51852dabf6f402553888f159a65.
+Full hash/authority detail remains in
+`/var/tmp/axeyum-wasm-combined-host-overlap-independent-v1-audit.json`.
+
+This checkpoint still uses the original copy probe and precedes the isolated
+real-set canonicalization fix. It does not clear original copy-guard survivals,
+validate corrected0873f7272, prove universal correctness or replace actual
+WASM/workspace/aggregate gates. Corrected candidate remains frozen and live.
+
+An actual offline wasm32 Cargo feature tree for corrected0873f7272 confirms
+solverfull plus kernel/string/FP dependencies and no selectedz3/z3-sys.
+`corrected-feature-graph-v1-audit.json` is dependency selection evidence only;
+its actual compilation/runtime validation remains separate.

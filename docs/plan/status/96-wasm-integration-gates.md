@@ -20,7 +20,8 @@ Combined isolated candidateb2168f79e preserves expanded normal-form cases and
 homology routes; static/source identity PASS, fresh full validation queue live.
 Separate real-set canonicalization fixa31c1b37b: regression failed before fix;
 check/Clippy/16focused/2344CAS+11ignored independently PASS; not integrated.
-Combined host-overlap-v1 check/Clippy PASS; remaining host stages running.
+Earlier combinedb2168f79e host independently PASS:check/Clippy/10+9focused,
+225host/2343CAS+11ignored. This does not clear copy-guard survivals.
 Original homology copy controls:2guards SURVIVED, no control pass. Isolated
 ordinary copy probe correction0873f7272 queued for fresh host+2guard checks.
 Corrected-candidate bridge/replay/WASM/workspace/solver pipeline queued; source
