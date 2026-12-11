@@ -387,8 +387,10 @@ Its explicit full-solver2010/all-target26libraries+1067units independently PASS.
 No source under test was edited.
 9unstarted old combined controllers superseded; originals/receipts retained.
 Inactive caches archived with full hashes/list checks; normal-form cache
-26authority libraries matched (22nonempty,4empty); active caches unchanged. Proposed corrected import reviewv4 pins51paths:46imports,3generated
+26authority libraries matched (22nonempty,4empty); active caches unchanged. Proposed corrected import reviewv5 pins51paths:46imports,3generated
 indexes,2primary records to preserve. No code imported.
+Import controller waits all candidate audits; rechecks clean primary HEAD/hashes
+and candidate bytes before copying. Leaves uncommitted diff for review.
 Next: finish corrected gates, integrate reviewed code/registry/docs, rebuild and
 check actual primary package, then genuine full aggregate rerun.
 [Evidence and remaining work](docs/plan/notes/wasm-integration-gates.md).

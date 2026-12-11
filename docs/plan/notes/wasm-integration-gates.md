@@ -475,3 +475,16 @@ candidate0873f7272:46imports,3generated indexes,2primary records preserved.
 It records completed versus pending audits using the corrected v2 controller
 names. Primary HEAD must be rechecked again before import. Candidate workspace
 controller250615 remains live compiling the kernel; no source under test changed.
+
+## Guarded import preparation — 2026-12-11
+
+`/var/tmp/axeyum-wasm-combined-primary-import-v1.py` is prepared to wait for all
+seven required candidate result controllers, including workspace, broad solver
+and six front-door suite independent audits. Every prerequisite must exit0
+and its receipt/audit must be valid. It checks candidate source identity, current
+clean primary HEAD, the exact51-path difference, and each original destination
+hash before copying46reviewed files. The newer primary status/notes are preserved;
+three indexes are regenerated. The resulting diff remains uncommitted for review.
+It does not build/publish a package, push, deploy or clear the failed aggregate.
+Any failed prerequisite or changed primary stops the import before mutation.
+The corrected candidate and its active cache remain unchanged.
