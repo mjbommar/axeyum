@@ -386,3 +386,27 @@ Actual `combined-repaired-target-v1` has started its debug build stage after
 these prerequisites. Bindgen, Node, Chromium, playground and release profile
 results remain pending; raw compile preparation alone is not runtime evidence.
 Corrected source/local cache stay pinned through all downstream audits.
+
+## UI count mismatch: preserved failure, source-derived correction
+
+Actual corrected debug Node8715/Chromium8715 checks passed. Playground reported
+statuspassed with372assertions, but outer CDP driver expected368 and returned1;
+runtime-v1 and its independent/downstream controllers therefore exited1. Only
+runtime-v1 captured inputs/performed measurements; later failures were unmet
+prerequisites before source capture. No complete debug/release pass claimed.
+
+`corrected-ui-count-v1-audit.json` proves the count from source, rather than
+accepting an arbitrary observed number: removing only the new2-case homology
+loop yields exact previously validated23300b0fc script (352checks). Each new
+case has8direct assertions plus2runExample busy/idle assertions. Thus
+352+2*(8+2)=372. No assertions or repository source changed. Partial actual
+debug Node/web packages were copied and hashed under retained-wasm-builds/
+2026-12-10/corrected-debug-partial-v1; old logs and exits remain retained.
+
+Strict372 `combined-repaired-target-v2` and independent-v2 rerun both profiles,
+using newv2generated package directories. Workspace/kernel and broad gates
+are nowv2; front-door-v3 and its independent-v2 retain the same6suites and
+explicit non-source frontier artifact directory. `runtime-count-correction-v1`
+and `runtime-v2-queue-live-audit-v1` record original failures and replacement
+controller identities. Old failure is not relabeled as a completed profile.
+Corrected0873source and all input fixtures remain frozen.
