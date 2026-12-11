@@ -23,6 +23,8 @@ check/Clippy/16focused/2344CAS+11ignored independently PASS; not integrated.
 Combined host-overlap-v1 check/Clippy PASS; remaining host stages running.
 Original homology copy controls:2guards SURVIVED, no control pass. Isolated
 ordinary copy probe correction0873f7272 queued for fresh host+2guard checks.
+Corrected-candidate bridge/replay/WASM/workspace/solver pipeline queued; source
+frozen on isolated realsets branch. Original failures remain separate evidence.
 Next: finish component and combined gates; integrate validated code/registry/docs,
 rebuild/recheck actual primary package,
 then rerun full aggregate. Warmed samples do not clear the failed sweep.

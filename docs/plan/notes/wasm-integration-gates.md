@@ -148,3 +148,32 @@ Inactive derived-group build cache archivev10 passed:8277files,1577082057bytes,
 preserved by symlink. Manifest
 4d20fe0f094e898695dc959564ba04b0007d5060db6f235e77a0e9df383d4ca6
 ; all hash/positive-binary receipts retained under `/var/tmp/axeyum-wasm-idle-cache-offload-v10`.
+
+## Corrected combined candidate pipeline
+
+Source0873f7272 on isolated `agent/wasm/realsets-canonical` contains all combined
+fixtures, validated native canonicalization fix, and corrected ordinary copy
+probe. Keep all tracked files frozen until its full-source validators finish;
+record progress here in the primary lane meanwhile.
+
+Eight `combined-repaired-*-v1` controllers are queued/live: bridge, two replay
+controls, actual debug/release runtime, independent runtime audit, all26workspace
+libraries including kernel, independent workspace binary audit, full-feature
+solver/all-target compilation, independent broad audit. HTTP8786 serves this
+source. `combined-repaired-queue-live-audit-v1.json` confirms syntax and live
+process identities only, not gate success.
+
+The bridge waits for corrected copy independent audit and original guard suite
+completion. It requires exactly8original one-test kills and2specified copy
+survivals, plus2fresh corrected-copy kills, unchanged production homology code,
+relevant native dependencies, suite anchors and preserved JS/UI fixtures. It
+retains the original failed overall result; this is cross-source guard evidence
+with explicit source bridges, not a fresh all11-guard run. Coefficient guard
+evidence remains its original independently validated source scope. Unexpected
+additional failures stop the bridge rather than being reclassified.
+
+Fresh corrected-candidate normal-form and homology replay controls precede
+actual runtime builds. Workspace waits for independent runtime and existing
+normal-form broad audit; broad compilation waits for actual workspace binary
+audit before cache reuse. All original source frames remain unchanged and
+original dependent failures, when terminal, must be retained.
