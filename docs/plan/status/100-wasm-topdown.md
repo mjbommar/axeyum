@@ -30,7 +30,9 @@ new native correction; fresh joint binding/runtime gates remain required.
 Isolated integer extension adds decimal literals/variables and checked native
 arithmetic/comparison with preflight growth accounting; four tests written,
 not yet run. Symbolic domains stay unrestricted; no assignment is evaluated.
-Integer/BV crossing hypothesis has an ordinary native regression written; not run.
+Integer/BV crossing adds exact modular native dispatch, two typed wire nodes,
+three binding tests and717 independent runtime checks; all remain unvalidated.
+Isolated red106-test snapshot waits for an8G slot; no defect yet confirmed.
 Next: validate regression, integer extension and joint source; extend query/planning/
 lowering, CAS and domain consumers. Final relevant workspace/solver/aggregate
 gates and operation-level relevance/coverage audit remain required.

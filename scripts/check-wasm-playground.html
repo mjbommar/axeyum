@@ -45,6 +45,16 @@ try {
     assert(typed.kernel_admitted === false && typed.input_sha256.length === 64, 'native evaluation and source association displayed');
     assert(get('timeout').disabled, 'typed terms use their fixed admission limits');
   }
+  const savedIntegerTimeout = get('timeout').value;
+  get('timeout').value = '4294967296';
+  const integer = await runExample('ir-integer');
+  get('timeout').value = savedIntegerTimeout;
+  assert(get('mode').value === 'ir', 'integer example selects typed worker');
+  assert(integer.status === 'ok', 'integer DAG constructed');
+  assert(integer.schema === 'axeyum.ir.v1', 'integer result schema');
+  assert(integer.nodes.at(-1).evaluation.value.value === '340282366920938463463374607431768211457', 'wide integer decimal retains low bit');
+  assert(integer.nodes.at(-1).sort.kind === 'integer' && integer.kernel_admitted === false, 'integer sort and evaluation assurance');
+  assert(get('timeout').disabled, 'integer admission ignores solver clock');
   const model = await runExample('model');
   assert(model[0].status === 'sat', 'integer model verdict');
   assert(model.some(r => r.kind === 'model' && r.text.includes('define-fun')), 'model output');

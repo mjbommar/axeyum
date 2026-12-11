@@ -634,6 +634,23 @@ fn apply(op: Op, vals: &[Value]) -> Result<Value, IrError> {
         #[allow(clippy::cast_possible_wrap)] // guarded: value < 2^127 ≤ i128::MAX.
         return Ok(Value::Int(value as i128));
     }
+    // Integers outside the `i128` range (ADR-1702 slice 2) are handled before
+    // wide-BV result dispatch: int2bv can cross from WideInt to WideBv. This
+    // guard must also come BEFORE the `int(...)` closure below: that
+    // closure is `as_int().expect(...)`, and `as_int` returns `None` for a
+    // `Value::WideInt`, so without this the evaluator would PANIC on a parsed
+    // `2^256` literal — a panic on user input, on the one path every `sat` is
+    // replayed through.
+    if vals.iter().any(is_wide_int_value) {
+        if supports_wide_int_path(op) {
+            // Exact integer arithmetic and modular integer/BV conversion.
+            // Integer results demote whenever they fit the narrow range.
+            return Ok(apply_wide_int(op, vals));
+        }
+        return Err(IrError::Unsupported(
+            "integer operand outside the i128 reference range",
+        ));
+    }
     // Bit-vectors wider than 128 bits take a separate path; the `u128` fast path
     // below is unchanged for the common case. This triggers when an operand is
     // already wide, or when a width-*growing* op produces a `> 128`-bit result
@@ -643,23 +660,6 @@ fn apply(op: Op, vals: &[Value]) -> Result<Value, IrError> {
         // The wide path is all mod-2^width bit-vector arithmetic (no Int/Real
         // crossing), so it is infallible: no overflow can occur there.
         return Ok(apply_wide(op, vals));
-    }
-    // Integers outside the `i128` range (ADR-1702 slice 2) take the same shape
-    // of detour. This guard must come BEFORE the `int(...)` closure below: that
-    // closure is `as_int().expect(...)`, and `as_int` returns `None` for a
-    // `Value::WideInt`, so without this the evaluator would PANIC on a parsed
-    // `2^256` literal — a panic on user input, on the one path every `sat` is
-    // replayed through.
-    if vals.iter().any(is_wide_int_value) {
-        if supports_wide_int_path(op) {
-            // Exact `BigInt` arithmetic: it cannot overflow, and it demotes back
-            // to `Value::Int` whenever the result fits, so downstream `as_int`
-            // callers keep seeing the narrow representation.
-            return Ok(apply_wide_int(op, vals));
-        }
-        return Err(IrError::Unsupported(
-            "integer operand outside the i128 reference range",
-        ));
     }
     let b = |v: &Value| v.as_bool().expect("builder guaranteed Bool operand");
     let bv = |v: &Value| v.as_bv().expect("builder guaranteed BitVec operand");
@@ -1298,15 +1298,17 @@ fn supports_wide_int_path(op: Op) -> bool {
             | Op::IntLe
             | Op::IntGt
             | Op::IntGe
+            | Op::Int2Bv { .. }
     )
 }
 
 /// Exact integer evaluation at arbitrary magnitude.
 ///
-/// Every result goes through [`Value::from_wide_int`], which demotes back to
+/// Integer results go through [`Value::from_wide_int`], which demotes back to
 /// [`Value::Int`] when it fits, so a computation that grows past `i128` and
 /// cancels back returns the ordinary narrow value and each integer keeps exactly
-/// one representation.
+/// one representation. Integer/BV conversion similarly chooses the canonical
+/// narrow or wide bit-vector representation for its output width.
 ///
 /// It cannot fail: `BigInt` has no overflow, `supports_wide_int_path` has
 /// already excluded every operator without an exact rule, and the evaluator chooses
@@ -1346,6 +1348,23 @@ fn apply_wide_int(op: Op, vals: &[Value]) -> Value {
         Op::IntLe => Value::Bool(int(&vals[0]).compare(&int(&vals[1])).is_le()),
         Op::IntGt => Value::Bool(int(&vals[0]).compare(&int(&vals[1])).is_gt()),
         Op::IntGe => Value::Bool(int(&vals[0]).compare(&int(&vals[1])).is_ge()),
+        Op::Int2Bv { width } => {
+            let value = int(&vals[0]);
+            // BigInt::bit reads the signed two's-complement expansion, so
+            // keeping precisely `width` low bits is reduction modulo 2^width.
+            let bits = (0..width)
+                .map(|i| value.big().bit(u64::from(i)))
+                .collect::<Vec<_>>();
+            let result = crate::wide::WideUint::from_lsb_bits(&bits);
+            if width <= 128 {
+                Value::Bv {
+                    width,
+                    value: result.to_u128(),
+                }
+            } else {
+                Value::WideBv(result)
+            }
+        }
         other => unreachable!("apply_wide_int: {other:?} is not in supports_wide_int_path"),
     }
 }

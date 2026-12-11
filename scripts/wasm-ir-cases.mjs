@@ -4,11 +4,11 @@ export function checkTypedIR(wasm) {
   const assert=(ok,message)=>{checks++;if(!ok)throw new Error(message);};
   const call=nodes=>JSON.parse(wasm.ir_json(JSON.stringify({op:'build',nodes})));
   const capabilities=JSON.parse(wasm.ir_json('{"op":"capabilities"}'));
-  const kinds=['and','or','xor','implies','eq','bv_and','bv_or','bv_xor','bv_nand','bv_nor','bv_xnor','bv_add','bv_sub','bv_mul','bv_udiv','bv_urem','bv_sdiv','bv_srem','bv_smod','bv_shl','bv_lshr','bv_ashr','bv_ult','bv_ule','bv_ugt','bv_uge','bv_slt','bv_sle','bv_sgt','bv_sge','bv_comp'];
+  const kinds=['and','or','xor','implies','eq','bv_and','bv_or','bv_xor','bv_nand','bv_nor','bv_xnor','bv_add','bv_sub','bv_mul','bv_udiv','bv_urem','bv_sdiv','bv_srem','bv_smod','bv_shl','bv_lshr','bv_ashr','bv_ult','bv_ule','bv_ugt','bv_uge','bv_slt','bv_sle','bv_sgt','bv_sge','bv_comp','int_add','int_sub','int_mul','int_div','int_mod','int_lt','int_le','int_gt','int_ge'];
   assert(capabilities.status==='ok','IR capability status');
   assert(JSON.stringify(capabilities.binary)===JSON.stringify(kinds),'explicit primitive operation population');
-  assert(JSON.stringify(capabilities.unary)===JSON.stringify(['not','bv_not','bv_neg']),'explicit unary population');
-  assert(JSON.stringify(capabilities.nodes)===JSON.stringify(['bool','bit_vector','bool_variable','bit_vector_variable','unary','binary','ite','extract','concat']),'explicit node population');
+  assert(JSON.stringify(capabilities.unary)===JSON.stringify(['not','bv_not','bv_neg','int_neg','int_abs','int_pow2']),'explicit unary population');
+  assert(JSON.stringify(capabilities.nodes)===JSON.stringify(['integer','integer_variable','bool','bit_vector','bool_variable','bit_vector_variable','unary','binary','ite','extract','concat','int_to_bit_vector','bit_vector_to_integer']),'explicit node population');
   for(const a of [false,true])for(const b of [false,true]) {
     const ops=['and','or','xor','implies','eq'];
     const expected=[a&&b,a||b,a!==b,!a||b,a===b];

@@ -294,3 +294,26 @@ regression. A single native unit now checks exact modular conversion for
 positive/negative wide integers and narrow/wide output widths. No production
 change or public conversion exposure is included in this checkpoint. Expected
 full native IR population106; baseline105 remains the prior green result.
+
+
+### Integer/BV candidate implementation checkpoint, 2026-12-11
+
+Red snapshot41a7eb879 is immutable and queued in
+/var/tmp/axeyum-wasm-integer-conversion-red-v1.py (exec50930). It expects
+105pass/1fail with the single new regression death; no result is assumed.
+Candidate implementation now moves wide-integer operand dispatch ahead of
+wide-BV result dispatch and supplies exact signed-bit modular conversion for
+the existing native operator. This implementation follows the contract; the
+source concern remains a hypothesis until the isolated old-code test runs.
+
+ADR-5202 adds int_to_bit_vector and bit_vector_to_integer request nodes,
+max(source precision, output width) admission, canonical native outputs and
+explicit reverse checked-range unknowns. Three new binding tests cover exact
+bits, native declines/symbolic domains/type checking, and source-precision work
+accounting. Expected native binding population237, native IR106. Source imports
+integer UI5ce9 from committed bytes (six files, receipt in
+/var/tmp/axeyum-wasm-integer-conversion-ui-import-v1.json). Independent new
+conversion script has88width/value pairs times8 checks plus13 API boundaries
+=717; combined actual-runtime expectation14272 and UI396. JavaScript syntax
+checks pass; native/target/runtime and scratch guard controls remain required.
+No deployment, kernel admission or full migration completion is claimed.

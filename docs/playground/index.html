@@ -54,6 +54,7 @@
     <button class="chip" data-ex="cas">symbolic integral</button>
     <button class="chip" data-ex="ir">bit-vector wraparound</button>
     <button class="chip" data-ex="ir-wide">129-bit arithmetic</button>
+    <button class="chip" data-ex="ir-integer">wide integers</button>
     <button class="chip" data-ex="resource">CAS admission limits</button>
     <button class="chip" data-ex="wide-rational">wide rational</button>
     <button class="chip" data-ex="number-theory">CRT certificate</button>
@@ -156,6 +157,11 @@
 
 <script type="module">
 const EXAMPLES = {
+  'ir-integer': JSON.stringify({op:'build',nodes:[
+    {op:'integer',value:'340282366920938463463374607431768211456'},
+    {op:'integer',value:'1'},
+    {op:'binary',kind:'int_add',lhs:0,rhs:1}
+  ]},null,2),
   ir: JSON.stringify({op:'build',nodes:[
     {op:'bit_vector',bits:'1111'}, {op:'bit_vector',bits:'0001'},
     {op:'binary',kind:'bv_add',lhs:0,rhs:1}
@@ -289,7 +295,7 @@ $("query").value = EXAMPLES.sat;
 for (const c of document.querySelectorAll(".chip"))
   c.onclick = () => {
     $("query").value = EXAMPLES[c.dataset.ex];
-    $("mode").value = ["ir", "ir-wide"].includes(c.dataset.ex) ? "ir" : c.dataset.ex === "resource" ? "cas-limits" : c.dataset.ex === "cnf-bounded" ? "cnf-session" : c.dataset.ex === "evidence-bounded" ? "evidence" : c.dataset.ex === "optimize" ? "lex" : ["homology-circle", "homology-torsion", "integer-smith", "integer-hermite", "matrix", "matrix-power", "integer-gcd", "boolean", "finite-field", "wide-rational", "gf2", "number-theory", "gf2-artifact", "permutation", "permutation-group", "matrix-action", "matrix-order", "matrix-projective", "group-membership", "group-orbit", "group-stabilizer", "group-bounded", "group-table", "group-cosets", "group-center", "group-derived", "group-normality", "group-quotient", "group-normal-closure", "group-sylow", "group-sylow-count", "group-isomorphism", "group-nonisomorphism", "group-presentation", "group-presentation-declined", "group-invariants", "group-distinguish", "group-agreement", "group-classes", "group-abelian", "group-nonabelian", "statistics", "wide-statistics", "fps", "sequences", "analytic-radius", "analytic-samples", "root-count", "root-isolate", "root-approximate"].includes(c.dataset.ex) ? "cas" : ["ir", "cas", "cas-limits", "lean", "evidence", "configured", "geometry", "cnf", "cnf-session"].includes(c.dataset.ex) ? c.dataset.ex : "session";
+    $("mode").value = ["ir", "ir-wide", "ir-integer"].includes(c.dataset.ex) ? "ir" : c.dataset.ex === "resource" ? "cas-limits" : c.dataset.ex === "cnf-bounded" ? "cnf-session" : c.dataset.ex === "evidence-bounded" ? "evidence" : c.dataset.ex === "optimize" ? "lex" : ["homology-circle", "homology-torsion", "integer-smith", "integer-hermite", "matrix", "matrix-power", "integer-gcd", "boolean", "finite-field", "wide-rational", "gf2", "number-theory", "gf2-artifact", "permutation", "permutation-group", "matrix-action", "matrix-order", "matrix-projective", "group-membership", "group-orbit", "group-stabilizer", "group-bounded", "group-table", "group-cosets", "group-center", "group-derived", "group-normality", "group-quotient", "group-normal-closure", "group-sylow", "group-sylow-count", "group-isomorphism", "group-nonisomorphism", "group-presentation", "group-presentation-declined", "group-invariants", "group-distinguish", "group-agreement", "group-classes", "group-abelian", "group-nonabelian", "statistics", "wide-statistics", "fps", "sequences", "analytic-radius", "analytic-samples", "root-count", "root-isolate", "root-approximate"].includes(c.dataset.ex) ? "cas" : ["ir", "cas", "cas-limits", "lean", "evidence", "configured", "geometry", "cnf", "cnf-session"].includes(c.dataset.ex) ? c.dataset.ex : "session";
     if (c.dataset.ex === "resource") $("cas-limits").value = JSON.stringify({max_estimated_bits: 128}, null, 2);
     updateMode();
   };

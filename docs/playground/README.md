@@ -137,7 +137,7 @@ certificate. See [integral homology](../user-guide/wasm-cas.md#integral-homology
 ## Typed term construction and evaluation
 
 Select **Typed terms (JSON)** or choose the bit-vector examples. The worker calls
-`ir_json` to build a request-owned Bool/BitVec DAG, inspect its native sorts and
+`ir_json` to build a request-owned Bool/BitVec/Int DAG, inspect its native sorts and
 canonical node indices, and evaluate closed terms. References name earlier
 positions in the request. Bit-vector values use full-width MSB-first binary
 strings, including the 129-bit example. Symbol-dependent evaluation returns
@@ -147,9 +147,25 @@ strings, including the 129-bit example. Symbol-dependent evaluation returns
 fixed byte, node, width, depth and cumulative admission limits. Resource
 ceilings return `unknown`; Cancel terminates the worker. Raw native indices in
 a response are diagnostic values scoped to that request. The current slice
-covers Bool/BitVec primitives; arithmetic, arrays, FP, quantified construction
+covers Bool/BitVec primitives, checked integer arithmetic and typed integer/BV conversions; real arithmetic, arrays, FP, quantified construction
 and query workflows remain separate implementation work.
 
 The shared Node/Chromium runtime cases compare finite independent BigInt
 results, type/source distinctions and admission outcomes on the actual generated
 module. These comparisons are regression evidence; they do not admit theorems.
+
+Integer literals and computed values use signed decimal strings. Native checked
+arithmetic keeps its range and operator distinctions: wide operands support the
+native exact wide rules; an overflowing narrow calculation or unsupported
+magnitude combination returns row-level `unknown`. Integer symbols retain
+unrestricted domains and remain unevaluated without assignments. Precision
+growth, literal decoding, retained storage and work share the typed-term budget.
+The native zero-divisor completion is an evaluation convention. It is not a
+universally proved value for an underspecified SMT operator.
+
+Integer-to-BV nodes use `{op:"int_to_bit_vector",arg,width}` to take the exact
+low bits of an earlier integer, including negative and wide values. Reverse
+nodes use `{op:"bit_vector_to_integer",arg}`; native checked-range declines
+stay `unknown`. Conversion admission charges source precision and destination
+width before evaluation. These isolated candidate additions still require their
+actual target/runtime and final integration gates.

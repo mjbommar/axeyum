@@ -1,3 +1,5 @@
+import {checkIntegerCrossings} from './wasm-ir-conversion-cases.mjs';
+import {checkTypedIntegers} from './wasm-ir-integer-cases.mjs';
 import {checkTypedIR} from './wasm-ir-cases.mjs';
 import {checkIntegralHomology} from './wasm-homology-cases.mjs';
 import {checkIntegerNormalForms} from './wasm-normalforms-cases.mjs';
@@ -2082,5 +2084,7 @@ export function checkRuntime(wasm) {
   checkIntegerNormalForms(wasm, equal);
   checkIntegralHomology(wasm, equal);
   checks += checkTypedIR(wasm);
+  checks += checkTypedIntegers(wasm);
+  checks += checkIntegerCrossings(wasm);
   return checks;
 }

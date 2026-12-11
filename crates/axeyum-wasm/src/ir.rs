@@ -170,6 +170,13 @@ enum Node {
         then_node: usize,
         else_node: usize,
     },
+    IntToBitVector {
+        arg: usize,
+        width: u32,
+    },
+    BitVectorToInteger {
+        arg: usize,
+    },
     Extract {
         arg: usize,
         high: u32,
@@ -230,7 +237,10 @@ fn integer_width(value: &str) -> Result<u32, Failure> {
 impl Node {
     fn shape(&self, earlier: &[Shape]) -> Result<Shape, Failure> {
         let references = match self {
-            Self::Unary { arg, .. } | Self::Extract { arg, .. } => vec![*arg],
+            Self::Unary { arg, .. }
+            | Self::Extract { arg, .. }
+            | Self::IntToBitVector { arg, .. }
+            | Self::BitVectorToInteger { arg } => vec![*arg],
             Self::Binary { lhs, rhs, .. }
             | Self::Concat {
                 high: lhs,
@@ -264,6 +274,15 @@ impl Node {
             Self::BitVectorVariable { name: n, width } => {
                 name(n)?;
                 *width
+            }
+            // Keep source precision while reserving the entire output. The
+            // squared maximum bounds the input/output product used by exact
+            // signed-bit extraction; a narrow result cannot erase its cost.
+            Self::IntToBitVector { width, .. } => {
+                if *width == 0 {
+                    return Err(input("bit-vector width must be positive"));
+                }
+                maximum.max(*width)
             }
             Self::Unary {
                 kind: Unary::IntNeg | Unary::IntAbs,
@@ -405,6 +424,8 @@ fn build(nodes: Vec<Node>) -> Result<Value, Failure> {
                 then_node,
                 else_node,
             } => arena.ite(terms[condition], terms[then_node], terms[else_node])?,
+            Node::IntToBitVector { arg, width } => arena.int2bv(width, terms[arg])?,
+            Node::BitVectorToInteger { arg } => arena.bv2nat(terms[arg])?,
             Node::Extract { arg, high, low } => arena.extract(high, low, terms[arg])?,
             Node::Concat { high, low } => arena.concat(terms[high], terms[low])?,
         };
@@ -448,7 +469,7 @@ fn response(request: &str) -> Value {
     };
     let result = match parsed {
         Request::Capabilities => Ok(
-            json!({"status":"ok","sorts":["bool","bit_vector","integer"],"unary":Unary::NAMES,"binary":Binary::NAMES,"nodes":["integer","integer_variable","bool","bit_vector","bool_variable","bit_vector_variable","unary","binary","ite","extract","concat"],"references":"earlier request node indices; native indices are diagnostic only","bit_encoding":"full-width MSB-first binary strings","integer_encoding":"signed decimal strings","integer_arithmetic":"native checked range; overflow and unsupported wide combinations remain unknown; zero-divisor values follow the evaluator completion","evaluation":"closed terms only; symbol dependencies remain unknown","limits":{"input_bytes":MAX_BYTES,"nodes":MAX_NODES,"width":MAX_WIDTH,"depth":MAX_DEPTH,"cumulative_bits":MAX_BITS,"cumulative_work_estimate":MAX_WORK}}),
+            json!({"status":"ok","sorts":["bool","bit_vector","integer"],"unary":Unary::NAMES,"binary":Binary::NAMES,"nodes":["integer","integer_variable","bool","bit_vector","bool_variable","bit_vector_variable","unary","binary","ite","extract","concat","int_to_bit_vector","bit_vector_to_integer"],"references":"earlier request node indices; native indices are diagnostic only","bit_encoding":"full-width MSB-first binary strings","integer_encoding":"signed decimal strings","integer_to_bit_vector":"exact modulo 2^width for admitted closed integers","bit_vector_to_integer":"native nonnegative conversion; values outside the checked reference range remain unknown","integer_arithmetic":"native checked range; overflow and unsupported wide combinations remain unknown; zero-divisor values follow the evaluator completion","evaluation":"closed terms only; symbol dependencies remain unknown","limits":{"input_bytes":MAX_BYTES,"nodes":MAX_NODES,"width":MAX_WIDTH,"depth":MAX_DEPTH,"cumulative_bits":MAX_BITS,"cumulative_work_estimate":MAX_WORK}}),
         ),
         Request::Build { nodes } => build(nodes),
     };
@@ -694,5 +715,109 @@ mod integer_tests {
             run(json!([{"op":"integer","value":"0001"},{"op":"integer","value":"1"}]))["native_nodes"],
             1
         );
+    }
+}
+
+#[cfg(test)]
+mod conversion_tests {
+    use super::*;
+    fn run(nodes: Value) -> Value {
+        serde_json::from_str(&ir_json(&json!({"op":"build","nodes":nodes}).to_string())).unwrap()
+    }
+    #[test]
+    fn closed_integer_crossings_have_exact_modular_bits() {
+        for negative in [false, true] {
+            let magnitude = "340282366920938463463374607431768211457";
+            let literal = if negative {
+                format!("-{magnitude}")
+            } else {
+                magnitude.into()
+            };
+            for width in [1, 7, 127, 128, 129, 257] {
+                let result = run(json!([
+                    {"op":"integer","value":literal},
+                    {"op":"int_to_bit_vector","arg":0,"width":width}
+                ]));
+                let expected = (0..width)
+                    .rev()
+                    .map(|i| {
+                        let bit = if negative {
+                            i != 128
+                        } else {
+                            i == 0 || i == 128
+                        };
+                        if bit { '1' } else { '0' }
+                    })
+                    .collect::<String>();
+                assert_eq!(result["status"], "ok");
+                assert_eq!(
+                    result["nodes"][1]["sort"],
+                    json!({"kind":"bit_vector","width":width})
+                );
+                assert_eq!(result["nodes"][1]["evaluation"]["status"], "ok");
+                assert_eq!(result["nodes"][1]["evaluation"]["value"]["bits"], expected);
+            }
+        }
+    }
+    #[test]
+    fn reverse_crossings_preserve_native_declines_and_symbolic_domains() {
+        for width in [7, 128, 129, 257] {
+            let bits = format!("{}101010", "0".repeat(width - 6));
+            let result = run(json!([
+                {"op":"bit_vector","bits":bits},
+                {"op":"bit_vector_to_integer","arg":0}
+            ]));
+            assert_eq!(result["nodes"][1]["evaluation"]["value"]["value"], "42");
+        }
+        for width in [128, 129, 257] {
+            let result = run(json!([
+                {"op":"bit_vector","bits":format!("1{}", "0".repeat(width - 1))},
+                {"op":"bit_vector_to_integer","arg":0}
+            ]));
+            assert_eq!(result["nodes"][1]["evaluation"]["status"], "unknown");
+            assert_eq!(
+                result["nodes"][1]["evaluation"]["reason"],
+                "native_evaluation_declined"
+            );
+        }
+        let symbolic = run(json!([
+            {"op":"integer_variable","name":"x"},
+            {"op":"int_to_bit_vector","arg":0,"width":257},
+            {"op":"bit_vector_to_integer","arg":1}
+        ]));
+        for index in [0, 1, 2] {
+            assert_eq!(
+                symbolic["nodes"][index]["evaluation"]["reason"],
+                "unassigned_symbol_dependency"
+            );
+        }
+        for nodes in [
+            json!([{"op":"bool","value":true},{"op":"int_to_bit_vector","arg":0,"width":8}]),
+            json!([{"op":"integer","value":"1"},{"op":"bit_vector_to_integer","arg":0}]),
+            json!([{"op":"int_to_bit_vector","arg":0,"width":8}]),
+        ] {
+            assert_eq!(run(nodes)["status"], "error");
+        }
+    }
+    #[test]
+    fn conversion_accounting_preserves_operand_precision() {
+        for width in [0, MAX_WIDTH + 1] {
+            let result = run(json!([
+                {"op":"integer","value":"1"},
+                {"op":"int_to_bit_vector","arg":0,"width":width}
+            ]));
+            assert_eq!(
+                result["status"],
+                if width == 0 { "error" } else { "unknown" }
+            );
+            if width != 0 {
+                assert_eq!(result["reason"], "ir_width_limit");
+            }
+        }
+        let mut nodes = vec![json!({"op":"integer","value":"9".repeat(1023)})];
+        for _ in 0..7 {
+            nodes.push(json!({"op":"int_to_bit_vector","arg":0,"width":1}));
+        }
+        assert_eq!(run(json!(nodes))["reason"], "ir_work_limit");
     }
 }
