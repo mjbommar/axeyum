@@ -562,17 +562,20 @@ fn execute(
     }
     let mut assignment = Assignment::new();
     let empty = Assignment::new();
-    let mut memo = std::collections::HashMap::new();
+    let mut allowance = axeyum_ir::poly_big::admitted::Budget::new(
+        axeyum_ir::poly_big::admitted::Limits::default(),
+    );
     for (index, binding) in bindings.iter().enumerate() {
         let TermNode::Symbol(symbol) = dag.arena.node(dag.terms[binding.node]) else {
             return Err(input("binding target is not a native symbol"));
         };
-        let value = eval_with_memo(
+        let value = axeyum_ir::eval_scalar_admitted(
             &dag.arena,
             dag.terms[source.nodes.len() + index],
             &empty,
-            &mut memo,
-        )?;
+            &mut allowance,
+        )
+        .map_err(replay_error)?;
         if value.sort() != dag.arena.sort_of(dag.terms[binding.node]) {
             return Err(input("native binding sort mismatch"));
         }
@@ -581,13 +584,23 @@ fn execute(
     let mut division_keys = std::collections::BTreeSet::new();
     for (index, _) in divisions.iter().enumerate() {
         let position = source.nodes.len() + bindings.len() + 2 * index;
-        let NativeValue::Real(numerator) =
-            eval_with_memo(&dag.arena, dag.terms[position], &empty, &mut memo)?
+        let NativeValue::Real(numerator) = axeyum_ir::eval_scalar_admitted(
+            &dag.arena,
+            dag.terms[position],
+            &empty,
+            &mut allowance,
+        )
+        .map_err(replay_error)?
         else {
             return Err(input("invalid native division-choice numerator"));
         };
-        let NativeValue::Real(quotient) =
-            eval_with_memo(&dag.arena, dag.terms[position + 1], &empty, &mut memo)?
+        let NativeValue::Real(quotient) = axeyum_ir::eval_scalar_admitted(
+            &dag.arena,
+            dag.terms[position + 1],
+            &empty,
+            &mut allowance,
+        )
+        .map_err(replay_error)?
         else {
             return Err(input("invalid native division-choice quotient"));
         };
@@ -596,7 +609,7 @@ fn execute(
         }
         assignment.set_real_div_zero(numerator, quotient);
     }
-    match plan.replay_original(&dag.arena, &assignment) {
+    match plan.replay_original_admitted(&dag.arena, &assignment, &mut allowance) {
         Ok(()) => {
             result["status"] = json!("verified");
             result["original_terms_checked"] = json!(query.solver_term_count());
@@ -619,7 +632,19 @@ fn execute(
             result["detail"] = json!(failure.to_string());
         }
     }
+    let usage = allowance.usage();
+    result["evaluation_admission"] = json!({"work":usage.work.to_string(),"nominal_bytes":usage.bytes.to_string(),"coefficient_slots":usage.coefficients.to_string(),"refinements":usage.refinements.to_string(),"semantics":"cumulative logical allowance; not a heap or wall-clock bound"});
     Ok(result)
+}
+fn evaluation_limits_json() -> Value {
+    let caps = axeyum_ir::poly_big::admitted::Limits::default();
+    json!({"component_bits":caps.component_bits.to_string(),"work":caps.work.to_string(),"nominal_bytes":caps.bytes.to_string(),"coefficient_slots":caps.coefficients.to_string(),"degree":caps.degree,"matrix_dimension":caps.matrix_dimension,"refinements":caps.refinements.to_string()})
+}
+fn replay_error(error: IrError) -> Failure {
+    match error {
+        IrError::AdmissionLimited(_) => Failure::Resource("query_evaluation_admission_limit"),
+        other => other.into(),
+    }
 }
 /// Construct and plan native queries, search, and replay original assignments.
 /// SAT models require admitted original replay; no kernel theorem is admitted.
@@ -631,7 +656,7 @@ pub fn query_json(request: &str) -> String {
     } else {
         let parsed = serde_json::from_str::<Request>(request).map_err(|e| input(&e.to_string()));
         let value = parsed.and_then(|r|match r {
-            Request::Capabilities=>Ok(json!({"status":"ok","methods":["plan","replay","solve"],"plans":["full","support","exact"],"empty_target_policy":"full plan; support without target symbols also uses a full plan","term_schema":"axeyum.ir.v1","binding_kinds":["bool","bit_vector","integer","real"],"references":"source node indices and request-local scope creation indices","scope_semantics":"provenance; every assertion and assumption is active","source_digest":"SHA256 of canonical serialized source object","assignment_semantics":"explicit typed literal bindings and rational division-by-zero interpretations; complete original dependencies required","search_limits":{"timeout_ms_max":60000,"conflicts_max":1000000,"native_nodes_max":MAX_NATIVE_NODES,"cnf_variables_max":262144,"cnf_clauses_max":1000000,"projected_value_bits_max":MAX_WIDTH,"projected_total_bits_max":MAX_BITS,"result_bytes_max":4194304},"search_semantics":"native scalar dispatch; SAT requires admitted original model replay; UNSAT is a native solver verdict without exported proof","limits":{"request_bytes":MAX_BYTES,"term_and_binding_nodes":MAX_NODES,"scopes":MAX_SCOPES,"label_bytes":MAX_LABEL_BYTES,"work_estimate":MAX_QUERY_WORK}})),
+            Request::Capabilities=>Ok(json!({"status":"ok","methods":["plan","replay","solve"],"plans":["full","support","exact"],"empty_target_policy":"full plan; support without target symbols also uses a full plan","term_schema":"axeyum.ir.v1","binding_kinds":["bool","bit_vector","integer","real"],"references":"source node indices and request-local scope creation indices","scope_semantics":"provenance; every assertion and assumption is active","source_digest":"SHA256 of canonical serialized source object","evaluation_limits":evaluation_limits_json(),"assignment_semantics":"explicit typed literal bindings and rational division-by-zero interpretations; complete original dependencies required","search_limits":{"timeout_ms_max":60000,"conflicts_max":1000000,"native_nodes_max":MAX_NATIVE_NODES,"cnf_variables_max":262144,"cnf_clauses_max":1000000,"projected_value_bits_max":MAX_WIDTH,"projected_total_bits_max":MAX_BITS,"result_bytes_max":4194304},"search_semantics":"native scalar dispatch; SAT requires admitted original model replay; UNSAT is a native solver verdict without exported proof","limits":{"request_bytes":MAX_BYTES,"term_and_binding_nodes":MAX_NODES,"scopes":MAX_SCOPES,"label_bytes":MAX_LABEL_BYTES,"work_estimate":MAX_QUERY_WORK}})),
             Request::Solve{source,plan,limits,expected_source_sha256}=>execute(source,plan,None,vec![],expected_source_sha256,Some(limits)),
             Request::Plan{source,plan}=>execute(source,plan,None,vec![],None,None),
             Request::Replay{source,plan,bindings,real_div_zero,expected_source_sha256}=>execute(source,plan,Some(bindings),real_div_zero,expected_source_sha256,None),
@@ -719,6 +744,23 @@ mod tests {
         let result = call(json!({"op":"replay","source":source,"bindings":bindings}));
         assert_eq!(result["status"], "verified");
         assert_eq!(result["original_terms_checked"], 4);
+        assert!(
+            result["evaluation_admission"]["work"]
+                .as_str()
+                .unwrap()
+                .parse::<u64>()
+                .unwrap()
+                > 0
+        );
+        assert!(
+            result["evaluation_admission"]["nominal_bytes"]
+                .as_str()
+                .unwrap()
+                .parse::<u64>()
+                .unwrap()
+                > 0
+        );
+        assert_eq!(capabilities["evaluation_limits"]["work"], "100000000");
         assert_eq!(
             result["assurance"],
             "native_original_query_assignment_replay"

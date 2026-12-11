@@ -67,3 +67,8 @@ Original-query admission uses the same replay result handling as native replay.
 One mutable allowance covers every original assertion and assumption, including
 conjuncts omitted from the solver plan. Admission failure retains original role
 and term provenance and never accepts a partial replay.
+
+The structured query binding retains its shape/work preflight and adds one
+native numeric allowance spanning binding literals, division choices and full
+original replay. It reports logical usage and advertises the native allowance
+ceilings. This does not yet extend the wire's model value kinds.

@@ -827,3 +827,12 @@ checks refusal before operation work, plus adequate-budget/negative controls.
 Native145unit/120integration/Clippy PASS; wasm32 query build/Clippy PASS. Logs:
 `/var/tmp/axeyum-wasm-scalar-pow2-v1-*` and `...-portable-v1-*`. Guard mutation
 and independent population reconciliation remain pending for this increment.
+
+Structured query binding now uses one native numeric allowance for literal
+binding evaluation, division-choice evaluation and original-query replay.
+Capabilities publish evaluation limits; replay publishes logical usage.
+Admission-limited literal evaluation maps to unknown, and original-term
+failures preserve existing provenance. Request preflight remains in place.
+Full native binding suite is running with a fresh private8G build target:
+`/var/tmp/axeyum-wasm-query-admitted-bindings-v1-tests.log` (session17604).
+No new algebraic model wire, browser package, runtime or full migration claim.
