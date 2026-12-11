@@ -1,0 +1,78 @@
+# WASM integration gates and remaining work
+
+## Primary checkpoint and failed aggregate
+
+Primary0a0d8b0ce includes the locally integrated group invariant/isomorphism/
+presentation work, bounded root normalization and matrix action/order receipt
+routes. Actual primary package passed8291Node/8291Chromium/UI333 checks.
+No push or deployment is authorized or performed.
+
+Full actual just check v1 terminated at fact replay:2701settled facts,
+56checker runs,14re-derived,0failed,24timed out,0uncovered,2663NOT RUN,
+9923.4seconds. This is a failed/incomplete aggregate, not evidence those
+unexecuted facts are false and not an aggregate pass. Earlier hypothesis-binding
+stage passed its full genuine run; later aggregate recipes were not reached.
+Receipt:/var/tmp/axeyum-wasm-integrated-aggregate-v1-receipt.json.
+All tracked sources remained identical to the captured primary checkpoint.
+
+The sweep's build probe checks compilation, not release test-code generation.
+Read-only process observations repeatedly found kernel test compilation inside
+ledger checker runs. Authentic default-feature release kernel test prebuild on
+the unchanged primary took884.719s including admission/queue time and lists2655
+tests. This is build/listing evidence only; it executed no kernel tests.
+Receipt:/var/tmp/axeyum-wasm-integrated-kernel-prebuild-v1-receipt.json.
+
+Authentic debug CLI build then the unchanged F:affirming-the-consequent ledger
+command passed under120seconds. Three original kernel ledger commands also pass
+under their unchanged120second bound after preparation: two Bernoulli-variance
+rows (12.307/23.779s) and the polynomial-distributivity row (2.671s). These
+finite samples support the cold-build explanation for those checks; they do not
+establish the full sweep. Existing failed logs remain retained.
+Receipts:/var/tmp/axeyum-wasm-integrated-bench-prebuild-v1-receipt.json and
+/var/tmp/axeyum-wasm-integrated-kernel-samples-v1-receipt.json.
+
+## Independently validated isolated capabilities
+
+Normal-form runtime candidate23300b0fc passed actual debug and release wasm32
+build/Clippy,Node8417,Chromium8417 andUI352 per profile. Independent audit
+checks14stage exits, complete frozen sources and package hashes. Native engines
+and binding guards have their own independently validated populations; combined
+host216/CAS2324/11ignored pass. Retained release package:
+/var/tmp/axeyum-wasm-normalforms-release-package-retained-v1.
+Release WASM16736727bytes, gzip4791438bytes; these are sizes, not speed claims.
+
+Native admitted homology engine9f648f85d independently passed check/Clippy,
+9focused/2342CAS/11ignored,6baselines/9one-kill deletions. Registry/docs
+checkpointf708f8dbe includes all170artifact-returning signatures, preserving
+prior rows. Signature classification is not mathematical correctness/kernel
+admission. Source-bound adapter0e54dd242 passed check/Clippy/focused/fullhost225;
+its fullCAS,10guard controls,actualWASM/UI and broad gates remain pending.
+
+Coefficient outer-population guardb24ec09e3 independently passed check/Clippy,
+1focused/2343CAS/11ignored and one isolated one-kill control. Checkpointd0ce31e7f
+records that result and carries accepted registry metadata. Initial v1 Clippy
+range style failure remains retained; no test/control measurement was reached
+there. No coefficient WASM route was added.
+
+## Required next gates and integration
+
+Normal-form workspace/kernel-v2 runs all26authority library targets after
+preparation, independently of the failed primary aggregate. Its independent
+binary audit precedes full-feature solver and default-feature all-target checks
+(broad-v3). Homology workspace/kernel-v2 waits its own actual runtime audit and
+the completed preceding workspace audit before40G work. These independent
+component tests never substitute for a successful final aggregate.
+
+Keep active candidate source frames frozen. After component checks complete,
+integrate native prerequisites, adapter/runtime/UI/docs and accepted registry
+rows; preserve full expected-source binding and cumulative admission. Rebuild
+and execute the actual primary debug/release packages and rerun full just check
+on the resulting committed source. No original timeout is relabelled a pass.
+
+Read-only follow-up reviews record coefficient/cohomology/relative population
+questions, induced-map and filtration source binding, cup-product degree/ring
+scope, number-field assumptions and unit-minimality grading. Their hypotheses
+are unverified, and no invalid certificate or operational reproduction was
+constructed. Reviews do not expose a route or prove general soundness.
+Native checking, finite sample evidence, static registry status and kernel
+admission remain distinct throughout.
