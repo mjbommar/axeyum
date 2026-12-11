@@ -455,3 +455,7 @@ and unchanged a6 private target. New query UI adds2*(6explicit+2shared)=16,
 so its preexecution expectation is422. Final integrated query controls must
 check original replay and inherited IR native-node/conversion/component guards
 on the actual256-test source. Primary actual aggregate is now in fact replay.
+
+The scalar fixture derives its required kind set from query capabilities, and
+static validation reconciles that set against the literal enum. A new admitted
+kind cannot silently leave the test named all admitted sorts with a blind spot.

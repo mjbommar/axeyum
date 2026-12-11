@@ -137,7 +137,8 @@ canonical source association and complete original-assignment replay. Literal
 values and native real division choices are re-admitted through live bounds;
 alias/type/normalized-key errors are explicit. Native promoted-rational key
 regression confirmed7pass/1fail; canonical wide hashing repair written.
-Seven binding tests and402 independent runtime checks are written. Expected
+Seven binding tests derive scalar coverage from the public kind authority;
+402 independent runtime checks are written. Expected
 native query8/bindings256; combined21436 runtime and422UI. Syntax/format and
 native/target/runtime/guard gates remain required. Structured solving, model/
 evidence projection, other typed sorts, rewrites/lowering, kernel, CAS and

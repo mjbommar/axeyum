@@ -678,13 +678,26 @@ mod tests {
             {"op":"integer_variable","name":"i"},{"op":"integer","value":"-7"},{"op":"binary","kind":"eq","lhs":4,"rhs":5},
             {"op":"real_variable","name":"r"},{"op":"real","numerator":"1","denominator":"3"},{"op":"binary","kind":"eq","lhs":7,"rhs":8}
         ],"assertions":[{"node":0},{"node":3},{"node":6},{"node":9}]});
-        let result = call(
-            json!({"op":"replay","source":source,"bindings":[boolean(0,true),
-                {"node":1,"value":{"kind":"bit_vector","bits":"00101010"}},
-                {"node":4,"value":{"kind":"integer","value":"-7"}},
-                {"node":7,"value":{"kind":"real","numerator":"2","denominator":"6"}}
-            ]}),
-        );
+        let bindings = json!([boolean(0,true),
+            {"node":1,"value":{"kind":"bit_vector","bits":"00101010"}},
+            {"node":4,"value":{"kind":"integer","value":"-7"}},
+            {"node":7,"value":{"kind":"real","numerator":"2","denominator":"6"}}
+        ]);
+        let capabilities = call(json!({"op":"capabilities"}));
+        let covered = bindings
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|b| b["value"]["kind"].as_str().unwrap())
+            .collect::<std::collections::BTreeSet<_>>();
+        let advertised = capabilities["binding_kinds"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|k| k.as_str().unwrap())
+            .collect::<std::collections::BTreeSet<_>>();
+        assert_eq!(covered, advertised);
+        let result = call(json!({"op":"replay","source":source,"bindings":bindings}));
         assert_eq!(result["status"], "verified");
         assert_eq!(result["original_terms_checked"], 4);
         assert_eq!(
