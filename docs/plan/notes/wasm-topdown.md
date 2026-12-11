@@ -628,3 +628,49 @@ No no-Lean skip was set. Broad gate runner v1/v2 stopped before testing on a
 tracked directory symlink: corpus/public is mode120000, not a submodule. Its
 replacement must fingerprint the link and actual external corpus contents.
 The catalog was regenerated after the new archival note became git-tracked.
+
+## 2026-12-11 — admitted arbitrary-precision root foundation and comparison
+
+Structured-search03704 validation is complete: actual debug and release each
+21736 Node checks,21736 Chromium checks and430 playground checks; seven isolated
+controls each killed exactly one intended test among261. Independent audit:
+`/var/tmp/axeyum-wasm-structured-search-independent-v4-audit.json`.
+
+ADR5220 and commits a072c465d/0dc900b23/8aa712725 add request-wide bignum-root
+admission and a checked native algebraic constructor. The legacy and admitted
+routes share derivative/division/GCD/squarefree/Sturm/Horner bodies. Admission
+precedes numeric copies, vector slots and predicted numerator/denominator growth;
+logical work and nominal storage are cumulative, not hard heap/time guarantees.
+The constructor independently counts exactly one distinct open-interval root,
+checks the native endpoint bracket and admits the owned payload. Budgeted exact
+rational comparison rechecks isolation and shares cumulative bisections across
+calls. It preserves promoted components and supplies no ordering on exhaustion.
+Squarefree-copy trimming was restored to preserve the old private helper contract;
+no wrong native verdict was observed. Legacy fixed-shape resource claims were
+clarified. Algebraic field/resultant work and complete original replay are still
+required before enabling an algebraic WASM wire.
+
+Final code frame8aa712725aeb6f6ceccec4e5feaa2769b8788bd5:125 IR unit tests and
+all seven integration suites115 PASS (83 IR,2 wide fuzz,6 datatype,13 algebraic
+field,7 bignum field,2 machine determinant,2 bignum determinant); all-target
+release Clippy PASS. Two isolated endpoint/refinement controls each produce
+exactly one named death among125. Independent native/control audit PASS:
+`/var/tmp/axeyum-wasm-admitted-root-independent-v2-audit.json`.
+Actual wasm32 release IR library build and target Clippy PASS; independent
+artifact audit `/var/tmp/axeyum-wasm-admitted-root-portable-independent-v1-audit.json`.
+This is IR portability evidence, not a new exported algebraic API, final binding
+runtime validation, theorem admission or full migration claim. Prior0dc frame121
+and one endpoint control also passed; retained receipts preserve both frames.
+
+On the separate frozen aac2125bf integration root, core-gates-v3 built and ran
+2011 full-profile release solver tests with2011passed/0failed/0ignored, exit0.
+Workspace/front-door/frontier and repaired fact predicates remain in progress.
+Those broad gates predate the new shared arithmetic changes and do not validate
+8aa. The main2bc aggregate/whole-ledger failures,3timeouts and2577unreached facts
+remain uncleared. Host Lean provisioning and the real Bool.and_comm audit passed
+without a no-Lean skip. No integration merge or push has occurred.
+
+Next: complete broad gates without mutating their frozen root; admit algebraic
+sign/refinement/field/resultant operations and full original replay; complete
+other typed sorts/model/evidence projection and the remaining provider roles.
+Fresh handoffs live under `/var/tmp/axeyum-wasm-active-handoff-2026-12-11-v*.json`.
