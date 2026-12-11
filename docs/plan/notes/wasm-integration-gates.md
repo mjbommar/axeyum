@@ -226,3 +226,28 @@ Net observed local free-space gain551587840bytes. Manifest
 f9d6e024d7da8956a9491b7ebbddfcefafdb69435e3381ce97d687af91b811be
 . Receipt `/var/tmp/axeyum-wasm-idle-cache-offload-v11-receipt.json`.
 No active original/corrected candidate cache or source was moved.
+
+## Corrected import review and front-door gates
+
+`combined-primary-import-review-v3.json` pins corrected0873f7272 against the
+then-current primary commit:51differing paths,46candidate imports,3generated
+indexes to regenerate,2newer primary records to preserve. Actual hashes and
+all required candidate/final-primary gate names are retained. No import done.
+Recheck primary commit/hashes before using this review after further lane edits.
+
+`combined-repaired-front-door-v2` waits for broad-independent-v1, then runs
+corpus_regression, online_string_front_door, word_first_fallback,
+qf_slia_fixed_splice, stoi_len_abstraction and progress_frontier with full
+features, release/locked and single-thread execution. Positive counts and
+actual executable populations required. Frontier uses --show-output so its
+reference-frame lines remain readable without interleaving test event lines.
+`combined-repaired-front-door-independent-v1` audits all6metadata-declared
+targets, retained binaries, event/listed populations, source and frontier JSON.
+Corrected local cache remains pinned through these controllers.
+
+The unstarted front-door-v1 controller was stopped before source capture to
+set existing AXEYUM_PROGRESS_FRONTIER_ARTIFACT_DIR to an explicit absolute
+/var/tmp destination. Frontier otherwise writes tracked bench-results inputs;
+no test was run before this correction. Scope/cancellation receipt retained as
+`front-door-artifact-scope-correction-v1.json`; v1terminal1 is supersession,
+not test failure. Updated gates do not alter test data or timing baselines.
