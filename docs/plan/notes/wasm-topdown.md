@@ -471,3 +471,16 @@ until the new ordinary model regression executes. The regression includes a
 small positive round trip, promoted numerator and denominator interpretations,
 replacement, deterministic component order and assignment conversion. It does
 not construct mathematical certificates or assert a wrong verdict.
+
+Rational a6 runtime v2 completed both profiles with21034 Node,21034 Chromium
+and406 playground checks each. Independent audit reconciles all14 stage exits,
+source hashes, generated packages/declarations, native IR108/integration83/
+fuzz2/bindings249 and denominator control249baseline/248+1mutant. Finite evidence
+only; the old404 observer rejection remains preserved.
+
+Model interpretation key followup: red source260143783 is snapshotted and the
+no-default-features model test population is running. The candidate comparator
+uses the unchanged i128 pair order for small values and exact BigInt component
+order for promoted values; no pool ID or narrowing. This is not yet a measured
+repair or wrong-verdict finding. Full native solver/workspace, final-source
+WASM integration and progress-frontier gates remain required.

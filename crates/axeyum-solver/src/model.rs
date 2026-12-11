@@ -136,11 +136,11 @@ impl Model {
     /// are kept in a deterministic, overflow-free order (lexicographic on the
     /// normalized `(numerator, denominator)` representation — a stable total
     /// order, not the numeric one, which suffices for reproducible output and
-    /// avoids the `Rational` `Ord` overflow panic on large model values).
+    /// preserves exact promoted components without depending on pool handles).
     pub fn set_real_div_zero(&mut self, numerator: Rational, quotient: Rational) {
         match self
             .real_div_zero
-            .binary_search_by_key(&div_zero_key(numerator), |&(n, _)| div_zero_key(n))
+            .binary_search_by(|&(n, _)| div_zero_cmp(n, numerator))
         {
             Ok(i) => self.real_div_zero[i].1 = quotient,
             Err(i) => self.real_div_zero.insert(i, (numerator, quotient)),
@@ -150,7 +150,7 @@ impl Model {
     /// The model-chosen value of `(/ numerator 0)`, if the model fixes one.
     pub fn real_div_zero(&self, numerator: Rational) -> Option<Rational> {
         self.real_div_zero
-            .binary_search_by_key(&div_zero_key(numerator), |&(n, _)| div_zero_key(n))
+            .binary_search_by(|&(n, _)| div_zero_cmp(n, numerator))
             .ok()
             .map(|i| self.real_div_zero[i].1)
     }
@@ -513,15 +513,19 @@ impl Model {
     }
 }
 
-/// A deterministic, overflow-free sort key for a `Rational`: the lexicographic
-/// pair of its normalized numerator and denominator. This is a stable total
-/// order (distinct rationals get distinct keys because the representation is in
-/// lowest terms with a positive denominator), used only to order the
-/// division-by-zero entries reproducibly — it deliberately avoids the numeric
-/// `Rational` `Ord`, which cross-multiplies and can overflow-panic on the large
-/// values a model may assign.
-fn div_zero_key(r: Rational) -> (i128, i128) {
-    (r.numerator(), r.denominator())
+/// Stable lexicographic order on exact normalized rational components.
+/// Small values retain their allocation-free ordering. Promoted values compare
+/// their actual components rather than narrowing them or using pool handles.
+fn div_zero_cmp(lhs: Rational, rhs: Rational) -> std::cmp::Ordering {
+    if !lhs.is_big() && !rhs.is_big() {
+        (lhs.numerator(), lhs.denominator()).cmp(&(rhs.numerator(), rhs.denominator()))
+    } else {
+        let lhs = lhs.to_big_rational();
+        let rhs = rhs.to_big_rational();
+        lhs.numer()
+            .cmp(rhs.numer())
+            .then_with(|| lhs.denom().cmp(rhs.denom()))
+    }
 }
 
 #[cfg(test)]

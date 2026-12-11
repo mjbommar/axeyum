@@ -18,16 +18,16 @@ integer11-node WASM; BV v1 focused tests reused old237 binary and ran0 tests.
 Failed receipts retained. Standalone v1 jobs are superseded by combined-source
 validation; cross-worktree shared-cache exits are invalid source evidence.
 Rational a6 native249, IR108/integration83/fuzz2 and Clippy PASS; denominator
-guard249 baseline/248+1 mutant PASS. Actual debug21034 Node/Chromium and406UI
-functional checks PASS. Runtime v1 observer expected404 and rejected406;
-source-derived406 authority fixes the missing shared busy/idle pair. Runtime
-v2 runs on the same unchanged a6 source/private cache; release still pending.
+guard249 baseline/248+1 mutant PASS. Both profiles21034 Node/Chromium and406UI
+PASS; independent native/source/log/binary/artifact/control audit PASS. Original
+v1 observer404/actual406 failure is retained; corrected v2 passed unchanged a6.
 Query c98 native query8 and native binding all-target Clippy PASS; focused7,
 full256 and actual runtime/controls are running in the frozen query worktree.
 Structured solver/model projection starts in a separate worktree. Source
 review suggests Model division interpretation keys still narrow promoted
 rational components; a new ordinary native regression tests that hypothesis.
-No observed failure or repair is claimed yet. Structured solving, model/evidence
+An exact component comparator repair is written; red snapshot and corrected
+source validation remain pending. No observed failure or validated repair yet. Structured solving, model/evidence
 projection, other typed sorts, rewrites/lowering, kernel, CAS and consumer
 workflows remain in the full goal. No deployment/completion claim.
 [Inventory, evidence and next steps](../notes/wasm-topdown.md).
