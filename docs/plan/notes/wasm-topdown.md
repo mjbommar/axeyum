@@ -528,3 +528,11 @@ PASS; browser/release and controls remain running. Structured37b IR109/83/2,
 query8 and all-target binding Clippy PASS; full261/runtime21732/430UI pending.
 Native model-key8612 independent repair audit PASS (old1positive/1panic,
 corrected2passing plus full-profile Clippy); full final-source gates remain.
+
+Algebraic bridge repair candidate uses the shared exact rational value for
+small-polynomial interval conversion, rational lifting and rational comparison.
+Negation occurs in BigInt, preserving the smallest i128 numerator as well as
+promoted components. The native constructor's caller-isolated root invariant
+is unchanged; no untrusted algebraic wire is introduced. Old641d7e260 snapshot
+contains two regressions; the corrected source also checks rational comparison
+for the genuine lifted values. Old and corrected execution remain pending.

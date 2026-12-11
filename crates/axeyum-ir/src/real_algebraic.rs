@@ -50,7 +50,7 @@ use axeyum_arith::big::Zero;
 
 use crate::poly_big::{
     BigAlgebraic, Combine, RootCounter, big_eval_int_at, big_poly_divides, big_root_object,
-    big_sign, bigint_poly_from_i128, bigrational_from_i128, combine_retry,
+    big_sign, bigint_poly_from_i128, combine_retry,
 };
 use crate::rational::Rational;
 
@@ -119,8 +119,8 @@ impl RealAlgebraic {
     #[must_use]
     pub fn new(poly: Vec<i128>, lo: Rational, hi: Rational) -> Option<RealAlgebraic> {
         let poly = poly.into_iter().map(BigInt::from).collect();
-        let lo = bigrational_from_i128(lo.numerator(), lo.denominator());
-        let hi = bigrational_from_i128(hi.numerator(), hi.denominator());
+        let lo = lo.to_big_rational();
+        let hi = hi.to_big_rational();
         RealAlgebraic::new_big(poly, lo, hi)
     }
 
@@ -153,20 +153,19 @@ impl RealAlgebraic {
     /// Represent a **rational** `c` as a degree-1 algebraic number: the unique
     /// root of `q·x − p` (where `c = p/q`, `q > 0`) in the open interval
     /// `(c − 1, c + 1)`. Used to lift a rational operand of algebraic field
-    /// arithmetic into the common [`RealAlgebraic`] form. `None` on overflow.
+    /// arithmetic into the common [`RealAlgebraic`] form. Uses exact components,
+    /// including promoted values; returns `None` if construction declines.
     ///
     /// (The value is rational, so the result's `compare_rational(&c)` is `Equal`;
     /// it is a structurally-valid single-root bracket — the field-arithmetic
     /// resultant treats it uniformly.)
     #[must_use]
     pub fn from_rational(c: Rational) -> Option<RealAlgebraic> {
-        // `c = p / q` with q > 0 (Rational keeps the denominator positive).
-        let p = c.numerator();
-        let q = c.denominator();
-        // poly = q·x − p (LSB-first [−p, q]); root is exactly c.
-        let poly = vec![BigInt::from(-p), BigInt::from(q)];
+        // Lift the shared exact value once. Negate in BigInt so even the
+        // smallest machine integer and promoted components remain exact.
+        let c_big = c.to_big_rational();
+        let poly = vec![-c_big.numer(), c_big.denom().clone()];
         // The bracket (c − 1, c + 1), built directly in bignum.
-        let c_big = bigrational_from_i128(p, q);
         let one = BigRational::from(BigInt::from(1));
         let lo = &c_big - &one;
         let hi = &c_big + &one;
@@ -324,7 +323,7 @@ impl RealAlgebraic {
     /// Returns `None` (→ decline) on non-convergence within `MAX_REFINE_STEPS`.
     #[must_use]
     pub fn compare_rational(&self, c: &Rational) -> Option<Ordering> {
-        let c_big = bigrational_from_i128(c.numerator(), c.denominator());
+        let c_big = c.to_big_rational();
         self.compare_big(&c_big)
     }
 
@@ -574,6 +573,7 @@ fn write_poly(f: &mut core::fmt::Formatter<'_>, coeffs: &[BigInt]) -> core::fmt:
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::poly_big::bigrational_from_i128;
 
     #[test]
     fn rational_lift_preserves_promoted_and_extreme_values() {
@@ -587,6 +587,7 @@ mod tests {
             let exact = value.to_big_rational();
             let lifted = RealAlgebraic::from_rational(value).expect("exact rational lift");
             assert_eq!(lifted.compare_big(&exact), Some(Ordering::Equal));
+            assert_eq!(lifted.compare_rational(&value), Some(Ordering::Equal));
             assert_eq!(
                 lifted.defining_poly(),
                 &[-exact.numer().clone(), exact.denom().clone()]

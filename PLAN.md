@@ -141,7 +141,9 @@ export or kernel admission. Five new binding tests and296 shared runtime
 assertions are written; native IR109/integration83/fuzz2/query8 and all-target binding Clippy PASS;
 bindings261 and actual runtime21732/430UI remain pending. Model-key repair8612
 focused2/full-profile Clippy and independent audit PASS. Algebraic convenience
-conversion narrowing is a source hypothesis under two new native regressions.
+conversion narrowing is under two new native regressions on a pinned old
+snapshot. Exact BigRational endpoint/lift/comparison repairs are written;
+regression and corrected-source results remain pending.
 Minimal-profile Clippy v1 rejected unused code; its failure remains preserved.
 Typed API guide now documents source ownership, model replay and ceilings.
 Other typed sorts, complete model/evidence projection, rewrites/lowering,
