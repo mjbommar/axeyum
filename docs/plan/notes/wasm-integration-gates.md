@@ -177,3 +177,17 @@ actual runtime builds. Workspace waits for independent runtime and existing
 normal-form broad audit; broad compilation waits for actual workspace binary
 audit before cache reuse. All original source frames remain unchanged and
 original dependent failures, when terminal, must be retained.
+
+## Unstarted queue supersession
+
+`combined-old-queue-supersession-v1-receipt.json` verifies9obsolete combined
+controllers intentionally stopped before any source frame, compilation or test
+measurement. Each terminal exit1 is an intentional supersession, not a test
+failure or pass. Their scripts/receipts remain retained; corrected candidate
+`combined-repaired-*` queue replaces them. Actual original homology controls,
+normal-form workspace/kernel run, combined host-overlap run and corrected-copy
+host/controls remain live and were not interrupted.
+
+The stop observer initially sampled the last exit file during its write and
+failed its immediate content assertion; reinspection confirmed all9terminated
+with exit1 and no source/measurement records. No process was restarted.
