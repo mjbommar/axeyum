@@ -22,7 +22,9 @@ public search APIs or browser execution. The original four E0308 failures remain
 retained. Native timing keeps std::time::Instant; wasm32 uses web_time::Instant.
 Primary2bc4c6be3 debug build/Clippy/Node8715 PASS; browser/UI/release pending.
 Actual aggregate controller waits for package completion; prior failure retained.
-Next: finish current integration/package gates; map
+Isolated ADR-5200/ir_json implementation adds request-owned Bool/BitVec DAG
+construction, inspection and closed evaluation with bounded admission; unvalidated.
+Next: validate typed-term slice; finish current integration/package gates; map
 construct/import, transform/plan, solve/optimize, model inspection, evidence,
 CAS and domain-consumer workflows to native capability families; implement
 missing relevant routes in dependency order with exact values, shared admission,

@@ -129,3 +129,20 @@ aggregate. Earlier aggregate exit1 remains unresolved until actual new results.
 The review /var/tmp/axeyum-wasm-typed-ir-boundary-review-v1.json retains source
 hashes and ownership, expansion-admission, memo-invalidation and scoped-command
 observations for the next typed IR contract; no new API is implemented by it.
+
+## Typed term implementation checkpoint — 2026-12-11
+
+ADR-5200 defines owned admitted DAGs before query/consumer extensions. The
+isolated ir_json slice constructs Bool/BitVec primitives, variables, explicit
+unary/binary operations, ite, extraction and concatenation; closed terms use
+native memoized evaluation. Input indices name earlier request nodes, while
+native canonical indices remain diagnostic. Exact full-width binary strings
+preserve widths on both sides of128. Symbol dependencies remain unevaluated
+unknown; no SAT/proof admission claim. Request bytes, nodes, width, depth and
+cumulative bit/work estimates are checked before native construction. Oversized
+input is declined before hashing. Five new ordinary host tests cover totality,
+sharing/type distinctions, invalid references/literals, independent resource
+populations, bit order and source binding. They are written, not yet run.
+Native/target Clippy, nonzero host tests, admission controls, actual browser/Node
+and full generated declarations remain required before this slice is validated.
+Primary package and aggregate pins remain unchanged in the separate checkout.

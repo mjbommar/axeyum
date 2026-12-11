@@ -1121,3 +1121,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [4500](adr-4500-matrix-actions-share-admission-and-preserve-image-scope.md) | Matrix actions share admission and preserve image scope | implementation in progress |
 | [5000](adr-5000-integer-normal-forms-share-production-and-replay-admission.md) | Integer normal forms share production and replay admission | implementation in progress |
 | [5100](adr-5100-homology-admits-complex-expansion-before-smith-work.md) | Homology admits complex expansion before Smith work | implementation in progress |
+| [5200](adr-5200-wasm-typed-terms-use-owned-admitted-dags.md) | WASM typed terms use owned, admitted DAGs | Accepted |
