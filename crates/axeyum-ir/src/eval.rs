@@ -1727,6 +1727,46 @@ mod overflow_tests {
     }
 
     #[test]
+    fn integer_bitvector_crossings_preserve_modular_bits_at_all_widths() {
+        use crate::{WideInt, WideUint};
+
+        // Independent expected bits: a sparse positive integer and its
+        // additive inverse, with nonzero information above the narrow range.
+        let magnitude = WideInt::parse("340282366920938463463374607431768211457").unwrap();
+        for negative in [false, true] {
+            let value = if negative {
+                magnitude.neg()
+            } else {
+                magnitude.clone()
+            };
+            for width in [129, 8, 128, 257] {
+                let mut arena = TermArena::new();
+                let integer = arena.int_const_big(value.clone());
+                let term = arena.int2bv(width, integer).unwrap();
+                let bits = (0..width)
+                    .map(|i| {
+                        if negative {
+                            i != 128
+                        } else {
+                            i == 0 || i == 128
+                        }
+                    })
+                    .collect::<Vec<_>>();
+                let expected = WideUint::from_lsb_bits(&bits);
+                let expected = if width <= 128 {
+                    Value::Bv {
+                        width,
+                        value: expected.to_u128(),
+                    }
+                } else {
+                    Value::WideBv(expected)
+                };
+                assert_eq!(eval(&arena, term, &Assignment::new()), Ok(expected));
+            }
+        }
+    }
+
+    #[test]
     fn integer_remainder_boundary_population_is_exact() {
         for (dividend, divisor, expected) in [
             (7, 3, 1),

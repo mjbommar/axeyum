@@ -284,3 +284,13 @@ signed/zero conventions, wide values/native declines, growth/malformed input,
 and deep symbolic construction. They have not run. Conversions/Real/FP and
 query interfaces remain pending. Native/target tests, new guard liveness and
 updated real Node/Chromium/worker evidence are required before validation.
+
+
+### Integer/BV crossing review, 2026-12-11
+
+Source inspection suggests the wide-BV result detour can run before the
+wide-integer operand guard. This is a hypothesis pending an ordinary native
+regression. A single native unit now checks exact modular conversion for
+positive/negative wide integers and narrow/wide output widths. No production
+change or public conversion exposure is included in this checkpoint. Expected
+full native IR population106; baseline105 remains the prior green result.
