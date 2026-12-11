@@ -139,8 +139,9 @@ alias/type/normalized-key errors are explicit. Native promoted-rational key
 regression confirmed7pass/1fail; canonical wide hashing repair written.
 Seven binding tests derive scalar coverage from the public kind authority;
 402 independent runtime checks are written. Expected
-native query8/bindings256; combined21436 runtime and422UI. Syntax/format and
-native/target/runtime/guard gates remain required. Structured solving, model/
+native query8 PASS; bindings256/combined21436 runtime/422UI remain pending.
+First binding Clippy stopped on two collapsible-if errors; corrected source
+requires fresh native/target/runtime/guard gates. Structured solving, model/
 evidence projection, other typed sorts, rewrites/lowering, kernel, CAS and
 consumer workflows remain in the full goal. No deployment/completion claim.
 [Inventory, evidence and next steps](docs/plan/notes/wasm-topdown.md).

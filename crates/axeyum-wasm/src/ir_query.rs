@@ -418,15 +418,14 @@ fn execute(
         return Err(Failure::Resource("query_source_byte_limit"));
     }
     let digest = crate::byte_digest(&encoded);
-    if let Some(expected) = expected {
-        if expected.len() != 64
+    if let Some(expected) = expected
+        && (expected.len() != 64
             || !expected
                 .bytes()
                 .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
-            || expected != digest
-        {
-            return Err(input("query source digest mismatch"));
-        }
+            || expected != digest)
+    {
+        return Err(input("query source digest mismatch"));
     }
     let mut nodes = source.nodes.clone();
     nodes.extend(binding_slice.iter().map(|b| b.value.node()));
@@ -485,15 +484,15 @@ fn execute(
     } else {
         None
     };
-    if let Some(assigned) = &assigned {
-        if original_roots.iter().all(|index| assigned[*index].closed) {
-            work = work.saturating_add(traversal_cost(
-                &source.nodes,
-                assigned,
-                &original_roots,
-                true,
-            )?);
-        }
+    if let Some(assigned) = &assigned
+        && original_roots.iter().all(|index| assigned[*index].closed)
+    {
+        work = work.saturating_add(traversal_cost(
+            &source.nodes,
+            assigned,
+            &original_roots,
+            true,
+        )?);
     }
     if work > MAX_QUERY_WORK {
         return Err(Failure::Resource("query_work_limit"));

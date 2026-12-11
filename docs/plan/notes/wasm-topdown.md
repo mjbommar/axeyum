@@ -459,3 +459,8 @@ on the actual256-test source. Primary actual aggregate is now in fact replay.
 The scalar fixture derives its required kind set from query capabilities, and
 static validation reconciles that set against the literal enum. A new admitted
 kind cannot silently leave the test named all admitted sorts with a blind spot.
+
+Query43a8 native query8 and query Clippy PASS. WASM Clippy rejected two
+collapsible-if statements before binding tests; dependent runtime and controls
+stopped without execution. Both conditionals are collapsed in the followup;
+failed v1 receipts remain preserved and revised-source gates are required.
