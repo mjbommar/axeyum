@@ -214,3 +214,15 @@ An actual offline wasm32 Cargo feature tree for corrected0873f7272 confirms
 solverfull plus kernel/string/FP dependencies and no selectedz3/z3-sys.
 `corrected-feature-graph-v1-audit.json` is dependency selection evidence only;
 its actual compilation/runtime validation remains separate.
+
+## Completed host cache retirement
+
+Inactive earlier combined cache archivev11 exited0 after both host and its
+independent audit passed and its9unstarted downstream controllers were retired.
+974files/559336325bytes preserved on NAS, original path retained by symlink.
+Full file hashes verified before/after copy and before local duplicate removal;
+positive retained executable listings: 225tests, 2354tests.
+Net observed local free-space gain551587840bytes. Manifest
+f9d6e024d7da8956a9491b7ebbddfcefafdb69435e3381ce97d687af91b811be
+. Receipt `/var/tmp/axeyum-wasm-idle-cache-offload-v11-receipt.json`.
+No active original/corrected candidate cache or source was moved.
