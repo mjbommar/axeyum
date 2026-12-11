@@ -323,3 +323,25 @@ Artifact/source checks were independently re-read after completion. Sizes are
 raw compiler outputs, not final package sizes or performance comparisons.
 All actual runtime, workspace/broad/front-door and full aggregate gates remain
 separate and required. Source and corrected local cache remain pinned.
+
+## Normal-form broad gates independently complete
+
+`normalforms-runtime-broad-v4` and independent-v4 exited0. Actual explicit
+full-feature solver:2010passed/0failed/0ignored, all2010authority tests listed
+and executed. Default-feature workspace all-target compilation:26workspace
+library targets covered,1067compiler artifact units. Source frame
+312dc24c4c5b053db11b494fd84de6cc4df34210cc96a0cc8d29ca3d67e45e09
+. Actual solver binary retained and hash/event/listed population verified;
+all-target JSON reconciled with Cargo metadata and build-finished success.
+Receipt `/var/tmp/axeyum-wasm-normalforms-runtime-broad-independent-v4-audit.json`.
+
+These complete the queued broad gates for normal-form component23300b0fc.
+They do not prove every feature combination, corrected0873source, global parity
+or primary full aggregate. That component source/cache is now released from
+its measurement pins. Corrected candidate remains frozen through its own
+replay/runtime/workspace/broad/front-door gates.
+
+Corrected raw debug/release compilation also has a separate completed audit:
+`combined-repaired-wasm-prebuild-independent-v1-audit.json` independently checks
+the full frozen frame, host-frame identity, module magic/size/hash and logs/exits.
+No Node/browser/UI execution is implied by that compile/artifact audit.

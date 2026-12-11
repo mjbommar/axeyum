@@ -21,7 +21,8 @@ fresh replay, actual debug/release runtime,26-library workspace/kernel, full
 solver/all-target and6front-door/frontier suites plus audits are queued/live.
 Frontier outputs explicitly go outside tracked inputs. Normal-form component
 workspace independently PASS:26libraries,8920passed/16ignored, kernel2654/1.
-Its explicit full-solver/all-target gates live. No source under test was edited.
+Its explicit full-solver2010/all-target26libraries+1067units independently PASS.
+No source under test was edited.
 9unstarted old combined controllers superseded; originals/receipts retained.
 Inactive caches archived with full hashes/positive binary lists; active caches
 unchanged. Proposed corrected import reviewv3 pins51paths:46imports,3generated
