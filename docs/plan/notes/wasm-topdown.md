@@ -269,3 +269,18 @@ WASM/Node/Chromium/UI gates are required before this joint source is validated.
 Full workspace/solver and genuine aggregate final-source gates remain pending.
 Primary2bc4c6be3 continues its unchanged actual aggregate in another checkout;
 no pass inferred until its terminal result. No push/deployment is authorized.
+
+## Integer DAG extension checkpoint — 2026-12-11
+
+A separate child of06f2f2ba9 keeps joint/native/aggregate pins unchanged.
+ADR-5201 adds integer literals/variables, native checked unary arithmetic,
+binary arithmetic and comparisons. Decimal strings preserve full magnitude;
+preflight bounds literal parsing and closed value growth in the same storage/
+work account as Bool/BV nodes. Symbol-dependent integer applications reserve
+metadata only and remain unevaluated, without bounding mathematical domains.
+The shape inference is factored from the cumulative admission loop; no budget
+resets or separate per-sort allowances. Four ordinary tests are written for
+signed/zero conventions, wide values/native declines, growth/malformed input,
+and deep symbolic construction. They have not run. Conversions/Real/FP and
+query interfaces remain pending. Native/target tests, new guard liveness and
+updated real Node/Chromium/worker evidence are required before validation.

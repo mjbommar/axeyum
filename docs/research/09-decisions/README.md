@@ -1122,3 +1122,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [5000](adr-5000-integer-normal-forms-share-production-and-replay-admission.md) | Integer normal forms share production and replay admission | implementation in progress |
 | [5100](adr-5100-homology-admits-complex-expansion-before-smith-work.md) | Homology admits complex expansion before Smith work | implementation in progress |
 | [5200](adr-5200-wasm-typed-terms-use-owned-admitted-dags.md) | WASM typed terms use owned, admitted DAGs | Accepted |
+| [5201](adr-5201-wasm-integer-dags-admit-growth-before-evaluation.md) | WASM integer DAGs admit growth before evaluation | Accepted |

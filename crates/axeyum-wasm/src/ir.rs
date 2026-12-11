@@ -19,14 +19,20 @@ enum Unary {
     Not,
     BvNot,
     BvNeg,
+    IntNeg,
+    IntAbs,
+    IntPow2,
 }
 impl Unary {
-    const NAMES: &[&str] = &["not", "bv_not", "bv_neg"];
+    const NAMES: &[&str] = &["not", "bv_not", "bv_neg", "int_neg", "int_abs", "int_pow2"];
     fn native(self, arena: &mut TermArena, a: TermId) -> Result<TermId, IrError> {
         match self {
             Self::Not => arena.not(a),
             Self::BvNot => arena.bv_not(a),
             Self::BvNeg => arena.bv_neg(a),
+            Self::IntNeg => arena.int_neg(a),
+            Self::IntAbs => arena.int_abs(a),
+            Self::IntPow2 => arena.int_pow2(a),
         }
     }
 }
@@ -64,13 +70,23 @@ enum Binary {
     BvSgt,
     BvSge,
     BvComp,
+    IntAdd,
+    IntSub,
+    IntMul,
+    IntDiv,
+    IntMod,
+    IntLt,
+    IntLe,
+    IntGt,
+    IntGe,
 }
 impl Binary {
     const NAMES: &[&str] = &[
         "and", "or", "xor", "implies", "eq", "bv_and", "bv_or", "bv_xor", "bv_nand", "bv_nor",
         "bv_xnor", "bv_add", "bv_sub", "bv_mul", "bv_udiv", "bv_urem", "bv_sdiv", "bv_srem",
         "bv_smod", "bv_shl", "bv_lshr", "bv_ashr", "bv_ult", "bv_ule", "bv_ugt", "bv_uge",
-        "bv_slt", "bv_sle", "bv_sgt", "bv_sge", "bv_comp",
+        "bv_slt", "bv_sle", "bv_sgt", "bv_sge", "bv_comp", "int_add", "int_sub", "int_mul",
+        "int_div", "int_mod", "int_lt", "int_le", "int_gt", "int_ge",
     ];
     fn native(self, arena: &mut TermArena, a: TermId, b: TermId) -> Result<TermId, IrError> {
         match self {
@@ -105,6 +121,15 @@ impl Binary {
             Self::BvSgt => arena.bv_sgt(a, b),
             Self::BvSge => arena.bv_sge(a, b),
             Self::BvComp => arena.bv_comp(a, b),
+            Self::IntAdd => arena.int_add(a, b),
+            Self::IntSub => arena.int_sub(a, b),
+            Self::IntMul => arena.int_mul(a, b),
+            Self::IntDiv => arena.int_div(a, b),
+            Self::IntMod => arena.int_mod(a, b),
+            Self::IntLt => arena.int_lt(a, b),
+            Self::IntLe => arena.int_le(a, b),
+            Self::IntGt => arena.int_gt(a, b),
+            Self::IntGe => arena.int_ge(a, b),
         }
     }
 }
@@ -112,6 +137,12 @@ impl Binary {
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Node {
+    Integer {
+        value: String,
+    },
+    IntegerVariable {
+        name: String,
+    },
     Bool {
         value: bool,
     },
@@ -185,6 +216,117 @@ fn name(value: &str) -> Result<(), Failure> {
     }
     Ok(())
 }
+fn integer_width(value: &str) -> Result<u32, Failure> {
+    let digits = value.strip_prefix('-').unwrap_or(value);
+    if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(input("integer literals require signed decimal strings"));
+    }
+    u32::try_from(digits.len())
+        .ok()
+        .and_then(|n| n.checked_mul(4))
+        .and_then(|n| n.checked_add(1))
+        .ok_or(Failure::Resource("ir_width_limit"))
+}
+impl Node {
+    fn shape(&self, earlier: &[Shape]) -> Result<Shape, Failure> {
+        let references = match self {
+            Self::Unary { arg, .. } | Self::Extract { arg, .. } => vec![*arg],
+            Self::Binary { lhs, rhs, .. }
+            | Self::Concat {
+                high: lhs,
+                low: rhs,
+            } => vec![*lhs, *rhs],
+            Self::Ite {
+                condition,
+                then_node,
+                else_node,
+            } => vec![*condition, *then_node, *else_node],
+            _ => vec![],
+        };
+        let deps = references
+            .into_iter()
+            .map(|i| reference(earlier, i))
+            .collect::<Result<Vec<_>, _>>()?;
+        let maximum = deps.iter().map(|s| s.width).max().unwrap_or(1);
+        let width = match self {
+            Self::Bool { .. } => 1,
+            Self::Integer { value } => integer_width(value)?,
+            Self::BitVector { bits } => {
+                if bits.is_empty() || !bits.bytes().all(|b| b == b'0' || b == b'1') {
+                    return Err(input("bit-vector literals require nonempty binary strings"));
+                }
+                u32::try_from(bits.len()).map_err(|_| Failure::Resource("ir_width_limit"))?
+            }
+            Self::BoolVariable { name: n } | Self::IntegerVariable { name: n } => {
+                name(n)?;
+                1
+            }
+            Self::BitVectorVariable { name: n, width } => {
+                name(n)?;
+                *width
+            }
+            Self::Unary {
+                kind: Unary::IntNeg | Unary::IntAbs,
+                ..
+            } => maximum
+                .checked_add(1)
+                .ok_or(Failure::Resource("ir_width_limit"))?,
+            Self::Unary {
+                kind: Unary::IntPow2,
+                ..
+            } => maximum.max(127),
+            Self::Binary {
+                kind: Binary::IntAdd | Binary::IntSub | Binary::IntDiv | Binary::IntMod,
+                ..
+            } => maximum
+                .checked_add(1)
+                .ok_or(Failure::Resource("ir_width_limit"))?,
+            Self::Binary {
+                kind: Binary::IntMul,
+                ..
+            }
+            | Self::Concat { .. } => deps[0]
+                .width
+                .checked_add(deps[1].width)
+                .ok_or(Failure::Resource("ir_width_limit"))?,
+            _ => maximum,
+        };
+        let variable = matches!(
+            self,
+            Self::BoolVariable { .. }
+                | Self::BitVectorVariable { .. }
+                | Self::IntegerVariable { .. }
+        );
+        let closed = !variable && deps.iter().all(|s| s.closed);
+        // A symbolic integer expression stores an application, not a bounded
+        // integer value. No magnitude is assumed until an assignment exists.
+        let symbolic_integer = !closed
+            && matches!(
+                self,
+                Self::Unary {
+                    kind: Unary::IntNeg | Unary::IntAbs | Unary::IntPow2,
+                    ..
+                } | Self::Binary {
+                    kind: Binary::IntAdd
+                        | Binary::IntSub
+                        | Binary::IntMul
+                        | Binary::IntDiv
+                        | Binary::IntMod
+                        | Binary::IntLt
+                        | Binary::IntLe
+                        | Binary::IntGt
+                        | Binary::IntGe,
+                    ..
+                }
+            );
+        let width = if symbolic_integer { 1 } else { width };
+        Ok(Shape {
+            width,
+            depth: 1 + deps.iter().map(|s| s.depth).max().unwrap_or(0),
+            closed,
+        })
+    }
+}
 fn admit(nodes: &[Node]) -> Result<Vec<Shape>, Failure> {
     if nodes.len() > MAX_NODES {
         return Err(Failure::Resource("ir_node_limit"));
@@ -192,87 +334,28 @@ fn admit(nodes: &[Node]) -> Result<Vec<Shape>, Failure> {
     let mut shapes = Vec::with_capacity(nodes.len());
     let (mut bits, mut work) = (0_u64, 0_u64);
     for node in nodes {
-        let mut deps = Vec::with_capacity(3);
-        let (width, closed) = match node {
-            Node::Bool { .. } => (1, true),
-            Node::BitVector { bits } => {
-                if bits.is_empty() || !bits.bytes().all(|b| b == b'0' || b == b'1') {
-                    return Err(input("bit-vector literals require nonempty binary strings"));
-                }
-                (
-                    u32::try_from(bits.len()).map_err(|_| Failure::Resource("ir_width_limit"))?,
-                    true,
-                )
-            }
-            Node::BoolVariable { name: n } => {
-                name(n)?;
-                (1, false)
-            }
-            Node::BitVectorVariable { name: n, width } => {
-                name(n)?;
-                (*width, false)
-            }
-            Node::Unary { arg, .. } | Node::Extract { arg, .. } => {
-                let shape = reference(&shapes, *arg)?;
-                deps.push(shape);
-                (shape.width, shape.closed)
-            }
-            Node::Binary { lhs, rhs, .. }
-            | Node::Concat {
-                high: lhs,
-                low: rhs,
-            } => {
-                let a = reference(&shapes, *lhs)?;
-                let b = reference(&shapes, *rhs)?;
-                deps.extend([a, b]);
-                let width = if matches!(node, Node::Concat { .. }) {
-                    a.width
-                        .checked_add(b.width)
-                        .ok_or(Failure::Resource("ir_width_limit"))?
-                } else {
-                    a.width.max(b.width)
-                };
-                (width, a.closed && b.closed)
-            }
-            Node::Ite {
-                condition,
-                then_node,
-                else_node,
-            } => {
-                for index in [condition, then_node, else_node] {
-                    deps.push(reference(&shapes, *index)?);
-                }
-                (
-                    deps.iter().map(|s| s.width).max().unwrap_or(1),
-                    deps.iter().all(|s| s.closed),
-                )
-            }
-        };
-        if width == 0 {
+        let shape = node.shape(&shapes)?;
+        if shape.width == 0 {
             return Err(input("bit-vector width must be positive"));
         }
-        if width > MAX_WIDTH {
+        if shape.width > MAX_WIDTH {
             return Err(Failure::Resource("ir_width_limit"));
         }
-        let depth = 1 + deps.iter().map(|s| s.depth).max().unwrap_or(0);
-        if depth > MAX_DEPTH {
+        if shape.depth > MAX_DEPTH {
             return Err(Failure::Resource("ir_depth_limit"));
         }
-        // Conservative logical admission for primitive builders, memoized wide
-        // evaluation and retained wire output; this is not a WASM RSS probe.
-        bits += u64::from(width);
-        work += u64::from(width).pow(2) + 1;
+        // Closed-value precision and retained storage share one conservative
+        // account. Unassigned integer symbols reserve stored metadata only;
+        // their mathematical domains are unrestricted and never evaluated here.
+        bits += u64::from(shape.width);
+        work += u64::from(shape.width).pow(2) + 1;
         if bits > MAX_BITS {
             return Err(Failure::Resource("ir_cumulative_bit_limit"));
         }
         if work > MAX_WORK {
             return Err(Failure::Resource("ir_work_limit"));
         }
-        shapes.push(Shape {
-            width,
-            depth,
-            closed,
-        });
+        shapes.push(shape);
     }
     Ok(shapes)
 }
@@ -281,6 +364,8 @@ fn bits_value(bits: &str) -> axeyum_ir::WideUint {
 }
 fn value_json(value: NativeValue) -> Value {
     match value {
+        NativeValue::Int(value) => json!({"kind":"integer","value":value.to_string()}),
+        NativeValue::WideInt(value) => json!({"kind":"integer","value":value.to_string()}),
         NativeValue::Bool(value) => json!({"kind":"bool","value":value}),
         NativeValue::Bv { width, value } => {
             json!({"kind":"bit_vector","bits":format!("{value:0width$b}",width=width as usize)})
@@ -297,6 +382,11 @@ fn build(nodes: Vec<Node>) -> Result<Value, Failure> {
     let mut terms = Vec::with_capacity(nodes.len());
     for node in nodes {
         let term = match node {
+            Node::Integer { value } => arena.int_const_big(
+                axeyum_ir::WideInt::parse(&value)
+                    .ok_or_else(|| input("invalid integer literal"))?,
+            ),
+            Node::IntegerVariable { name } => arena.int_var(&name)?,
             Node::Bool { value } => arena.bool_const(value),
             Node::BitVector { bits } => {
                 let wide = bits_value(&bits);
@@ -325,6 +415,7 @@ fn build(nodes: Vec<Node>) -> Result<Value, Failure> {
     let mut rows = Vec::with_capacity(terms.len());
     for (index, term) in terms.into_iter().enumerate() {
         let sort = match arena.sort_of(term) {
+            Sort::Int => json!({"kind":"integer"}),
             Sort::Bool => json!({"kind":"bool"}),
             Sort::BitVec(width) => json!({"kind":"bit_vector","width":width}),
             _ => return Err(input("unexpected sort outside admitted slice")),
@@ -357,7 +448,7 @@ fn response(request: &str) -> Value {
     };
     let result = match parsed {
         Request::Capabilities => Ok(
-            json!({"status":"ok","sorts":["bool","bit_vector"],"unary":Unary::NAMES,"binary":Binary::NAMES,"nodes":["bool","bit_vector","bool_variable","bit_vector_variable","unary","binary","ite","extract","concat"],"references":"earlier request node indices; native indices are diagnostic only","bit_encoding":"full-width MSB-first binary strings","evaluation":"closed terms only; symbol dependencies remain unknown","limits":{"input_bytes":MAX_BYTES,"nodes":MAX_NODES,"width":MAX_WIDTH,"depth":MAX_DEPTH,"cumulative_bits":MAX_BITS,"cumulative_work_estimate":MAX_WORK}}),
+            json!({"status":"ok","sorts":["bool","bit_vector","integer"],"unary":Unary::NAMES,"binary":Binary::NAMES,"nodes":["integer","integer_variable","bool","bit_vector","bool_variable","bit_vector_variable","unary","binary","ite","extract","concat"],"references":"earlier request node indices; native indices are diagnostic only","bit_encoding":"full-width MSB-first binary strings","integer_encoding":"signed decimal strings","integer_arithmetic":"native checked range; overflow and unsupported wide combinations remain unknown; zero-divisor values follow the evaluator completion","evaluation":"closed terms only; symbol dependencies remain unknown","limits":{"input_bytes":MAX_BYTES,"nodes":MAX_NODES,"width":MAX_WIDTH,"depth":MAX_DEPTH,"cumulative_bits":MAX_BITS,"cumulative_work_estimate":MAX_WORK}}),
         ),
         Request::Build { nodes } => build(nodes),
     };
@@ -367,7 +458,7 @@ fn response(request: &str) -> Value {
         Err(Failure::Resource(reason)) => json!({"status":"unknown","reason":reason}),
     }
 }
-/// Construct a request-owned typed Bool/BitVec DAG and evaluate closed terms.
+/// Construct a request-owned typed Bool/BitVec/Int DAG and evaluate closed terms.
 /// References are earlier request indices, never raw native handles. Resource
 /// ceilings return unknown. This does not decide satisfiability or admit proofs.
 #[wasm_bindgen]
@@ -507,5 +598,101 @@ mod tests {
             super::super::byte_digest(request.as_bytes())
         );
         assert_eq!(result["kernel_admitted"], false);
+    }
+}
+
+#[cfg(test)]
+mod integer_tests {
+    use super::*;
+    fn run(nodes: Value) -> Value {
+        serde_json::from_str(&ir_json(&json!({"op":"build","nodes":nodes}).to_string())).unwrap()
+    }
+    #[test]
+    fn signed_euclidean_and_zero_completion_values_are_exact() {
+        for (a, b, q, r) in [
+            (7, 3, 2, 1),
+            (-7, 3, -3, 2),
+            (7, -3, -2, 1),
+            (-7, -3, 3, 2),
+            (7, 0, 0, 7),
+        ] {
+            let result = run(json!([
+                {"op":"integer","value":a.to_string()},
+                {"op":"integer","value":b.to_string()},
+                {"op":"binary","kind":"int_div","lhs":0,"rhs":1},
+                {"op":"binary","kind":"int_mod","lhs":0,"rhs":1}
+            ]));
+            assert_eq!(result["status"], "ok");
+            assert_eq!(
+                result["nodes"][2]["evaluation"]["value"]["value"],
+                q.to_string()
+            );
+            assert_eq!(
+                result["nodes"][3]["evaluation"]["value"]["value"],
+                r.to_string()
+            );
+            assert_eq!(result["nodes"][2]["sort"]["kind"], "integer");
+        }
+    }
+    #[test]
+    fn wide_integer_values_and_native_declines_keep_their_distinctions() {
+        let huge = "340282366920938463463374607431768211456";
+        let result = run(json!([
+            {"op":"integer","value":huge},{"op":"integer","value":"1"},
+            {"op":"binary","kind":"int_add","lhs":0,"rhs":1},
+            {"op":"integer","value":i128::MAX.to_string()},
+            {"op":"binary","kind":"int_add","lhs":3,"rhs":1},
+            {"op":"integer","value":"127"},
+            {"op":"unary","kind":"int_pow2","arg":5}
+        ]));
+        assert_eq!(
+            result["nodes"][2]["evaluation"]["value"]["value"],
+            "340282366920938463463374607431768211457"
+        );
+        for index in [4, 6] {
+            assert_eq!(
+                result["nodes"][index]["evaluation"]["reason"],
+                "native_evaluation_declined"
+            );
+        }
+        assert_eq!(result["kernel_admitted"], false);
+    }
+    #[test]
+    fn integer_precision_growth_is_admitted_before_native_evaluation() {
+        let value = "1".repeat(400);
+        let result = run(json!([
+            {"op":"integer","value":value},
+            {"op":"binary","kind":"int_mul","lhs":0,"rhs":0},
+            {"op":"binary","kind":"int_mul","lhs":1,"rhs":1}
+        ]));
+        assert_eq!(result["reason"], "ir_width_limit");
+        assert_eq!(
+            run(json!([{"op":"integer","value":"1".repeat(1024)}]))["reason"],
+            "ir_width_limit"
+        );
+        for text in ["", "-", "+1", "1.5", " 1"] {
+            assert_eq!(
+                run(json!([{"op":"integer","value":text}]))["status"],
+                "error"
+            );
+        }
+    }
+    #[test]
+    fn symbolic_integer_domains_are_unrestricted_and_unevaluated() {
+        let mut nodes = vec![json!({"op":"integer_variable","name":"x"})];
+        for index in 0..100 {
+            nodes.push(json!({"op":"binary","kind":"int_mul","lhs":index,"rhs":index}));
+        }
+        let result = run(json!(nodes));
+        assert_eq!(result["status"], "ok");
+        assert_eq!(result["nodes"][100]["sort"]["kind"], "integer");
+        assert_eq!(
+            result["nodes"][100]["evaluation"]["reason"],
+            "unassigned_symbol_dependency"
+        );
+        assert_eq!(
+            run(json!([{"op":"integer","value":"0001"},{"op":"integer","value":"1"}]))["native_nodes"],
+            1
+        );
     }
 }

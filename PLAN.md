@@ -137,7 +137,10 @@ guard mutant independently reconcile. Original control recorder exit1 retained
 This checkpoint imports verified UI sources and native correction together.
 Native source frame exactly matches green9b829a4c. Prototype bundles omit the
 new native correction; fresh joint binding/runtime gates remain required.
-Next: validate joint source, then extend remaining typed sorts, query/planning/
+Isolated integer extension adds decimal literals/variables and checked native
+arithmetic/comparison with preflight growth accounting; four tests written,
+not yet run. Symbolic domains stay unrestricted; no assignment is evaluated.
+Next: validate integer extension and joint source; extend query/planning/
 lowering, CAS and domain consumers. Final relevant workspace/solver/aggregate
 gates and operation-level relevance/coverage audit remain required.
 [Inventory, evidence and next steps](docs/plan/notes/wasm-topdown.md).
