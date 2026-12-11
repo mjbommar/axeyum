@@ -940,3 +940,16 @@ live in a fresh private target. Source inventory/pre-post stage verification:
 `...-portable-v1.py`; no terminal build/Clippy/runtime claim. Rust source frozen.
 Additional genuine-value resource cases are drafted outside the tree at
 `/var/tmp/axeyum-algebraic-model-resource-cases-draft.rs`; not applied or tested.
+
+Algebraic model native v1 is terminal:265passed/1failed/0ignored, population266
+reconciled to retained binary/listing. All four new cases passed, including
+native x²=2 exact model projection and original replay. Existing each-kind
+search coverage fixture still enumerates four kinds against advertised five;
+this is the single named failure, not a whole-suite pass. Retention receipt:
+`/var/tmp/axeyum-wasm-algebraic-model-wire-v1-failure-retained.json`. Fixture
+correction is pending while the portable runner verifies frozen Rust hashes.
+New shared Node/browser module wasm-algebraic-model-cases.mjs declares351 checks:
+six genuine roots, three policies, source association, native model projection,
+serialized replay and ordinary unequal rational assignments. Added to runtime
+aggregate. node --check passes for module/aggregate; only population metadata
+was imported, no host mock or WASM execution. Actual runtime remains pending.

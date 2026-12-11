@@ -1,3 +1,4 @@
+import {checkAlgebraicModels} from './wasm-algebraic-model-cases.mjs';
 import {checkTypedQuerySearch} from './wasm-query-solve-cases.mjs';
 import {checkTypedQueries} from './wasm-query-cases.mjs';
 import {checkTypedReals} from './wasm-ir-real-cases.mjs';
@@ -2094,5 +2095,6 @@ export function checkRuntime(wasm) {
   checks += checkTypedReals(wasm);
   checks += checkTypedQueries(wasm);
   checks += checkTypedQuerySearch(wasm);
+  checks += checkAlgebraicModels(wasm);
   return checks;
 }
