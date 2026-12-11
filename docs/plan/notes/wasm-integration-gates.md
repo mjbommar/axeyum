@@ -426,3 +426,26 @@ Original runtime-v1 count-mismatch exit1 remains retained. No assertions or
 repository source were changed to obtain this result. Actual release validation
 has started; paired independent runtime audit and later workspace/broad/front-
 door/full primary aggregate gates remain pending. No overall completion claim.
+
+## Corrected actual debug/release runtime independently complete
+
+`combined-repaired-target-v2` and independent-v2 exited0. Actual debug and
+release each passed build/Clippy/bindgen, Node8715, Chromium8715 and strict
+playground372. Independent audit checked14stage exits, full frozen inputs,
+per-profile artifact hashes, browser counts and final playground package
+identity. Source frame
+b4589f2e53977b4d7c753261cfc7058bba7734a3493e99ac58f970bf75eb54c4
+. No assertions/source changed for the corrected strict count. Original
+runtime-v1 counter-mismatch failure and partial artifacts remain retained.
+
+Actual release generated WASM16770581bytes/4809678gzip bytes.
+Two-file web package retained with source/audit/hash receipt at
+`/nas3/data/axeyum/retained-wasm-builds/2026-12-10/corrected-release-runtime-v2`.
+This is a validated local package, not deployment, universal correctness,
+performance improvement or kernel admission of native CAS receipts.
+
+Corrected `combined-repaired-workspace-kernel-v2` has captured inputs and
+started actual26-library workspace/kernel validation. Preserve that live run
+and its local cache/source. Its independent binary audit, broad-v2, six
+front-door-v3 suites and final primary integration/actual package/full aggregate
+remain required. Main primary Rust/package is still the earlier0a0checkpoint.

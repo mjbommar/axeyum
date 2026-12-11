@@ -16,8 +16,9 @@ SURVIVALS. Corrected0873f7272 check/Clippy/1focused/225host and2fresh copy
 guard deletions independently PASS. Explicit8original+2fresh source bridge PASS;
 not a fresh all11-guard run. Raw debug/release wasm32 builds PASS; no actual
 runtime result yet. Fresh publication/replay controls PASS:2baselines,2guard
-deletions each kill1test. Complete debug runtime-v2 PASS:Node/Chromium8715each,
-UI372, source/artifacts unchanged. Release running; paired audit pending.
+deletions each kill1test. Actual debug+release runtime-v2 independently PASS:
+Node/Chromium8715each andUI372per profile;14stage exits/source/artifacts checked.
+Validated release package retained; corrected26-library workspace/kernel running.
 Old UI driver exit1 (expected368) retained;372derived352+2*(8+2), no assertions
 changed. Old failures/partial packages retained.
 Corrected0873source remains frozen in isolated realsets worktree. Its bridge,
