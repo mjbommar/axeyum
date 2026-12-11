@@ -7,6 +7,10 @@
 use axeyum_arith::big::{BigInt, BigRational, Zero};
 use core::cmp::Ordering;
 
+#[path = "admitted_algebraic.rs"]
+mod algebraic;
+pub(crate) use algebraic::{compare_isolated, isolated_payload, sign_isolated};
+
 /// Request-wide numeric limits. All counters are cumulative; none is refunded.
 #[derive(Clone, Copy, Debug)]
 pub struct Limits {
@@ -454,14 +458,17 @@ impl RootAnalysis {
     pub fn new(coefficients: &[BigInt], budget: &mut Budget) -> Result<Self, Error> {
         let mut arithmetic = Arithmetic::admitted(budget);
         let p = arithmetic.input(coefficients)?;
-        let degree = arithmetic.degree(&p)?.ok_or(Error::Arithmetic)?;
+        Self::prepare(&p, &mut arithmetic)
+    }
+    fn prepare(p: &[BigRational], arithmetic: &mut Arithmetic<'_>) -> Result<Self, Error> {
+        let degree = arithmetic.degree(p)?.ok_or(Error::Arithmetic)?;
         if degree == 0 {
             return Ok(Self {
                 chain: Vec::new(),
                 constant: true,
             });
         }
-        let sf = arithmetic.squarefree(&p, degree)?;
+        let sf = arithmetic.squarefree(p, degree)?;
         let chain = arithmetic.chain(&sf, degree)?;
         Ok(Self {
             chain,
@@ -479,7 +486,14 @@ impl RootAnalysis {
         hi: &BigRational,
         budget: &mut Budget,
     ) -> Result<usize, Error> {
-        let mut arithmetic = Arithmetic::admitted(budget);
+        self.count_open_using(lo, hi, &mut Arithmetic::admitted(budget))
+    }
+    fn count_open_using(
+        &self,
+        lo: &BigRational,
+        hi: &BigRational,
+        arithmetic: &mut Arithmetic<'_>,
+    ) -> Result<usize, Error> {
         if arithmetic.compare(lo, hi)? != Ordering::Less {
             return Err(Error::Arithmetic);
         }
@@ -496,111 +510,6 @@ impl RootAnalysis {
             Ok(count)
         }
     }
-}
-
-/// Compare an independently isolated algebraic value with an exact rational.
-pub(crate) fn compare_isolated(
-    polynomial: &[BigInt],
-    lower: &BigRational,
-    upper: &BigRational,
-    other: &BigRational,
-    budget: &mut Budget,
-) -> Result<Ordering, Error> {
-    let analysis = RootAnalysis::new(polynomial, budget)?;
-    if analysis.count_open(lower, upper, budget)? != 1 {
-        return Err(Error::Arithmetic);
-    }
-    let mut arithmetic = Arithmetic::admitted(budget);
-    let original = arithmetic.input(polynomial)?;
-    let left_sign = super::big_sign(&arithmetic.eval(&original, lower)?);
-    let right_sign = super::big_sign(&arithmetic.eval(&original, upper)?);
-    if !matches!(
-        (left_sign, right_sign),
-        (crate::Sign::Neg, crate::Sign::Pos) | (crate::Sign::Pos, crate::Sign::Neg)
-    ) {
-        return Err(Error::Arithmetic);
-    }
-    if arithmetic.compare(other, lower)? != Ordering::Greater {
-        return Ok(Ordering::Greater);
-    }
-    if arithmetic.compare(other, upper)? != Ordering::Less {
-        return Ok(Ordering::Less);
-    }
-    if arithmetic.eval(&original, other)?.is_zero() {
-        return Ok(Ordering::Equal);
-    }
-    let mut lo = arithmetic.clone_value(lower)?;
-    let mut hi = arithmetic.clone_value(upper)?;
-    arithmetic.value(2, 1, false)?;
-    let two = BigRational::from(BigInt::from(2));
-    loop {
-        arithmetic
-            .budget
-            .as_mut()
-            .ok_or(Error::Arithmetic)?
-            .refinement()?;
-        let sum = arithmetic.binary(&lo, &hi, 0)?;
-        let midpoint = arithmetic.binary(&sum, &two, 3)?;
-        let sign = super::big_sign(&arithmetic.eval(&original, &midpoint)?);
-        if sign == crate::Sign::Zero {
-            return arithmetic.compare(&midpoint, other);
-        }
-        if sign == left_sign {
-            lo = midpoint;
-        } else {
-            hi = midpoint;
-        }
-        if arithmetic.compare(other, &lo)? != Ordering::Greater {
-            return Ok(Ordering::Greater);
-        }
-        if arithmetic.compare(other, &hi)? != Ordering::Less {
-            return Ok(Ordering::Less);
-        }
-    }
-}
-
-/// Independently establish the native sign bracket and unique-root invariant,
-/// then admit the owned payload before constructing a native algebraic value.
-pub(crate) struct IsolatedPayload {
-    pub(crate) polynomial: Vec<BigInt>,
-    pub(crate) lo: BigRational,
-    pub(crate) hi: BigRational,
-}
-
-pub(crate) fn isolated_payload(
-    polynomial: &[BigInt],
-    lo: &BigRational,
-    hi: &BigRational,
-    budget: &mut Budget,
-) -> Result<Option<IsolatedPayload>, Error> {
-    let analysis = RootAnalysis::new(polynomial, budget)?;
-    if analysis.count_open(lo, hi, budget)? != 1 {
-        return Ok(None);
-    }
-    let mut arithmetic = Arithmetic::admitted(budget);
-    let original = arithmetic.input(polynomial)?;
-    let left = super::big_sign(&arithmetic.eval(&original, lo)?);
-    let right = super::big_sign(&arithmetic.eval(&original, hi)?);
-    if !matches!(
-        (left, right),
-        (crate::Sign::Neg, crate::Sign::Pos) | (crate::Sign::Pos, crate::Sign::Neg)
-    ) {
-        return Ok(None);
-    }
-    arithmetic.dimensions::<(Vec<BigInt>, BigRational, BigRational)>(1, false)?;
-    arithmetic.dimensions::<BigInt>(polynomial.len(), true)?;
-    let mut owned = Vec::with_capacity(polynomial.len());
-    for coefficient in polynomial {
-        arithmetic.value(coefficient.bits(), 1, false)?;
-        owned.push(coefficient.clone());
-    }
-    let lo = arithmetic.clone_value(lo)?;
-    let hi = arithmetic.clone_value(hi)?;
-    Ok(Some(IsolatedPayload {
-        polynomial: owned,
-        lo,
-        hi,
-    }))
 }
 
 #[cfg(test)]
@@ -827,6 +736,154 @@ mod tests {
             Err(Error::Refinements)
         );
         assert_eq!(budget.usage().refinements, 1);
+        // Sign analysis spends the same request-wide bisection allowance.
+        let mut signs = Budget::new(Limits {
+            refinements: 3,
+            ..roomy()
+        });
+        assert_eq!(
+            value.sign_at_big_admitted(&polynomial(&[-4, 3]), &mut signs),
+            Ok(crate::Sign::Pos)
+        );
+        assert_eq!(signs.usage().refinements, 3);
+        assert_eq!(
+            value.sign_at_big_admitted(&polynomial(&[-4, 3]), &mut signs),
+            Err(Error::Refinements)
+        );
+        assert_eq!(signs.usage().refinements, 3);
+    }
+    #[test]
+    fn admitted_polynomial_signs_are_exact() {
+        let mut budget = Budget::new(roomy());
+        let value = crate::RealAlgebraic::new_big_admitted(
+            &polynomial(&[-2, 0, 1]),
+            &integer(1),
+            &integer(2),
+            &mut budget,
+        )
+        .unwrap()
+        .unwrap();
+        for (query, expected) in [
+            (vec![0, 1], crate::Sign::Pos),
+            (vec![-2, 1], crate::Sign::Neg),
+            (vec![-2, 0, 1], crate::Sign::Zero),
+            (vec![7], crate::Sign::Pos),
+            (vec![-7], crate::Sign::Neg),
+            (vec![0], crate::Sign::Zero),
+        ] {
+            assert_eq!(
+                value.sign_at_big_admitted(&polynomial(&query), &mut budget),
+                Ok(expected)
+            );
+        }
+        let rational = crate::RealAlgebraic::new_big_admitted(
+            &polynomial(&[-2, 1]),
+            &integer(1),
+            &integer(3),
+            &mut budget,
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(
+            rational.sign_at_big_admitted(&polynomial(&[-3, 2]), &mut budget),
+            Ok(crate::Sign::Pos)
+        );
+        let reversed = crate::RealAlgebraic::new_big_admitted(
+            &polynomial(&[2, 0, -1]),
+            &integer(1),
+            &integer(2),
+            &mut budget,
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(
+            reversed.sign_at_big_admitted(&polynomial(&[-4, 3]), &mut budget),
+            Ok(crate::Sign::Pos)
+        );
+    }
+    #[test]
+    fn admitted_common_factor_identifies_exact_zero_at_the_isolated_root() {
+        let mut budget = Budget::new(roomy());
+        // The interval isolates sqrt(2) in (x^2-2)(x^2-3).
+        let upper = BigRational::new(BigInt::from(3), BigInt::from(2));
+        let value = crate::RealAlgebraic::new_big_admitted(
+            &polynomial(&[6, 0, -5, 0, 1]),
+            &integer(1),
+            &upper,
+            &mut budget,
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(
+            value.sign_at_big_admitted(&polynomial(&[-2, 0, 1]), &mut budget),
+            Ok(crate::Sign::Zero)
+        );
+        assert_eq!(
+            value.sign_at_big_admitted(&polynomial(&[-3, 0, 1]), &mut budget),
+            Ok(crate::Sign::Neg)
+        );
+    }
+    #[test]
+    fn admitted_polynomial_signs_preserve_promoted_coefficients() {
+        let mut budget = Budget::new(roomy());
+        let value = crate::RealAlgebraic::new_big_admitted(
+            &polynomial(&[-2, 0, 1]),
+            &integer(1),
+            &integer(2),
+            &mut budget,
+        )
+        .unwrap()
+        .unwrap();
+        let wide = BigInt::from(1u32) << 160usize;
+        let positive = vec![BigInt::from(-1), wide.clone()];
+        assert_eq!(
+            value.sign_at_big_admitted(&positive, &mut budget),
+            Ok(crate::Sign::Pos)
+        );
+        let negative = vec![BigInt::from(1), -&wide];
+        assert_eq!(
+            value.sign_at_big_admitted(&negative, &mut budget),
+            Ok(crate::Sign::Neg)
+        );
+        let zero = vec![-(&wide * BigInt::from(2)), BigInt::from(0), wide];
+        assert_eq!(
+            value.sign_at_big_admitted(&zero, &mut budget),
+            Ok(crate::Sign::Zero)
+        );
+    }
+    #[test]
+    fn admitted_linear_sign_grid_matches_integer_square_comparisons() {
+        let mut budget = Budget::new(Limits {
+            refinements: 10_000,
+            ..roomy()
+        });
+        let value = crate::RealAlgebraic::new_big_admitted(
+            &polynomial(&[-2, 0, 1]),
+            &integer(1),
+            &integer(2),
+            &mut budget,
+        )
+        .unwrap()
+        .unwrap();
+        for n in 1i64..=4 {
+            for m in 0i64..=8 {
+                let (positive, negative) = if 2 * n * n > m * m {
+                    (crate::Sign::Pos, crate::Sign::Neg)
+                } else {
+                    (crate::Sign::Neg, crate::Sign::Pos)
+                };
+                assert_eq!(
+                    value.sign_at_big_admitted(&polynomial(&[-m, n]), &mut budget),
+                    Ok(positive),
+                    "n={n},m={m}"
+                );
+                assert_eq!(
+                    value.sign_at_big_admitted(&polynomial(&[m, -n]), &mut budget),
+                    Ok(negative),
+                    "n={n},m={m}"
+                );
+            }
+        }
     }
     #[test]
     fn shared_squarefree_copy_trims_trailing_zero_coefficients() {

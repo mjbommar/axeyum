@@ -200,6 +200,28 @@ impl RealAlgebraic {
         )
     }
 
+    /// Compute a polynomial's exact sign at this value under one request budget.
+    /// Independently establishes isolation. Exact common-root analysis supplies
+    /// zero; a nonzero sign requires a root-free query interval or an exact
+    /// rational midpoint. Preparation and refinement share cumulative limits.
+    /// This is computed analysis, not a kernel-admitted proof.
+    ///
+    /// # Errors
+    /// Returns typed resource/arithmetic refusal without a partial sign.
+    pub fn sign_at_big_admitted(
+        &self,
+        query: &[BigInt],
+        budget: &mut crate::poly_big::admitted::Budget,
+    ) -> Result<Sign, crate::poly_big::admitted::Error> {
+        crate::poly_big::admitted::sign_isolated(
+            &self.inner.poly,
+            &self.inner.lo,
+            &self.inner.hi,
+            query,
+            budget,
+        )
+    }
+
     /// Represent a **rational** `c` as a degree-1 algebraic number: the unique
     /// root of `q·x − p` (where `c = p/q`, `q > 0`) in the open interval
     /// `(c − 1, c + 1)`. Used to lift a rational operand of algebraic field

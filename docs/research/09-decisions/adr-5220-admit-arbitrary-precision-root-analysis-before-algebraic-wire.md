@@ -34,6 +34,16 @@ and charges interval bisections cumulatively across comparisons. Rational
 comparison/evaluation and midpoint arithmetic preserve arbitrary precision.
 Exhaustion supplies no partial ordering.
 
+Polynomial sign analysis uses the same independent defining-interval checks.
+An exact common-polynomial GCD with one root in that interval establishes zero
+at the represented value. A nonzero endpoint sign is transferred to the open
+interval only after an exact Sturm count establishes no query root inside.
+Otherwise bisection proceeds under the shared allowance, with exact evaluation
+if a rational defining root is encountered. Input conversion and all numeric
+work share the same budget. Computed signs are not kernel-admitted proofs.
+The algebraic helpers share isolation validation and midpoint admission; the
+root primitive bodies remain shared with the legacy native route.
+
 Limits are portable logical admission metrics, not hard allocator or elapsed
 time guarantees. Work uses numeric visits plus squared predicted bit sizes;
 nominal storage reserves vector slots and rational payload/temporary estimates.

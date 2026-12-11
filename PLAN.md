@@ -129,7 +129,9 @@ refinement controls each kill exactly one intended test among125; independent
 audit PASS. Actual wasm32 release IR build/target Clippy and artifact audit PASS.
 Limits are cumulative logical degree/precision/work/slots/nominal storage and
 bisection admission, not hard heap/time promises. No algebraic wire is enabled;
-bounded field/resultant arithmetic, sign analysis and full original replay remain.
+bounded field/resultant arithmetic and full original replay remain.
+New admitted polynomial sign analysis and shared isolation/midpoint helpers are
+implemented with four additional regressions; current execution is pending.
 Separate frozen aac core-gates-v3: full release solver2011passed/0failed, exit0;
 workspace/front-door/frontier and repaired fact predicates remain in progress.
 This predates8aa and does not validate the new shared native arithmetic bodies.
