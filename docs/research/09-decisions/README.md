@@ -1119,3 +1119,5 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [3500](adr-3500-permutation-group-exposure-requires-complete-admitted-chains.md) | Permutation-group exposure requires complete admitted chains | implementation in progress |
 | [4000](adr-4000-root-admission-spans-normalization-dense-storage-and-refinement.md) | Root admission spans normalization, dense storage and refinement | implementation in progress |
 | [4500](adr-4500-matrix-actions-share-admission-and-preserve-image-scope.md) | Matrix actions share admission and preserve image scope | implementation in progress |
+| [5000](adr-5000-integer-normal-forms-share-production-and-replay-admission.md) | Integer normal forms share production and replay admission | implementation in progress |
+| [5100](adr-5100-homology-admits-complex-expansion-before-smith-work.md) | Homology admits complex expansion before Smith work | implementation in progress |

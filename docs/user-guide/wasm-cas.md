@@ -1236,3 +1236,127 @@ usage is cumulative and reported separately. These nominal counters are not
 hard allocator/time limits. Refusals return `unknown` with no partial order
 or certificate. Compilation, host/runtime/browser/worker checks and primary
 integration remain pending for this isolated candidate.
+
+## Integer normal forms (isolated candidate)
+
+`integer_normal_forms` provides `capabilities`, `smith_normal_form`,
+`hermite_normal_form`, and `check` under `request.operation`. A matrix has u32
+`rows` and `cols`, with exactly `rows * cols` signed decimal integer strings in
+row-major `data`. Empty axes retain their dimensions. Entries must fit i128 and
+use at most 40 raw bytes; outputs use canonical decimal strings. This route
+has no promoted-rational or symbolic arithmetic fallback.
+
+```json
+{"op":"integer_normal_forms","request":{"operation":{"op":"smith_normal_form","source":{"rows":2,"cols":2,"data":["4","6","2","8"]}}}}
+```
+
+For this ordinary matrix the expected Smith diagonal is `(2, 10)`; the row-style
+Hermite form is `[[2, 8], [0, 10]]`. A published native receipt checks `U*A*V=D`
+for Smith or `U*A=H` for Hermite, integral unimodularity of the transforms, and
+the appropriate canonical shape. `check` takes the unchanged produced
+`certificate` and an independently supplied `expected` matrix. It binds the
+complete expected source before converting transform entries into native
+matrices, then replays the same native obligations. The receipt schema is `axeyum.integer_normal_forms.v1`.
+
+Successful production returns `certified`; imported replay returns `verified`.
+Both report `kernel_admitted:false`: native integer checking does not admit a
+kernel theorem. Invalid source/receipt data returns `error`. Resource, integer
+range and checked-intermediate arithmetic refusals return `unknown`, without a
+partial certificate. A check response does not duplicate the input receipt.
+
+Optional `request.limits` uses these defaults:
+
+| Field | Encoding | Default |
+|---|---|---|
+| `work` | u64 decimal string | `"100000000"` |
+| `coefficients` | u64 decimal string | `"4000000"` |
+| `storage_bytes` | u64 decimal string | `"134217728"` |
+| `iterations` | u64 decimal string | `"100000"` |
+| `output_bytes` | u32 JSON number | `4194304` |
+
+One cumulative allowance covers typed conversion, integer search, matrix and
+scratch storage, independent publication/import replay, and output projection.
+Counters are not replenished per phase; `usage` returns exact decimal strings.
+`output_bytes` admits a conservative mathematical-result JSON size before
+projection. Diagnostics follow the outer CAS response contract. Outer
+`cas_json_with_limits` input-byte admission bounds raw JSON parsing separately.
+These logical counters are not hard heap or wall-clock limits; Cancel terminates
+the worker. Fields and syntax are strict: unknown fields and invalid admitted
+shapes or syntax return errors. Resource/range admission may refuse a scalar
+before parsing it. No setting is silently ignored.
+
+The playground includes **integer Smith form**, **integer Hermite form**, and
+**Check algebra receipt**. The button retains the submitted matrix separately
+from the returned receipt, including after editor changes, and is cleared during
+a query, cancellation, refusal or completed check. Host/native tests and native
+guard controls support this candidate; actual WASM/browser validation and final
+integration remain pending for the current combined source.
+
+
+## Integral homology (isolated candidate)
+
+`integral_homology` provides `capabilities`, `homology`, and `check`. This is
+an isolated implementation awaiting host, WASM and browser validation; it is not
+part of the currently integrated playground package. It computes unreduced
+simplicial homology over the integers, using the shared admission profile from
+[integer normal forms](#integer-normal-forms-isolated-candidate).
+
+A source is a list of maximal simplices, each given by `u32` vertex labels:
+
+```json
+{"op":"integral_homology","request":{"operation":{"op":"homology","source":{"maximal_simplices":[[0,1],[1,2],[0,2]]}}}}
+```
+
+This ordinary circle has free ranks `(1,1)`, no torsion, and Euler characteristic
+zero. Input simplex order, vertex order and duplicate vertices are normalized;
+vertex labels remain part of the checked source. Empty simplices contribute no
+faces. The empty complex follows the native convention: dimension zero, one
+zero-valued free-rank entry, and Euler characteristic zero.
+
+A successful producer returns `status: "certified"`, a complete `report`, and a
+versioned `axeyum.integral_homology.v1` certificate. The report contains
+`simplex_counts`, `betti`, `torsion` and `euler_characteristic`; all numbers in
+these report fields are decimal strings. Torsion contains nontrivial positive
+integer invariant factors in degree order. Boundary matrices preserve empty
+axes and encode entries as signed `i128` decimal strings.
+
+The certificate carries its source, complete maximum dimension, Smith receipts
+for every boundary through dimension plus one, and its complete invariant
+report. The native checker rebuilds boundaries from the independently supplied
+expected source, checks all Smith identities and integral unimodularity,
+checks adjacent boundary products are zero, and recomputes the entire report.
+Production also imports and checks the projected wire receipt before returning
+it. These native conclusions use
+`assurance: "native_integral_homology_receipt_rechecked"` and
+`kernel_admitted: false`.
+
+To check a genuine certificate returned by that producer, retain the submitted
+source separately and provide it as `expected`:
+
+```js
+const checked = JSON.parse(cas_json(JSON.stringify({
+  op: "integral_homology",
+  request: {operation: {op: "check", certificate: result.certificate,
+                        expected: submittedSource}}
+})));
+```
+
+Checking returns `status: "verified"` and an independently recomputed report;
+it does not duplicate the certificate. Source equality includes labels and
+complete dimension. Resource, addressability and checked arithmetic refusal
+return `unknown` without a partial certificate; malformed input or rejected
+receipts return `error`.
+
+One cumulative allowance covers source conversion and canonical expansion,
+boundary construction, Smith search and verification, chain products, report
+recomputation, wire import/publication replay and output projection. Complex
+expansion is exponential in simplex width, and dense boundary matrices may be
+large even for compact input. Charges precede the admitted allocations and
+work; these are nominal cumulative costs, not hard heap or elapsed-time limits.
+The outer CAS input-byte cap bounds raw JSON before typed admission. The worker
+**Cancel** control still terminates the computation.
+
+The isolated playground includes **circle homology**, **integral torsion**, and
+**Check algebra receipt**. Replay retains the submitted source and domain
+independently of the returned certificate and subsequent editor changes. Actual
+Node, Chromium and playground checks remain pending for this candidate.

@@ -11,8 +11,12 @@ mod fps;
 mod gf2;
 #[path = "cas_group.rs"]
 mod group;
+#[path = "cas_homology.rs"]
+mod homology;
 #[path = "cas_matrix.rs"]
 mod matrix;
+#[path = "cas_normalforms.rs"]
+mod normalforms;
 #[path = "cas_number_theory.rs"]
 mod number_theory;
 #[path = "cas_permutation.rs"]
@@ -383,6 +387,8 @@ requests! {
     Capabilities => "capabilities" {},
     IntegerGcd => "integer_gcd" { left: String, right: String },
     Matrix => "matrix" { request: matrix::Request },
+    IntegralHomology => "integral_homology" { request: Box<homology::Request> },
+    IntegerNormalForms => "integer_normal_forms" { request: Box<normalforms::Request> },
     Boolean => "boolean" { request: boolean::Request },
     FiniteField => "finite_field" { request: finite_field::Request },
     Gf2 => "gf2" { request: gf2::Request },
@@ -710,6 +716,8 @@ fn run(request: Request, limits: &resources::Limits) -> Result<Value, Failure> {
             integer_gcd_receipt(&left.to_string(), &right.to_string(), &certificate)?
         }
         Request::Matrix { request } => matrix::run(request, limits),
+        Request::IntegralHomology { request } => homology::run(*request, limits),
+        Request::IntegerNormalForms { request } => normalforms::run(*request, limits),
         Request::Boolean { request } => boolean::run(request)?,
         Request::FiniteField { request } => finite_field::run(request)?,
         Request::Gf2 { request } => gf2::run(request)?,
@@ -729,6 +737,7 @@ fn run(request: Request, limits: &resources::Limits) -> Result<Value, Failure> {
             "matrix_entry_clone_node_bytes":resources::MATRIX_ENTRY_CLONE_NODE_BYTES,
             "polynomial_normalization_admission_scope":"symbolic polynomial normalize only: nodes, depth, completed terms, term work and nominal monomial/name clone bytes; other CAS normalization callers are separate",
             "root_analysis_admission_scope":"root_analysis and real_root_intervals: shared conversion, normalization, degree, dense storage, Sturm work, isolation/refinement and root payload estimates; machine rational arithmetic; computed results, no proof receipt",
+            "integer_normal_form_admission_scope":"integer_normal_forms uses its own shared work/cell/storage/iteration controls across typed conversion, production and imported/publication replay; exact machine integer receipts, no kernel admission",
             "structural_admission_scope":"Laplace source-entry clone volume and recursion visits for determinant/cofactor/adjugate and symbolic linear matrix-power work; not symbolic canonicalization cost",
             "wide_rational_routes":["eval", "constant_normalize", "matrix_transpose", "rational_matrix_mul", "rational_matrix_solve", "rational_matrix_inverse", "rational_matrix_pow"],
             "variables":"injectively renamed UTF-8; named constants are explicit",

@@ -50,6 +50,9 @@
 use crate::ntheory::extended_gcd;
 use crate::{CasExpr, Matrix, ZeroTest, equal};
 
+#[path = "normalforms_admitted.rs"]
+pub mod admitted;
+
 /// A dense integer grid in row-major nested form (the internal working
 /// representation shared by the reduction routines).
 type IntGrid = Vec<Vec<i128>>;

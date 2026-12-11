@@ -11,7 +11,7 @@ rg -n 'QF_LRA' docs/plan/archive/lanes/      # every archived lane that mentions
 rg -n '<lane-or-topic>' docs/plan/CATALOG.md  # find the file, then open it
 ```
 
-Counts: 776 archived lanes (177 not DONE when archived), 55 older archive files, 341 dated plan notes, 97 lane notes, 508 strand and planning documents.
+Counts: 787 archived lanes (177 not DONE when archived), 55 older archive files, 341 dated plan notes, 108 lane notes, 508 strand and planning documents.
 
 ## Lanes that were not DONE when archived
 
@@ -1212,13 +1212,17 @@ Result notes, designs, handoffs and earlier queues. Evidence for claims; never t
 
 | Date | File | Title |
 |---|---|---|
+| 2026-12-11 | [`docs/plan/notes/wasm-topdown.md`](notes/wasm-topdown.md) | WASM top-down implementation — 2026-12-11 |
 | 2026-12-10 | [`docs/plan/notes/wasm-structural-control-replay.md`](notes/wasm-structural-control-replay.md) | Shared-expression structural control repair |
 | 2026-12-10 | [`docs/plan/notes/wasm-root-machine-domain.md`](notes/wasm-root-machine-domain.md) | Reusable machine-root representation admission |
 | 2026-12-10 | [`docs/plan/notes/wasm-root-component-normalization.md`](notes/wasm-root-component-normalization.md) | Bounded normalization of raw root fraction components |
 | 2026-12-10 | [`docs/plan/notes/wasm-root-analysis-wire.md`](notes/wasm-root-analysis-wire.md) | Root-analysis WASM binding |
 | 2026-12-10 | [`docs/plan/notes/wasm-root-analysis-admission.md`](notes/wasm-root-analysis-admission.md) | Native root-analysis admission |
+| 2026-12-10 | [`docs/plan/notes/wasm-normalforms-admission.md`](notes/wasm-normalforms-admission.md) | Integer normal-form admission |
 | 2026-12-10 | [`docs/plan/notes/wasm-matrix-action-points.md`](notes/wasm-matrix-action-points.md) | Canonical admitted matrix action points |
 | 2026-12-10 | [`docs/plan/notes/wasm-matrix-action-admission.md`](notes/wasm-matrix-action-admission.md) | Admitted matrix-group actions |
+| 2026-12-10 | [`docs/plan/notes/wasm-homology-engine.md`](notes/wasm-homology-engine.md) | Admitted homology engine |
+| 2026-12-10 | [`docs/plan/notes/wasm-homology-admission.md`](notes/wasm-homology-admission.md) | Bounded homology prerequisites |
 | 2026-12-10 | [`docs/plan/notes/wasm-group-sylow.md`](notes/wasm-group-sylow.md) | Admitted Sylow exposure |
 | 2026-12-10 | [`docs/plan/notes/wasm-group-normal-closure.md`](notes/wasm-group-normal-closure.md) | Admitted normal closure |
 | 2026-12-10 | [`docs/plan/notes/wasm-group-iso-presentation-wire.md`](notes/wasm-group-iso-presentation-wire.md) | Isomorphism/presentation consumer assembly |
@@ -1245,9 +1249,15 @@ Result notes, designs, handoffs and earlier queues. Evidence for claims; never t
 | 2026-08-18 | [`docs/plan/notes/101-expect-axioms.md`](notes/101-expect-axioms.md) | notes: expect-axioms — the ledger must see a trusted number move both ways |
 | 2026-08-17 | [`docs/plan/notes/99-capability-assurance.md`](notes/99-capability-assurance.md) | Notes: 99-capability-assurance |
 | 2026-08-15 | [`docs/plan/notes/100-ledger-freshness.md`](notes/100-ledger-freshness.md) | Notes: 100-ledger-freshness |
+|  | [`docs/plan/notes/wasm-realsets-canonical.md`](notes/wasm-realsets-canonical.md) | Real-set canonical endpoint follow-up |
+|  | [`docs/plan/notes/wasm-normalforms-wire.md`](notes/wasm-normalforms-wire.md) | Integer normal-form WASM binding |
+|  | [`docs/plan/notes/wasm-normalforms-engine.md`](notes/wasm-normalforms-engine.md) | Admitted integer normal-form engine |
 |  | [`docs/plan/notes/wasm-matrix-action-wire.md`](notes/wasm-matrix-action-wire.md) | Matrix action WASM adapter |
 |  | [`docs/plan/notes/wasm-matrix-action-bridge.md`](notes/wasm-matrix-action-bridge.md) | Matrix action bridge |
 |  | [`docs/plan/notes/wasm-integration-gates.md`](notes/wasm-integration-gates.md) | WASM integration gates and remaining work |
+|  | [`docs/plan/notes/wasm-homology-wire.md`](notes/wasm-homology-wire.md) | Integral homology WASM contract |
+|  | [`docs/plan/notes/wasm-homology-coefficient-binding.md`](notes/wasm-homology-coefficient-binding.md) | Coefficient homology complete source population |
+|  | [`docs/plan/notes/wasm-homology-binding.md`](notes/wasm-homology-binding.md) | Homology expected dimension binding |
 |  | [`docs/plan/notes/wasm-group-normality.md`](notes/wasm-group-normality.md) | Admitted normality and quotient order work |
 |  | [`docs/plan/notes/wasm-group-invariants.md`](notes/wasm-group-invariants.md) | Admitted invariant-route prerequisites |
 |  | [`docs/plan/notes/wasm-group-invariants-wire.md`](notes/wasm-group-invariants-wire.md) | WASM invariant and distinction receipts |
@@ -1256,6 +1266,7 @@ Result notes, designs, handoffs and earlier queues. Evidence for claims; never t
 |  | [`docs/plan/notes/wasm-group-derived.md`](notes/wasm-group-derived.md) | Admitted derived-subgroup work |
 |  | [`docs/plan/notes/wasm-group-conjugacy.md`](notes/wasm-group-conjugacy.md) | Conjugacy admission work |
 |  | [`docs/plan/notes/wasm-group-abelian.md`](notes/wasm-group-abelian.md) | Direct abelianness WASM extension |
+|  | [`docs/plan/notes/wasm-combined-integration.md`](notes/wasm-combined-integration.md) | Combined WASM capability integration |
 |  | [`docs/plan/notes/reals-design.md`](notes/reals-design.md) | Notes: reals-design |
 |  | [`docs/plan/notes/creal.md`](notes/creal.md) | Notes: creal |
 |  | [`docs/plan/notes/creal-lattice.md`](notes/creal-lattice.md) | Notes: creal-lattice |
@@ -1374,6 +1385,17 @@ Result notes, designs, handoffs and earlier queues. Evidence for claims; never t
 
 | Date | Lane | Status | Title |
 |---|---|---|---|
+| 2026-12-11 | [99-wasm-homology-copy-probe](archive/lanes/99-wasm-homology-copy-probe.md) | DONE? | wasm-homology-copy-probe — independent copy admission tests |
+| 2026-12-11 | [98-wasm-realsets-canonical](archive/lanes/98-wasm-realsets-canonical.md) | DONE? | wasm-realsets-canonical — canonical interval endpoints |
+| 2026-12-11 | [97-wasm-combined-integration](archive/lanes/97-wasm-combined-integration.md) | DONE? | wasm-combined-integration — compose expanded WASM capabilities |
+| 2026-12-11 | [95-wasm-homology-coefficient-binding](archive/lanes/95-wasm-homology-coefficient-binding.md) | DONE? | wasm-homology-coefficient-binding — complete coefficient degree scope |
+| 2026-12-11 | [94-wasm-homology-wire](archive/lanes/94-wasm-homology-wire.md) | DONE? | wasm-homology-wire — integral homology production and replay |
+| 2026-12-11 | [93-wasm-homology-engine](archive/lanes/93-wasm-homology-engine.md) | DONE? | wasm-homology-engine — compose admitted integer homology checking |
+| 2026-12-11 | [92-wasm-homology-admission](archive/lanes/92-wasm-homology-admission.md) | DONE? | wasm-homology-admission — bounded complex and boundary prerequisites |
+| 2026-12-11 | [91-wasm-normalforms-wire](archive/lanes/91-wasm-normalforms-wire.md) | DONE? | wasm-normalforms-wire — integer normal-form binding validation |
+| 2026-12-11 | [90-wasm-normalforms-engine](archive/lanes/90-wasm-normalforms-engine.md) | DONE? | wasm-normalforms-engine — admitted integer search and checking |
+| 2026-12-11 | [89-wasm-normalforms-admission](archive/lanes/89-wasm-normalforms-admission.md) | DONE? | wasm-normalforms-admission — shared integer matrix allowance |
+| 2026-12-11 | [88-wasm-homology-binding](archive/lanes/88-wasm-homology-binding.md) | DONE? | wasm-homology-binding — full-complex expected dimension |
 | 2026-12-10 | [86-wasm-matrix-action-bridge](archive/lanes/86-wasm-matrix-action-bridge.md) | DONE | wasm-matrix-action-bridge — admitted native action construction and replay |
 | 2026-12-10 | [85-wasm-matrix-action-points](archive/lanes/85-wasm-matrix-action-points.md) | DONE | wasm-matrix-action-points — bounded canonical action point sets |
 | 2026-12-10 | [84-wasm-matrix-action-admission](archive/lanes/84-wasm-matrix-action-admission.md) | DONE | wasm-matrix-action-admission — admitted native action prerequisites |

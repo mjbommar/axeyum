@@ -109,6 +109,41 @@ try {
   const statistic = await runExample('statistics');
   assert(statistic.status === 'computed' && statistic.value.numerator === '32' && statistic.value.denominator === '7', 'exact sample variance');
   assert(get('group-replay').disabled, 'only produced group receipts enable replay');
+  assert(get('normalform-replay').disabled, 'normal-form replay begins disabled');
+  for (const [name,field,expected] of [['integer-smith','diagonal',['2','0','0','10']],['integer-hermite','hermite',['2','8','0','10']]]) {
+    const normal = await runExample(name);
+    assert(normal.status === 'certified' && normal.kernel_admitted === false, 'integer form is native checked');
+    assert(JSON.stringify(normal.certificate.claim[field].data) === JSON.stringify(expected), 'known normal form displayed');
+    assert(!get('normalform-replay').disabled, 'genuine normal form enables replay');
+    const original = JSON.parse(get('query').value).request.operation.source;
+    // Editing the editor after completion must not replace the submitted question.
+    get('query').value = JSON.stringify({op:'integer_normal_forms',request:{operation:{op:'smith_normal_form',source:{rows:1,cols:1,data:['1']}}}});
+    get('normalform-replay').click();
+    assert(get('solve').disabled && get('normalform-replay').disabled, 'normal-form replay uses busy controls');
+    const replay = JSON.parse(get('query').value);
+    assert(JSON.stringify(replay.request.operation.expected) === JSON.stringify(original), 'replay retains originally submitted source despite editor changes');
+    await waitFor(() => get('status').textContent === 'done', 'normal-form receipt replay');
+    const checked = JSON.parse(get('result').querySelector('pre').textContent);
+    assert(checked.status === 'verified' && checked.kernel_admitted === false, 'normal-form replay assurance is native');
+    assert(!Object.hasOwn(checked,'certificate') && get('normalform-replay').disabled, 'check response does not enable new production replay');
+  }
+  for (const [name,betti,torsion] of [['homology-circle',['1','1'],[[],[]]],['homology-torsion',['1','0','0'],[[],['2'],[]]]]) {
+    const result = await runExample(name);
+    assert(result.status === 'certified' && result.kernel_admitted === false, 'homology result is native checked');
+    assert(JSON.stringify(result.report.betti) === JSON.stringify(betti), 'known homology free ranks displayed');
+    assert(JSON.stringify(result.report.torsion) === JSON.stringify(torsion), 'known integral torsion displayed');
+    assert(!get('normalform-replay').disabled, 'genuine homology enables replay');
+    const original = JSON.parse(get('query').value).request.operation.source;
+    get('query').value = JSON.stringify({op:'integral_homology',request:{operation:{op:'homology',source:{maximal_simplices:[[99]]}}}});
+    get('normalform-replay').click();
+    const replay = JSON.parse(get('query').value);
+    assert(replay.op === 'integral_homology', 'replay preserves homology domain');
+    assert(JSON.stringify(replay.request.operation.expected) === JSON.stringify(original), 'homology replay retains submitted source despite editor changes');
+    await waitFor(() => get('status').textContent === 'done', 'homology receipt replay');
+    const checked = JSON.parse(get('result').querySelector('pre').textContent);
+    assert(checked.status === 'verified' && checked.kernel_admitted === false, 'homology replay assurance remains native');
+    assert(!Object.hasOwn(checked,'certificate') && get('normalform-replay').disabled, 'homology checking consumes production replay state');
+  }
   const grouped = await runExample('permutation-group');
   assert(grouped.status === 'certified' && grouped.order === '24', 'group order is checked');
   assert(JSON.stringify(grouped.certificate.claim.data.original_generators) === '[[1,2,3,0],[1,0,2,3]]', 'ordered group source displayed');

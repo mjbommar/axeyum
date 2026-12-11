@@ -1,0 +1,344 @@
+{
+  "date": "2026-12-11",
+  "status": "initial source inventory; capability and relevance audit incomplete",
+  "objective": "carefully and comprehensively work top-down to implement all relevant axeyum functionality in axeyum-wasm",
+  "basis_commit_before_integration": "bcd49598204e9322ae776a1553870b187d30886d",
+  "workspace_packages": [
+    {
+      "package": "axeyum-aig",
+      "manifest": "crates/axeyum-aig/Cargo.toml",
+      "selected_by_wasm_normal_dependency_graph": true,
+      "native_capability_mapping": "pending",
+      "relevance_disposition": "pending explicit workflow review"
+    },
+    {
+      "package": "axeyum-arith",
+      "manifest": "crates/axeyum-arith/Cargo.toml",
+      "selected_by_wasm_normal_dependency_graph": true,
+      "native_capability_mapping": "pending",
+      "relevance_disposition": "pending explicit workflow review"
+    },
+    {
+      "package": "axeyum-bench",
+      "manifest": "crates/axeyum-bench/Cargo.toml",
+      "selected_by_wasm_normal_dependency_graph": false,
+      "native_capability_mapping": "pending",
+      "relevance_disposition": "pending explicit workflow review"
+    },
+    {
+      "package": "axeyum-bv",
+      "manifest": "crates/axeyum-bv/Cargo.toml",
+      "selected_by_wasm_normal_dependency_graph": true,
+      "native_capability_mapping": "pending",
+      "relevance_disposition": "pending explicit workflow review"
+    },
+    {
+      "package": "axeyum-cas",
+      "manifest": "crates/axeyum-cas/Cargo.toml",
+      "selected_by_wasm_normal_dependency_graph": true,
+      "native_capability_mapping": "pending",
+      "relevance_disposition": "pending explicit workflow review"
+    },
+    {
+      "package": "axeyum-cnf",
+      "manifest": "crates/axeyum-cnf/Cargo.toml",
+      "selected_by_wasm_normal_dependency_graph": true,
+      "native_capability_mapping": "pending",
+      "relevance_disposition": "pending explicit workflow review"
+    },
+    {
+      "package": "axeyum-egraph",
+      "manifest": "crates/axeyum-egraph/Cargo.toml",
+      "selected_by_wasm_normal_dependency_graph": true,
+      "native_capability_mapping": "pending",
+      "relevance_disposition": "pending explicit workflow review"
+    },
+    {
+      "package": "axeyum-evm",
+      "manifest": "crates/axeyum-evm/Cargo.toml",
+      "selected_by_wasm_normal_dependency_graph": false,
+      "native_capability_mapping": "pending",
+      "relevance_disposition": "pending explicit workflow review"
+    },
+    {
+      "package": "axeyum-fp",
+      "manifest": "crates/axeyum-fp/Cargo.toml",
+      "selected_by_wasm_normal_dependency_graph": true,
+      "native_capability_mapping": "pending",
+      "relevance_disposition": "pending explicit workflow review"
+    },
+    {
+      "package": "axeyum-ir",
+      "manifest": "crates/axeyum-ir/Cargo.toml",
+      "selected_by_wasm_normal_dependency_graph": true,
+      "native_capability_mapping": "pending",
+      "relevance_disposition": "pending explicit workflow review"
+    },
+    {
+      "package": "axeyum-lean-import",
+      "manifest": "crates/axeyum-lean-import/Cargo.toml",
+      "selected_by_wasm_normal_dependency_graph": true,
+      "native_capability_mapping": "pending",
+      "relevance_disposition": "pending explicit workflow review"
+    },
+    {
+      "package": "axeyum-lean-kernel",
+      "manifest": "crates/axeyum-lean-kernel/Cargo.toml",
+      "selected_by_wasm_normal_dependency_graph": true,
+      "native_capability_mapping": "pending",
+      "relevance_disposition": "pending explicit workflow review"
+    },
+    {
+      "package": "axeyum-machine",
+      "manifest": "crates/axeyum-machine/Cargo.toml",
+      "selected_by_wasm_normal_dependency_graph": false,
+      "native_capability_mapping": "pending",
+      "relevance_disposition": "pending explicit workflow review"
+    },
+    {
+      "package": "axeyum-machine-evidence",
+      "manifest": "crates/axeyum-machine-evidence/Cargo.toml",
+      "selected_by_wasm_normal_dependency_graph": false,
+      "native_capability_mapping": "pending",
+      "relevance_disposition": "pending explicit workflow review"
+    },
+    {
+      "package": "axeyum-property",
+      "manifest": "crates/axeyum-property/Cargo.toml",
+      "selected_by_wasm_normal_dependency_graph": false,
+      "native_capability_mapping": "pending",
+      "relevance_disposition": "pending explicit workflow review"
+    },
+    {
+      "package": "axeyum-property-macros",
+      "manifest": "crates/axeyum-property-macros/Cargo.toml",
+      "selected_by_wasm_normal_dependency_graph": false,
+      "native_capability_mapping": "pending",
+      "relevance_disposition": "pending explicit workflow review"
+    },
+    {
+      "package": "axeyum-py",
+      "manifest": "crates/axeyum-py/Cargo.toml",
+      "selected_by_wasm_normal_dependency_graph": false,
+      "native_capability_mapping": "pending",
+      "relevance_disposition": "pending explicit workflow review"
+    },
+    {
+      "package": "axeyum-query",
+      "manifest": "crates/axeyum-query/Cargo.toml",
+      "selected_by_wasm_normal_dependency_graph": true,
+      "native_capability_mapping": "pending",
+      "relevance_disposition": "pending explicit workflow review"
+    },
+    {
+      "package": "axeyum-rewrite",
+      "manifest": "crates/axeyum-rewrite/Cargo.toml",
+      "selected_by_wasm_normal_dependency_graph": true,
+      "native_capability_mapping": "pending",
+      "relevance_disposition": "pending explicit workflow review"
+    },
+    {
+      "package": "axeyum-scenarios",
+      "manifest": "crates/axeyum-scenarios/Cargo.toml",
+      "selected_by_wasm_normal_dependency_graph": false,
+      "native_capability_mapping": "pending",
+      "relevance_disposition": "pending explicit workflow review"
+    },
+    {
+      "package": "axeyum-search",
+      "manifest": "crates/axeyum-search/Cargo.toml",
+      "selected_by_wasm_normal_dependency_graph": false,
+      "native_capability_mapping": "pending",
+      "relevance_disposition": "pending explicit workflow review"
+    },
+    {
+      "package": "axeyum-smtlib",
+      "manifest": "crates/axeyum-smtlib/Cargo.toml",
+      "selected_by_wasm_normal_dependency_graph": true,
+      "native_capability_mapping": "pending",
+      "relevance_disposition": "pending explicit workflow review"
+    },
+    {
+      "package": "axeyum-solver",
+      "manifest": "crates/axeyum-solver/Cargo.toml",
+      "selected_by_wasm_normal_dependency_graph": true,
+      "native_capability_mapping": "pending",
+      "relevance_disposition": "pending explicit workflow review"
+    },
+    {
+      "package": "axeyum-strings",
+      "manifest": "crates/axeyum-strings/Cargo.toml",
+      "selected_by_wasm_normal_dependency_graph": true,
+      "native_capability_mapping": "pending",
+      "relevance_disposition": "pending explicit workflow review"
+    },
+    {
+      "package": "axeyum-verify",
+      "manifest": "crates/axeyum-verify/Cargo.toml",
+      "selected_by_wasm_normal_dependency_graph": false,
+      "native_capability_mapping": "pending",
+      "relevance_disposition": "pending explicit workflow review"
+    },
+    {
+      "package": "axeyum-verify-macros",
+      "manifest": "crates/axeyum-verify-macros/Cargo.toml",
+      "selected_by_wasm_normal_dependency_graph": false,
+      "native_capability_mapping": "pending",
+      "relevance_disposition": "pending explicit workflow review"
+    },
+    {
+      "package": "axeyum-wasm",
+      "manifest": "crates/axeyum-wasm/Cargo.toml",
+      "selected_by_wasm_normal_dependency_graph": true,
+      "native_capability_mapping": "pending",
+      "relevance_disposition": "pending explicit workflow review"
+    }
+  ],
+  "dependency_graph": {
+    "command": [
+      "cargo",
+      "tree",
+      "-p",
+      "axeyum-wasm",
+      "--target",
+      "wasm32-unknown-unknown",
+      "--locked",
+      "--offline",
+      "--edges",
+      "normal",
+      "--prefix",
+      "none"
+    ],
+    "file": "/var/tmp/axeyum-wasm-top-down-runtime-dependencies-v1.txt",
+    "sha256": "fcbd0865adbd1537989be7b2e4efd2f7d6db75199c8376f6de3a3c8e237ebdd6",
+    "selected_workspace_packages": [
+      "axeyum-aig",
+      "axeyum-arith",
+      "axeyum-bv",
+      "axeyum-cas",
+      "axeyum-cnf",
+      "axeyum-egraph",
+      "axeyum-fp",
+      "axeyum-ir",
+      "axeyum-lean-import",
+      "axeyum-lean-kernel",
+      "axeyum-query",
+      "axeyum-rewrite",
+      "axeyum-smtlib",
+      "axeyum-solver",
+      "axeyum-strings",
+      "axeyum-wasm"
+    ],
+    "unselected_workspace_packages": [
+      "axeyum-bench",
+      "axeyum-evm",
+      "axeyum-machine",
+      "axeyum-machine-evidence",
+      "axeyum-property",
+      "axeyum-property-macros",
+      "axeyum-py",
+      "axeyum-scenarios",
+      "axeyum-search",
+      "axeyum-verify",
+      "axeyum-verify-macros"
+    ],
+    "scope": "Actual Cargo selection for normal dependencies and wasm32 target; excludes build/dev edges; linkage does not prove an exported operation or complete native feature coverage."
+  },
+  "binding_functions": [
+    "version",
+    "solve_smtlib_json",
+    "solve_smtlib_session_json",
+    "optimize_smtlib_json",
+    "cas_json",
+    "cas_json_with_limits",
+    "solve_cnf_json",
+    "cnf_session_json",
+    "solver_json",
+    "check_cnf_evidence_json",
+    "check_geometry_certificate_json",
+    "check_lean_export_json"
+  ],
+  "binding_classes": [
+    "CnfSession"
+  ],
+  "cas_catalog_entries_in_integrated_source": [
+    "capabilities",
+    "integer_gcd",
+    "matrix",
+    "integral_homology",
+    "integer_normal_forms",
+    "boolean",
+    "finite_field",
+    "gf2",
+    "number_theory",
+    "permutation",
+    "permutation_group",
+    "matrix_group",
+    "statistics",
+    "fps",
+    "sequences",
+    "analytic_series",
+    "normalize",
+    "simplify",
+    "trigsimp",
+    "simplify_radicals",
+    "expand_trig",
+    "evaluate_trig",
+    "expand_log",
+    "logcombine",
+    "conjugate",
+    "expand",
+    "cancel",
+    "real_part",
+    "imaginary_part",
+    "modulus",
+    "argument",
+    "factor",
+    "apart",
+    "sum_polynomial",
+    "leading_coeff",
+    "content",
+    "primitive_part",
+    "discriminant",
+    "differentiate",
+    "differentiate_n",
+    "forward_difference",
+    "backward_difference",
+    "poly_gcd",
+    "poly_lcm",
+    "resultant",
+    "equal",
+    "prove_derivative",
+    "integrate",
+    "poly_div",
+    "degree",
+    "coeff",
+    "series",
+    "solve",
+    "root_analysis",
+    "real_root_intervals",
+    "substitute",
+    "eval"
+  ],
+  "scope_notes": [
+    "Normal dependency selection is not exported API coverage.",
+    "The historical CAS area checklist has overlapping rows and partial mappings.",
+    "No native-function or project-wide coverage percentage has been measured.",
+    "All relevant native capabilities must be mapped to implemented workflows or a justified platform/relevance disposition before completing the goal."
+  ],
+  "observed_gaps": [
+    {
+      "kind": "local generated package typings",
+      "detail": "CnfSession, cnf_session_json and solve_cnf_json exist in local JavaScript but are absent from its declarations. Regenerate all binding outputs together."
+    },
+    {
+      "kind": "search target portability",
+      "detail": "Initial isolated wasm32 library check failed with four std::time::Instant/web_time::Instant type mismatches at CNF boundaries. Failed source frame and diagnostics retained; repair and revalidation pending."
+    }
+  ],
+  "source_hashes": {
+    "crates/axeyum-wasm/Cargo.toml": "ecf52e3b1dcf218a2f7dae5ec68032d814f9ffe2754ac462a6c41f8eed47083d",
+    "crates/axeyum-wasm/src/cas.rs": "1b3cd5e5af95694568b58a95be13ea93341a759cdcf1b3fd42a25cd1c5c690c2",
+    "crates/axeyum-wasm/src/lib.rs": "a11715ab434c1d1df5b9cc97410b88e6139967028dcf05ffc289ffd9adee641f"
+  }
+}

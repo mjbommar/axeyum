@@ -318,6 +318,35 @@ fn uct_holds(
     Ok(())
 }
 
+// Bind outer coefficient replay to the complete independently supplied source.
+// The wrapped integer receipt checks its own population separately.
+fn complete_population(
+    expected_dimension: usize,
+    claimed_dimension: usize,
+    rank_f2: &BTreeMap<usize, usize>,
+    rank_q: &BTreeMap<usize, usize>,
+    betti_f2: &BTreeMap<usize, usize>,
+    betti_q: &BTreeMap<usize, usize>,
+) -> Result<(), String> {
+    let degrees = expected_dimension
+        .checked_add(1)
+        .ok_or_else(|| "coefficient degree population overflows address space".to_string())?;
+    let boundaries = degrees
+        .checked_add(1)
+        .ok_or_else(|| "coefficient boundary population overflows address space".to_string())?;
+    if claimed_dimension != expected_dimension
+        || !rank_f2.keys().copied().eq(0..boundaries)
+        || !rank_q.keys().copied().eq(0..boundaries)
+        || !betti_f2.keys().copied().eq(0..degrees)
+        || !betti_q.keys().copied().eq(0..degrees)
+    {
+        return Err(
+            "coefficient receipt must carry the complete expected degree population".to_string(),
+        );
+    }
+    Ok(())
+}
+
 impl CoefficientHomologyCertificate {
     /// Re-derive every claim in this certificate from `complex` alone. See
     /// the module documentation for exactly what each guard would miss if it
@@ -326,10 +355,19 @@ impl CoefficientHomologyCertificate {
     /// # Errors
     ///
     /// Returns a distinct, descriptive `Err(String)` for whichever guard
-    /// fails first: a failure of the wrapped `Z` certificate's own `verify`,
+    /// fails first: an incomplete degree population, failure of the wrapped
+    /// `Z` certificate's own `verify`,
     /// a rank mismatch, a Betti-number mismatch, or a universal-coefficient
     /// inconsistency.
     pub fn verify(&self, complex: &SimplicialComplex) -> Result<CoefficientHomologyReport, String> {
+        complete_population(
+            complex.max_dimension(),
+            self.max_dimension,
+            &self.rank_f2,
+            &self.rank_q,
+            &self.betti_f2,
+            &self.betti_q,
+        )?;
         let integer_report = self.integer.verify(complex)?;
         let rebuilt = rebuild_boundaries(complex, self.max_dimension)
             .map_err(|e| format!("could not rebuild boundaries: {e}"))?;
@@ -346,6 +384,61 @@ mod tests {
     use crate::homology::fixtures::{
         circle, filled_triangle, klein_bottle_9v, rp2_6v, sphere, torus_7v,
     };
+
+    #[test]
+    fn complete_degree_population_is_an_ordinary_source_shape_question() {
+        use super::complete_population;
+        use std::collections::BTreeMap;
+        for dimension in 0..=2 {
+            let ranks: BTreeMap<usize, usize> =
+                (0..dimension + 2).map(|degree| (degree, 0)).collect();
+            let betti: BTreeMap<usize, usize> = (0..=dimension).map(|degree| (degree, 0)).collect();
+            assert!(
+                complete_population(dimension, dimension, &ranks, &ranks, &betti, &betti).is_ok()
+            );
+            assert!(
+                complete_population(dimension, dimension + 1, &ranks, &ranks, &betti, &betti)
+                    .is_err()
+            );
+            // Shifted keys preserve population sizes but omit the initial degree.
+            // These are ordinary maps, not altered certificates.
+            let shifted_ranks: BTreeMap<usize, usize> =
+                (1..dimension + 3).map(|degree| (degree, 0)).collect();
+            let shifted_betti: BTreeMap<usize, usize> =
+                (1..dimension + 2).map(|degree| (degree, 0)).collect();
+            assert!(
+                complete_population(dimension, dimension, &shifted_ranks, &ranks, &betti, &betti)
+                    .is_err()
+            );
+            assert!(
+                complete_population(dimension, dimension, &ranks, &shifted_ranks, &betti, &betti)
+                    .is_err()
+            );
+            assert!(
+                complete_population(dimension, dimension, &ranks, &ranks, &shifted_betti, &betti)
+                    .is_err()
+            );
+            assert!(
+                complete_population(dimension, dimension, &ranks, &ranks, &betti, &shifted_betti)
+                    .is_err()
+            );
+        }
+        let empty = BTreeMap::new();
+        assert!(
+            complete_population(usize::MAX, usize::MAX, &empty, &empty, &empty, &empty).is_err()
+        );
+        assert!(
+            complete_population(
+                usize::MAX - 1,
+                usize::MAX - 1,
+                &empty,
+                &empty,
+                &empty,
+                &empty
+            )
+            .is_err()
+        );
+    }
 
     fn betti_vec(map: &std::collections::BTreeMap<usize, usize>, max_dim: usize) -> Vec<usize> {
         (0..=max_dim).map(|k| map[&k]).collect()

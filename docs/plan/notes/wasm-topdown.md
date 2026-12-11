@@ -1,0 +1,67 @@
+# WASM top-down implementation — 2026-12-11
+
+The user replaced the earlier expansion objective with: **carefully and
+comprehensively work top-down to implement all relevant axeyum functionality in
+axeyum-wasm**. Existing validated work remains part of this objective. Completion
+requires a capability/workflow audit and implemented, verified routes for all
+relevant functionality; passing the current integration batch is not completion.
+
+## Authoritative baseline
+
+The initial inventory comes from actual Cargo metadata, the wasm32 normal
+Cargo dependency graph, binding source and generated local package declarations.
+External evidence is retained at `/var/tmp/axeyum-wasm-top-down-workspace-inventory-v3.json`
+and `/var/tmp/axeyum-wasm-top-down-runtime-dependencies-v1.txt`. There are 27 workspace
+packages and16 selected runtime providers. Native providers not selected include
+EVM, machine/evidence, property, verification, search and scenarios; Python,
+macros and benchmark packages require explicit relevance/portable-core review.
+Compilation, linkage, exposed operations, and full native-feature support are
+separate facts. No package is excluded merely because today's graph omits it.
+
+The binding source has 12 free-function exports plus CnfSession. The first
+inventory observer incorrectly stopped at the first cfg(test) attribute, which
+can guard an import or helper; v2 corrected the scan and reconciled it with
+actual JavaScript exports. The ignored local TypeScript file lacks CnfSession,
+cnf_session_json and solve_cnf_json present in JavaScript. This is an observed
+local bundle mismatch, not evidence about any published distribution. The
+primary rebuild must replace both declaration files as well as JavaScript/WASM.
+
+The imported CAS catalog has 57 top-level entries; several contain nested domains.
+The historical CAS capability table provides 38overlapping area rows. The initial
+checklist in `/var/tmp/axeyum-wasm-cas-area-exposure-checklist-v1.json` records 20
+partial catalog mappings, 12unmapped rows, 3related paths needing function tracing,
+2replay-only areas and 1then-isolated homology candidate. It does not measure a
+percentage. The 40–60percent CAS-breadth estimate communicated to the user is an
+unmeasured planning hypothesis; it is not a completion criterion or native API
+coverage result. These dated observations precede this integration commit.
+
+## Portability finding
+
+`/var/tmp/axeyum-wasm-topdown-portability-v1.py` uses a fresh mutable NAS cache,
+8GB/no-swap, locked offline wasm32 library checks for seven runtime-consumer
+packages on unchanged candidate sources. It FAILED with four E0308 diagnostics:
+search passes std::time::Instant to CNF APIs expecting web_time::Instant on
+wasm32. Native compilation had passed. This establishes a target-specific type
+boundary issue, not a mathematical defect or an invalid-certificate acceptance.
+The failure, source frame, log and receipt are retained. Follow the existing
+ADR-0017 clock policy, then rerun portability/native checks. Compilation alone
+will not establish browser execution, thread/I/O suitability or API admission.
+
+## Implementation order and evidence
+
+1. Finish the reviewed normal-form/homology integration and full primary bundle.
+2. Repair search clock portability and review other unselected runtime providers.
+3. Map complete user workflows and native operation families, including model and
+   evidence inspection, structured inputs, CAS and domain consumers. Record
+   unsupported cases and reasoned relevance dispositions; do not substitute a
+   syntactic public-function denominator for actual reachability.
+4. Implement missing relevant contracts in dependency order after reviewing the
+   foundational DAG and required ADRs. Admit decoding, native growth, retained
+   output and replay cumulatively; preserve exact values and typed unknown.
+5. Verify real wasm32 debug/release execution in Node/Chromium and relevant
+   worker/UI paths, plus appropriate native controls and final-source gates.
+
+The workspace-wide mappings remain incomplete. Current receipts are finite test
+and replay evidence, not universal correctness or new kernel admission.
+
+The [dated workspace inventory](../../research/11-design-review/2026-12-11-wasm-topdown-inventory.json) records the package baseline and explicit pending mappings. It is evidence, not a replacement for the generated plan.

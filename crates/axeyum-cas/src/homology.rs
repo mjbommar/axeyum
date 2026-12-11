@@ -150,6 +150,10 @@
 //! out of scope -- homology and its ring structure still cannot tell the
 //! dunce hat (contractible but not collapsible) apart from a point.
 
+/// Admitted complex expansion and boundary prerequisites for bounded homology.
+#[path = "homology_admitted.rs"]
+pub mod admitted;
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::normalforms::{
@@ -626,6 +630,15 @@ pub fn homology(complex: &SimplicialComplex) -> Option<HomologyCertificate> {
     })
 }
 
+/// A full-complex receipt covers the expected complex's entire dimension range.
+/// Check this before any loop whose bound is supplied by a receipt.
+fn full_complex_dimension_matches(expected: usize, reported: usize) -> Result<(), String> {
+    if expected != reported {
+        return Err("certificate dimension does not match the expected full complex".to_owned());
+    }
+    Ok(())
+}
+
 /// Guard (simplex counts): every recorded `n_k` matches `complex.count(k)`.
 fn simplex_counts_match(
     certificate: &HomologyCertificate,
@@ -848,12 +861,14 @@ impl HomologyCertificate {
     /// # Errors
     ///
     /// Returns a distinct, descriptive `Err(String)` for whichever guard
-    /// fails first: a simplex-count mismatch, a boundary matrix that does not
+    /// fails first: a full-complex dimension mismatch, a simplex-count mismatch,
+    /// a boundary matrix that does not
     /// match the complex, a non-zero consecutive boundary composition, a
     /// broken Smith factorization (bad product, non-unimodular transform, or
     /// a `D` that is not actually in Smith form), a Betti-number or torsion
     /// mismatch, or an Euler-characteristic mismatch.
     pub fn verify(&self, complex: &SimplicialComplex) -> Result<HomologyReport, String> {
+        full_complex_dimension_matches(complex.max_dimension(), self.max_dimension)?;
         simplex_counts_match(self, complex)?;
         let rebuilt = rebuild_boundaries(complex, self.max_dimension)?;
         boundaries_match(self, &rebuilt)?;
@@ -879,6 +894,39 @@ mod tests {
     };
     use crate::{CasExpr, Matrix};
     use std::collections::BTreeMap;
+
+    #[test]
+    fn full_dimension_binding_checks_both_directions_and_matching_complexes() {
+        // Ordinary complex dimensions and an unchanged genuine receipt.
+        let point = complex_of(&[&[0]]);
+        let edge = complex_of(&[&[0, 1]]);
+        let triangle = complex_of(&[&[0, 1, 2]]);
+        let genuine = super::homology(&point).expect("ordinary point homology");
+        assert!(genuine.verify(&point).is_ok());
+        assert_eq!(
+            genuine
+                .verify(&edge)
+                .expect_err("different expected dimension"),
+            "certificate dimension does not match the expected full complex"
+        );
+        for complex in [&point, &edge, &triangle] {
+            assert!(
+                super::full_complex_dimension_matches(
+                    complex.max_dimension(),
+                    complex.max_dimension()
+                )
+                .is_ok()
+            );
+        }
+        assert!(
+            super::full_complex_dimension_matches(triangle.max_dimension(), point.max_dimension())
+                .is_err()
+        );
+        assert!(
+            super::full_complex_dimension_matches(point.max_dimension(), triangle.max_dimension())
+                .is_err()
+        );
+    }
 
     fn complex_of(maximal: &[&[usize]]) -> SimplicialComplex {
         let owned: Vec<Vec<usize>> = maximal.iter().map(|s| s.to_vec()).collect();

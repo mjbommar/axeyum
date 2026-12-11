@@ -14893,5 +14893,181 @@ SUITES['wasm-matrix-output-admission'] = (
     [('receipt measurement before summary', '\n    measure_receipt(receipt, wire)?;', '\n    // Receipt admission deleted in isolated control.'), ('receipt measurement before projection', '\n        measure_receipt(receipt, wire)?;', '\n        // Projection admission deleted in isolated control.')],
 )
 
+SUITES['native-homology-full-dimension-binding'] = (
+    'crates/axeyum-cas/src/homology.rs',
+    Cargo(('-p', 'axeyum-cas', '--lib', '--release', 'homology::tests::full_dimension_binding_checks_both_directions_and_matching_complexes'), "wasm-homology-binding"),
+    [
+        ('full complex dimension is bound', '    if expected != reported {', '    if false {'),
+        ('entry point checks expected dimension', '        full_complex_dimension_matches(complex.max_dimension(), self.max_dimension)?;', '        // Dimension call deleted in isolated control.'),
+    ],
+)
+
+SUITES['native-normalform-cell-admission'] = (
+    'crates/axeyum-cas/src/normalforms_admitted.rs',
+    Cargo(('-p', 'axeyum-cas', '--lib', '--release', 'normalforms::admitted::tests::repeated_input_copies_share_cell_admission_with_a_positive_control'), "wasm-normalforms-admission"),
+    [
+        ('cumulative cells before copying', '        if next.coefficients > self.limits.coefficients {', '        if false {'),
+        ('input entry point admits allocation', '        self.admit_matrix(source.rows(), source.cols())?;', '        // Matrix admission deleted in isolated control.'),
+    ],
+)
+SUITES['native-normalform-storage-admission'] = (
+    'crates/axeyum-cas/src/normalforms_admitted.rs',
+    Cargo(('-p', 'axeyum-cas', '--lib', '--release', 'normalforms::admitted::tests::payload_reservations_share_storage_and_reject_atomically'), "wasm-normalforms-admission"),
+    [('cumulative nominal storage', '        if next.storage_bytes > self.limits.storage_bytes {', '        if false {')],
+)
+SUITES['native-normalform-work-admission'] = (
+    'crates/axeyum-cas/src/normalforms_admitted.rs',
+    Cargo(('-p', 'axeyum-cas', '--lib', '--release', 'normalforms::admitted::tests::iteration_and_conversion_work_share_one_allowance'), "wasm-normalforms-admission"),
+    [
+        ('work shared across conversion and iterations', '        if next.work > self.limits.work {', '        if false {'),
+        ('iterations shared across calls', '        if next.iterations > self.limits.iterations {', '        if false {'),
+    ],
+)
+
+SUITES['native-normalform-engine'] = (
+    'crates/axeyum-cas/src/normalforms_admitted_engine.rs',
+    Cargo(('-p', 'axeyum-cas', '--lib', '--release', 'normalforms::admitted::engine::tests::'), "wasm-normalforms-engine"),
+    [
+        ('complete expected source is bound', '    if !equal(&expected, source, budget)? {', '    if false {'),
+        ('product equality is checked', '    if !equal(product, claimed, budget)? {', '    if false {'),
+        ('Smith publication replays', '    let certificate = search::smith(source, budget)?;\n    certificate.verify(source, budget)?;', '    let certificate = search::smith(source, budget)?;'),
+        ('Hermite publication replays', '    let certificate = search::hermite(source, budget)?;\n    certificate.verify(source, budget)?;', '    let certificate = search::hermite(source, budget)?;'),
+        ('Smith off-diagonal entries vanish', '            if row != col && matrix.data[row][col] != 0 {', '            if false {'),
+        ('Smith diagonal is nonnegative', '        if value < 0 {', '        if false {'),
+        ('Smith divisibility and trailing zeros', '        if let Some(prior) = previous\n            && ((prior == 0 && value != 0) || (prior != 0 && value.checked_rem(prior) != Some(0)))\n        {', '        if false {'),
+        ('Hermite pivots and zero rows', '        if seen_zero || value <= 0 || previous.is_some_and(|prior| prior >= col) {', '        if false {'),
+        ('Hermite above-pivot residues', '            if matrix.data[above][col] < 0 || matrix.data[above][col] >= value {', '            if false {'),
+        ('integer determinant is a unit', '    if !matches!(determinant(matrix, budget)?, -1 | 1) {', '    if false {'),
+        ('search step admission', '            budget.admit_iteration(1)?;', '            // Iteration admission deleted in isolated control.', 'crates/axeyum-cas/src/normalforms_admitted_search.rs'),
+        ('numeric copy admission', '    budget.admit_matrix(input.rows, input.cols)?;', '    // Copy admission deleted in isolated control.'),
+    ],
+)
+
+SUITES['wasm-normalform-scalar-admission'] = (
+    'crates/axeyum-wasm/src/cas_normalforms.rs',
+    Cargo(('-p', 'axeyum-wasm', '--lib', '--release', 'cas::normalforms::tests::scalar_admission_precedes_scanning_and_parsing'), 'wasm-normalforms-wire'),
+    [('scalar bytes/work before parsing', '    charge(\n        budget,\n        work,\n        bytes\n            .checked_add(64)\n            .ok_or_else(|| limited("normalform_storage_budget"))?,\n    )?;', '    // Scalar admission deleted in isolated control.')],
+)
+
+SUITES['wasm-normalform-replay'] = (
+    'crates/axeyum-wasm/src/cas_normalforms.rs',
+    Cargo(('-p', 'axeyum-wasm', '--lib', '--release', 'cas::normalforms::tests::publication_and_import_need_replay_before_projection'), 'wasm-normalforms-wire'),
+    [('same imported checker before projection', '    verify_receipt(receipt, expected, outer, budget)?;', '    // Imported/publication replay deleted in isolated control.')],
+)
+
+SUITES['wasm-normalform-output'] = (
+    'crates/axeyum-wasm/src/cas_normalforms.rs',
+    Cargo(('-p', 'axeyum-wasm', '--lib', '--release', 'cas::normalforms::tests::output_admission_precedes_receipt_and_json_growth'), 'wasm-normalforms-wire'),
+    [('Smith payload before wire conversion', '        native_output_admission(\n            &[\n                &native.source,\n                &native.left,\n                &native.diagonal,\n                &native.right,\n            ],\n            limits,\n            budget,\n        )?;', '        // Smith output admission deleted in isolated control.'), ('Hermite payload before wire conversion', '        native_output_admission(\n            &[&native.source, &native.left, &native.hermite],\n            limits,\n            budget,\n        )?;', '        // Hermite output admission deleted in isolated control.'), ('payload size before wire conversion', '    check_output(bytes, limits)?;', '    // Native output-size guard deleted in isolated control.'), ('JSON projection output bound', '    check_output(bound, limits)?;', '    // JSON output bound deleted in isolated control.')],
+)
+
+SUITES['wasm-normalform-projection'] = (
+    'crates/axeyum-wasm/src/cas_normalforms.rs',
+    Cargo(('-p', 'axeyum-wasm', '--lib', '--release', 'cas::normalforms::tests::wire_matrix_projection_admits_cells_before_copying'), 'wasm-normalforms-wire'),
+    [('wire coefficient cells before copying', '    budget\n        .admit_matrix(matrix.rows(), matrix.cols())\n        .map_err(native_error)?;', '    // Projection cell admission deleted in isolated control.')],
+)
+
+SUITES['wasm-normalform-address'] = (
+    'crates/axeyum-wasm/src/cas_normalforms.rs',
+    Cargo(('-p', 'axeyum-wasm', '--lib', '--release', 'cas::normalforms::tests::typed_vector_addressability_precedes_allocation'), 'wasm-normalforms-wire'),
+    [('typed vector address-space bound', '        .filter(|&bytes| bytes <= isize::MAX as usize)', '        // Address-space bound deleted in isolated control.')],
+)
+
+SUITES['native-homology-face-admission'] = (
+    'crates/axeyum-cas/src/homology_admitted.rs',
+    Cargo(('-p','axeyum-cas','--lib','--release','homology::admitted::tests::point_expansion_admits_every_copy_and_counter_phase'), 'wasm-homology-admission'),
+    [('source sorting/copy before allocation', '        reserve_list::<usize>(simplex.len(), sorting, budget)?;', '        // Admission deleted in isolated control.'), ('subset counter before allocation', '        reserve_list::<bool>(vertices.len(), width, budget)?;', '        // Admission deleted in isolated control.'), ('face traversal and metadata before work', '            budget.admit_conversion(work, 128)?;', '            // Admission deleted in isolated control.'), ('face payload before copying', '            reserve_list::<usize>(length, count(length)?, budget)?;', '            // Admission deleted in isolated control.')],
+)
+
+SUITES['native-homology-boundary-admission'] = (
+    'crates/axeyum-cas/src/homology_admitted.rs',
+    Cargo(('-p','axeyum-cas','--lib','--release','homology::admitted::tests::edge_boundary_admits_index_payload_and_deletion_scratch'), 'wasm-homology-admission'),
+    [('dense expression payload before allocation', '    reserve_list::<CasExpr>(cells, count(cells)?, budget)?;', '    // Admission deleted in isolated control.'), ('borrowed row index before allocation', '    budget.admit_conversion(key_work, index_bytes)?;', '    // Admission deleted in isolated control.'), ('deletion scratch before allocation', '                reserve_list::<usize>(simplex.len(), work, budget)?;', '                // Admission deleted in isolated control.')],
+)
+
+SUITES['native-homology-cell-admission'] = (
+    'crates/axeyum-cas/src/homology_admitted.rs',
+    Cargo(('-p','axeyum-cas','--lib','--release','homology::admitted::tests::boundary_cells_are_admitted_with_a_positive_control'), 'wasm-homology-admission'),
+    [('dense numeric cells before allocation', '    budget.admit_matrix(rows, cols)?;', '    // Admission deleted in isolated control.')],
+)
+
+SUITES['native-homology-address-admission'] = (
+    'crates/axeyum-cas/src/homology_admitted.rs',
+    Cargo(('-p','axeyum-cas','--lib','--release','homology::admitted::tests::addressability_is_checked_without_allocating_a_list'), 'wasm-homology-admission'),
+    [('target list addressability', '    if bytes > isize::MAX as usize {', '    if false {')],
+)
+
+SUITES['native-homology-engine-source'] = (
+    'crates/axeyum-cas/src/homology_admitted_engine.rs',
+    Cargo(('-p','axeyum-cas','--lib','--release','homology::admitted::engine::tests::unchanged_genuine_receipt_binds_labels_and_full_dimension'), 'wasm-homology-engine'),
+    [('complete canonical complex equality', '    if expected != carried {', '    if false {'), ('verifier invokes source binding', '        bind_source(expected, &self.complex, budget)?;', '        // Source binding deleted in isolated control.'), ('verifier invokes full population check', '        population(\n            dimension,\n            self.max_dimension,\n            self.smith.len(),\n            self.report.simplex_counts.len(),\n            self.report.betti.len(),\n            self.report.torsion.len(),\n        )?;', '        // Population call deleted in isolated control.')],
+)
+
+SUITES['native-homology-engine-population'] = (
+    'crates/axeyum-cas/src/homology_admitted_engine.rs',
+    Cargo(('-p','axeyum-cas','--lib','--release','homology::admitted::engine::tests::complete_population_is_an_ordinary_shape_question'), 'wasm-homology-engine'),
+    [('full dimension and exact populations', '    if claimed_dimension != dimension\n        || smith != boundaries\n        || counts != degrees\n        || betti != degrees\n        || torsion != degrees\n    {', '    if false {')],
+)
+
+SUITES['native-homology-engine-chain'] = (
+    'crates/axeyum-cas/src/homology_admitted_engine.rs',
+    Cargo(('-p','axeyum-cas','--lib','--release','homology::admitted::engine::tests::chain_zero_is_an_ordinary_integer_matrix_question'), 'wasm-homology-engine'),
+    [('chain product is zero', '            if sum != 0 {', '            if false {'), ('chain work before arithmetic', '    budget.admit_conversion(work, 64)?;', '    // Chain admission deleted in isolated control.')],
+)
+
+SUITES['native-homology-engine-report'] = (
+    'crates/axeyum-cas/src/homology_admitted_engine.rs',
+    Cargo(('-p','axeyum-cas','--lib','--release','homology::admitted::engine::tests::invariant_comparison_is_an_ordinary_report_question'), 'wasm-homology-engine'),
+    [('complete invariant report equality', '    if claimed != expected {', '    if false {')],
+)
+
+SUITES['native-homology-engine-publication'] = (
+    'crates/axeyum-cas/src/homology_admitted_engine.rs',
+    Cargo(('-p','axeyum-cas','--lib','--release','homology::admitted::engine::tests::publication_needs_independently_measured_full_replay'), 'wasm-homology-engine'),
+    [('complete independent publication replay', '    certificate.verify(complex, budget)?;', '    // Publication replay deleted in isolated control.')],
+)
+
+SUITES['native-homology-engine-work'] = (
+    'crates/axeyum-cas/src/homology_admitted_engine.rs',
+    Cargo(('-p','axeyum-cas','--lib','--release','homology::admitted::engine::tests::chain_work_admits_outer_visits_and_checked_products'), 'wasm-homology-engine'),
+    [('dot-product visits are admitted', '    let visits = terms.checked_add(1).ok_or(Limit::Work)?;', '    let visits = terms;')],
+)
+
+SUITES['wasm-homology-wire-source'] = (
+    'crates/axeyum-wasm/src/cas_homology.rs',
+    Cargo(('-p', 'axeyum-wasm', '--lib', '--release', 'cas::homology::tests::early_source_binding_is_an_ordinary_complex_question'), 'wasm-homology-wire'),
+    [('canonical source equality', '    if expected != carried {', '    if false {')],
+)
+
+SUITES['wasm-homology-wire-population'] = (
+    'crates/axeyum-wasm/src/cas_homology.rs',
+    Cargo(('-p', 'axeyum-wasm', '--lib', '--release', 'cas::homology::tests::complete_population_is_an_ordinary_shape_question'), 'wasm-homology-wire'),
+    [('expected full dimension', '    if claimed != Some(dimension)', '    if false'), ('complete Smith population', '        || Some(smith) != degrees.checked_add(1)', ''), ('complete counts population', '        || counts != degrees', ''), ('complete Betti population', '        || betti != degrees', ''), ('complete torsion population', '        || torsion != degrees', '')],
+)
+
+SUITES['wasm-homology-wire-copy'] = (
+    'crates/axeyum-wasm/src/cas_homology.rs',
+    Cargo(('-p', 'axeyum-wasm', '--lib', '--release', 'cas::homology::tests::source_copy_admits_outer_and_vertex_payloads'), 'wasm-homology-wire'),
+    [('outer source-copy list admission', '    list::<Vec<u32>>(source.maximal_simplices.len(), budget)?;', '    // Outer copy admission deleted in isolated control.'), ('vertex-copy payload admission', '        list::<u32>(face.len(), budget)?;', '        // Vertex copy admission deleted in isolated control.')],
+)
+
+SUITES['wasm-homology-wire-projection'] = (
+    'crates/axeyum-wasm/src/cas_homology.rs',
+    Cargo(('-p', 'axeyum-wasm', '--lib', '--release', 'cas::homology::tests::genuine_receipt_projection_spends_its_allowance'), 'wasm-homology-wire'),
+    [('JSON projection allocation admission', '    charge(budget, units, bytes)?;', '    // Projection admission deleted in isolated control.')],
+)
+
+SUITES['wasm-homology-wire-replay'] = (
+    'crates/axeyum-wasm/src/cas_homology.rs',
+    Cargo(('-p', 'axeyum-wasm', '--lib', '--release', 'cas::homology::tests::genuine_import_requires_full_native_replay_after_conversion'), 'wasm-homology-wire'),
+    [('full native replay after wire conversion', '    certificate.verify(expected, budget).map_err(native_error)', '    Ok(certificate.report)')],
+)
+
+SUITES['native-homology-coefficient-population'] = (
+    'crates/axeyum-cas/src/homology_coefficients.rs',
+    Cargo(('-p','axeyum-cas','--lib','--release','homology::coefficients::tests::complete_degree_population_is_an_ordinary_source_shape_question'), 'wasm-homology-coefficient-binding'),
+    [('complete outer coefficient population', '    if claimed_dimension != expected_dimension\n        || !rank_f2.keys().copied().eq(0..boundaries)\n        || !rank_q.keys().copied().eq(0..boundaries)\n        || !betti_f2.keys().copied().eq(0..degrees)\n        || !betti_q.keys().copied().eq(0..degrees)\n    {', '    if false {')],
+)
+
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv))

@@ -393,6 +393,12 @@ fn intersect_intervals(a: &Interval, b: &Interval) -> Interval {
 /// Normalizes arbitrary intervals into canonical form: drop empty pieces, sort by
 /// endpoint, and merge overlapping or adjacent pieces.
 fn normalize(mut intervals: Vec<Interval>) -> Vec<Interval> {
+    // Infinity is not an included endpoint. Canonicalize these flags before
+    // structural equality is used as set equality.
+    for interval in &mut intervals {
+        interval.lower_closed &= interval.lower.is_some();
+        interval.upper_closed &= interval.upper.is_some();
+    }
     intervals.retain(|iv| !iv.is_empty());
     intervals.sort_by(|a, b| cmp_lower_bound(a, b).then_with(|| cmp_upper_bound(a, b)));
     let mut result: Vec<Interval> = Vec::new();
@@ -420,6 +426,45 @@ mod tests {
     /// The integer `n` as a rational.
     fn r(n: i128) -> Rational {
         Rational::integer(n)
+    }
+
+    #[test]
+    fn unbounded_endpoint_flags_have_one_canonical_form() {
+        for lower_closed in [false, true] {
+            for upper_closed in [false, true] {
+                let whole = RealSet::interval(Interval {
+                    lower: None,
+                    lower_closed,
+                    upper: None,
+                    upper_closed,
+                });
+                assert_eq!(whole, RealSet::universe());
+                assert!(whole.contains(r(0)));
+                assert!(whole.complement().is_empty());
+            }
+        }
+        for closed in [false, true] {
+            for (lower, upper) in [(None, Some(r(1))), (Some(r(0)), None)] {
+                let canonical = RealSet::interval(Interval {
+                    lower,
+                    lower_closed: lower.is_some() && closed,
+                    upper,
+                    upper_closed: upper.is_some() && closed,
+                });
+                let supplied = RealSet::interval(Interval {
+                    lower,
+                    lower_closed: lower.is_none() || closed,
+                    upper,
+                    upper_closed: upper.is_none() || closed,
+                });
+                assert_eq!(supplied, canonical);
+                assert_eq!(supplied.complement(), canonical.complement());
+            }
+        }
+        assert_ne!(
+            RealSet::interval(Interval::closed(r(0), r(1))),
+            RealSet::interval(Interval::open(r(0), r(1)))
+        );
     }
 
     #[test]

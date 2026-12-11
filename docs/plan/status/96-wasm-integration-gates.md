@@ -1,40 +1,30 @@
-# Lane: wasm-integration-gates — integrate validated WASM expansion
+# Lane: wasm-integration-gates — integrate validated WASM capabilities
 
 <!-- plan-section: lane-status -->
 
 **WASM expansion integration (`WIP`, 2026-12-11).**
-Primary Rust/package remains0a0d8b0ce:actual Node/Chromium8291 each,UI333 PASS.
-Aggregate-v1 FAILED fact replay:24timeouts,2663not-run; later recipes unexecuted.
-Warm CLI/kernel samples do not clear that sweep. No overall pass or deployment.
-Normal-form component actual debug/release Node/Chromium8417 each,UI352 PASS.
-Earlier combinedb2168f79e independently host225/CAS2343+11ignored,10+9focused,
-check/Clippy PASS; this does not validate corrected source or copy-guard coverage.
-Isolated real-set fixa31c1b37b:regression failed before fix; check/Clippy/
-16focused/2344CAS+11ignored independently PASS. No WASM set route added.
-Original homology wire controls FINISHED FAILED:8one-test kills,2copy-guard
-SURVIVALS. Corrected0873f7272 check/Clippy/1focused/225host and2fresh copy
-guard deletions independently PASS. Explicit8original+2fresh source bridge PASS;
-not a fresh all11-guard run. Raw debug/release wasm32 builds PASS.
-Fresh publication/replay controls PASS:2baselines,2guard
-deletions each kill1test. Actual debug+release runtime-v2 independently PASS:
-Node/Chromium8715each andUI372per profile;14stage exits/source/artifacts checked.
-Validated release package retained; corrected26-library workspace/kernel running.
-Old UI driver exit1 (expected368) retained;372derived352+2*(8+2), no assertions
-changed. Old failures/partial packages retained.
-Corrected0873source remains frozen in isolated realsets worktree. Bridge,
-fresh replay and actual debug/release runtime audits PASS.26-library workspace/
-kernel is compiling; full solver/all-target and6front-door/frontier suites plus
-audits wait for its success.
-Frontier outputs explicitly go outside tracked inputs. Normal-form component
-workspace independently PASS:26libraries,8920passed/16ignored, kernel2654/1.
-Its explicit full-solver2010/all-target26libraries+1067units independently PASS.
-No source under test was edited.
-9unstarted old combined controllers superseded; originals/receipts retained.
-Inactive caches archived with full hashes/list checks; normal-form cache
-26authority libraries matched (22nonempty,4empty); active caches unchanged. Proposed corrected import reviewv5 pins51paths:46imports,3generated
-indexes,2primary records to preserve. No code imported.
-Import controller waits all candidate audits; rechecks clean primary HEAD/hashes
-and candidate bytes before copying. Leaves uncommitted diff for review.
-Next: finish corrected gates, integrate reviewed code/registry/docs, rebuild and
-check actual primary package, then genuine full aggregate rerun.
+Corrected candidate 0873f7272 is imported into this commit: admitted Smith/Hermite
+normal forms, source-bound integral homology and their wire/UI routes, homology
+coefficient population guards, and native interval-endpoint canonicalization.
+Candidate frame b4589f2e actual debug/release independently PASS:Node8715,
+Chromium8715 andUI372 per profile. Complete26-library workspace independently
+PASS:8949passed/0failed/16ignored; kernel2654/0/1; CAS2344/0/11; WASM225/0/0.
+Explicit fullsolver2010/0/0 and all-target26 libraries/1067 artifact units independently
+PASS. Six front-door suites independently PASS:2+48+13+82+13+12=170 tests;
+frontier reference artifacts retained outside tracked inputs.
+Original copy-guard failures remain retained; two corrected copy probes each
+kill1test. Source bridges and two fresh publication/replay controls PASS, with
+no claim of a fresh all-native guard run. Exact reviewed code hashes preserved.
+Component lanes 88–95,97–99 close in this commit; their notes retain history.
+Primary package is still the older bundle until regeneration. Its ignored local
+TypeScript declarations omit CnfSession and the two CNF entry points present
+in JavaScript; regenerate all binding outputs together. No deployment claim.
+Earlier actual aggregate FAILED on 24fact-replay timeouts,2663not-run; later
+recipes were not executed. Warm samples do not clear that failure.
+Next: static integration checks/commit, regenerate complete primary package,
+actual primary Node/Chromium/UI checks, required final-source gates and genuine
+full just check. Keep receipts native replay, kernel_admitted:false.
+Broader user goal now requires all relevant workspace functionality; lane 100
+tracks top-down coverage, including a newly observed search wasm32 clock-type
+compile failure. Original candidate remains frozen for that separate check.
 [Evidence and remaining work](../notes/wasm-integration-gates.md).

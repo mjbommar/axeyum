@@ -56,6 +56,15 @@ and resource refusal. A successful group result enables **Check group receipt**,
 which submits its receipt through the same worker for independent native replay.
 The button is disabled during a query and after a refusal or a completed check.
 
+The candidate **integer Smith form** and **integer Hermite form** examples use
+exact integer matrices. **Check algebra receipt** retains the originally
+submitted matrix independently of the returned receipt, even after editing the
+query. A successful native replay reports `kernel_admitted:false`. The normal-
+form route has shared work/storage/cell/iteration and output admission; it does
+not use the solver timeout. Actual browser validation of this candidate remains
+pending. See [integer normal forms](../user-guide/wasm-cas.md#integer-normal-forms-isolated-candidate)
+for the domain, request shape, limits and assurance contract.
+
 ## Build the bundle (activation)
 
 ```sh
@@ -116,3 +125,11 @@ in the page. See the [WASM guide](../user-guide/wasm.md) for API contracts.
 - **Pure Rust** — the `full` solver feature includes no native oracle or C/C++
   dependency. Browser clock handling follows ADR-0017 and ADR-2201. Bundle size
   and latency remain measured deployment questions.
+
+
+The isolated **circle homology** and **integral torsion** examples use
+`integral_homology` over the integers. **Check algebra receipt** retains the
+submitted source and domain for independent replay, even if the editor changes.
+These examples await host and actual WASM/browser validation. Native receipt
+checking reports `kernel_admitted: false`; quota refusal publishes no partial
+certificate. See [integral homology](../user-guide/wasm-cas.md#integral-homology-isolated-candidate).

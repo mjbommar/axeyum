@@ -158,6 +158,7 @@ pub use groebner_cert::{
 };
 pub use matrix::Matrix;
 pub use mvpoly::MvPoly;
+pub use normalforms::admitted as normalforms_admitted;
 pub use normalforms::{hermite_normal_form, smith_normal_form};
 pub use orthopoly::{
     chebyshev_t, chebyshev_u, gegenbauer, generalized_laguerre, hermite, jacobi, laguerre, legendre,

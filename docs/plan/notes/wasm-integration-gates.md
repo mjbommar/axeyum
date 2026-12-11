@@ -488,3 +488,44 @@ three indexes are regenerated. The resulting diff remains uncommitted for review
 It does not build/publish a package, push, deploy or clear the failed aggregate.
 Any failed prerequisite or changed primary stops the import before mutation.
 The corrected candidate and its active cache remain unchanged.
+
+## Integration closure — 2026-12-11
+
+The component is included in corrected candidate0873f7272, imported in this
+commit. Candidate source frameb4589f2e: actual debug/release Node8715 and
+Chromium8715 each, UI372 per profile; workspace8949passed/16ignored over26libs,
+kernel2654passed/1ignored, explicit fullsolver2010passed, all-target26libs/1067
+artifact units and six front-door suites170passed independently audited.
+Original failed controls remain recorded; the copy-test correction has two fresh
+one-test guard kills and the other controls retain their explicitly scoped
+source bridges. This is not a fresh all-native mutation run or final-primary
+aggregate pass. Primary package rebuild and full gates remain in lane96.
+
+## Corrected candidate accepted and imported — 2026-12-11
+
+All seven guarded-import prerequisites exited0, with valid independently retained
+audits. Complete workspace:8949passed/0failed/16ignored across26libraries;
+kernel2654/0/1, CAS2344/0/11, WASM225/0/0, solver2010/0/0. Native input frame
+cd46682c3d70e4ea64230e47f287a334405ee3266d798ebb4b7ae931a61023f2 is reconciled
+with full runtime/host frameb4589f2e53977b4d7c753261cfc7058bba7734a3493e99ac58f970bf75eb54c4.
+Both actual runtime profiles passed Node8715/Chromium8715/UI372. Explicit
+fullsolver2010 and all-target26library/1067artifact-unit audit passed.
+Front-door independent audit passed six nonzero populations:corpus2,online48,
+word-first13,fixed-splice82,stoi13,frontier12. Frontier outputs and reference
+frames are retained outside tracked inputs. No parity/performance gain inferred.
+
+Guarded import-v1 exited0:46reviewed files copied,2primary records preserved,
+three generators invoked. Import review confirms exact source hashes and only
+owned paths changed. PLAN/CATALOG initially excluded new untracked lane/note
+files by design; regenerate against a private index including this commit's
+owned files and archives, rather than treating the initial generator0 as proof
+that new records were indexed. No generator rule is weakened.
+
+This commit closes completed component lanes88–95,97–99, retaining notes and
+failures. The primary complete bundle, typings and fresh execution still remain.
+Earlier primary aggregate-v1 failure on24timeouts is not cleared by these gates.
+The new user goal covers all relevant functionality, tracked in lane100. Its
+initial isolated portability check found four search/CNF clock-type errors on
+wasm32; that separate source check did not modify the accepted candidate.
+
+Primary integration static review passed: read-only workspace formatting, CAS registry floor170,36mutation-harness tests, JavaScript syntax and all links. PLAN, planning catalog and ADR index regenerate/check against a private index containing this commit's new records and archives. Imported crate/script bytes remain identical to candidate0873; no primary runtime or aggregate pass is inferred.

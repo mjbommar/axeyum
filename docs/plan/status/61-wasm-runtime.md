@@ -2,37 +2,24 @@
 
 <!-- plan-section: lane-status -->
 
-**WASM expansion (`WIP`, wasm-runtime, 2026-12-10; user-directed).**
-Broad objective active. Source integrated locally at fe01e39d1; local pkg updated.
-[Evidence and retained failures](../notes/wasm-runtime.md).
-
-Integrated candidate55ed1cf0a/ea787c23d carries admitted group invariants,
-isomorphism/presentation codecs, bounded root normalization and matrix action/
-order/check routes. Exact strings, expected-source binding, cumulative native/
-wire budgets and typed unknown/refusal are explicit. Matrix vector group order
-and projective image order remain distinct; receipts are native replay,
-`kernel_admitted:false`, not new kernel theorems.
-
-Latest source99a286db native check/Clippy,10focused/206host and all8adapter
-controls across5suites independently PASS. Native bridge2305CAS/11ignored,
-18focused/all9guard deletions PASS. Combined all13guards PASS. Both actual
-matrix WASM profiles each8291Node/Chromium/UI333 independently PASS, all14stage
-exits/source/artifact hashes verified. Standalone release package retained.
-
-Full26-library workspace independently PASS:8891passed/0failed/16ignored,
-8907unique names,22nonempty/4declared empty. Kernel2654/0/1 exact population/
-retained binary verified. Explicit full-feature solver2010/0/0 independently
-PASS, exact population matches workspace. All-target release compilation26libs/
-952workspace artifact units (1067total) independently PASS. Formatting, links,
-control reachability and aggregate-scope drift PASS. No general speedup claim.
-
-Primary checker/search repairs retained. Corrected full binding manifest PASS:
-298hypotheses/296represented,385structural caught versus unchanged370floor,
-0failures;268configured genuine captures independently audited. Prior aggregate
-v18failure retained. No fresh final aggregate pass or deployment claim.
-
-Source integration preserves primary binding checker and regression bytes,
-all candidate crate/Cargo entries and completed83-86lane archives. Full post-merge
-hygiene PASS. Primary release Node8291/Chromium8291/UI333 PASS; old pkg retained.
-Fresh actual aggregate remains required. Continue remaining
-[exposure review](../../research/11-design-review/2026-12-09-wasm-capability-exposure-review.md).
+**WASM runtime (`WIP`, wasm-runtime, 2026-12-11; user-directed).**
+The active objective is to work top-down and implement all relevant Axeyum
+functionality in axeyum-wasm. Lane100 owns the workspace-wide workflow and
+capability inventory; lane 96 owns integration and final gates.
+Previously integrated group, root-analysis and matrix-action functionality is
+preserved. This commit adds admitted integer normal forms and integral homology,
+with exact wire values, cumulative admission, independent expected-source
+binding and replay before publication. Native interval-set canonicalization and
+homology population guards are included. No new kernel-theorem claim.
+Corrected candidate 0873 actual debug/release Node/Chromium8715each/UI372 PASS;
+workspace8949/0/16 over 26 libraries, kernel2654/0/1, explicit fullsolver2010/0/0,
+all-target26 libraries/1067units and six front-door suites170/0/0 independently PASS.
+These are candidate-source results. The primary package still needs a complete
+rebuild and fresh execution, including coherent generated TypeScript declarations.
+Earlier primary aggregate failed24fact-replay timeouts and remains unresolved.
+No overall green aggregate, full native-feature coverage, deployment or general
+performance gain is claimed. The CAS 40–60percent estimate is a planning
+hypothesis, not measured coverage; linkage and API entry counts are not coverage.
+[Runtime history](../notes/wasm-runtime.md).
+[Integration](../notes/wasm-integration-gates.md).
+[Top-down implementation](../notes/wasm-topdown.md).

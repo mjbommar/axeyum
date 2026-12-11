@@ -69,6 +69,10 @@
     <button class="chip" data-ex="statistics">exact statistics</button>
     <button class="chip" data-ex="permutation">permutation power</button>
     <button class="chip" data-ex="permutation-group">group order</button>
+    <button class="chip" data-ex="homology-circle">circle homology</button>
+    <button class="chip" data-ex="homology-torsion">integral torsion</button>
+    <button class="chip" data-ex="integer-smith">integer Smith form</button>
+    <button class="chip" data-ex="integer-hermite">integer Hermite form</button>
     <button class="chip" data-ex="matrix-action">matrix action</button>
     <button class="chip" data-ex="matrix-order">matrix group order</button>
     <button class="chip" data-ex="matrix-projective">projective image order</button>
@@ -115,6 +119,7 @@
     <button id="solve" disabled>Solve</button>
     <button id="cancel" disabled>Cancel</button>
     <button id="group-replay" disabled>Check group receipt</button>
+    <button id="normalform-replay" disabled>Check algebra receipt</button>
     <label>output <select id="mode">
       <option value="session">Session (models and proofs)</option>
       <option value="verdict">Single verdict</option>
@@ -177,6 +182,10 @@ const EXAMPLES = {
   "wide-statistics": JSON.stringify({op: "statistics", request: {operation: {op: "variance", input: [1n << 256n, (1n << 256n) + 1n].map(n => ({numerator: String(n), denominator: "1"}))}}}, null, 2),
   statistics: JSON.stringify({op: "statistics", request: {operation: {op: "sample_variance", input: [2, 4, 4, 4, 5, 5, 7, 9].map(n => ({numerator: String(n), denominator: "1"}))}}}, null, 2),
   permutation: JSON.stringify({op: "permutation", request: {operation: {op: "power", input: [1, 2, 0, 4, 3], exponent: "18446744073709551615"}}}, null, 2),
+  "homology-circle": JSON.stringify({op:"integral_homology",request:{operation:{op:"homology",source:{maximal_simplices:[[0,1],[1,2],[0,2]]}}}}, null, 2),
+  "homology-torsion": JSON.stringify({op:"integral_homology",request:{operation:{op:"homology",source:{maximal_simplices:[[0,1,2],[0,1,4],[0,2,3],[0,3,5],[0,4,5],[1,2,5],[1,3,4],[1,3,5],[2,3,4],[2,4,5]]}}}}, null, 2),
+  "integer-smith": JSON.stringify({op:"integer_normal_forms",request:{operation:{op:"smith_normal_form",source:{rows:2,cols:2,data:["4","6","2","8"]}}}}, null, 2),
+  "integer-hermite": JSON.stringify({op:"integer_normal_forms",request:{operation:{op:"hermite_normal_form",source:{rows:2,cols:2,data:["4","6","2","8"]}}}}, null, 2),
   "matrix-action": JSON.stringify({"op":"matrix_group","request":{"operation":{"op":"action","source":{"modulus":"3","dimension":1,"action":"vector","generators":[[["2"]]]}}}}, null, 2),
   "matrix-order": JSON.stringify({"op":"matrix_group","request":{"operation":{"op":"order","source":{"modulus":"3","dimension":1,"action":"vector","generators":[[["2"]]]}}}}, null, 2),
   "matrix-projective": JSON.stringify({"op":"matrix_group","request":{"operation":{"op":"order","source":{"modulus":"3","dimension":1,"action":"projective","generators":[[["2"]]]}}}}, null, 2),
@@ -268,7 +277,7 @@ $("query").value = EXAMPLES.sat;
 for (const c of document.querySelectorAll(".chip"))
   c.onclick = () => {
     $("query").value = EXAMPLES[c.dataset.ex];
-    $("mode").value = c.dataset.ex === "resource" ? "cas-limits" : c.dataset.ex === "cnf-bounded" ? "cnf-session" : c.dataset.ex === "evidence-bounded" ? "evidence" : c.dataset.ex === "optimize" ? "lex" : ["matrix", "matrix-power", "integer-gcd", "boolean", "finite-field", "wide-rational", "gf2", "number-theory", "gf2-artifact", "permutation", "permutation-group", "matrix-action", "matrix-order", "matrix-projective", "group-membership", "group-orbit", "group-stabilizer", "group-bounded", "group-table", "group-cosets", "group-center", "group-derived", "group-normality", "group-quotient", "group-normal-closure", "group-sylow", "group-sylow-count", "group-isomorphism", "group-nonisomorphism", "group-presentation", "group-presentation-declined", "group-invariants", "group-distinguish", "group-agreement", "group-classes", "group-abelian", "group-nonabelian", "statistics", "wide-statistics", "fps", "sequences", "analytic-radius", "analytic-samples", "root-count", "root-isolate", "root-approximate"].includes(c.dataset.ex) ? "cas" : ["cas", "cas-limits", "lean", "evidence", "configured", "geometry", "cnf", "cnf-session"].includes(c.dataset.ex) ? c.dataset.ex : "session";
+    $("mode").value = c.dataset.ex === "resource" ? "cas-limits" : c.dataset.ex === "cnf-bounded" ? "cnf-session" : c.dataset.ex === "evidence-bounded" ? "evidence" : c.dataset.ex === "optimize" ? "lex" : ["homology-circle", "homology-torsion", "integer-smith", "integer-hermite", "matrix", "matrix-power", "integer-gcd", "boolean", "finite-field", "wide-rational", "gf2", "number-theory", "gf2-artifact", "permutation", "permutation-group", "matrix-action", "matrix-order", "matrix-projective", "group-membership", "group-orbit", "group-stabilizer", "group-bounded", "group-table", "group-cosets", "group-center", "group-derived", "group-normality", "group-quotient", "group-normal-closure", "group-sylow", "group-sylow-count", "group-isomorphism", "group-nonisomorphism", "group-presentation", "group-presentation-declined", "group-invariants", "group-distinguish", "group-agreement", "group-classes", "group-abelian", "group-nonabelian", "statistics", "wide-statistics", "fps", "sequences", "analytic-radius", "analytic-samples", "root-count", "root-isolate", "root-approximate"].includes(c.dataset.ex) ? "cas" : ["cas", "cas-limits", "lean", "evidence", "configured", "geometry", "cnf", "cnf-session"].includes(c.dataset.ex) ? c.dataset.ex : "session";
     if (c.dataset.ex === "resource") $("cas-limits").value = JSON.stringify({max_estimated_bits: 128}, null, 2);
     updateMode();
   };
@@ -288,10 +297,14 @@ let worker = null;
 let nextId = 0;
 let pending = null;
 let groupReceipt = null;
+let normalformReceipt = null;
+let normalformRequest = null;
 
 function showResult(status, detail, logic, ms) {
   groupReceipt = null;
   $("group-replay").disabled = true;
+  normalformReceipt = null;
+  $("normalform-replay").disabled = true;
   const cls = { sat: "v-sat", unsat: "v-unsat", unknown: "v-unknown", error: "v-error" }[status] || "v-unknown";
   const meta = [
     logic ? `logic: ${logic}` : null,
@@ -311,6 +324,8 @@ function showResult(status, detail, logic, ms) {
 }
 
 function showPayload(payload, ms) {
+  const originalNormalform = normalformRequest;
+  normalformRequest = null;
   const verdicts = (payload.responses || []).filter(response => response.kind === "check-sat");
   const last = verdicts.at(-1);
   const status = payload.status === "ok" ? (last?.status || "ok") : payload.status;
@@ -318,6 +333,10 @@ function showPayload(payload, ms) {
   if (payload.status === "certified" && payload.certificate?.schema === "axeyum.permutation_group.v1") {
     groupReceipt = {certificate: payload.certificate, limits: payload.effective_limits, resourceLimits: payload.resource_limits};
     $("group-replay").disabled = false;
+  }
+  if (payload.status === "certified" && originalNormalform && payload.certificate?.schema === ({integer_normal_forms:"axeyum.integer_normal_forms.v1",integral_homology:"axeyum.integral_homology.v1"})[originalNormalform.domain]) {
+    normalformReceipt = {certificate: payload.certificate, ...originalNormalform};
+    $("normalform-replay").disabled = false;
   }
   if (payload.responses || payload.objectives || payload.schema) {
     const output = document.createElement("pre");
@@ -327,10 +346,13 @@ function showPayload(payload, ms) {
 }
 
 function boot() {
+  normalformRequest = null;
   if (worker) worker.terminate();
   pending = null;
   groupReceipt = null;
   $("group-replay").disabled = true;
+  normalformReceipt = null;
+  $("normalform-replay").disabled = true;
   $("solve").disabled = true;
   $("cancel").disabled = true;
   $("status").textContent = "loading engine…";
@@ -345,6 +367,8 @@ function boot() {
     $("solve").disabled = true;
     $("cancel").disabled = true;
     $("group-replay").disabled = true;
+  normalformReceipt = null;
+  $("normalform-replay").disabled = true;
     groupReceipt = null;
     pending = null;
   }
@@ -375,10 +399,23 @@ $("solve").onclick = () => {
   }
   groupReceipt = null;
   $("group-replay").disabled = true;
+  normalformReceipt = null;
+  $("normalform-replay").disabled = true;
   pending = ++nextId;
   $("status").textContent = "solving…";
   $("solve").disabled = true;
   $("cancel").disabled = false;
+  normalformRequest = null;
+  if (["cas", "cas-limits"].includes($("mode").value)) {
+    try {
+      const question = JSON.parse($("query").value);
+      const operation = question.request?.operation;
+      if ((question.op === "integer_normal_forms" && ["smith_normal_form", "hermite_normal_form"].includes(operation?.op)) || (question.op === "integral_homology" && operation?.op === "homology")) {
+        // Retain the submitted source independently of the returned certificate.
+        normalformRequest = {domain: question.op, expected: operation.source, limits: question.request.limits || {}, outer: $("mode").value === "cas-limits" ? JSON.parse($("cas-limits").value) : {}};
+      }
+    } catch (_) { /* The worker reports invalid input. */ }
+  }
   worker.postMessage({id: pending, input: $("query").value, timeout, mode: $("mode").value, limits: $("cas-limits").value});
 };
 $("group-replay").onclick = () => {
@@ -386,6 +423,18 @@ $("group-replay").onclick = () => {
   const receipt = groupReceipt;
   const input = JSON.stringify({op: "permutation_group", request: {limits: receipt.limits, operation: {op: "check", certificate: receipt.certificate}}}, null, 2);
   const limits = {...(receipt.resourceLimits || {})};
+  limits.max_input_bytes = Math.max(limits.max_input_bytes || 0, new TextEncoder().encode(input).length);
+  $("query").value = input;
+  $("mode").value = "cas-limits";
+  $("cas-limits").value = JSON.stringify(limits);
+  updateMode();
+  $("solve").click();
+};
+$("normalform-replay").onclick = () => {
+  if (!normalformReceipt || pending !== null) return;
+  const receipt = normalformReceipt;
+  const input = JSON.stringify({op:receipt.domain, request:{limits:receipt.limits, operation:{op:"check", certificate:receipt.certificate, expected:receipt.expected}}}, null, 2);
+  const limits = {...receipt.outer};
   limits.max_input_bytes = Math.max(limits.max_input_bytes || 0, new TextEncoder().encode(input).length);
   $("query").value = input;
   $("mode").value = "cas-limits";

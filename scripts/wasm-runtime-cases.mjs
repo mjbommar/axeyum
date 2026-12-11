@@ -1,3 +1,5 @@
+import {checkIntegralHomology} from './wasm-homology-cases.mjs';
+import {checkIntegerNormalForms} from './wasm-normalforms-cases.mjs';
 import {checkMatrixActions} from './wasm-matrix-action-cases.mjs';
 import {checkGroupInvariants} from './wasm-group-invariants-cases.mjs';
 import {checkGroupIsomorphism} from './wasm-group-iso-cases.mjs';
@@ -2076,5 +2078,7 @@ export function checkRuntime(wasm) {
   equal(geometryCheck(exactGeometryText).status, 'verified', 'exact native integer codec bypasses floating round trips');
   checkRootRuntime(wasm, equal);
   checkMatrixActions(wasm, equal);
+  checkIntegerNormalForms(wasm, equal);
+  checkIntegralHomology(wasm, equal);
   return checks;
 }

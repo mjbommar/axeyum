@@ -17,7 +17,7 @@
 # only rises on purpose) -- but a new UNCERTIFIED function is never refused;
 # that label is honest, not a violation. See
 # docs/math-department/13-computer-algebra.md item 10.
-COUNT	166
+COUNT	170
 FN	chartable::character_table_of_abelian_group	Result<CharacterTableCertificate, CharacterTableError>
 FN	enclosure::enclose	Option<Enclosure>
 FN	enclosure::enclose_constant	Option<Enclosure>
@@ -60,6 +60,8 @@ FN	gf2_extension::combine_binary_extension_long_cycle_trace_shards	Result<Binary
 FN	gosper::gosper_sum_certified	Option<CertifiedGosperSum>
 FN	homology::HomologyCertificate::verify	Result<HomologyReport, String>
 FN	homology::homology	Option<HomologyCertificate>
+FN	homology_admitted_engine::HomologyCertificate::verify	Result<HomologyReport>
+FN	homology_admitted_engine::homology	Result<HomologyCertificate>
 FN	homology_coefficients::CoefficientHomologyCertificate::verify	Result<CoefficientHomologyReport, String>
 FN	homology_coefficients::homology_with_coefficients	Option<CoefficientHomologyCertificate>
 FN	homology_cohomology::CohomologyCertificate::verify	Result<CohomologyReport, String>
@@ -87,6 +89,8 @@ FN	matgroup::order_of_element	Result<ElementOrderCertificate, MatrixGroupError>
 FN	matgroup_action_admitted::matrix_action_admitted	Result<ActionCertificate, MatrixActionError>
 FN	matgroup_q::classify_rational_matrix_group	Result<RationalGroupVerdict, RationalMatrixGroupError>
 FN	mvt::polynomial_mvt	Option<MvtCertificate>
+FN	normalforms_admitted_engine::hermite_normal_form	Result<HermiteCertificate>
+FN	normalforms_admitted_engine::smith_normal_form	Result<SmithCertificate>
 FN	ntheory_certify::certify_composite	Option<CompositeCertificate>
 FN	ntheory_certify::certify_crt	Option<CrtCertificate>
 FN	ntheory_certify::certify_factorization	Option<FactorizationCertificate>
@@ -259,6 +263,7 @@ VOCAB	GeometryCertificate	struct
 VOCAB	GeometryReport	struct
 VOCAB	GosperEvidence	enum
 VOCAB	HalfDegreeParitySplitReport	struct
+VOCAB	HermiteCertificate	struct
 VOCAB	HomologyCertificate	struct
 VOCAB	HomologyReport	struct
 VOCAB	IdealFactorizationCertificate	struct
@@ -309,6 +314,7 @@ VOCAB	SampleCertificate	struct
 VOCAB	SearchExhaustionCertificate	struct
 VOCAB	ShapedCompositionSearchReport	struct
 VOCAB	SimplicialMapCertificate	struct
+VOCAB	SmithCertificate	struct
 VOCAB	SpecialCertificate	struct
 VOCAB	SylowCertificate	struct
 VOCAB	SylowCountCertificate	struct
