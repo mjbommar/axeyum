@@ -14,12 +14,13 @@ session, optimization, CNF, evidence/Lean/geometry replay and CAS entry points
 are the baseline, not a claim that every native operation is exposed.
 Local generated JavaScript and TypeScript disagree on CnfSession and two CNF
 functions; regenerate and validate the complete package after lane 96 integration.
-An isolated wasm32 check of seven currently unselected runtime-consumer libraries
-FAILED: search has 4 std::time::Instant versus web_time::Instant type errors at CNF
-call boundaries. Failure retained. A shared target-specific search clock is now written, including
-its certification timer; native and wasm32 validation remain pending. Then
-repeat target checks and native search validation before exposing search APIs.
-Next: finish current integration/package gates; repair search portability; map
+The isolated search clock repair passed actual wasm32 compilation of eight
+libraries selected together, including axeyum-wasm. Native release all-target
+Clippy passed and all152 search library tests passed; test listings and executed
+populations agree. These are compilation/native regression results, not new
+public search APIs or browser execution. The original four E0308 failures remain
+retained. Native timing keeps std::time::Instant; wasm32 uses web_time::Instant.
+Next: finish current integration/package gates; map
 construct/import, transform/plan, solve/optimize, model inspection, evidence,
 CAS and domain-consumer workflows to native capability families; implement
 missing relevant routes in dependency order with exact values, shared admission,

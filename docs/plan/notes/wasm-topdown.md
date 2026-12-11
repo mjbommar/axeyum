@@ -82,3 +82,19 @@ Clock implementation changes only target-specific imports and the existing
 web-time workspace dependency edge; Cargo.lock changes by one dependency entry.
 The implementation checkpoint is committed before validation; native and target
 results remain pending and must be recorded separately.
+
+## Search clock validation — 2026-12-11
+
+Both controllers completed with exit0 on implementation4752e612c, source frame
+b19653f228ce1cb6d88de62a00ab4ab21775132d6d18af8bc9e4ece9a7c97778.
+The target check selected EVM, machine, machine-evidence, verify, property,
+search, scenarios and axeyum-wasm together and reconciled all eight wasm32
+library artifact records. Native release all-target Clippy passed; all152 search
+library tests passed (zero failed/ignored), with binary listing and execution
+populations equal. The retained binary SHA256 is
+9d753f6dfce5741ea8a900fcd4bdbf6012ac15b6cc75908cc8eb1a18baa91d85.
+External receipts: /var/tmp/axeyum-wasm-topdown-portability-v2-receipt.json and
+/var/tmp/axeyum-wasm-search-clock-native-v1-receipt.json. Their source frame and
+HEAD agree; neither establishes browser execution or new public APIs. The
+original failed portability probe remains preserved. Full primary package
+regeneration, runtime checks and aggregate gates remain pending.
