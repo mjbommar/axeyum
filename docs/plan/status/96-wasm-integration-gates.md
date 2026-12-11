@@ -13,10 +13,12 @@ kernel checker commands PASS within original120s bounds. Kernel test build took
 Normal-form candidate23300b0fc independently PASS both actual WASM profiles:
 Node/Chromium8417 each,UI352; host216/CAS2324/11ignored; broad gates pending.
 Native homology engine independently2342CAS/11ignored/9guards PASS; adapter
-0e54dd242 host225 PASS, child CAS/controls/runtime pending. Coefficient guard
+0e54dd242 host225/CAS2342 PASS; controls running, runtime moved to combined. Coefficient guard
 checkpointd0ce31e7f independently2343CAS/11ignored/1guard PASS; not integrated.
 Accepted native signature registry170 lives on isolated checkpoints, not primary.
-Next: finish component workspace/kernel/solver/all-target and adapter gates;
-integrate validated code/registry/docs, rebuild/recheck actual primary package,
+Combined isolated candidateb2168f79e preserves expanded normal-form cases and
+homology routes; static/source identity PASS, fresh full validation queue live.
+Next: finish component and combined gates; integrate validated code/registry/docs,
+rebuild/recheck actual primary package,
 then rerun full aggregate. Warmed samples do not clear the failed sweep.
 [Details and retained evidence](../notes/wasm-integration-gates.md).

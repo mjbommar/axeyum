@@ -76,3 +76,28 @@ are unverified, and no invalid certificate or operational reproduction was
 constructed. Reviews do not expose a route or prove general soundness.
 Native checking, finite sample evidence, static registry status and kernel
 admission remain distinct throughout.
+
+## Combined validation and cache headroom (2026-12-11)
+
+Isolated combined branch `agent/wasm/combined-integration` atb2168f79e composes
+the reviewed source checkpoints, retaining expanded normal-form runtime fixtures
+and all homology fixtures. Eight current controllers cover fresh host, two
+ordinary replay/publication probes, both actual WASM profiles and independent
+audit, all26 workspace libraries including kernel and independent binary audit,
+full-feature solver/all-target compilation and independent audit. Source/suite
+bridges retain their original measured component scope; no new combined pass.
+Controller syntax/live-identity audit is retained at
+`/var/tmp/axeyum-wasm-combined-queue-live-audit-v1.json`.
+
+Component workspace/kernel process116988 and homology adapter guard process50505
+remain live. The latter has so far observed three one-test guard-deletion kills;
+that is partial evidence, not a full control-suite result. No running measurement
+was restarted. The earlier failed primary aggregate remains unresolved.
+
+Inactive abelian build cache archivev9 completed:2470files/1826680994bytes,
+three retained positive binary listings, original path preserved by symlink,
+manifest5c985c5e4fd0cebb7adbefb9bc9b0e0a061e9081a8df3890d9e035beba16b6ed.
+Full archive hash verification and original-byte preservation passed before local
+duplicate removal, recovering1261056000bytes. v8 stopped before copying because
+its launching shell itself referenced the source; v9 was launched separately.
+Receipts and failures are retained under `/var/tmp/axeyum-wasm-idle-cache-offload-vN`.
