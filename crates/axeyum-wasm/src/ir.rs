@@ -125,7 +125,8 @@ impl Binary {
         "bv_smod", "bv_shl", "bv_lshr", "bv_ashr", "bv_ult", "bv_ule", "bv_ugt", "bv_uge",
         "bv_slt", "bv_sle", "bv_sgt", "bv_sge", "bv_comp", "int_add", "int_sub", "int_mul",
         "int_div", "int_mod", "int_lt", "int_le", "int_gt", "int_ge", "bv_uaddo", "bv_saddo",
-        "bv_usubo", "bv_ssubo", "bv_umulo", "bv_smulo",
+        "bv_usubo", "bv_ssubo", "bv_umulo", "bv_smulo", "real_add", "real_sub", "real_mul",
+        "real_div", "real_lt", "real_le", "real_gt", "real_ge",
     ];
     fn native(self, arena: &mut TermArena, a: TermId, b: TermId) -> Result<TermId, IrError> {
         match self {
@@ -1333,8 +1334,7 @@ mod bv_builder_tests {
                 json!({"op":"unary","kind":"bv_nego","arg":0}),
             ];
             for kind in [
-                "bv_uaddo", "bv_saddo", "bv_usubo", "bv_ssubo", "bv_umulo", "bv_smulo", "real_add",
-                "real_sub", "real_mul", "real_div", "real_lt", "real_le", "real_gt", "real_ge",
+                "bv_uaddo", "bv_saddo", "bv_usubo", "bv_ssubo", "bv_umulo", "bv_smulo",
             ] {
                 requests.push(json!({"op":"binary","kind":kind,"lhs":0,"rhs":1}));
             }

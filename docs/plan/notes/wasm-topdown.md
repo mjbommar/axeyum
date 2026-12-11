@@ -398,3 +398,12 @@ Thus real regression builds can use an otherwise free slot without introducing
 a third8G Cargo job. Existing source/cache dependencies are still preserved.
 Main40G plus at most two8G heavy Cargo jobs remains the ceiling; observation
 timeouts do not authorize restarting any live process.
+
+Static reconciliation caught an initial text-edit error at6e4ef8f1e: the eight
+Real binary names were inserted into a BV footprint test loop instead of
+Binary::NAMES. No Real execution result was claimed. The follow-up restores
+the BV-only population and places the real names in the advertised list.
+Static validation now also derives serialized operator names from the Rust
+enum declarations, so agreement between two incomplete name lists cannot pass.
+Conversion573 native full237 and all-target Clippy now PASS; actual runtime
+and its admission-control chains continue on their own pinned source.

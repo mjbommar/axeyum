@@ -130,7 +130,7 @@ source/log/binary/artifact audits PASS.
 Conversion573 adds exact modular WideInt-to-BV dispatch, two typed wire nodes,
 three binding tests and717 independent runtime checks. Syntax/format/static
 populations PASS; native/target/runtime/guard chains remain queued. Old-code conversion failure was confirmed105/1; correction IR106,
-IR integration83 and two wide-integer differential tests PASS. Binding gates pending.
+IR integration83, wide-integer tests2, native237 and Clippy PASS; runtime pending.
 Current candidate adds13 native BV builders: structural extension/rotation/
 repeat/coercion and seven overflow predicates. ADR-5203 reserves native
 allocations, peak internal width and expansion depth before construction.
