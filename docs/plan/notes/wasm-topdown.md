@@ -836,3 +836,16 @@ failures preserve existing provenance. Request preflight remains in place.
 Full native binding suite is running with a fresh private8G build target:
 `/var/tmp/axeyum-wasm-query-admitted-bindings-v1-tests.log` (session17604).
 No new algebraic model wire, browser package, runtime or full migration claim.
+
+### 2026-12-11: admitted decimal boundary conversion
+
+New worktree `/nas3/data/axeyum/worktrees/wasm-algebraic-wire-2026-12-11` from e1a
+keeps prior native binding and query/pow2 control input frames unchanged.
+Budget methods parse integer decimals, low-first coefficient vectors and exact
+rational endpoints. Four bits/digit admits scans and big-number conversion;
+vector dimensions/slots precede growth; rational normalization uses the shared
+Arithmetic admission. Three tests cover exact values, cumulative resource
+refusal and dimension/slot limits. Compilation/regression/target checks queued.
+This is conversion groundwork, not an enabled algebraic model wire.
+Prior binding session17604 and query/pow2 session80526 remain active; old broad
+core-gates-v4 kernel809272 remains active on its separate frozen source frame.

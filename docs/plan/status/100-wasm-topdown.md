@@ -20,9 +20,10 @@ each kill exactly one of five tests. Query original replay now shares one
 allowance across all original terms;8unit/2integration/native Clippy and
 wasm32 build/Clippy PASS. Bindings and complete model domains remain pending.
 These are logical allowances, not hard heap/time guarantees. Integer pow2 now admits predicted result width;145unit/120integration/native
-Clippy and wasm32 query build/Clippy PASS. Structured query binding now uses admitted literal/division evaluation and
-original replay with one numeric allowance. Native binding suite running;
-package/browser checks remain.
+Clippy and wasm32 query build/Clippy PASS. Structured query binding e1a uses admitted literal/division evaluation and
+original replay. Binding suite and query/pow2 controls run in frozen prior root.
+New algebraic-wire worktree adds native admitted decimal integer/coefficient/
+rational parsing; three tests added, checks queued. No algebraic wire enabled.
 Quantified/aggregate/function domains and full model projection remain pending.
 No executed wrong verdict or invalid certificate claim.
 Frozen aac core-gates-v4:2011 full release solver tests PASS; workspace build

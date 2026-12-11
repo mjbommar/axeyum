@@ -24,6 +24,9 @@ pub(crate) use value::{
     linear_rational_unbounded,
 };
 
+#[path = "admitted_decimal.rs"]
+mod decimal;
+
 /// Request-wide numeric limits. All counters are cumulative; none is refunded.
 #[derive(Clone, Copy, Debug)]
 pub struct Limits {

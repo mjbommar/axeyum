@@ -72,3 +72,10 @@ The structured query binding retains its shape/work preflight and adds one
 native numeric allowance spanning binding literals, division choices and full
 original replay. It reports logical usage and advertises the native allowance
 ceilings. This does not yet extend the wire's model value kinds.
+
+Decimal algebraic-value conversion belongs to the native request allowance.
+Admit a conservative four bits per input digit before scanning or BigInt parsing;
+admit coefficient vector dimensions and slots before growth and rational
+normalization before gcd arithmetic. Conversion consumes the same allowance as
+subsequent independent isolation checking and model replay. Exact BigRational
+conversion does not itself allocate a shared machine-rational pool entry.
