@@ -10,8 +10,8 @@
 //! replayed by `axeyum-cas`. UNSAT is returned only with a DRAT proof accepted
 //! by Axeyum's independent checker.
 
+use crate::MonotonicInstant as Instant;
 use std::collections::BTreeMap;
-use std::time::Instant;
 
 use axeyum_cas::boolean_anf::{
     BooleanAnfError, BooleanAnfLimits, BooleanAnfPolynomial, BooleanAnfSystem,

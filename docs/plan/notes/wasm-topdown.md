@@ -65,3 +65,20 @@ The workspace-wide mappings remain incomplete. Current receipts are finite test
 and replay evidence, not universal correctness or new kernel admission.
 
 The [dated workspace inventory](../../research/11-design-review/2026-12-11-wasm-topdown-inventory.json) records the package baseline and explicit pending mappings. It is evidence, not a replacement for the generated plan.
+
+## Search clock implementation — 2026-12-11
+
+The isolated portability child of e7af2935f now follows ADR-0017: search
+uses std::time::Instant on native targets and web_time::Instant on wasm32
+through one private alias shared by harness, multiplicative-circuit and
+certification timing. The initial four E0308 failures remain retained.
+No checker algorithm or result semantics changed; target compilation, native
+search tests and browser behavior still require their own evidence.
+
+Primary e7af2935f post-integration hygiene exited0: generated trackers,
+shape duplication, partition edges and kernel projection all reported current/ok.
+Pinned inventories were explicitly n/a-empty; no overall aggregate pass inferred.
+Clock implementation changes only target-specific imports and the existing
+web-time workspace dependency edge; Cargo.lock changes by one dependency entry.
+The implementation checkpoint is committed before validation; native and target
+results remain pending and must be recorded separately.

@@ -82,6 +82,12 @@
 //! # Ok::<(), axeyum_search::SearchError>(())
 //! ```
 
+// Keep search deadlines on the same target clock as CNF (ADR-0017).
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) use std::time::Instant as MonotonicInstant;
+#[cfg(target_arch = "wasm32")]
+pub(crate) use web_time::Instant as MonotonicInstant;
+
 pub mod boolean_anf_cnf;
 pub mod certify;
 pub mod colouring;

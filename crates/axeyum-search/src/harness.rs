@@ -43,7 +43,9 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Condvar, Mutex};
-use std::time::{Duration, Instant};
+use std::time::Duration;
+
+use crate::MonotonicInstant as Instant;
 
 use axeyum_cnf::{
     CnfClause, CnfFormula, DratStep, ProofSolveOutcome, check_drat, check_drat_backward,

@@ -15,9 +15,9 @@
 //! issued by [`certify_cover`], which re-verifies all four cover obligations
 //! from scratch.
 
+use crate::MonotonicInstant as Instant;
 use std::fs;
 use std::path::Path;
-use std::time::Instant;
 
 use axeyum_cnf::{CnfClause, CnfFormula, DratStep, check_drat, check_drat_backward, parse_drat};
 
