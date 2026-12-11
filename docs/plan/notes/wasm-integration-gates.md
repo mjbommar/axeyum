@@ -410,3 +410,19 @@ explicit non-source frontier artifact directory. `runtime-count-correction-v1`
 and `runtime-v2-queue-live-audit-v1` record original failures and replacement
 controller identities. Old failure is not relabeled as a completed profile.
 Corrected0873source and all input fixtures remain frozen.
+
+## Corrected strict-count debug runtime profile passes
+
+`combined-repaired-target-v2` completed the full debug profile with strict
+source-derived372UIcount: actual wasm32 build/Clippy/bindgen, Node8715,
+Chromium8715, playground372 PASS. Source and generated web/pkg artifact
+hashes verified before/after stages. Frame
+b4589f2e53977b4d7c753261cfc7058bba7734a3493e99ac58f970bf75eb54c4
+. Generated debug WASM47839277raw bytes/9696328gzip bytes; these
+are sizes, not performance comparisons. Profile receipt
+`combined-repaired-target-v2-debug-audit.json` retains hashes and browser output.
+
+Original runtime-v1 count-mismatch exit1 remains retained. No assertions or
+repository source were changed to obtain this result. Actual release validation
+has started; paired independent runtime audit and later workspace/broad/front-
+door/full primary aggregate gates remain pending. No overall completion claim.
