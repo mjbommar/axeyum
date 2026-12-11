@@ -674,3 +674,56 @@ Next: complete broad gates without mutating their frozen root; admit algebraic
 sign/refinement/field/resultant operations and full original replay; complete
 other typed sorts/model/evidence projection and the remaining provider roles.
 Fresh handoffs live under `/var/tmp/axeyum-wasm-active-handoff-2026-12-11-v*.json`.
+
+## 2026-12-11 — admitted polynomial signs and determinant foundation
+
+Code72c027bc3 adds admitted polynomial sign analysis to `RealAlgebraic`.
+Construction, comparison and signs now share defining-interval validation;
+comparison and sign refinement share midpoint admission. A polynomial GCD with
+one root in the independently isolated defining bracket establishes exact zero,
+including a proper common factor. A nonzero endpoint sign is accepted only
+alongside an exact zero open-interval query-root count; otherwise bounded
+refinement or exact rational midpoint evaluation is required. This is computed
+analysis, not kernel admission. Four new regressions cover genuine algebraic
+values, promoted coefficients, common-factor zero and72 finite linear sign/grid
+comparisons with an independent integer-square reference. The grid is finite
+sample evidence. All129 unit/integration115/Clippy/portable IR and two guard
+controls passed; combined independent audit:
+`/var/tmp/axeyum-wasm-admitted-root-independent-v3-audit.json`.
+
+Code0f16f51e9d88158b81380e35619fa9b0d1465929 shares the exact polynomial-entry
+determinant body between native and admitted callers. It admits matrix dimension,
+workspace slots, Horner entry evaluation, Bareiss arithmetic and interpolation
+copies/products/divisions before execution. The independent Leibniz determinant
+remains separate. Ordinary polynomial, fractional, singular and promoted matrices
+are covered, together with dimension/work/storage/growth refusals. Final result:
+IR132, all seven integration suites115 (83+2+6+13+7+2+2), all-target Clippy and
+actual wasm32 release IR build/target Clippy PASS. Three isolated controls
+(endpoint exclusion, cumulative refinement, matrix dimension) each kill exactly
+one intended test among132. The combined independent audit checks source/log/
+binary populations, exact mutation hashes and portable artifacts:
+`/var/tmp/axeyum-wasm-admitted-root-independent-v5-audit.json`.
+The earlier independent-v4 observer was cancelled before auditing after static
+review found that its namespace filter omitted the new determinant test module.
+V5 independently requires the exact three new names, preserving all measurements.
+No full exported algebraic WASM route or final binding/runtime pass is claimed.
+
+The broad integration root remains frozen at aac2125bf. Core-gates-v3 built the
+workspace successfully, then its direct proc-macro test listing failed to locate
+Rust's shared standard library. This was a runner environment failure after build,
+not a product test failure. Core-gates-v4 verifies identical tracked/external
+sources, preserves v3's2011 full-profile release solver pass and successful build,
+sets the Rust dynamic library path and resumes actual workspace execution without
+repeating the solver tests. CAS2344passed/11ignored was observed; the whole
+workspace remains running and is not claimed green. Front-door/frontier, repaired
+fact predicates and aggregate/whole-ledger clearance remain outstanding. The
+integration branch predates the newer shared arithmetic and does not validate it.
+
+Next general field work is source-reviewed in
+`/var/tmp/axeyum-wasm-admitted-field-implementation-plan-v1.json`: admit bivariate
+construction, Sylvester allocation, integer denominator normalization and the
+complete resultant/isolation path under one context, retaining rational-collapse
+and zero-product paths. Add admitted native neg/add/mul, then admit original
+model replay and conversion/output before enabling algebraic WASM models.
+Other typed sorts, evidence, rewrites/lowering, kernel, CAS and consumer roles
+remain part of the full active goal. No merge, push or deployment occurred.

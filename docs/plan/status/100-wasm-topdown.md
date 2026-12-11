@@ -12,21 +12,22 @@ audit PASS. Earlier fixture/observer failures remain preserved.
 Algebraic bridge971: IR111/integration83/fuzz2/Clippy and independent audit PASS;
 two old conversion panics had109 positive controls. Exact shared rational bridges
 and borrowed endpoint metadata are implemented.
-ADR5220/8aa: shared admitted bignum-root primitives, independently checked
-algebraic construction and exact budgeted comparison/refinement implemented.
-IR125/all seven integrations115/all-target Clippy PASS. Two isolated endpoint/
-refinement controls each kill exactly one intended test among125; independent
-audit PASS. Actual wasm32 release IR build/target Clippy and artifact audit PASS.
-Limits are cumulative logical degree/precision/work/slots/nominal storage and
-bisection admission, not hard heap/time promises. No algebraic wire is enabled;
-bounded field/resultant arithmetic and full original replay remain.
-New admitted polynomial sign analysis and shared isolation/midpoint helpers are
-PASS on72c: IR129/integrations115/Clippy/wasm32 IR and two controls, with an
-independent combined audit. New shared admitted determinant adds dimension and
-workspace/product/interpolation admission plus three regressions; tests pending.
-Separate frozen aac core-gates-v3: full release solver2011passed/0failed, exit0;
-workspace/front-door/frontier and repaired fact predicates remain in progress.
-This predates8aa and does not validate the new shared native arithmetic bodies.
+ADR5220/0f16: admitted root primitives, independently checked construction,
+exact comparison/refinement, polynomial sign analysis and shared determinant
+implemented. IR132/all seven integrations115/all-target Clippy PASS. Actual
+wasm32 IR build/target Clippy PASS. Three isolated endpoint/refinement/matrix
+controls each kill exactly one intended test among132; combined audit PASS.
+The sign grid is72 finite comparisons, not a universal mathematical proof.
+Limits admit cumulative degree/precision/work/slots/nominal storage/refinements
+and matrix dimension, not hard heap/time guarantees. No algebraic wire is enabled;
+bivariate/Sylvester construction, integer normalization, complete field resultants
+and full original replay remain. General neg/add/mul work is source-reviewed.
+Frozen aac core-gates-v4:2011 full release solver tests PASS. V3 workspace build
+passed but direct proc-macro listing lacked the Rust shared-library path. V4
+verifies identical sources, preserves completed results and resumes workspace
+execution with the corrected environment. CAS2344passed/11ignored observed;
+whole workspace/front-door/frontier/repaired predicates remain in progress.
+This older integration frame does not validate the newer shared arithmetic.
 Main2bc just check failed ledger replay:110 re-derived,11failed,3timeouts,
 2577unreached. Ten output predicates are repaired without changing statements/
 status. Pinned host Lean provisioning and real Bool.and_comm audit PASS without
