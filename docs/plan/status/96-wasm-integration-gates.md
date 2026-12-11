@@ -15,7 +15,8 @@ Original homology wire controls FINISHED FAILED:8one-test kills,2copy-guard
 SURVIVALS. Corrected0873f7272 check/Clippy/1focused/225host and2fresh copy
 guard deletions independently PASS. Explicit8original+2fresh source bridge PASS;
 not a fresh all11-guard run. Raw debug/release wasm32 builds PASS; no actual
-runtime execution yet. Fresh publication/replay controls now run.
+runtime result yet. Fresh publication/replay controls PASS:2baselines,2guard
+deletions each kill1test. Actual debug/release runtime pipeline now running.
 Corrected0873source remains frozen in isolated realsets worktree. Its bridge,
 fresh replay, actual debug/release runtime,26-library workspace/kernel, full
 solver/all-target and6front-door/frontier suites plus audits are queued/live.

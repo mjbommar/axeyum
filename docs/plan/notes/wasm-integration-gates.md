@@ -368,3 +368,21 @@ eda4e708ad9414d86429f871420a3cf3acfe75a52e2826dd991ad1711d53784b
 . Both initial exit1 and recovery exit0 receipts remain under
 `/var/tmp/axeyum-wasm-idle-cache-offload-v12*`; no source, active cache, test
 result or evidence artifact was changed or discarded.
+
+## Fresh corrected-candidate publication/replay probes pass
+
+`combined-repaired-controls-v1` exited0 on frozen corrected0873f7272.
+Two positive baselines each ran1test; both normal-form imported-checker-before-
+projection and homology native-replay-after-conversion deletions killed exactly
+one test each. Full tracked source verified unchanged before/after controls.
+Frame
+b4589f2e53977b4d7c753261cfc7058bba7734a3493e99ac58f970bf75eb54c4
+; source-bound receipt/log hash remains in
+`/var/tmp/axeyum-wasm-combined-repaired-controls-v1-receipt.json`.
+These are fresh finite guard-sensitivity checks, not a universal proof or
+replacement of the separately bridged prior guards. Original failures retained.
+
+Actual `combined-repaired-target-v1` has started its debug build stage after
+these prerequisites. Bindgen, Node, Chromium, playground and release profile
+results remain pending; raw compile preparation alone is not runtime evidence.
+Corrected source/local cache stay pinned through all downstream audits.
