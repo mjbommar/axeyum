@@ -17,9 +17,10 @@
 //! (`sylvester_determinant_diff_bignum.rs`) pinning the fast
 //! evaluation–interpolation determinant against the reference Leibniz expansion,
 //! and (`real_algebraic_field.rs`) pinning the field arithmetic to the known
-//! min-polynomials — isolation is soundness-critical. Everything here is exact (no
-//! floating point) and bounded (degree/round/dimension caps → graceful decline,
-//! never OOM/hang).
+//! min-polynomials — isolation is soundness-critical. Arithmetic is exact, with
+//! no floating point. Legacy degree/round/dimension guards bound algorithm
+//! shape, not arbitrary-precision storage or elapsed time. The admitted root
+//! route adds cumulative logical work, precision and nominal-storage limits.
 
 /// Admitted arbitrary-precision root computation and request budgets.
 pub mod admitted;
@@ -39,19 +40,19 @@ type BigVec = Vec<BigRational>;
 
 /// Degree / round guards keeping the bignum retry bounded. Coefficient size is
 /// unbounded (that is the whole point), but the Sylvester-matrix DIMENSION, the
-/// polynomial degree, and the refinement-round count are capped → graceful
-/// decline (never OOM/hang).
+/// polynomial degree, and refinement-round count are capped. These shape
+/// guards do not constitute heap or elapsed-time guarantees.
 ///
 /// The Sylvester determinant is now computed by exact evaluation–interpolation
 /// (`O(D · dim³)`, `D ≤ Σ row-max degrees`), NOT Leibniz expansion, so the
 /// dimension is no longer factorially constrained. `BIG_MAX_SYLVESTER_DIM` remains
-/// a HARD bounded-cost cap so a genuinely huge coupled system declines *before*
+/// a dimension cap so an oversized coupled system declines *before*
 /// building the matrix (the eval-interpolation cost and the bignum coefficient
 /// growth are both polynomial but still grow with `dim`). Raised to 24 (from 10)
 /// to reach the higher-degree coupled systems the polynomial-time route now
 /// affords — e.g. the dim-16 resultant behind the degree-4 nested-radical
-/// coordinates of `x²+y²=4 ∧ x·y=1`. Beyond 24 the retry declines fast instead of
-/// risking an OOM/hang on a pathological input.
+/// coordinates of `x²+y²=4 ∧ x·y=1`. Beyond 24 the retry declines before
+/// constructing the matrix; coefficient magnitude remains a separate concern.
 const BIG_MAX_SYLVESTER_DIM: usize = 24;
 const BIG_MAX_DEGREE: usize = BIG_MAX_SYLVESTER_DIM;
 const BIG_COMBINE_REFINE_ROUNDS: u32 = 200;

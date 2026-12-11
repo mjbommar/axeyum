@@ -137,9 +137,11 @@ solver/workspace/frontier gates are compiling on frozen aac2125bf, including
 external directory-symlink inputs; no broad pass is claimed.
 ADR5220 foundation implements shared native/admitted bignum Sturm arithmetic
 with degree, component growth, cumulative work/slots/nominal-storage admission.
-Ten regressions are written; execution and native solver gates remain pending.
-The new checked constructor establishes isolation and admits owned payloads;
-no algebraic model wire is exposed yet.
+Root0dc: IR121/all seven integrations115/Clippy PASS; independent audit PASS.
+Isolated endpoint guard causes exactly one death among121. New follow-up adds
+admitted exact algebraic comparison/refinement, cumulative bisections and four
+regressions; execution pending. Squarefree-copy trimming is restored and legacy
+resource prose clarified. No algebraic model wire is exposed yet.
 Remaining: other typed sorts, complete model/evidence projection, rewrites and
 lowering, kernel construction/inspection, CAS families and native consumers and
 search. Keep worktrees frozen under active jobs; private caches only, and never

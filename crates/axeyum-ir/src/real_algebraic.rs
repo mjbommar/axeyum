@@ -17,7 +17,7 @@
 //! nested-radical coordinates of `x²+y²=4 ∧ x·y=1`) now decide instead of
 //! declining on an intermediate-or-final overflow. Algebraic values appear only in
 //! NRA witnesses (rare), so the always-bignum storage is fine; the core
-//! [`Rational`] type (used everywhere) stays `i128`.
+//! [`Rational`] type uses its machine fast path and a shared promoted-value pool.
 //!
 //! The operations the single-variable NRA decider needs to build and
 //! **replay-check** an irrational witness:
@@ -40,7 +40,8 @@
 //! [`BigRational`]. Refinement is bounded; a failure to converge within the bound
 //! returns `None`, and the caller declines (a sound `unknown`) rather than risk a
 //! wrong answer. The resultant/Sturm work is bounded by degree/dimension caps in
-//! `crate::poly_big` → graceful decline, never OOM/hang.
+//! `crate::poly_big`. Those shape guards do not bound arbitrary-precision
+//! storage or elapsed time; admitted methods add cumulative logical controls.
 
 use core::cmp::Ordering;
 
@@ -174,6 +175,28 @@ impl RealAlgebraic {
                     }),
                 },
             ),
+        )
+    }
+
+    /// Compare against a borrowed exact rational with cumulative admission.
+    /// Independently checks root isolation and the endpoint bracket, then
+    /// admits every bisection and rational operation before computing it.
+    /// Does not narrow promoted numerator or denominator components.
+    ///
+    /// # Errors
+    /// Returns a resource refusal or `Arithmetic` if isolation cannot be
+    /// established. Exhaustion supplies no partial ordering.
+    pub fn compare_big_rational_admitted(
+        &self,
+        other: &BigRational,
+        budget: &mut crate::poly_big::admitted::Budget,
+    ) -> Result<Ordering, crate::poly_big::admitted::Error> {
+        crate::poly_big::admitted::compare_isolated(
+            &self.inner.poly,
+            &self.inner.lo,
+            &self.inner.hi,
+            other,
+            budget,
         )
     }
 

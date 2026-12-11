@@ -20,6 +20,8 @@ pub struct Limits {
     pub coefficients: u64,
     /// Cumulative nominal vector/payload/temporary bytes.
     pub bytes: u64,
+    /// Cumulative interval bisections across comparisons.
+    pub refinements: u64,
 }
 impl Default for Limits {
     fn default() -> Self {
@@ -29,6 +31,7 @@ impl Default for Limits {
             work: 100_000_000,
             coefficients: 1_000_000,
             bytes: 64_000_000,
+            refinements: 256,
         }
     }
 }
@@ -41,6 +44,8 @@ pub struct Usage {
     pub coefficients: u64,
     /// Nominal storage admitted before copies and arithmetic.
     pub bytes: u64,
+    /// Interval bisections admitted before midpoint arithmetic.
+    pub refinements: u64,
 }
 /// Typed refusal. No variant supplies a partial root conclusion.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -57,6 +62,8 @@ pub enum Error {
     Storage,
     /// Vector dimension cannot be addressed on this target.
     AddressSpace,
+    /// Cumulative interval refinement allowance exhausted.
+    Refinements,
     /// Zero polynomial, invalid interval, or failed exact arithmetic invariant.
     Arithmetic,
 }
@@ -79,6 +86,19 @@ impl Budget {
     pub fn usage(&self) -> Usage {
         self.used
     }
+    fn refinement(&mut self) -> Result<(), Error> {
+        let next = self
+            .used
+            .refinements
+            .checked_add(1)
+            .ok_or(Error::Refinements)?;
+        if next > self.limits.refinements {
+            return Err(Error::Refinements);
+        }
+        self.charge(1, 0, 0)?;
+        self.used.refinements = next;
+        Ok(())
+    }
     fn charge(&mut self, work: u64, coefficients: u64, bytes: u64) -> Result<(), Error> {
         let next = Usage {
             work: self.used.work.checked_add(work).ok_or(Error::Work)?,
@@ -88,6 +108,7 @@ impl Budget {
                 .checked_add(coefficients)
                 .ok_or(Error::Coefficients)?,
             bytes: self.used.bytes.checked_add(bytes).ok_or(Error::Storage)?,
+            ..self.used
         };
         if next.work > self.limits.work {
             return Err(Error::Work);
@@ -210,6 +231,7 @@ impl<'a> Arithmetic<'a> {
             return Err(Error::Degree);
         }
         // Inspect every live component before constructing the first rational.
+        self.visits(len)?;
         for v in &p[..len] {
             self.precision(v.bits(), 1)?;
         }
@@ -358,7 +380,7 @@ impl<'a> Arithmetic<'a> {
         let derivative = self.derivative(p)?;
         let g = self.gcd(p, &derivative, max_degree)?;
         match self.degree(&g)? {
-            Some(0) | None => self.copy(p),
+            Some(0) | None => Ok(super::big_trim(self.copy(p)?)),
             Some(_) => self.division(p, &g, true),
         }
     }
@@ -472,6 +494,67 @@ impl RootAnalysis {
             count.checked_sub(1).ok_or(Error::Arithmetic)
         } else {
             Ok(count)
+        }
+    }
+}
+
+/// Compare an independently isolated algebraic value with an exact rational.
+pub(crate) fn compare_isolated(
+    polynomial: &[BigInt],
+    lower: &BigRational,
+    upper: &BigRational,
+    other: &BigRational,
+    budget: &mut Budget,
+) -> Result<Ordering, Error> {
+    let analysis = RootAnalysis::new(polynomial, budget)?;
+    if analysis.count_open(lower, upper, budget)? != 1 {
+        return Err(Error::Arithmetic);
+    }
+    let mut arithmetic = Arithmetic::admitted(budget);
+    let original = arithmetic.input(polynomial)?;
+    let left_sign = super::big_sign(&arithmetic.eval(&original, lower)?);
+    let right_sign = super::big_sign(&arithmetic.eval(&original, upper)?);
+    if !matches!(
+        (left_sign, right_sign),
+        (crate::Sign::Neg, crate::Sign::Pos) | (crate::Sign::Pos, crate::Sign::Neg)
+    ) {
+        return Err(Error::Arithmetic);
+    }
+    if arithmetic.compare(other, lower)? != Ordering::Greater {
+        return Ok(Ordering::Greater);
+    }
+    if arithmetic.compare(other, upper)? != Ordering::Less {
+        return Ok(Ordering::Less);
+    }
+    if arithmetic.eval(&original, other)?.is_zero() {
+        return Ok(Ordering::Equal);
+    }
+    let mut lo = arithmetic.clone_value(lower)?;
+    let mut hi = arithmetic.clone_value(upper)?;
+    arithmetic.value(2, 1, false)?;
+    let two = BigRational::from(BigInt::from(2));
+    loop {
+        arithmetic
+            .budget
+            .as_mut()
+            .ok_or(Error::Arithmetic)?
+            .refinement()?;
+        let sum = arithmetic.binary(&lo, &hi, 0)?;
+        let midpoint = arithmetic.binary(&sum, &two, 3)?;
+        let sign = super::big_sign(&arithmetic.eval(&original, &midpoint)?);
+        if sign == crate::Sign::Zero {
+            return arithmetic.compare(&midpoint, other);
+        }
+        if sign == left_sign {
+            lo = midpoint;
+        } else {
+            hi = midpoint;
+        }
+        if arithmetic.compare(other, &lo)? != Ordering::Greater {
+            return Ok(Ordering::Greater);
+        }
+        if arithmetic.compare(other, &hi)? != Ordering::Less {
+            return Ok(Ordering::Less);
         }
     }
 }
@@ -667,6 +750,89 @@ mod tests {
             crate::RealAlgebraic::new_big_admitted(&polynomial, &lower, &upper, &mut short),
             Err(Error::Storage)
         ));
+    }
+    #[test]
+    fn admitted_algebraic_comparison_refines_exact_brackets() {
+        let mut budget = Budget::new(roomy());
+        let value = crate::RealAlgebraic::new_big_admitted(
+            &polynomial(&[-2, 0, 1]),
+            &integer(1),
+            &integer(2),
+            &mut budget,
+        )
+        .unwrap()
+        .unwrap();
+        let three_halves = BigRational::new(BigInt::from(3), BigInt::from(2));
+        let four_thirds = BigRational::new(BigInt::from(4), BigInt::from(3));
+        assert_eq!(
+            value.compare_big_rational_admitted(&three_halves, &mut budget),
+            Ok(Ordering::Less)
+        );
+        assert_eq!(
+            value.compare_big_rational_admitted(&four_thirds, &mut budget),
+            Ok(Ordering::Greater)
+        );
+        assert_eq!(
+            value.compare_big_rational_admitted(&integer(1), &mut budget),
+            Ok(Ordering::Greater)
+        );
+        assert_eq!(
+            value.compare_big_rational_admitted(&integer(2), &mut budget),
+            Ok(Ordering::Less)
+        );
+    }
+    #[test]
+    fn admitted_algebraic_comparison_preserves_promoted_components() {
+        let mut budget = Budget::new(roomy());
+        let q = BigInt::from(1u32) << 160usize;
+        let p = &q + BigInt::from(1);
+        let coefficients = vec![-&p, q.clone()];
+        let value = crate::RealAlgebraic::new_big_admitted(
+            &coefficients,
+            &integer(1),
+            &integer(2),
+            &mut budget,
+        )
+        .unwrap()
+        .unwrap();
+        let exact = BigRational::new(p, q);
+        assert_eq!(
+            value.compare_big_rational_admitted(&exact, &mut budget),
+            Ok(Ordering::Equal)
+        );
+        assert_eq!(budget.usage().refinements, 0);
+    }
+    #[test]
+    fn interval_refinement_is_cumulative_across_comparisons() {
+        let mut budget = Budget::new(Limits {
+            refinements: 1,
+            ..roomy()
+        });
+        let value = crate::RealAlgebraic::new_big_admitted(
+            &polynomial(&[-2, 0, 1]),
+            &integer(1),
+            &integer(2),
+            &mut budget,
+        )
+        .unwrap()
+        .unwrap();
+        let other = BigRational::new(BigInt::from(3), BigInt::from(2));
+        assert_eq!(
+            value.compare_big_rational_admitted(&other, &mut budget),
+            Ok(Ordering::Less)
+        );
+        assert_eq!(budget.usage().refinements, 1);
+        assert_eq!(
+            value.compare_big_rational_admitted(&other, &mut budget),
+            Err(Error::Refinements)
+        );
+        assert_eq!(budget.usage().refinements, 1);
+    }
+    #[test]
+    fn shared_squarefree_copy_trims_trailing_zero_coefficients() {
+        let p = vec![integer(-2), integer(0), integer(1), integer(0)];
+        let out = Arithmetic::unlimited().squarefree(&p, 2).unwrap();
+        assert_eq!(out, p[..3]);
     }
     #[test]
     fn repeated_roots_are_counted_once() {

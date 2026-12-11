@@ -29,6 +29,11 @@ vector dimensions and cumulative slots before allocation, and predicted
 numerator/denominator bit growth before each rational arithmetic operation.
 Charge cumulative logical work and nominal temporary storage before operations
 and copies. Refusal is typed and supplies no partial mathematical conclusion.
+Algebraic comparison independently rechecks isolation, admits endpoint copies,
+and charges interval bisections cumulatively across comparisons. Rational
+comparison/evaluation and midpoint arithmetic preserve arbitrary precision.
+Exhaustion supplies no partial ordering.
+
 Limits are portable logical admission metrics, not hard allocator or elapsed
 time guarantees. Work uses numeric visits plus squared predicted bit sizes;
 nominal storage reserves vector slots and rational payload/temporary estimates.
@@ -43,7 +48,7 @@ computed conclusions conditional on the algorithm, not kernel-admitted proofs.
 This numeric foundation alone does not expose algebraic input or complete
 algebraic models. The checked algebraic constructor establishes exactly one root and the native
 endpoint sign bracket under this allowance before copying the owned payload.
-WASM conversion/output, refinement, resultants, algebraic field operations and
+WASM conversion/output, resultants, algebraic field operations and
 original-query replay must also be admitted before enabling that wire kind.
 No raw native intern IDs become cross-request handles. Existing legacy algebraic
 construction guarantees remain unchanged.
