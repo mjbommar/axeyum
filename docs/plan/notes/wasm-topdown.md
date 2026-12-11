@@ -407,3 +407,15 @@ Static validation now also derives serialized operator names from the Rust
 enum declarations, so agreement between two incomplete name lists cannot pass.
 Conversion573 native full237 and all-target Clippy now PASS; actual runtime
 and its admission-control chains continue on their own pinned source.
+
+
+### Typed query planning/replay review, 2026-12-11
+
+Next workflow constructs native Query scopes, assertions, assumptions and
+full/support/exact plans with original source provenance. Replay must enforce
+all original terms, even when a plan drops some, and must separately admit
+assigned values and resulting arithmetic before native evaluation. Structured
+solver/search and broader evidence/model projection remain required follow-ups.
+A native regression checks promoted rational structural keys across canonical
+values and allocation noise. Source inspection suggests narrowing accessors
+can fail during fingerprinting; this is a hypothesis until isolated execution.

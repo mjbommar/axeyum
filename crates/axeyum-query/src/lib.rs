@@ -407,6 +407,38 @@ mod tests {
     use super::{DropReason, Query, QueryError, QueryReplayFailure, QueryTermRole, ROOT_SCOPE};
 
     #[test]
+    fn promoted_rational_cache_keys_are_value_stable() {
+        use axeyum_ir::Rational;
+        fn key(value: Rational, noise: bool) -> super::StructuralCacheKey {
+            let mut arena = TermArena::new();
+            if noise {
+                let _ = arena.int_const(79);
+            }
+            let literal = arena.real_const(value);
+            let zero = arena.real_const(Rational::zero());
+            let positive = arena.real_gt(literal, zero).unwrap();
+            let mut builder = Query::builder(&arena);
+            builder.assert(positive).unwrap();
+            builder.build().structural_cache_key(&arena)
+        }
+        let small = Rational::new(1, 3);
+        assert_eq!(key(small, false), key(small, true));
+        let large = Rational::wide_new(i128::MIN, -1).unwrap();
+        let equivalent = Rational::wide_new(i128::MIN / 2, -1)
+            .unwrap()
+            .wide_mul(Rational::integer(2))
+            .unwrap();
+        assert_eq!(key(large, false), key(equivalent, true));
+        assert_ne!(
+            key(large, false),
+            key(large.wide_add(Rational::integer(1)).unwrap(), false)
+        );
+        let tiny = Rational::wide_new(1, i128::MIN).unwrap();
+        assert_eq!(key(tiny, false), key(tiny, true));
+        assert_ne!(key(large, false), key(tiny, false));
+    }
+
+    #[test]
     fn query_preserves_assertion_assumption_and_scope_order() {
         let mut arena = TermArena::new();
         let p = arena.bool_var("p").unwrap();

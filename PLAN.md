@@ -141,6 +141,8 @@ Typed Real candidate adds shared-pool rational literals, checked native field
 operations, exact floor/integrality, component admission and ordinary worker UI.
 Red native observations confirmed106pass/2fail. Six new binding tests and3566
 independent runtime assertions are written; execution gates remain pending.
+Typed query planning/replay review adds a native promoted-rational key
+regression; the source concern remains a hypothesis pending execution.
 Next: validate these candidates and integrate with genuine final-source gates;
 then remaining typed sorts, assignments/queries, rewriting/lowering, CAS and
 consumer workflows. No deployment, kernel admission or completion is claimed.
