@@ -135,7 +135,10 @@ construct/import, transform/plan, solve/optimize, model inspection, evidence,
 CAS and domain-consumer workflows to native capability families; implement
 missing relevant routes in dependency order with exact values, shared admission,
 source binding and explicit assurance. ADRs precede new public contracts.
-All remaining workflow mappings and relevance dispositions are pending review.
+A first workflow/provider map now assigns roles to all27 packages; native
+operation-level reachability and admission review remain incomplete. The next
+foundation is typed IR construction/import, inspection and evaluation, followed
+by query/planning/lowering and domain consumers.
 [Inventory, evidence and next steps](docs/plan/notes/wasm-topdown.md).
 
 **Rules-as-code (`WIP`, rules-as-code, 2026-11-09).** 18 U.S.C. § 1030 is lifted

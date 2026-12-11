@@ -98,3 +98,16 @@ External receipts: /var/tmp/axeyum-wasm-topdown-portability-v2-receipt.json and
 HEAD agree; neither establishes browser execution or new public APIs. The
 original failed portability probe remains preserved. Full primary package
 regeneration, runtime checks and aggregate gates remain pending.
+
+## Workflow/provider map — 2026-12-11
+
+The [workflow map](../../research/11-design-review/2026-12-11-wasm-workflow-map.md)
+assigns roles to all27 workspace packages and orders remaining work from typed
+problem construction through transformations, solving, evidence and domain
+consumers. Python/macros/CLI are host adapters; their underlying capabilities
+remain on the parity checklist rather than being excluded. This is a high-level
+source review, not an operation-level reachability census or coverage percentage.
+The next foundation is admitted typed IR construction/import and inspection;
+query/planning/lowering and consumer contracts depend on it.
+Primary source2bc4c6be3 remains frozen under complete package validation while
+this map is prepared in an isolated child. No package/runtime pass inferred.

@@ -324,7 +324,8 @@
     "Normal dependency selection is not exported API coverage.",
     "The historical CAS area checklist has overlapping rows and partial mappings.",
     "No native-function or project-wide coverage percentage has been measured.",
-    "All relevant native capabilities must be mapped to implemented workflows or a justified platform/relevance disposition before completing the goal."
+    "All relevant native capabilities must be mapped to implemented workflows or a justified platform/relevance disposition before completing the goal.",
+    "A subsequent high-level map assigns workflow/provider roles to all27 packages; operation-level reachability remains pending."
   ],
   "observed_gaps": [
     {
@@ -340,5 +341,6 @@
     "crates/axeyum-wasm/Cargo.toml": "ecf52e3b1dcf218a2f7dae5ec68032d814f9ffe2754ac462a6c41f8eed47083d",
     "crates/axeyum-wasm/src/cas.rs": "1b3cd5e5af95694568b58a95be13ea93341a759cdcf1b3fd42a25cd1c5c690c2",
     "crates/axeyum-wasm/src/lib.rs": "a11715ab434c1d1df5b9cc97410b88e6139967028dcf05ffc289ffd9adee641f"
-  }
+  },
+  "followup_workflow_map": "2026-12-11-wasm-workflow-map.md"
 }
