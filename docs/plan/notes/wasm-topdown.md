@@ -619,3 +619,12 @@ no test was rerun to correct that observer. Its failed V2 exit remains preserved
 The first guard runner stopped before testing after a broad count replacement
 renamed sha256; V4 corrects the helper/keys and self-checks hashing on startup.
 No product-code or test expectation was relaxed.
+
+Query c98 actual runtime completed both profiles with21436 Node,21436 Chromium
+and422 UI each; independent source/log/binary/artifact/control audit PASS.
+Pinned Lean4.30/toolchain commit, Mathlib and exporter provisioning completed;
+real Bool.and_comm source axiom audit checked one declaration with zero failures.
+No no-Lean skip was set. Broad gate runner v1/v2 stopped before testing on a
+tracked directory symlink: corpus/public is mode120000, not a submodule. Its
+replacement must fingerprint the link and actual external corpus contents.
+The catalog was regenerated after the new archival note became git-tracked.

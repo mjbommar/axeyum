@@ -11,7 +11,7 @@ rg -n 'QF_LRA' docs/plan/archive/lanes/      # every archived lane that mentions
 rg -n '<lane-or-topic>' docs/plan/CATALOG.md  # find the file, then open it
 ```
 
-Counts: 787 archived lanes (177 not DONE when archived), 55 older archive files, 341 dated plan notes, 108 lane notes, 508 strand and planning documents.
+Counts: 787 archived lanes (177 not DONE when archived), 55 older archive files, 341 dated plan notes, 109 lane notes, 508 strand and planning documents.
 
 ## Lanes that were not DONE when archived
 
@@ -1319,6 +1319,7 @@ Result notes, designs, handoffs and earlier queues. Evidence for claims; never t
 |  | [`docs/plan/notes/104-local-ci-freshness.md`](notes/104-local-ci-freshness.md) | Notes: local-ci-freshness |
 |  | [`docs/plan/notes/103-creal-lean-divergence.md`](notes/103-creal-lean-divergence.md) | notes: `agent-creal-lean-divergence` — which Lean rejected it |
 |  | [`docs/plan/notes/102-local-ci-run.md`](notes/102-local-ci-run.md) | Notes: local-ci-run |
+|  | [`docs/plan/notes/100-wasm-topdown.md`](notes/100-wasm-topdown.md) | Notes: 100-wasm-topdown |
 |  | [`docs/plan/notes/100-prepush-scope.md`](notes/100-prepush-scope.md) | `agent-prepush-scope` — the kernel step of `hooks/pre-push` |
 
 ## Earlier archive (`docs/plan/archive/*.md`, `archive/global-2026-09-17/`)
