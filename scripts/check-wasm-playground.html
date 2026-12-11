@@ -31,6 +31,20 @@ try {
     assert(!get('solve').disabled && get('cancel').disabled, 'idle controls');
     return JSON.parse(get('result').querySelector('pre').textContent);
   }
+
+  for (const [example,bits] of [['ir','0000'],['ir-wide','1'+'0'.repeat(127)+'1']]) {
+    const previousTimeout = get('timeout').value;
+    // JSON modes ignore a stale solver timeout because admission is separate.
+    get('timeout').value = '4294967296';
+    const typed = await runExample(example);
+    get('timeout').value = previousTimeout;
+    assert(get('mode').value === 'ir', 'typed-term example selects its worker mode');
+    assert(typed.status === 'ok', 'typed-term request constructed');
+    assert(typed.schema === 'axeyum.ir.v1', 'typed-term schema displayed');
+    assert(typed.nodes.at(-1).evaluation.value.bits === bits, 'exact native bit-vector result displayed');
+    assert(typed.kernel_admitted === false && typed.input_sha256.length === 64, 'native evaluation and source association displayed');
+    assert(get('timeout').disabled, 'typed terms use their fixed admission limits');
+  }
   const model = await runExample('model');
   assert(model[0].status === 'sat', 'integer model verdict');
   assert(model.some(r => r.kind === 'model' && r.text.includes('define-fun')), 'model output');

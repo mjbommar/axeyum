@@ -1,0 +1,67 @@
+/* Finite independent BigInt comparisons for the request-owned native IR slice. */
+export function checkTypedIR(wasm) {
+  let checks=0;
+  const assert=(ok,message)=>{checks++;if(!ok)throw new Error(message);};
+  const call=nodes=>JSON.parse(wasm.ir_json(JSON.stringify({op:'build',nodes})));
+  const capabilities=JSON.parse(wasm.ir_json('{"op":"capabilities"}'));
+  const kinds=['and','or','xor','implies','eq','bv_and','bv_or','bv_xor','bv_nand','bv_nor','bv_xnor','bv_add','bv_sub','bv_mul','bv_udiv','bv_urem','bv_sdiv','bv_srem','bv_smod','bv_shl','bv_lshr','bv_ashr','bv_ult','bv_ule','bv_ugt','bv_uge','bv_slt','bv_sle','bv_sgt','bv_sge','bv_comp'];
+  assert(capabilities.status==='ok','IR capability status');
+  assert(JSON.stringify(capabilities.binary)===JSON.stringify(kinds),'explicit primitive operation population');
+  assert(JSON.stringify(capabilities.unary)===JSON.stringify(['not','bv_not','bv_neg']),'explicit unary population');
+  assert(JSON.stringify(capabilities.nodes)===JSON.stringify(['bool','bit_vector','bool_variable','bit_vector_variable','unary','binary','ite','extract','concat']),'explicit node population');
+  for(const a of [false,true])for(const b of [false,true]) {
+    const ops=['and','or','xor','implies','eq'];
+    const expected=[a&&b,a||b,a!==b,!a||b,a===b];
+    const result=call([{op:'bool',value:a},{op:'bool',value:b},...ops.map(kind=>({op:'binary',kind,lhs:0,rhs:1})),{op:'unary',kind:'not',arg:0}]);
+    assert(result.status==='ok','Boolean construction');
+    for(let i=0;i<ops.length;i++)assert(result.nodes[i+2].evaluation.value.value===expected[i],`Boolean ${ops[i]}`);
+    assert(result.nodes.at(-1).evaluation.value.value===!a,'Boolean negation');
+  }
+  for(const width of [1,7,128,129,257]) {
+    const w=BigInt(width),modulus=1n<<w,mask=modulus-1n,sign=1n<<(w-1n);
+    const signed=x=>x>=sign?x-modulus:x;
+    const bits=x=>(x&mask).toString(2).padStart(width,'0');
+    for(const x of [0n,1n,sign,mask])for(const y of [0n,1n,mask]) {
+      const sx=signed(x),sy=signed(y),r=sy===0n?sx:sx%sy;
+      const expected={
+        eq:x===y,bv_and:x&y,bv_or:x|y,bv_xor:x^y,
+        bv_nand:~(x&y),bv_nor:~(x|y),bv_xnor:~(x^y),
+        bv_add:x+y,bv_sub:x-y,bv_mul:x*y,
+        bv_udiv:y===0n?mask:x/y,bv_urem:y===0n?x:x%y,
+        bv_sdiv:sy===0n?(sx<0n?1n:mask):sx/sy,
+        bv_srem:r,bv_smod:sy===0n?r:(r===0n?0n:(r<0n)===(sy<0n)?r:r+sy),
+        bv_shl:y>=w?0n:x<<y,bv_lshr:y>=w?0n:x>>y,
+        bv_ashr:y>=w?(sx<0n?mask:0n):sx>>y,
+        bv_ult:x<y,bv_ule:x<=y,bv_ugt:x>y,bv_uge:x>=y,
+        bv_slt:sx<sy,bv_sle:sx<=sy,bv_sgt:sx>sy,bv_sge:sx>=sy,
+        bv_comp:x===y?1n:0n
+      };
+      const operations=Object.keys(expected);
+      const result=call([{op:'bit_vector',bits:bits(x)},{op:'bit_vector',bits:bits(y)},...operations.map(kind=>({op:'binary',kind,lhs:0,rhs:1})),{op:'unary',kind:'bv_not',arg:0},{op:'unary',kind:'bv_neg',arg:0}]);
+      assert(result.status==='ok',`BV${width} construction ${x}/${y}`);
+      operations.forEach((op,i)=>{
+        const row=result.nodes[i+2],wanted=expected[op];
+        assert(row.evaluation.status==='ok',`${op} evaluated`);
+        if(typeof wanted==='boolean')assert(row.evaluation.value.value===wanted,`${op} Boolean result`);
+        else assert(row.evaluation.value.bits===(op==='bv_comp'?wanted.toString():bits(wanted)),`${op} exact bits width${width} ${x}/${y}`);
+      });
+      assert(result.nodes.at(-2).evaluation.value.bits===bits(~x),'wide bitwise negation');
+      assert(result.nodes.at(-1).evaluation.value.bits===bits(-x),'wide arithmetic negation');
+    }
+  }
+  const sliced=call([{op:'bit_vector',bits:'101100'},{op:'extract',arg:0,high:4,low:2},{op:'concat',high:1,low:0}]);
+  assert(sliced.nodes[2].evaluation.value.bits==='011101100','slice and concatenation order');
+  const variable=call([{op:'bool_variable',name:'p'},{op:'unary',kind:'not',arg:0}]);
+  assert(variable.nodes[1].evaluation.reason==='unassigned_symbol_dependency','symbolic evaluation remains unknown');
+  assert(call([{op:'unary',kind:'not',arg:0}]).status==='error','forward reference rejected');
+  assert(call([{op:'bit_vector_variable',name:'x',width:4097}]).reason==='ir_width_limit','width admission');
+  const conditional=call([{op:'bool',value:true},{op:'bool',value:false},{op:'bit_vector',bits:'101100'},{op:'bit_vector',bits:'000111'},{op:'ite',condition:0,then_node:2,else_node:3},{op:'ite',condition:1,then_node:2,else_node:3}]);
+  assert(conditional.status==='ok','typed conditional construction');
+  assert(conditional.nodes[4].evaluation.value.bits==='101100','true conditional branch');
+  assert(conditional.nodes[5].evaluation.value.bits==='000111','false conditional branch');
+  const conditionalUnknown=call([{op:'bool',value:false},{op:'bool_variable',name:'p'},{op:'bool',value:true},{op:'ite',condition:0,then_node:1,else_node:2}]);
+  assert(conditionalUnknown.nodes[3].evaluation.reason==='unassigned_symbol_dependency','conservative dependency policy remains explicit');
+  { const result=JSON.parse(wasm.ir_json("{\"op\":\"build\",\"nodes\":[]}"));assert(result.status==='ok','fixed source parsed');assert(result.input_sha256==='a8d836c9bf6fc8662f3ca54908ed2b65944b44e0737a5be36ec4937f7d385815','byte-exact independent SHA256'); }
+  { const result=JSON.parse(wasm.ir_json("{\"op\":\"build\",\"nodes\":[]}\n"));assert(result.status==='ok','fixed source parsed');assert(result.input_sha256==='62ec9c000f44ecbb9e847e0e1db2ddf481c6166cbb48db7b15f1d1ae78ed2574','byte-exact independent SHA256'); }
+  return checks;
+}

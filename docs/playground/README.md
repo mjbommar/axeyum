@@ -133,3 +133,23 @@ submitted source and domain for independent replay, even if the editor changes.
 These examples await host and actual WASM/browser validation. Native receipt
 checking reports `kernel_admitted: false`; quota refusal publishes no partial
 certificate. See [integral homology](../user-guide/wasm-cas.md#integral-homology-isolated-candidate).
+
+## Typed term construction and evaluation
+
+Select **Typed terms (JSON)** or choose the bit-vector examples. The worker calls
+`ir_json` to build a request-owned Bool/BitVec DAG, inspect its native sorts and
+canonical node indices, and evaluate closed terms. References name earlier
+positions in the request. Bit-vector values use full-width MSB-first binary
+strings, including the 129-bit example. Symbol-dependent evaluation returns
+`unknown`. Results carry the request hash and native evaluation assurance.
+
+`{"op":"capabilities"}` lists the implemented node/operator population and
+fixed byte, node, width, depth and cumulative admission limits. Resource
+ceilings return `unknown`; Cancel terminates the worker. Raw native indices in
+a response are diagnostic values scoped to that request. The current slice
+covers Bool/BitVec primitives; arithmetic, arrays, FP, quantified construction
+and query workflows remain separate implementation work.
+
+The shared Node/Chromium runtime cases compare finite independent BigInt
+results, type/source distinctions and admission outcomes on the actual generated
+module. These comparisons are regression evidence; they do not admit theorems.

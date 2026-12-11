@@ -923,8 +923,9 @@ fn apply(op: Op, vals: &[Value]) -> Result<Value, IrError> {
         Op::IntAdd => int_bin(vals, "int_add", i128::checked_add)?,
         Op::IntSub => int_bin(vals, "int_sub", i128::checked_sub)?,
         Op::IntMul => int_bin(vals, "int_mul", i128::checked_mul)?,
-        // Euclidean div/mod (SMT-LIB): `mod` always in `0..|b|`; by convention
-        // `div a 0 = 0` and `mod a 0 = a`. `div_euclid`/`rem_euclid` implement
+        // Euclidean div/mod for nonzero divisors: `mod` is in `0..|b|`. Our
+        // chosen zero-divisor completion is `div a 0 = 0`, `mod a 0 = a` (not
+        // a universal SMT-LIB identity). `div_euclid`/`rem_euclid` implement
         // exactly the Euclidean semantics for `b ≠ 0`.
         Op::IntDiv => {
             let x = vals[0].as_int().expect("builder guaranteed Int operand");
@@ -941,7 +942,15 @@ fn apply(op: Op, vals: &[Value]) -> Result<Value, IrError> {
         Op::IntMod => {
             let x = vals[0].as_int().expect("builder guaranteed Int operand");
             let y = vals[1].as_int().expect("builder guaranteed Int operand");
-            let r = if y == 0 { x } else { x.rem_euclid(y) };
+            let r = if y == 0 {
+                x
+            } else if y == -1 {
+                // The remainder is zero even when the corresponding quotient
+                // exceeds i128. Avoid the primitive's quotient-overflow trap.
+                0
+            } else {
+                x.rem_euclid(y)
+            };
             Value::Int(r)
         }
         Op::IntAbs => {
@@ -1300,8 +1309,8 @@ fn supports_wide_int_path(op: Op) -> bool {
 /// one representation.
 ///
 /// It cannot fail: `BigInt` has no overflow, `supports_wide_int_path` has
-/// already excluded every operator without an exact rule, and SMT-LIB fixes
-/// `div a 0 = 0` / `mod a 0 = a`. So it returns a `Value`, not a `Result` — a
+/// already excluded every operator without an exact rule, and the evaluator chooses
+/// the completion `div a 0 = 0` / `mod a 0 = a`. So it returns a `Value`, not a `Result` — a
 /// `Result` here would be an error channel nothing can ever put anything into.
 fn apply_wide_int(op: Op, vals: &[Value]) -> Value {
     let int = |v: &Value| {
@@ -1715,6 +1724,28 @@ mod overflow_tests {
             eval(&arena, t, &Assignment::new()),
             Err(overflow("int_abs"))
         );
+    }
+
+    #[test]
+    fn integer_remainder_boundary_population_is_exact() {
+        for (dividend, divisor, expected) in [
+            (7, 3, 1),
+            (-7, 3, 2),
+            (7, -3, 1),
+            (-7, -3, 2),
+            (i128::MIN, 1, 0),
+            (i128::MAX, 0, i128::MAX),
+            (i128::MIN, -1, 0),
+        ] {
+            let mut arena = TermArena::new();
+            let lhs = arena.int_const(dividend);
+            let rhs = arena.int_const(divisor);
+            let term = arena.int_mod(lhs, rhs).unwrap();
+            assert_eq!(
+                eval(&arena, term, &Assignment::new()),
+                Ok(Value::Int(expected))
+            );
+        }
     }
 
     #[test]

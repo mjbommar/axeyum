@@ -173,3 +173,99 @@ External v2 cases add independent literal SHA256 comparisons and conditional
 cases, with a pre-execution authority of3464 checks; v1 authority3454 retained.
 Fresh v2 native/target, runtime and guard-controller scripts are prepared but
 not yet launched at this checkpoint. No current corrected-test result inferred.
+
+## Typed-term worker/UI checkpoint — 2026-12-11
+
+A separate child of83a2d1203 preserves the native/runtime/control pins. It adds
+the ir worker mode, a typed-term selector, narrow-wrap and129-bit examples,
+fixed-admission/cancellation messaging and guide text. The external finite
+3464-check module is copied byte-identically into scripts/wasm-ir-cases.mjs
+and called by the existing shared Node/Chromium suite. Existing8715 +3464 gives
+12179 expected checks; source-derived UI authority372 +2examples*(2busy/idle
++6semantic assertions) gives388 expected checks. Both are pre-execution counts.
+Node syntax and both embedded HTML script syntax checks PASS. Native production,
+Cargo and artifact inputs are unchanged from the compiled83a2d1203 parent;
+validate this equality and actual copied debug/release bytes before replaying.
+The parent's corrected native230/0/0 and target Clippy PASS; actual parent debug
+passes8715 legacy+3464 typed in Node and Chromium and372 baseline UI. Release
+and six ordinary admission controls remain pending. No new UI pass inferred.
+
+## Typed IR/UI independent reconciliation; timeout hypothesis closed — 2026-12-11
+
+Independent /var/tmp/axeyum-wasm-typed-ir-independent-v2-audit.json PASS:
+83a native230 and all-target native/wasm32 Clippy; both actual profiles
+Node8715+3464/Chromium8715+3464/UI372; all six resource guard deletions built
+and ran one test, each killed1. Logs and seven control binaries retained.
+UI9b2092c1b frame03ba45f0a4bfb7aec949045bc8dc0713848a9d0b3b961c5b99c85dd0ee5c763b
+independently PASS both profiles Node12179/Chromium12179/UI388. Exact native
+source and compiled-parent artifact hashes reconcile; this is actual new UI
+execution on parent binaries, not a fresh Cargo build or deployment.
+
+The suspected stale disabled-timeout problem is NOT present: the existing submit
+whitelist already includes ir and normalizes its unused timeout to zero. An
+attempted redundant patch matched no anchor and wrote nothing; no defect or fix
+is claimed. This checkpoint only strengthens the two IR UI examples by carrying
+an out-of-range disabled timeout and restoring the value after completion. The
+388 assertion count is unchanged; actual replay on this test population pending.
+The sibling native remainder issue is independently CONFIRMED by104pass/1fail;
+its source correction has separate native/target/guard gates, still pending.
+Older prototype runtime receipts do not validate the changed native semantics.
+
+## Arithmetic exposure review: unverified remainder boundary — 2026-12-11
+
+A separate child of83a2d1203 keeps the typed-term/runtime/control pins intact.
+Before exposing Int/Real terms, review found a narrow evaluator boundary that
+may panic rather than return the mathematically representable remainder. This
+is a source-review hypothesis, not a demonstrated native defect. One ordinary
+regression population adds signed divisors, zero convention and range-boundary
+cases through native TermArena/eval. No production code is changed at this
+checkpoint. The full native IR authority was104 tests; the new population adds
+one. Require a genuine red full105-test run with exactly one failure before
+calling the hypothesis confirmed; preserve the binary, listing and logs.
+Wait for one of the two current8G typed-term consumers to finish before another
+heavy job, retaining the one40G+two8G host envelope. Then correct only a confirmed
+boundary, verify green fullIR, remove the guard in scratch and require one kill,
+and run relevant final workspace/solver checks before integrating semantics.
+No new arithmetic WASM route or kernel proof is established by this review.
+
+## Native remainder boundary confirmed; correction written — 2026-12-11
+
+Actual red41294aad5 frame053592b408a200e6a2b5860da3a3ae322fb702d832f0a97cf4b0f220a71f0c2e:
+fullIR104passed/1failed/0ignored and105listed, with the new ordinary boundary
+population the sole failure. The captured panic reports primitive remainder
+overflow. Retained binary SHA256
+055c7208cfbc779710aa287846a8aa70007215ccbdded9bfb1ba5577978ac023.
+This confirms an availability defect on valid typed native input; no wrong
+verdict, accepted invalid evidence or kernel admission was demonstrated.
+The controller's0 means the expected red observation matched; Cargo exited101.
+
+The correction returns the exact zero remainder for the unit negative divisor
+before entering a primitive that can trap on its quotient. Existing chosen
+zero-divisor completion stays explicit; comments now distinguish it from a
+universal SMT-LIB identity. This is an existing-operator correction, with no
+new WASM arithmetic route. Green full105-testIR, native/target Clippy and a
+scratch deletion requiring exactly one test death remain pending. Final-source
+workspace/solver/WASM gates must include this semantics correction; older
+prototype runtime results do not validate the new native source.
+
+## Joint component import — 2026-12-11
+
+This checkpoint imports the verified worker/UI/test sources fromd89312903 and
+native evaluator/test correction from01e3e0350. Every native crate/Cargo/artifact
+input now exactly matches the native green frame9b829a4cc9301240edf090dc0b4a096ffdadbbf6f8bf5fa10935a59eea93b98a.
+The copied files and both component audits are recorded in
+/var/tmp/axeyum-wasm-typed-ir-joint-import-v1.json. Native105 and target IR Clippy
+PASS; independent full105 baseline and104/1 guard mutant reconcile from raw logs,
+retained binaries and listings. Original control-recorder exit1 remains preserved:
+its final observer compared a tuple with a list after the actual one-test kill.
+No source guard or required test count was relaxed; no rerun is invented.
+
+UI d893 test population independently PASS both profiles12179/12179/388 against
+exact compiled83a parent artifacts, including stale disabled-timeout input.
+Inspection confirmed the handler already normalizes JSON-mode timeout; no UI
+production defect was found. Those prototype artifacts do not include the native
+remainder correction. Fresh joint native WASM binding and real both-profile
+WASM/Node/Chromium/UI gates are required before this joint source is validated.
+Full workspace/solver and genuine aggregate final-source gates remain pending.
+Primary2bc4c6be3 continues its unchanged actual aggregate in another checkout;
+no pass inferred until its terminal result. No push/deployment is authorized.

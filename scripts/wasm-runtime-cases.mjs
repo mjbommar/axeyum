@@ -1,3 +1,4 @@
+import {checkTypedIR} from './wasm-ir-cases.mjs';
 import {checkIntegralHomology} from './wasm-homology-cases.mjs';
 import {checkIntegerNormalForms} from './wasm-normalforms-cases.mjs';
 import {checkMatrixActions} from './wasm-matrix-action-cases.mjs';
@@ -2080,5 +2081,6 @@ export function checkRuntime(wasm) {
   checkMatrixActions(wasm, equal);
   checkIntegerNormalForms(wasm, equal);
   checkIntegralHomology(wasm, equal);
+  checks += checkTypedIR(wasm);
   return checks;
 }

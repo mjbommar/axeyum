@@ -52,6 +52,8 @@
     <button class="chip" data-ex="proof">arithmetic proof</button>
     <button class="chip" data-ex="optimize">optimization</button>
     <button class="chip" data-ex="cas">symbolic integral</button>
+    <button class="chip" data-ex="ir">bit-vector wraparound</button>
+    <button class="chip" data-ex="ir-wide">129-bit arithmetic</button>
     <button class="chip" data-ex="resource">CAS admission limits</button>
     <button class="chip" data-ex="wide-rational">wide rational</button>
     <button class="chip" data-ex="number-theory">CRT certificate</button>
@@ -127,6 +129,7 @@
       <option value="lex">Priority optima</option>
       <option value="cas-limits">CAS with admission limits (JSON)</option>
       <option value="cas">Computer algebra (JSON)</option>
+      <option value="ir">Typed terms (JSON)</option>
       <option value="lean">Lean export (NDJSON)</option>
       <option value="cnf">Direct CNF solve (JSON)</option>
       <option value="cnf-session">Incremental CNF batch (JSON)</option>
@@ -153,6 +156,15 @@
 
 <script type="module">
 const EXAMPLES = {
+  ir: JSON.stringify({op:'build',nodes:[
+    {op:'bit_vector',bits:'1111'}, {op:'bit_vector',bits:'0001'},
+    {op:'binary',kind:'bv_add',lhs:0,rhs:1}
+  ]},null,2),
+  'ir-wide': JSON.stringify({op:'build',nodes:[
+    {op:'bit_vector',bits:'1'+'0'.repeat(128)},
+    {op:'bit_vector',bits:'0'.repeat(128)+'1'},
+    {op:'binary',kind:'bv_add',lhs:0,rhs:1}
+  ]},null,2),
   geometry: "{\n  \"format\": \"axeyum-geometry-certificate\",\n  \"version\": 1,\n  \"id\": \"thales-right-angle-in-semicircle\",\n  \"title\": \"Thales' theorem: an angle in a semicircle is right\",\n  \"statement\": \"Let O be the midpoint of AB and let C satisfy |OC| = |OA|, i.e. C lies on the circle with diameter AB. Then CA is perpendicular to CB. NO non-degeneracy condition is required: when A = B the circle degenerates to a point, C coincides with it, and the conclusion holds because the zero vector is orthogonal to everything -- the theorem is true ON the degeneracy locus, not merely off it.\",\n  \"coordinate_gloss\": [[\"ax\", \"A.x\"], [\"ay\", \"A.y\"], [\"bx\", \"B.x\"], [\"by\", \"B.y\"], [\"cx\", \"C.x\"], [\"cy\", \"C.y\"]],\n  \"coordinates\": [\"ax\", \"ay\", \"bx\", \"by\", \"cx\", \"cy\"],\n  \"hypotheses\": [\n    {\"id\": \"c-on-circle\", \"description\": \"|OC| = |OA| with O the midpoint of AB\", \"poly\": {\"terms\": [{\"monomial\": [[\"ax\", 1], [\"bx\", 1]], \"coefficient\": [1, 1]}, {\"monomial\": [[\"ax\", 1], [\"cx\", 1]], \"coefficient\": [-1, 1]}, {\"monomial\": [[\"ay\", 1], [\"by\", 1]], \"coefficient\": [1, 1]}, {\"monomial\": [[\"ay\", 1], [\"cy\", 1]], \"coefficient\": [-1, 1]}, {\"monomial\": [[\"bx\", 1], [\"cx\", 1]], \"coefficient\": [-1, 1]}, {\"monomial\": [[\"by\", 1], [\"cy\", 1]], \"coefficient\": [-1, 1]}, {\"monomial\": [[\"cx\", 2]], \"coefficient\": [1, 1]}, {\"monomial\": [[\"cy\", 2]], \"coefficient\": [1, 1]}]}}\n  ],\n  \"saturations\": [\n  ],\n  \"generators\": [\n    {\"terms\": [{\"monomial\": [[\"ax\", 1], [\"bx\", 1]], \"coefficient\": [1, 1]}, {\"monomial\": [[\"ax\", 1], [\"cx\", 1]], \"coefficient\": [-1, 1]}, {\"monomial\": [[\"ay\", 1], [\"by\", 1]], \"coefficient\": [1, 1]}, {\"monomial\": [[\"ay\", 1], [\"cy\", 1]], \"coefficient\": [-1, 1]}, {\"monomial\": [[\"bx\", 1], [\"cx\", 1]], \"coefficient\": [-1, 1]}, {\"monomial\": [[\"by\", 1], [\"cy\", 1]], \"coefficient\": [-1, 1]}, {\"monomial\": [[\"cx\", 2]], \"coefficient\": [1, 1]}, {\"monomial\": [[\"cy\", 2]], \"coefficient\": [1, 1]}]}\n  ],\n  \"conclusions\": [\n    {\"id\": \"angle-acb-right\", \"description\": \"CA is perpendicular to CB\", \"poly\": {\"terms\": [{\"monomial\": [[\"ax\", 1], [\"bx\", 1]], \"coefficient\": [1, 1]}, {\"monomial\": [[\"ax\", 1], [\"cx\", 1]], \"coefficient\": [-1, 1]}, {\"monomial\": [[\"ay\", 1], [\"by\", 1]], \"coefficient\": [1, 1]}, {\"monomial\": [[\"ay\", 1], [\"cy\", 1]], \"coefficient\": [-1, 1]}, {\"monomial\": [[\"bx\", 1], [\"cx\", 1]], \"coefficient\": [-1, 1]}, {\"monomial\": [[\"by\", 1], [\"cy\", 1]], \"coefficient\": [-1, 1]}, {\"monomial\": [[\"cx\", 2]], \"coefficient\": [1, 1]}, {\"monomial\": [[\"cy\", 2]], \"coefficient\": [1, 1]}]}, \"cofactors\": [{\"terms\": [{\"monomial\": [], \"coefficient\": [1, 1]}]}]}\n  ],\n  \"degenerate_witnesses\": [\n  ],\n  \"generic_witnesses\": [\n    {\"description\": \"the unit semicircle: A = (-1,0), B = (1,0), C = (0,1)\", \"assignment\": [[\"ax\", [-1, 1]], [\"ay\", [0, 1]], [\"bx\", [1, 1]], [\"by\", [0, 1]], [\"cx\", [0, 1]], [\"cy\", [1, 1]]]}\n  ]\n}\n",
   "integer-gcd": JSON.stringify({op: "integer_gcd", left: "-170141183460469231731687303715884105728", right: "0"}, null, 2),
   resource: JSON.stringify({op: "eval", expr: {kind: "pow", base: {kind: "rational", numerator: "2", denominator: "1"}, exponent: 256}, bindings: {}}, null, 2),
@@ -277,18 +289,21 @@ $("query").value = EXAMPLES.sat;
 for (const c of document.querySelectorAll(".chip"))
   c.onclick = () => {
     $("query").value = EXAMPLES[c.dataset.ex];
-    $("mode").value = c.dataset.ex === "resource" ? "cas-limits" : c.dataset.ex === "cnf-bounded" ? "cnf-session" : c.dataset.ex === "evidence-bounded" ? "evidence" : c.dataset.ex === "optimize" ? "lex" : ["homology-circle", "homology-torsion", "integer-smith", "integer-hermite", "matrix", "matrix-power", "integer-gcd", "boolean", "finite-field", "wide-rational", "gf2", "number-theory", "gf2-artifact", "permutation", "permutation-group", "matrix-action", "matrix-order", "matrix-projective", "group-membership", "group-orbit", "group-stabilizer", "group-bounded", "group-table", "group-cosets", "group-center", "group-derived", "group-normality", "group-quotient", "group-normal-closure", "group-sylow", "group-sylow-count", "group-isomorphism", "group-nonisomorphism", "group-presentation", "group-presentation-declined", "group-invariants", "group-distinguish", "group-agreement", "group-classes", "group-abelian", "group-nonabelian", "statistics", "wide-statistics", "fps", "sequences", "analytic-radius", "analytic-samples", "root-count", "root-isolate", "root-approximate"].includes(c.dataset.ex) ? "cas" : ["cas", "cas-limits", "lean", "evidence", "configured", "geometry", "cnf", "cnf-session"].includes(c.dataset.ex) ? c.dataset.ex : "session";
+    $("mode").value = ["ir", "ir-wide"].includes(c.dataset.ex) ? "ir" : c.dataset.ex === "resource" ? "cas-limits" : c.dataset.ex === "cnf-bounded" ? "cnf-session" : c.dataset.ex === "evidence-bounded" ? "evidence" : c.dataset.ex === "optimize" ? "lex" : ["homology-circle", "homology-torsion", "integer-smith", "integer-hermite", "matrix", "matrix-power", "integer-gcd", "boolean", "finite-field", "wide-rational", "gf2", "number-theory", "gf2-artifact", "permutation", "permutation-group", "matrix-action", "matrix-order", "matrix-projective", "group-membership", "group-orbit", "group-stabilizer", "group-bounded", "group-table", "group-cosets", "group-center", "group-derived", "group-normality", "group-quotient", "group-normal-closure", "group-sylow", "group-sylow-count", "group-isomorphism", "group-nonisomorphism", "group-presentation", "group-presentation-declined", "group-invariants", "group-distinguish", "group-agreement", "group-classes", "group-abelian", "group-nonabelian", "statistics", "wide-statistics", "fps", "sequences", "analytic-radius", "analytic-samples", "root-count", "root-isolate", "root-approximate"].includes(c.dataset.ex) ? "cas" : ["ir", "cas", "cas-limits", "lean", "evidence", "configured", "geometry", "cnf", "cnf-session"].includes(c.dataset.ex) ? c.dataset.ex : "session";
     if (c.dataset.ex === "resource") $("cas-limits").value = JSON.stringify({max_estimated_bits: 128}, null, 2);
     updateMode();
   };
 
 function updateMode() {
-  const cas = ["cas", "cas-limits", "lean", "evidence", "configured", "geometry", "cnf", "cnf-session"].includes($("mode").value);
+  const cas = ["ir", "cas", "cas-limits", "lean", "evidence", "configured", "geometry", "cnf", "cnf-session"].includes($("mode").value);
   $("timeout").disabled = cas;
+  $("solve").textContent = $("mode").value === "ir" ? "Run" : "Solve";
   const limited = $("mode").value === "cas-limits";
   $("cas-limits-panel").hidden = !limited;
   $("cas-limits").disabled = !limited;
-  $("budget-note").textContent = cas
+  $("budget-note").textContent = $("mode").value === "ir"
+    ? 'Typed terms use fixed size and computation limits. {"op":"capabilities"} lists them. Cancel stops the worker.'
+    : cas
     ? "CNF and configured solver use their JSON budgets; CAS admission is separate from a deadline; import/evidence have no clock budget. Cancel stops the worker. Import: 16 MiB/record, 2M records. Geometry: 16 MiB input."
     : "Timeout applies per query or objective.";
 }
@@ -392,7 +407,7 @@ function boot() {
 
 $("solve").onclick = () => {
   if (!worker || pending !== null) return;
-  const timeout = ["cas", "cas-limits", "lean", "evidence", "configured", "geometry", "cnf", "cnf-session"].includes($("mode").value) ? 0 : Number($("timeout").value);
+  const timeout = ["ir", "cas", "cas-limits", "lean", "evidence", "configured", "geometry", "cnf", "cnf-session"].includes($("mode").value) ? 0 : Number($("timeout").value);
   if (!Number.isInteger(timeout) || timeout < 0 || timeout > 4294967295) {
     showResult("error", "Timeout must be an integer from 0 to 4294967295 ms.");
     return;
