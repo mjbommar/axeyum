@@ -536,3 +536,20 @@ promoted components. The native constructor's caller-isolated root invariant
 is unchanged; no untrusted algebraic wire is introduced. Old641d7e260 snapshot
 contains two regressions; the corrected source also checks rational comparison
 for the genuine lifted values. Old and corrected execution remain pending.
+
+Integrated the committed query fixture correction from03704ce9e: empty exact
+targets use the native full-plan fallback, while a nonempty unmatched target
+genuinely omits conjuncts. The regression asserts actual kept/dropped terms
+before requiring original-model rejection. Native37b's260pass/1fail source,
+logs and261-listed binary remain retained; no wrong verdict was observed. Four
+new runtime assertions derive300 search/21736 combined checks; UI stays430.
+
+Algebraic native v1 Clippy rejected an i128 conversion helper that became
+unused outside tests after removing narrowing. It is now cfg(test), with no
+warning suppression. Borrowed interval_ref metadata supports size admission
+before cloning; owned interval_big delegates to it. The genuine linear-root
+conversion regression checks the borrowed endpoints, while other cases retain
+owned interval checks. Native constructor documentation now admits exact
+Rational bounds. The old109positive/2panic audit passed independently; repaired
+IR111/integration83/fuzz2 verification remains required. No algebraic wire or
+unique-root trust change is claimed.

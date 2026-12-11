@@ -150,7 +150,9 @@ assumption is active**, regardless of its scope. This is not a push/pop session.
 Plans support `full` (the default), `support` and `exact`. Support plans retain
 terms connected to the targets' symbols and ground terms; exact plans retain
 terms with the targets' native canonical identities. Targets are source node
-positions. Results distinguish original, planned and dropped terms and retain
+positions. Empty target lists select a full plan; support plans also select
+full when their targets contain no symbols. Results distinguish original,
+planned and dropped terms and retain
 assertion/assumption role, entry position, source node, scope and label. A plan
 is a submission choice and does not establish satisfiability.
 

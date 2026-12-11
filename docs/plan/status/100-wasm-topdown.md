@@ -21,19 +21,22 @@ Rational a6 native249, IR108/integration83/fuzz2 and Clippy PASS; denominator
 guard249 baseline/248+1 mutant PASS. Both profiles21034 Node/Chromium and406UI
 PASS; independent native/source/log/binary/artifact/control audit PASS. Original
 v1 observer404/actual406 failure is retained; corrected v2 passed unchanged a6.
-Query c98 native query8 and native binding all-target Clippy PASS; focused7/full256 PASS. Actual debug Node21436 PASS; browser/release and
-controls are running in the frozen query worktree.
+Query c98 native query8 and native binding all-target Clippy PASS; focused7/full256 PASS. Actual debug21436 Node/Chromium plus422UI PASS; release
+and controls are running in the frozen query worktree.
 Structured scalar search candidate is now written separately: native dispatch,
 source-owned model values/aliases, complete rational interpretations, borrowed
 value-size admission and full original replay before SAT publication. Search
 ceilings and cooperative deadlines are explicit; native UNSAT is not proof
 export or kernel admission. Five new binding tests and296 shared runtime
 assertions are written; native IR109/integration83/fuzz2/query8 and all-target binding Clippy PASS;
-bindings261 and actual runtime21732/430UI remain pending. Model-key repair8612
+first structured run260pass/1fail exposed an empty-target test-premise error.
+Corrected genuine slicing from03704 is integrated;261/21736/430UI pending. Model-key repair8612
 focused2/full-profile Clippy and independent audit PASS. Algebraic convenience
 conversion narrowing is under two new native regressions on a pinned old
 snapshot. Exact BigRational endpoint/lift/comparison repairs are written;
-regression and corrected-source results remain pending.
+old regression audit confirms109positive/2panics. Corrected-source Clippy
+stopped on a test-only helper left unused; cfg(test) cleanup and borrowed
+algebraic interval metadata are written. IR111 verification remains pending.
 Minimal-profile Clippy v1 rejected unused code; its failure remains preserved.
 Typed API guide now documents source ownership, model replay and ceilings.
 Other typed sorts, complete model/evidence projection, rewrites/lowering,

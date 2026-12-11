@@ -882,6 +882,7 @@ pub(crate) fn bigint_poly_from_i128(poly: &[i128]) -> Vec<BigInt> {
 
 /// Lift an `i128` numerator/denominator pair (a [`crate::Rational`] decomposed)
 /// to a [`BigRational`].
+#[cfg(test)]
 pub(crate) fn bigrational_from_i128(num: i128, den: i128) -> BigRational {
     BigRational::new(BigInt::from(num), BigInt::from(den))
 }

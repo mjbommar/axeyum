@@ -8,7 +8,7 @@ const boundaries = [
   [{native_nodes:16385},'error'],[{cnf_variables:262145},'error'],[{cnf_clauses:1000001},'error'],
   [{unexpected:true},'error'],[{native_nodes:0},'unknown'],
 ];
-export const expectedQuerySolveChecks = 4 + 4*policies.length*10 + widths.length*3*6 + integers.length*6 + rationals.length*6 + 12 + 6 + boundaries.length + 2;
+export const expectedQuerySolveChecks = 4 + 4*policies.length*10 + widths.length*3*6 + integers.length*6 + rationals.length*6 + 16 + 6 + boundaries.length + 2;
 export function checkTypedQuerySearch(wasm) {
   let checks=0;
   const canonical=value=>Array.isArray(value)?value.map(canonical):value!==null&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(key=>[key,canonical(value[key])])):value;
@@ -60,8 +60,11 @@ export function checkTypedQuerySearch(wasm) {
   const inconsistent={nodes:[{op:'bool_variable',name:'p'},{op:'unary',kind:'not',arg:0}],assertions:[{node:0}],assumptions:[{node:1}]};
   const unsat=call({op:'solve',source:inconsistent});
   equal(unsat.status,'unsat','original contradiction');equal(unsat.submitted_terms,2,'both contradictory conjuncts submitted');equal(unsat.proof_exported,false,'native verdict is not proof export');equal(unsat.model,undefined,'unsat publishes no model');
-  const falseSource={nodes:[{op:'bool',value:false}],assertions:[{node:0}]};
-  const sliced=call({op:'solve',source:falseSource,plan:{kind:'exact',targets:[]}});
+  const falseSource={nodes:[{op:'bool',value:false},{op:'bool',value:true}],assertions:[{node:0}]};
+  const full=call({op:'solve',source:falseSource,plan:{kind:'exact',targets:[]}});
+  equal(full.status,'unsat','empty targets preserve native full-plan policy');equal(full.plan.is_sliced,false,'empty targets do not slice');
+  const sliced=call({op:'solve',source:falseSource,plan:{kind:'exact',targets:[1]}});
+  equal(sliced.plan.planned_terms.length,0,'a nonempty unmatched target genuinely submits no conjuncts');equal(sliced.plan.dropped_terms[0].node,0,'original false term is explicitly dropped');
   equal(sliced.status,'unknown','subset candidate cannot prove original SAT');equal(sliced.reason,'projected_original_model_not_verified','original model rejection explicit');equal(sliced.model_replay?.status,'rejected','full original replay rejected');equal(sliced.model,undefined,'rejected candidate model withheld');
   const alias={nodes:[{op:'bool_variable',name:'p'},{op:'bool_variable',name:'p'}],assertions:[{node:0},{node:1}]};
   const aliased=call({op:'solve',source:alias});

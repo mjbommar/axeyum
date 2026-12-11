@@ -112,7 +112,7 @@ fn sign_of_big(r: &BigRational) -> Sign {
 
 impl RealAlgebraic {
     /// Builds a real algebraic number from an `i128` defining polynomial and an
-    /// `i128`-[`Rational`] isolating interval `(lo, hi)`, lifting both to arbitrary
+    /// exact [`Rational`] isolating interval `(lo, hi)`, lifting both to arbitrary
     /// precision. This convenience constructor keeps the `i128`-producing root
     /// isolation in the solver unchanged. Returns `None` if the one-root invariant
     /// cannot be confirmed (see [`RealAlgebraic::new_big`]).
@@ -204,7 +204,15 @@ impl RealAlgebraic {
     /// The current isolating interval `(lo, hi)` in arbitrary precision.
     #[must_use]
     pub fn interval_big(&self) -> (BigRational, BigRational) {
-        (self.inner.lo.clone(), self.inner.hi.clone())
+        let (lo, hi) = self.interval_ref();
+        (lo.clone(), hi.clone())
+    }
+
+    /// Borrow the exact isolating interval without cloning its components.
+    /// Consumers can admit component sizes before conversion or serialization.
+    #[must_use]
+    pub fn interval_ref(&self) -> (&BigRational, &BigRational) {
+        (&self.inner.lo, &self.inner.hi)
     }
 
     /// Refine the isolating interval *in place* by one bisection step: evaluate
@@ -603,9 +611,9 @@ mod tests {
         let hi = Rational::wide_new(i128::MIN, -1).unwrap();
         // A genuine linear root: every admitted bracket here contains only one.
         let root = RealAlgebraic::new(vec![-1, 1], lo, hi).expect("exact interval bridge");
-        let (actual_lo, actual_hi) = root.interval_big();
-        assert_eq!(actual_lo, lo.to_big_rational());
-        assert_eq!(actual_hi, hi.to_big_rational());
+        let (actual_lo, actual_hi) = root.interval_ref();
+        assert_eq!(actual_lo, &lo.to_big_rational());
+        assert_eq!(actual_hi, &hi.to_big_rational());
         assert_eq!(
             root.compare_big(&BigRational::from(BigInt::from(1))),
             Some(Ordering::Equal)

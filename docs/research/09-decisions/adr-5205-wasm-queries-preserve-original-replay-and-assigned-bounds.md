@@ -13,6 +13,10 @@ and node indices, including aliases. Native IDs remain diagnostic, never handles
 accepted from another request. A changed native term requires an explicit
 projection before this identity projection can expose it.
 
+Native empty target lists select a full plan; support plans also select full
+when their targets have no symbols. Exact targets can omit query conjuncts
+only when a nonempty target set does not contain those native term identities.
+
 Planning and assignment checking are separate from structured solver search.
 The latter, complete model/evidence projection and additional typed sorts remain
 required follow-ups in the same top-down implementation. This boundary preserves
