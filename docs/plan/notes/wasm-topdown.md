@@ -464,3 +464,10 @@ Query43a8 native query8 and query Clippy PASS. WASM Clippy rejected two
 collapsible-if statements before binding tests; dependent runtime and controls
 stopped without execution. Both conditionals are collapsed in the followup;
 failed v1 receipts remain preserved and revised-source gates are required.
+
+Structured model projection review: native Model division interpretation keys
+still call narrowing rational component accessors. This is a source hypothesis
+until the new ordinary model regression executes. The regression includes a
+small positive round trip, promoted numerator and denominator interpretations,
+replacement, deterministic component order and assignment conversion. It does
+not construct mathematical certificates or assert a wrong verdict.

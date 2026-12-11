@@ -529,6 +529,41 @@ mod tests {
     use super::Model;
 
     #[test]
+    fn real_division_interpretations_preserve_promoted_value_keys() {
+        use axeyum_ir::Rational;
+        let small = Rational::new(2, 3).unwrap();
+        let large_numerator = Rational::wide_new(i128::MIN, -1).unwrap();
+        let large_denominator = Rational::wide_new(1, i128::MIN).unwrap();
+        let mut model = Model::new();
+        model.set_real_div_zero(small, Rational::integer(3));
+        assert_eq!(model.real_div_zero(small), Some(Rational::integer(3)));
+        for (key, value) in [
+            (large_numerator, Rational::integer(7)),
+            (large_denominator, Rational::integer(11)),
+        ] {
+            model.set_real_div_zero(key, value);
+            assert_eq!(model.real_div_zero(key), Some(value));
+        }
+        model.set_real_div_zero(large_numerator, large_denominator);
+        assert_eq!(
+            model.real_div_zero(large_numerator),
+            Some(large_denominator)
+        );
+        assert_eq!(model.real_div_zeros().count(), 3);
+        let assignment = model.to_assignment();
+        assert_eq!(
+            assignment.real_div_zero(large_numerator),
+            Some(large_denominator)
+        );
+        let entries = model.real_div_zeros().collect::<Vec<_>>();
+        assert!(entries.windows(2).all(|w| {
+            let a = w[0].0.to_big_rational();
+            let b = w[1].0.to_big_rational();
+            (a.numer(), a.denom()) < (b.numer(), b.denom())
+        }));
+    }
+
+    #[test]
     fn quantified_certificate_families_do_not_bloat_every_model() {
         assert!(
             std::mem::size_of::<Model>() <= 128,

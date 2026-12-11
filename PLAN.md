@@ -132,18 +132,14 @@ guard249 baseline/248+1 mutant PASS. Actual debug21034 Node/Chromium and406UI
 functional checks PASS. Runtime v1 observer expected404 and rejected406;
 source-derived406 authority fixes the missing shared busy/idle pair. Runtime
 v2 runs on the same unchanged a6 source/private cache; release still pending.
-Current query candidate adds native scopes/roles, full/support/exact plans,
-canonical source association and complete original-assignment replay. Literal
-values and native real division choices are re-admitted through live bounds;
-alias/type/normalized-key errors are explicit. Native promoted-rational key
-regression confirmed7pass/1fail; canonical wide hashing repair written.
-Seven binding tests derive scalar coverage from the public kind authority;
-402 independent runtime checks are written. Expected
-native query8 PASS; bindings256/combined21436 runtime/422UI remain pending.
-First binding Clippy stopped on two collapsible-if errors; corrected source
-requires fresh native/target/runtime/guard gates. Structured solving, model/
-evidence projection, other typed sorts, rewrites/lowering, kernel, CAS and
-consumer workflows remain in the full goal. No deployment/completion claim.
+Query c98 native query8 and native binding all-target Clippy PASS; focused7,
+full256 and actual runtime/controls are running in the frozen query worktree.
+Structured solver/model projection starts in a separate worktree. Source
+review suggests Model division interpretation keys still narrow promoted
+rational components; a new ordinary native regression tests that hypothesis.
+No observed failure or repair is claimed yet. Structured solving, model/evidence
+projection, other typed sorts, rewrites/lowering, kernel, CAS and consumer
+workflows remain in the full goal. No deployment/completion claim.
 [Inventory, evidence and next steps](docs/plan/notes/wasm-topdown.md).
 
 **Rules-as-code (`WIP`, rules-as-code, 2026-11-09).** 18 U.S.C. § 1030 is lifted
