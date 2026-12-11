@@ -124,7 +124,7 @@ arithmetic; lift § 1029 and check a rule spanning both sections. Detail:
 [`docs/rules-as-code/ROADMAP.md`](docs/rules-as-code/ROADMAP.md).
 
 **WASM expansion (`WIP`, wasm-runtime, 2026-12-10; user-directed).**
-Broad objective active. Local source integration underway; primary pkg unchanged.
+Broad objective active. Source integrated locally at fe01e39d1; local pkg updated.
 [Evidence and retained failures](docs/plan/notes/wasm-runtime.md).
 
 Integrated candidate55ed1cf0a/ea787c23d carries admitted group invariants,
@@ -153,9 +153,9 @@ Primary checker/search repairs retained. Corrected full binding manifest PASS:
 v18failure retained. No fresh final aggregate pass or deployment claim.
 
 Source integration preserves primary binding checker and regression bytes,
-all candidate crate/Cargo entries and completed83-86lane archives. Post-merge
-hygiene, primary local package/runtime validation and fresh actual aggregate
-remain required. Continue remaining
+all candidate crate/Cargo entries and completed83-86lane archives. Full post-merge
+hygiene PASS. Primary release Node8291/Chromium8291/UI333 PASS; old pkg retained.
+Fresh actual aggregate remains required. Continue remaining
 [exposure review](docs/research/11-design-review/2026-12-09-wasm-capability-exposure-review.md).
 
 **Earlier combined group validation (`WIP`, wasm-group-integration, 2026-12-10).**

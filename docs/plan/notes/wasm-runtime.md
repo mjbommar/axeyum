@@ -5591,3 +5591,17 @@ was corrected in the audit, with logs retained.
 `/var/tmp/axeyum-wasm-local-integration-v1-recount-v3-audit.json`.
 No Rust source change from the validated candidate. Local commit does not
 publish the playground or establish final aggregate completion.
+
+## Local integration and primary runtime complete
+
+Source integration committed fe01e39d1 (96 files, verified stat). Fresh full
+post-merge hygiene-v2 terminal0, including native shape duplicate/projection
+checks, generated catalog and inventories. Earlier catalog failure retained.
+Exact retained release package installed in the primary local playground, with
+prior package backed up. Main-source Node8291, Chromium8291 and playground333
+checks all exit0; pinned sources/package unchanged. Receipt:
+`/var/tmp/axeyum-wasm-primary-runtime-integration-v1-receipt.json`.
+Release WASM SHA37b302014fa48e9e653bfb9a5952aa8ac27bc6127f3e11b3da8d7070e759041e.
+No deployment or full aggregate pass. Next: actual complete just check on the
+integrated checkout, retaining previous aggregate failure and genuine producer
+execution; continue remaining native capability review afterward.
