@@ -24,8 +24,8 @@ workspace independently PASS:26libraries,8920passed/16ignored, kernel2654/1.
 Its explicit full-solver2010/all-target26libraries+1067units independently PASS.
 No source under test was edited.
 9unstarted old combined controllers superseded; originals/receipts retained.
-Inactive caches archived with full hashes/positive binary lists; active caches
-unchanged. Proposed corrected import reviewv3 pins51paths:46imports,3generated
+Inactive caches archived with full hashes/list checks; normal-form cache
+26authority libraries matched (22nonempty,4empty); active caches unchanged. Proposed corrected import reviewv3 pins51paths:46imports,3generated
 indexes,2primary records to preserve. No code imported.
 Next: finish corrected gates, integrate reviewed code/registry/docs, rebuild and
 check actual primary package, then genuine full aggregate rerun.

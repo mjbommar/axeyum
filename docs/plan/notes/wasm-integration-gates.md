@@ -345,3 +345,26 @@ Corrected raw debug/release compilation also has a separate completed audit:
 `combined-repaired-wasm-prebuild-independent-v1-audit.json` independently checks
 the full frozen frame, host-frame identity, module magic/size/hash and logs/exits.
 No Node/browser/UI execution is implied by that compile/artifact audit.
+
+## Released normal-form cache archived; observer corrected
+
+Original inactive cache archivev12 verified/copied bytes and preserved both NAS
+copy and local backup, then exited1 because its extra verifier incorrectly
+required a nonzero population in every library. The prior workspace authority
+already recorded4empty library populations. This was an archive-observer
+assumption error, not a new test failure. No local duplicate was deleted then.
+
+Recovery-v1 exited0 after rehashing both complete copies and independently
+listing all26actual library binaries against the prior authority:22nonempty,
+4empty. Empty lists establish readability/population identity, not functional
+test coverage. Kernel/CAS/WASM positive controls and overall8920passed/16ignored
+workspace execution remain separate actual evidence. Empty packages:
+axeyum-machine, axeyum-machine-evidence, axeyum-property, axeyum-property-macros.
+
+16323files/4108887690bytes retained on NAS; original path preserved
+by symlink. Local duplicate removed only after complete hash/list checks;
+net observed free-space gain3574751232bytes. Manifest
+eda4e708ad9414d86429f871420a3cf3acfe75a52e2826dd991ad1711d53784b
+. Both initial exit1 and recovery exit0 receipts remain under
+`/var/tmp/axeyum-wasm-idle-cache-offload-v12*`; no source, active cache, test
+result or evidence artifact was changed or discarded.
