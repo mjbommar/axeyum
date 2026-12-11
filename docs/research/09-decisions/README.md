@@ -1128,3 +1128,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [5204](adr-5204-wasm-rational-real-dags-share-exact-promotion.md) | WASM rational Real DAGs share exact promotion | Accepted |
 | [5205](adr-5205-wasm-queries-preserve-original-replay-and-assigned-bounds.md) | WASM queries preserve original replay and assigned bounds | Accepted |
 | [5210](adr-5210-wasm-structured-search-replays-source-owned-models.md) | WASM structured search replays source-owned models | Accepted |
+| [5220](adr-5220-admit-arbitrary-precision-root-analysis-before-algebraic-wire.md) | Admit arbitrary-precision root analysis before algebraic wire values | accepted |

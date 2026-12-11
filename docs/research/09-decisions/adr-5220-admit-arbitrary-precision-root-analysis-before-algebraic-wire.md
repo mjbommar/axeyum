@@ -1,0 +1,54 @@
+# ADR-5220: Admit arbitrary-precision root analysis before algebraic wire values
+
+Status: accepted
+Date: 2026-12-11
+
+## Context
+
+The structured WASM solver currently declines native algebraic model values.
+The native representation stores arbitrary-precision integer coefficients and
+rational endpoints. Its existing constructor checks an endpoint sign change
+and relies on its caller to have isolated a unique root. Exposing that
+constructor directly would omit a required mathematical precondition.
+
+The CAS admitted machine-rational root route explicitly declines promoted
+values. It cannot stand in for arbitrary-precision native models. Fixed native
+degree, Sylvester-dimension and refinement caps also do not constitute a
+request-wide allowance for coefficient growth, work or temporary storage.
+
+## Decision
+
+Add admitted exact arbitrary-precision distinct-root analysis under the native
+`poly_big` boundary. The existing native helpers and admitted route share the
+same derivative, division, GCD, squarefree, Sturm and Horner bodies. Legacy
+callers retain their unbounded coefficient representation; the admitted route
+uses one mutable request budget for preparation and interval queries.
+
+Admit degree before coefficient copying, input components before conversion,
+vector dimensions and cumulative slots before allocation, and predicted
+numerator/denominator bit growth before each rational arithmetic operation.
+Charge cumulative logical work and nominal temporary storage before operations
+and copies. Refusal is typed and supplies no partial mathematical conclusion.
+Limits are portable logical admission metrics, not hard allocator or elapsed
+time guarantees. Work uses numeric visits plus squared predicted bit sizes;
+nominal storage reserves vector slots and rational payload/temporary estimates.
+A caller must retain its budget across operations rather than resetting it.
+
+Sturm data is private and computed. Open-interval root counts exclude both
+endpoints and count distinct roots of the squarefree part. These are exact
+computed conclusions conditional on the algorithm, not kernel-admitted proofs.
+
+## Consequences and remaining obligations
+
+This numeric foundation alone does not expose algebraic input or complete
+algebraic models. A subsequent checked algebraic constructor must establish
+exactly one root and the native endpoint sign bracket under this allowance.
+WASM conversion/output, refinement, resultants, algebraic field operations and
+original-query replay must also be admitted before enabling that wire kind.
+No raw native intern IDs become cross-request handles. Existing legacy algebraic
+construction guarantees remain unchanged.
+
+Verification includes genuine linear/quadratic roots, exact promoted
+coefficients, endpoint exclusion, repeated-root distinctness and discriminating
+resource refusals. Full IR/integration and solver/workspace gates remain
+required for changes to the shared native arithmetic bodies.

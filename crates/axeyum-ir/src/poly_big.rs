@@ -21,6 +21,9 @@
 //! floating point) and bounded (degree/round/dimension caps → graceful decline,
 //! never OOM/hang).
 
+/// Admitted arbitrary-precision root computation and request budgets.
+pub mod admitted;
+
 use core::cmp::Ordering;
 
 use axeyum_arith::big::BigInt;
@@ -112,109 +115,38 @@ pub(crate) fn big_sign(r: &BigRational) -> Sign {
 
 /// Formal derivative.
 fn big_derivative(p: &[BigRational]) -> BigVec {
-    if p.len() <= 1 {
-        return Vec::new();
-    }
-    let mut out = Vec::with_capacity(p.len() - 1);
-    for (i, c) in p.iter().enumerate().skip(1) {
-        out.push(c * BigRational::from(BigInt::from(i)));
-    }
-    big_trim(out)
+    admitted::Arithmetic::unlimited()
+        .derivative(p)
+        .expect("unlimited derivative admission")
 }
 
 /// Exact polynomial remainder `a mod b` (LSB-first), `b ≠ 0`.
 fn big_rem(a: &[BigRational], b: &[BigRational]) -> Option<BigVec> {
-    let db = big_degree(b)?;
-    let lead_b = &b[db];
-    let mut r = big_trim(a.to_vec());
-    while let Some(dr) = big_degree(&r) {
-        if dr < db {
-            break;
-        }
-        let coeff = &r[dr] / lead_b;
-        let shift = dr - db;
-        for (j, bj) in b[..=db].iter().enumerate() {
-            let sub = &coeff * bj;
-            r[j + shift] -= sub;
-        }
-        r = big_trim(r);
-        if big_degree(&r).is_some_and(|d| d == dr) {
-            return None; // exact arithmetic must cancel the leading term
-        }
-    }
-    Some(r)
+    admitted::Arithmetic::unlimited().division(a, b, false).ok()
 }
 
 /// Exact polynomial GCD (monic), bounded by `max_degree` iterations.
 fn big_gcd(a: &[BigRational], b: &[BigRational], max_degree: usize) -> Option<BigVec> {
-    let mut a = big_trim(a.to_vec());
-    let mut b = big_trim(b.to_vec());
-    for _ in 0..(max_degree + 4) {
-        if big_degree(&b).is_none() {
-            return Some(big_make_monic(&a));
-        }
-        let r = big_rem(&a, &b)?;
-        a = b;
-        b = r;
-    }
-    None
+    admitted::Arithmetic::unlimited().gcd(a, b, max_degree).ok()
 }
 
 /// Normalize to monic (bignum division never overflows, so this is total).
 fn big_make_monic(p: &[BigRational]) -> BigVec {
-    let Some(d) = big_degree(p) else {
-        return Vec::new();
-    };
-    let lead = p[d].clone();
-    p[..=d].iter().map(|c| c / &lead).collect()
+    admitted::Arithmetic::unlimited()
+        .monic(p)
+        .expect("unlimited monic admission")
 }
 
 /// Exact division `a / b` assuming `b | a`.
 fn big_exact_div(a: &[BigRational], b: &[BigRational]) -> Option<BigVec> {
-    let db = big_degree(b)?;
-    let lead_b = &b[db];
-    let mut r = big_trim(a.to_vec());
-    let Some(da) = big_degree(&r) else {
-        return Some(Vec::new());
-    };
-    if da < db {
-        return None;
-    }
-    let mut quot = vec![BigRational::zero(); da - db + 1];
-    while let Some(dr) = big_degree(&r) {
-        if dr < db {
-            break;
-        }
-        let coeff = &r[dr] / lead_b;
-        let shift = dr - db;
-        quot[shift] = coeff.clone();
-        for (j, bj) in b[..=db].iter().enumerate() {
-            let sub = &coeff * bj;
-            r[j + shift] -= sub;
-        }
-        r = big_trim(r);
-        if big_degree(&r).is_some_and(|d| d == dr) {
-            return None;
-        }
-    }
-    if big_degree(&r).is_some() {
-        return None;
-    }
-    Some(big_trim(quot))
+    admitted::Arithmetic::unlimited().division(a, b, true).ok()
 }
 
 /// Squarefree part `p / gcd(p, p')`.
 fn big_squarefree_part(p: &[BigRational], max_degree: usize) -> Option<BigVec> {
-    let dp = big_degree(p)?;
-    if dp == 0 {
-        return None;
-    }
-    let dpoly = big_derivative(p);
-    let g = big_gcd(p, &dpoly, max_degree)?;
-    match big_degree(&g) {
-        Some(0) | None => Some(big_trim(p.to_vec())),
-        Some(_) => big_exact_div(p, &g),
-    }
+    admitted::Arithmetic::unlimited()
+        .squarefree(p, max_degree)
+        .ok()
 }
 
 /// Clear denominators to an LSB-first bignum-integer polynomial (multiply by the
@@ -250,11 +182,9 @@ fn bigint_poly_to_rat(p: &[BigInt]) -> BigVec {
 
 /// Exact Horner evaluation of a bignum-rational polynomial at a bignum-rational.
 pub(crate) fn big_eval(p: &[BigRational], x: &BigRational) -> BigRational {
-    let mut acc = BigRational::zero();
-    for c in p.iter().rev() {
-        acc = &acc * x + c;
-    }
-    acc
+    admitted::Arithmetic::unlimited()
+        .eval(p, x)
+        .expect("unlimited Horner admission")
 }
 
 /// Negate a bignum-rational polynomial.
@@ -296,21 +226,7 @@ fn big_add(a: &[BigRational], b: &[BigRational]) -> BigVec {
 
 /// The Sturm chain `S₀=p, S₁=p', S_{k+1}=−rem(S_{k−1},S_k)` of a squarefree `p`.
 fn big_sturm_chain(p: &[BigRational], max_degree: usize) -> Option<Vec<BigVec>> {
-    let dp = big_degree(p)?;
-    let mut chain: Vec<BigVec> = Vec::with_capacity(dp + 2);
-    chain.push(big_trim(p.to_vec()));
-    let deriv = big_derivative(p);
-    big_degree(&deriv)?; // constant p ⇒ no chain
-    chain.push(deriv);
-    for _ in 0..(max_degree + 2) {
-        let n = chain.len();
-        let r = big_rem(&chain[n - 2], &chain[n - 1])?;
-        if big_degree(&r).is_none() {
-            break;
-        }
-        chain.push(big_negate(&r));
-    }
-    Some(chain)
+    admitted::Arithmetic::unlimited().chain(p, max_degree).ok()
 }
 
 /// `V(t)`: sign alternations in the Sturm chain at `t`, dropping zeros.
