@@ -4,7 +4,14 @@
 
 **WIP, 2026-12-11.** Full migration across all27 provider roles remains active;
 no project percentage, deployment or completion claim.
-Active worktree: wasm-algebraic-model-wire-2026-12-11; code at6d87fc9d5.
+Active worktree: wasm-algebraic-model-wire-2026-12-11. Next scalar-function
+provider implemented: admitted numeric key lookup, independent real-root type
+checks, encoded key/result storage admission and bounded evaluator wiring.
+IR150unit/existing120integration/query10 and first four new tests PASS; updated
+five-test function suite and Clippy PASS. Coefficient-exhaustion comparison case
+added; final focused recheck pending. Checked construction and function wire
+schema/projection remain pending. Aggregate/other domains explicitly decline.
+Prior algebraic model code6d87fc9d5:
 Algebraic model increment: exact descriptors, independent admitted import/
 projection, dynamic numeric admission, full original-query replay and explicit
 scalar/division positions. Native binding266 tests/all-target Clippy PASS;
@@ -26,8 +33,8 @@ Frozen aac broad frame:2011 full release solver tests PASS, workspace build PASS
 workspace kernel tests remain live. This older frame does not validate current
 IR changes. Whole workspace/frontdoor/frontier/repaired predicate/ledger gates
 remain incomplete; main2bc aggregate failed ledger replay.
-Next: inventory remaining typed model/evidence domains and implement the next
-native workflow; current-source broad gates and integration remain required.
+Next: finish function construction/model wire and its native/target/runtime
+gates; current-source broad gates and integration remain required.
 Remaining scope includes all other sorts, aggregate/function congruence, full
 model/evidence, rewrites/lowering, kernel APIs, CAS parity and consumers/search.
 No executed wrong-verdict/invalid-certificate claim; no kernel theorem admitted.

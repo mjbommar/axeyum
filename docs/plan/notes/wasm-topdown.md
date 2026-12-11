@@ -996,3 +996,22 @@ Combined artifact/source/runtime/guard/package audit PASS:
 This validates the stated finite algebraic model increment, not general
 soundness, kernel admission or completion of all27 provider roles. Remaining
 capability families, current-source broad gates and integration stay in scope.
+
+### 2026-12-11: admitted scalar interpretation lookup
+
+Source inventory confirms analytic-series multiplicity refusal is already in
+the native checker; no new certificate construction or reproduction performed.
+Read architecture review before starting declaration/key semantics work.
+New FuncValue::apply_scalar_admitted admits Bool/BV/Int/Real arguments/results,
+validates canonical scalar forms and real-root isolation, uses the evaluator's
+shared exact scalar equality for stable first-matching override rows, and
+propagates exhaustion rather than selecting a default. Bounded native evaluator
+Op::Apply now uses this path. Legacy builder/lookup and Eq/Hash remain unchanged;
+checked construction, function wire and other domain semantics remain pending.
+V1 Clippy PASS; IR150unit/existing120integration/query10 plus four new tests PASS.
+V2 Clippy and five new function tests PASS, including wide integer/BV keys.
+Added a coefficient-cap case where argument validation fits but comparison
+copying declines while Boolean-default resources remain available. Focused
+recheck pending. Logs `/var/tmp/axeyum-wasm-scalar-function-v{1,2}-*`.
+No source-only concern is claimed as an observed wrong solver verdict. Prior
+266 binding/22087 runtime receipts predate this IR increment.

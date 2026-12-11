@@ -2,6 +2,9 @@
 
 use std::collections::BTreeMap;
 
+#[path = "value_scalar_function.rs"]
+mod scalar_function;
+
 use crate::rational::Rational;
 use crate::sort::{ArraySortKey, Sort, SortId};
 use crate::term::{ConstructorId, DatatypeId};

@@ -17,6 +17,9 @@ impl<'a> Admission<'a> {
             budget: Some(budget),
         }
     }
+    pub(super) fn numeric_budget(&mut self) -> Option<&mut Budget> {
+        self.budget.as_deref_mut()
+    }
     pub(super) fn bounded_mode(&self) -> bool {
         self.budget.is_some()
     }

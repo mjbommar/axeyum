@@ -376,8 +376,9 @@ pub fn eval_with_memo<S: std::hash::BuildHasher>(
 /// Evaluate a ground Bool/BV/Int/Real DAG under one shared numeric allowance.
 /// Uses the native evaluator body and admits node/memo/operand storage before
 /// growth. Algebraic arithmetic, comparison, copies and normalization are admitted.
-/// Quantified and aggregate/function model domains remain explicitly unsupported
-/// by this entry; their legacy native evaluator routes are unchanged.
+/// Scalar function interpretations use admitted numeric key comparison.
+/// Quantified and aggregate model domains remain explicitly unsupported by this
+/// entry; their legacy native evaluator routes are unchanged.
 ///
 /// # Errors
 /// Returns ordinary evaluation errors or `IrError::AdmissionLimited`; no partial
@@ -483,11 +484,6 @@ fn eval_in<S: std::hash::BuildHasher>(
                             // interpretation comes from the model, the result sort
                             // from the function's declaration (carried by the term).
                             Op::Apply(func) => {
-                                if admission.bounded_mode() {
-                                    return Err(IrError::Unsupported(
-                                        "function model key admission is pending",
-                                    ));
-                                }
                                 let interp = assignment
                                     .function(*func)
                                     .ok_or(IrError::UnboundFunction(*func))?;
@@ -497,7 +493,12 @@ fn eval_in<S: std::hash::BuildHasher>(
                                 // (`Int`/`Real`) functions compare full `Value`
                                 // keys — so `QF_UFLIA`/`QF_UFLRA` interpretations
                                 // replay through the same path.
-                                canonicalize_for_sort(arena.sort_of(t), interp.apply_value(&vals))
+                                let value = if let Some(budget) = admission.numeric_budget() {
+                                    interp.apply_scalar_admitted(&vals, budget)?
+                                } else {
+                                    interp.apply_value(&vals)
+                                };
+                                canonicalize_for_sort(arena.sort_of(t), value)
                             }
                             // Model-interpreted real division-by-zero (P2.5
                             // free-division witnesses, see [`real_div_zero_hit`]);
@@ -672,6 +673,26 @@ fn eval_quantifier(
     }
     // No decisive case: `forall` holds, `exists` does not.
     Ok(Value::Bool(is_forall))
+}
+
+pub(crate) fn copy_scalar_admitted(
+    value: &Value,
+    budget: &mut crate::poly_big::admitted::Budget,
+) -> Result<Value, IrError> {
+    Admission::bounded(budget).copy(value)
+}
+
+pub(crate) fn equal_scalar_admitted(
+    left: &Value,
+    right: &Value,
+    budget: &mut crate::poly_big::admitted::Budget,
+) -> Result<bool, IrError> {
+    let mut admission = Admission::bounded(budget);
+    let values = [admission.copy(left)?, admission.copy(right)?];
+    match apply_in(Op::Eq, &values, Sort::Bool, &mut admission)? {
+        Value::Bool(value) => Ok(value),
+        _ => Err(IrError::Unsupported("scalar equality result invariant")),
+    }
 }
 
 fn apply_in(

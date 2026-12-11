@@ -107,3 +107,18 @@ Root-dependent subterms carry a deferred flag and are admitted dynamically by
 the shared native evaluator, while dependency closure still includes every
 original assertion and assumption. Report syntax/work estimates separately from
 native numeric usage. Generic function/array key congruence remains pending.
+
+## Admitted scalar function interpretations
+
+Add a checked lookup for Bool/BV/Int/Real parameters and results. Full-value
+override rows are inspected in stable order with the evaluator's exact numeric
+scalar equality; the first numeric match defines the result. Independently
+check algebraic argument/key/result isolation, admit encoded key allocation and
+comparison work, and admit owned result copies. Exhaustion propagates and never
+selects the default as a fallback. Bounded ground evaluation uses this entry.
+
+This does not change representation Eq/Hash or the legacy representation-keyed
+builder/lookup APIs. Checked construction, function wire declarations/projection,
+aggregate extensionality and other domain admission remain required before
+claiming full interpretation coverage. No observed wrong solver verdict is
+claimed; positive tests use genuine computed scalar values.
