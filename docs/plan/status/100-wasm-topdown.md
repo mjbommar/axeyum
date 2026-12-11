@@ -12,25 +12,23 @@ audit PASS. Earlier fixture/observer failures remain preserved.
 Algebraic bridge971: IR111/integration83/fuzz2/Clippy and independent audit PASS;
 two old conversion panics had109 positive controls. Exact shared rational bridges
 and borrowed endpoint metadata are implemented.
-ADR5220/0f16: admitted root primitives, independently checked construction,
-exact comparison/refinement, polynomial sign analysis and shared determinant
-implemented. IR132/all seven integrations115/all-target Clippy PASS. Actual
-wasm32 IR build/target Clippy PASS. Three isolated endpoint/refinement/matrix
-controls each kill exactly one intended test among132; combined audit PASS.
-The sign grid is72 finite comparisons, not a universal mathematical proof.
-Limits admit cumulative degree/precision/work/slots/nominal storage/refinements
-and matrix dimension, not hard heap/time guarantees. No algebraic wire is enabled;
-General neg/add/mul now shares bivariate/Sylvester construction, integer
-normalization, resultant/refinement and rational-collapse work under one context.
-Six new field regressions are written; execution pending. Initial Clippy stopped
-before tests on borrowed-view Copy lint; the view now derives Copy/Clone.
-Complete conversion/output and original model replay remain before wire exposure.
+ADR5220/08a: admitted root primitives, checked construction, comparison/sign,
+general neg/add/mul, determinant/resultants and rational-collapse paths now share
+cumulative degree/precision/work/slots/nominal storage/refinement/dimension
+admission. Native138/all seven integrations115/all-target Clippy PASS. Actual
+wasm32 IR build/target Clippy PASS. Four isolated guards each kill exactly one
+intended test among138; combined independent audit PASS. Initial field Clippy
+stopped before tests on borrowed-view ownership lint; Copy/Clone fix is verified.
+These are logical allowances, not hard heap/time guarantees. No algebraic model
+wire is enabled: admitted value copies/lift/collapse, exact numeric equality,
+model-key congruence and full original replay remain. Source-only concerns are
+recorded; no executed wrong verdict or accepted invalid certificate is claimed.
 Frozen aac core-gates-v4:2011 full release solver tests PASS. V3 workspace build
-passed but direct proc-macro listing lacked the Rust shared-library path. V4
-verifies identical sources, preserves completed results and resumes workspace
-execution with the corrected environment. CAS2344passed/11ignored observed;
-whole workspace/front-door/frontier/repaired predicates remain in progress.
-This older integration frame does not validate the newer shared arithmetic.
+passed but proc-macro listing lacked the Rust shared-library path; V4 verifies
+identical sources and resumes with the corrected environment. CAS2344passed/
+11ignored observed; workspace kernel tests are running. Whole workspace/front-
+door/frontier/repaired predicates remain incomplete. This older integration
+frame does not validate the newer shared arithmetic.
 Main2bc just check failed ledger replay:110 re-derived,11failed,3timeouts,
 2577unreached. Ten output predicates are repaired without changing statements/
 status. Pinned host Lean provisioning and real Bool.and_comm audit PASS without

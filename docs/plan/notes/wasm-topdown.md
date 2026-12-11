@@ -727,3 +727,54 @@ and zero-product paths. Add admitted native neg/add/mul, then admit original
 model replay and conversion/output before enabling algebraic WASM models.
 Other typed sorts, evidence, rewrites/lowering, kernel, CAS and consumer roles
 remain part of the full active goal. No merge, push or deployment occurred.
+
+## 2026-12-11 — full admitted algebraic field operations
+
+Commits eb802431a and08a51b8d1 implement general admitted negation/addition/
+multiplication. Native and admitted sum/product callers now share bivariate
+substitution/homogenization, Sylvester allocation, denominator LCM clearing,
+integer multiplication/exact division, resultant squarefree work and result-root
+isolation. Dimension admission precedes dense construction. All copies, endpoint
+operations, products/comparisons and refinements share one mutable allowance;
+native legacy calls retain their caller-isolation contract and structural/round
+guards. Admitted operands are independently checked. Exact rational collapse,
+negative scaling and genuine zero products remain supported. Negation checks
+input/output isolation; the result payload is admitted before native wrapping.
+No algebraic model wire is enabled by these native APIs alone.
+
+The first v5 Clippy run stopped before tests on two borrowed-view pass-by-value
+lints. Input contains only references and now derives Copy/Clone. V6 invalidates
+only this private same-worktree IR cache's fingerprints, records the exact source
+delta, and actually rebuilds the changed package. Code frame
+08a51b8d1ed25faa6f1b4be4f788a8b1b112efcd passes138 unit tests, all seven IR
+integration suites115, all-target release Clippy, actual wasm32 IR release build
+and target Clippy. Six new genuine value/resource tests cover general irrational
+results, rational collapse in either operand order, negative scaling, zero
+product collapse, promoted rational operands, cumulative work and exact admitted
+denominator clearing. Existing field/determinant differential suites also pass.
+Four isolated controls each kill exactly one named test among138: endpoint
+exclusion, cumulative refinement, matrix dimension and the genuine zero-product
+path. Combined independent source/log/binary/population/mutation/portable audit:
+`/var/tmp/axeyum-wasm-admitted-field-independent-v7-audit.json` (includes v6 and
+its three controls, plus the independently audited fourth control). Historical
+failed Clippy output is retained. No full latest-source solver/workspace,
+final binding/runtime, kernel proof or whole-migration pass is claimed.
+
+The separate aac integration branch stays frozen under core-gates-v4, PID788896.
+Its2011 full-profile release solver tests passed on the older source. Actual
+workspace execution has advanced through CAS2344passed/11ignored, FP and into
+kernel tests. The entire workspace and later front-door/frontier/repaired fact
+commands remain unfinished. The older integration frame does not validate the
+new shared field bodies. Main aggregate/whole-ledger failures remain uncleared.
+
+Next boundary: admitted original-query replay, including value copies, exact
+rational lift/collapse, numeric real equality and model-key congruence. Source
+review is saved in `/var/tmp/axeyum-wasm-algebraic-replay-boundary-review-v2.json`;
+contract draft `/var/tmp/axeyum-wasm-real-equality-contract-draft.md`. The evaluator
+currently narrows coefficients when normalizing a linear algebraic result and
+uses representation equality for values; interval overlap alone does not prove
+that two brackets share a root. These are source concerns/hypotheses to resolve
+before exposure, not observed wrong verdicts or certificate acceptance findings.
+No forged certificate, trigger construction or operational reproduction is supplied.
+Full typed sorts/evidence/rewrites/lowering/kernel/CAS/consumer migration remains
+active. No merge, push or deployment occurred.

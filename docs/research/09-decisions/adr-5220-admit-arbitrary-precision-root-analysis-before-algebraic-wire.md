@@ -68,7 +68,8 @@ refinement use the same context. Admitted entries independently validate both
 operands; legacy entries retain their caller-isolation contract and native
 structural/round guards. Rational collapse, negative scaling and zero products
 remain exact paths under this allowance. Negation validates its input/output
-isolation and admits copies. New general-field regressions are pending execution.
+isolation and admits copies. General-field regressions cover genuine irrational,
+rational, promoted and zero-product values under cumulative admission.
 
 ## Consequences and remaining obligations
 
