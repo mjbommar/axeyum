@@ -111,3 +111,21 @@ The next foundation is admitted typed IR construction/import and inspection;
 query/planning/lowering and consumer contracts depend on it.
 Primary source2bc4c6be3 remains frozen under complete package validation while
 this map is prepared in an isolated child. No package/runtime pass inferred.
+
+## Primary validation running — 2026-12-11
+
+Primary2bc4c6be3 is frozen. Package controller
+/var/tmp/axeyum-wasm-primary-package-v1.py (PID391967; exec83242) passed debug
+wasm32 build, target Clippy and actual Node8715; Chromium/UI/release remain
+pending. It preserves the old package and replaces every generated output,
+including both declaration files, checking generated hashes and CNF API names.
+Its mutable Cargo target is /var/tmp/axeyum-wasm-primary-package-target-v1;
+never confuse this with older immutable archived-cache symlinks.
+Postmerge hygiene exec6888 is still running the real constructed shape check;
+no skip or pass inferred. Full actual just check controller
+/var/tmp/axeyum-wasm-primary-aggregate-v2.py (exec93687) waits for package exit0,
+then builds authentic kernel-test/benchmark prerequisites and runs the unchanged
+aggregate. Earlier aggregate exit1 remains unresolved until actual new results.
+The review /var/tmp/axeyum-wasm-typed-ir-boundary-review-v1.json retains source
+hashes and ownership, expansion-admission, memo-invalidation and scoped-command
+observations for the next typed IR contract; no new API is implemented by it.

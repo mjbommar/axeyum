@@ -20,6 +20,8 @@ Clippy passed and all152 search library tests passed; test listings and executed
 populations agree. These are compilation/native regression results, not new
 public search APIs or browser execution. The original four E0308 failures remain
 retained. Native timing keeps std::time::Instant; wasm32 uses web_time::Instant.
+Primary2bc4c6be3 debug build/Clippy/Node8715 PASS; browser/UI/release pending.
+Actual aggregate controller waits for package completion; prior failure retained.
 Next: finish current integration/package gates; map
 construct/import, transform/plan, solve/optimize, model inspection, evidence,
 CAS and domain-consumer workflows to native capability families; implement
