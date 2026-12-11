@@ -575,6 +575,42 @@ fn write_poly(f: &mut core::fmt::Formatter<'_>, coeffs: &[BigInt]) -> core::fmt:
 mod tests {
     use super::*;
 
+    #[test]
+    fn rational_lift_preserves_promoted_and_extreme_values() {
+        for value in [
+            Rational::new(1, 3),
+            Rational::wide_new(i128::MIN, -1).unwrap(),
+            Rational::wide_new(1, i128::MIN).unwrap(),
+            Rational::integer(i128::MIN),
+            Rational::integer(i128::MAX),
+        ] {
+            let exact = value.to_big_rational();
+            let lifted = RealAlgebraic::from_rational(value).expect("exact rational lift");
+            assert_eq!(lifted.compare_big(&exact), Some(Ordering::Equal));
+            assert_eq!(
+                lifted.defining_poly(),
+                &[-exact.numer().clone(), exact.denom().clone()]
+            );
+            let (lo, hi) = lifted.interval_big();
+            assert!(lo < exact && exact < hi);
+        }
+    }
+
+    #[test]
+    fn small_polynomial_constructor_preserves_promoted_interval_endpoints() {
+        let lo = Rational::integer(-1);
+        let hi = Rational::wide_new(i128::MIN, -1).unwrap();
+        // A genuine linear root: every admitted bracket here contains only one.
+        let root = RealAlgebraic::new(vec![-1, 1], lo, hi).expect("exact interval bridge");
+        let (actual_lo, actual_hi) = root.interval_big();
+        assert_eq!(actual_lo, lo.to_big_rational());
+        assert_eq!(actual_hi, hi.to_big_rational());
+        assert_eq!(
+            root.compare_big(&BigRational::from(BigInt::from(1))),
+            Some(Ordering::Equal)
+        );
+    }
+
     /// `x² − 2` over (1, 2) is `+√2`.
     fn sqrt2() -> RealAlgebraic {
         RealAlgebraic::new(vec![-2, 0, 1], Rational::integer(1), Rational::integer(2)).unwrap()

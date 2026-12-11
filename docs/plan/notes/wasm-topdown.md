@@ -508,3 +508,23 @@ Minimal-profile Clippy rejected unused symbols in v1, so that failure remains
 preserved and does not constitute a green native repair gate. Query c98 native
 query8/Clippy passed; binding tests and downstream actual WASM/controls remain
 running. Primary aggregate remains in fact-evidence replay.
+
+Followup review for complete native model projection identifies algebraic Real
+values as a remaining distinction. Untrusted incoming algebraic descriptions
+need unique-root verification plus shared coefficient/storage/work admission;
+the native convenience constructor relies on caller-established root isolation.
+No new algebraic wire or certificate payload is introduced here.
+
+Two ordinary native regressions test the source hypothesis that algebraic
+convenience conversion narrows promoted rational components. They use exact
+rational lifts and a genuine degree-one root with promoted interval metadata;
+no invalid mathematical certificate is constructed. Results are pending. The
+typed-API guide documents existing construction, planning, replay and the search
+candidate, its exact encodings, source association, model distinctions and
+admission/cancellation contract, without claiming migration completeness.
+
+Query c98 query8/bindings256/focused7/Clippy PASS and actual debug Node21436
+PASS; browser/release and controls remain running. Structured37b IR109/83/2,
+query8 and all-target binding Clippy PASS; full261/runtime21732/430UI pending.
+Native model-key8612 independent repair audit PASS (old1positive/1panic,
+corrected2passing plus full-profile Clippy); full final-source gates remain.

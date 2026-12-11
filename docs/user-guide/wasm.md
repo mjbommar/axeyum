@@ -80,6 +80,177 @@ The [WASM CAS guide](wasm-cas.md) defines requests, symbol handling and assuranc
 Use the playground's Computer algebra mode for JSON requests; its worker can
 be cancelled and the solver timeout input is disabled for these calls.
 
+## Typed terms and queries
+
+`ir_json` builds and inspects a request-owned typed term DAG. `query_json`
+constructs native queries, plans them, checks proposed assignments and searches
+for models. Both accept a JSON string and return a JSON string. Ask either
+function for `{"op":"capabilities"}` to discover its current operators and
+limits. These structured routes currently admit Bool, bit-vector, integer and
+rational Real terms. Broader sorts remain accessible through supported SMT-LIB
+routes while their structured adapters are being added.
+
+### Construct and inspect terms
+
+```js
+const terms = JSON.parse(ir_json(JSON.stringify({
+  op: "build",
+  nodes: [
+    {op: "integer", value: "-7"},
+    {op: "unary", kind: "int_abs", arg: 0}
+  ]
+})));
+```
+
+Node references are zero-based positions in this request's `nodes` array and
+must name earlier nodes. The result preserves request positions while native
+canonical indices are diagnostic. Independent requests create independent
+arenas; a returned native index is never an input handle for another call.
+
+| Value | Encoding |
+|---|---|
+| Bool | JSON Boolean |
+| Bit-vector | Full-width, most-significant-bit-first binary string; leading zeros preserve width |
+| Integer | Signed decimal string |
+| Rational Real | Decimal `numerator` and nonzero `denominator` strings; results use normalized components and positive denominators |
+
+Use strings for exact numeric values, including values inside JavaScript's
+safe-integer range. Widths, request node positions and scope positions use
+bounded JSON numbers. Native sort checking rejects mismatched operands. Closed
+terms use the native evaluator; expressions with unassigned symbol dependencies
+remain unevaluated. Native arithmetic declines and overflow remain explicit
+nondecisions. Literal admission does not expand the arithmetic supported by a
+native evaluator or solver route.
+
+### Preserve the original problem
+
+Queries share the typed node language and add assertions, assumptions and scope
+metadata:
+
+```js
+const source = {
+  nodes: [
+    {op: "bool_variable", name: "p"},
+    {op: "bool_variable", name: "q"}
+  ],
+  scopes: [{parent: 0, label: "origin"}],
+  assertions: [{node: 0, scope: 1, label: "required"}],
+  assumptions: [{node: 1, label: "assumed"}]
+};
+const planned = JSON.parse(query_json(JSON.stringify({
+  op: "plan", source,
+  plan: {kind: "support", targets: [0]}
+})));
+```
+
+Scope zero is the implicit root. Each scope's parent must already exist; omitted
+entry scopes default to zero. Scopes record provenance: **every assertion and
+assumption is active**, regardless of its scope. This is not a push/pop session.
+
+Plans support `full` (the default), `support` and `exact`. Support plans retain
+terms connected to the targets' symbols and ground terms; exact plans retain
+terms with the targets' native canonical identities. Targets are source node
+positions. Results distinguish original, planned and dropped terms and retain
+assertion/assumption role, entry position, source node, scope and label. A plan
+is a submission choice and does not establish satisfiability.
+
+`source_sha256` associates the result with the canonical serialized source
+object, including labels and literal spellings. It is not a mathematical normal
+form: equivalent literal spellings can have different source digests. Replay
+and search can require `expected_source_sha256`. `input_sha256` separately
+identifies the supplied request bytes. Native structural keys use FNV64 and
+preserve native cache semantics; they are not cryptographic source binding or
+proof evidence. Their potentially large counters are decimal strings.
+
+### Check an explicit assignment
+
+```js
+const replay = JSON.parse(query_json(JSON.stringify({
+  op: "replay", source,
+  expected_source_sha256: planned.source_sha256,
+  bindings: [
+    {node: 0, value: {kind: "bool", value: true}},
+    {node: 1, value: {kind: "bool", value: true}}
+  ]
+})));
+```
+
+Bindings name source variable nodes. A native symbol shared by aliases may be
+assigned only once. Types and bit-vector widths must match. Bindings admit the
+four scalar literal kinds using the encodings above; bit-vector bindings use
+`bits`, integer bindings use `value`, and Real bindings use `numerator` and
+`denominator`.
+
+Replay checks all original assertions and assumptions, including terms omitted
+by a plan. `verified` means this assignment passed native original-term
+checking; `rejected` identifies an unsatisfied original. Missing dependencies,
+native evaluation declines and resource limits produce `unknown`. Replay does
+not search for a model or admit a theorem.
+
+Native Real division interpretations can be supplied as `real_div_zero`, an
+array of `{numerator: {numerator, denominator}, quotient: {numerator,
+denominator}}` objects. The outer `numerator` is the rational argument of the
+native division function. Duplicate normalized keys are rejected. Interpretations
+are preserved through replay; absent choices retain the evaluator's native
+completion. Ordinary variable bindings are still required for every original
+syntactic dependency.
+
+### Search and inspect a model
+
+```js
+const solved = JSON.parse(query_json(JSON.stringify({
+  op: "solve", source,
+  expected_source_sha256: planned.source_sha256,
+  limits: {timeout_ms: 3000, conflicts: 10000}
+})));
+```
+
+Search uses the pure-Rust native dispatcher on the chosen plan. A SAT candidate
+is projected to original source variable positions, with aliases sharing a
+binding. Exact scalar values and native Real division interpretations are
+admitted before formatting and then replayed in a newly constructed original
+query. Only successful original replay publishes `sat` and `model`. Missing or
+nonprojectable model values, failed replay and admission refusals remain
+explicit nondecisions; the binding does not invent missing assignments.
+
+`model.bindings` contains `node`, `name` and `value`. For a later replay, pass
+only `{node, value}` for each binding, and preserve `model.real_div_zero`.
+`model_replay` records the checking outcome and source association.
+
+An `unsat` native result over submitted conjuncts also makes the full original
+conjunction unsatisfiable. This route does not export a proof:
+`proof_exported` and `kernel_admitted` are false. The `prove_unsat` option keeps
+its native route-specific meaning and is not a promise that every dispatcher
+route exports evidence. Native `unknown` reasons and operational failures remain
+explicit. Use supported evidence-export routes when a proof artifact is needed.
+
+### Admission and cancellation
+
+The typed boundary admits request bytes, source nodes, native construction
+expansion, depth, precision, retained storage and estimated work before native
+construction. Current fixed maxima are 1 MiB input, 2,048 combined source and
+literal nodes, 16,384 constructed native nodes, 4,096-bit precision, depth 128,
+262,144 cumulative bits and 100,000,000 estimated work units. These estimates
+are admission accounts, not measurements of total process memory or time.
+
+Queries additionally bound scope and label metadata, repeated planning work,
+assigned arithmetic growth and model projection. Search accepts these options:
+
+| Option | Default | Maximum |
+|---|---:|---:|
+| `timeout_ms` | 3,000 | 60,000; must be positive |
+| `conflicts` | 10,000 | 1,000,000 |
+| `native_nodes` | 16,384 | 16,384 |
+| `cnf_variables` | 262,144 | 262,144 |
+| `cnf_clauses` | 1,000,000 | 1,000,000 |
+| `prove_unsat` | `true` | Boolean |
+
+Conflicts count native CDCL conflicts; budgets across different algorithms are
+not equivalent work units. Search deadlines are cooperative. Parsing, admission
+and serialization are separate work, so a timeout is not a hard call deadline.
+The playground's Cancel action terminates the worker. In typed-query mode,
+search settings come from JSON; the separate SMT-LIB timeout input is disabled.
+
 ## Prerequisites
 
 - Rust 1.88 or newer;
