@@ -146,3 +146,30 @@ populations, bit order and source binding. They are written, not yet run.
 Native/target Clippy, nonzero host tests, admission controls, actual browser/Node
 and full generated declarations remain required before this slice is validated.
 Primary package and aggregate pins remain unchanged in the separate checkout.
+
+## Primary package complete; typed-term test review — 2026-12-11
+
+Primary2bc4c6be3 frame576e04b3740f5b055091800e1bf8193f286e5cb133be57e15b2e7f6736b08a50:
+both actual profiles PASS Node8715/Chromium8715/UI372. Independent source,
+14stage log/artifact and complete declaration-name reconciliation PASS;
+installed release bytes match all four generated files. External audit:
+/var/tmp/axeyum-wasm-primary-package-independent-v1-audit.json. Postmerge
+hygiene0 includes real constructed shape and projection checks. Aggregate v2
+has started authentic prerequisite builds, not yet an aggregate pass.
+
+Typed-term ec1c44f24 frame97ac45bd3097b30756eac5dd354185cd8745e02d93bf224d64d801c04f83e8bc:
+native all-target Clippy, five focused tests and all230 binding tests PASS,
+zero failed/ignored; listing/event populations equal. Retained binary SHA256
+c52b31127573e6777f8830c96a3cc720052adce7eb30ed80d15f494620cbb8a7.
+Target all-target Clippy also PASS. Neither establishes actual WASM execution.
+
+Review found the positive concat example's identical operands could not detect
+an operand swap. This checkpoint changes only test bodies: unequal high/low
+operands and distinct true/false conditional arms; production prefix unchanged.
+No native engine defect was demonstrated. Runtime/control v1 waiters were
+retired before work while native validation was still pending; exit1/retirement
+receipts preserve their unstarted status, not pass/failure measurements.
+External v2 cases add independent literal SHA256 comparisons and conditional
+cases, with a pre-execution authority of3464 checks; v1 authority3454 retained.
+Fresh v2 native/target, runtime and guard-controller scripts are prepared but
+not yet launched at this checkpoint. No current corrected-test result inferred.

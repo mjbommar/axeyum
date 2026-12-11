@@ -486,12 +486,22 @@ mod tests {
         let request = json!({"op":"build","nodes":[
             {"op":"bit_vector","bits":"101100"},
             {"op":"extract","arg":0,"high":4,"low":2},
-            {"op":"concat","high":1,"low":1}
+            {"op":"concat","high":1,"low":0},
+            {"op":"bool","value":true},
+            {"op":"bit_vector","bits":"000111"},
+            {"op":"ite","condition":3,"then_node":0,"else_node":4},
+            {"op":"bool","value":false},
+            {"op":"ite","condition":6,"then_node":0,"else_node":4}
         ]})
         .to_string();
         let result: Value = serde_json::from_str(&ir_json(&request)).unwrap();
         assert_eq!(result["nodes"][1]["evaluation"]["value"]["bits"], "011");
-        assert_eq!(result["nodes"][2]["evaluation"]["value"]["bits"], "011011");
+        assert_eq!(
+            result["nodes"][2]["evaluation"]["value"]["bits"],
+            "011101100"
+        );
+        assert_eq!(result["nodes"][5]["evaluation"]["value"]["bits"], "101100");
+        assert_eq!(result["nodes"][7]["evaluation"]["value"]["bits"], "000111");
         assert_eq!(
             result["input_sha256"],
             super::super::byte_digest(request.as_bytes())

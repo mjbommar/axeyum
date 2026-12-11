@@ -114,35 +114,31 @@ unblocked item. Tracks may run in parallel, one lane per item.
 
 **Top-down WASM implementation (`WIP`, 2026-12-11; user-directed).**
 Objective: carefully and comprehensively implement all relevant Axeyum
-functionality in axeyum-wasm, working from user workflows down to providers.
-Cargo metadata establishes 27 workspace packages; the current wasm32 normal
-dependency graph selects 16. Selection is not API exposure or full feature
-coverage. No unselected package is deemed irrelevant solely from that graph.
-Current binding source declares 12 exported functions and 1 class. The imported CAS
-catalog has 57 top-level entries with nested domain operations. Existing solver,
-session, optimization, CNF, evidence/Lean/geometry replay and CAS entry points
-are the baseline, not a claim that every native operation is exposed.
-Local generated JavaScript and TypeScript disagree on CnfSession and two CNF
-functions; regenerate and validate the complete package after lane 96 integration.
-The isolated search clock repair passed actual wasm32 compilation of eight
-libraries selected together, including axeyum-wasm. Native release all-target
-Clippy passed and all152 search library tests passed; test listings and executed
-populations agree. These are compilation/native regression results, not new
-public search APIs or browser execution. The original four E0308 failures remain
-retained. Native timing keeps std::time::Instant; wasm32 uses web_time::Instant.
-Primary2bc4c6be3 debug build/Clippy/Node8715 PASS; browser/UI/release pending.
-Actual aggregate controller waits for package completion; prior failure retained.
-Isolated ADR-5200/ir_json implementation adds request-owned Bool/BitVec DAG
-construction, inspection and closed evaluation with bounded admission; unvalidated.
-Next: validate typed-term slice; finish current integration/package gates; map
-construct/import, transform/plan, solve/optimize, model inspection, evidence,
-CAS and domain-consumer workflows to native capability families; implement
-missing relevant routes in dependency order with exact values, shared admission,
-source binding and explicit assurance. ADRs precede new public contracts.
-A first workflow/provider map now assigns roles to all27 packages; native
-operation-level reachability and admission review remain incomplete. The next
-foundation is typed IR construction/import, inspection and evaluation, followed
-by query/planning/lowering and domain consumers.
+functionality in axeyum-wasm, from consumer workflows down to native providers.
+The workflow map assigns roles to all27 packages; native operation reachability
+and complete family coverage remain incomplete. Dependency selection is not
+exposure. Integrated CAS has57 top-level entries with nested operations.
+Primary2bc4c6be3 complete generated package independently PASS in debug/release:
+Node8715, Chromium8715, playground372 per profile,14stages0. All12 free bindings
+and CnfSession occur in JavaScript and declarations; installed release bytes
+match. No TypeScript compiler or deployment claim. Postmerge hygiene PASS.
+Search portable-clock repair integrated: actual eight-library wasm32 check,
+native release all-target Clippy and152 tests PASS. No public search API yet.
+Actual primary aggregate controller is warming authentic prerequisites; the
+older aggregate failure remains unresolved until actual new gate completion.
+Isolated ADR-5200/ir_json adds owned Bool/BitVec DAG construction, inspection
+and closed evaluation with preflight byte/node/width/depth/cumulative admission.
+Ec1c44f24 native and target Clippy PASS; five focused and all230 binding tests
+PASS, with listed/executed populations equal. No actual typed-IR WASM run yet.
+Review found the concat test used identical operands; current test-only correction
+uses unequal operands and distinct conditional branches. Production bytes stay
+unchanged; fresh validation is pending. Two unstarted runtime/control waiters
+were retired and preserved, not counted as pass/failure evidence. Independent
+runtime v2 has3464 expected checks, including BigInt and byte-hash comparisons.
+Next: validate corrected typed-term source, admission controls, actual both-profile
+Node/browser/UI and complete declarations; wire typed terms through worker/UI;
+then query/planning/lowering and remaining sorts/CAS/domain-consumer workflows.
+Final relevant workspace and genuine aggregate gates remain required.
 [Inventory, evidence and next steps](docs/plan/notes/wasm-topdown.md).
 
 **Rules-as-code (`WIP`, rules-as-code, 2026-11-09).** 18 U.S.C. § 1030 is lifted
