@@ -867,12 +867,21 @@ fn apply(op: Op, vals: &[Value]) -> Result<Value, IrError> {
         }
         Op::RealToInt => {
             let r = real(&vals[0]);
-            // Floor: denominator is positive by normalization.
-            Value::Int(r.numerator().div_euclid(r.denominator()))
+            // Keep the small fast path. Promoted rational components must not
+            // pass through the narrowing accessors; their floor can itself be
+            // a wide integer, with canonical demotion when it fits again.
+            if let (Some(n), Some(d)) = (r.checked_numerator(), r.checked_denominator()) {
+                Value::Int(n.div_euclid(d))
+            } else {
+                let big = r.to_big_rational();
+                let numerator = crate::WideInt::from_big(big.numer().clone());
+                let denominator = crate::WideInt::from_big(big.denom().clone());
+                Value::from_wide_int(numerator.div_euclid(&denominator))
+            }
         }
         Op::RealIsInt => {
             let r = real(&vals[0]);
-            Value::Bool(r.denominator() == 1)
+            Value::Bool(r.is_integer())
         }
         Op::Bv2Nat => {
             let (_, value) = bv(&vals[0]);

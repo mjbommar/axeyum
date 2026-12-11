@@ -55,6 +55,18 @@ try {
   assert(integer.nodes.at(-1).evaluation.value.value === '340282366920938463463374607431768211457', 'wide integer decimal retains low bit');
   assert(integer.nodes.at(-1).sort.kind === 'integer' && integer.kernel_admitted === false, 'integer sort and evaluation assurance');
   assert(get('timeout').disabled, 'integer admission ignores solver clock');
+  const savedRealTimeout = get('timeout').value;
+  get('timeout').value = '4294967296';
+  const rational = await runExample('ir-rational');
+  get('timeout').value = savedRealTimeout;
+  assert(get('mode').value === 'ir', 'rational example selects typed worker');
+  assert(rational.status === 'ok', 'rational Real DAG constructed');
+  assert(rational.schema === 'axeyum.ir.v1', 'rational typed schema');
+  assert(rational.nodes[0].evaluation.value.numerator === '-1' && rational.nodes[0].evaluation.value.denominator === '2', 'canonical rational literal displayed');
+  assert(rational.nodes[2].evaluation.value.numerator === '11' && rational.nodes[2].evaluation.value.denominator === '6', 'exact rational addition displayed');
+  assert(rational.nodes[3].sort.kind === 'integer' && rational.nodes[3].evaluation.value.value === '1', 'rational floor displayed');
+  assert(rational.kernel_admitted === false && rational.input_sha256.length === 64, 'rational native assurance and source association displayed');
+  assert(get('timeout').disabled, 'rational admission ignores solver clock');
   const model = await runExample('model');
   assert(model[0].status === 'sat', 'integer model verdict');
   assert(model.some(r => r.kind === 'model' && r.text.includes('define-fun')), 'model output');

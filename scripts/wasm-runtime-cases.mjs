@@ -1,3 +1,4 @@
+import {checkTypedReals} from './wasm-ir-real-cases.mjs';
 import {checkBVBuilders} from './wasm-ir-bv-builder-cases.mjs';
 import {checkIntegerCrossings} from './wasm-ir-conversion-cases.mjs';
 import {checkTypedIntegers} from './wasm-ir-integer-cases.mjs';
@@ -2088,5 +2089,6 @@ export function checkRuntime(wasm) {
   checks += checkTypedIntegers(wasm);
   checks += checkIntegerCrossings(wasm);
   checks += checkBVBuilders(wasm);
+  checks += checkTypedReals(wasm);
   return checks;
 }

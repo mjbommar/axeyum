@@ -363,3 +363,38 @@ regression runs. No production change or typed Real exposure at this checkpoint.
 Expected native IR population108; old positive106 remains the prior result.
 Shared Rational promotion pool and native checked arithmetic remain explicit
 contracts rather than a promise of global arbitrary-precision arithmetic.
+
+
+### Rational Real candidate implementation, 2026-12-11
+
+Isolated red1db35c1e2 observed106pass/2fail among108listed tests, with floor
+and integrality failing on promoted rational constants. This is an availability
+finding, not a wrong verdict/evidence finding. Native correction uses exact
+component access and canonical WideInt flooring, retaining the small fast path.
+ADR-5204 adds rational Real literal/variable nodes, four unary and eight binary
+operations, canonical exact fraction output and native pool-capacity unknowns.
+Separate numerator/denominator raw intermediate charges precede normalization
+and checked-output bound capping. Symbolic domains remain unrestricted and
+unevaluated. Integer-to-real native wide-input declines remain explicit.
+
+Six binding tests target normalization/arithmetic, exact promoted observations,
+checked declines/native zero completion, symbolic/type behavior, both-component
+admission before gcd cancellation, and injected promotion refusal without
+exhausting global state. Expected binding population249, native IR108. New
+3566 independent rational assertions yield combined runtime expectation21034.
+An ordinary rational worker example adds8UI assertions, expectation404. Syntax
+and static population checks are required; actual validation is still pending.
+
+Integer5ce9 now passes both profiles13555 Node/Chromium and396UI; independent
+source/native234/fourteen-runtime-stage/binary/artifact/growth-control audit
+PASS in /var/tmp/axeyum-wasm-typed-integer-independent-v1-audit.json. Conversion
+correction573 coreIR106,integration83,widefuzz2 andIRClippy PASS; full binding
+gates run separately. BVb4b8cc59c remains frozen under its queued validation.
+
+Resource scheduling review verified the actual common semaphore: main just
+PID437055 holds /var/tmp/axeyum-cargo.lock.1 and inherits SLOT_HELD=1; additional
+wrapped Cargo jobs all use the same three-slot files with8G/swap0 scopes.
+Thus real regression builds can use an otherwise free slot without introducing
+a third8G Cargo job. Existing source/cache dependencies are still preserved.
+Main40G plus at most two8G heavy Cargo jobs remains the ceiling; observation
+timeouts do not authorize restarting any live process.

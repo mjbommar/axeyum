@@ -1,6 +1,7 @@
 //! Request-owned typed DAG construction and ground evaluation (ADR-5200).
+use axeyum_arith::big::{BigInt, BigRational};
 use axeyum_ir::{
-    Assignment, IrError, Sort, TermArena, TermId, Value as NativeValue, eval_with_memo,
+    Assignment, IrError, Rational, Sort, TermArena, TermId, Value as NativeValue, eval_with_memo,
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -24,10 +25,24 @@ enum Unary {
     IntAbs,
     IntPow2,
     BvNego,
+    RealNeg,
+    IntToReal,
+    RealToInt,
+    RealIsInt,
 }
 impl Unary {
     const NAMES: &[&str] = &[
-        "not", "bv_not", "bv_neg", "int_neg", "int_abs", "int_pow2", "bv_nego",
+        "not",
+        "bv_not",
+        "bv_neg",
+        "int_neg",
+        "int_abs",
+        "int_pow2",
+        "bv_nego",
+        "real_neg",
+        "int_to_real",
+        "real_to_int",
+        "real_is_int",
     ];
     fn native(self, arena: &mut TermArena, a: TermId) -> Result<TermId, IrError> {
         match self {
@@ -38,6 +53,10 @@ impl Unary {
             Self::IntAbs => arena.int_abs(a),
             Self::IntPow2 => arena.int_pow2(a),
             Self::BvNego => arena.bv_nego(a),
+            Self::RealNeg => arena.real_neg(a),
+            Self::IntToReal => arena.int_to_real(a),
+            Self::RealToInt => arena.real_to_int(a),
+            Self::RealIsInt => arena.real_is_int(a),
         }
     }
 }
@@ -90,6 +109,14 @@ enum Binary {
     BvSsubo,
     BvUmulo,
     BvSmulo,
+    RealAdd,
+    RealSub,
+    RealMul,
+    RealDiv,
+    RealLt,
+    RealLe,
+    RealGt,
+    RealGe,
 }
 impl Binary {
     const NAMES: &[&str] = &[
@@ -148,6 +175,14 @@ impl Binary {
             Self::BvSsubo => arena.bv_ssubo(a, b),
             Self::BvUmulo => arena.bv_umulo(a, b),
             Self::BvSmulo => arena.bv_smulo(a, b),
+            Self::RealAdd => arena.real_add(a, b),
+            Self::RealSub => arena.real_sub(a, b),
+            Self::RealMul => arena.real_mul(a, b),
+            Self::RealDiv => arena.real_div(a, b),
+            Self::RealLt => arena.real_lt(a, b),
+            Self::RealLe => arena.real_le(a, b),
+            Self::RealGt => arena.real_gt(a, b),
+            Self::RealGe => arena.real_ge(a, b),
         }
     }
 }
@@ -155,6 +190,13 @@ impl Binary {
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Node {
+    Real {
+        numerator: String,
+        denominator: String,
+    },
+    RealVariable {
+        name: String,
+    },
     Integer {
         value: String,
     },
@@ -244,16 +286,66 @@ struct Shape {
     depth: u32,
     closed: bool,
     allocations: u32,
+    real: Option<RealBound>,
 }
 #[derive(Debug)]
 enum Failure {
     Input(String),
     Resource(&'static str),
+    RationalPool,
 }
 impl From<IrError> for Failure {
     fn from(error: IrError) -> Self {
         Self::Input(error.to_string())
     }
+}
+impl Failure {
+    fn json(self) -> Value {
+        match self {
+            Self::Input(detail) => json!({"status":"error","detail":detail}),
+            Self::Resource(reason) => json!({"status":"unknown","reason":reason}),
+            Self::RationalPool => {
+                json!({"status":"unknown","reason":"rational_literal_pool_capacity"})
+            }
+        }
+    }
+}
+#[derive(Clone, Copy)]
+struct RealBound {
+    numerator: u32,
+    denominator: u32,
+}
+fn precision_sum(a: u32, b: u32) -> Result<u32, Failure> {
+    a.checked_add(b).ok_or(Failure::Resource("ir_width_limit"))
+}
+impl RealBound {
+    fn total(self) -> Result<u32, Failure> {
+        precision_sum(self.numerator, self.denominator)
+    }
+    fn checked_output(self) -> Self {
+        // Native checked real arithmetic returns normalized i128 components
+        // on success, including when an input was promoted. Declines stay unknown.
+        Self {
+            numerator: self.numerator.min(128),
+            denominator: self.denominator.min(127),
+        }
+    }
+}
+fn real_literal_with(
+    numerator: &str,
+    denominator: &str,
+    promote: impl FnOnce(&BigRational) -> Option<Rational>,
+) -> Result<Rational, Failure> {
+    let n = numerator
+        .parse::<BigInt>()
+        .map_err(|_| input("invalid rational numerator"))?;
+    let d = denominator
+        .parse::<BigInt>()
+        .map_err(|_| input("invalid rational denominator"))?;
+    if d == BigInt::from(0) {
+        return Err(input("rational denominator must be nonzero"));
+    }
+    promote(&BigRational::new(n, d)).ok_or(Failure::RationalPool)
 }
 fn input(detail: &str) -> Failure {
     Failure::Input(detail.to_owned())
@@ -282,6 +374,88 @@ fn integer_width(value: &str) -> Result<u32, Failure> {
         .ok_or(Failure::Resource("ir_width_limit"))
 }
 impl Node {
+    fn real_shape(&self, deps: &[Shape]) -> Result<Option<(RealBound, u32)>, Failure> {
+        if !deps.iter().all(|s| s.closed) {
+            return Ok(None);
+        }
+        let operand = |index: usize| {
+            deps[index].real.unwrap_or(RealBound {
+                numerator: deps[index].precision,
+                denominator: deps[index].precision,
+            })
+        };
+        let bounds = match self {
+            Self::Real {
+                numerator,
+                denominator,
+            } => {
+                let bounds = RealBound {
+                    numerator: integer_width(numerator)?,
+                    denominator: integer_width(denominator)?,
+                };
+                return Ok(Some((bounds, bounds.total()?)));
+            }
+            Self::Unary {
+                kind: Unary::IntToReal,
+                ..
+            } => {
+                let precision = deps[0].precision;
+                return Ok(Some((
+                    RealBound {
+                        numerator: precision.min(128),
+                        denominator: 1,
+                    },
+                    precision.max(129),
+                )));
+            }
+            Self::Unary {
+                kind: Unary::RealNeg,
+                ..
+            } => {
+                let a = operand(0);
+                RealBound {
+                    numerator: precision_sum(a.numerator, 1)?,
+                    denominator: a.denominator,
+                }
+            }
+            Self::Binary {
+                kind: Binary::RealAdd | Binary::RealSub,
+                ..
+            } => {
+                let (a, b) = (operand(0), operand(1));
+                RealBound {
+                    numerator: precision_sum(
+                        precision_sum(a.numerator, b.denominator)?
+                            .max(precision_sum(b.numerator, a.denominator)?),
+                        1,
+                    )?,
+                    denominator: precision_sum(a.denominator, b.denominator)?,
+                }
+            }
+            Self::Binary {
+                kind: Binary::RealMul,
+                ..
+            } => {
+                let (a, b) = (operand(0), operand(1));
+                RealBound {
+                    numerator: precision_sum(a.numerator, b.numerator)?,
+                    denominator: precision_sum(a.denominator, b.denominator)?,
+                }
+            }
+            Self::Binary {
+                kind: Binary::RealDiv,
+                ..
+            } => {
+                let (a, b) = (operand(0), operand(1));
+                RealBound {
+                    numerator: precision_sum(a.numerator, b.denominator)?,
+                    denominator: precision_sum(a.denominator, b.numerator)?,
+                }
+            }
+            _ => return Ok(None),
+        };
+        Ok(Some((bounds.checked_output(), bounds.total()?)))
+    }
     fn shape(&self, earlier: &[Shape]) -> Result<Shape, Failure> {
         let references = match self {
             Self::Unary { arg, .. }
@@ -311,8 +485,32 @@ impl Node {
             .map(|i| reference(earlier, i))
             .collect::<Result<Vec<_>, _>>()?;
         let maximum = deps.iter().map(|s| s.precision).max().unwrap_or(1);
+        let real_shape = self.real_shape(&deps)?;
         let width =
             match self {
+                Self::Real { .. }
+                | Self::Unary {
+                    kind: Unary::RealNeg | Unary::IntToReal,
+                    ..
+                }
+                | Self::Binary {
+                    kind: Binary::RealAdd | Binary::RealSub | Binary::RealMul | Binary::RealDiv,
+                    ..
+                } => real_shape.map_or(1, |(_, peak)| peak),
+                Self::Unary {
+                    kind: Unary::RealToInt | Unary::RealIsInt,
+                    ..
+                }
+                | Self::Binary {
+                    kind: Binary::RealLt | Binary::RealLe | Binary::RealGt | Binary::RealGe,
+                    ..
+                } => {
+                    if deps.iter().all(|s| s.closed) {
+                        maximum
+                    } else {
+                        1
+                    }
+                }
                 Self::Bool { .. } => 1,
                 Self::Integer { value } => integer_width(value)?,
                 Self::BitVector { bits } => {
@@ -321,7 +519,9 @@ impl Node {
                     }
                     u32::try_from(bits.len()).map_err(|_| Failure::Resource("ir_width_limit"))?
                 }
-                Self::BoolVariable { name: n } | Self::IntegerVariable { name: n } => {
+                Self::BoolVariable { name: n }
+                | Self::IntegerVariable { name: n }
+                | Self::RealVariable { name: n } => {
                     name(n)?;
                     1
                 }
@@ -392,6 +592,7 @@ impl Node {
             Self::BoolVariable { .. }
                 | Self::BitVectorVariable { .. }
                 | Self::IntegerVariable { .. }
+                | Self::RealVariable { .. }
         );
         let closed = !variable && deps.iter().all(|s| s.closed);
         // A symbolic integer expression stores an application, not a bounded
@@ -446,45 +647,53 @@ impl Node {
             Self::Repeat { count, .. } => (count.saturating_sub(1), count.saturating_sub(1)),
             _ => (1, 1),
         };
-        let precision = match self {
-            Self::IntToBitVector { width, .. } | Self::CoerceBitVector { width, .. } => *width,
-            Self::Extract { high, low, .. } => high
-                .checked_sub(*low)
-                .and_then(|width| width.checked_add(1))
-                .ok_or_else(|| input("extract bounds must define a nonempty slice"))?,
-            Self::Unary {
-                kind: Unary::Not | Unary::BvNego,
-                ..
+        let precision = if let Some((bounds, _)) = real_shape {
+            bounds.total()?
+        } else {
+            match self {
+                Self::IntToBitVector { width, .. } | Self::CoerceBitVector { width, .. } => *width,
+                Self::Extract { high, low, .. } => high
+                    .checked_sub(*low)
+                    .and_then(|width| width.checked_add(1))
+                    .ok_or_else(|| input("extract bounds must define a nonempty slice"))?,
+                Self::Unary {
+                    kind: Unary::Not | Unary::BvNego | Unary::RealIsInt,
+                    ..
+                }
+                | Self::Binary {
+                    kind:
+                        Binary::And
+                        | Binary::Or
+                        | Binary::Xor
+                        | Binary::Implies
+                        | Binary::Eq
+                        | Binary::BvUlt
+                        | Binary::BvUle
+                        | Binary::BvUgt
+                        | Binary::BvUge
+                        | Binary::BvSlt
+                        | Binary::BvSle
+                        | Binary::BvSgt
+                        | Binary::BvSge
+                        | Binary::BvComp
+                        | Binary::IntLt
+                        | Binary::IntLe
+                        | Binary::IntGt
+                        | Binary::IntGe
+                        | Binary::BvUaddo
+                        | Binary::BvSaddo
+                        | Binary::BvUsubo
+                        | Binary::BvSsubo
+                        | Binary::BvUmulo
+                        | Binary::BvSmulo
+                        | Binary::RealLt
+                        | Binary::RealLe
+                        | Binary::RealGt
+                        | Binary::RealGe,
+                    ..
+                } => 1,
+                _ => width,
             }
-            | Self::Binary {
-                kind:
-                    Binary::And
-                    | Binary::Or
-                    | Binary::Xor
-                    | Binary::Implies
-                    | Binary::Eq
-                    | Binary::BvUlt
-                    | Binary::BvUle
-                    | Binary::BvUgt
-                    | Binary::BvUge
-                    | Binary::BvSlt
-                    | Binary::BvSle
-                    | Binary::BvSgt
-                    | Binary::BvSge
-                    | Binary::BvComp
-                    | Binary::IntLt
-                    | Binary::IntLe
-                    | Binary::IntGt
-                    | Binary::IntGe
-                    | Binary::BvUaddo
-                    | Binary::BvSaddo
-                    | Binary::BvUsubo
-                    | Binary::BvSsubo
-                    | Binary::BvUmulo
-                    | Binary::BvSmulo,
-                ..
-            } => 1,
-            _ => width,
         };
         Ok(Shape {
             width,
@@ -498,6 +707,7 @@ impl Node {
                 .ok_or(Failure::Resource("ir_depth_limit"))?,
             closed,
             allocations,
+            real: real_shape.map(|(bounds, _)| bounds),
         })
     }
 }
@@ -543,6 +753,10 @@ fn bits_value(bits: &str) -> axeyum_ir::WideUint {
 }
 fn value_json(value: NativeValue) -> Value {
     match value {
+        NativeValue::Real(value) => {
+            let big = value.to_big_rational();
+            json!({"kind":"real","numerator":big.numer().to_string(),"denominator":big.denom().to_string()})
+        }
         NativeValue::Int(value) => json!({"kind":"integer","value":value.to_string()}),
         NativeValue::WideInt(value) => json!({"kind":"integer","value":value.to_string()}),
         NativeValue::Bool(value) => json!({"kind":"bool","value":value}),
@@ -558,6 +772,15 @@ fn value_json(value: NativeValue) -> Value {
 impl Node {
     fn native(self, arena: &mut TermArena, terms: &[TermId]) -> Result<TermId, Failure> {
         Ok(match self {
+            Node::Real {
+                numerator,
+                denominator,
+            } => arena.real_const(real_literal_with(
+                &numerator,
+                &denominator,
+                Rational::from_big_rational,
+            )?),
+            Node::RealVariable { name } => arena.real_var(&name)?,
             Node::Integer { value } => arena.int_const_big(
                 axeyum_ir::WideInt::parse(&value)
                     .ok_or_else(|| input("invalid integer literal"))?,
@@ -607,6 +830,7 @@ fn build(nodes: Vec<Node>) -> Result<Value, Failure> {
     let mut rows = Vec::with_capacity(terms.len());
     for (index, term) in terms.into_iter().enumerate() {
         let sort = match arena.sort_of(term) {
+            Sort::Real => json!({"kind":"real"}),
             Sort::Int => json!({"kind":"integer"}),
             Sort::Bool => json!({"kind":"bool"}),
             Sort::BitVec(width) => json!({"kind":"bit_vector","width":width}),
@@ -640,17 +864,16 @@ fn response(request: &str) -> Value {
     };
     let result = match parsed {
         Request::Capabilities => Ok(
-            json!({"status":"ok","sorts":["bool","bit_vector","integer"],"unary":Unary::NAMES,"binary":Binary::NAMES,"nodes":["integer","integer_variable","bool","bit_vector","bool_variable","bit_vector_variable","unary","binary","ite","extract","concat","int_to_bit_vector","bit_vector_to_integer","zero_extend","sign_extend","rotate_left","rotate_right","repeat","coerce_bit_vector"],"references":"earlier request node indices; native indices are diagnostic only","bit_encoding":"full-width MSB-first binary strings","integer_encoding":"signed decimal strings","integer_to_bit_vector":"exact modulo 2^width for admitted closed integers","bit_vector_to_integer":"native nonnegative conversion; values outside the checked reference range remain unknown","integer_arithmetic":"native checked range; overflow and unsupported wide combinations remain unknown; zero-divisor values follow the evaluator completion","evaluation":"closed terms only; symbol dependencies remain unknown","limits":{"input_bytes":MAX_BYTES,"nodes":MAX_NODES,"native_nodes":MAX_NATIVE_NODES,"width":MAX_WIDTH,"depth":MAX_DEPTH,"cumulative_bits":MAX_BITS,"cumulative_work_estimate":MAX_WORK}}),
+            json!({"status":"ok","sorts":["bool","bit_vector","integer","real"],"unary":Unary::NAMES,"binary":Binary::NAMES,"nodes":["integer","integer_variable","bool","bit_vector","bool_variable","bit_vector_variable","unary","binary","ite","extract","concat","int_to_bit_vector","bit_vector_to_integer","zero_extend","sign_extend","rotate_left","rotate_right","repeat","coerce_bit_vector","real","real_variable"],"references":"earlier request node indices; native indices are diagnostic only","bit_encoding":"full-width MSB-first binary strings","integer_encoding":"signed decimal strings","real_encoding":"normalized numerator/positive denominator decimal strings","real_arithmetic":"native checked i128 fraction results; overflow remains unknown; division by zero follows the evaluator completion","real_integer_observations":"rational floor and integrality are exact; integer-to-real retains native checked input support","rational_pool_capacity":Rational::big_pool_capacity(),"integer_to_bit_vector":"exact modulo 2^width for admitted closed integers","bit_vector_to_integer":"native nonnegative conversion; values outside the checked reference range remain unknown","integer_arithmetic":"native checked range; overflow and unsupported wide combinations remain unknown; zero-divisor values follow the evaluator completion","evaluation":"closed terms only; symbol dependencies remain unknown","limits":{"input_bytes":MAX_BYTES,"nodes":MAX_NODES,"native_nodes":MAX_NATIVE_NODES,"width":MAX_WIDTH,"depth":MAX_DEPTH,"cumulative_bits":MAX_BITS,"cumulative_work_estimate":MAX_WORK}}),
         ),
         Request::Build { nodes } => build(nodes),
     };
     match result {
         Ok(value) => value,
-        Err(Failure::Input(detail)) => json!({"status":"error","detail":detail}),
-        Err(Failure::Resource(reason)) => json!({"status":"unknown","reason":reason}),
+        Err(error) => error.json(),
     }
 }
-/// Construct a request-owned typed Bool/BitVec/Int DAG and evaluate closed terms.
+/// Construct a request-owned typed Bool/BitVec/Int/rational Real DAG and evaluate closed terms.
 /// References are earlier request indices, never raw native handles. Resource
 /// ceilings return unknown. This does not decide satisfiability or admit proofs.
 #[wasm_bindgen]
@@ -1110,7 +1333,8 @@ mod bv_builder_tests {
                 json!({"op":"unary","kind":"bv_nego","arg":0}),
             ];
             for kind in [
-                "bv_uaddo", "bv_saddo", "bv_usubo", "bv_ssubo", "bv_umulo", "bv_smulo",
+                "bv_uaddo", "bv_saddo", "bv_usubo", "bv_ssubo", "bv_umulo", "bv_smulo", "real_add",
+                "real_sub", "real_mul", "real_div", "real_lt", "real_le", "real_gt", "real_ge",
             ] {
                 requests.push(json!({"op":"binary","kind":kind,"lhs":0,"rhs":1}));
             }
@@ -1212,5 +1436,158 @@ mod bv_builder_tests {
             run(json!([{"op":"bool","value":true},{"op":"zero_extend","arg":0,"by":1}]))["status"],
             "error"
         );
+    }
+}
+
+#[cfg(test)]
+mod real_tests {
+    use super::*;
+    fn run(nodes: Value) -> Value {
+        serde_json::from_str(&ir_json(&json!({"op":"build","nodes":nodes}).to_string())).unwrap()
+    }
+    fn real(numerator: &str, denominator: &str) -> Value {
+        json!({"op":"real","numerator":numerator,"denominator":denominator})
+    }
+    #[test]
+    fn rational_literals_normalize_and_arithmetic_is_native() {
+        let result = run(json!([
+            real("3","-6"),real("7","3"),
+            {"op":"binary","kind":"real_add","lhs":0,"rhs":1},
+            {"op":"binary","kind":"real_sub","lhs":0,"rhs":1},
+            {"op":"binary","kind":"real_mul","lhs":0,"rhs":1},
+            {"op":"binary","kind":"real_div","lhs":0,"rhs":1},
+            {"op":"binary","kind":"real_lt","lhs":0,"rhs":1}
+        ]));
+        assert_eq!(result["status"], "ok");
+        for (index, numerator, denominator) in [
+            (0, "-1", "2"),
+            (2, "11", "6"),
+            (3, "-17", "6"),
+            (4, "-7", "6"),
+            (5, "-3", "14"),
+        ] {
+            assert_eq!(result["nodes"][index]["sort"]["kind"], "real");
+            assert_eq!(
+                result["nodes"][index]["evaluation"]["value"],
+                json!({"kind":"real","numerator":numerator,"denominator":denominator})
+            );
+        }
+        assert_eq!(result["nodes"][6]["evaluation"]["value"]["value"], true);
+        assert_eq!(
+            run(json!([real("2", "4"), real("1", "2")]))["native_nodes"],
+            1
+        );
+    }
+    #[test]
+    fn promoted_rational_observations_and_integer_crossings_are_exact() {
+        let large = (BigInt::from(1_u8) << 223_u32) + 17_u8;
+        for numerator in [large.clone(), -large.clone()] {
+            let mut expected = &numerator / BigInt::from(3);
+            if numerator < BigInt::from(0) && &numerator % BigInt::from(3) != BigInt::from(0) {
+                expected -= 1;
+            }
+            let result = run(json!([
+                real(&numerator.to_string(),"3"),
+                {"op":"unary","kind":"real_to_int","arg":0},
+                {"op":"unary","kind":"real_is_int","arg":0}
+            ]));
+            assert_eq!(
+                result["nodes"][1]["evaluation"]["value"]["value"],
+                expected.to_string()
+            );
+            assert_eq!(result["nodes"][2]["evaluation"]["value"]["value"], false);
+        }
+        let result = run(json!([
+            {"op":"integer","value":"-7"},
+            {"op":"unary","kind":"int_to_real","arg":0},
+            {"op":"integer","value":large.to_string()},
+            {"op":"unary","kind":"int_to_real","arg":2}
+        ]));
+        assert_eq!(
+            result["nodes"][1]["evaluation"]["value"],
+            json!({"kind":"real","numerator":"-7","denominator":"1"})
+        );
+        assert_eq!(
+            result["nodes"][3]["evaluation"]["reason"],
+            "native_evaluation_declined"
+        );
+    }
+    #[test]
+    fn checked_real_declines_and_division_completion_remain_visible() {
+        let result = run(json!([
+            real(&i128::MIN.to_string(),"1"),real(&i128::MAX.to_string(),"1"),real("1","1"),real("0","1"),
+            {"op":"unary","kind":"real_neg","arg":0},
+            {"op":"binary","kind":"real_add","lhs":1,"rhs":2},
+            {"op":"binary","kind":"real_div","lhs":0,"rhs":3}
+        ]));
+        for index in [4, 5] {
+            assert_eq!(
+                result["nodes"][index]["evaluation"]["reason"],
+                "native_evaluation_declined"
+            );
+        }
+        assert_eq!(
+            result["nodes"][6]["evaluation"]["value"],
+            json!({"kind":"real","numerator":"0","denominator":"1"})
+        );
+        let positive_boundary = (BigInt::from(1_u8) << 127_u32).to_string();
+        let result =
+            run(json!([real(&positive_boundary,"1"),{"op":"unary","kind":"real_neg","arg":0}]));
+        assert_eq!(
+            result["nodes"][1]["evaluation"]["value"]["numerator"],
+            i128::MIN.to_string()
+        );
+    }
+    #[test]
+    fn symbolic_real_domains_and_sort_errors_are_preserved() {
+        let mut nodes = vec![json!({"op":"real_variable","name":"x"})];
+        for index in 0..100 {
+            nodes.push(json!({"op":"binary","kind":"real_add","lhs":index,"rhs":index}));
+        }
+        let result = run(json!(nodes));
+        assert_eq!(result["status"], "ok");
+        assert_eq!(
+            result["nodes"][100]["evaluation"]["reason"],
+            "unassigned_symbol_dependency"
+        );
+        for nodes in [
+            json!([real("1", "0")]),
+            json!([real("+1", "1")]),
+            json!([real("1", " 2")]),
+            json!([{"op":"real_variable","name":"x"},{"op":"integer_variable","name":"x"}]),
+            json!([{"op":"bool","value":true},{"op":"unary","kind":"real_neg","arg":0}]),
+        ] {
+            assert_eq!(run(nodes)["status"], "error");
+        }
+    }
+    #[test]
+    fn rational_component_precision_is_reserved_before_normalization() {
+        assert_eq!(
+            run(json!([real(&"9".repeat(900), &"9".repeat(900))]))["reason"],
+            "ir_width_limit"
+        );
+        let mut nodes = vec![real("1", "3")];
+        for index in 0..100 {
+            nodes.push(json!({"op":"binary","kind":"real_mul","lhs":index,"rhs":0}));
+        }
+        // Native checked range eventually declines; the stored bounds of
+        // successful intermediate fractions remain bounded, not exponential.
+        let result = run(json!(nodes));
+        assert_eq!(result["status"], "ok");
+        assert_eq!(
+            result["nodes"][100]["evaluation"]["reason"],
+            "native_evaluation_declined"
+        );
+    }
+    #[test]
+    fn rational_pool_decline_is_unknown_without_exhausting_the_shared_pool() {
+        let large = ((BigInt::from(1_u8) << 223_u32) + 17_u8).to_string();
+        let failure = real_literal_with(&large, "1", |_| None).unwrap_err();
+        assert_eq!(failure.json()["reason"], "rational_literal_pool_capacity");
+        let failure = real_literal_with("1", "0", |_| {
+            panic!("zero denominator must be rejected before normalization")
+        })
+        .unwrap_err();
+        assert_eq!(failure.json()["status"], "error");
     }
 }

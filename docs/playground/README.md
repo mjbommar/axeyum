@@ -137,7 +137,7 @@ certificate. See [integral homology](../user-guide/wasm-cas.md#integral-homology
 ## Typed term construction and evaluation
 
 Select **Typed terms (JSON)** or choose the bit-vector examples. The worker calls
-`ir_json` to build a request-owned Bool/BitVec/Int DAG, inspect its native sorts and
+`ir_json` to build a request-owned Bool/BitVec/Int/rational Real DAG, inspect its native sorts and
 canonical node indices, and evaluate closed terms. References name earlier
 positions in the request. Bit-vector values use full-width MSB-first binary
 strings, including the 129-bit example. Symbol-dependent evaluation returns
@@ -147,7 +147,7 @@ strings, including the 129-bit example. Symbol-dependent evaluation returns
 fixed byte, node, width, depth and cumulative admission limits. Resource
 ceilings return `unknown`; Cancel terminates the worker. Raw native indices in
 a response are diagnostic values scoped to that request. The current slice
-covers Bool/BitVec primitives, checked integer arithmetic and typed integer/BV conversions; real arithmetic, arrays, FP, quantified construction
+covers Bool/BitVec builders, checked integer/rational arithmetic and typed conversions; arrays, FP, quantified construction
 and query workflows remain separate implementation work.
 
 The shared Node/Chromium runtime cases compare finite independent BigInt
@@ -169,3 +169,17 @@ nodes use `{op:"bit_vector_to_integer",arg}`; native checked-range declines
 stay `unknown`. Conversion admission charges source precision and destination
 width before evaluation. These isolated candidate additions still require their
 actual target/runtime and final integration gates.
+
+Choose **exact rational terms** for the typed Real example. Rational literals
+use `{op:"real",numerator:"3",denominator:"-6"}` and normalize to exact decimal
+components with a positive denominator. The native checked field operations
+can return row-level `unknown`; a wide literal does not opt every operation
+into arbitrary-precision arithmetic. Rational floor and integrality are exact;
+integer-to-real retains the native checked input support. Real symbols keep
+unrestricted domains and remain unevaluated without assignments.
+
+Numerator/denominator decoding, normalization and intermediate precision share
+the request budget. Wide literals use the same native rational pool as the
+CAS; a native promotion-capacity refusal returns `unknown`. No pool handles
+cross the wire. The division-by-zero completion belongs to native evaluation,
+not a universally proved choice for an underspecified SMT operation.
