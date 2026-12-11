@@ -138,19 +138,8 @@ Admitted exact decimal output added with two tests; validation running after
 a test-only clone lint fix. Three query/pow2 controls PASS. No algebraic wire.
 Quantified/aggregate/function domains and full model projection remain pending.
 No executed wrong verdict or invalid certificate claim.
-Frozen aac core-gates-v4:2011 full release solver tests PASS; workspace build
-PASS. V3 observer lacked proc-macro loader path; corrected V4 verifies identical
-sources and resumes. CAS2344passed/11ignored observed; kernel PID809272 confirmed
-live. Whole workspace/frontdoor/frontier/repaired predicates remain incomplete;
-this older source frame does not validate later arithmetic changes.
-Main2bc just check ledger replay failed:110rederived/11failed/3timeouts/
-2577unreached. Ten output predicates repaired without changing statements/status.
-Pinned host Lean and real Bool.and_comm audit PASS without skip; aggregate and
-whole-ledger checks remain uncleared.
-Remaining: all other typed sorts, full model/evidence, rewrites/lowering, kernel
-construction/inspection, CAS families, native consumers/search. Keep active
-validation frames frozen; private same-root build caches only.
-[Evidence and next contracts](docs/plan/notes/wasm-topdown.md).
+
+Detail moved to [`../notes/100-wasm-topdown.md`](docs/plan/notes/100-wasm-topdown.md).
 
 **Rules-as-code (`WIP`, rules-as-code, 2026-11-09).** 18 U.S.C. § 1030 is lifted
 from GovInfo (`scripts/uscode_lift.py`: 104 provisions, 49 resolved reference
