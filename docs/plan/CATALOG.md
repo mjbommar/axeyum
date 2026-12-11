@@ -11,7 +11,7 @@ rg -n 'QF_LRA' docs/plan/archive/lanes/      # every archived lane that mentions
 rg -n '<lane-or-topic>' docs/plan/CATALOG.md  # find the file, then open it
 ```
 
-Counts: 776 archived lanes (177 not DONE when archived), 55 older archive files, 341 dated plan notes, 96 lane notes, 508 strand and planning documents.
+Counts: 776 archived lanes (177 not DONE when archived), 55 older archive files, 341 dated plan notes, 97 lane notes, 508 strand and planning documents.
 
 ## Lanes that were not DONE when archived
 
@@ -1247,6 +1247,7 @@ Result notes, designs, handoffs and earlier queues. Evidence for claims; never t
 | 2026-08-15 | [`docs/plan/notes/100-ledger-freshness.md`](notes/100-ledger-freshness.md) | Notes: 100-ledger-freshness |
 |  | [`docs/plan/notes/wasm-matrix-action-wire.md`](notes/wasm-matrix-action-wire.md) | Matrix action WASM adapter |
 |  | [`docs/plan/notes/wasm-matrix-action-bridge.md`](notes/wasm-matrix-action-bridge.md) | Matrix action bridge |
+|  | [`docs/plan/notes/wasm-integration-gates.md`](notes/wasm-integration-gates.md) | WASM integration gates and remaining work |
 |  | [`docs/plan/notes/wasm-group-normality.md`](notes/wasm-group-normality.md) | Admitted normality and quotient order work |
 |  | [`docs/plan/notes/wasm-group-invariants.md`](notes/wasm-group-invariants.md) | Admitted invariant-route prerequisites |
 |  | [`docs/plan/notes/wasm-group-invariants-wire.md`](notes/wasm-group-invariants-wire.md) | WASM invariant and distinction receipts |
