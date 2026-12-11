@@ -12,10 +12,10 @@ check/Clippy PASS; this does not validate corrected source or copy-guard coverag
 Isolated real-set fixa31c1b37b:regression failed before fix; check/Clippy/
 16focused/2344CAS+11ignored independently PASS. No WASM set route added.
 Original homology wire controls FINISHED FAILED:8one-test kills,2copy-guard
-SURVIVALS. Corrected0873f7272 check/Clippy/1focused/225host PASS; its2fresh
-deletion checks and independent audit remain pending. Actual wasm32 debug/
-release build preparation active in spare8G slot; debug wasm32 compile PASS,
-release/runtime execution pending.
+SURVIVALS. Corrected0873f7272 check/Clippy/1focused/225host and2fresh copy
+guard deletions independently PASS. Explicit8original+2fresh source bridge PASS;
+not a fresh all11-guard run. Raw debug/release wasm32 builds PASS; no actual
+runtime execution yet. Fresh publication/replay controls now run.
 Corrected0873source remains frozen in isolated realsets worktree. Its bridge,
 fresh replay, actual debug/release runtime,26-library workspace/kernel, full
 solver/all-target and6front-door/frontier suites plus audits are queued/live.

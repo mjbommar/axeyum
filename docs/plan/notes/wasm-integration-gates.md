@@ -293,3 +293,33 @@ remains pending. Its source/cache stay frozen until that audit releases them.
 
 Corrected0873debug wasm32 compile preparation has passed; release build and
 all actual runtime/replay/guard audits remain separate and pending.
+
+## Corrected copy sensitivity independently cleared
+
+`homology-copy-probe-controls-v1` and independent-v1 exited0. One positive
+baseline test; both outer-list and vertex-payload deletions each killed exactly
+one test. Independent audit checked225retained host tests, focused1,165native
+files matching validated canonicalization source,29unchanged other WASM files,
+and unchanged production homology-wire code. Actual source frame
+b4589f2e53977b4d7c753261cfc7058bba7734a3493e99ac58f970bf75eb54c4
+. This repairs sensitivity of the two ordinary probes, not a production
+acceptance bug. The original8kills/2survivals/overall exit1 remains unchanged.
+
+`combined-repaired-bridge-v1` exited0 with explicit source/suite bridges:8old
+wire guard kills plus2fresh repaired-copy kills, coefficient guard remaining
+its separately validated parent evidence. This is not a fresh all11-guard run.
+Expanded JS/UI fixture sources are preserved. Fresh corrected-candidate
+normal-form and homology publication/replay probes are now running.
+
+## Corrected WASM compilation preparation complete
+
+`combined-repaired-wasm-prebuild-v1` exited0. Actual debug and release wasm32
+compilations passed, raw module headers and hashes verified, frozen source
+unchanged. Raw Cargo outputs (before bindgen, no Node/browser/UI execution):
+- debug:381083389bytes, SHA7b9d73c8bc7a78fdee9cbcfe3d6a913f7ddc0ec5fcca4da506c19e412e765ca0
+- release:18291240bytes, SHA601d320d1bdae7fb365d25833aaef18d5c16161ecf3d1b67b4436803e554a139
+
+Artifact/source checks were independently re-read after completion. Sizes are
+raw compiler outputs, not final package sizes or performance comparisons.
+All actual runtime, workspace/broad/front-door and full aggregate gates remain
+separate and required. Source and corrected local cache remain pinned.
