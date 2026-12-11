@@ -132,7 +132,8 @@ stopped before tests on borrowed-view ownership lint; Copy/Clone fix is verified
 These are logical allowances, not hard heap/time guarantees. ADR5240 now adds
 admitted copies/lift/linear normalization and numeric real comparison, wiring
 scalar equality/ordering through the native evaluator. Six tests are pending.
-First Clippy stopped on test-local naming lint; descriptive names now fix it.
+Clippy now passes; v8 IR143passed/1fixture failure is retained. Its expected
+value used a machine-only checked method; exact rational expectation fixes it.
 No algebraic wire is enabled: admitted traversal, key congruence and full
 original replay remain. No executed wrong verdict or invalid certificate claim.
 Frozen aac core-gates-v4:2011 full release solver tests PASS. V3 workspace build

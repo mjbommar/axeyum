@@ -289,7 +289,7 @@ mod tests {
         let neg = arena.real_neg(left_term).unwrap();
         assert_eq!(
             eval(&arena, neg, &assignment),
-            Ok(Value::Real(rational.checked_neg().unwrap()))
+            Ok(Value::Real(Rational::from_big_rational(&(-exact)).unwrap()))
         );
     }
 }
