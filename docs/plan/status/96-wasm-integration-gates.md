@@ -14,16 +14,17 @@ Isolated real-set fixa31c1b37b:regression failed before fix; check/Clippy/
 Original homology wire controls FINISHED FAILED:8one-test kills,2copy-guard
 SURVIVALS. Corrected0873f7272 check/Clippy/1focused/225host and2fresh copy
 guard deletions independently PASS. Explicit8original+2fresh source bridge PASS;
-not a fresh all11-guard run. Raw debug/release wasm32 builds PASS; no actual
-runtime result yet. Fresh publication/replay controls PASS:2baselines,2guard
+not a fresh all11-guard run. Raw debug/release wasm32 builds PASS.
+Fresh publication/replay controls PASS:2baselines,2guard
 deletions each kill1test. Actual debug+release runtime-v2 independently PASS:
 Node/Chromium8715each andUI372per profile;14stage exits/source/artifacts checked.
 Validated release package retained; corrected26-library workspace/kernel running.
 Old UI driver exit1 (expected368) retained;372derived352+2*(8+2), no assertions
 changed. Old failures/partial packages retained.
-Corrected0873source remains frozen in isolated realsets worktree. Its bridge,
-fresh replay, actual debug/release runtime,26-library workspace/kernel, full
-solver/all-target and6front-door/frontier suites plus audits are queued/live.
+Corrected0873source remains frozen in isolated realsets worktree. Bridge,
+fresh replay and actual debug/release runtime audits PASS.26-library workspace/
+kernel is compiling; full solver/all-target and6front-door/frontier suites plus
+audits wait for its success.
 Frontier outputs explicitly go outside tracked inputs. Normal-form component
 workspace independently PASS:26libraries,8920passed/16ignored, kernel2654/1.
 Its explicit full-solver2010/all-target26libraries+1067units independently PASS.
