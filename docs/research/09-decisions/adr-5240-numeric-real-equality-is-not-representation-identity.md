@@ -1,0 +1,53 @@
+# ADR-5240: Numeric real equality is not representation identity
+
+Status: accepted
+Date: 2026-12-11
+
+## Context
+
+The native `Value` derives representation Eq/Hash. Algebraic values may denote
+the same real through different defining polynomials, and a rational may also
+be represented algebraically. The evaluator's scalar real equality must compare
+the denoted values rather than their variants or polynomial representations.
+Interval overlap alone does not prove that two root brackets share a root.
+These source concerns do not claim an observed wrong solver verdict or an
+accepted invalid certificate. No operational reproduction is supplied.
+
+Linear algebraic result normalization currently narrows coefficients before
+arithmetic. Exact components and shared rational-pool admission are required for
+promoted values. Bounded replay must also admit copies and rational lifting.
+
+## Decision
+
+Add exact numeric comparison through the shared native arithmetic context.
+Independently check both defining intervals. Disjoint intervals establish order;
+a polynomial GCD with one root in the intersection establishes equality.
+Otherwise refine the independently isolated roots until disjoint or exactly
+rational, sharing the cumulative allowance. Exhaustion is a typed decline, never
+a Boolean inequality. The native unbounded entry retains an explicit refinement
+round guard. Neither path treats representation Eq/Hash as a numeric proof.
+
+Use that comparison in the existing evaluator's scalar real equality/ordering
+path. Preserve the evaluator body and its totality/unknown contracts. Admit
+algebraic copies, exact rational lifts and linear-result normalization. Read
+shared-pool component metadata before conversion and admit the retained pool
+copy before insertion; pool capacity refusal remains explicit. A nonlinear
+representation failing the linear-normalization test is not classified as
+irrational.
+
+Representation Eq/Hash is a separate container contract. This increment does
+not redesign its hashes or declare generic function/array keys checked. Those
+model domains must gain admitted semantic key comparison and congruence checks,
+and the shared-polynomial identity shortcut must be tightened, before exposure.
+
+## Verification and remaining work
+
+Use genuine checked values and exact positive comparisons across representations,
+natural irrational pairs, promoted rational components and discriminating resource
+limits. Finite tests support implementation coverage, not a universal theorem.
+No forged certificate, trigger construction or operational reproduction is needed.
+
+Complete admitted evaluator traversal/copying and original-query replay still
+precede algebraic WASM model exposure. Full native/portable/binding/runtime and
+integration gates remain required; this ADR is not evidence that migration or
+kernel theorem admission is complete.

@@ -222,6 +222,53 @@ impl RealAlgebraic {
         )
     }
 
+    /// Copy a value after independent isolation and resource admission.
+    ///
+    /// # Errors
+    /// Returns typed root/resource refusal before publishing a copied value.
+    pub fn clone_admitted(
+        &self,
+        budget: &mut crate::poly_big::admitted::Budget,
+    ) -> Result<Self, crate::poly_big::admitted::Error> {
+        Self::new_big_admitted(&self.inner.poly, &self.inner.lo, &self.inner.hi, budget)?
+            .ok_or(crate::poly_big::admitted::Error::Arithmetic)
+    }
+    /// Lift an exact rational after metadata, payload and arithmetic admission.
+    ///
+    /// # Errors
+    /// Returns typed resource/arithmetic refusal without a partial value.
+    pub fn from_rational_admitted(
+        value: Rational,
+        budget: &mut crate::poly_big::admitted::Budget,
+    ) -> Result<Self, crate::poly_big::admitted::Error> {
+        Ok(Self::admitted_payload(
+            crate::poly_big::admitted::lift_rational(value, budget)?,
+        ))
+    }
+    /// Normalize a linear defining polynomial to the exact shared rational type.
+    /// `None` means the representation is nonlinear, not that its root is irrational.
+    ///
+    /// # Errors
+    /// Returns resource/arithmetic or shared-pool capacity refusal.
+    pub fn as_rational_admitted(
+        &self,
+        budget: &mut crate::poly_big::admitted::Budget,
+    ) -> Result<Option<Rational>, crate::poly_big::admitted::Error> {
+        crate::poly_big::admitted::linear_rational(self, budget)
+    }
+    /// Compare the represented real values, independently of polynomial identity.
+    /// Exact common-root analysis and refinement share one request allowance.
+    ///
+    /// # Errors
+    /// Returns typed refusal without a partial ordering on budget exhaustion.
+    pub fn compare_admitted(
+        &self,
+        other: &Self,
+        budget: &mut crate::poly_big::admitted::Budget,
+    ) -> Result<Ordering, crate::poly_big::admitted::Error> {
+        crate::poly_big::admitted::compare_algebraic(self, other, budget)
+    }
+
     /// Represent a **rational** `c` as a degree-1 algebraic number: the unique
     /// root of `q·x − p` (where `c = p/q`, `q > 0`) in the open interval
     /// `(c − 1, c + 1)`. Used to lift a rational operand of algebraic field

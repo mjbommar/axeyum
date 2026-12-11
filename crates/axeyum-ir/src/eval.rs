@@ -778,6 +778,9 @@ fn apply(op: Op, vals: &[Value]) -> Result<Value, IrError> {
         Op::Eq if is_real_value(&vals[0]) || is_real_value(&vals[1]) => {
             Value::Bool(real_cmp(&vals[0], &vals[1])?.is_eq())
         }
+        Op::Eq if is_real_value(&vals[0]) && is_real_value(&vals[1]) && has_algebraic(vals) => {
+            Value::Bool(real_cmp(&vals[0], &vals[1])?.is_eq())
+        }
         Op::Eq => Value::Bool(vals[0] == vals[1]),
         Op::Ite => {
             if b(&vals[0]) {
@@ -1132,26 +1135,11 @@ fn as_algebraic(v: &Value) -> Option<crate::real_algebraic::RealAlgebraic> {
 /// degree 1 (`q·x − p`), the value is the exact rational `p/q` — return
 /// [`Value::Real`] so the model stays rational; otherwise [`Value::RealAlgebraic`].
 fn algebraic_to_value(a: crate::real_algebraic::RealAlgebraic) -> Value {
-    // A degree-1 (constant-term) defining poly `q·x + r` denotes the exact rational
-    // `−r/q`. Only attempt the rational collapse when the poly fits `i128` (it does
-    // for any genuinely degree-1 case); a non-`i128`-fitting poly is necessarily
-    // higher-degree and stays algebraic.
-    if let Some(poly) = a.defining_poly_i128() {
-        // Trimmed degree.
-        let mut deg = poly.len();
-        while deg > 0 && poly[deg - 1] == 0 {
-            deg -= 1;
-        }
-        if deg == 2 {
-            // q·x + r with q ≠ 0 ⇒ rational root −r/q.
-            let r = poly[0];
-            let q = poly[1];
-            if let Some(c) = crate::rational::Rational::checked_new(-r, q) {
-                return Value::Real(c);
-            }
-        }
+    if let Ok(Some(value)) = crate::poly_big::admitted::linear_rational_unbounded(&a) {
+        Value::Real(value)
+    } else {
+        Value::RealAlgebraic(a)
     }
-    Value::RealAlgebraic(a)
 }
 
 /// `−α` for an algebraic (or lifted-rational) operand, as a [`Value`]. Declines
@@ -1193,8 +1181,8 @@ fn algebraic_mul(lhs: &Value, rhs: &Value, op: &'static str) -> Result<Value, Ir
 /// Compares two real-sorted operands exactly, supporting *algebraic* operands
 /// (ADR-0038): rational vs rational uses cross-multiplication; an algebraic
 /// number vs a rational refines its isolating interval ([`crate::RealAlgebraic::compare_rational`]);
-/// two algebraic numbers compare equal via root-aware [`PartialEq`] and otherwise
-/// by refining both isolating intervals until disjoint.
+/// two algebraic numbers use exact common-root analysis and otherwise refine
+/// independently checked intervals until disjoint. Representation Eq is not used.
 ///
 /// Reports [`IrError::ArithmeticOverflow`] (`op: "real_cmp"`) on any `i128`
 /// overflow or a refinement that does not converge — never a panic, never a wrong
@@ -1217,39 +1205,14 @@ fn real_cmp(a: &Value, b: &Value) -> Result<core::cmp::Ordering, IrError> {
     }
 }
 
-/// Exact ordering of two real algebraic numbers: equal (root-aware) ⇒ `Equal`;
-/// otherwise refine both isolating intervals until disjoint and order by position.
+/// Exact numeric ordering of two independently isolated algebraic values.
+/// A common root establishes equality; otherwise refinement establishes order.
 /// Returns `None` on overflow or non-convergence (caller maps to overflow).
 fn algebraic_cmp(
     x: &crate::real_algebraic::RealAlgebraic,
     y: &crate::real_algebraic::RealAlgebraic,
 ) -> Option<core::cmp::Ordering> {
-    if x == y {
-        return Some(core::cmp::Ordering::Equal);
-    }
-    // Distinct values: compare `x` against each endpoint of `y`'s interval to
-    // locate it. `x` is one fixed root; `y`'s interval brackets a *different*
-    // value, so comparing `x` to `y`'s rational endpoints decides the order once
-    // `x` falls cleanly on one side. We refine `y`'s bracket via its endpoints.
-    let (ylo, yhi) = y.interval_big();
-    // If x ≤ ylo then x < y (x is below y's whole bracket); if x ≥ yhi then x > y.
-    match x.compare_big(&ylo)? {
-        core::cmp::Ordering::Less | core::cmp::Ordering::Equal => {
-            return Some(core::cmp::Ordering::Less);
-        }
-        core::cmp::Ordering::Greater => {}
-    }
-    match x.compare_big(&yhi)? {
-        core::cmp::Ordering::Greater | core::cmp::Ordering::Equal => {
-            return Some(core::cmp::Ordering::Greater);
-        }
-        core::cmp::Ordering::Less => {}
-    }
-    // x lies strictly inside y's bracket but x != y: the values are distinct yet
-    // both inside (lo, hi). Decline (overflow path) rather than guess — slice 1
-    // does not need this case (the decider compares an algebraic witness only to
-    // rationals). Sound: returns None → caller reports overflow → graceful unknown.
-    None
+    crate::poly_big::admitted::compare_algebraic_unbounded(x, y).ok()
 }
 
 /// The bit-vector width an operand value carries (`Bv`/`WideBv`), else `None`.

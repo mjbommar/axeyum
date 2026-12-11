@@ -17,6 +17,12 @@ pub use determinant::determinant;
 mod field;
 pub(super) use field::Input as FieldInput;
 pub(crate) use field::{combine_admitted, negate_admitted};
+#[path = "admitted_value.rs"]
+mod value;
+pub(crate) use value::{
+    compare_algebraic, compare_algebraic_unbounded, lift_rational, linear_rational,
+    linear_rational_unbounded,
+};
 
 /// Request-wide numeric limits. All counters are cumulative; none is refunded.
 #[derive(Clone, Copy, Debug)]
@@ -84,6 +90,8 @@ pub enum Error {
     Arithmetic,
     /// A native structural/round guard declined the computed field operation.
     Declined,
+    /// The shared append-only rational pool declined a promoted result.
+    RationalPool,
 }
 /// One mutable allowance shared by preparation and every later query.
 pub struct Budget {
@@ -771,6 +779,28 @@ mod tests {
             Err(Error::Refinements)
         );
         assert_eq!(signs.usage().refinements, 3);
+        let mut comparisons = Budget::new(Limits {
+            refinements: 2,
+            ..roomy()
+        });
+        let sqrt3 = crate::RealAlgebraic::new_big_admitted(
+            &polynomial(&[-3, 0, 1]),
+            &integer(1),
+            &integer(2),
+            &mut comparisons,
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(
+            value.compare_admitted(&sqrt3, &mut comparisons),
+            Ok(Ordering::Less)
+        );
+        assert_eq!(comparisons.usage().refinements, 2);
+        assert_eq!(
+            value.compare_admitted(&sqrt3, &mut comparisons),
+            Err(Error::Refinements)
+        );
+        assert_eq!(comparisons.usage().refinements, 2);
     }
     #[test]
     fn admitted_polynomial_signs_are_exact() {

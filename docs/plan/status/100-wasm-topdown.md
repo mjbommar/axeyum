@@ -19,10 +19,11 @@ admission. Native138/all seven integrations115/all-target Clippy PASS. Actual
 wasm32 IR build/target Clippy PASS. Four isolated guards each kill exactly one
 intended test among138; combined independent audit PASS. Initial field Clippy
 stopped before tests on borrowed-view ownership lint; Copy/Clone fix is verified.
-These are logical allowances, not hard heap/time guarantees. No algebraic model
-wire is enabled: admitted value copies/lift/collapse, exact numeric equality,
-model-key congruence and full original replay remain. Source-only concerns are
-recorded; no executed wrong verdict or accepted invalid certificate is claimed.
+These are logical allowances, not hard heap/time guarantees. ADR5240 now adds
+admitted copies/lift/linear normalization and numeric real comparison, wiring
+scalar equality/ordering through the native evaluator. Six tests are pending.
+No algebraic wire is enabled: admitted traversal, key congruence and full
+original replay remain. No executed wrong verdict or invalid certificate claim.
 Frozen aac core-gates-v4:2011 full release solver tests PASS. V3 workspace build
 passed but proc-macro listing lacked the Rust shared-library path; V4 verifies
 identical sources and resumes with the corrected environment. CAS2344passed/

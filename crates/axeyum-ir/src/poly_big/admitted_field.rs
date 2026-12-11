@@ -26,13 +26,13 @@ impl<'a> Input<'a> {
         }
     }
 }
-struct Operand {
-    polynomial: Polynomial,
-    lo: BigRational,
-    hi: BigRational,
+pub(super) struct Operand {
+    pub(super) polynomial: Polynomial,
+    pub(super) lo: BigRational,
+    pub(super) hi: BigRational,
 }
 impl Operand {
-    fn refine(&mut self, arithmetic: &mut Arithmetic<'_>) -> Result<Sign, Error> {
+    pub(super) fn refine(&mut self, arithmetic: &mut Arithmetic<'_>) -> Result<Sign, Error> {
         let mid = midpoint(&self.lo, &self.hi, arithmetic)?;
         let sign = big_sign(&arithmetic.eval(&self.polynomial, &mid)?);
         if sign == Sign::Zero {
@@ -371,7 +371,7 @@ impl Arithmetic<'_> {
             hi,
         })
     }
-    fn checked_field_result(
+    pub(super) fn checked_field_result(
         &mut self,
         polynomial: Vec<BigInt>,
         lo: BigRational,
