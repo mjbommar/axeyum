@@ -18,6 +18,9 @@ checkpointd0ce31e7f independently2343CAS/11ignored/1guard PASS; not integrated.
 Accepted native signature registry170 lives on isolated checkpoints, not primary.
 Combined isolated candidateb2168f79e preserves expanded normal-form cases and
 homology routes; static/source identity PASS, fresh full validation queue live.
+Separate real-set canonicalization fixa31c1b37b: regression failed before fix;
+check/Clippy/16focused/2344CAS+11ignored independently PASS; not integrated.
+Combined host-overlap-v1 now compiles in third8G slot; original gates retained.
 Next: finish component and combined gates; integrate validated code/registry/docs,
 rebuild/recheck actual primary package,
 then rerun full aggregate. Warmed samples do not clear the failed sweep.

@@ -101,3 +101,24 @@ Full archive hash verification and original-byte preservation passed before loca
 duplicate removal, recovering1261056000bytes. v8 stopped before copying because
 its launching shell itself referenced the source; v9 was launched separately.
 Receipts and failures are retained under `/var/tmp/axeyum-wasm-idle-cache-offload-vN`.
+
+## Additional native fix and overlapping host validation
+
+Real-set canonicalization follow-upa1a518a2e independently passed native
+check/Clippy/16focused/2344CAS+11ignored. Ordinary constructor regression
+failed before normalization cleared absent-endpoint inclusion flags. This fix
+is separate from frozen combinedb2168f79e and has not been imported into primary.
+The expanded integration reviewv2 pins its exact source/lane paths and audit.
+
+`combined-host-overlap-v1` now runs the same combined source's fresh host checks
+in the available third8G slot while the original40G workspace/kernel and8G
+homology controls remain live. Its165native/30WASM source identity is verified
+before input capture. `combined-host-overlap-independent-v1` is queued to list
+retained actual binaries, compare full parent populations, and audit frozen
+source/stage exits. No fresh host pass yet; all original integration gates remain
+required. Candidate worktree stays frozen while these measurements run.
+
+Review manifest `/var/tmp/axeyum-wasm-combined-primary-import-review-v2.json`
+retains the primary/candidate hashes,42candidate imports,3generated indexes,
+2preserved primary records and the3explicit additional native-fix paths. It is
+a proposed import review, not performed integration or deployment.
