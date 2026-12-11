@@ -273,3 +273,23 @@ run. The controller is currently at debug compilation; it records raw Cargo
 WASM header/hash checks only after successful builds, without bindgen or runtime
 execution. Existing actual-runtime/replay/independent gates remain unchanged
 and required; compile preparation cannot substitute for them.
+
+## Normal-form component full workspace checkpoint
+
+`normalforms-runtime-workspace-kernel-v2` and independent-v3 both exited0.
+All26metadata-authority library binaries were independently listed and their
+actual event populations reconciled:8920passed/0failed/16ignored. Kernel
+2654passed/0failed/1ignored; CAS2324passed/11ignored; solver2010passed;
+WASM host216passed. Input frame
+312dc24c4c5b053db11b494fd84de6cc4df34210cc96a0cc8d29ca3d67e45e09
+. Per-binary hashes, ignored names and populations remain in
+`normalforms-runtime-workspace-kernel-v2-independent-audit.json`.
+
+This is actual normal-form component23300b0fc workspace evidence, not later
+combined/corrected source, every feature combination, actual runtime, universal
+correctness or full aggregate completion. Existing broad-v4 now executes its
+explicit full-feature solver and all-target checks; independent broad audit
+remains pending. Its source/cache stay frozen until that audit releases them.
+
+Corrected0873debug wasm32 compile preparation has passed; release build and
+all actual runtime/replay/guard audits remain separate and pending.

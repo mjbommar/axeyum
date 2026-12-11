@@ -370,12 +370,14 @@ Isolated real-set fixa31c1b37b:regression failed before fix; check/Clippy/
 Original homology wire controls FINISHED FAILED:8one-test kills,2copy-guard
 SURVIVALS. Corrected0873f7272 check/Clippy/1focused/225host PASS; its2fresh
 deletion checks and independent audit remain pending. Actual wasm32 debug/
-release build preparation started in spare8G slot; no runtime execution yet.
+release build preparation active in spare8G slot; debug wasm32 compile PASS,
+release/runtime execution pending.
 Corrected0873source remains frozen in isolated realsets worktree. Its bridge,
 fresh replay, actual debug/release runtime,26-library workspace/kernel, full
 solver/all-target and6front-door/frontier suites plus audits are queued/live.
-Frontier outputs explicitly go outside tracked inputs. Actual normal-form
-component workspace/kernel run remains live; no source under test was edited.
+Frontier outputs explicitly go outside tracked inputs. Normal-form component
+workspace independently PASS:26libraries,8920passed/16ignored, kernel2654/1.
+Its explicit full-solver/all-target gates live. No source under test was edited.
 9unstarted old combined controllers superseded; originals/receipts retained.
 Inactive caches archived with full hashes/positive binary lists; active caches
 unchanged. Proposed corrected import reviewv3 pins51paths:46imports,3generated
