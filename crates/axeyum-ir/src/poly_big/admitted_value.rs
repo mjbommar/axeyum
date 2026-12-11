@@ -259,34 +259,34 @@ mod tests {
     #[test]
     fn native_scalar_equality_and_normalization_use_exact_real_values() {
         let mut budget = roomy();
-        let a = root(&[-2, 0, 1], &mut budget);
-        let b = root(&[-4, 0, 2], &mut budget);
+        let sqrt_two = root(&[-2, 0, 1], &mut budget);
+        let scaled_root = root(&[-4, 0, 2], &mut budget);
         let mut arena = TermArena::new();
-        let x = arena.declare("x", Sort::Real).unwrap();
-        let y = arena.declare("y", Sort::Real).unwrap();
-        let xt = arena.var(x);
-        let yt = arena.var(y);
-        let equal = arena.eq(xt, yt).unwrap();
+        let left_symbol = arena.declare("left_symbol", Sort::Real).unwrap();
+        let right_symbol = arena.declare("right_symbol", Sort::Real).unwrap();
+        let left_term = arena.var(left_symbol);
+        let right_term = arena.var(right_symbol);
+        let equal = arena.eq(left_term, right_term).unwrap();
         let mut assignment = Assignment::new();
-        assignment.set(x, Value::RealAlgebraic(a));
-        assignment.set(y, Value::RealAlgebraic(b));
+        assignment.set(left_symbol, Value::RealAlgebraic(sqrt_two));
+        assignment.set(right_symbol, Value::RealAlgebraic(scaled_root));
         assert_eq!(eval(&arena, equal, &assignment), Ok(Value::Bool(true)));
-        let c = root(&[-3, 0, 1], &mut budget);
-        assignment.set(y, Value::RealAlgebraic(c));
-        let less = arena.real_lt(xt, yt).unwrap();
+        let sqrt_three = root(&[-3, 0, 1], &mut budget);
+        assignment.set(right_symbol, Value::RealAlgebraic(sqrt_three));
+        let less = arena.real_lt(left_term, right_term).unwrap();
         assert_eq!(eval(&arena, less, &assignment), Ok(Value::Bool(true)));
         let exact = BigRational::from((BigInt::from(1u32) << 140usize) + BigInt::from(1));
         let rational = Rational::from_big_rational(&exact).unwrap();
         assignment.set(
-            x,
+            left_symbol,
             Value::RealAlgebraic(
                 RealAlgebraic::from_rational_admitted(rational, &mut budget).unwrap(),
             ),
         );
         let literal = arena.real_const(rational);
-        let equal = arena.eq(xt, literal).unwrap();
+        let equal = arena.eq(left_term, literal).unwrap();
         assert_eq!(eval(&arena, equal, &assignment), Ok(Value::Bool(true)));
-        let neg = arena.real_neg(xt).unwrap();
+        let neg = arena.real_neg(left_term).unwrap();
         assert_eq!(
             eval(&arena, neg, &assignment),
             Ok(Value::Real(rational.checked_neg().unwrap()))
