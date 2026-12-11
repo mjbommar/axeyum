@@ -449,3 +449,29 @@ started actual26-library workspace/kernel validation. Preserve that live run
 and its local cache/source. Its independent binary audit, broad-v2, six
 front-door-v3 suites and final primary integration/actual package/full aggregate
 remain required. Main primary Rust/package is still the earlier0a0checkpoint.
+
+## Binary-extension source review and finite samples — 2026-12-11
+
+Read-only review retained in `/var/tmp/axeyum-wasm-binary-extension-exposure-review-v1.json`
+(module SHA256 `f4b97011887a11a6753fbcdc553be6611c5ae4648b5b333bcafade00c0464e61`).
+Field construction produces and checks irreducibility evidence; trace limits bound
+field/polynomial degree and candidate population. Long-cycle shard combination
+checks matching parameters, complete indices, contiguous coverage and checked
+sums, but does not re-enumerate each supplied shard. A public aggregation API
+must preserve that distinction. Proposed admission must cover polynomial work,
+class/shard vectors, sorting, dense Hankel cells, BigInt intermediates and output
+under one request allowance, with wasm32 addressability checked separately.
+These are source observations and proposed obligations, not an invalid-receipt
+acceptance report, new route or performance result.
+
+`binary-extension-samples-v1-receipt.json` independently records two actual
+one-test passes from the retained realsets-green executable (SHA256 `69ef2b7206bebd5846049f0f2966db2400583a707f7f090137f14233d860d908`).
+Reviewed module bytes match its source commit. Tests compare small-field trace
+formulas and exact Hankel determinants, including the zero-determinant case.
+This is finite native evidence, not a fresh crate build or WASM execution.
+
+Import reviewv4 refreshes all51paths against primary0e58db4aa and unchanged
+candidate0873f7272:46imports,3generated indexes,2primary records preserved.
+It records completed versus pending audits using the corrected v2 controller
+names. Primary HEAD must be rechecked again before import. Candidate workspace
+controller250615 remains live compiling the kernel; no source under test changed.
