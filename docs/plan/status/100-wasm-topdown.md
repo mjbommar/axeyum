@@ -20,8 +20,10 @@ controls each kill exactly one intended test among132; combined audit PASS.
 The sign grid is72 finite comparisons, not a universal mathematical proof.
 Limits admit cumulative degree/precision/work/slots/nominal storage/refinements
 and matrix dimension, not hard heap/time guarantees. No algebraic wire is enabled;
-bivariate/Sylvester construction, integer normalization, complete field resultants
-and full original replay remain. General neg/add/mul work is source-reviewed.
+General neg/add/mul now shares bivariate/Sylvester construction, integer
+normalization, resultant/refinement and rational-collapse work under one context.
+Six new field regressions are written; native/portable/guard execution pending.
+Complete conversion/output and original model replay remain before wire exposure.
 Frozen aac core-gates-v4:2011 full release solver tests PASS. V3 workspace build
 passed but direct proc-macro listing lacked the Rust shared-library path. V4
 verifies identical sources, preserves completed results and resumes workspace

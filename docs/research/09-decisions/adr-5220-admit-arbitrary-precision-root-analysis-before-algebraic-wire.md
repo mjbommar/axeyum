@@ -60,13 +60,24 @@ admitted before execution. The independent Leibniz determinant remains the
 differential reference. This is a prerequisite for admitting full field
 resultants, not an algebraic WASM model route by itself.
 
+The general native/admitted field driver now shares bivariate substitution,
+Sylvester construction, exact denominator clearing, resultant squarefree work
+and result-root isolation. Dimension admission precedes dense construction.
+Integer LCM/products/quotients, endpoint arithmetic, payload copies and every
+refinement use the same context. Admitted entries independently validate both
+operands; legacy entries retain their caller-isolation contract and native
+structural/round guards. Rational collapse, negative scaling and zero products
+remain exact paths under this allowance. Negation validates its input/output
+isolation and admits copies. New general-field regressions are pending execution.
+
 ## Consequences and remaining obligations
 
 This numeric foundation alone does not expose algebraic input or complete
 algebraic models. The checked algebraic constructor establishes exactly one root and the native
 endpoint sign bracket under this allowance before copying the owned payload.
-WASM conversion/output, resultants, algebraic field operations and
-original-query replay must also be admitted before enabling that wire kind.
+WASM conversion/output and complete original-query replay must also be
+admitted before enabling that wire kind. Field/resultant implementations require
+final-source validation before they can support that integration.
 No raw native intern IDs become cross-request handles. Existing legacy algebraic
 construction guarantees remain unchanged.
 

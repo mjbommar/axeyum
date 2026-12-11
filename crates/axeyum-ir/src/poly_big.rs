@@ -25,8 +25,6 @@
 /// Admitted arbitrary-precision root computation and request budgets.
 pub mod admitted;
 
-use core::cmp::Ordering;
-
 use axeyum_arith::big::BigInt;
 use axeyum_arith::big::BigRational;
 use axeyum_arith::big::Integer;
@@ -130,26 +128,7 @@ fn big_squarefree_part(p: &[BigRational], max_degree: usize) -> Option<BigVec> {
 /// LCM of denominators). The multiplier is positive ⇒ real roots unchanged. No
 /// coefficient-size cap (the bignum point), but the polynomial must be non-empty.
 fn big_to_int_poly(p: &[BigRational]) -> Option<Vec<BigInt>> {
-    if p.is_empty() {
-        return None;
-    }
-    let mut lcm = BigInt::one();
-    for c in p {
-        lcm = lcm.lcm(c.denom());
-    }
-    let mut out = Vec::with_capacity(p.len());
-    for c in p {
-        let scaled = c.numer() * &lcm;
-        let (q, rem) = scaled.div_rem(c.denom());
-        if !rem.is_zero() {
-            return None;
-        }
-        out.push(q);
-    }
-    while out.len() > 1 && out.last().is_some_and(axeyum_arith::big::Zero::is_zero) {
-        out.pop();
-    }
-    Some(out)
+    admitted::Arithmetic::unlimited().integer_polynomial(p).ok()
 }
 
 /// Lift an LSB-first bignum-integer polynomial back to bignum-rational.
@@ -235,93 +214,6 @@ fn big_count_roots_in(chain: &[BigVec], lo: &BigRational, hi: &BigRational) -> O
 // bignum). Coefficients (by y-exponent) are LSB-first bignum-rational polys in x.
 // ============================================================================
 
-/// Binomial `C(n, k)` as a `BigInt` (exact, never overflows).
-fn big_binom(n: usize, k: usize) -> BigInt {
-    if k > n {
-        return BigInt::zero();
-    }
-    let k = k.min(n - k);
-    let mut num = BigInt::one();
-    for i in 0..k {
-        num *= BigInt::from(n - i);
-        num /= BigInt::from(i + 1);
-    }
-    num
-}
-
-/// `p_α(y)`: coefficients constant in x (each a length-1 vector).
-fn big_const_coeffs(poly: &[BigInt]) -> Vec<BigVec> {
-    big_from_bigint(poly).into_iter().map(|c| vec![c]).collect()
-}
-
-/// `p_β(x − y)` as a poly in y whose coefficients are LSB-first polys in x.
-fn big_beta_of_x_minus_y(poly: &[BigInt]) -> Option<Vec<BigVec>> {
-    let trimmed = big_from_bigint(poly);
-    let n = big_degree(&trimmed)?;
-    if n == 0 || n > BIG_MAX_DEGREE {
-        return None;
-    }
-    let mut out: Vec<BigVec> = vec![Vec::new(); n + 1];
-    for (i, slot) in out.iter_mut().enumerate() {
-        let mut xcoeffs = vec![BigRational::zero(); n - i + 1];
-        let sign = if i % 2 == 0 { 1i32 } else { -1i32 };
-        for j in i..=n {
-            let bj = &trimmed[j];
-            if bj.is_zero() {
-                continue;
-            }
-            let c = big_binom(j, i);
-            let term = bj * BigRational::from(c) * BigRational::from(BigInt::from(sign));
-            xcoeffs[j - i] += term;
-        }
-        *slot = xcoeffs;
-    }
-    Some(out)
-}
-
-/// `y^{deg β}·p_β(x / y)` as a poly in y whose coefficients are polys in x.
-fn big_beta_homogenized(poly: &[BigInt]) -> Option<Vec<BigVec>> {
-    let trimmed = big_from_bigint(poly);
-    let n = big_degree(&trimmed)?;
-    if n == 0 || n > BIG_MAX_DEGREE {
-        return None;
-    }
-    let mut out: Vec<BigVec> = vec![vec![BigRational::zero()]; n + 1];
-    for (j, bj) in trimmed.iter().enumerate() {
-        if bj.is_zero() {
-            continue;
-        }
-        let k = n - j;
-        let mut xcoeffs = vec![BigRational::zero(); j + 1];
-        xcoeffs[j] = bj.clone();
-        out[k] = xcoeffs;
-    }
-    Some(out)
-}
-
-/// Build the Sylvester matrix (entries are bignum-rational polys in x).
-fn big_sylvester_matrix(p_coeffs: &[BigVec], q_coeffs: &[BigVec]) -> Option<Vec<Vec<BigVec>>> {
-    let m = p_coeffs.len().checked_sub(1)?;
-    let n = q_coeffs.len().checked_sub(1)?;
-    if m == 0 || n == 0 {
-        return None;
-    }
-    let dim = m + n;
-    let zero_cell = || vec![BigRational::zero()];
-    let mut mat: Vec<Vec<BigVec>> = vec![vec![zero_cell(); dim]; dim];
-    for (row, slot) in mat.iter_mut().take(n).enumerate() {
-        for (j, coeff) in p_coeffs.iter().rev().enumerate() {
-            slot[row + j].clone_from(coeff);
-        }
-    }
-    for (i, slot) in mat.iter_mut().skip(n).take(m).enumerate() {
-        for (j, coeff) in q_coeffs.iter().rev().enumerate() {
-            slot[i + j].clone_from(coeff);
-        }
-    }
-    Some(mat)
-}
-
 /// Permutation sign (+1 / −1) by inversion parity.
 fn permutation_sign(perm: &[usize]) -> i32 {
     let mut inv = 0usize;
@@ -395,238 +287,11 @@ pub fn big_determinant(mat: &[Vec<BigVec>]) -> BigVec {
         .expect("valid native determinant matrix")
 }
 
-/// `Res_y(p_α, p_β')` → squarefree integer (bignum) polynomial. `None` on a
-/// degenerate / constant resultant or a guard trip.
-fn big_resultant_then_squarefree(pa: &[BigVec], pb: &[BigVec]) -> Option<Vec<BigInt>> {
-    let m = pa.len().checked_sub(1)?;
-    let n = pb.len().checked_sub(1)?;
-    // `dim = m + n` is the Sylvester-matrix dimension and the Leibniz `O(dim!)`
-    // cost driver: cap it HARD so a high-degree combination declines fast instead
-    // of hanging on a factorial determinant.
-    if m == 0 || n == 0 || m + n > BIG_MAX_SYLVESTER_DIM {
-        return None;
-    }
-    let mat = big_sylvester_matrix(pa, pb)?;
-    let det = big_determinant(&mat);
-    if det.iter().all(axeyum_arith::big::Zero::is_zero) {
-        return None;
-    }
-    let res_int = big_to_int_poly(&det)?;
-    if res_int.len() <= 1 {
-        return None;
-    }
-    let rat = bigint_poly_to_rat(&res_int);
-    let sqfree = big_squarefree_part(&rat, BIG_MAX_DEGREE_GUARD)?;
-    let q = big_to_int_poly(&sqfree)?;
-    if q.len() <= 1 || q.last().is_some_and(axeyum_arith::big::Zero::is_zero) {
-        return None;
-    }
-    Some(q)
-}
-
-// ============================================================================
-// Operand-interval refinement (mirrors RealAlgebraic::refine_once in bignum).
-// ============================================================================
-
-/// A bignum view of one operand's defining poly + isolating interval, used purely
-/// to narrow the interval toward the operand's root.
-struct Operand {
-    poly: BigVec,
-    lo: BigRational,
-    hi: BigRational,
-}
-
-impl Operand {
-    fn new(poly: &[BigInt], lo: BigRational, hi: BigRational) -> Operand {
-        Operand {
-            poly: big_from_bigint(poly),
-            lo,
-            hi,
-        }
-    }
-
-    /// One bisection step keeping the half straddling the root. Returns the
-    /// midpoint sign; `Sign::Zero` ⇒ the interval collapsed onto an exact root.
-    fn refine_once(&mut self) -> Sign {
-        let two = BigRational::from(BigInt::from(2));
-        let mid = (&self.lo + &self.hi) / two;
-        let smid = big_sign(&big_eval(&self.poly, &mid));
-        if smid == Sign::Zero {
-            self.lo = mid.clone();
-            self.hi = mid;
-            return Sign::Zero;
-        }
-        let slo = big_sign(&big_eval(&self.poly, &self.lo));
-        if slo == smid {
-            self.lo = mid;
-        } else {
-            self.hi = mid;
-        }
-        smid
-    }
-}
-
-/// The candidate result interval for `α ∘ β`.
-fn combined_interval(a: &Operand, b: &Operand, how: Combine) -> (BigRational, BigRational) {
-    match how {
-        Combine::Sum => (&a.lo + &b.lo, &a.hi + &b.hi),
-        Combine::Product => {
-            let p = [&a.lo * &b.lo, &a.lo * &b.hi, &a.hi * &b.lo, &a.hi * &b.hi];
-            let mut lo = p[0].clone();
-            let mut hi = p[0].clone();
-            for q in &p[1..] {
-                if *q < lo {
-                    lo = q.clone();
-                }
-                if *q > hi {
-                    hi = q.clone();
-                }
-            }
-            (lo, hi)
-        }
-    }
-}
-
-/// `p(x − c)` — the defining polynomial of `α + c` when `p` defines `α`. Exact
-/// composition by Horner over `(x − c)`.
-fn big_shift_by_rational(poly: &[BigRational], c: &BigRational) -> BigVec {
-    let x_minus_c = vec![-c.clone(), BigRational::one()];
-    let mut acc: BigVec = vec![BigRational::zero()];
-    for coeff in poly.iter().rev() {
-        acc = big_add(&big_mul(&acc, &x_minus_c), core::slice::from_ref(coeff));
-    }
-    big_trim(acc)
-}
-
-/// `p(x / c)` for `c ≠ 0` — the defining polynomial of `α · c` when `p` defines
-/// `α`. Coefficient `aᵢ` becomes `aᵢ / cⁱ`.
-fn big_scale_by_rational(poly: &[BigRational], c: &BigRational) -> BigVec {
-    let mut power = BigRational::one();
-    let mut out = Vec::with_capacity(poly.len());
-    for coeff in poly {
-        out.push(coeff / &power);
-        power = &power * c;
-    }
-    big_trim(out)
-}
-
-/// `α ∘ c` where `c` is the **exact rational value** of one operand and `other`
-/// is the remaining algebraic operand.
-///
-/// A rational operand needs no resultant at all: `α + c` is a root of `p(x − c)`
-/// and `α · c` (for `c ≠ 0`) a root of `p(x / c)`, in the correspondingly shifted
-/// / scaled interval — a bijection of `p`'s roots onto the composed poly's, so the
-/// operand's own isolation carries over instead of having to be re-established by
-/// a Sturm count inside an interval that may bracket several roots of a resultant.
-///
-/// That distinction is the whole point: the resultant route reaches the rational
-/// operand's interval only by bisection, and bisecting toward a *rational* root
-/// lands the midpoint **on** it — `refine_once` reports [`Sign::Zero`] and the
-/// interval collapses to a point, which no isolation test can ever accept. Every
-/// rational lifted by `RealAlgebraic::from_rational` hits that on its first
-/// refinement (its interval is `(c−1, c+1)`, midpoint exactly `c`), so before this
-/// path `1 + α` simply declined whenever the initial combined interval was too
-/// wide to isolate.
-///
-/// The result is still accepted only under the same criterion as [`combine`]:
-/// strictly opposite endpoint signs and an exact Sturm count of `1`.
-fn combine_with_rational(other: &Operand, c: &BigRational, how: Combine) -> Option<BigAlgebraic> {
-    if other.lo.cmp(&other.hi) != Ordering::Less {
-        return None;
-    }
-    let (composed, lo, hi) = match how {
-        Combine::Sum => (
-            big_shift_by_rational(&other.poly, c),
-            &other.lo + c,
-            &other.hi + c,
-        ),
-        Combine::Product => {
-            if c.is_zero() {
-                // `α · 0 = 0` exactly: the unique root of `x` in `(−1, 1)`.
-                return Some(BigAlgebraic {
-                    poly: vec![BigInt::zero(), BigInt::one()],
-                    lo: -BigRational::one(),
-                    hi: BigRational::one(),
-                });
-            }
-            let (x, y) = (&other.lo * c, &other.hi * c);
-            let (lo, hi) = if x < y { (x, y) } else { (y, x) };
-            (big_scale_by_rational(&other.poly, c), lo, hi)
-        }
-    };
-    let sqfree = big_squarefree_part(&composed, BIG_MAX_DEGREE_GUARD)?;
-    let poly = big_to_int_poly(&sqfree)?;
-    if poly.len() <= 1 {
-        return None;
-    }
-    let qrat = bigint_poly_to_rat(&poly);
-    let (slo, shi) = (
-        big_sign(&big_eval(&qrat, &lo)),
-        big_sign(&big_eval(&qrat, &hi)),
-    );
-    if slo == Sign::Zero || shi == Sign::Zero || slo == shi {
-        return None;
-    }
-    let chain = big_sturm_chain(&qrat, BIG_MAX_DEGREE_GUARD)?;
-    if big_count_roots_in(&chain, &lo, &hi)? != 1 {
-        return None;
-    }
-    Some(BigAlgebraic { poly, lo, hi })
-}
-
-/// Identify the unique root of squarefree `q` equal to `α ∘ β` and return it (in
-/// bignum). Mirrors `real_algebraic::combine_via_interval`.
-fn combine(a: &Operand, b: &Operand, q: &[BigInt], how: Combine) -> Option<BigAlgebraic> {
-    let qrat = bigint_poly_to_rat(q);
-    let chain = big_sturm_chain(&qrat, BIG_MAX_DEGREE_GUARD)?;
-
-    let mut pa = Operand {
-        poly: a.poly.clone(),
-        lo: a.lo.clone(),
-        hi: a.hi.clone(),
-    };
-    let mut pb = Operand {
-        poly: b.poly.clone(),
-        lo: b.lo.clone(),
-        hi: b.hi.clone(),
-    };
-
-    for _ in 0..BIG_COMBINE_REFINE_ROUNDS {
-        let (lo, hi) = combined_interval(&pa, &pb, how);
-        if lo.cmp(&hi) != Ordering::Less {
-            return None;
-        }
-        let slo = big_sign(&big_eval(&qrat, &lo));
-        let shi = big_sign(&big_eval(&qrat, &hi));
-        if slo != Sign::Zero && shi != Sign::Zero {
-            let count = big_count_roots_in(&chain, &lo, &hi)?;
-            if count == 1 && slo != shi {
-                return Some(BigAlgebraic {
-                    poly: q.to_vec(),
-                    lo,
-                    hi,
-                });
-            }
-        }
-        // A midpoint that evaluates to zero lies strictly inside an interval
-        // holding exactly one root, so it IS that root: the operand is exactly the
-        // rational `mid`. That is more information, not less — take the exact
-        // shift/scale route rather than declining.
-        if pa.refine_once() == Sign::Zero {
-            return combine_with_rational(&pb, &pa.lo, how);
-        }
-        if pb.refine_once() == Sign::Zero {
-            return combine_with_rational(&pa, &pb.lo, how);
-        }
-    }
-    None
-}
-
 /// Compute `α + β` (resp. `α · β`) for two algebraic numbers in arbitrary
 /// precision: build the resultant, take its squarefree part, and Sturm-isolate the
 /// unique result root. Returns the final defining poly + isolating interval in
 /// bignum form (exactly [`crate::RealAlgebraic`]'s storage), or `None` on a
-/// degree/dimension/round-cap trip (graceful decline, never OOM/hang).
+/// degree/dimension/round-cap trip. Shape guards are not heap/time guarantees.
 #[must_use]
 pub fn combine_retry(
     a_poly: &[BigInt],
@@ -637,15 +302,21 @@ pub fn combine_retry(
     b_hi: &BigRational,
     how: Combine,
 ) -> Option<BigAlgebraic> {
-    let pa = big_const_coeffs(a_poly);
-    let pb = match how {
-        Combine::Sum => big_beta_of_x_minus_y(b_poly)?,
-        Combine::Product => big_beta_homogenized(b_poly)?,
-    };
-    let q = big_resultant_then_squarefree(&pa, &pb)?;
-    let a = Operand::new(a_poly, a_lo.clone(), a_hi.clone());
-    let b = Operand::new(b_poly, b_lo.clone(), b_hi.clone());
-    combine(&a, &b, &q, how)
+    admitted::Arithmetic::unlimited()
+        .field_result(
+            admitted::FieldInput {
+                polynomial: a_poly,
+                lo: a_lo,
+                hi: a_hi,
+            },
+            admitted::FieldInput {
+                polynomial: b_poly,
+                lo: b_lo,
+                hi: b_hi,
+            },
+            how,
+        )
+        .ok()
 }
 
 // ============================================================================

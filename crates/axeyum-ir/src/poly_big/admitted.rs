@@ -13,6 +13,10 @@ mod algebraic;
 mod determinant;
 pub(crate) use algebraic::{compare_isolated, isolated_payload, sign_isolated};
 pub use determinant::determinant;
+#[path = "admitted_field.rs"]
+mod field;
+pub(super) use field::Input as FieldInput;
+pub(crate) use field::{combine_admitted, negate_admitted};
 
 /// Request-wide numeric limits. All counters are cumulative; none is refunded.
 #[derive(Clone, Copy, Debug)]
@@ -78,6 +82,8 @@ pub enum Error {
     Refinements,
     /// Zero polynomial, invalid interval, or failed exact arithmetic invariant.
     Arithmetic,
+    /// A native structural/round guard declined the computed field operation.
+    Declined,
 }
 /// One mutable allowance shared by preparation and every later query.
 pub struct Budget {
@@ -149,6 +155,12 @@ impl<'a> Arithmetic<'a> {
         Self {
             budget: Some(budget),
         }
+    }
+    fn refine(&mut self) -> Result<(), Error> {
+        if let Some(budget) = &mut self.budget {
+            budget.refinement()?;
+        }
+        Ok(())
     }
     fn visits(&mut self, n: usize) -> Result<(), Error> {
         if let Some(b) = &mut self.budget {

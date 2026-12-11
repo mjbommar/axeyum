@@ -507,13 +507,62 @@ impl RealAlgebraic {
     }
 
     /// The exact product `α · β`, computed in arbitrary precision (no float). A
-    /// [`RealAlgebraic`] is irrational by construction (never the rational `0`), so
-    /// `α · β` is the unique root of the squarefree part of the homogenized
+    /// rational operand is handled exactly, including zero. Otherwise `α · β`
+    /// is the unique root of the squarefree part of the homogenized
     /// resultant `Res_y(p_α(y), y^{deg β}·p_β(x / y))` inside the product of the
     /// operand intervals. `None` on a degree/dimension/round-cap trip.
     #[must_use]
     pub fn mul(&self, other: &RealAlgebraic) -> Option<RealAlgebraic> {
         self.combine(other, Combine::Product)
+    }
+
+    /// Exact negation with independently checked isolation and cumulative admission.
+    ///
+    /// # Errors
+    /// Returns typed admission/arithmetic refusal without a partial value.
+    pub fn neg_admitted(
+        &self,
+        budget: &mut crate::poly_big::admitted::Budget,
+    ) -> Result<Self, crate::poly_big::admitted::Error> {
+        Ok(Self::admitted_payload(
+            crate::poly_big::admitted::negate_admitted(self, budget)?,
+        ))
+    }
+    /// Exact general algebraic addition with all resultant/refinement work admitted.
+    ///
+    /// # Errors
+    /// Returns resource or native structural refusal without a partial value.
+    pub fn add_admitted(
+        &self,
+        other: &Self,
+        budget: &mut crate::poly_big::admitted::Budget,
+    ) -> Result<Self, crate::poly_big::admitted::Error> {
+        Ok(Self::admitted_payload(
+            crate::poly_big::admitted::combine_admitted(self, other, Combine::Sum, budget)?,
+        ))
+    }
+    /// Exact general algebraic multiplication with cumulative numeric admission.
+    /// Rational collapse and zero products use the same allowance.
+    ///
+    /// # Errors
+    /// Returns resource or native structural refusal without a partial value.
+    pub fn mul_admitted(
+        &self,
+        other: &Self,
+        budget: &mut crate::poly_big::admitted::Budget,
+    ) -> Result<Self, crate::poly_big::admitted::Error> {
+        Ok(Self::admitted_payload(
+            crate::poly_big::admitted::combine_admitted(self, other, Combine::Product, budget)?,
+        ))
+    }
+    fn admitted_payload(payload: BigAlgebraic) -> Self {
+        Self {
+            inner: Box::new(Repr {
+                poly: payload.poly,
+                lo: payload.lo,
+                hi: payload.hi,
+            }),
+        }
     }
 
     /// Shared driver for `add`/`mul`: run the bignum resultant → squarefree →

@@ -13,32 +13,40 @@ fn isolated_polynomial(
     arithmetic: &mut Arithmetic<'_>,
 ) -> Result<Option<(Vec<BigRational>, Sign)>, Error> {
     let original = arithmetic.input(polynomial)?;
-    let analysis = RootAnalysis::prepare(&original, arithmetic)?;
+    let Some(sign) = validate_isolation(&original, lo, hi, arithmetic)? else {
+        return Ok(None);
+    };
+    Ok(Some((original, sign)))
+}
+
+pub(super) fn validate_isolation(
+    original: &[BigRational],
+    lo: &BigRational,
+    hi: &BigRational,
+    arithmetic: &mut Arithmetic<'_>,
+) -> Result<Option<Sign>, Error> {
+    let analysis = RootAnalysis::prepare(original, arithmetic)?;
     if analysis.count_open_using(lo, hi, arithmetic)? != 1 {
         return Ok(None);
     }
-    let left = big_sign(&arithmetic.eval(&original, lo)?);
-    let right = big_sign(&arithmetic.eval(&original, hi)?);
+    let left = big_sign(&arithmetic.eval(original, lo)?);
+    let right = big_sign(&arithmetic.eval(original, hi)?);
     if !matches!(
         (left, right),
         (Sign::Neg, Sign::Pos) | (Sign::Pos, Sign::Neg)
     ) {
         return Ok(None);
     }
-    Ok(Some((original, left)))
+    Ok(Some(left))
 }
 
 // One cumulative bisection allowance, also used by rational comparison.
-fn midpoint(
+pub(super) fn midpoint(
     lo: &BigRational,
     hi: &BigRational,
     arithmetic: &mut Arithmetic<'_>,
 ) -> Result<BigRational, Error> {
-    arithmetic
-        .budget
-        .as_mut()
-        .ok_or(Error::Arithmetic)?
-        .refinement()?;
+    arithmetic.refine()?;
     arithmetic.value(2, 1, false)?;
     let two = BigRational::from(BigInt::from(2));
     let sum = arithmetic.binary(lo, hi, 0)?;

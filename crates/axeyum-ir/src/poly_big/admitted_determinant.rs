@@ -16,7 +16,7 @@ pub fn determinant(matrix: &[Vec<Polynomial>], budget: &mut Budget) -> Result<Po
 }
 
 impl Arithmetic<'_> {
-    fn index(&mut self, value: usize) -> Result<BigRational, Error> {
+    pub(super) fn index(&mut self, value: usize) -> Result<BigRational, Error> {
         self.value(u64::from(usize::BITS - value.leading_zeros()), 1, false)?;
         Ok(BigRational::from(BigInt::from(value)))
     }
@@ -24,7 +24,7 @@ impl Arithmetic<'_> {
         self.dimensions::<BigRational>(1, true)?;
         Ok(vec![self.index(value)?])
     }
-    fn matrix_dimension(&mut self, n: usize) -> Result<(), Error> {
+    pub(super) fn matrix_dimension(&mut self, n: usize) -> Result<(), Error> {
         if self
             .budget
             .as_ref()
