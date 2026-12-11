@@ -849,3 +849,15 @@ refusal and dimension/slot limits. Compilation/regression/target checks queued.
 This is conversion groundwork, not an enabled algebraic model wire.
 Prior binding session17604 and query/pow2 session80526 remain active; old broad
 core-gates-v4 kernel809272 remains active on its separate frozen source frame.
+
+Decimal input d322: Clippy PASS;148IRunit/120IRintegration/8queryunit/2query
+integration PASS, all nonzero. Logs `/var/tmp/axeyum-wasm-decimal-admission-v1-*`.
+Query/pow2 controls e1a terminal PASS, three exactly-one-death reports:
+`/var/tmp/axeyum-wasm-query-pow2-controls-v1-receipt.json`.
+Admitted exact decimal formatting now borrows components, reserves conversion
+work/string storage and coefficient-vector dimensions before output growth.
+Two tests cover promoted exact roundtrip and ordinary resource refusal. Initial
+Clippy stopped on a test-only unnecessary clone, corrected to slice::from_ref;
+v2 native validation running (session75344). Target and guard checks pending.
+Design continuation outside repo: `/var/tmp/axeyum-wasm-algebraic-wire-next-design.md`
+(proposed, not completed). Prior binding native session17604 remains live.

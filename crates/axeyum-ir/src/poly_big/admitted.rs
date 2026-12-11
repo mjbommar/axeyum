@@ -26,6 +26,8 @@ pub(crate) use value::{
 
 #[path = "admitted_decimal.rs"]
 mod decimal;
+#[path = "admitted_decimal_format.rs"]
+mod decimal_format;
 
 /// Request-wide numeric limits. All counters are cumulative; none is refunded.
 #[derive(Clone, Copy, Debug)]

@@ -79,3 +79,9 @@ admit coefficient vector dimensions and slots before growth and rational
 normalization before gcd arithmetic. Conversion consumes the same allowance as
 subsequent independent isolation checking and model replay. Exact BigRational
 conversion does not itself allocate a shared machine-rational pool entry.
+
+Exact decimal output similarly admits scalar conversion work and string storage
+before formatting borrowed components. Polynomial string vectors reserve their
+dimensions and slots before collection. Neither direction narrows coefficients
+or endpoints, and input/output conversion retains the request's cumulative
+allowance. Native model projection must retain that allowance through replay.

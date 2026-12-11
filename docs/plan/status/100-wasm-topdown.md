@@ -23,7 +23,9 @@ These are logical allowances, not hard heap/time guarantees. Integer pow2 now ad
 Clippy and wasm32 query build/Clippy PASS. Structured query binding e1a uses admitted literal/division evaluation and
 original replay. Binding suite and query/pow2 controls run in frozen prior root.
 New algebraic-wire worktree adds native admitted decimal integer/coefficient/
-rational parsing; three tests added, checks queued. No algebraic wire enabled.
+rational parsing:148IR unit/120integration/10query tests and Clippy PASS.
+Admitted exact decimal output added with two tests; validation running after
+a test-only clone lint fix. Three query/pow2 controls PASS. No algebraic wire.
 Quantified/aggregate/function domains and full model projection remain pending.
 No executed wrong verdict or invalid certificate claim.
 Frozen aac core-gates-v4:2011 full release solver tests PASS; workspace build
