@@ -424,6 +424,29 @@ fn execute(
     expected: Option<String>,
     search: Option<solve::Options>,
 ) -> Result<Value, Failure> {
+    let mut allowance = axeyum_ir::poly_big::admitted::Budget::new(
+        axeyum_ir::poly_big::admitted::Limits::default(),
+    );
+    execute_in(
+        source,
+        policy,
+        bindings,
+        divisions,
+        expected,
+        search,
+        &mut allowance,
+    )
+}
+#[allow(clippy::too_many_arguments)]
+fn execute_in(
+    source: Source,
+    policy: Policy,
+    bindings: Option<Vec<Binding>>,
+    divisions: Vec<DivisionChoice>,
+    expected: Option<String>,
+    search: Option<solve::Options>,
+    allowance: &mut axeyum_ir::poly_big::admitted::Budget,
+) -> Result<Value, Failure> {
     if let Some(options) = &search {
         options.validate()?;
     }
@@ -546,7 +569,7 @@ fn execute(
     };
     let mut result = json!({"status":"ok","source_sha256":digest,"plan":plan_json(&source,&dag,&query,&plan)?,"native_nodes":dag.arena.len(),"work_estimate":work.to_string(),"assurance":"native_query_planning"});
     if let Some(options) = search {
-        return solve::run(source, policy, dag, query, plan, result, options);
+        return solve::run(source, policy, dag, query, plan, result, options, allowance);
     }
     let Some(bindings) = bindings else {
         return Ok(result);
@@ -562,9 +585,6 @@ fn execute(
     }
     let mut assignment = Assignment::new();
     let empty = Assignment::new();
-    let mut allowance = axeyum_ir::poly_big::admitted::Budget::new(
-        axeyum_ir::poly_big::admitted::Limits::default(),
-    );
     for (index, binding) in bindings.iter().enumerate() {
         let TermNode::Symbol(symbol) = dag.arena.node(dag.terms[binding.node]) else {
             return Err(input("binding target is not a native symbol"));
@@ -573,7 +593,7 @@ fn execute(
             &dag.arena,
             dag.terms[source.nodes.len() + index],
             &empty,
-            &mut allowance,
+            allowance,
         )
         .map_err(replay_error)?;
         if value.sort() != dag.arena.sort_of(dag.terms[binding.node]) {
@@ -584,23 +604,15 @@ fn execute(
     let mut division_keys = std::collections::BTreeSet::new();
     for (index, _) in divisions.iter().enumerate() {
         let position = source.nodes.len() + bindings.len() + 2 * index;
-        let NativeValue::Real(numerator) = axeyum_ir::eval_scalar_admitted(
-            &dag.arena,
-            dag.terms[position],
-            &empty,
-            &mut allowance,
-        )
-        .map_err(replay_error)?
+        let NativeValue::Real(numerator) =
+            axeyum_ir::eval_scalar_admitted(&dag.arena, dag.terms[position], &empty, allowance)
+                .map_err(replay_error)?
         else {
             return Err(input("invalid native division-choice numerator"));
         };
-        let NativeValue::Real(quotient) = axeyum_ir::eval_scalar_admitted(
-            &dag.arena,
-            dag.terms[position + 1],
-            &empty,
-            &mut allowance,
-        )
-        .map_err(replay_error)?
+        let NativeValue::Real(quotient) =
+            axeyum_ir::eval_scalar_admitted(&dag.arena, dag.terms[position + 1], &empty, allowance)
+                .map_err(replay_error)?
         else {
             return Err(input("invalid native division-choice quotient"));
         };
@@ -609,7 +621,7 @@ fn execute(
         }
         assignment.set_real_div_zero(numerator, quotient);
     }
-    match plan.replay_original_admitted(&dag.arena, &assignment, &mut allowance) {
+    match plan.replay_original_admitted(&dag.arena, &assignment, allowance) {
         Ok(()) => {
             result["status"] = json!("verified");
             result["original_terms_checked"] = json!(query.solver_term_count());
@@ -713,6 +725,45 @@ mod tests {
             other["plan"]["original_key"]
         );
         assert_ne!(result["source_sha256"], other["source_sha256"]);
+    }
+    #[test]
+    fn original_replay_retains_the_callers_numeric_allowance() {
+        let source: Source = serde_json::from_value(
+            json!({"nodes":[{"op":"bool","value":true}],"assertions":[{"node":0}]}),
+        )
+        .unwrap();
+        let mut denied =
+            axeyum_ir::poly_big::admitted::Budget::new(axeyum_ir::poly_big::admitted::Limits {
+                work: 0,
+                ..Default::default()
+            });
+        let result = execute_in(
+            source.clone(),
+            Policy::Full,
+            Some(vec![]),
+            vec![],
+            None,
+            None,
+            &mut denied,
+        )
+        .unwrap();
+        assert_eq!(result["status"], "unknown");
+        assert_eq!(result["reason"], "native_evaluation_declined");
+        let mut positive = axeyum_ir::poly_big::admitted::Budget::new(Default::default());
+        assert_eq!(
+            execute_in(
+                source,
+                Policy::Full,
+                Some(vec![]),
+                vec![],
+                None,
+                None,
+                &mut positive
+            )
+            .unwrap()["status"],
+            "verified"
+        );
+        assert!(positive.usage().work > 0);
     }
     #[test]
     fn literal_assignments_replay_all_admitted_scalar_sorts() {

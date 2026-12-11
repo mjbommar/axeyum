@@ -158,6 +158,7 @@ pub(super) fn run(
     plan: QueryPlan,
     mut result: Value,
     options: Options,
+    allowance: &mut axeyum_ir::poly_big::admitted::Budget,
 ) -> Result<Value, Failure> {
     options.validate()?;
     let terms = plan.solver_terms().collect::<Vec<_>>();
@@ -192,13 +193,14 @@ pub(super) fn run(
                 .as_str()
                 .ok_or_else(|| input("missing source digest"))?
                 .to_owned();
-            let replay = execute(
+            let replay = execute_in(
                 source,
                 policy,
                 Some(bindings),
                 divisions,
                 Some(digest),
                 None,
+                allowance,
             )?;
             if replay["status"] == "verified" {
                 result["status"] = json!("sat");

@@ -870,3 +870,16 @@ Audit `/var/tmp/axeyum-wasm-decimal-format-v2-native-audit.json`; source invento
 build/Clippy session86314 remains running. No conversion guard or runtime claim.
 Status detail archived with archive-plan-status.process scoped to this lane;
 status is again below3000 bytes, with all moved text retained in notes100.
+
+### 2026-12-11: request-entry numeric budget
+
+Decimal output native150IRunit/120integration/10query/Clippy and actual wasm32
+query build/Clippy PASS. Portable logs `...decimal-format-portable-v1-*`.
+Structured query execute now initializes numeric admission once and delegates
+to execute_in with a borrowed allowance. Solver run returns to execute_in using
+that same allowance. Existing scalar projection metadata admission remains
+separate; algebraic descriptor projection remains to implement. One ordinary
+true-query test checks exhausted caller allowance returns unknown and an
+adequate allowance verifies. Fresh native binding compilation (--lib --tests)
+session75133 is running; no test execution claim. Older e1a full native binding
+session17604 is still compiling its own frozen source frame.

@@ -85,3 +85,9 @@ before formatting borrowed components. Polynomial string vectors reserve their
 dimensions and slots before collection. Neither direction narrows coefficients
 or endpoints, and input/output conversion retains the request's cumulative
 allowance. Native model projection must retain that allowance through replay.
+
+The structured query request creates its numeric allowance at entry. Search
+returns to original-query replay with the same mutable allowance; recursive
+projection/replay does not create a fresh numeric budget. Scalar model
+projection retains its existing separate metadata admission until exact-value
+projection is connected.
