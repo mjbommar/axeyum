@@ -531,7 +531,7 @@ mod tests {
     #[test]
     fn real_division_interpretations_preserve_promoted_value_keys() {
         use axeyum_ir::Rational;
-        let small = Rational::new(2, 3).unwrap();
+        let small = Rational::new(2, 3);
         let large_numerator = Rational::wide_new(i128::MIN, -1).unwrap();
         let large_denominator = Rational::wide_new(1, i128::MIN).unwrap();
         let mut model = Model::new();
