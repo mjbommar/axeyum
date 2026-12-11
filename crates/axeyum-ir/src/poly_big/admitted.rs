@@ -9,7 +9,10 @@ use core::cmp::Ordering;
 
 #[path = "admitted_algebraic.rs"]
 mod algebraic;
+#[path = "admitted_determinant.rs"]
+mod determinant;
 pub(crate) use algebraic::{compare_isolated, isolated_payload, sign_isolated};
+pub use determinant::determinant;
 
 /// Request-wide numeric limits. All counters are cumulative; none is refunded.
 #[derive(Clone, Copy, Debug)]
@@ -26,6 +29,8 @@ pub struct Limits {
     pub bytes: u64,
     /// Cumulative interval bisections across comparisons.
     pub refinements: u64,
+    /// Largest admitted polynomial-entry determinant dimension.
+    pub matrix_dimension: usize,
 }
 impl Default for Limits {
     fn default() -> Self {
@@ -36,6 +41,7 @@ impl Default for Limits {
             coefficients: 1_000_000,
             bytes: 64_000_000,
             refinements: 256,
+            matrix_dimension: 24,
         }
     }
 }
@@ -56,6 +62,8 @@ pub struct Usage {
 pub enum Error {
     /// Degree allowance exhausted.
     Degree,
+    /// Matrix dimension allowance exhausted.
+    Dimension,
     /// Component precision allowance exhausted.
     Precision,
     /// Cumulative work allowance exhausted.

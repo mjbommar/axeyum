@@ -53,6 +53,13 @@ Sturm data is private and computed. Open-interval root counts exclude both
 endpoints and count distinct roots of the squarefree part. These are exact
 computed conclusions conditional on the algorithm, not kernel-admitted proofs.
 
+The polynomial-entry determinant also shares its exact evaluation/Bareiss/
+Newton body between native and admitted callers. Matrix dimensions, workspace
+slots, entry evaluation, scalar products/divisions and interpolation copies are
+admitted before execution. The independent Leibniz determinant remains the
+differential reference. This is a prerequisite for admitting full field
+resultants, not an algebraic WASM model route by itself.
+
 ## Consequences and remaining obligations
 
 This numeric foundation alone does not expose algebraic input or complete
