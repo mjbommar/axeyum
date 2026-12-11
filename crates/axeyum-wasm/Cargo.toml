@@ -26,6 +26,7 @@ axeyum-arith.workspace = true
 axeyum-cnf = { path = "../axeyum-cnf" }
 axeyum-cas = { path = "../axeyum-cas" }
 axeyum-ir = { path = "../axeyum-ir" }
+axeyum-query.workspace = true
 axeyum-lean-import = { path = "../axeyum-lean-import" }
 serde = { version = "1", features = ["derive"] }
 axeyum-smtlib = { path = "../axeyum-smtlib" }

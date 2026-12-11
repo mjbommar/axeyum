@@ -3,9 +3,13 @@ use axeyum_arith::big::{BigInt, BigRational};
 use axeyum_ir::{
     Assignment, IrError, Rational, Sort, TermArena, TermId, Value as NativeValue, eval_with_memo,
 };
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use wasm_bindgen::prelude::*;
+
+#[path = "ir_query.rs"]
+mod query;
+pub use query::query_json;
 
 const MAX_BYTES: usize = 1_048_576;
 const MAX_NODES: usize = 2048;
@@ -15,7 +19,7 @@ const MAX_DEPTH: u32 = 128;
 const MAX_BITS: u64 = 262_144;
 const MAX_WORK: u64 = 100_000_000;
 
-#[derive(Clone, Copy, Deserialize)]
+#[derive(Clone, Copy, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 enum Unary {
     Not,
@@ -60,7 +64,7 @@ impl Unary {
         }
     }
 }
-#[derive(Clone, Copy, Deserialize)]
+#[derive(Clone, Copy, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 enum Binary {
     And,
@@ -188,7 +192,7 @@ impl Binary {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize, Serialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Node {
     Real {
@@ -375,6 +379,38 @@ fn integer_width(value: &str) -> Result<u32, Failure> {
         .ok_or(Failure::Resource("ir_width_limit"))
 }
 impl Node {
+    fn references(&self) -> Vec<usize> {
+        match self {
+            Self::Unary { arg, .. }
+            | Self::Extract { arg, .. }
+            | Self::IntToBitVector { arg, .. }
+            | Self::BitVectorToInteger { arg }
+            | Self::ZeroExtend { arg, .. }
+            | Self::SignExtend { arg, .. }
+            | Self::RotateLeft { arg, .. }
+            | Self::RotateRight { arg, .. }
+            | Self::Repeat { arg, .. }
+            | Self::CoerceBitVector { arg, .. } => vec![*arg],
+            Self::Binary { lhs, rhs, .. }
+            | Self::Concat {
+                high: lhs,
+                low: rhs,
+            } => vec![*lhs, *rhs],
+            Self::Ite {
+                condition,
+                then_node,
+                else_node,
+            } => vec![*condition, *then_node, *else_node],
+            Self::Real { .. }
+            | Self::RealVariable { .. }
+            | Self::Integer { .. }
+            | Self::IntegerVariable { .. }
+            | Self::Bool { .. }
+            | Self::BitVector { .. }
+            | Self::BoolVariable { .. }
+            | Self::BitVectorVariable { .. } => vec![],
+        }
+    }
     fn real_shape(&self, deps: &[Shape]) -> Result<Option<(RealBound, u32)>, Failure> {
         if !deps.iter().all(|s| s.closed) {
             return Ok(None);
@@ -458,29 +494,7 @@ impl Node {
         Ok(Some((bounds.checked_output(), bounds.total()?)))
     }
     fn shape(&self, earlier: &[Shape]) -> Result<Shape, Failure> {
-        let references = match self {
-            Self::Unary { arg, .. }
-            | Self::Extract { arg, .. }
-            | Self::IntToBitVector { arg, .. }
-            | Self::BitVectorToInteger { arg }
-            | Self::ZeroExtend { arg, .. }
-            | Self::SignExtend { arg, .. }
-            | Self::RotateLeft { arg, .. }
-            | Self::RotateRight { arg, .. }
-            | Self::Repeat { arg, .. }
-            | Self::CoerceBitVector { arg, .. } => vec![*arg],
-            Self::Binary { lhs, rhs, .. }
-            | Self::Concat {
-                high: lhs,
-                low: rhs,
-            } => vec![*lhs, *rhs],
-            Self::Ite {
-                condition,
-                then_node,
-                else_node,
-            } => vec![*condition, *then_node, *else_node],
-            _ => vec![],
-        };
+        let references = self.references();
         let deps = references
             .into_iter()
             .map(|i| reference(earlier, i))
@@ -712,14 +726,14 @@ impl Node {
         })
     }
 }
-fn admit(nodes: &[Node]) -> Result<Vec<Shape>, Failure> {
-    if nodes.len() > MAX_NODES {
-        return Err(Failure::Resource("ir_node_limit"));
-    }
-    let mut shapes = Vec::with_capacity(nodes.len());
-    let (mut bits, mut work, mut native_nodes) = (0_u64, 0_u64, 0_u64);
-    for node in nodes {
-        let shape = node.shape(&shapes)?;
+#[derive(Default)]
+struct Ledger {
+    bits: u64,
+    work: u64,
+    native_nodes: u64,
+}
+impl Ledger {
+    fn reserve(&mut self, shape: &Shape) -> Result<(), Failure> {
         if shape.width == 0 {
             return Err(input("bit-vector width must be positive"));
         }
@@ -732,23 +746,36 @@ fn admit(nodes: &[Node]) -> Result<Vec<Shape>, Failure> {
         // Closed-value precision and retained storage share one conservative
         // account. Unassigned integer symbols reserve stored metadata only;
         // their mathematical domains are unrestricted and never evaluated here.
-        native_nodes += u64::from(shape.allocations);
-        if native_nodes > MAX_NATIVE_NODES {
+        self.native_nodes += u64::from(shape.allocations);
+        if self.native_nodes > MAX_NATIVE_NODES {
             return Err(Failure::Resource("ir_native_node_limit"));
         }
         let retained = u64::from(shape.allocations.max(1));
-        bits += u64::from(shape.width) * retained;
-        work += (u64::from(shape.width).pow(2) + 1) * retained;
-        if bits > MAX_BITS {
+        self.bits += u64::from(shape.width) * retained;
+        self.work += (u64::from(shape.width).pow(2) + 1) * retained;
+        if self.bits > MAX_BITS {
             return Err(Failure::Resource("ir_cumulative_bit_limit"));
         }
-        if work > MAX_WORK {
+        if self.work > MAX_WORK {
             return Err(Failure::Resource("ir_work_limit"));
         }
+        Ok(())
+    }
+}
+fn admit(nodes: &[Node]) -> Result<Vec<Shape>, Failure> {
+    if nodes.len() > MAX_NODES {
+        return Err(Failure::Resource("ir_node_limit"));
+    }
+    let mut shapes = Vec::with_capacity(nodes.len());
+    let mut ledger = Ledger::default();
+    for node in nodes {
+        let shape = node.shape(&shapes)?;
+        ledger.reserve(&shape)?;
         shapes.push(shape);
     }
     Ok(shapes)
 }
+
 fn bits_value(bits: &str) -> axeyum_ir::WideUint {
     axeyum_ir::WideUint::from_lsb_bits(&bits.bytes().rev().map(|b| b == b'1').collect::<Vec<_>>())
 }
@@ -818,25 +845,45 @@ impl Node {
         })
     }
 }
-fn build(nodes: Vec<Node>) -> Result<Value, Failure> {
-    let shapes = admit(&nodes)?;
+struct OwnedDag {
+    arena: TermArena,
+    terms: Vec<TermId>,
+    shapes: Vec<Shape>,
+}
+fn construct(nodes: &[Node]) -> Result<OwnedDag, Failure> {
+    let shapes = admit(nodes)?;
     let mut arena = TermArena::new();
     let mut terms = Vec::with_capacity(nodes.len());
-    for node in nodes {
+    for node in nodes.iter().cloned() {
         let term = node.native(&mut arena, &terms)?;
         terms.push(term);
     }
+    Ok(OwnedDag {
+        arena,
+        terms,
+        shapes,
+    })
+}
+fn sort_json(sort: Sort) -> Result<Value, Failure> {
+    Ok(match sort {
+        Sort::Real => json!({"kind":"real"}),
+        Sort::Int => json!({"kind":"integer"}),
+        Sort::Bool => json!({"kind":"bool"}),
+        Sort::BitVec(width) => json!({"kind":"bit_vector","width":width}),
+        _ => return Err(input("unexpected sort outside admitted slice")),
+    })
+}
+fn build(nodes: Vec<Node>) -> Result<Value, Failure> {
+    let OwnedDag {
+        arena,
+        terms,
+        shapes,
+    } = construct(&nodes)?;
     let assignment = Assignment::new();
     let mut memo = std::collections::HashMap::new();
     let mut rows = Vec::with_capacity(terms.len());
     for (index, term) in terms.into_iter().enumerate() {
-        let sort = match arena.sort_of(term) {
-            Sort::Real => json!({"kind":"real"}),
-            Sort::Int => json!({"kind":"integer"}),
-            Sort::Bool => json!({"kind":"bool"}),
-            Sort::BitVec(width) => json!({"kind":"bit_vector","width":width}),
-            _ => return Err(input("unexpected sort outside admitted slice")),
-        };
+        let sort = sort_json(arena.sort_of(term))?;
         let evaluation = if shapes[index].closed {
             match eval_with_memo(&arena, term, &assignment, &mut memo) {
                 Ok(value) => json!({"status":"ok","value":value_json(value)}),

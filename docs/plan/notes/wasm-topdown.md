@@ -419,3 +419,39 @@ solver/search and broader evidence/model projection remain required follow-ups.
 A native regression checks promoted rational structural keys across canonical
 values and allocation noise. Source inspection suggests narrowing accessors
 can fail during fingerprinting; this is a hypothesis until isolated execution.
+
+
+### Query candidate and stale-artifact correction, 2026-12-11
+
+Native key regressionb9bc2beb4 observed7pass/1fail among8listed tests; promoted
+rational fingerprinting failed. Repair preserves the small encoding and hashes
+wide normalized signed components with a separate tag and explicit lengths.
+New query_json reuses owned IR construction, an exhaustive reference walker
+and the shared resource ledger. Native Query scopes/roles and all planning
+policies retain source provenance. Replay checks all originals with complete
+explicit scalar assignments and native rational division choices. Live assigned
+bounds precede evaluation, including wide division quotients; unused symbolic
+subgraphs do not acquire artificial evaluation charges. Canonical source SHA
+and raw request SHA have distinct scopes. Seven new binding tests plus402
+independent runtime assertions; expectedquery8/binding256, runtime21436, UI422.
+Structured solving and broader model/evidence projection remain required next.
+
+Two old shared-cache artifacts disproved source validation: conversion release
+was byte-identical to earlier integer5ce9 WASM (11 rather than13 node variants),
+and BV focused invocation ran0 tests/237filtered using the exact conversion237
+binary. Evidence retained in /var/tmp/axeyum-wasm-stale-artifact-observation-v1.json
+and NAS retained-stale-builds. Those failures remain failures; they are build
+artifact mismatches, not demonstrated engine failures. Future caches are private
+per worktree/source. Same-source private-cache reuse requires unchanged full
+source hashes. Obsolete standalone BV/conversion v1 runs are superseded by
+combined current-source gates, without retrospective pass claims.
+
+Rational a6 full249 and native Clippy PASS; rawIR108/integration83/fuzz2 PASS.
+Denominator guard baseline249/mutant248+1 PASS. Debug actual21034 Node/Chromium
+passed, and playground itself passed406; the observer rejected its erroneous
+404 expectation. Correct count is396parent +8explicit +2shared busy/idle=406.
+Original failure/authority retained; v2 uses corrected source-derived authority
+and unchanged a6 private target. New query UI adds2*(6explicit+2shared)=16,
+so its preexecution expectation is422. Final integrated query controls must
+check original replay and inherited IR native-node/conversion/component guards
+on the actual256-test source. Primary actual aggregate is now in fact replay.

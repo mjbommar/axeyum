@@ -421,6 +421,29 @@ pub(crate) fn structural_cache_key(
     }
 }
 
+fn rational_fingerprint(value: axeyum_ir::Rational) -> u64 {
+    let mut hash = FNV_OFFSET;
+    if value.is_big() {
+        // Keep the established small encoding unchanged. Wide
+        // normalized components have their own tag and lengths;
+        // a pool handle is never a structural fingerprint.
+        update_u64(&mut hash, 9);
+        let rational = value.to_big_rational();
+        for bytes in [
+            rational.numer().to_signed_bytes_le(),
+            rational.denom().to_signed_bytes_le(),
+        ] {
+            update_u64(&mut hash, usize_to_u64(bytes.len()));
+            update_bytes(&mut hash, &bytes);
+        }
+    } else {
+        update_u64(&mut hash, 6);
+        update_bytes(&mut hash, &value.numerator().to_le_bytes());
+        update_bytes(&mut hash, &value.denominator().to_le_bytes());
+    }
+    hash
+}
+
 fn term_fingerprint(arena: &TermArena, root: TermId) -> u64 {
     let mut memo = HashMap::new();
     let mut stack = vec![(root, false)];
@@ -468,11 +491,7 @@ fn term_fingerprint(arena: &TermArena, root: TermId) -> u64 {
                 memo.insert(term, hash);
             }
             TermNode::RealConst(value) => {
-                let mut hash = FNV_OFFSET;
-                update_u64(&mut hash, 6);
-                update_bytes(&mut hash, &value.numerator().to_le_bytes());
-                update_bytes(&mut hash, &value.denominator().to_le_bytes());
-                memo.insert(term, hash);
+                memo.insert(term, rational_fingerprint(*value));
             }
             TermNode::Symbol(symbol) => {
                 let (name, sort) = arena.symbol(*symbol);

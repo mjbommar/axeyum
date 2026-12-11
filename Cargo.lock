@@ -361,6 +361,7 @@ dependencies = [
  "axeyum-cnf",
  "axeyum-ir",
  "axeyum-lean-import",
+ "axeyum-query",
  "axeyum-smtlib",
  "axeyum-solver",
  "serde",

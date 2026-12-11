@@ -1126,3 +1126,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [5202](adr-5202-wasm-integer-bitvector-crossings-preserve-precision.md) | WASM integer/bit-vector crossings preserve precision | Accepted |
 | [5203](adr-5203-wasm-derived-bv-builders-reserve-native-expansion.md) | WASM derived BV builders reserve native expansion | Accepted |
 | [5204](adr-5204-wasm-rational-real-dags-share-exact-promotion.md) | WASM rational Real DAGs share exact promotion | Accepted |
+| [5205](adr-5205-wasm-queries-preserve-original-replay-and-assigned-bounds.md) | WASM queries preserve original replay and assigned bounds | Accepted |

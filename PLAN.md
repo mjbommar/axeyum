@@ -113,39 +113,35 @@ first. Otherwise work runs in five tracks; within a track, take the first
 unblocked item. Tracks may run in parallel, one lane per item.
 
 **Top-down WASM implementation (`WIP`, 2026-12-11; user-directed).**
-All27 providers have roles; full operation reachability remains incomplete.
-CAS57 top-level entries are a partial catalog, not a functionality percentage.
-Primary2bc4c6be3 package independently PASS both profiles8715 Node/Chromium
-and372UI. Search clock integrated; eight target libraries compile and152 native
-search tests PASS, without a public search API. Its actual just check remains
-running; no green aggregate or final-source workspace/solver gate is claimed.
-Fresh joint06f Bool/BV plus native remainder correction PASS native230 and
-both profiles12179 Node/Chromium plus388UI. Independent source/log/binary/
-artifact reconciliation PASS (14runtime stages); docs checkpointc973 retained.
-Remainder correction native105 and independent one-guard death PASS; original
-observer tuple/list recorder failure remains preserved with its recovery audit.
-Integer0e809 native234/0/0, focused4 and native Clippy PASS. Actual integer5ce9
-both profiles13555 Node/Chromium and396UI PASS; growth guard and independent
-source/log/binary/artifact audits PASS.
-Conversion573 adds exact modular WideInt-to-BV dispatch, two typed wire nodes,
-three binding tests and717 independent runtime checks. Syntax/format/static
-populations PASS; native/target/runtime/guard chains remain queued. Old-code conversion failure was confirmed105/1; correction IR106,
-IR integration83, wide-integer tests2, native237 and Clippy PASS; runtime pending.
-Current candidate adds13 native BV builders: structural extension/rotation/
-repeat/coercion and seven overflow predicates. ADR-5203 reserves native
-allocations, peak internal width and expansion depth before construction.
-Six new native tests and3196 independent runtime assertions are written;
-execution is pending. Static constructor map derives its population from
-arena.rs and keeps internal symbol workflows on the broader review list.
-Typed Real candidate adds shared-pool rational literals, checked native field
-operations, exact floor/integrality, component admission and ordinary worker UI.
-Red native observations confirmed106pass/2fail. Six new binding tests and3566
-independent runtime assertions are written; execution gates remain pending.
-Typed query planning/replay review adds a native promoted-rational key
-regression; the source concern remains a hypothesis pending execution.
-Next: validate these candidates and integrate with genuine final-source gates;
-then remaining typed sorts, assignments/queries, rewriting/lowering, CAS and
-consumer workflows. No deployment, kernel admission or completion is claimed.
+All27 providers have roles; operation reachability and family coverage remain
+incomplete. CAS57 top-level entries are a partial catalog, not a percentage.
+Primary2bc package8715 Node/Chromium and372UI PASS both profiles. Search clock
+integrated; eight target libraries compile and152 native search tests PASS.
+Actual primary just check advanced past LRA binding into fact-evidence replay;
+no terminal aggregate or final-source workspace/solver pass is claimed.
+Fresh joint06f native230 and both profiles12179 Node/Chromium plus388UI PASS.
+Integer0e809/5ce9 native234 and both profiles13555 Node/Chromium plus396UI PASS;
+independent source/log/binary/artifact and growth-control audits PASS.
+Conversion573 native237, IR106/integration83/fuzz2 and Clippy PASS; debug
+14272 Node/Chromium PASS. Its release v1 artifact is byte-identical to old
+integer11-node WASM; BV v1 focused tests reused old237 binary and ran0 tests.
+Failed receipts retained. Standalone v1 jobs are superseded by combined-source
+validation; cross-worktree shared-cache exits are invalid source evidence.
+Rational a6 native249, IR108/integration83/fuzz2 and Clippy PASS; denominator
+guard249 baseline/248+1 mutant PASS. Actual debug21034 Node/Chromium and406UI
+functional checks PASS. Runtime v1 observer expected404 and rejected406;
+source-derived406 authority fixes the missing shared busy/idle pair. Runtime
+v2 runs on the same unchanged a6 source/private cache; release still pending.
+Current query candidate adds native scopes/roles, full/support/exact plans,
+canonical source association and complete original-assignment replay. Literal
+values and native real division choices are re-admitted through live bounds;
+alias/type/normalized-key errors are explicit. Native promoted-rational key
+regression confirmed7pass/1fail; canonical wide hashing repair written.
+Seven binding tests and402 independent runtime checks are written. Expected
+native query8/bindings256; combined21436 runtime and422UI. Syntax/format and
+native/target/runtime/guard gates remain required. Structured solving, model/
+evidence projection, other typed sorts, rewrites/lowering, kernel, CAS and
+consumer workflows remain in the full goal. No deployment/completion claim.
 [Inventory, evidence and next steps](docs/plan/notes/wasm-topdown.md).
 
 **Rules-as-code (`WIP`, rules-as-code, 2026-11-09).** 18 U.S.C. § 1030 is lifted

@@ -67,6 +67,16 @@ try {
   assert(rational.nodes[3].sort.kind === 'integer' && rational.nodes[3].evaluation.value.value === '1', 'rational floor displayed');
   assert(rational.kernel_admitted === false && rational.input_sha256.length === 64, 'rational native assurance and source association displayed');
   assert(get('timeout').disabled, 'rational admission ignores solver clock');
+  for (const [example,status] of [['query-plan','ok'],['query-replay','verified']]) {
+    const previous = get('timeout').value;get('timeout').value='4294967296';
+    const query = await runExample(example);get('timeout').value=previous;
+    assert(get('mode').value==='query','query worker mode selected');
+    assert(query.status===status,'native query operation completed');
+    assert(query.schema==='axeyum.query.v1'&&query.source_sha256.length===64,'query schema and source association');
+    assert(query.plan.original_terms===2&&query.plan.dropped_terms.length===1,'original and submitted terms distinguished');
+    assert(query.kernel_admitted===false,'query assurance retained');
+    assert(get('timeout').disabled&&get('solve').textContent==='Run','query uses fixed admission');
+  }
   const model = await runExample('model');
   assert(model[0].status === 'sat', 'integer model verdict');
   assert(model.some(r => r.kind === 'model' && r.text.includes('define-fun')), 'model output');

@@ -1,0 +1,863 @@
+//! Request-owned native query planning and original-assignment replay.
+use super::*;
+use axeyum_ir::TermNode;
+use axeyum_query::{DropReason, Query, QueryPlan, QueryReplayFailure, QueryTermRole, ROOT_SCOPE};
+use std::collections::BTreeMap;
+
+const MAX_SCOPES: usize = 256;
+const MAX_LABEL_BYTES: usize = 65_536;
+const MAX_QUERY_WORK: u64 = 100_000_000;
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct Source {
+    nodes: Vec<Node>,
+    #[serde(default)]
+    scopes: Vec<Scope>,
+    #[serde(default)]
+    assertions: Vec<Entry>,
+    #[serde(default)]
+    assumptions: Vec<Entry>,
+}
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct Scope {
+    parent: usize,
+    #[serde(default)]
+    label: Option<String>,
+}
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct Entry {
+    node: usize,
+    #[serde(default)]
+    scope: usize,
+    #[serde(default)]
+    label: Option<String>,
+}
+#[derive(Default, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+enum Policy {
+    #[default]
+    Full,
+    Support {
+        targets: Vec<usize>,
+    },
+    Exact {
+        targets: Vec<usize>,
+    },
+}
+impl Policy {
+    fn targets(&self) -> &[usize] {
+        match self {
+            Self::Full => &[],
+            Self::Support { targets } | Self::Exact { targets } => targets,
+        }
+    }
+}
+#[derive(Clone, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+enum Literal {
+    Bool {
+        value: bool,
+    },
+    BitVector {
+        bits: String,
+    },
+    Integer {
+        value: String,
+    },
+    Real {
+        numerator: String,
+        denominator: String,
+    },
+}
+impl Literal {
+    fn node(&self) -> Node {
+        match self {
+            Self::Bool { value } => Node::Bool { value: *value },
+            Self::BitVector { bits } => Node::BitVector { bits: bits.clone() },
+            Self::Integer { value } => Node::Integer {
+                value: value.clone(),
+            },
+            Self::Real {
+                numerator,
+                denominator,
+            } => Node::Real {
+                numerator: numerator.clone(),
+                denominator: denominator.clone(),
+            },
+        }
+    }
+    fn matches(&self, variable: &Node) -> bool {
+        match (self, variable) {
+            (Self::Bool { .. }, Node::BoolVariable { .. })
+            | (Self::Integer { .. }, Node::IntegerVariable { .. })
+            | (Self::Real { .. }, Node::RealVariable { .. }) => true,
+            (Self::BitVector { bits }, Node::BitVectorVariable { width, .. }) => {
+                bits.len() == *width as usize
+            }
+            _ => false,
+        }
+    }
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Fraction {
+    numerator: String,
+    denominator: String,
+}
+impl Fraction {
+    fn node(&self) -> Node {
+        Node::Real {
+            numerator: self.numerator.clone(),
+            denominator: self.denominator.clone(),
+        }
+    }
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DivisionChoice {
+    numerator: Fraction,
+    quotient: Fraction,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Binding {
+    node: usize,
+    value: Literal,
+}
+#[derive(Deserialize)]
+#[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
+enum Request {
+    Capabilities,
+    Plan {
+        source: Source,
+        #[serde(default)]
+        plan: Policy,
+    },
+    Replay {
+        source: Source,
+        #[serde(default)]
+        plan: Policy,
+        #[serde(default)]
+        bindings: Vec<Binding>,
+        #[serde(default)]
+        real_div_zero: Vec<DivisionChoice>,
+        #[serde(default)]
+        expected_source_sha256: Option<String>,
+    },
+}
+fn variable_name(node: &Node) -> Option<&str> {
+    match node {
+        Node::BoolVariable { name }
+        | Node::IntegerVariable { name }
+        | Node::RealVariable { name }
+        | Node::BitVectorVariable { name, .. } => Some(name),
+        _ => None,
+    }
+}
+fn roots(source: &Source) -> Vec<usize> {
+    source
+        .assertions
+        .iter()
+        .chain(&source.assumptions)
+        .map(|entry| entry.node)
+        .collect()
+}
+fn label(value: &Option<String>, total: &mut usize) -> Result<(), Failure> {
+    if let Some(value) = value {
+        if value.len() > 256 {
+            return Err(input("query labels require at most256 UTF-8 bytes"));
+        }
+        *total += value.len();
+        if *total > MAX_LABEL_BYTES {
+            return Err(Failure::Resource("query_label_byte_limit"));
+        }
+    }
+    Ok(())
+}
+fn metadata(
+    source: &Source,
+    policy: &Policy,
+    bindings: &[Binding],
+    divisions: &[DivisionChoice],
+) -> Result<(), Failure> {
+    if source
+        .nodes
+        .len()
+        .saturating_add(bindings.len())
+        .saturating_add(divisions.len().saturating_mul(2))
+        > MAX_NODES
+    {
+        return Err(Failure::Resource("ir_node_limit"));
+    }
+    if source.scopes.len() + 1 > MAX_SCOPES {
+        return Err(Failure::Resource("query_scope_limit"));
+    }
+    if source
+        .assertions
+        .len()
+        .saturating_add(source.assumptions.len())
+        > MAX_NODES
+        || policy.targets().len() > MAX_NODES
+    {
+        return Err(Failure::Resource("query_entry_limit"));
+    }
+    let mut depths = vec![0_u32];
+    let mut bytes = 0;
+    for scope in &source.scopes {
+        let depth = depths
+            .get(scope.parent)
+            .ok_or_else(|| input("scope parents must name an earlier request scope"))?
+            + 1;
+        if depth > MAX_DEPTH {
+            return Err(Failure::Resource("query_scope_depth_limit"));
+        }
+        depths.push(depth);
+        label(&scope.label, &mut bytes)?;
+    }
+    for entry in source.assertions.iter().chain(&source.assumptions) {
+        if entry.node >= source.nodes.len() {
+            return Err(input("query terms must name source nodes"));
+        }
+        if entry.scope >= depths.len() {
+            return Err(input("query entries must name request scopes"));
+        }
+        label(&entry.label, &mut bytes)?;
+    }
+    if policy
+        .targets()
+        .iter()
+        .any(|index| *index >= source.nodes.len())
+    {
+        return Err(input("query targets must name source nodes"));
+    }
+    Ok(())
+}
+fn ledger(shapes: &[Shape]) -> Result<Ledger, Failure> {
+    let mut ledger = Ledger::default();
+    for shape in shapes {
+        ledger.reserve(shape)?;
+    }
+    Ok(ledger)
+}
+fn traversal_cost(
+    nodes: &[Node],
+    shapes: &[Shape],
+    roots: &[usize],
+    evaluation: bool,
+) -> Result<u64, Failure> {
+    let mut total = 0_u64;
+    for root in roots {
+        let mut seen = vec![false; nodes.len()];
+        let mut stack = vec![*root];
+        while let Some(index) = stack.pop() {
+            if seen[index] {
+                continue;
+            }
+            seen[index] = true;
+            let shape = shapes[index];
+            let count = u64::from(shape.allocations.max(1));
+            let cost = if evaluation {
+                (u64::from(shape.width).pow(2) + 1) * count
+            } else {
+                (u64::from(shape.width) + 128) * count
+                    + variable_name(&nodes[index]).map_or(0, |n| n.len() as u64)
+            };
+            total = total.saturating_add(cost);
+            if total > MAX_QUERY_WORK {
+                return Err(Failure::Resource("query_work_limit"));
+            }
+            stack.extend(nodes[index].references());
+        }
+    }
+    Ok(total)
+}
+fn assigned_shapes(
+    source: &Source,
+    bindings: &BTreeMap<String, Node>,
+    roots: &[usize],
+    division_bound: Option<RealBound>,
+) -> Result<Vec<Shape>, Failure> {
+    let mut live = vec![false; source.nodes.len()];
+    let mut stack = roots.to_vec();
+    while let Some(index) = stack.pop() {
+        if live[index] {
+            continue;
+        }
+        live[index] = true;
+        stack.extend(source.nodes[index].references());
+    }
+    let dummy = Shape {
+        width: 1,
+        precision: 1,
+        depth: 1,
+        closed: false,
+        allocations: 0,
+        real: None,
+    };
+    let mut shapes = vec![dummy; source.nodes.len()];
+    let mut budget = Ledger::default();
+    for (index, node) in source.nodes.iter().enumerate() {
+        if !live[index] {
+            continue;
+        }
+        let admitted = variable_name(node)
+            .and_then(|name| bindings.get(name))
+            .unwrap_or(node);
+        let mut shape = admitted.shape(&shapes[..index])?;
+        if shape.closed
+            && let Node::Binary {
+                kind: Binary::RealDiv,
+                rhs,
+                ..
+            } = node
+        {
+            let denominator = variable_name(&source.nodes[*rhs])
+                .and_then(|name| bindings.get(name))
+                .unwrap_or(&source.nodes[*rhs]);
+            let nonzero_literal = matches!(denominator,Node::Real{numerator,..} if numerator.strip_prefix('-').unwrap_or(numerator).bytes().any(|b|b!=b'0'));
+            if !nonzero_literal && let Some(choice) = division_bound {
+                let normal = shape
+                    .real
+                    .ok_or_else(|| input("missing native rational result bound"))?;
+                let bounds = RealBound {
+                    numerator: normal.numerator.max(choice.numerator),
+                    denominator: normal.denominator.max(choice.denominator),
+                };
+                shape.precision = bounds.total()?;
+                shape.width = shape.width.max(shape.precision);
+                shape.real = Some(bounds);
+            }
+        }
+        budget.reserve(&shape)?;
+        shapes[index] = shape;
+    }
+    Ok(shapes)
+}
+fn entry(source: &Source, role: QueryTermRole) -> Result<(&Entry, &'static str, usize), Failure> {
+    let (entries, kind, index) = match role {
+        QueryTermRole::Assertion(id) => (&source.assertions, "assertion", id.index()),
+        QueryTermRole::Assumption(id) => (&source.assumptions, "assumption", id.index()),
+    };
+    Ok((
+        entries
+            .get(index)
+            .ok_or_else(|| input("native query provenance outside source"))?,
+        kind,
+        index,
+    ))
+}
+fn term_json(
+    source: &Source,
+    terms: &[TermId],
+    role: QueryTermRole,
+    term: TermId,
+) -> Result<Value, Failure> {
+    let (entry, kind, index) = entry(source, role)?;
+    if terms[entry.node] != term {
+        return Err(input(
+            "native planner changed a source term without a projection",
+        ));
+    }
+    Ok(
+        json!({"role":kind,"index":index,"node":entry.node,"scope":entry.scope,"label":entry.label.as_deref(),"native_index":term.index()}),
+    )
+}
+fn key_json(key: &axeyum_query::StructuralCacheKey) -> Value {
+    json!({"digest":key.hex(),"algorithm":"fnv1a64","assertions":key.assertions.to_string(),"assumptions":key.assumptions.to_string(),"dag_nodes":key.dag_nodes.to_string(),"tree_nodes":key.tree_nodes.to_string()})
+}
+fn plan_json(
+    source: &Source,
+    dag: &OwnedDag,
+    query: &Query,
+    plan: &QueryPlan,
+) -> Result<Value, Failure> {
+    let kept = plan
+        .planned_terms()
+        .iter()
+        .map(|entry| term_json(source, &dag.terms, entry.role, entry.term))
+        .collect::<Result<Vec<_>, _>>()?;
+    let dropped = plan
+        .dropped_terms()
+        .iter()
+        .map(|entry| {
+            let mut value = term_json(source, &dag.terms, entry.role, entry.term)?;
+            value["reason"] = json!(match entry.reason {
+                DropReason::DisjointSupport => "disjoint_support",
+                DropReason::NotTarget => "not_target",
+            });
+            Ok(value)
+        })
+        .collect::<Result<Vec<_>, Failure>>()?;
+    let scopes = query.scopes().iter().enumerate().map(|(index,scope)|json!({"index":index,"parent":scope.parent.map(|p|p.index()),"label":scope.label.as_deref()})).collect::<Vec<_>>();
+    let support = plan
+        .target_support()
+        .iter()
+        .map(|symbol| {
+            let (name, sort) = dag.arena.symbol(*symbol);
+            Ok(json!({"name":name,"sort":sort_json(sort)?,"native_index":symbol.index()}))
+        })
+        .collect::<Result<Vec<_>, Failure>>()?;
+    Ok(
+        json!({"original_terms":query.solver_term_count(),"planned_terms":kept,"dropped_terms":dropped,"is_sliced":plan.is_sliced(),"scopes":scopes,"target_support":support,"original_key":key_json(plan.original_cache_key()),"submitted_key":key_json(plan.solver_cache_key())}),
+    )
+}
+fn execute(
+    source: Source,
+    policy: Policy,
+    bindings: Option<Vec<Binding>>,
+    divisions: Vec<DivisionChoice>,
+    expected: Option<String>,
+) -> Result<Value, Failure> {
+    let binding_slice = bindings.as_deref().unwrap_or(&[]);
+    metadata(&source, &policy, binding_slice, &divisions)?;
+    let encoded = serde_json::to_vec(&source).map_err(|e| input(&e.to_string()))?;
+    if encoded.len() > MAX_BYTES {
+        return Err(Failure::Resource("query_source_byte_limit"));
+    }
+    let digest = crate::byte_digest(&encoded);
+    if let Some(expected) = expected {
+        if expected.len() != 64
+            || !expected
+                .bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+            || expected != digest
+        {
+            return Err(input("query source digest mismatch"));
+        }
+    }
+    let mut nodes = source.nodes.clone();
+    nodes.extend(binding_slice.iter().map(|b| b.value.node()));
+    for choice in &divisions {
+        nodes.push(choice.numerator.node());
+        nodes.push(choice.quotient.node());
+    }
+    let shapes = admit(&nodes)?;
+    let reservation = ledger(&shapes)?;
+    let original_roots = roots(&source);
+    let mut bound_values = BTreeMap::new();
+    for binding in binding_slice {
+        let variable = source
+            .nodes
+            .get(binding.node)
+            .ok_or_else(|| input("binding must name a source variable node"))?;
+        let name = variable_name(variable)
+            .ok_or_else(|| input("binding must name a source variable node"))?;
+        if !binding.value.matches(variable) {
+            return Err(input("binding value sort differs from the source variable"));
+        }
+        if bound_values
+            .insert(name.to_owned(), binding.value.node())
+            .is_some()
+        {
+            return Err(input("duplicate assignment for a source symbol"));
+        }
+    }
+    let planning = traversal_cost(&source.nodes, &shapes, &original_roots, false)?
+        .saturating_add(traversal_cost(
+            &source.nodes,
+            &shapes,
+            policy.targets(),
+            false,
+        )?)
+        .saturating_mul(16)
+        .saturating_add((source.scopes.len() + original_roots.len()) as u64 * 128);
+    let mut work = reservation.work.saturating_add(planning);
+    let mut division_bound: Option<RealBound> = None;
+    for index in 0..divisions.len() {
+        let bound = shapes[source.nodes.len() + binding_slice.len() + 2 * index + 1]
+            .real
+            .ok_or_else(|| input("invalid division-choice bound"))?;
+        division_bound = Some(division_bound.map_or(bound, |old| RealBound {
+            numerator: old.numerator.max(bound.numerator),
+            denominator: old.denominator.max(bound.denominator),
+        }));
+    }
+    let assigned = if bindings.is_some() {
+        Some(assigned_shapes(
+            &source,
+            &bound_values,
+            &original_roots,
+            division_bound,
+        )?)
+    } else {
+        None
+    };
+    if let Some(assigned) = &assigned {
+        if original_roots.iter().all(|index| assigned[*index].closed) {
+            work = work.saturating_add(traversal_cost(
+                &source.nodes,
+                assigned,
+                &original_roots,
+                true,
+            )?);
+        }
+    }
+    if work > MAX_QUERY_WORK {
+        return Err(Failure::Resource("query_work_limit"));
+    }
+    let dag = construct(&nodes)?;
+    let mut builder = Query::builder(&dag.arena);
+    let mut scopes = vec![ROOT_SCOPE];
+    for scope in &source.scopes {
+        scopes.push(
+            builder
+                .scope(scopes[scope.parent], scope.label.clone())
+                .map_err(|e| input(&e.to_string()))?,
+        );
+    }
+    for item in &source.assertions {
+        builder
+            .assert_in(scopes[item.scope], dag.terms[item.node], item.label.clone())
+            .map_err(|e| input(&e.to_string()))?;
+    }
+    for item in &source.assumptions {
+        builder
+            .assume_in(scopes[item.scope], dag.terms[item.node], item.label.clone())
+            .map_err(|e| input(&e.to_string()))?;
+    }
+    let query = builder.build();
+    let targets = policy
+        .targets()
+        .iter()
+        .map(|index| dag.terms[*index])
+        .collect::<Vec<_>>();
+    let plan = match policy {
+        Policy::Full => query.plan_full(&dag.arena),
+        Policy::Support { .. } => query.slice_for_targets(&dag.arena, &targets),
+        Policy::Exact { .. } => query.slice_exact_targets(&dag.arena, &targets),
+    };
+    let mut result = json!({"status":"ok","source_sha256":digest,"plan":plan_json(&source,&dag,&query,&plan)?,"native_nodes":dag.arena.len(),"work_estimate":work.to_string(),"assurance":"native_query_planning"});
+    let Some(bindings) = bindings else {
+        return Ok(result);
+    };
+    result["assurance"] = json!("native_original_query_assignment_replay");
+    if original_roots
+        .iter()
+        .any(|index| !assigned.as_ref().expect("replay shapes")[*index].closed)
+    {
+        result["status"] = json!("unknown");
+        result["reason"] = json!("unassigned_query_dependency");
+        return Ok(result);
+    }
+    let mut assignment = Assignment::new();
+    let empty = Assignment::new();
+    let mut memo = std::collections::HashMap::new();
+    for (index, binding) in bindings.iter().enumerate() {
+        let TermNode::Symbol(symbol) = dag.arena.node(dag.terms[binding.node]) else {
+            return Err(input("binding target is not a native symbol"));
+        };
+        let value = eval_with_memo(
+            &dag.arena,
+            dag.terms[source.nodes.len() + index],
+            &empty,
+            &mut memo,
+        )?;
+        if value.sort() != dag.arena.sort_of(dag.terms[binding.node]) {
+            return Err(input("native binding sort mismatch"));
+        }
+        assignment.set(*symbol, value);
+    }
+    let mut division_keys = std::collections::BTreeSet::new();
+    for (index, _) in divisions.iter().enumerate() {
+        let position = source.nodes.len() + bindings.len() + 2 * index;
+        let NativeValue::Real(numerator) =
+            eval_with_memo(&dag.arena, dag.terms[position], &empty, &mut memo)?
+        else {
+            return Err(input("invalid native division-choice numerator"));
+        };
+        let NativeValue::Real(quotient) =
+            eval_with_memo(&dag.arena, dag.terms[position + 1], &empty, &mut memo)?
+        else {
+            return Err(input("invalid native division-choice quotient"));
+        };
+        if !division_keys.insert(numerator) {
+            return Err(input("duplicate normalized division-choice key"));
+        }
+        assignment.set_real_div_zero(numerator, quotient);
+    }
+    match plan.replay_original(&dag.arena, &assignment) {
+        Ok(()) => {
+            result["status"] = json!("verified");
+            result["original_terms_checked"] = json!(query.solver_term_count());
+        }
+        Err(failure) => {
+            let (role, term, reason, status) = match &failure {
+                QueryReplayFailure::Unsatisfied { role, term } => {
+                    (*role, *term, "unsatisfied_original_term", "rejected")
+                }
+                QueryReplayFailure::Evaluation { role, term, .. } => {
+                    (*role, *term, "native_evaluation_declined", "unknown")
+                }
+                QueryReplayFailure::NonBoolean { role, term, .. } => {
+                    (*role, *term, "native_query_invariant", "error")
+                }
+            };
+            result["status"] = json!(status);
+            result["reason"] = json!(reason);
+            result["failure"] = term_json(&source, &dag.terms, role, term)?;
+            result["detail"] = json!(failure.to_string());
+        }
+    }
+    Ok(result)
+}
+/// Construct native queries and replay assignments against every original term.
+/// Request-local node/scope indices carry provenance; planning is not solving.
+#[wasm_bindgen]
+#[must_use]
+pub fn query_json(request: &str) -> String {
+    let mut result = if request.len() > MAX_BYTES {
+        Failure::Resource("ir_input_byte_limit").json()
+    } else {
+        let parsed = serde_json::from_str::<Request>(request).map_err(|e| input(&e.to_string()));
+        let value = parsed.and_then(|r|match r {
+            Request::Capabilities=>Ok(json!({"status":"ok","methods":["plan","replay"],"plans":["full","support","exact"],"term_schema":"axeyum.ir.v1","binding_kinds":["bool","bit_vector","integer","real"],"references":"source node indices and request-local scope creation indices","scope_semantics":"provenance; every assertion and assumption is active","source_digest":"SHA256 of canonical serialized source object","assignment_semantics":"explicit typed literal bindings and rational division-by-zero interpretations; complete original dependencies required","limits":{"request_bytes":MAX_BYTES,"term_and_binding_nodes":MAX_NODES,"scopes":MAX_SCOPES,"label_bytes":MAX_LABEL_BYTES,"work_estimate":MAX_QUERY_WORK}})),
+            Request::Plan{source,plan}=>execute(source,plan,None,vec![],None),
+            Request::Replay{source,plan,bindings,real_div_zero,expected_source_sha256}=>execute(source,plan,Some(bindings),real_div_zero,expected_source_sha256),
+        });
+        value.unwrap_or_else(Failure::json)
+    };
+    result["schema"] = json!("axeyum.query.v1");
+    result["kernel_admitted"] = json!(false);
+    if request.len() <= MAX_BYTES {
+        result["input_sha256"] = json!(crate::byte_digest(request.as_bytes()));
+    }
+    result.to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn call(value: Value) -> Value {
+        serde_json::from_str(&query_json(&value.to_string())).unwrap()
+    }
+    fn bool_source() -> Value {
+        json!({"nodes":[{"op":"bool_variable","name":"p"},{"op":"bool_variable","name":"q"}],"assertions":[{"node":0},{"node":1}]})
+    }
+    fn boolean(node: usize, value: bool) -> Value {
+        json!({"node":node,"value":{"kind":"bool","value":value}})
+    }
+    fn division_source() -> Value {
+        json!({"nodes":[{"op":"real","numerator":"1","denominator":"2"},{"op":"real","numerator":"0","denominator":"1"},{"op":"binary","kind":"real_div","lhs":0,"rhs":1},{"op":"real","numerator":"7","denominator":"1"},{"op":"binary","kind":"eq","lhs":2,"rhs":3}],"assertions":[{"node":4}]})
+    }
+    fn division_choice(numerator: &str, denominator: &str, quotient: &str) -> Value {
+        json!({"numerator":{"numerator":numerator,"denominator":denominator},"quotient":{"numerator":quotient,"denominator":"1"}})
+    }
+    #[test]
+    fn native_plans_preserve_roles_scopes_and_keys() {
+        let source = json!({"nodes":[{"op":"bool_variable","name":"p"},{"op":"bool_variable","name":"q"},{"op":"bool","value":true}],"scopes":[{"parent":0,"label":"branch"}],"assertions":[{"node":0,"scope":1,"label":"p"},{"node":1}],"assumptions":[{"node":2,"scope":1}]});
+        let result =
+            call(json!({"op":"plan","source":source,"plan":{"kind":"support","targets":[0]}}));
+        assert_eq!(result["status"], "ok");
+        assert_eq!(result["plan"]["original_terms"], 3);
+        assert_eq!(result["plan"]["planned_terms"].as_array().unwrap().len(), 2);
+        assert_eq!(result["plan"]["dropped_terms"][0]["node"], 1);
+        assert_eq!(
+            result["plan"]["dropped_terms"][0]["reason"],
+            "disjoint_support"
+        );
+        assert_eq!(result["plan"]["planned_terms"][1]["role"], "assumption");
+        assert_eq!(result["plan"]["scopes"][1]["parent"], 0);
+        assert_eq!(result["plan"]["target_support"][0]["name"], "p");
+        let mut relabeled = source.clone();
+        relabeled["assertions"][0]["label"] = json!("renamed");
+        let other = call(json!({"op":"plan","source":relabeled}));
+        assert_eq!(
+            result["plan"]["original_key"],
+            other["plan"]["original_key"]
+        );
+        assert_ne!(result["source_sha256"], other["source_sha256"]);
+    }
+    #[test]
+    fn literal_assignments_replay_all_admitted_scalar_sorts() {
+        let source = json!({"nodes":[
+            {"op":"bool_variable","name":"p"},{"op":"bit_vector_variable","name":"x","width":8},
+            {"op":"bit_vector","bits":"00101010"},{"op":"binary","kind":"eq","lhs":1,"rhs":2},
+            {"op":"integer_variable","name":"i"},{"op":"integer","value":"-7"},{"op":"binary","kind":"eq","lhs":4,"rhs":5},
+            {"op":"real_variable","name":"r"},{"op":"real","numerator":"1","denominator":"3"},{"op":"binary","kind":"eq","lhs":7,"rhs":8}
+        ],"assertions":[{"node":0},{"node":3},{"node":6},{"node":9}]});
+        let result = call(
+            json!({"op":"replay","source":source,"bindings":[boolean(0,true),
+                {"node":1,"value":{"kind":"bit_vector","bits":"00101010"}},
+                {"node":4,"value":{"kind":"integer","value":"-7"}},
+                {"node":7,"value":{"kind":"real","numerator":"2","denominator":"6"}}
+            ]}),
+        );
+        assert_eq!(result["status"], "verified");
+        assert_eq!(result["original_terms_checked"], 4);
+        assert_eq!(
+            result["assurance"],
+            "native_original_query_assignment_replay"
+        );
+        assert_eq!(result["kernel_admitted"], false);
+        let interpreted = call(
+            json!({"op":"replay","source":division_source(),"real_div_zero":[division_choice("1","2","7")]}),
+        );
+        assert_eq!(interpreted["status"], "verified");
+    }
+    #[test]
+    fn original_replay_rejects_sliced_only_assignments() {
+        assert_eq!(
+            call(json!({"op":"replay","source":division_source()}))["status"],
+            "rejected"
+        );
+        let result = call(
+            json!({"op":"replay","source":bool_source(),"plan":{"kind":"exact","targets":[0]},"bindings":[boolean(0,true),boolean(1,false)]}),
+        );
+        assert_eq!(result["status"], "rejected");
+        assert_eq!(result["failure"]["role"], "assertion");
+        assert_eq!(result["failure"]["index"], 1);
+        let mut source = bool_source();
+        source["assertions"] = json!([{"node":0}]);
+        source["assumptions"] = json!([{"node":1}]);
+        let result = call(
+            json!({"op":"replay","source":source,"plan":{"kind":"exact","targets":[0]},"bindings":[boolean(0,true),boolean(1,false)]}),
+        );
+        assert_eq!(result["status"], "rejected");
+        assert_eq!(result["failure"]["role"], "assumption");
+        let result = call(
+            json!({"op":"replay","source":{"nodes":[{"op":"bool","value":false}],"assertions":[{"node":0}]},"plan":{"kind":"exact","targets":[]}}),
+        );
+        assert_eq!(result["status"], "rejected");
+    }
+    #[test]
+    fn assignment_identity_types_and_unassigned_dependencies_are_checked() {
+        assert_eq!(
+            call(
+                json!({"op":"replay","source":division_source(),"real_div_zero":[division_choice("1","2","7"),division_choice("2","4","8")]})
+            )["status"],
+            "error"
+        );
+        assert_eq!(
+            call(json!({"op":"replay","source":bool_source(),"bindings":[boolean(0,true)]}))["reason"],
+            "unassigned_query_dependency"
+        );
+        let alias = json!({"nodes":[{"op":"bool_variable","name":"p"},{"op":"bool_variable","name":"p"}],"assertions":[{"node":0}]});
+        assert_eq!(
+            call(
+                json!({"op":"replay","source":alias,"bindings":[boolean(0,true),boolean(1,false)]})
+            )["status"],
+            "error"
+        );
+        assert_eq!(
+            call(
+                json!({"op":"replay","source":bool_source(),"bindings":[{"node":0,"value":{"kind":"integer","value":"1"}}]})
+            )["status"],
+            "error"
+        );
+        assert_eq!(
+            call(
+                json!({"op":"replay","source":{"nodes":[{"op":"bool","value":true}],"assertions":[{"node":0}]},"bindings":[boolean(0,true)]})
+            )["status"],
+            "error"
+        );
+        assert_eq!(
+            call(
+                json!({"op":"plan","source":{"nodes":[{"op":"integer","value":"1"}],"assertions":[{"node":0}]}})
+            )["status"],
+            "error"
+        );
+        assert_eq!(
+            call(
+                json!({"op":"replay","source":{"nodes":[{"op":"bool","value":true}],"assertions":[{"node":0}]}})
+            )["status"],
+            "verified"
+        );
+    }
+    #[test]
+    fn replay_admission_follows_assigned_values_and_live_roots() {
+        let mut interpreted = division_source();
+        interpreted["nodes"].as_array_mut().unwrap().extend([
+            json!({"op":"unary","kind":"real_to_int","arg":2}),
+            json!({"op":"binary","kind":"int_mul","lhs":5,"rhs":5}),
+            json!({"op":"binary","kind":"int_ge","lhs":6,"rhs":5}),
+        ]);
+        interpreted["assertions"] = json!([{"node":7}]);
+        assert_eq!(
+            call(
+                json!({"op":"replay","source":interpreted,"real_div_zero":[division_choice("1","2",&"9".repeat(600))]})
+            )["reason"],
+            "ir_width_limit"
+        );
+        let mut nodes = vec![json!({"op":"integer_variable","name":"x"})];
+        for index in 0..6 {
+            nodes.push(json!({"op":"binary","kind":"int_mul","lhs":index,"rhs":index}));
+        }
+        nodes.push(json!({"op":"integer","value":"0"}));
+        nodes.push(json!({"op":"binary","kind":"int_ge","lhs":6,"rhs":7}));
+        nodes.push(json!({"op":"bool","value":true}));
+        let binding = json!({"node":0,"value":{"kind":"integer","value":"340282366920938463463374607431768211457"}});
+        let result = call(
+            json!({"op":"replay","source":{"nodes":nodes,"assertions":[{"node":8}]},"bindings":[binding]}),
+        );
+        assert_eq!(result["reason"], "ir_width_limit");
+        let result = call(
+            json!({"op":"replay","source":{"nodes":nodes,"assertions":[{"node":9}]},"bindings":[binding]}),
+        );
+        assert_eq!(result["status"], "verified");
+    }
+    #[test]
+    fn source_binding_and_metadata_limits_precede_native_work() {
+        let source = json!({"nodes":[{"op":"bool","value":true}],"assertions":[{"node":0}]});
+        let plan = call(json!({"op":"plan","source":source}));
+        assert_eq!(
+            call(
+                json!({"op":"replay","source":source,"expected_source_sha256":plan["source_sha256"]})
+            )["status"],
+            "verified"
+        );
+        let mut changed = source.clone();
+        changed["nodes"][0]["value"] = json!(false);
+        assert_eq!(
+            call(
+                json!({"op":"replay","source":changed,"expected_source_sha256":plan["source_sha256"]})
+            )["status"],
+            "error"
+        );
+        for extra in [
+            json!({"scopes":[{"parent":1}]}),
+            json!({"assertions":[{"node":0,"scope":1}]}),
+            json!({"assertions":[{"node":1}]}),
+            json!({"assertions":[{"node":0,"label":"x".repeat(257)}]}),
+        ] {
+            let mut input = source.clone();
+            for (key, value) in extra.as_object().unwrap() {
+                input[key] = value.clone();
+            }
+            assert_eq!(call(json!({"op":"plan","source":input}))["status"], "error");
+        }
+        let scopes = vec![json!({"parent":0}); MAX_SCOPES];
+        assert_eq!(
+            call(json!({"op":"plan","source":{"nodes":[],"scopes":scopes}}))["reason"],
+            "query_scope_limit"
+        );
+        let entries = vec![json!({"node":1}); MAX_NODES];
+        assert_eq!(
+            call(
+                json!({"op":"plan","source":{"nodes":[{"op":"bit_vector","bits":"1".repeat(4096)},{"op":"binary","kind":"eq","lhs":0,"rhs":0}],"assertions":entries}})
+            )["reason"],
+            "query_work_limit"
+        );
+        let oversized: Value =
+            serde_json::from_str(&query_json(&" ".repeat(MAX_BYTES + 1))).unwrap();
+        assert_eq!(oversized["reason"], "ir_input_byte_limit");
+        assert!(oversized.get("input_sha256").is_none());
+    }
+    #[test]
+    fn promoted_rational_planning_uses_native_value_keys() {
+        let source = json!({"nodes":[{"op":"real","numerator":"170141183460469231731687303715884105728","denominator":"1"},{"op":"real","numerator":"0","denominator":"1"},{"op":"binary","kind":"real_gt","lhs":0,"rhs":1}],"assertions":[{"node":2}]});
+        let first = call(json!({"op":"plan","source":source}));
+        assert_eq!(first["status"], "ok");
+        let mut equivalent = source.clone();
+        equivalent["nodes"][0]["numerator"] = json!("340282366920938463463374607431768211456");
+        equivalent["nodes"][0]["denominator"] = json!("2");
+        let second = call(json!({"op":"plan","source":equivalent}));
+        assert_eq!(
+            first["plan"]["original_key"],
+            second["plan"]["original_key"]
+        );
+        assert_ne!(first["source_sha256"], second["source_sha256"]);
+    }
+}

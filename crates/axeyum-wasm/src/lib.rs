@@ -17,7 +17,7 @@ pub use cnf_session::{CnfSession, cnf_session_json};
 pub use configuration::solver_json;
 pub use evidence::check_cnf_evidence_json;
 pub use geometry::check_geometry_certificate_json;
-pub use ir::ir_json;
+pub use ir::{ir_json, query_json};
 pub use lean::check_lean_export_json;
 
 use std::time::Duration;

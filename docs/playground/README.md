@@ -183,3 +183,27 @@ the request budget. Wide literals use the same native rational pool as the
 CAS; a native promotion-capacity refusal returns `unknown`. No pool handles
 cross the wire. The division-by-zero completion belongs to native evaluation,
 not a universally proved choice for an underspecified SMT operation.
+
+## Query planning and assignment replay
+
+Choose **query plan** or **assignment replay**. The worker calls `query_json`
+with an owned `source` containing typed `nodes`, scopes, assertions and
+assumptions. Entry and target indices name source nodes. Scope0 is the root;
+additional scopes name earlier parents. Scopes carry provenance and every
+assertion and assumption stays active. Full, support and exact plans report
+kept/dropped entries with their original roles and labels.
+
+Replay accepts literal `bindings` to variable nodes, and optional
+`real_div_zero` numerator/quotient rational interpretations. It checks all
+original terms, including dropped terms. An unsatisfied term returns
+`rejected`; missing dependencies, native declines and resource ceilings return
+`unknown`. Assignments are bounded again before arithmetic; symbolic metadata
+does not restrict variable domains. Native checking assurance and source
+digests accompany the result. Structured solver search and additional model
+projection remain separate follow-up work.
+
+The source SHA-256 covers the canonical typed source object; an optional
+`expected_source_sha256` binds replay to a prior plan. The raw request digest
+also captures proposed values. Native structural FNV64 keys are exposed for
+cache/plan inspection with exact decimal-string counters. Labels remain part
+of source identity even when a structural key stays unchanged.
