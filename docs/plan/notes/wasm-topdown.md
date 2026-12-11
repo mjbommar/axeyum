@@ -778,3 +778,21 @@ before exposure, not observed wrong verdicts or certificate acceptance findings.
 No forged certificate, trigger construction or operational reproduction is supplied.
 Full typed sorts/evidence/rewrites/lowering/kernel/CAS/consumer migration remains
 active. No merge, push or deployment occurred.
+
+### 2026-12-11: shared scalar evaluator admission
+
+Numeric independent-v8 PASS for 4a32e49157913f7380d1802dd77a36b5b347dbbb:
+144unit/115integration/Clippy, wasm32 build/Clippy and four guard controls.
+Receipt: `/var/tmp/axeyum-wasm-admitted-root-independent-v8-audit.json`.
+New `eval_scalar_admitted` shares the iterative native evaluator body and one
+budget for traversal, memo/operand storage, copies and numeric operations.
+Assignment values are borrowed before admission. Model rational division-at-zero
+is preserved. ADR5240 records ground scalar scope. All-target release check PASS;
+five focused tests running; full regression/controls/target/runtime pending.
+Older core-gates-v4 kernel PID809272 confirmed live with advancing CPU time.
+
+Focused scalar suite v2:5 passed/0 failed/0 ignored. V1 retained four passes and
+one expected-representation failure: product was an exact algebraic value of2,
+not a linear rational representation. V2 tests numeric equality to2. Logs:
+`/var/tmp/axeyum-wasm-scalar-admission-v{1,2}-tests.log`. No wrong numeric result
+was observed. All-target cargo check v1 passed. Broader gates remain required.

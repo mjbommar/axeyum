@@ -107,6 +107,19 @@ impl Budget {
             used: Usage::default(),
         }
     }
+    /// Admit ground-evaluation work, nominal storage and predicted component width.
+    /// This shares the numeric request allowance rather than resetting per node.
+    pub(crate) fn admit_evaluation(
+        &mut self,
+        work: u64,
+        bytes: u64,
+        component_bits: u64,
+    ) -> Result<(), Error> {
+        if component_bits > self.limits.component_bits {
+            return Err(Error::Precision);
+        }
+        self.charge(work, 0, bytes)
+    }
     /// Read cumulative consumption without resetting it.
     #[must_use]
     pub fn usage(&self) -> Usage {

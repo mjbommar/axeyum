@@ -88,6 +88,8 @@ pub enum IrError {
         /// The operator whose evaluation overflowed (a short static label).
         op: &'static str,
     },
+    /// Ground evaluation exhausted a shared logical resource allowance.
+    AdmissionLimited(crate::poly_big::admitted::Error),
     /// A construction is well-typed but not supported by the current encoding
     /// (e.g. a regex Boolean operator nested where only an automaton-expressible
     /// sub-expression is allowed). The string explains the limitation.
@@ -155,6 +157,9 @@ impl core::fmt::Display for IrError {
                     f,
                     "arithmetic overflow evaluating `{op}` (outside i128 range)"
                 )
+            }
+            IrError::AdmissionLimited(limit) => {
+                write!(f, "evaluation admission declined: {limit:?}")
             }
             IrError::Unsupported(why) => write!(f, "unsupported construction: {why}"),
             IrError::AlgebraicArithmeticUnsupported { op } => {

@@ -51,3 +51,14 @@ Complete admitted evaluator traversal/copying and original-query replay still
 precede algebraic WASM model exposure. Full native/portable/binding/runtime and
 integration gates remain required; this ADR is not evidence that migration or
 kernel theorem admission is complete.
+
+## Ground scalar evaluation admission
+
+The admitted entry uses the same iterative evaluator body as native evaluation,
+with one request allowance for traversal, memo and operand copies, numeric
+operations and root normalization. It checks assignment sorts before use and
+preserves model interpretations of rational division at zero. The initial entry
+accepts ground Bool/BV/Int/Real DAGs. Quantifiers, aggregate values and function
+key congruence require further admission before this entry accepts them. Logical
+work and nominal storage estimates are not hard heap or time limits. This entry
+is a prerequisite for WASM model replay, not an exported binding by itself.

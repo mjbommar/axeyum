@@ -6,6 +6,10 @@
 
 use std::collections::HashMap;
 
+#[path = "eval_admission.rs"]
+mod admission;
+use admission::Admission;
+
 use crate::arena::TermArena;
 use crate::error::IrError;
 use crate::fast_map::FastMap;
@@ -366,14 +370,55 @@ pub fn eval_with_memo<S: std::hash::BuildHasher>(
     assignment: &Assignment,
     memo: &mut HashMap<TermId, Value, S>,
 ) -> Result<Value, IrError> {
+    eval_in(arena, term, assignment, memo, &mut Admission::unbounded())
+}
+
+/// Evaluate a ground Bool/BV/Int/Real DAG under one shared numeric allowance.
+/// Uses the native evaluator body and admits node/memo/operand storage before
+/// growth. Algebraic arithmetic, comparison, copies and normalization are admitted.
+/// Quantified and aggregate/function model domains remain explicitly unsupported
+/// by this entry; their legacy native evaluator routes are unchanged.
+///
+/// # Errors
+/// Returns ordinary evaluation errors or `IrError::AdmissionLimited`; no partial
+/// mathematical result is returned on exhaustion.
+///
+/// # Panics
+/// As with `eval`, term handles must belong to the arena.
+pub fn eval_scalar_admitted(
+    arena: &TermArena,
+    term: TermId,
+    assignment: &Assignment,
+    budget: &mut crate::poly_big::admitted::Budget,
+) -> Result<Value, IrError> {
+    let mut memo: FastMap<TermId, Value> = FastMap::default();
+    eval_in(
+        arena,
+        term,
+        assignment,
+        &mut memo,
+        &mut Admission::bounded(budget),
+    )
+}
+
+#[allow(clippy::too_many_lines)]
+fn eval_in<S: std::hash::BuildHasher>(
+    arena: &TermArena,
+    term: TermId,
+    assignment: &Assignment,
+    memo: &mut HashMap<TermId, Value, S>,
+    admission: &mut Admission<'_>,
+) -> Result<Value, IrError> {
     // Iterative post-order evaluation with memoization, so deep terms cannot
     // overflow the call stack and shared subterms evaluate once.
+    admission.vector(1)?;
     let mut stack: Vec<(TermId, bool)> = vec![(term, false)];
 
     while let Some((t, children_ready)) = stack.pop() {
         if memo.contains_key(&t) {
             continue;
         }
+        admission.node(arena, t)?;
         match arena.node(t) {
             TermNode::BoolConst(b) => {
                 memo.insert(t, Value::Bool(*b));
@@ -388,38 +433,61 @@ pub fn eval_with_memo<S: std::hash::BuildHasher>(
                 );
             }
             TermNode::WideBvConst(w) => {
+                admission.payload(u64::from(w.width()))?;
                 memo.insert(t, Value::WideBv(w.clone()));
             }
             TermNode::IntConst(value) => {
                 memo.insert(t, Value::Int(*value));
             }
             TermNode::WideIntConst(value) => {
+                admission.payload(value.bits())?;
                 memo.insert(t, Value::WideInt(value.clone()));
             }
             TermNode::RealConst(value) => {
-                memo.insert(t, Value::Real(*value));
+                memo.insert(t, admission.copy(&Value::Real(*value))?);
             }
             TermNode::Symbol(s) => {
-                let v = assignment.get(*s).ok_or(IrError::UnboundSymbol(*s))?;
-                memo.insert(t, canonicalize_for_sort(arena.symbol(*s).1, v));
+                let v = assignment
+                    .bindings
+                    .get(s)
+                    .ok_or(IrError::UnboundSymbol(*s))?;
+                let sort = arena.symbol(*s).1;
+                if admission.bounded_mode() && sort != v.sort() {
+                    return Err(IrError::SortsDiffer(sort, v.sort()));
+                }
+                memo.insert(t, canonicalize_for_sort(sort, admission.copy(v)?));
             }
             TermNode::App { op, args } => match op {
                 // Quantifiers bind a symbol and range over its domain, so their
                 // body is *not* evaluated in the shared memo: each binding gets a
                 // fresh sub-evaluation (ADR-0016).
                 Op::Forall(var) | Op::Exists(var) => {
+                    if admission.bounded_mode() {
+                        return Err(IrError::Unsupported(
+                            "quantified model evaluation admission is pending",
+                        ));
+                    }
                     let is_forall = matches!(op, Op::Forall(_));
                     let value = eval_quantifier(arena, *var, args[0], is_forall, assignment)?;
                     memo.insert(t, value);
                 }
                 _ => {
                     if children_ready {
-                        let vals: Vec<Value> = args.iter().map(|a| memo[a].clone()).collect();
+                        admission.vector(args.len())?;
+                        let vals: Vec<Value> = args
+                            .iter()
+                            .map(|a| admission.copy(&memo[a]))
+                            .collect::<Result<_, _>>()?;
                         let value = match op {
                             // Uninterpreted functions have no fixed semantics: the
                             // interpretation comes from the model, the result sort
                             // from the function's declaration (carried by the term).
                             Op::Apply(func) => {
+                                if admission.bounded_mode() {
+                                    return Err(IrError::Unsupported(
+                                        "function model key admission is pending",
+                                    ));
+                                }
                                 let interp = assignment
                                     .function(*func)
                                     .ok_or(IrError::UnboundFunction(*func))?;
@@ -436,10 +504,13 @@ pub fn eval_with_memo<S: std::hash::BuildHasher>(
                             // a miss delegates to `apply`'s total `x/0 = 0`
                             // convention (an empty map is exactly the prior
                             // behavior).
-                            Op::RealDiv => match real_div_zero_hit(&vals, assignment) {
-                                Some(value) => value,
-                                None => apply(*op, &vals)?,
-                            },
+                            Op::RealDiv => {
+                                admission.division_lookup(assignment)?;
+                                match real_div_zero_hit(&vals, assignment) {
+                                    Some(value) => admission.copy(&value)?,
+                                    None => apply_in(*op, &vals, arena.sort_of(t), admission)?,
+                                }
+                            }
                             Op::DtConstruct {
                                 constructor,
                                 datatype,
@@ -495,10 +566,15 @@ pub fn eval_with_memo<S: std::hash::BuildHasher>(
                                         == canonicalize_for_sort(sort, vals[1].clone()),
                                 )
                             }
-                            _ => apply(*op, &vals)?,
+                            _ => apply_in(*op, &vals, arena.sort_of(t), admission)?,
                         };
                         memo.insert(t, value);
                     } else {
+                        admission.vector(args.len().checked_add(1).ok_or(
+                            IrError::AdmissionLimited(
+                                crate::poly_big::admitted::Error::AddressSpace,
+                            ),
+                        )?)?;
                         stack.push((t, true));
                         for &a in &**args {
                             stack.push((a, false));
@@ -509,7 +585,7 @@ pub fn eval_with_memo<S: std::hash::BuildHasher>(
         }
     }
 
-    Ok(memo[&term].clone())
+    admission.copy(&memo[&term])
 }
 
 /// The model-chosen value of a real division whose divisor is `0`, if the
@@ -596,6 +672,18 @@ fn eval_quantifier(
     }
     // No decisive case: `forall` holds, `exists` does not.
     Ok(Value::Bool(is_forall))
+}
+
+fn apply_in(
+    op: Op,
+    values: &[Value],
+    sort: Sort,
+    admission: &mut Admission<'_>,
+) -> Result<Value, IrError> {
+    match admission.operation(op, values, sort)? {
+        Some(value) => Ok(value),
+        None => apply(op, values),
+    }
 }
 
 /// Applies an operator to already-evaluated operand values.
