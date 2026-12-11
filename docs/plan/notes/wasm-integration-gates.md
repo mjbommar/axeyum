@@ -251,3 +251,24 @@ set existing AXEYUM_PROGRESS_FRONTIER_ARTIFACT_DIR to an explicit absolute
 no test was run before this correction. Scope/cancellation receipt retained as
 `front-door-artifact-scope-correction-v1.json`; v1terminal1 is supersession,
 not test failure. Updated gates do not alter test data or timing baselines.
+
+## Original control failure finalized; corrected host passes
+
+Original `homology-wire-controls-v1` finished with exit1:5one-test positive
+baselines,8deletions killing1test each,2copy guards surviving. Final native
+replay deletion killed1test. Whole control failure remains retained, not
+reclassified. Its original independent-v1 cannot claim a whole-suite pass.
+
+`homology-copy-probe-host-v1` exited0 on corrected0873f7272: actual check/Clippy,
+1focused and225full host tests PASS. Full native CAS source remains the
+independently validated canonicalization checkpoint (2344passed/11ignored).
+Corrected host frame
+b4589f2e53977b4d7c753261cfc7058bba7734a3493e99ac58f970bf75eb54c4
+. Fresh2copy guard controls now run; their audit remains pending, so guard
+coverage is not yet cleared. Corrected source stays frozen.
+
+`combined-repaired-wasm-prebuild-v1` authentic debug/release wasm32 builds were
+started after corrected host225passed, in spare8G slot while isolated controls
+run. Raw Cargo WASM header/hash checks are recorded, no bindgen or runtime
+execution. Existing actual-runtime/replay/independent gates remain unchanged
+and required; compile preparation cannot substitute for them.

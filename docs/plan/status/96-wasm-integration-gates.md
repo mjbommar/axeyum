@@ -11,9 +11,10 @@ Earlier combinedb2168f79e independently host225/CAS2343+11ignored,10+9focused,
 check/Clippy PASS; this does not validate corrected source or copy-guard coverage.
 Isolated real-set fixa31c1b37b:regression failed before fix; check/Clippy/
 16focused/2344CAS+11ignored independently PASS. No WASM set route added.
-Original homology wire controls observed7one-test kills and2copy-guard SURVIVALS;
-last replay check remains live. Corrected ordinary copy test0873f7272 host
-check/Clippy PASS, focused/full/deletion checks and independent audit pending.
+Original homology wire controls FINISHED FAILED:8one-test kills,2copy-guard
+SURVIVALS. Corrected0873f7272 check/Clippy/1focused/225host PASS; its2fresh
+deletion checks and independent audit remain pending. Actual wasm32 debug/
+release build preparation started in spare8G slot; no runtime execution yet.
 Corrected0873source remains frozen in isolated realsets worktree. Its bridge,
 fresh replay, actual debug/release runtime,26-library workspace/kernel, full
 solver/all-target and6front-door/frontier suites plus audits are queued/live.
