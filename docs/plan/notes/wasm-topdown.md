@@ -891,3 +891,21 @@ is active in the same private target; Rust source remains frozen. Expected
 binding test population is prior261 plus one new exhaustion test, to measure
 from the executable rather than assume. Latest root descriptor and browser
 work remain pending. Older e1a release binding suite is still compiling.
+
+### 2026-12-11: algebraic model wire implementation
+
+New isolated worktree wasm-algebraic-model-wire from219b0a769 leaves older
+binding gate inputs fixed. AlgebraicReal descriptors are parsed/normalized under
+the native allowance and independently checked by new_big_admitted. Native
+projection rechecks descriptors before formatting borrowed exact components.
+Metadata bounds coefficient count/components/total model bits. Explicit binding
+positions and division_start avoid fake DAG constants. assigned_shapes now
+tracks deferred algebraic dependencies; numeric bounds remain rational-only,
+while shared native evaluation admits actual root operations. Full original
+assertion/assumption closure remains required.
+Four new tests: genuine root exact roundtrip, ordinary projection resource
+refusal, mixed algebraic/scalar/division positions, and native x²=2 model search
+with projected original replay. Existing all-kind test now includes the new kind.
+Native binding --lib --tests cargo check session2952 running in a fresh private
+8G target. No compilation/execution pass yet. Prior source Clippy is terminal
+PASS; prior binding test jobs remain live on their frozen roots.

@@ -91,3 +91,19 @@ returns to original-query replay with the same mutable allowance; recursive
 projection/replay does not create a fresh numeric budget. Scalar model
 projection retains its existing separate metadata admission until exact-value
 projection is connected.
+
+## Algebraic model wire
+
+Add algebraic_real to structured assignment values: low-first exact integer
+polynomial coefficients and exact rational lower/upper endpoints. This is a
+numeric descriptor, not a kernel theorem. Native admitted conversion precedes
+independent unique-root/strict-bracket checking. Model projection checks legacy
+native descriptors before exact formatting. Projection, import and original
+replay retain one numeric allowance. Algebraic bindings create no dummy DAG
+constants; explicit positions track appended scalar literals and division choices.
+
+Rational shape estimates apply only to statically bounded rational subterms.
+Root-dependent subterms carry a deferred flag and are admitted dynamically by
+the shared native evaluator, while dependency closure still includes every
+original assertion and assumption. Report syntax/work estimates separately from
+native numeric usage. Generic function/array key congruence remains pending.

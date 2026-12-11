@@ -65,6 +65,7 @@ fn reserve(value: &NativeValue, total: &mut u64) -> Result<(), Failure> {
             let (n, d) = value.component_bits();
             n.max(1).saturating_add(d.max(1))
         }
+        NativeValue::RealAlgebraic(value) => return algebraic::reserve(value, total),
         _ => return Err(Failure::Resource("query_model_sort_not_projected")),
     };
     if bits > u64::from(MAX_WIDTH) {
@@ -76,15 +77,26 @@ fn reserve(value: &NativeValue, total: &mut u64) -> Result<(), Failure> {
     }
     Ok(())
 }
-fn literal(value: &NativeValue, total: &mut u64) -> Result<Literal, Failure> {
+fn literal(
+    value: &NativeValue,
+    total: &mut u64,
+    allowance: &mut axeyum_ir::poly_big::admitted::Budget,
+) -> Result<Literal, Failure> {
     reserve(value, total)?;
+    if let NativeValue::RealAlgebraic(value) = value {
+        return algebraic::project(value, allowance);
+    }
     serde_json::from_value(value_json(value.clone())).map_err(|e| input(&e.to_string()))
 }
-fn fraction(value: Rational, total: &mut u64) -> Result<Fraction, Failure> {
+fn fraction(
+    value: Rational,
+    total: &mut u64,
+    allowance: &mut axeyum_ir::poly_big::admitted::Budget,
+) -> Result<Fraction, Failure> {
     let Literal::Real {
         numerator,
         denominator,
-    } = literal(&NativeValue::Real(value), total)?
+    } = literal(&NativeValue::Real(value), total, allowance)?
     else {
         return Err(input("native rational model projection invariant"));
     };
@@ -97,6 +109,7 @@ fn projection(
     source: &Source,
     dag: &OwnedDag,
     model: &Model,
+    allowance: &mut axeyum_ir::poly_big::admitted::Budget,
 ) -> Result<(Vec<Binding>, Vec<DivisionChoice>, Value), Failure> {
     let mut bindings = Vec::new();
     let mut divisions = Vec::new();
@@ -119,7 +132,7 @@ fn projection(
         if value.sort() != dag.arena.sort_of(dag.terms[index]) {
             return Err(input("native model source sort mismatch"));
         }
-        let value = literal(value, &mut bits)?;
+        let value = literal(value, &mut bits, allowance)?;
         wire.push(json!({"node":index,"name":variable_name(node),"value":value}));
         bindings.push(Binding { node: index, value });
     }
@@ -134,8 +147,8 @@ fn projection(
         {
             return Err(Failure::Resource("query_model_node_limit"));
         }
-        let numerator = fraction(numerator, &mut bits)?;
-        let quotient = fraction(quotient, &mut bits)?;
+        let numerator = fraction(numerator, &mut bits, allowance)?;
+        let quotient = fraction(quotient, &mut bits, allowance)?;
         choices.push(json!({"numerator":numerator,"quotient":quotient}));
         divisions.push(DivisionChoice {
             numerator,
@@ -188,7 +201,7 @@ pub(super) fn run(
             result["detail"] = json!(error.to_string());
         }
         Ok(CheckResult::Sat(model)) => {
-            let (bindings, divisions, model_json) = projection(&source, &dag, &model)?;
+            let (bindings, divisions, model_json) = projection(&source, &dag, &model, allowance)?;
             let digest = result["source_sha256"]
                 .as_str()
                 .ok_or_else(|| input("missing source digest"))?
@@ -225,6 +238,23 @@ mod tests {
     use super::*;
     fn call(request: Value) -> Value {
         serde_json::from_str(&query_json(&request.to_string())).unwrap()
+    }
+    #[test]
+    fn native_search_projects_an_exact_algebraic_model_and_replays_it() {
+        let source = json!({"nodes":[
+            {"op":"real_variable","name":"x"},
+            {"op":"binary","kind":"real_mul","lhs":0,"rhs":0},
+            {"op":"real","numerator":"2","denominator":"1"},
+            {"op":"binary","kind":"eq","lhs":1,"rhs":2}
+        ],"assertions":[{"node":3}]});
+        let result = call(json!({"op":"solve","source":source}));
+        assert_eq!(result["status"], "sat", "{result}");
+        assert_eq!(
+            result["model"]["bindings"][0]["value"]["kind"],
+            "algebraic_real"
+        );
+        assert_eq!(result["model_replay"]["status"], "verified");
+        assert_eq!(result["original_terms_checked"], 1);
     }
     #[test]
     fn native_search_projects_each_admitted_scalar_sort() {
@@ -348,7 +378,13 @@ mod tests {
         let key = Rational::wide_new(i128::MIN, -1).unwrap();
         let value = Rational::wide_new(1, i128::MIN).unwrap();
         model.set_real_div_zero(key, value);
-        let (bindings, divisions, wire) = projection(&source, &dag, &model).unwrap();
+        let (bindings, divisions, wire) = projection(
+            &source,
+            &dag,
+            &model,
+            &mut axeyum_ir::poly_big::admitted::Budget::new(Default::default()),
+        )
+        .unwrap();
         assert!(bindings.is_empty());
         assert_eq!(
             wire["real_div_zero"][0]["numerator"]["numerator"],
@@ -367,19 +403,31 @@ mod tests {
         let huge = BigInt::from(1_u8) << MAX_WIDTH as usize;
         let value = NativeValue::from_wide_int(axeyum_ir::WideInt::from_big(huge));
         assert!(matches!(
-            literal(&value, &mut 0),
+            literal(
+                &value,
+                &mut 0,
+                &mut axeyum_ir::poly_big::admitted::Budget::new(Default::default())
+            ),
             Err(Failure::Resource("query_model_precision_limit"))
         ));
         let n = (BigInt::from(1_u8) << 2048_usize) + 1;
         let d = BigInt::from(1_u8) << 2048_usize;
         let value = Rational::from_big_rational(&BigRational::new(n, d)).unwrap();
         assert!(matches!(
-            literal(&NativeValue::Real(value), &mut 0),
+            literal(
+                &NativeValue::Real(value),
+                &mut 0,
+                &mut axeyum_ir::poly_big::admitted::Budget::new(Default::default())
+            ),
             Err(Failure::Resource("query_model_precision_limit"))
         ));
         let mut total = MAX_BITS;
         assert!(matches!(
-            literal(&NativeValue::Bool(true), &mut total),
+            literal(
+                &NativeValue::Bool(true),
+                &mut total,
+                &mut axeyum_ir::poly_big::admitted::Budget::new(Default::default())
+            ),
             Err(Failure::Resource("query_model_storage_limit"))
         ));
     }

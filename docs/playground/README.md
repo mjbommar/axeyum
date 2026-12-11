@@ -199,8 +199,18 @@ original terms, including dropped terms. An unsatisfied term returns
 `rejected`; missing dependencies, native declines and resource ceilings return
 `unknown`. Assignments are bounded again before arithmetic; symbolic metadata
 does not restrict variable domains. Native checking assurance and source
-digests accompany the result. Structured solver search and additional model
-projection remain separate follow-up work.
+digests accompany the result. Structured search uses native scalar dispatch;
+a SAT model is published only after its projected assignment satisfies the full
+original query. UNSAT remains a native solver verdict without an exported proof.
+
+Algebraic real bindings carry low-degree-first integer polynomial coefficients
+and strict rational lower/upper endpoints. Import independently checks root
+isolation; model projection checks the native descriptor again. Decimal parsing,
+normalization, exact projection and replay share one numeric allowance. Root-
+dependent arithmetic uses native admission rather than rational size estimates.
+Capabilities report the numeric ceilings and replay reports cumulative logical
+usage. These estimates are not hard heap or wall-clock bounds. Algebraic division
+and aggregate/function model domains retain their native decline behavior.
 
 The source SHA-256 covers the canonical typed source object; an optional
 `expected_source_sha256` binds replay to a prior plan. The raw request digest
