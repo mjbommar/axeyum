@@ -137,7 +137,8 @@ rational parsing:148IR unit/120integration/10query tests and Clippy PASS.
 Admitted decimal input/output:150IRunit/120integration/10query tests and
 Clippy PASS; independent native population audit PASS. Actual wasm32 query
 build/Clippy PASS. Request-entry budget now threads through search back into
-original replay; one exhaustion test added, binding compilation running. Three query/pow2 controls PASS. No algebraic wire.
+original replay; one exhaustion test added. Binding lib/tests cargo check PASS;
+Clippy and native binding tests queued/running on this source. Three query/pow2 controls PASS. No algebraic wire.
 Quantified/aggregate/function domains and full model projection remain pending.
 No executed wrong verdict or invalid certificate claim.
 

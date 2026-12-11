@@ -883,3 +883,11 @@ true-query test checks exhausted caller allowance returns unknown and an
 adequate allowance verifies. Fresh native binding compilation (--lib --tests)
 session75133 is running; no test execution claim. Older e1a full native binding
 session17604 is still compiling its own frozen source frame.
+
+Request budget c285: native binding --lib --tests cargo check PASS, exit0;
+`/var/tmp/axeyum-wasm-query-budget-thread-v1-check.log`. This is compilation
+only. Dev all-target Clippy followed by full native binding tests session44700
+is active in the same private target; Rust source remains frozen. Expected
+binding test population is prior261 plus one new exhaustion test, to measure
+from the executable rather than assume. Latest root descriptor and browser
+work remain pending. Older e1a release binding suite is still compiling.
