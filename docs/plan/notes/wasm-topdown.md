@@ -918,3 +918,10 @@ log `...-v2-check.log`. New-source Clippy session29297 is running; runtime not y
 executed. Previous frozen e1a release binding suite terminal261passed/0failed/
 0ignored, and c285 dev suite262passed/0failed/0ignored. Their source frames
 predate algebraic model wire; listings/source reconciliation remains pending.
+
+Algebraic model wire eeb: native --lib --tests cargo check PASS and all-target
+dev Clippy PASS. Full native binding test session47844 running in the same
+private cache; `/var/tmp/axeyum-wasm-algebraic-model-wire-v1-tests.log`. Expected
+base262 plus four new tests will be measured from the binary. Real browser
+package, conversion/wire negative controls and final-source broad gates remain
+required. README clarifies aggregate/function values are outside this schema.

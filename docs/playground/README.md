@@ -210,7 +210,7 @@ normalization, exact projection and replay share one numeric allowance. Root-
 dependent arithmetic uses native admission rather than rational size estimates.
 Capabilities report the numeric ceilings and replay reports cumulative logical
 usage. These estimates are not hard heap or wall-clock bounds. Algebraic division
-and aggregate/function model domains retain their native decline behavior.
+can still decline; aggregate/function model values remain outside this schema.
 
 The source SHA-256 covers the canonical typed source object; an optional
 `expected_source_sha256` binds replay to a prior plan. The raw request digest
