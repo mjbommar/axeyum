@@ -10,6 +10,7 @@ use axeyum_arith::big::{BigInt, BigRational, Integer, Zero};
 use core::cmp::Ordering;
 type Polynomial = Vec<BigRational>;
 
+#[derive(Clone, Copy)]
 pub(in crate::poly_big) struct Input<'a> {
     pub(in crate::poly_big) polynomial: &'a [BigInt],
     pub(in crate::poly_big) lo: &'a BigRational,

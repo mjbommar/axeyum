@@ -132,7 +132,8 @@ Limits admit cumulative degree/precision/work/slots/nominal storage/refinements
 and matrix dimension, not hard heap/time guarantees. No algebraic wire is enabled;
 General neg/add/mul now shares bivariate/Sylvester construction, integer
 normalization, resultant/refinement and rational-collapse work under one context.
-Six new field regressions are written; native/portable/guard execution pending.
+Six new field regressions are written; execution pending. Initial Clippy stopped
+before tests on borrowed-view Copy lint; the view now derives Copy/Clone.
 Complete conversion/output and original model replay remain before wire exposure.
 Frozen aac core-gates-v4:2011 full release solver tests PASS. V3 workspace build
 passed but direct proc-macro listing lacked the Rust shared-library path. V4
