@@ -300,6 +300,23 @@ mod tests {
             assert_eq!(result["kernel_admitted"], false);
             assert_eq!(result["proof_exported"], false);
         }
+        // Algebraic values are produced by a polynomial constraint, rather
+        // than by a scalar literal node. Exercise the advertised fifth kind.
+        let algebraic_source = json!({"nodes":[
+            {"op":"real_variable","name":"a"},
+            {"op":"binary","kind":"real_mul","lhs":0,"rhs":0},
+            {"op":"real","numerator":"2","denominator":"1"},
+            {"op":"binary","kind":"eq","lhs":1,"rhs":2}
+        ],"assertions":[{"node":3}]});
+        let algebraic = call(json!({"op":"solve","source":algebraic_source}));
+        assert_eq!(algebraic["status"], "sat", "{algebraic}");
+        let kind = algebraic["model"]["bindings"][0]["value"]["kind"]
+            .as_str()
+            .unwrap();
+        assert_eq!(kind, "algebraic_real");
+        kinds.insert(kind.to_owned());
+        assert_eq!(algebraic["model_replay"]["status"], "verified");
+        assert_eq!(algebraic["original_terms_checked"], 1);
         let division = json!({"nodes":[{"op":"real","numerator":"1","denominator":"2"},{"op":"real","numerator":"0","denominator":"1"},{"op":"binary","kind":"real_div","lhs":0,"rhs":1},{"op":"real","numerator":"7","denominator":"1"},{"op":"binary","kind":"eq","lhs":2,"rhs":3}],"assertions":[{"node":4}]});
         let searched = call(json!({"op":"solve","source":division}));
         assert_eq!(searched["status"], "sat", "{searched}");

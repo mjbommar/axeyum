@@ -93,6 +93,7 @@ pub(super) fn reserve(value: &RealAlgebraic, total: &mut u64) -> Result<(), Fail
 #[cfg(test)]
 mod tests {
     use super::*;
+    use axeyum_arith::big::{BigInt, BigRational};
     fn genuine_root() -> RealAlgebraic {
         RealAlgebraic::new(vec![-2, 0, 1], Rational::integer(1), Rational::integer(2)).unwrap()
     }
@@ -127,6 +128,32 @@ mod tests {
             reserve(&root, &mut full),
             Err(Failure::Resource("query_model_storage_limit"))
         ));
+        let large = BigInt::from(1) << (MAX_WIDTH as usize);
+        let large_root = RealAlgebraic::new_big(
+            vec![-large.clone(), BigInt::from(1)],
+            BigRational::from(large.clone() - BigInt::from(1)),
+            BigRational::from(large + BigInt::from(1)),
+        )
+        .unwrap();
+        assert!(matches!(
+            reserve(&large_root, &mut 0),
+            Err(Failure::Resource("query_model_precision_limit"))
+        ));
+        let mut polynomial = vec![BigInt::from(0); Limits::default().degree + 2];
+        polynomial[0] = BigInt::from(-2);
+        *polynomial.last_mut().unwrap() = BigInt::from(1);
+        // On (1,2), this positive-degree polynomial is strictly increasing.
+        let high_degree = RealAlgebraic::new_big(
+            polynomial,
+            BigRational::from(BigInt::from(1)),
+            BigRational::from(BigInt::from(2)),
+        )
+        .unwrap();
+        assert!(matches!(
+            reserve(&high_degree, &mut 0),
+            Err(Failure::Resource("query_model_algebraic_degree_limit"))
+        ));
+
         assert!(project(&root, &mut Budget::new(Limits::default())).is_ok());
     }
 }

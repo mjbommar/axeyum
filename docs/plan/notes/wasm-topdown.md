@@ -953,3 +953,23 @@ six genuine roots, three policies, source association, native model projection,
 serialized replay and ordinary unequal rational assignments. Added to runtime
 aggregate. node --check passes for module/aggregate; only population metadata
 was imported, no host mock or WASM execution. Actual runtime remains pending.
+
+### 2026-12-11: actual release algebraic model runtime PASS
+
+Initial algebraic product frame: actual wasm32 release build and target Clippy
+PASS; portable-v1 receipt retains raw artifact and source hashes. Generated
+Node/web bindings pass22087 actual Node checks and22087 actual Chromium checks,
+plus430 playground UI checks. Runtime source authority proves inherited21736
+case sources unchanged plus351 new assertions over six genuine root families.
+Receipts: `/var/tmp/axeyum-wasm-algebraic-model-wire-portable-v1-receipt.json`,
+`/var/tmp/axeyum-wasm-algebraic-model-runtime-release-v1-receipt.json`; static
+authority `...-runtime-authority-v1.json`. Cache-disabled browser observer is
+hash-matched to its prior positive/wrong-count negative control. These are
+finite runtime/checker results, not general soundness or migration completion.
+
+After both frozen jobs finished, fixed the native each-kind fixture by actually
+solving/projecting the fifth kind; no tag was inserted without execution. Added
+genuine exact integer-root precision and positive-interval degree cases to the
+existing resource test. V2 native Clippy PASS; full suite session53548 running.
+Only two #[cfg(test)] sections changed. Product artifact refresh/source binding
+and boundary mutation controls remain pending. Initial native failure retained.
