@@ -122,3 +122,29 @@ Review manifest `/var/tmp/axeyum-wasm-combined-primary-import-review-v2.json`
 retains the primary/candidate hashes,42candidate imports,3generated indexes,
 2preserved primary records and the3explicit additional native-fix paths. It is
 a proposed import review, not performed integration or deployment.
+
+## Actual copy-probe blind spot (2026-12-11)
+
+Original homology controls measured source1/population5 one-test kills, then
+both outer-list and vertex-payload copy admission deletions SURVIVED. The copy
+baseline executed one passing test, but its limit was derived from its own
+mutated total, allowing the limit to adapt to deleted charges. This is an actual
+probe sensitivity gap; no original overall control pass is claimed. Remaining
+original probes continue; original source frames stay frozen.
+
+Isolated follow-up0873f7272 changes only the ordinary copy test: an empty source
+with zero storage isolates outer admission; its measured empty-list charge plus
+one actual typed row header isolates vertex payload admission. Production copy
+code unchanged. Fresh `homology-copy-probe-host-v1` check/Clippy/focused/full host
+and `homology-copy-probe-controls-v1` two-deletion controls are queued/running.
+No repaired-probe pass yet. These run on the already validated native real-set
+fix branch, with25lanes; no additional lane may be added without archiving.
+
+Combined host-overlap check/Clippy passed; functional/population checks remain
+pending. This does not clear the original surviving guards or permit integration.
+
+Inactive derived-group build cache archivev10 passed:8277files,1577082057bytes,
+4positive retained binary listings;987561984net local bytes freed. Original path
+preserved by symlink. Manifest
+4d20fe0f094e898695dc959564ba04b0007d5060db6f235e77a0e9df383d4ca6
+; all hash/positive-binary receipts retained under `/var/tmp/axeyum-wasm-idle-cache-offload-v10`.
