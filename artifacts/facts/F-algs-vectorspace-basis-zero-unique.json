@@ -23,7 +23,7 @@
       "kind": "kernel-term",
       "supports": "basis_zero_unique admits with an empty footprint and is a Theorem, so the kernel checked its proof term. The suite asserts its rendered type really names AlgS.Module.isBasis and concludes at Nat.zero -- so it cannot pass on a statement about something else -- and carries a negative control that must be REFUSED: the contradiction rebuilt with equivRefl one in place of the derived equiv one zero, which is a proof of equiv one one and does not fit oneApartZero's apart one zero slot.",
       "check_status": "checked",
-      "checker_command": "out=$(cargo test -p axeyum-lean-kernel --lib --release -- field_setoid vector_space --test-threads=4 2>&1) && test \"$(printf \"%s\\n\" \"$out\" | grep -cE 'test result: ok\\. 18 passed; 0 failed')\" -ge 1",
+      "checker_command": "out=$(cargo test -p axeyum-lean-kernel --lib --release -- field_setoid vector_space --test-threads=4 2>&1) && test \"$(printf \"%s\\n\" \"$out\" | grep -cE '^test result: ok[.] 51 passed; 0 failed; 0 ignored;')\" -ge 1",
       "notes": "The pinned count is 18. Without oneApartZero the record admits the zero ring and this theorem is false, which is why the non-vacuity witness is a field and not an afterthought."
     }
   ],
