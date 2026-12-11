@@ -37,7 +37,7 @@ export function checkTypedQueries(wasm) {
   assert(typeof wasm.query_json==='function','native query export exists');
   const call=request=>JSON.parse(wasm.query_json(typeof request==='string'?request:JSON.stringify(request)));
   const caps=call({op:'capabilities'});
-  assert(JSON.stringify(caps.methods)===JSON.stringify(['plan','replay']),'explicit query methods');
+  assert(JSON.stringify(caps.methods)===JSON.stringify(['plan','replay','solve']),'explicit query methods');
   assert(JSON.stringify(caps.plans)===JSON.stringify(['full','support','exact']),'explicit native plan policies');
   assert(caps.scope_semantics.includes('every assertion and assumption'),'scope provenance keeps all query terms active');
   for(const p of [false,true])for(const q of [false,true])for(const kind of ['full','support','exact']) {

@@ -1,0 +1,384 @@
+//! Native scalar search followed by admitted, source-owned model projection.
+use super::*;
+use axeyum_solver::{CheckResult, Model, SolverConfig};
+use std::time::Duration;
+
+#[derive(Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub(super) struct Options {
+    timeout_ms: u32,
+    conflicts: u32,
+    native_nodes: u32,
+    cnf_variables: u32,
+    cnf_clauses: u32,
+    prove_unsat: bool,
+}
+impl Default for Options {
+    fn default() -> Self {
+        Self {
+            timeout_ms: 3000,
+            conflicts: 10_000,
+            native_nodes: 16_384,
+            cnf_variables: 262_144,
+            cnf_clauses: 1_000_000,
+            prove_unsat: true,
+        }
+    }
+}
+impl Options {
+    pub(super) fn validate(&self) -> Result<(), Failure> {
+        if self.timeout_ms == 0
+            || self.timeout_ms > 60_000
+            || self.conflicts > 1_000_000
+            || u64::from(self.native_nodes) > MAX_NATIVE_NODES
+            || self.cnf_variables > 262_144
+            || self.cnf_clauses > 1_000_000
+        {
+            return Err(input("query search limits exceed the admitted ceilings"));
+        }
+        Ok(())
+    }
+    fn native(&self) -> SolverConfig {
+        SolverConfig::new()
+            .with_timeout(Duration::from_millis(u64::from(self.timeout_ms)))
+            .with_resource_limit(u64::from(self.conflicts))
+            .with_node_budget(u64::from(self.native_nodes))
+            .with_cnf_variable_budget(u64::from(self.cnf_variables))
+            .with_cnf_clause_budget(u64::from(self.cnf_clauses))
+            .with_prove_unsat(self.prove_unsat)
+    }
+    fn json(&self) -> Value {
+        json!({"timeout_ms":self.timeout_ms,"conflicts":self.conflicts.to_string(),
+            "native_nodes":self.native_nodes.to_string(),"cnf_variables":self.cnf_variables.to_string(),
+            "cnf_clauses":self.cnf_clauses.to_string(),"prove_unsat":self.prove_unsat,
+            "timeout_semantics":"cooperative native deadline; worker termination supplies external cancellation"})
+    }
+}
+fn reserve(value: &NativeValue, total: &mut u64) -> Result<(), Failure> {
+    let bits = match value {
+        NativeValue::Bool(_) => 1,
+        NativeValue::Bv { width, .. } => u64::from(*width),
+        NativeValue::WideBv(value) => u64::from(value.width()),
+        NativeValue::Int(value) => u64::from(128 - value.unsigned_abs().leading_zeros()).max(1),
+        NativeValue::WideInt(value) => value.bits().max(1),
+        NativeValue::Real(value) => {
+            let (n, d) = value.component_bits();
+            n.max(1).saturating_add(d.max(1))
+        }
+        _ => return Err(Failure::Resource("query_model_sort_not_projected")),
+    };
+    if bits > u64::from(MAX_WIDTH) {
+        return Err(Failure::Resource("query_model_precision_limit"));
+    }
+    *total = total.saturating_add(bits);
+    if *total > MAX_BITS {
+        return Err(Failure::Resource("query_model_storage_limit"));
+    }
+    Ok(())
+}
+fn literal(value: &NativeValue, total: &mut u64) -> Result<Literal, Failure> {
+    reserve(value, total)?;
+    serde_json::from_value(value_json(value.clone())).map_err(|e| input(&e.to_string()))
+}
+fn fraction(value: Rational, total: &mut u64) -> Result<Fraction, Failure> {
+    let Literal::Real {
+        numerator,
+        denominator,
+    } = literal(&NativeValue::Real(value), total)?
+    else {
+        return Err(input("native rational model projection invariant"));
+    };
+    Ok(Fraction {
+        numerator,
+        denominator,
+    })
+}
+fn projection(
+    source: &Source,
+    dag: &OwnedDag,
+    model: &Model,
+) -> Result<(Vec<Binding>, Vec<DivisionChoice>, Value), Failure> {
+    let mut bindings = Vec::new();
+    let mut divisions = Vec::new();
+    let mut seen = std::collections::BTreeSet::new();
+    let mut bits = 0;
+    let mut wire = Vec::new();
+    for (index, node) in source.nodes.iter().enumerate() {
+        if variable_name(node).is_none() {
+            continue;
+        }
+        let TermNode::Symbol(symbol) = dag.arena.node(dag.terms[index]) else {
+            return Err(input("native model source symbol invariant"));
+        };
+        if !seen.insert(symbol.index()) {
+            continue;
+        }
+        let Some(value) = model.get_ref(*symbol) else {
+            continue;
+        };
+        if value.sort() != dag.arena.sort_of(dag.terms[index]) {
+            return Err(input("native model source sort mismatch"));
+        }
+        let value = literal(value, &mut bits)?;
+        wire.push(json!({"node":index,"name":variable_name(node),"value":value}));
+        bindings.push(Binding { node: index, value });
+    }
+    let mut choices = Vec::new();
+    for (numerator, quotient) in model.real_div_zeros() {
+        if source
+            .nodes
+            .len()
+            .saturating_add(bindings.len())
+            .saturating_add((divisions.len() + 1) * 2)
+            > MAX_NODES
+        {
+            return Err(Failure::Resource("query_model_node_limit"));
+        }
+        let numerator = fraction(numerator, &mut bits)?;
+        let quotient = fraction(quotient, &mut bits)?;
+        choices.push(json!({"numerator":numerator,"quotient":quotient}));
+        divisions.push(DivisionChoice {
+            numerator,
+            quotient,
+        });
+    }
+    Ok((
+        bindings,
+        divisions,
+        json!({"bindings":wire,"real_div_zero":choices,
+        "interpretation":"native assigned source symbols; request-local aliases share one binding"}),
+    ))
+}
+#[allow(clippy::too_many_arguments)]
+pub(super) fn run(
+    source: Source,
+    policy: Policy,
+    mut dag: OwnedDag,
+    query: Query,
+    plan: QueryPlan,
+    mut result: Value,
+    options: Options,
+) -> Result<Value, Failure> {
+    options.validate()?;
+    let terms = plan.solver_terms().collect::<Vec<_>>();
+    result["assurance"] = json!("native_scalar_solver_verdict");
+    result["search_limits"] = options.json();
+    result["proof_exported"] = json!(false);
+    result["submitted_terms"] = json!(terms.len());
+    if dag.arena.len() as u64 > u64::from(options.native_nodes) {
+        result["status"] = json!("unknown");
+        result["reason"] = json!("query_search_node_limit");
+        return Ok(result);
+    }
+    let native = axeyum_solver::solve(&mut dag.arena, &terms, &options.native());
+    match native {
+        Ok(CheckResult::Unsat) => {
+            result["status"] = json!("unsat");
+            result["conclusion_scope"] =
+                json!("the full original conjunction; submitted terms are its conjuncts");
+        }
+        Ok(CheckResult::Unknown(reason)) => {
+            result["status"] = json!("unknown");
+            result["reason"] = json!(format!("{:?}", reason.kind));
+            result["detail"] = json!(reason.detail);
+        }
+        Err(error) => {
+            result["status"] = json!("error");
+            result["detail"] = json!(error.to_string());
+        }
+        Ok(CheckResult::Sat(model)) => {
+            let (bindings, divisions, model_json) = projection(&source, &dag, &model)?;
+            let digest = result["source_sha256"]
+                .as_str()
+                .ok_or_else(|| input("missing source digest"))?
+                .to_owned();
+            let replay = execute(
+                source,
+                policy,
+                Some(bindings),
+                divisions,
+                Some(digest),
+                None,
+            )?;
+            if replay["status"] == "verified" {
+                result["status"] = json!("sat");
+                result["model"] = model_json;
+                result["assurance"] = json!("native_scalar_solver_and_original_assignment_replay");
+                result["original_terms_checked"] = json!(query.solver_term_count());
+            } else {
+                result["status"] = json!("unknown");
+                result["reason"] = json!("projected_original_model_not_verified");
+            }
+            result["model_replay"] = replay;
+        }
+    }
+    if result.to_string().len() > 4_194_304 {
+        return Err(Failure::Resource("query_result_byte_limit"));
+    }
+    Ok(result)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn call(request: Value) -> Value {
+        serde_json::from_str(&query_json(&request.to_string())).unwrap()
+    }
+    #[test]
+    fn native_search_projects_each_admitted_scalar_sort() {
+        let fixtures = [
+            (
+                json!({"op":"bool_variable","name":"p"}),
+                json!({"op":"bool","value":true}),
+                json!({"kind":"bool","value":true}),
+            ),
+            (
+                json!({"op":"bit_vector_variable","name":"x","width":8}),
+                json!({"op":"bit_vector","bits":"00101010"}),
+                json!({"kind":"bit_vector","bits":"00101010"}),
+            ),
+            (
+                json!({"op":"integer_variable","name":"i"}),
+                json!({"op":"integer","value":"-7"}),
+                json!({"kind":"integer","value":"-7"}),
+            ),
+            (
+                json!({"op":"real_variable","name":"r"}),
+                json!({"op":"real","numerator":"1","denominator":"3"}),
+                json!({"kind":"real","numerator":"1","denominator":"3"}),
+            ),
+        ];
+        let wide_bits = format!("1{}", "0".repeat(128));
+        let mut fixtures = fixtures.to_vec();
+        fixtures.push((
+            json!({"op":"bit_vector_variable","name":"wide","width":129}),
+            json!({"op":"bit_vector","bits":wide_bits}),
+            json!({"kind":"bit_vector","bits":wide_bits}),
+        ));
+        let mut kinds = std::collections::BTreeSet::new();
+        for (symbol, value, expected) in fixtures {
+            kinds.insert(expected["kind"].as_str().unwrap().to_owned());
+            let source = json!({"nodes":[symbol,value,{"op":"binary","kind":"eq","lhs":0,"rhs":1}],"assertions":[{"node":2,"label":"original"}]});
+            let result = call(json!({"op":"solve","source":source}));
+            assert_eq!(result["status"], "sat", "{result}");
+            assert_eq!(result["model"]["bindings"][0]["node"], 0);
+            assert_eq!(result["model"]["bindings"][0]["value"], expected);
+            assert_eq!(result["model_replay"]["status"], "verified");
+            assert_eq!(result["original_terms_checked"], 1);
+            assert_eq!(result["kernel_admitted"], false);
+            assert_eq!(result["proof_exported"], false);
+        }
+        let division = json!({"nodes":[{"op":"real","numerator":"1","denominator":"2"},{"op":"real","numerator":"0","denominator":"1"},{"op":"binary","kind":"real_div","lhs":0,"rhs":1},{"op":"real","numerator":"7","denominator":"1"},{"op":"binary","kind":"eq","lhs":2,"rhs":3}],"assertions":[{"node":4}]});
+        let searched = call(json!({"op":"solve","source":division}));
+        assert_eq!(searched["status"], "sat", "{searched}");
+        assert_eq!(searched["model_replay"]["status"], "verified");
+        assert!(
+            searched["model"]["real_div_zero"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|v| v["numerator"]["numerator"] == "1"
+                    && v["numerator"]["denominator"] == "2"
+                    && v["quotient"]["numerator"] == "7")
+        );
+        let caps = call(json!({"op":"capabilities"}));
+        assert_eq!(
+            kinds,
+            caps["binding_kinds"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|v| v.as_str().unwrap().to_owned())
+                .collect()
+        );
+    }
+    #[test]
+    fn search_preserves_unsat_scope_and_native_alias_identity() {
+        let source = json!({"nodes":[{"op":"bool_variable","name":"p"},{"op":"unary","kind":"not","arg":0}],"scopes":[{"parent":0,"label":"provenance"}],"assertions":[{"node":0,"scope":1,"label":"p"}],"assumptions":[{"node":1,"label":"not-p"}]});
+        let result = call(json!({"op":"solve","source":source}));
+        assert_eq!(result["status"], "unsat", "{result}");
+        assert_eq!(result["submitted_terms"], 2);
+        assert_eq!(result["plan"]["planned_terms"][0]["scope"], 1);
+        assert_eq!(result["plan"]["planned_terms"][1]["role"], "assumption");
+        assert_eq!(result["proof_exported"], false);
+        assert!(result.get("model").is_none());
+        let aliased = json!({"nodes":[{"op":"bool_variable","name":"p"},{"op":"bool_variable","name":"p"}],"assertions":[{"node":0},{"node":1}]});
+        let result = call(json!({"op":"solve","source":aliased}));
+        assert_eq!(result["status"], "sat", "{result}");
+        assert_eq!(result["model"]["bindings"].as_array().unwrap().len(), 1);
+        assert_eq!(result["original_terms_checked"], 2);
+    }
+    #[test]
+    fn search_limits_and_expected_source_are_explicit() {
+        let source = json!({"nodes":[{"op":"bool","value":true}],"assertions":[{"node":0}]});
+        let planned = call(json!({"op":"plan","source":source}));
+        let result = call(
+            json!({"op":"solve","source":source,"expected_source_sha256":planned["source_sha256"],"limits":{"native_nodes":0}}),
+        );
+        assert_eq!(result["status"], "unknown", "{result}");
+        assert_eq!(result["reason"], "query_search_node_limit");
+        for limits in [
+            json!({"timeout_ms":0}),
+            json!({"conflicts":1_000_001}),
+            json!({"cnf_variables":262_145}),
+            json!({"cnf_clauses":1_000_001}),
+            json!({"native_nodes":16_385}),
+            json!({"unexpected":true}),
+        ] {
+            assert_eq!(
+                call(json!({"op":"solve","source":source,"limits":limits}))["status"],
+                "error"
+            );
+        }
+        assert_eq!(
+            call(json!({"op":"solve","source":source,"expected_source_sha256":"bad"}))["status"],
+            "error"
+        );
+    }
+    #[test]
+    fn projection_preserves_interpretations_without_inventing_assignments() {
+        let source: Source = serde_json::from_value(
+            json!({"nodes":[{"op":"bool_variable","name":"p"}],"assertions":[{"node":0}]}),
+        )
+        .unwrap();
+        let dag = construct(&source.nodes).unwrap();
+        let mut model = Model::new();
+        let key = Rational::wide_new(i128::MIN, -1).unwrap();
+        let value = Rational::wide_new(1, i128::MIN).unwrap();
+        model.set_real_div_zero(key, value);
+        let (bindings, divisions, wire) = projection(&source, &dag, &model).unwrap();
+        assert!(bindings.is_empty());
+        assert_eq!(
+            wire["real_div_zero"][0]["numerator"]["numerator"],
+            key.to_big_rational().numer().to_string()
+        );
+        assert_eq!(
+            wire["real_div_zero"][0]["quotient"]["denominator"],
+            value.to_big_rational().denom().to_string()
+        );
+        let replay = execute(source, Policy::Full, Some(bindings), divisions, None, None).unwrap();
+        assert_eq!(replay["status"], "unknown");
+        assert_eq!(replay["reason"], "unassigned_query_dependency");
+    }
+    #[test]
+    fn model_component_precision_is_admitted_before_projection() {
+        let huge = BigInt::from(1_u8) << MAX_WIDTH as usize;
+        let value = NativeValue::from_wide_int(axeyum_ir::WideInt::from_big(huge));
+        assert!(matches!(
+            literal(&value, &mut 0),
+            Err(Failure::Resource("query_model_precision_limit"))
+        ));
+        let n = (BigInt::from(1_u8) << 2048_usize) + 1;
+        let d = BigInt::from(1_u8) << 2048_usize;
+        let value = Rational::from_big_rational(&BigRational::new(n, d)).unwrap();
+        assert!(matches!(
+            literal(&NativeValue::Real(value), &mut 0),
+            Err(Failure::Resource("query_model_precision_limit"))
+        ));
+        let mut total = MAX_BITS;
+        assert!(matches!(
+            literal(&NativeValue::Bool(true), &mut total),
+            Err(Failure::Resource("query_model_storage_limit"))
+        ));
+    }
+}

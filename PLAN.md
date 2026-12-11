@@ -133,14 +133,18 @@ PASS; independent native/source/log/binary/artifact/control audit PASS. Original
 v1 observer404/actual406 failure is retained; corrected v2 passed unchanged a6.
 Query c98 native query8 and native binding all-target Clippy PASS; focused7,
 full256 and actual runtime/controls are running in the frozen query worktree.
-Structured solver/model projection starts in a separate worktree. Source
-review suggests Model division interpretation keys still narrow promoted
-rational components; a new ordinary native regression tests that hypothesis.
-An exact component comparator repair is written; red snapshot and corrected
-source validation remain pending. No observed failure or validated repair yet. Structured solving, model/evidence
-projection, other typed sorts, rewrites/lowering, kernel, CAS and consumer
-workflows remain in the full goal. No deployment/completion claim.
-[Inventory, evidence and next steps](docs/plan/notes/wasm-topdown.md).
+Structured scalar search candidate is now written separately: native dispatch,
+source-owned model values/aliases, complete rational interpretations, borrowed
+value-size admission and full original replay before SAT publication. Search
+ceilings and cooperative deadlines are explicit; native UNSAT is not proof
+export or kernel admission. Five new binding tests and296 shared runtime
+assertions are written; expected native bindings261/IR109 and actual runtime
+21732/430UI still require execution. Model-key red observed1positive/1panic;
+exact component repair8612 full-profile Clippy PASS, focused model2 pending.
+Minimal-profile Clippy v1 rejected unused code; its failure remains preserved.
+Other typed sorts, complete model/evidence projection, rewrites/lowering,
+kernel, CAS and consumer workflows remain in the full goal. No deployment or
+completion claim. [Inventory, evidence and next steps](docs/plan/notes/wasm-topdown.md).
 
 **Rules-as-code (`WIP`, rules-as-code, 2026-11-09).** 18 U.S.C. § 1030 is lifted
 from GovInfo (`scripts/uscode_lift.py`: 104 provisions, 49 resolved reference

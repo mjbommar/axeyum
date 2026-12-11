@@ -58,6 +58,7 @@
     <button class="chip" data-ex="ir-rational">exact rational terms</button>
     <button class="chip" data-ex="query-plan">query plan</button>
     <button class="chip" data-ex="query-replay">assignment replay</button>
+    <button class="chip" data-ex="query-solve">query search</button>
     <button class="chip" data-ex="resource">CAS admission limits</button>
     <button class="chip" data-ex="wide-rational">wide rational</button>
     <button class="chip" data-ex="number-theory">CRT certificate</button>
@@ -162,6 +163,7 @@
 <script type="module">
 const QUERY_SOURCE = {nodes:[{op:'bool_variable',name:'p'},{op:'bool_variable',name:'q'}],scopes:[{parent:0,label:'branch'}],assertions:[{node:0,scope:1,label:'required'}],assumptions:[{node:1,label:'assumed'}]};
 const EXAMPLES = {
+  'query-solve': JSON.stringify({op:'solve',source:QUERY_SOURCE,limits:{timeout_ms:3000,conflicts:10000}},null,2),
   'query-plan': JSON.stringify({op:'plan',source:QUERY_SOURCE,plan:{kind:'support',targets:[0]}},null,2),
   'query-replay': JSON.stringify({op:'replay',source:QUERY_SOURCE,plan:{kind:'support',targets:[0]},bindings:[{node:0,value:{kind:'bool',value:true}},{node:1,value:{kind:'bool',value:true}}]},null,2),
   'ir-rational': JSON.stringify({op:'build',nodes:[
@@ -308,7 +310,7 @@ $("query").value = EXAMPLES.sat;
 for (const c of document.querySelectorAll(".chip"))
   c.onclick = () => {
     $("query").value = EXAMPLES[c.dataset.ex];
-    $("mode").value = ["query-plan", "query-replay"].includes(c.dataset.ex) ? "query" : ["ir", "ir-wide", "ir-integer", "ir-rational"].includes(c.dataset.ex) ? "ir" : c.dataset.ex === "resource" ? "cas-limits" : c.dataset.ex === "cnf-bounded" ? "cnf-session" : c.dataset.ex === "evidence-bounded" ? "evidence" : c.dataset.ex === "optimize" ? "lex" : ["homology-circle", "homology-torsion", "integer-smith", "integer-hermite", "matrix", "matrix-power", "integer-gcd", "boolean", "finite-field", "wide-rational", "gf2", "number-theory", "gf2-artifact", "permutation", "permutation-group", "matrix-action", "matrix-order", "matrix-projective", "group-membership", "group-orbit", "group-stabilizer", "group-bounded", "group-table", "group-cosets", "group-center", "group-derived", "group-normality", "group-quotient", "group-normal-closure", "group-sylow", "group-sylow-count", "group-isomorphism", "group-nonisomorphism", "group-presentation", "group-presentation-declined", "group-invariants", "group-distinguish", "group-agreement", "group-classes", "group-abelian", "group-nonabelian", "statistics", "wide-statistics", "fps", "sequences", "analytic-radius", "analytic-samples", "root-count", "root-isolate", "root-approximate"].includes(c.dataset.ex) ? "cas" : ["ir", "query", "cas", "cas-limits", "lean", "evidence", "configured", "geometry", "cnf", "cnf-session"].includes(c.dataset.ex) ? c.dataset.ex : "session";
+    $("mode").value = ["query-plan", "query-replay", "query-solve"].includes(c.dataset.ex) ? "query" : ["ir", "ir-wide", "ir-integer", "ir-rational"].includes(c.dataset.ex) ? "ir" : c.dataset.ex === "resource" ? "cas-limits" : c.dataset.ex === "cnf-bounded" ? "cnf-session" : c.dataset.ex === "evidence-bounded" ? "evidence" : c.dataset.ex === "optimize" ? "lex" : ["homology-circle", "homology-torsion", "integer-smith", "integer-hermite", "matrix", "matrix-power", "integer-gcd", "boolean", "finite-field", "wide-rational", "gf2", "number-theory", "gf2-artifact", "permutation", "permutation-group", "matrix-action", "matrix-order", "matrix-projective", "group-membership", "group-orbit", "group-stabilizer", "group-bounded", "group-table", "group-cosets", "group-center", "group-derived", "group-normality", "group-quotient", "group-normal-closure", "group-sylow", "group-sylow-count", "group-isomorphism", "group-nonisomorphism", "group-presentation", "group-presentation-declined", "group-invariants", "group-distinguish", "group-agreement", "group-classes", "group-abelian", "group-nonabelian", "statistics", "wide-statistics", "fps", "sequences", "analytic-radius", "analytic-samples", "root-count", "root-isolate", "root-approximate"].includes(c.dataset.ex) ? "cas" : ["ir", "query", "cas", "cas-limits", "lean", "evidence", "configured", "geometry", "cnf", "cnf-session"].includes(c.dataset.ex) ? c.dataset.ex : "session";
     if (c.dataset.ex === "resource") $("cas-limits").value = JSON.stringify({max_estimated_bits: 128}, null, 2);
     updateMode();
   };
@@ -321,7 +323,7 @@ function updateMode() {
   $("cas-limits-panel").hidden = !limited;
   $("cas-limits").disabled = !limited;
   $("budget-note").textContent = $("mode").value === "query"
-    ? 'Query plans and assignment replay use fixed size and work limits. Every original assertion and assumption remains active; scopes carry provenance. Cancel stops the worker.'
+    ? 'Query search uses the limits in its JSON request. Plans and model replay have size and work limits. Every original assertion and assumption remains active. Cancel stops the worker.'
     : $("mode").value === "ir"
     ? 'Typed terms use fixed size and computation limits. {"op":"capabilities"} lists them. Cancel stops the worker.'
     : cas

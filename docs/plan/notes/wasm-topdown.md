@@ -484,3 +484,27 @@ uses the unchanged i128 pair order for small values and exact BigInt component
 order for promoted values; no pool ID or narrowing. This is not yet a measured
 repair or wrong-verdict finding. Full native solver/workspace, final-source
 WASM integration and progress-frontier gates remain required.
+
+Structured search candidate (ADR-5210) exposes native scalar dispatch on full,
+support and exact plans. Native models project borrowed values through bounded
+literal serialization, canonical source-variable nodes and division choices;
+only independently constructed, re-admitted original replay publishes SAT.
+Subset UNSAT is an original-conjunction native verdict, without proof export
+or kernel admission. Limits include cooperative timeout and native/CDCL/CNF
+ceilings; external cancellation remains worker termination. Rational component
+bit metadata reads the shared pool without cloning a conversion value.
+
+Five new binding tests cover all four scalar kinds plus129-bit BV search,
+original inconsistency, aliases/provenance, explicit limits/source association,
+interpretation preservation, absent-model dependencies and component admission.
+The existing original-replay negative test also rejects a sliced empty-search
+candidate for a false original. Shared actual-runtime additions derive296
+assertions, total21732; one additional UI example derives430 assertions.
+These are preexecution expectations, not results.
+
+Model-key red260143783 completed:1passed/1failed/2listed, ordinary promoted-key
+panic. Corrected8612 full-profile library Clippy passed; model2 still compiling.
+Minimal-profile Clippy rejected unused symbols in v1, so that failure remains
+preserved and does not constitute a green native repair gate. Query c98 native
+query8/Clippy passed; binding tests and downstream actual WASM/controls remain
+running. Primary aggregate remains in fact-evidence replay.

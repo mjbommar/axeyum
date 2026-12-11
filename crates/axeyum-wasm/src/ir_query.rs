@@ -4,11 +4,14 @@ use axeyum_ir::TermNode;
 use axeyum_query::{DropReason, Query, QueryPlan, QueryReplayFailure, QueryTermRole, ROOT_SCOPE};
 use std::collections::BTreeMap;
 
+#[path = "ir_query_solve.rs"]
+mod solve;
+
 const MAX_SCOPES: usize = 256;
 const MAX_LABEL_BYTES: usize = 65_536;
 const MAX_QUERY_WORK: u64 = 100_000_000;
 
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct Source {
     nodes: Vec<Node>,
@@ -19,14 +22,14 @@ struct Source {
     #[serde(default)]
     assumptions: Vec<Entry>,
 }
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct Scope {
     parent: usize,
     #[serde(default)]
     label: Option<String>,
 }
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct Entry {
     node: usize,
@@ -55,7 +58,7 @@ impl Policy {
         }
     }
 }
-#[derive(Clone, Deserialize)]
+#[derive(Clone, Deserialize, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 enum Literal {
     Bool {
@@ -101,7 +104,7 @@ impl Literal {
         }
     }
 }
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct Fraction {
     numerator: String,
@@ -131,6 +134,15 @@ struct Binding {
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Request {
     Capabilities,
+    Solve {
+        source: Source,
+        #[serde(default)]
+        plan: Policy,
+        #[serde(default)]
+        limits: solve::Options,
+        #[serde(default)]
+        expected_source_sha256: Option<String>,
+    },
     Plan {
         source: Source,
         #[serde(default)]
@@ -410,7 +422,11 @@ fn execute(
     bindings: Option<Vec<Binding>>,
     divisions: Vec<DivisionChoice>,
     expected: Option<String>,
+    search: Option<solve::Options>,
 ) -> Result<Value, Failure> {
+    if let Some(options) = &search {
+        options.validate()?;
+    }
     let binding_slice = bindings.as_deref().unwrap_or(&[]);
     metadata(&source, &policy, binding_slice, &divisions)?;
     let encoded = serde_json::to_vec(&source).map_err(|e| input(&e.to_string()))?;
@@ -529,6 +545,9 @@ fn execute(
         Policy::Exact { .. } => query.slice_exact_targets(&dag.arena, &targets),
     };
     let mut result = json!({"status":"ok","source_sha256":digest,"plan":plan_json(&source,&dag,&query,&plan)?,"native_nodes":dag.arena.len(),"work_estimate":work.to_string(),"assurance":"native_query_planning"});
+    if let Some(options) = search {
+        return solve::run(source, policy, dag, query, plan, result, options);
+    }
     let Some(bindings) = bindings else {
         return Ok(result);
     };
@@ -602,8 +621,8 @@ fn execute(
     }
     Ok(result)
 }
-/// Construct native queries and replay assignments against every original term.
-/// Request-local node/scope indices carry provenance; planning is not solving.
+/// Construct and plan native queries, search, and replay original assignments.
+/// SAT models require admitted original replay; no kernel theorem is admitted.
 #[wasm_bindgen]
 #[must_use]
 pub fn query_json(request: &str) -> String {
@@ -612,9 +631,10 @@ pub fn query_json(request: &str) -> String {
     } else {
         let parsed = serde_json::from_str::<Request>(request).map_err(|e| input(&e.to_string()));
         let value = parsed.and_then(|r|match r {
-            Request::Capabilities=>Ok(json!({"status":"ok","methods":["plan","replay"],"plans":["full","support","exact"],"term_schema":"axeyum.ir.v1","binding_kinds":["bool","bit_vector","integer","real"],"references":"source node indices and request-local scope creation indices","scope_semantics":"provenance; every assertion and assumption is active","source_digest":"SHA256 of canonical serialized source object","assignment_semantics":"explicit typed literal bindings and rational division-by-zero interpretations; complete original dependencies required","limits":{"request_bytes":MAX_BYTES,"term_and_binding_nodes":MAX_NODES,"scopes":MAX_SCOPES,"label_bytes":MAX_LABEL_BYTES,"work_estimate":MAX_QUERY_WORK}})),
-            Request::Plan{source,plan}=>execute(source,plan,None,vec![],None),
-            Request::Replay{source,plan,bindings,real_div_zero,expected_source_sha256}=>execute(source,plan,Some(bindings),real_div_zero,expected_source_sha256),
+            Request::Capabilities=>Ok(json!({"status":"ok","methods":["plan","replay","solve"],"plans":["full","support","exact"],"term_schema":"axeyum.ir.v1","binding_kinds":["bool","bit_vector","integer","real"],"references":"source node indices and request-local scope creation indices","scope_semantics":"provenance; every assertion and assumption is active","source_digest":"SHA256 of canonical serialized source object","assignment_semantics":"explicit typed literal bindings and rational division-by-zero interpretations; complete original dependencies required","search_limits":{"timeout_ms_max":60000,"conflicts_max":1000000,"native_nodes_max":MAX_NATIVE_NODES,"cnf_variables_max":262144,"cnf_clauses_max":1000000,"projected_value_bits_max":MAX_WIDTH,"projected_total_bits_max":MAX_BITS,"result_bytes_max":4194304},"search_semantics":"native scalar dispatch; SAT requires admitted original model replay; UNSAT is a native solver verdict without exported proof","limits":{"request_bytes":MAX_BYTES,"term_and_binding_nodes":MAX_NODES,"scopes":MAX_SCOPES,"label_bytes":MAX_LABEL_BYTES,"work_estimate":MAX_QUERY_WORK}})),
+            Request::Solve{source,plan,limits,expected_source_sha256}=>execute(source,plan,None,vec![],expected_source_sha256,Some(limits)),
+            Request::Plan{source,plan}=>execute(source,plan,None,vec![],None,None),
+            Request::Replay{source,plan,bindings,real_div_zero,expected_source_sha256}=>execute(source,plan,Some(bindings),real_div_zero,expected_source_sha256,None),
         });
         value.unwrap_or_else(Failure::json)
     };
@@ -711,6 +731,13 @@ mod tests {
     }
     #[test]
     fn original_replay_rejects_sliced_only_assignments() {
+        let searched = call(
+            json!({"op":"solve","source":{"nodes":[{"op":"bool","value":false}],"assertions":[{"node":0}]},"plan":{"kind":"exact","targets":[]}}),
+        );
+        assert_eq!(searched["status"], "unknown", "{searched}");
+        assert_eq!(searched["reason"], "projected_original_model_not_verified");
+        assert_eq!(searched["model_replay"]["status"], "rejected");
+        assert!(searched.get("model").is_none());
         assert_eq!(
             call(json!({"op":"replay","source":division_source()}))["status"],
             "rejected"

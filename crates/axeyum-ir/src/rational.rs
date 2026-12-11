@@ -531,6 +531,25 @@ impl Rational {
         self.to_big_rational().denom().clone()
     }
 
+    /// Exact magnitude bit lengths of the normalized numerator and denominator.
+    /// Zero has zero numerator bits. Reads pooled metadata without cloning the
+    /// arbitrary-precision components or allocating a conversion buffer.
+    #[must_use]
+    pub fn component_bits(self) -> (u64, u64) {
+        if let Some(id) = self.big_id() {
+            let pool = BIG_POOL
+                .read()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let value = &pool.values[id as usize];
+            (value.numer().bits(), value.denom().bits())
+        } else {
+            (
+                u64::from(128 - self.num.unsigned_abs().leading_zeros()),
+                u64::from(128 - self.den.unsigned_abs().leading_zeros()),
+            )
+        }
+    }
+
     /// This value as an arbitrary-precision rational.
     #[must_use]
     pub fn to_big_rational(self) -> BigRational {
@@ -1588,6 +1607,24 @@ mod tests {
                     assert_eq!(Some(value), wide, "declining and wide disagree");
                 }
             }
+        }
+    }
+
+    #[test]
+    fn component_bits_preserve_small_and_promoted_magnitudes() {
+        for (value, expected) in [
+            (Rational::zero(), (0, 1)),
+            (Rational::new(-2, 3), (2, 2)),
+            (Rational::wide_new(i128::MIN, -1).unwrap(), (128, 1)),
+            (Rational::wide_new(1, i128::MIN).unwrap(), (1, 128)),
+            (Rational::wide_new(i128::MIN, i128::MIN).unwrap(), (1, 1)),
+        ] {
+            assert_eq!(value.component_bits(), expected);
+            let exact = value.to_big_rational();
+            assert_eq!(
+                value.component_bits(),
+                (exact.numer().bits(), exact.denom().bits())
+            );
         }
     }
 

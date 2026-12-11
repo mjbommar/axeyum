@@ -1,3 +1,4 @@
+import {checkTypedQuerySearch} from './wasm-query-solve-cases.mjs';
 import {checkTypedQueries} from './wasm-query-cases.mjs';
 import {checkTypedReals} from './wasm-ir-real-cases.mjs';
 import {checkBVBuilders} from './wasm-ir-bv-builder-cases.mjs';
@@ -2092,5 +2093,6 @@ export function checkRuntime(wasm) {
   checks += checkBVBuilders(wasm);
   checks += checkTypedReals(wasm);
   checks += checkTypedQueries(wasm);
+  checks += checkTypedQuerySearch(wasm);
   return checks;
 }

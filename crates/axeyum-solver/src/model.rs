@@ -98,10 +98,16 @@ impl Model {
 
     /// The value assigned to `symbol`, if present.
     pub fn get(&self, symbol: SymbolId) -> Option<Value> {
+        self.get_ref(symbol).cloned()
+    }
+
+    /// Borrows a symbol value, allowing consumers to admit its size before
+    /// cloning or formatting arbitrary-precision components.
+    pub fn get_ref(&self, symbol: SymbolId) -> Option<&Value> {
         self.entries
             .binary_search_by_key(&symbol, |(s, _)| *s)
             .ok()
-            .map(|i| self.entries[i].1.clone())
+            .map(|i| &self.entries[i].1)
     }
 
     /// Iterates over `(symbol, value)` pairs in symbol order.
