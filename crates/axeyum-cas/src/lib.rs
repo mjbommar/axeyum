@@ -69,6 +69,7 @@ pub mod approx;
 pub mod assumptions;
 pub mod boolean;
 mod bounded_poly;
+pub mod sturm_admitted;
 pub use bounded_poly::{
     PolynomialLimit, PolynomialLimits, PolynomialNormalization, normalize_with_limits,
 };

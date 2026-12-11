@@ -57,23 +57,20 @@ pub enum PolynomialNormalization {
 /// are checked on completed polynomials, not as a peak-allocation guarantee.
 #[must_use]
 pub fn normalize_with_limits(expr: &CasExpr, limits: PolynomialLimits) -> PolynomialNormalization {
-    let mut budget = Budget {
-        limits,
-        nodes: limits.max_nodes,
-        work: limits.max_term_work,
-        bytes: limits.max_clone_bytes,
-    };
+    let mut budget = Budget::new(limits);
     match budget.normalize(expr, 0) {
         Ok(Some(poly)) => PolynomialNormalization::Normalized(poly),
         Ok(None) => PolynomialNormalization::Declined,
         Err(limit) => PolynomialNormalization::Limited(limit),
     }
 }
-struct Budget {
+pub(crate) struct Budget {
     limits: PolynomialLimits,
     nodes: u32,
     work: u64,
     bytes: u64,
+    machine_only: bool,
+    rejected_wide: bool,
 }
 type Limited<T> = Result<T, PolynomialLimit>;
 fn count(n: usize) -> Limited<u64> {
@@ -99,6 +96,46 @@ fn payload(poly: &MultiPoly) -> Limited<u64> {
     })
 }
 impl Budget {
+    pub(crate) fn new(limits: PolynomialLimits) -> Self {
+        Self {
+            limits,
+            nodes: limits.max_nodes,
+            work: limits.max_term_work,
+            bytes: limits.max_clone_bytes,
+            machine_only: false,
+            rejected_wide: false,
+        }
+    }
+    pub(crate) fn usage(&self) -> (u32, u64, u64) {
+        (
+            self.limits.max_nodes - self.nodes,
+            self.limits.max_term_work - self.work,
+            self.limits.max_clone_bytes - self.bytes,
+        )
+    }
+    pub(crate) fn charge_storage(&mut self, bytes: u64) -> Limited<()> {
+        self.charge(0, bytes)
+    }
+    pub(crate) fn normalize_machine_capped(
+        &mut self,
+        expr: &CasExpr,
+        work_cap: u64,
+    ) -> (PolynomialNormalization, u64, bool, bool) {
+        self.machine_only = true;
+        self.rejected_wide = false;
+        let original = self.work;
+        self.work = original.min(work_cap);
+        let available = self.work;
+        let result = self.normalize(expr, 0);
+        let spent = available - self.work;
+        self.work = original - spent;
+        let result = match result {
+            Ok(Some(poly)) => PolynomialNormalization::Normalized(poly),
+            Ok(None) => PolynomialNormalization::Declined,
+            Err(limit) => PolynomialNormalization::Limited(limit),
+        };
+        (result, spent, work_cap < original, self.rejected_wide)
+    }
     fn charge(&mut self, work: u64, bytes: u64) -> Limited<()> {
         self.work = self
             .work
@@ -193,7 +230,13 @@ impl Budget {
         self.nodes = self.nodes.checked_sub(1).ok_or(PolynomialLimit::Nodes)?;
         let child = depth.checked_add(1).ok_or(PolynomialLimit::Depth)?;
         Ok(Some(match expr {
-            CasExpr::Const(r) => self.constant(*r)?,
+            CasExpr::Const(r) => {
+                if self.machine_only && r.is_big() {
+                    self.rejected_wide = true;
+                    return Ok(None);
+                }
+                self.constant(*r)?
+            }
             CasExpr::Var(v) => self.variable(v)?,
             CasExpr::Add(args) | CasExpr::Mul(args) => {
                 let multiply = matches!(expr, CasExpr::Mul(_));

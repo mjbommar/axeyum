@@ -215,3 +215,259 @@ Both ordered generator lists, including duplicates, are bound for cosets. Host
 compatibility uses an actual previously generated empty-order receipt hash.
 New receipt tests use valid native outputs and budget boundaries. They do not
 construct altered certificates or claim kernel admission.
+
+
+### Admitted center prerequisite
+
+A separate center extension uses canonical admitted enumeration to compute Z(G)
+by commutation with the ordered source generators. Its native receipt retains
+both complete order certificates. Replay must establish their common action
+degree, independently enumerate their generated groups, and compare the claimed
+center to exactly the commuting elements of G. Independently valid order
+receipts alone do not establish their relationship. Work, retained vectors,
+enumeration keys and receipt copies share the caller's cumulative budget.
+Pointwise composed-image comparison is permitted only after common-degree
+validation. Element ceilings remain configurable. This decides the native
+admission contract; a WASM codec still requires source binding and post-wire
+replay before exposure. No performance or kernel-admission claim is made.
+
+
+The isolated center binding adds operation/claim kind center to the v1 union.
+Its wire payload carries complete group_order and center_order receipts, measured
+and converted through the existing admitted order codec. The source statement
+binds only the ordered ambient generators and degree: the center is determined
+by that source, not supplied as another input. Shared max_elements applies to
+production/replay. The common publication path decodes and independently checks
+the new wire receipt before returning a certified result. Existing claim
+serialization remains unchanged. This implementation still awaits native, host,
+real wasm32 and browser gates; it is not an integrated runtime checkpoint.
+
+
+## Conjugacy replay prerequisite
+
+A partition into conjugation-closed blocks does not by itself establish that
+each block is one conjugacy class. Native replay must check a single orbit of
+generator conjugation for each block, together with the existing complete source
+order, exact cover, disjointness and class-size checks. Bind every member's action
+degree before key projection or composition. This is a source-review obligation;
+no altered certificate or acceptance example is provided.
+
+The isolated conjugacy work first adds this mathematical prerequisite to legacy
+replay, with ordinary orbit-predicate and genuine native-output tests. That
+helper bounds its frontier by membership in the supplied finite set; it does
+not establish cumulative resource admission. WASM exposure additionally needs
+admitted orbit generation, retained images/keys/frontiers/class vectors, complete
+source binding and conversion/replay accounting before a public route. Neither
+this prerequisite nor source formatting establishes executed test results.
+
+The isolated admitted conjugacy implementation shares GroupBudget across
+canonical ambient enumeration, generator-conjugation orbits, retained class
+images/keys/frontiers, source order copies and replay. Replay independently
+recomputes the exact partition and indexes each element by its expected class;
+it checks presented class cardinalities, class membership, disjointness and
+complete coverage. Class/member presentation order does not affect semantics.
+Resource refusal and explicit element ceilings remain distinct from a failed
+mathematical obligation. The isolated WASM route adds complete class projection, aggregate class-member
+volume admission and common native replay for production and imports. Focused
+native/host validation has passed; real wasm32 and broad validation remain
+pending. This is not a kernel-admission or performance claim.
+
+
+## Admitted derived subgroup extension
+
+Add an admitted producer/checker using the existing two-order
+DerivedSubgroupCertificate. Enumerate the ambient group canonically under an
+explicit element ceiling and one GroupBudget. Compute every ordered-pair
+commutator, caching admitted inverses and retaining only distinct image keys;
+charge all products/temporary keys/lookups and collection growth before use.
+Construct the resulting subgroup through admitted Schreier–Sims and charge
+both complete order copies. No speedup is claimed for deduplication.
+
+Replay checks a shared action degree and independently verifies both complete
+orders, recomputes the full commutator closure, enumerates the claimed subgroup
+and compares canonical element sets/cardinalities. Resource refusal remains
+distinct from failed evidence. Existing legacy producer/checker is unchanged.
+WASM publication must bind both complete orders and replay after wire projection
+with the same native allowance and a separate cumulative wire allowance.
+No public WASM label is added until its codec and runtime checks exist.
+
+
+## Admitted normality and quotient order extension
+
+Use the existing normal/non-normal NormalityCertificate variants. Production
+and independent replay enumerate both finite actions canonically with an
+explicit element ceiling. Require a common action and subgroup containment;
+charge enumeration, canonical keys/lookups, every conjugation product/inverse,
+complete order copies and witness copies to one GroupBudget. Replay verifies
+both complete orders, then checks all conjugates for the positive branch or
+membership and escaping conjugate for the negative branch. No partial search
+may become a normality conclusion. Resource refusal is distinct from a failed
+mathematical obligation.
+
+Quotient-order production/replay composes admitted normality using the same
+budget, requires the normal branch and exact nonzero divisibility, and returns
+only the scalar quotient order. WASM exposure additionally needs complete
+source/witness binding, admitted wire conversion and post-projection replay.
+Existing legacy methods remain unchanged. No new public WASM labels yet.
+
+The isolated WASM extension adds `normality` and `quotient_order` to the v1
+operation/claim union. Both statements bind ordered ambient and subgroup
+sources. Normality carries both complete orders and either the normal tag or
+two complete witness permutations. Quotient order nests that complete
+normality payload plus a decimal u128 scalar. Conversion, response measurement
+and independent native replay share their existing wire/native budgets; no
+publication bypass is introduced. Host/resource tests, two playground examples
+and registered scratch-only guard controls accompany the codec. Runtime and
+broad gate results remain separate requirements before integration.
+
+
+## Admitted normal closure extension
+
+Use the existing three-order NormalClosureCertificate. Require common action
+and subgroup containment before production. Enumerate the ambient group under
+an explicit element ceiling, compute every conjugate of every source subgroup
+generator and retain distinct canonical images. Admit all inverse/product/key
+work and collection growth before use, construct the generated subgroup through
+admitted BSGS, and charge three complete order copies to the same budget.
+
+Replay verifies all three complete orders and action dimensions, containment,
+the regenerated conjugate closure and the claimed subgroup's complete canonical
+element set. Resource refusal remains separate from failed evidence. Native
+legacy methods remain unchanged. WASM exposure requires both ordered source
+lists, all three complete orders, admitted conversion/measurement and common
+post-projection replay. No new public WASM label before that path exists, and
+no measured optimization claim is made.
+
+The isolated binding adds `normal_closure` to the existing v1 operation/claim
+union. Its payload carries complete `group_order`, `subgroup_order` and
+`closure_order`; statements bind both ordered input generator lists. Encoding,
+decoding, response measurement and shared native replay use the common admitted
+publication/import path. A refusal returns no partial claim or receipt. Three
+host tests exercise genuine receipt transport, resource refusal and separately
+measured publication replay. Runtime/browser and broad gates remain required.
+
+## Sylow admission extension (implementation in progress)
+
+Before exposing Sylow subgroup/count routes, independently check the prime
+precondition and full prime part using cumulative arithmetic admission. The
+native replay extension uses charged trial division after an explicit finite
+order ceiling instead of unconfigured factorization. Both complete source and
+subgroup chains and generator containment share the same allowance. A count
+route must additionally establish the same-input Sylow premise before treating
+a conjugate-subgroup count as a Sylow count. Production, retained candidate and
+conjugate-set storage, wire conversion and publication replay remain part of
+this contract; implementing replay alone does not expose a completed route.
+
+The in-progress native count extension explicitly replays a same-input Sylow
+premise before exact counting, including its receipt copies in shared admission.
+It then enumerates both groups, materializes and sorts each conjugate subgroup's
+canonical image keys and counts distinct sets with admitted retained-key and
+comparison volume. The existing count receipt format remains unchanged. This
+implementation checkpoint has parsing/format checks only; validation and the
+WASM codec are still pending.
+
+The isolated Sylow WASM codec candidate binds the canonical decimal prime in
+its source statement and keeps both complete order receipts in subgroup/count
+wire data. Counts additionally bind ordered supplied subgroup generators.
+Production/publication and imported replay use shared native/codec admission.
+The optional prime statement field is omitted for earlier route statements;
+existing serialization/hash contracts require regression validation. This is
+uncompiled candidate code, not a validated or integrated exposure checkpoint.
+
+## Admitted invariant composition
+
+The next native composite uses one GroupBudget for abelianness, center,
+derived subgroup, conjugacy partition, cycle/checked-LCM element orders,
+histogram and sorted class sizes. Independent replay checks every component
+and its complete source-order identity before comparing every tuple field.
+Comparisons and retained copies are charged, including handled word/index
+volume. Source degree applies per group; a future two-group comparison need
+not require equal action degrees. Tuple agreement establishes no isomorphism.
+Native producer/replay implementation and genuine/ordinary-source/quota tests
+are written; not yet compiled. Distinction and WASM exposure remain pending.
+
+Admitted distinction composes two independently admitted/replayed invariant
+tuples under the same allowance and charges each comparison before traversal.
+It preserves the fixed native field priority and allows different source
+action degrees. A missing difference means tuple agreement, never isomorphism.
+Four genuine/scalar/quota tests and a difference-guard control are written;
+fresh compilation and WASM exposure remain pending.
+
+## Positive isomorphism replay admission
+
+Extend the existing positive `IsoCertificate` with admitted replay before any
+isomorphism WASM route is exposed. Preserve all three complete order checks,
+ordered image-source binding, target membership, element-order preservation,
+regenerated Schreier relations and full image order. Reuse the admitted cycle
+order and trace primitives; derive signed relations with admitted temporary word
+volume and conservative sorted-set comparison work. Representation overflow is
+a decline, separate from mathematical rejection. Distinct source action degrees
+remain supported. This adds checking under a shared budget, not admitted search,
+negative-search exhaustion, presentation production, kernel admission or a WASM
+operation. Genuine native receipts, ordinary image-list predicates, finite
+legacy relation comparisons and exact/lower/shared budgets are the validation
+population; no certificate alteration is needed.
+
+## Admitted search and negative replay
+
+Use iterative lexicographic candidate-index traversal over canonical target
+enumeration, preserving distinct invariant-negative and exhausted-search
+receipts and the existing above-bound unknown outcome. Check the invariant
+receipts before reusing their conjugacy data for necessary-condition pruning.
+Admit key caches (including two-u128 entry headroom on WASM32), candidate and
+position slots, assignment images, relations, subgroup construction and receipt
+copies. No recursion is required. This is an implementation choice, not a
+measured memory or speed improvement.
+
+Private search outcomes distinguish Found and Exhausted; resource,
+representation and prerequisite refusals remain typed errors. Negative replay
+checks both complete orders, rebuilds both sources and verifies freshly derived
+class data before repeating the admitted search. Equal source orders and the
+explicit finite ceiling are prerequisites of this exhausted-search route;
+ordinary invariant differences remain their own negative route. A positive map
+cannot satisfy the exhaustion predicate. Genuine native receipts and a finite
+independently cross-checked group pair supply tests without certificate
+alteration. These native routes still require their focused/full/control gates
+and consumer/kernel validation before any WASM exposure.
+
+## Admitted presentation and coset replay
+
+Implement an admitted deterministic coset engine alongside the legacy engine,
+preserving eager coincidence processing, smaller-index survivors, relation
+order and lowest-undefined-transition completion. Admit relation-column caches,
+retained optional-transition rows, redirects/alive markers, pointer visits,
+coincidence queues, compaction overlap and receipt copies before growth. Use
+checked doubled-column arithmetic and target addressability headroom. The
+configured coset ceiling is bounded by the existing native ceiling; shared
+work/storage refusal remains a typed error distinct from algorithmic decline.
+
+Admitted completed-table checking combines structural closure with deterministic
+re-enumeration and exact table comparison. A declined presentation establishes
+checked relations in its source group, and its carried bound observation must
+also replay to decline under the admitted checker. It carries no completed
+presented-order argument. Preserve the existing receipt representation and
+legacy behavior. Genuine finite legacy/new comparisons and ordinary row,
+decline-policy and table-equality predicates provide validation without altered
+certificates. Same-engine replay is not kernel admission, and parallel source
+implementations/finite comparisons do not establish universal algorithmic
+correctness or measured optimization. No WASM route is added at this checkpoint.
+
+## Complete isomorphism/presentation wire consumer
+
+Expose admitted isomorphism decisions with separate complete positive,
+invariant-negative and exhausted-search receipts. Preserve native ceiling
+unknown without a mathematical certificate, and keep shared resource refusal
+separate. Bind both independent source actions and ordered generators to the
+statement. Positive import/replay checks all three source/image orders;
+negative exhaustion repeats complete admitted search. Tuple agreement is not
+a negative or positive isomorphism conclusion.
+
+Expose admitted presentation with all signed relators, source order and full
+completed table or carried bounded decline. Bind requested max_cosets into
+the source statement; omit the new optional field on existing route statements.
+Publication and import both recheck under cumulative native/codec budgets.
+Completed same-engine coset replay and checked-relations/bound-decline scopes
+remain explicit, with no kernel-proof or performance claim. Genuine ordinary
+source receipts and quota predicates suffice for host/control/runtime tests;
+no altered certificate fixtures are required. Written candidate codecs still
+require fresh host/actual WASM/broad/kernel validation before integration.

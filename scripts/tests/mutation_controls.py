@@ -14687,5 +14687,211 @@ SUITES['native-group-table-ceiling'] = (
     [('drop imported table element ceiling', 'if n > max_elements {', 'if false && n > max_elements {')],
 )
 
+SUITES['cas-trust-registry-qualified-impl'] = ('scripts/check-cas-trust-registry.py', Unittest('scripts.tests.test_check_cas_trust_registry'), [('qualified inherent implementation carrier resolution', '    name = m.group(0).rsplit("::", 1)[-1] if m else None', '    name = m.group(0).split("::", 1)[0] if m else None')])
+
+SUITES['native-group-center-ambient-order'] = ('crates/axeyum-cas/src/permgroup_center.rs', Cargo(('-p', 'axeyum-cas', '--lib', 'permgroup::center::tests::center_replay_spends_ambient_order_budget'), 'wasm-group-center'), [('skip ambient center source order check', '        order_check(\n            &self.group_order,\n            CenterFailure::GroupCertificateInvalid,\n            budget,\n        )?;', '        let _ = &self.group_order;')])
+
+SUITES['native-group-center-center-order'] = ('crates/axeyum-cas/src/permgroup_center.rs', Cargo(('-p', 'axeyum-cas', '--lib', 'permgroup::center::tests::center_replay_spends_both_order_budgets'), 'wasm-group-center'), [('skip center center source order check', '        order_check(\n            &self.center_order,\n            CenterFailure::CenterCertificateInvalid,\n            budget,\n        )?;', '        let _ = &self.center_order;')])
+
+SUITES['native-group-center-predicates'] = ('crates/axeyum-cas/src/permgroup_center.rs', Cargo(('-p', 'axeyum-cas', '--lib', 'permgroup::center::tests::ordinary_action_dimensions_and_cardinalities_are_explicit'), 'wasm-group-center'), [('drop center action dimensions', '    if ambient != center {', '    if false && ambient != center {'), ('drop center cardinality comparison', '    actual as u128 == certified', '    let _ = (actual, certified); true'), ('drop exact center set comparison', '    if expected != claimed {', '    if false && expected != claimed {')])
+
+SUITES['native-group-center-selection'] = ('crates/axeyum-cas/src/permgroup_center.rs', Cargo(('-p', 'axeyum-cas', '--lib', 'permgroup::center::tests::pointwise_selection_allocates_no_product_images'), 'wasm-group-center'), [('drop generator commutation selection', '            if !abelian::commute(&element, generator, degree, budget)? {', '            if false && !abelian::commute(&element, generator, degree, budget)? {')])
+
+SUITES['native-group-center-storage'] = ('crates/axeyum-cas/src/permgroup_center.rs', Cargo(('-p', 'axeyum-cas', '--lib', 'permgroup::center::tests::center_selection_admits_retained_vector_nodes'), 'wasm-group-center'), [('drop center vector node admission', '    budget.nodes(elements.len().checked_add(1).ok_or(GroupLimit::Nodes)?)?;', '    let _ = elements.len();')])
+
+SUITES['native-group-conjugacy-dimensions'] = ('crates/axeyum-cas/src/permgroup_conjugacy.rs', Cargo(('-p', 'axeyum-cas', '--lib', 'permgroup::conjugacy::tests::ordinary_orbit_queries_bind_action_dimensions'), 'wasm-group-conjugacy'), [('native-group-conjugacy-dimensions', '    if seed.len() != degree || generators.iter().any(|g| g.len() != degree) {', '    if false && (seed.len() != degree || generators.iter().any(|g| g.len() != degree)) {')])
+
+SUITES['native-group-conjugacy-orbit'] = ('crates/axeyum-cas/src/permgroup_conjugacy.rs', Cargo(('-p', 'axeyum-cas', '--lib', 'permgroup::conjugacy::tests::a_partition_block_is_not_necessarily_one_orbit'), 'wasm-group-conjugacy'), [('native-group-conjugacy-orbit', '    &visited == expected', '    let _ = (&visited, expected); true')])
+
+SUITES['native-group-conjugacy-order'] = ('crates/axeyum-cas/src/permgroup_conjugacy_admitted.rs', Cargo(('-p', 'axeyum-cas', '--lib', 'permgroup::conjugacy_admitted::tests::genuine_receipt_replay_spends_native_order_budget_first'), 'wasm-group-conjugacy'), [('native-group-conjugacy-order', '        self.group_order\n            .verify_admitted(budget)\n            .map_err(|e| match e {\n                GroupCheckError::Limit(limit) => ConjugacyError::Limit(limit),\n                GroupCheckError::Invalid(_) => ConjugacyError::Invalid(F::GroupCertificateInvalid),\n            })?;', '        let _ = &self.group_order;')])
+
+SUITES['native-group-conjugacy-storage'] = ('crates/axeyum-cas/src/permgroup_conjugacy_admitted.rs', Cargo(('-p', 'axeyum-cas', '--lib', 'permgroup::conjugacy_admitted::tests::orbit_and_partition_storage_are_admitted_before_growth'), 'wasm-group-conjugacy'), [('native-group-conjugacy-storage', '    budget.nodes(2)?;\n    let mut assigned', '    let _ = elements.len();\n    let mut assigned')])
+
+SUITES['native-group-derived-action'] = ('crates/axeyum-cas/src/permgroup_derived.rs', Cargo(('-p', 'axeyum-cas', '--lib', 'permgroup::derived::tests::ordinary_action_cardinality_and_set_predicates_discriminate'), 'wasm-group-derived'), [('native-group-derived-action', '    if left != right {', '    if false && left != right {')])
+
+SUITES['native-group-derived-cardinality'] = ('crates/axeyum-cas/src/permgroup_derived.rs', Cargo(('-p', 'axeyum-cas', '--lib', 'permgroup::derived::tests::ordinary_action_cardinality_and_set_predicates_discriminate'), 'wasm-group-derived'), [('native-group-derived-cardinality', '    if actual as u128 != order {', '    if false && actual as u128 != order {')])
+
+SUITES['native-group-derived-set'] = ('crates/axeyum-cas/src/permgroup_derived.rs', Cargo(('-p', 'axeyum-cas', '--lib', 'permgroup::derived::tests::ordinary_action_cardinality_and_set_predicates_discriminate'), 'wasm-group-derived'), [('native-group-derived-set', '    if expected != claimed {', '    if false && expected != claimed {')])
+
+SUITES['native-group-distinguish-difference'] = ('crates/axeyum-cas/src/permgroup_distinguish_admitted.rs', Cargo(('-p', 'axeyum-cas', '--lib', '--release', 'permgroup::distinguish_admitted::tests::difference_predicate_is_an_independent_scalar_check'), 'wasm-group-invariants'), [('checked first-difference claim', '    if expected != claimed {', '    if false && expected != claimed {')])
+
+SUITES['native-group-element-order-storage'] = ('crates/axeyum-cas/src/permgroup_element_order_admitted.rs', Cargo(('-p', 'axeyum-cas', '--lib', '--release', 'permgroup::element_order::tests::visited_storage_is_admitted_before_allocation'), 'wasm-group-element-order'), [('visited storage admission', '    budget.nodes(degree + 1)?;', '    // storage admission removed in scratch control')])
+
+SUITES['native-group-invariants-source-comparison'] = ('crates/axeyum-cas/src/permgroup_invariants_admitted.rs', Cargo(('-p', 'axeyum-cas', '--lib', '--release', 'permgroup::invariants_admitted::tests::ordinary_source_comparison_preserves_ordered_generator_identity'), 'wasm-group-invariants'), [('complete source-order equality', '    Ok(left == right)', '    Ok(true)')])
+
+SUITES['native-group-normal-closure-action'] = ('crates/axeyum-cas/src/permgroup_normal_closure.rs', Cargo(('-p', 'axeyum-cas', '--lib', 'permgroup::normal_closure::tests::ordinary_action_cardinality_and_set_predicates_discriminate'), 'wasm-group-normal-closure'), [('native-group-normal-closure-action', '    if left != right {', '    if false && left != right {')])
+
+SUITES['native-group-normal-closure-cardinality'] = ('crates/axeyum-cas/src/permgroup_normal_closure.rs', Cargo(('-p', 'axeyum-cas', '--lib', 'permgroup::normal_closure::tests::ordinary_action_cardinality_and_set_predicates_discriminate'), 'wasm-group-normal-closure'), [('native-group-normal-closure-cardinality', '    if actual as u128 != order {', '    if false && actual as u128 != order {')])
+
+SUITES['native-group-normal-closure-set'] = ('crates/axeyum-cas/src/permgroup_normal_closure.rs', Cargo(('-p', 'axeyum-cas', '--lib', 'permgroup::normal_closure::tests::ordinary_action_cardinality_and_set_predicates_discriminate'), 'wasm-group-normal-closure'), [('native-group-normal-closure-set', '    if expected != claimed {', '    if false && expected != claimed {')])
+
+SUITES['native-group-normality-action'] = ('crates/axeyum-cas/src/permgroup_normality.rs', Cargo(('-p', 'axeyum-cas', '--lib', 'permgroup::normality::tests::ordinary_domain_and_arithmetic_predicates'), 'wasm-group-normality'), [('native-group-normality-action', '    if left != right {', '    if false && left != right {')])
+
+SUITES['native-group-normality-cardinality'] = ('crates/axeyum-cas/src/permgroup_normality.rs', Cargo(('-p', 'axeyum-cas', '--lib', 'permgroup::normality::tests::ordinary_domain_and_arithmetic_predicates'), 'wasm-group-normality'), [('native-group-normality-cardinality', '    if actual as u128 != expected {', '    if false && actual as u128 != expected {')])
+
+SUITES['native-group-normality-quotient'] = ('crates/axeyum-cas/src/permgroup_normality.rs', Cargo(('-p', 'axeyum-cas', '--lib', 'permgroup::normality::tests::ordinary_domain_and_arithmetic_predicates'), 'wasm-group-normality'), [('native-group-normality-quotient', '    if subgroup == 0 || !group.is_multiple_of(subgroup) {', '    if false && (subgroup == 0 || !group.is_multiple_of(subgroup)) {')])
+
+SUITES['native-group-sylow-count-cofactor'] = ('crates/axeyum-cas/src/permgroup_sylow_count_admitted.rs', Cargo(('-p', 'axeyum-cas', '--lib', 'permgroup::sylow_count_admitted::tests::count_arithmetic_and_equality_are_ordinary_scalar_predicates'), 'wasm-group-sylow'), [('native-group-sylow-count-cofactor', '    if !(order / power).is_multiple_of(count) {', '    if false && !(order / power).is_multiple_of(count) {')])
+
+SUITES['native-group-sylow-count-congruence'] = ('crates/axeyum-cas/src/permgroup_sylow_count_admitted.rs', Cargo(('-p', 'axeyum-cas', '--lib', 'permgroup::sylow_count_admitted::tests::count_arithmetic_and_equality_are_ordinary_scalar_predicates'), 'wasm-group-sylow'), [('native-group-sylow-count-congruence', '    if count == 0 || count % prime != 1 {', '    if false && (count == 0 || count % prime != 1) {')])
+
+SUITES['native-group-sylow-count-equality'] = ('crates/axeyum-cas/src/permgroup_sylow_count_admitted.rs', Cargo(('-p', 'axeyum-cas', '--lib', 'permgroup::sylow_count_admitted::tests::count_arithmetic_and_equality_are_ordinary_scalar_predicates'), 'wasm-group-sylow'), [('native-group-sylow-count-equality', '    if computed != claimed {', '    if false && computed != claimed {')])
+
+SUITES['native-group-sylow-count-premise'] = ('crates/axeyum-cas/src/permgroup_sylow_count_admitted.rs', Cargo(('-p', 'axeyum-cas', '--lib', 'permgroup::sylow_count_admitted::tests::genuine_sylow_counts_and_ordinary_subgroup_questions'), 'wasm-group-sylow'), [('native-group-sylow-count-premise', '    receipt.verify_admitted(max_elements, budget)?;', '    let _ = &receipt;')])
+
+SUITES['native-group-sylow-primality'] = ('crates/axeyum-cas/src/permgroup_sylow_admitted.rs', Cargo(('-p', 'axeyum-cas', '--lib', 'permgroup::sylow_admitted::tests::prime_domain_and_full_prime_part_are_independent_scalar_predicates'), 'wasm-group-sylow'), [('native-group-sylow-primality', '        if prime.is_multiple_of(divisor) {', '        if false && prime.is_multiple_of(divisor) {')])
+
+SUITES['native-group-sylow-prime-domain'] = ('crates/axeyum-cas/src/permgroup_sylow_admitted.rs', Cargo(('-p', 'axeyum-cas', '--lib', 'permgroup::sylow_admitted::tests::prime_domain_and_full_prime_part_are_independent_scalar_predicates'), 'wasm-group-sylow'), [('native-group-sylow-prime-domain', '    if prime < 2 {', '    if false && prime < 2 {')])
+
+SUITES['native-iso-image-source'] = ('crates/axeyum-cas/src/permgroup_iso_admitted.rs', Cargo(('-p', 'axeyum-cas', '--lib', '--release', 'permgroup::permgroup_iso::admitted_replay::tests::ordered_image_lists_use_exact_source_equality'), 'wasm-group-iso'), [('exact ordered image source', '        if a != b {', '        if false {')])
+
+SUITES['native-iso-relator-storage'] = ('crates/axeyum-cas/src/permgroup_iso_admitted.rs', Cargo(('-p', 'axeyum-cas', '--lib', '--release', 'permgroup::permgroup_iso::admitted_replay::tests::relation_word_growth_spends_admission'), 'wasm-group-iso'), [('relator storage before growth', '    budget.slots(length)?;', '    let _ = length;')])
+
+SUITES['native-iso-search-candidate-storage'] = ('crates/axeyum-cas/src/permgroup_iso_search_admitted.rs', Cargo(('-p', 'axeyum-cas', '--lib', '--release', 'permgroup::permgroup_iso::admitted_search::tests::candidate_indices_are_admitted_before_growth'), 'wasm-group-iso-search'), [('candidate storage before growth', '    budget.slots(keys.len())?;', '    let _ = keys;')])
+
+SUITES['native-iso-search-exhaustion-policy'] = ('crates/axeyum-cas/src/permgroup_iso_search_admitted.rs', Cargo(('-p', 'axeyum-cas', '--lib', '--release', 'permgroup::permgroup_iso::admitted_search::tests::genuine_found_search_cannot_satisfy_exhaustion_policy'), 'wasm-group-iso-search'), [('found map prevents exhaustion', '    if matches!(outcome, SearchOutcome::Found(_)) {', '    if false {')])
+
+SUITES['native-presentation-decline-policy'] = ('crates/axeyum-cas/src/permgroup_presentation_admitted.rs', Cargo(('-p', 'axeyum-cas', '--lib', '--release', 'permgroup::permgroup_iso::admitted_presentation::tests::genuine_completed_enumeration_cannot_satisfy_decline_policy'), 'wasm-group-presentation'), [('native-presentation-decline-policy', '    if outcome.is_some() {', '    if false {')])
+
+SUITES['native-presentation-row-storage'] = ('crates/axeyum-cas/src/permgroup_coset_enumeration_admitted.rs', Cargo(('-p', 'axeyum-cas', '--lib', '--release', 'permgroup::permgroup_iso::admitted_presentation::tests::retained_row_storage_has_an_independent_fixed_charge'), 'wasm-group-presentation'), [('native-presentation-row-storage', '        self.budget.slots(words)?;', '        let _ = words;')])
+
+SUITES['native-presentation-table-replay'] = ('crates/axeyum-cas/src/permgroup_presentation_admitted.rs', Cargo(('-p', 'axeyum-cas', '--lib', '--release', 'permgroup::permgroup_iso::admitted_presentation::tests::genuine_tables_require_exact_replay_equality'), 'wasm-group-presentation'), [('native-presentation-table-replay', '    if expected != claimed {', '    if false {')])
+
+SUITES['native-root-dense-degree-admission'] = ('crates/axeyum-cas/src/sturm_admitted_budget.rs', Cargo(('-p', 'axeyum-cas', '--lib', '--release', 'sturm_admitted::tests::expression_degree_is_refused_before_dense_growth'), 'wasm-root-analysis'), [('native-root-dense-degree-admission', '            if exponent > self.limits.max_degree as usize {', '            if false {')])
+
+SUITES['native-root-refinement-admission'] = ('crates/axeyum-cas/src/sturm_admitted.rs', Cargo(('-p', 'axeyum-cas', '--lib', '--release', 'sturm_admitted::tests::refinement_iteration_refusal_cannot_publish_an_estimate'), 'wasm-root-analysis'), [('native-root-refinement-admission', '            budget.step()?;\n            let middle = midpoint(lower, upper, budget)?;', '            // Guard deleted in isolated control.\n            let middle = midpoint(lower, upper, budget)?;')])
+
+SUITES['wasm-group-center-publication'] = ('crates/axeyum-wasm/src/cas_group.rs', Cargo(('-p', 'axeyum-wasm', '--lib', 'cas::group::tests::center_publication_spends_independently_measured_replay_budget'), 'wasm-group-center-wire'), [('skip center publication replay', '    check_certificate(&certificate, wire, native)?;', '    let _ = &certificate;')])
+
+SUITES['wasm-group-center-wire-replay'] = ('crates/axeyum-wasm/src/cas_group.rs', Cargo(('-p', 'axeyum-wasm', '--lib', 'cas::group::tests::center_refusals_and_imports_spend_admission_without_claims'), 'wasm-group-center-wire'), [('skip center native wire replay', '        Claim::Center(c) => {\n            let ceiling = wire.limits.max_elements as usize;\n            wire.native_center(c)?\n                .verify_admitted(ceiling, native)\n                .map_err(|error| match error {\n                    CenterCheckError::Limit(limit) => native_limit(limit),\n                    CenterCheckError::ElementLimit => limited("group_element_budget"),\n                    CenterCheckError::DegreeMismatch => rejected("center action dimensions differ"),\n                    CenterCheckError::Invalid(failure) => rejected(failure),\n                })\n        }\n', '        Claim::Center(c) => { let _ = c; Ok(()) },\n')])
+
+SUITES['wasm-group-conjugacy-publication'] = ('crates/axeyum-wasm/src/cas_group.rs', Cargo(('-p', 'axeyum-wasm', '--lib', 'cas::group::tests::conjugacy_publication_replays_after_wire_conversion'), 'wasm-group-conjugacy'), [('wasm-group-conjugacy-publication', '    check_certificate(&certificate, wire, native)?;', '    let _ = &certificate;')])
+
+SUITES['wasm-group-conjugacy-replay'] = ('crates/axeyum-wasm/src/cas_group.rs', Cargo(('-p', 'axeyum-wasm', '--lib', 'cas::group::tests::conjugacy_refusals_publish_no_claim_and_imports_share_limits'), 'wasm-group-conjugacy'), [('wasm-group-conjugacy-replay', '        Claim::ConjugacyClasses(c) => {\n            let ceiling = wire.limits.max_elements as usize;\n            wire.native_conjugacy(c)?\n                .verify_admitted(ceiling, native)\n                .map_err(conjugacy_error)\n        }', '        Claim::ConjugacyClasses(c) => { let _ = c; Ok(()) }')])
+
+SUITES['wasm-group-conjugacy-volume'] = ('crates/axeyum-wasm/src/cas_group.rs', Cargo(('-p', 'axeyum-wasm', '--lib', 'cas::group::tests::conjugacy_volume_counts_all_members_across_classes'), 'wasm-group-conjugacy'), [('wasm-group-conjugacy-volume', '        self.elements(total)', '        let _ = total; Ok(())')])
+
+SUITES['wasm-group-derived-publication'] = ('crates/axeyum-wasm/src/cas_group.rs', Cargo(('-p', 'axeyum-wasm', '--lib', 'cas::group::tests::derived_subgroup_publication_spends_independently_measured_replay_budget'), 'wasm-group-derived'), [('wasm-group-derived-publication', '    check_certificate(&certificate, wire, native)?;', '    let _ = &certificate;')])
+
+SUITES['wasm-group-derived-replay'] = ('crates/axeyum-wasm/src/cas_group.rs', Cargo(('-p', 'axeyum-wasm', '--lib', 'cas::group::tests::derived_subgroup_refusals_and_imports_spend_admission_without_claims'), 'wasm-group-derived'), [('wasm-group-derived-replay', '        Claim::DerivedSubgroup(c) => {\n            let ceiling = wire.limits.max_elements as usize;\n            wire.native_derived_subgroup(c)?\n                .verify_admitted(ceiling, native)\n                .map_err(derived_error)\n        }', '        Claim::DerivedSubgroup(c) => { let _ = c; Ok(()) }')])
+
+SUITES['wasm-group-distinguish-replay'] = ('crates/axeyum-wasm/src/cas_group.rs', Cargo(('-p', 'axeyum-wasm', '--lib', '--release', 'cas::group::tests::invariant_resource_refusals_and_imports_keep_claims_absent'), 'wasm-group-invariants'), [('wasm-group-distinguish-replay', '        Claim::Distinguish(c) => {\n            let ceiling = wire.limits.max_elements as usize;\n            wire.native_distinguish(c)?\n                .verify_admitted(ceiling, native)\n                .map_err(distinguish_error)\n        }', '        Claim::Distinguish(c) => { let _ = c; Ok(()) }')])
+
+SUITES['wasm-group-invariants-histogram'] = ('crates/axeyum-wasm/src/cas_group_invariants.rs', Cargo(('-p', 'axeyum-wasm', '--lib', '--release', 'cas::group::invariant_wire::tests::histogram_insertion_requires_unique_numeric_orders'), 'wasm-group-invariants'), [('numeric histogram key uniqueness', '        Entry::Occupied(_) => Err(invalid("duplicate element-order count")),', '        Entry::Occupied(_) => Ok(()),')])
+
+SUITES['wasm-group-invariants-publication'] = ('crates/axeyum-wasm/src/cas_group.rs', Cargo(('-p', 'axeyum-wasm', '--lib', '--release', 'cas::group::tests::invariant_publication_requires_native_replay'), 'wasm-group-invariants'), [('independent publication replay', '    check_certificate(&certificate, wire, native)?;', '    let _ = &certificate;')])
+
+SUITES['wasm-group-invariants-replay'] = ('crates/axeyum-wasm/src/cas_group.rs', Cargo(('-p', 'axeyum-wasm', '--lib', '--release', 'cas::group::tests::invariant_resource_refusals_and_imports_keep_claims_absent'), 'wasm-group-invariants'), [('wasm-group-invariants-replay', '        Claim::Invariants(c) => {\n            let ceiling = wire.limits.max_elements as usize;\n            wire.native_invariants(c)?\n                .verify_admitted(ceiling, native)\n                .map_err(invariants_error)\n        }', '        Claim::Invariants(c) => { let _ = c; Ok(()) }')])
+
+SUITES['wasm-group-normal-closure-publication'] = ('crates/axeyum-wasm/src/cas_group.rs', Cargo(('-p', 'axeyum-wasm', '--lib', 'cas::group::tests::normal_closure_publication_spends_independently_measured_replay_budget'), 'wasm-group-normal-closure'), [('wasm-group-normal-closure-publication', '    check_certificate(&certificate, wire, native)?;', '    let _ = &certificate;')])
+
+SUITES['wasm-group-normal-closure-replay'] = ('crates/axeyum-wasm/src/cas_group.rs', Cargo(('-p', 'axeyum-wasm', '--lib', 'cas::group::tests::normal_closure_refusals_and_imports_spend_admission_without_claims'), 'wasm-group-normal-closure'), [('wasm-group-normal-closure-replay', '        Claim::NormalClosure(c) => {\n            let ceiling = wire.limits.max_elements as usize;\n            wire.native_normal_closure(c)?\n                .verify_admitted(ceiling, native)\n                .map_err(normal_closure_error)\n        }', '        Claim::NormalClosure(c) => { let _ = c; Ok(()) }')])
+
+SUITES['wasm-group-normality-normality-replay'] = ('crates/axeyum-wasm/src/cas_group.rs', Cargo(('-p', 'axeyum-wasm', '--lib', 'cas::group::tests::normality_and_quotient_publication_spend_independent_replay_budget'), 'wasm-group-normality'), [('wasm-group-normality-normality-replay', '        Claim::Normality(c) => {\n            let ceiling = wire.limits.max_elements as usize;\n            wire.native_normality(c)?\n                .verify_admitted(ceiling, native)\n                .map_err(normality_error)\n        }', '        Claim::Normality(c) => { let _ = c; Ok(()) }')])
+
+SUITES['wasm-group-normality-quotient-replay'] = ('crates/axeyum-wasm/src/cas_group.rs', Cargo(('-p', 'axeyum-wasm', '--lib', 'cas::group::tests::normality_and_quotient_publication_spend_independent_replay_budget'), 'wasm-group-normality'), [('wasm-group-normality-quotient-replay', '        Claim::QuotientOrder(c) => {\n            let ceiling = wire.limits.max_elements as usize;\n            wire.native_quotient(c)?\n                .verify_admitted(ceiling, native)\n                .map_err(normality_error)\n        }', '        Claim::QuotientOrder(c) => { let _ = c; Ok(()) }')])
+
+SUITES['wasm-group-sylow-count-replay'] = ('crates/axeyum-wasm/src/cas_group.rs', Cargo(('-p', 'axeyum-wasm', '--lib', 'cas::group::tests::sylow_refusals_and_imports_spend_admission_without_claims'), 'wasm-group-sylow'), [('wasm-group-sylow-count-replay', '        Claim::SylowCount(c) => {\n            let ceiling = wire.limits.max_elements as usize;\n            wire.native_sylow_count(c)?\n                .verify_admitted(ceiling, native)\n                .map_err(sylow_count_error)\n        }', '        Claim::SylowCount(c) => { let _ = c; Ok(()) }')])
+
+SUITES['wasm-group-sylow-publication'] = ('crates/axeyum-wasm/src/cas_group.rs', Cargo(('-p', 'axeyum-wasm', '--lib', 'cas::group::tests::sylow_publication_spends_independently_measured_replay_budget'), 'wasm-group-sylow'), [('wasm-group-sylow-publication', '    check_certificate(&certificate, wire, native)?;', '    let _ = &certificate;')])
+
+SUITES['wasm-group-sylow-subgroup-replay'] = ('crates/axeyum-wasm/src/cas_group.rs', Cargo(('-p', 'axeyum-wasm', '--lib', 'cas::group::tests::sylow_refusals_and_imports_spend_admission_without_claims'), 'wasm-group-sylow'), [('wasm-group-sylow-subgroup-replay', '        Claim::SylowSubgroup(c) => {\n            let ceiling = wire.limits.max_elements as usize;\n            wire.native_sylow(c)?\n                .verify_admitted(ceiling, native)\n                .map_err(sylow_check_error)\n        }', '        Claim::SylowSubgroup(c) => { let _ = c; Ok(()) }')])
+
+SUITES['wasm-iso-exhaustion-replay'] = ('crates/axeyum-wasm/src/cas_group.rs', Cargo(('-p', 'axeyum-wasm', '--lib', '--release', 'cas::group::tests::iso_genuine_exhaustion_receipt_replays_complete_negative'), 'wasm-group-iso-presentation'), [('wasm-iso-exhaustion-replay', '        Claim::NonIsomorphismSearch(c) => wire\n            .native_exhaustion(c)?\n            .verify_admitted(wire.limits.max_elements as usize, native)\n            .map_err(search_error),', '        Claim::NonIsomorphismSearch(c) => { let _ = wire.native_exhaustion(c)?; Ok(()) },')])
+
+SUITES['wasm-iso-positive-replay'] = ('crates/axeyum-wasm/src/cas_group.rs', Cargo(('-p', 'axeyum-wasm', '--lib', '--release', 'cas::group::tests::iso_presentation_resource_refusals_never_publish_receipts'), 'wasm-group-iso-presentation'), [('wasm-iso-positive-replay', '        Claim::Isomorphism(c) => wire\n            .native_iso(c)?\n            .verify_admitted(native)\n            .map_err(iso_error),', '        Claim::Isomorphism(c) => { let _ = wire.native_iso(c)?; Ok(()) },')])
+
+SUITES['wasm-iso-presentation-publication'] = ('crates/axeyum-wasm/src/cas_group.rs', Cargo(('-p', 'axeyum-wasm', '--lib', '--release', 'cas::group::tests::iso_presentation_publication_requires_additional_native_replay'), 'wasm-group-iso-presentation'), [('wasm-iso-presentation-publication', '    check_certificate(&certificate, wire, native)?;', '    let _ = &certificate;')])
+
+SUITES['wasm-presentation-bound-binding'] = ('crates/axeyum-wasm/src/cas_group_iso.rs', Cargo(('-p', 'axeyum-wasm', '--lib', '--release', 'cas::group::tests::presentation_genuine_completed_and_declined_scopes_round_trip'), 'wasm-group-iso-presentation'), [('wasm-presentation-bound-binding', '            max_cosets: Some(self.max_cosets),', '            max_cosets: None,')])
+
+SUITES['wasm-presentation-decline-bound'] = ('crates/axeyum-wasm/src/cas_group_iso.rs', Cargo(('-p', 'axeyum-wasm', '--lib', '--release', 'cas::group::iso_wire::tests::decline_observation_is_bound_to_requested_limit'), 'wasm-group-iso-presentation'), [('requested decline bound', '    if requested != observed {', '    if false {')])
+
+SUITES['wasm-presentation-replay'] = ('crates/axeyum-wasm/src/cas_group.rs', Cargo(('-p', 'axeyum-wasm', '--lib', '--release', 'cas::group::tests::iso_presentation_resource_refusals_never_publish_receipts'), 'wasm-group-iso-presentation'), [('wasm-presentation-replay', '        Claim::Presentation(c) => wire\n            .native_presentation(c)?\n            .verify_admitted(c.max_cosets(), native)\n            .map_err(presentation_error),', '        Claim::Presentation(c) => { let _ = wire.native_presentation(c)?; Ok(()) },')])
+
+SUITES['wasm-root-component-normalization'] = ('crates/axeyum-wasm/src/cas_roots.rs', Cargo(('-p', 'axeyum-wasm', '--lib', '--release', 'cas::roots::tests::reducible_components_preserve_machine_value_with_bounded_normalization'), 'wasm-root-components'), [('temporary component bit admission', '    if n > u64::from(outer.max_estimated_bits) || d > u64::from(outer.max_estimated_bits) {', '    if false {'), ('temporary reduction shares work and payload', '    b.admit_conversion(work, bytes).map_err(failure)?;', '    let _ = (work, bytes);')])
+
+SUITES['wasm-root-output-admission'] = ('crates/axeyum-wasm/src/cas_roots.rs', Cargo(('-p', 'axeyum-wasm', '--lib', '--release', 'cas::roots::tests::native_root_refusals_do_not_publish_partial_results'), 'wasm-root-wire'), [('root output quota before publication', '    if bytes > limits.max_output_bytes as usize {', '    if false {')])
+
+SUITES['wasm-root-shared-conversion-admission'] = ('crates/axeyum-cas/src/sturm_admitted_budget.rs', Cargo(('-p', 'axeyum-wasm', '--lib', '--release', 'cas::roots::tests::native_root_conversion_and_analysis_share_request_allowance'), 'wasm-root-wire'), [('conversion work shares native allowance', '        self.tick(work)?;\n        self.normalization', '        // Guard deleted in isolated control.\n        self.normalization'), ('conversion payload shares normalization allowance', '        self.normalization\n            .charge_storage(nominal_bytes)\n            .map_err(RootError::NormalizationLimited)', '        let _ = nominal_bytes;\n        Ok(())')])
+
+SUITES["native-matrix-primality-admission"] = (
+    "crates/axeyum-cas/src/matgroup_admitted.rs",
+    Cargo(("-p", "axeyum-cas", "--lib", "--release", "matgroup::admitted::tests::primality_work_is_shared_with_downstream_group_allowance"), "wasm-matrix-admission"),
+    [("primality shares group work", "    budget.work(13 * span * span * span * 16)?;", "    // Work guard deleted in isolated control.")],
+)
+
+SUITES["native-matrix-copy-admission"] = (
+    "crates/axeyum-cas/src/matgroup_admitted.rs",
+    Cargo(("-p", "axeyum-cas", "--lib", "--release", "matgroup::admitted::tests::matrix_copy_is_admitted_before_allocation"), "wasm-matrix-admission"),
+    [("matrix copy is admitted", "    budget.bytes(bytes)?;", "    // Copy guard deleted in isolated control.")],
+)
+
+SUITES["native-matrix-point-count-admission"] = (
+    "crates/axeyum-cas/src/matgroup_points_admitted.rs",
+    Cargo(("-p", "axeyum-cas", "--lib", "--release", "matgroup::admitted::points::tests::degree_refusal_has_an_independent_positive_control"), "wasm-matrix-points"),
+    [("point count before multiplication", "    if increment > limit || current > (limit - increment) / p {", "    if false {")],
+)
+
+SUITES["native-matrix-point-storage-admission"] = (
+    "crates/axeyum-cas/src/matgroup_points_admitted.rs",
+    Cargo(("-p", "axeyum-cas", "--lib", "--release", "matgroup::admitted::points::tests::full_point_storage_is_admitted_before_output_allocation"), "wasm-matrix-points"),
+    [("full point storage before allocation", "    budget.bytes(bytes)?;", "    // Storage guard deleted in isolated control.")],
+)
+
+SUITES['native-matrix-action-copy-admission'] = (
+    'crates/axeyum-cas/src/matgroup_action_admitted.rs',
+    Cargo(('-p', 'axeyum-cas', '--lib', '--release', 'matgroup::admitted::action::tests::source_copy_admission_has_same_profile_positive_control'), "wasm-matrix-actions"),
+    [('action source copy is admitted', '    budget.bytes(copy_bytes)?;', '    // Copy admission deleted in isolated control.')],
+)
+
+SUITES['native-matrix-action-point-replay'] = (
+    'crates/axeyum-cas/src/matgroup_action_admitted.rs',
+    Cargo(('-p', 'axeyum-cas', '--lib', '--release', 'matgroup::admitted::action::tests::point_comparison_rejects_distinct_ordinary_arrays'), "wasm-matrix-actions"),
+    [('canonical points are compared', '    if expected != actual {', '    if false {')],
+)
+
+SUITES['native-matrix-action-image-replay'] = (
+    'crates/axeyum-cas/src/matgroup_action_admitted.rs',
+    Cargo(('-p', 'axeyum-cas', '--lib', '--release', 'matgroup::admitted::action::tests::image_comparison_rejects_distinct_permutations_and_counts'), "wasm-matrix-actions"),
+    [('image count is checked', '    if expected.len() != actual.len() {', '    if false {'), ('each image is checked', '        if expected_image != actual_image {', '        if false {')],
+)
+
+SUITES['native-matrix-action-source-binding'] = (
+    'crates/axeyum-cas/src/matgroup_action_admitted.rs',
+    Cargo(('-p', 'axeyum-cas', '--lib', '--release', 'matgroup::admitted::action::tests::source_comparison_preserves_ordered_generators_and_degree'), "wasm-matrix-actions"),
+    [('ordered group source is bound', '    if expected_degree != actual_degree || expected != actual {', '    if false {')],
+)
+
+SUITES['wasm-matrix-source-binding'] = (
+    'crates/axeyum-wasm/src/cas_group_matrix.rs',
+    Cargo(('-p', 'axeyum-wasm', '--lib', '--release', 'cas::group::matrix_wire::tests::genuine_receipt_binds_the_expected_matrix_source'), "wasm-matrix-wire"),
+    [('bind expected matrix source', '    if action.p != source.p\n        || action.n != source.n\n        || action.action != source.action\n        || action.generators != source.generators\n    {', '    if false {')],
+)
+
+SUITES['wasm-matrix-scalar-admission'] = (
+    'crates/axeyum-wasm/src/cas_group_matrix.rs',
+    Cargo(('-p', 'axeyum-wasm', '--lib', '--release', 'cas::group::matrix_wire::tests::conversion_admits_scalar_bytes_before_scanning_and_parsing'), "wasm-matrix-wire"),
+    [('scalar bytes before scan', '    wire.charge(1, text.len() as u64 + 64)?;', '    // Scalar admission deleted in isolated control.')],
+)
+
+SUITES['wasm-matrix-publication-replay'] = (
+    'crates/axeyum-wasm/src/cas_group_matrix.rs',
+    Cargo(('-p', 'axeyum-wasm', '--lib', '--release', 'cas::group::matrix_wire::tests::publication_includes_independently_measured_native_replay'), "wasm-matrix-wire"),
+    [('action replay before publication', '                action.verify_admitted(native).map_err(action_error)?;', '                // Action replay deleted in isolated control.'), ('order replay before publication', '                group.verify_admitted(native).map_err(action_error)?;', '                // Order replay deleted in isolated control.')],
+)
+
+SUITES['wasm-matrix-import-replay'] = (
+    'crates/axeyum-wasm/src/cas_group_matrix.rs',
+    Cargo(('-p', 'axeyum-wasm', '--lib', '--release', 'cas::group::matrix_wire::tests::genuine_import_replay_refuses_zero_work_without_partial_claims'), "wasm-matrix-wire"),
+    [('imported action replay', '                Claim::Action { .. } => action.verify_admitted(native).map_err(action_error)?,', '                Claim::Action { .. } => (),'), ('imported action/order replay', '                    verify_matrix_action_and_order_admitted(&action, &order, native)\n                        .map_err(action_error)?;', '                    let _ = (&action, &order, native);')],
+)
+
+SUITES['wasm-matrix-output-admission'] = (
+    'crates/axeyum-wasm/src/cas_group_matrix.rs',
+    Cargo(('-p', 'axeyum-wasm', '--lib', '--release', 'cas::group::matrix_wire::tests::output_projection_admission_has_same_profile_positive_control'), "wasm-matrix-wire"),
+    [('receipt measurement before summary', '\n    measure_receipt(receipt, wire)?;', '\n    // Receipt admission deleted in isolated control.'), ('receipt measurement before projection', '\n        measure_receipt(receipt, wire)?;', '\n        // Projection admission deleted in isolated control.')],
+)
+
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv))

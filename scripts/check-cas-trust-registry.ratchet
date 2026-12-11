@@ -17,7 +17,7 @@
 # only rises on purpose) -- but a new UNCERTIFIED function is never refused;
 # that label is honest, not a violation. See
 # docs/math-department/13-computer-algebra.md item 10.
-COUNT	154
+COUNT	166
 FN	chartable::character_table_of_abelian_group	Result<CharacterTableCertificate, CharacterTableError>
 FN	enclosure::enclose	Option<Enclosure>
 FN	enclosure::enclose_constant	Option<Enclosure>
@@ -84,6 +84,7 @@ FN	inverse::polynomial_inverse	Option<InverseCertificate>
 FN	matgroup::MatrixGroup::action_certificate	&ActionCertificate
 FN	matgroup::MatrixGroup::special_certificate	SpecialCertificate
 FN	matgroup::order_of_element	Result<ElementOrderCertificate, MatrixGroupError>
+FN	matgroup_action_admitted::matrix_action_admitted	Result<ActionCertificate, MatrixActionError>
 FN	matgroup_q::classify_rational_matrix_group	Result<RationalGroupVerdict, RationalMatrixGroupError>
 FN	mvt::polynomial_mvt	Option<MvtCertificate>
 FN	ntheory_certify::certify_composite	Option<CompositeCertificate>
@@ -127,7 +128,16 @@ FN	permgroup::PermutationGroup::is_abelian	AbelianCertificate
 FN	permgroup::PermutationGroup::orbit_stabilizer	Option<(PermutationGroup, OrbitStabilizerCertificate)>
 FN	permgroup::PermutationGroup::order_certificate	&OrderCertificate
 FN	permgroup_abelian::abelian_admitted	Result<AbelianCertificate, GroupBuildError>
+FN	permgroup_center::PermutationGroup::center_admitted	Result<(Self, CenterCertificate), CenterBuildError>
+FN	permgroup_conjugacy_admitted::PermutationGroup::conjugacy_classes_admitted	Result<ConjugacyClassCertificate, ConjugacyError>
+FN	permgroup_derived::PermutationGroup::derived_subgroup_admitted	Result<(Self, DerivedSubgroupCertificate), DerivedError>
+FN	permgroup_distinguish_admitted::distinguish_admitted	Result<DistinguishCertificate, DistinguishError>
+FN	permgroup_invariants_admitted::PermutationGroup::invariants_admitted	Result<InvariantsCertificate, InvariantsError>
 FN	permgroup_iso::PermutationGroup::presentation	PresentationCertificate
+FN	permgroup_normal_closure::PermutationGroup::normal_closure_admitted	Result<(Self, NormalClosureCertificate), NormalClosureError>
+FN	permgroup_normality::PermutationGroup::is_normal_admitted	Result<NormalityCertificate, NormalityError>
+FN	permgroup_normality::PermutationGroup::quotient_order_admitted	Result<QuotientOrderCertificate, NormalityError>
+FN	permgroup_presentation_admitted::PermutationGroup::presentation_admitted	Result<PresentationCertificate, Error>
 FN	permgroup_sylow::PermutationGroup::invariants	Result<InvariantsCertificate, PermgroupError>
 FN	permgroup_sylow::PermutationGroup::is_normal	Result<NormalityCertificate, PermgroupError>
 FN	permgroup_sylow::PermutationGroup::normal_closure	Result<(PermutationGroup, NormalClosureCertificate), PermgroupError>
@@ -135,6 +145,8 @@ FN	permgroup_sylow::PermutationGroup::quotient_order	Result<QuotientOrderCertifi
 FN	permgroup_sylow::PermutationGroup::sylow_count	Result<SylowCountCertificate, PermgroupError>
 FN	permgroup_sylow::PermutationGroup::sylow_subgroup	Result<(PermutationGroup, SylowCertificate), PermgroupError>
 FN	permgroup_sylow::distinguish	Result<DistinguishCertificate, PermgroupError>
+FN	permgroup_sylow_admitted::PermutationGroup::sylow_subgroup_admitted	Result<(Self, SylowCertificate), SylowBuildError>
+FN	permgroup_sylow_count_admitted::PermutationGroup::sylow_count_admitted	Result<SylowCountCertificate, SylowCountError>
 FN	permgroup_tables::PermutationGroup::cayley_table_admitted	Result<CayleyTableCertificate, GroupTableBuildError>
 FN	permgroup_tables::PermutationGroup::cosets_admitted	Result<CosetCertificate, GroupTableBuildError>
 FN	probability::Continuous::mean	Certificate

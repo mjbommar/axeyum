@@ -11,7 +11,7 @@ rg -n 'QF_LRA' docs/plan/archive/lanes/      # every archived lane that mentions
 rg -n '<lane-or-topic>' docs/plan/CATALOG.md  # find the file, then open it
 ```
 
-Counts: 772 archived lanes (177 not DONE when archived), 55 older archive files, 341 dated plan notes, 75 lane notes, 508 strand and planning documents.
+Counts: 776 archived lanes (177 not DONE when archived), 55 older archive files, 341 dated plan notes, 96 lane notes, 508 strand and planning documents.
 
 ## Lanes that were not DONE when archived
 
@@ -1212,6 +1212,19 @@ Result notes, designs, handoffs and earlier queues. Evidence for claims; never t
 
 | Date | File | Title |
 |---|---|---|
+| 2026-12-10 | [`docs/plan/notes/wasm-structural-control-replay.md`](notes/wasm-structural-control-replay.md) | Shared-expression structural control repair |
+| 2026-12-10 | [`docs/plan/notes/wasm-root-machine-domain.md`](notes/wasm-root-machine-domain.md) | Reusable machine-root representation admission |
+| 2026-12-10 | [`docs/plan/notes/wasm-root-component-normalization.md`](notes/wasm-root-component-normalization.md) | Bounded normalization of raw root fraction components |
+| 2026-12-10 | [`docs/plan/notes/wasm-root-analysis-wire.md`](notes/wasm-root-analysis-wire.md) | Root-analysis WASM binding |
+| 2026-12-10 | [`docs/plan/notes/wasm-root-analysis-admission.md`](notes/wasm-root-analysis-admission.md) | Native root-analysis admission |
+| 2026-12-10 | [`docs/plan/notes/wasm-matrix-action-points.md`](notes/wasm-matrix-action-points.md) | Canonical admitted matrix action points |
+| 2026-12-10 | [`docs/plan/notes/wasm-matrix-action-admission.md`](notes/wasm-matrix-action-admission.md) | Admitted matrix-group actions |
+| 2026-12-10 | [`docs/plan/notes/wasm-group-sylow.md`](notes/wasm-group-sylow.md) | Admitted Sylow exposure |
+| 2026-12-10 | [`docs/plan/notes/wasm-group-normal-closure.md`](notes/wasm-group-normal-closure.md) | Admitted normal closure |
+| 2026-12-10 | [`docs/plan/notes/wasm-group-iso-presentation-wire.md`](notes/wasm-group-iso-presentation-wire.md) | Isomorphism/presentation consumer assembly |
+| 2026-12-10 | [`docs/plan/notes/wasm-group-iso-presentation-codec.md`](notes/wasm-group-iso-presentation-codec.md) | Isomorphism/presentation WASM consumer |
+| 2026-12-10 | [`docs/plan/notes/wasm-capability-integration.md`](notes/wasm-capability-integration.md) | Combined WASM capability integration |
+| 2026-12-09 | [`docs/plan/notes/wasm-group-center.md`](notes/wasm-group-center.md) | Admitted group center — 2026-12-09 |
 | 2026-12-08 | [`docs/plan/notes/wasm-runtime.md`](notes/wasm-runtime.md) | WASM runtime expansion review — 2026-12-08 |
 | 2026-09-06 | [`docs/plan/notes/coordinator-math-five-topics-2026-09-06.md`](notes/coordinator-math-five-topics-2026-09-06.md) | coordinator-math, 2026-09-06 — detail behind the five topics |
 | 2026-08-25 | [`docs/plan/notes/126-top-three-focus.md`](notes/126-top-three-focus.md) | Notes: top-three-focus |
@@ -1232,7 +1245,15 @@ Result notes, designs, handoffs and earlier queues. Evidence for claims; never t
 | 2026-08-18 | [`docs/plan/notes/101-expect-axioms.md`](notes/101-expect-axioms.md) | notes: expect-axioms — the ledger must see a trusted number move both ways |
 | 2026-08-17 | [`docs/plan/notes/99-capability-assurance.md`](notes/99-capability-assurance.md) | Notes: 99-capability-assurance |
 | 2026-08-15 | [`docs/plan/notes/100-ledger-freshness.md`](notes/100-ledger-freshness.md) | Notes: 100-ledger-freshness |
+|  | [`docs/plan/notes/wasm-matrix-action-wire.md`](notes/wasm-matrix-action-wire.md) | Matrix action WASM adapter |
+|  | [`docs/plan/notes/wasm-matrix-action-bridge.md`](notes/wasm-matrix-action-bridge.md) | Matrix action bridge |
+|  | [`docs/plan/notes/wasm-group-normality.md`](notes/wasm-group-normality.md) | Admitted normality and quotient order work |
+|  | [`docs/plan/notes/wasm-group-invariants.md`](notes/wasm-group-invariants.md) | Admitted invariant-route prerequisites |
+|  | [`docs/plan/notes/wasm-group-invariants-wire.md`](notes/wasm-group-invariants-wire.md) | WASM invariant and distinction receipts |
+|  | [`docs/plan/notes/wasm-group-integration.md`](notes/wasm-group-integration.md) | Combined group validation |
 |  | [`docs/plan/notes/wasm-group-enumeration.md`](notes/wasm-group-enumeration.md) | Group enumeration and Cayley admission prerequisites |
+|  | [`docs/plan/notes/wasm-group-derived.md`](notes/wasm-group-derived.md) | Admitted derived-subgroup work |
+|  | [`docs/plan/notes/wasm-group-conjugacy.md`](notes/wasm-group-conjugacy.md) | Conjugacy admission work |
 |  | [`docs/plan/notes/wasm-group-abelian.md`](notes/wasm-group-abelian.md) | Direct abelianness WASM extension |
 |  | [`docs/plan/notes/reals-design.md`](notes/reals-design.md) | Notes: reals-design |
 |  | [`docs/plan/notes/creal.md`](notes/creal.md) | Notes: creal |
@@ -1352,6 +1373,10 @@ Result notes, designs, handoffs and earlier queues. Evidence for claims; never t
 
 | Date | Lane | Status | Title |
 |---|---|---|---|
+| 2026-12-10 | [86-wasm-matrix-action-bridge](archive/lanes/86-wasm-matrix-action-bridge.md) | DONE | wasm-matrix-action-bridge — admitted native action construction and replay |
+| 2026-12-10 | [85-wasm-matrix-action-points](archive/lanes/85-wasm-matrix-action-points.md) | DONE | wasm-matrix-action-points — bounded canonical action point sets |
+| 2026-12-10 | [84-wasm-matrix-action-admission](archive/lanes/84-wasm-matrix-action-admission.md) | DONE | wasm-matrix-action-admission — admitted native action prerequisites |
+| 2026-12-10 | [83-wasm-structural-control-replay](archive/lanes/83-wasm-structural-control-replay.md) | DONE | wasm-structural-control-replay — effective shared-expression controls |
 | 2026-12-09 | [63-wasm-group-enumeration](archive/lanes/63-wasm-group-enumeration.md) | DONE | wasm-group-enumeration — admitted table/coset work |
 | 2026-12-09 | [62-wasm-group-abelian](archive/lanes/62-wasm-group-abelian.md) | DONE | wasm-group-abelian — admitted direct commutativity |
 | 2026-09-17 | [nra-algebraic-witness](archive/lanes/nra-algebraic-witness.md) | - | `nra-algebraic-witness` — exact replay at an algebraic sample (ADR-2134) |

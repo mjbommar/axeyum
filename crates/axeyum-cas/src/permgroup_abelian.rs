@@ -32,7 +32,7 @@ fn action(
     Ok(())
 }
 // Comparing images avoids allocating two temporary products for each pair.
-fn commute(
+pub(super) fn commute(
     a: &Permutation,
     b: &Permutation,
     degree: usize,

@@ -1117,3 +1117,5 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [3400](adr-3400-warm-cnf-derivations-have-lifetime-admission.md) | Warm CNF derivations have lifetime admission | accepted; implemented and validated |
 | [3450](adr-3450-cnf-evidence-has-source-and-proof-admission.md) | CNF evidence has source and proof admission | accepted; implemented and validated |
 | [3500](adr-3500-permutation-group-exposure-requires-complete-admitted-chains.md) | Permutation-group exposure requires complete admitted chains | implementation in progress |
+| [4000](adr-4000-root-admission-spans-normalization-dense-storage-and-refinement.md) | Root admission spans normalization, dense storage and refinement | implementation in progress |
+| [4500](adr-4500-matrix-actions-share-admission-and-preserve-image-scope.md) | Matrix actions share admission and preserve image scope | implementation in progress |

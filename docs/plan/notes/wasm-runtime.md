@@ -5561,3 +5561,33 @@ Original and separately retained executable SHA
 Controller3974287 now runs all-target release compilation. Independent broad
 auditor4106992 waits terminal0 to check Cargo26-library artifact coverage too.
 No new test failure, source mutation, primary integration or aggregate claim.
+
+## Local source integration after complete candidate gates
+
+Latest matrix broad-v1 and independent auditor terminal0:explicit fullsolver
+2010/0/0 plus release all-target compilation26libraries/952workspace artifact
+units (1067total), source3e75568e. Independent audit
+`/var/tmp/axeyum-wasm-matrix-action-wire-broad-v1-independent-audit.json`.
+After verified workspace/kernel/native/guards/both actual WASM profiles/format/
+link/static gate results, locally squash-integrated the candidate. Four expected
+documentation conflicts resolved by preserving current primary notes/review/lane
+state and regenerating PLAN. Native determinant/point/bridge/structural archives
+carried from0e1ff21d8/ca161f68c/cca12f4b1/bd01f6994. Primary binding checker
+and regression bytes retained; crate/Cargo tree must remain exact candidate.
+Primary package unchanged. Post-merge hygiene, local package/runtime validation
+and fresh actual final aggregate remain required. This is not goal completion.
+
+## Integration bookkeeping checks before local commit
+
+First post-merge hygiene found a stale catalog because the generator indexes
+tracked files and copied archives had not yet been staged. After staging the
+archives, regenerated PLAN/CATALOG and their check passes. The initial genuine
+failure is retained in local-integration-v1-hygiene.log; its native shape query
+is still live, so no hygiene pass is claimed. A fresh full hygiene run remains
+required after it exits. Inventory recount:37changed Rust files,6actual pinned
+arrays across2files, all declared/count values equal;35files have no pin subject.
+Initial CLI invocation omitted required paths; mixed-population exit2 handling
+was corrected in the audit, with logs retained.
+`/var/tmp/axeyum-wasm-local-integration-v1-recount-v3-audit.json`.
+No Rust source change from the validated candidate. Local commit does not
+publish the playground or establish final aggregate completion.

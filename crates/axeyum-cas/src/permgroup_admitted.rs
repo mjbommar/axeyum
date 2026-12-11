@@ -181,6 +181,22 @@ impl GroupBudget {
         self.usage = next;
         Ok(())
     }
+    /// Admit upstream permutation buffers and collection headers in the same
+    /// counters used by the downstream group engine.
+    pub(crate) fn external_storage(&mut self, images: u64, nodes: u64) -> Result<(), GroupLimit> {
+        self.charge(0, images, 0, nodes)
+    }
+    pub(crate) fn external_degree_limit(&self) -> u64 {
+        self.limits.map_or(u64::MAX, |limits| limits.max_degree)
+    }
+    pub(crate) fn external_degree(&self, degree: usize) -> Result<(), GroupLimit> {
+        self.degree(degree)
+    }
+    /// Share work admission with upstream native adapters, without exposing
+    /// permutation-specific allocation primitives outside this module.
+    pub(crate) fn external_work(&mut self, work: u64) -> Result<(), GroupLimit> {
+        self.charge(work, 0, 0, 0)
+    }
     pub(super) fn tick(&mut self, n: usize) -> Result<(), GroupLimit> {
         self.charge(n.max(1) as u64, 0, 0, 0)
     }

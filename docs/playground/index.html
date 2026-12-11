@@ -59,6 +59,9 @@
     <button class="chip" data-ex="gf2">binary polynomial certificate</button>
     <button class="chip" data-ex="finite-field">finite-field factorization</button>
     <button class="chip" data-ex="sequences">sequence recurrence</button>
+    <button class="chip" data-ex="root-count">count real roots</button>
+    <button class="chip" data-ex="root-isolate">isolate real roots</button>
+    <button class="chip" data-ex="root-approximate">approximate real roots</button>
     <button class="chip" data-ex="analytic-radius">convergence radius</button>
     <button class="chip" data-ex="analytic-samples">finite coefficient evidence</button>
     <button class="chip" data-ex="fps">formal series proof</button>
@@ -66,9 +69,27 @@
     <button class="chip" data-ex="statistics">exact statistics</button>
     <button class="chip" data-ex="permutation">permutation power</button>
     <button class="chip" data-ex="permutation-group">group order</button>
+    <button class="chip" data-ex="matrix-action">matrix action</button>
+    <button class="chip" data-ex="matrix-order">matrix group order</button>
+    <button class="chip" data-ex="matrix-projective">projective image order</button>
     <button class="chip" data-ex="group-membership">group membership</button>
     <button class="chip" data-ex="group-orbit">group orbit</button>
     <button class="chip" data-ex="group-stabilizer">point stabilizer</button>
+    <button class="chip" data-ex="group-derived">derived subgroup</button>
+    <button class="chip" data-ex="group-normality">subgroup normality</button>
+    <button class="chip" data-ex="group-quotient">quotient order</button>
+    <button class="chip" data-ex="group-normal-closure">normal closure</button>
+    <button class="chip" data-ex="group-sylow">Sylow subgroup</button>
+    <button class="chip" data-ex="group-sylow-count">Sylow count</button>
+    <button class="chip" data-ex="group-isomorphism">group isomorphism</button>
+    <button class="chip" data-ex="group-nonisomorphism">group non-isomorphism</button>
+    <button class="chip" data-ex="group-presentation">group presentation</button>
+    <button class="chip" data-ex="group-presentation-declined">presentation bound decline</button>
+    <button class="chip" data-ex="group-invariants">group invariants</button>
+    <button class="chip" data-ex="group-distinguish">distinguish groups</button>
+    <button class="chip" data-ex="group-agreement">invariant agreement</button>
+    <button class="chip" data-ex="group-center">group center</button>
+    <button class="chip" data-ex="group-classes">conjugacy classes</button>
     <button class="chip" data-ex="group-table">multiplication table</button>
     <button class="chip" data-ex="group-cosets">subgroup cosets</button>
     <button class="chip" data-ex="group-abelian">commuting generators</button>
@@ -147,16 +168,37 @@ const EXAMPLES = {
   matrix: JSON.stringify({op: "matrix", request: {operation: {op: "inverse", input: {rows: 2, cols: 2, data: [1, 2, 3, 5].map(n => ({kind: "rational", numerator: String(n), denominator: "1"}))}}}}, null, 2),
   configured: JSON.stringify({op: "run", mode: "session", input: "(set-logic QF_BV) (declare-const x (_ BitVec 8)) (assert (= x #x2a)) (check-sat) (get-value (x))", config: {timeout_ms: 2000, node_budget: "10000", model_preference: "zero"}}, null, 2),
   sequences: JSON.stringify({op: "sequences", request: {operation: {op: "guess_p_recursive", terms: [1, 1, 2, 6, 24, 120, 720, 5040].map(n => ({numerator: String(n), denominator: "1"})), max_order: 1, max_degree: 1}}}, null, 2),
+  "root-count": JSON.stringify({op: "root_analysis", request: {input: {kind: "coefficients", values: [-2, 0, 1].map(n => ({numerator: String(n), denominator: "1"}))}, operation: {kind: "count", lower: {numerator: "-2", denominator: "1"}, upper: {numerator: "2", denominator: "1"}}}}, null, 2),
+  "root-isolate": JSON.stringify({op: "root_analysis", request: {input: {kind: "coefficients", values: [-2, 0, 1].map(n => ({numerator: String(n), denominator: "1"}))}, operation: {kind: "isolate"}}}, null, 2),
+  "root-approximate": JSON.stringify({op: "root_analysis", request: {input: {kind: "coefficients", values: [-2, 0, 1].map(n => ({numerator: String(n), denominator: "1"}))}, operation: {kind: "approximate", width: {numerator: "1", denominator: "100"}}}}, null, 2),
   "analytic-radius": JSON.stringify({op: "analytic_series", request: {operation: {op: "radius_of_convergence", numerator: [{numerator: "1", denominator: "1"}], denominator: [1, 0, 1].map(n => ({numerator: String(n), denominator: "1"}))}}}, null, 2),
   "analytic-samples": JSON.stringify({op: "analytic_series", request: {operation: {op: "coefficient_asymptotics", numerator: [{numerator: "1", denominator: "1"}], denominator: [1, -2, 1].map(n => ({numerator: String(n), denominator: "1"})), base: 128}}}, null, 2),
   fps: JSON.stringify({op: "fps", request: {operation: {op: "rational_expansion", numerator: [{numerator: "1", denominator: "1"}], denominator: [1, -1, -1].map(n => ({numerator: String(n), denominator: "1"})), order: 10}}}, null, 2),
   "wide-statistics": JSON.stringify({op: "statistics", request: {operation: {op: "variance", input: [1n << 256n, (1n << 256n) + 1n].map(n => ({numerator: String(n), denominator: "1"}))}}}, null, 2),
   statistics: JSON.stringify({op: "statistics", request: {operation: {op: "sample_variance", input: [2, 4, 4, 4, 5, 5, 7, 9].map(n => ({numerator: String(n), denominator: "1"}))}}}, null, 2),
   permutation: JSON.stringify({op: "permutation", request: {operation: {op: "power", input: [1, 2, 0, 4, 3], exponent: "18446744073709551615"}}}, null, 2),
+  "matrix-action": JSON.stringify({"op":"matrix_group","request":{"operation":{"op":"action","source":{"modulus":"3","dimension":1,"action":"vector","generators":[[["2"]]]}}}}, null, 2),
+  "matrix-order": JSON.stringify({"op":"matrix_group","request":{"operation":{"op":"order","source":{"modulus":"3","dimension":1,"action":"vector","generators":[[["2"]]]}}}}, null, 2),
+  "matrix-projective": JSON.stringify({"op":"matrix_group","request":{"operation":{"op":"order","source":{"modulus":"3","dimension":1,"action":"projective","generators":[[["2"]]]}}}}, null, 2),
   "permutation-group": JSON.stringify({op: "permutation_group", request: {operation: {op: "order", degree: 4, generators: [[1,2,3,0],[1,0,2,3]]}}}, null, 2),
   "group-membership": JSON.stringify({op: "permutation_group", request: {operation: {op: "membership", degree: 3, generators: [[1,2,0]], subject: [1,0,2]}}}, null, 2),
   "group-orbit": JSON.stringify({op: "permutation_group", request: {operation: {op: "orbit", degree: 35, generators: [Array.from({length: 35}, (_, i) => (i + 1) % 35)], point: 0}}}, null, 2),
   "group-stabilizer": JSON.stringify({op: "permutation_group", request: {operation: {op: "stabilizer", degree: 4, generators: [[1,2,3,0],[1,0,2,3]], point: 0}}}, null, 2),
+  "group-classes": JSON.stringify({op: "permutation_group", request: {operation: {op: "conjugacy_classes", degree: 3, generators: [[1,2,0],[1,0,2]]}, limits: {max_elements: 100}}}, null, 2),
+  "group-normality": JSON.stringify({op: "permutation_group", request: {operation: {op: "normality", degree: 3, generators: [[1,2,0],[1,0,2]], subgroup_generators: [[1,0,2]]}, limits: {max_elements: 100}}}, null, 2),
+  "group-sylow": JSON.stringify({op: "permutation_group", request: {operation: {op: "sylow_subgroup", degree: 3, generators: [[1,2,0],[1,0,2]], prime: "2"}, limits: {max_elements: 100}}}, null, 2),
+  "group-sylow-count": JSON.stringify({op: "permutation_group", request: {operation: {op: "sylow_count", degree: 3, generators: [[1,2,0],[1,0,2]], subgroup_generators: [[1,0,2]], prime: "2"}, limits: {max_elements: 100}}}, null, 2),
+  "group-isomorphism": JSON.stringify({"op":"permutation_group","request":{"operation":{"op":"isomorphism","degree":3,"generators":[[1,2,0],[1,0,2]],"other_degree":4,"other_generators":[[1,2,0,3],[1,0,2,3]]},"limits":{"max_elements":100}}}, null, 2),
+  "group-nonisomorphism": JSON.stringify({"op":"permutation_group","request":{"operation":{"op":"isomorphism","degree":6,"generators":[[1,2,3,4,5,0]],"other_degree":3,"other_generators":[[1,2,0],[1,0,2]]},"limits":{"max_elements":100}}}, null, 2),
+  "group-presentation": JSON.stringify({"op":"permutation_group","request":{"operation":{"op":"presentation","degree":3,"generators":[[1,2,0],[1,0,2]],"max_cosets":64},"limits":{"max_elements":100}}}, null, 2),
+  "group-presentation-declined": JSON.stringify({"op":"permutation_group","request":{"operation":{"op":"presentation","degree":3,"generators":[[1,2,0],[1,0,2]],"max_cosets":1},"limits":{"max_elements":100}}}, null, 2),
+  "group-invariants": JSON.stringify({op: "permutation_group", request: {operation: {op: "invariants", degree: 3, generators: [[1,2,0],[1,0,2]]}, limits: {max_elements: 100}}}, null, 2),
+  "group-distinguish": JSON.stringify({op: "permutation_group", request: {operation: {op: "distinguish", degree: 6, generators: [[1,2,3,4,5,0]], other_degree: 3, other_generators: [[1,2,0],[1,0,2]]}, limits: {max_elements: 100}}}, null, 2),
+  "group-agreement": JSON.stringify({op: "permutation_group", request: {operation: {op: "distinguish", degree: 3, generators: [[1,2,0],[1,0,2]], other_degree: 3, other_generators: [[2,1,0],[0,2,1]]}, limits: {max_elements: 100}}}, null, 2),
+  "group-normal-closure": JSON.stringify({op: "permutation_group", request: {operation: {op: "normal_closure", degree: 3, generators: [[1,2,0],[1,0,2]], subgroup_generators: [[1,0,2]]}, limits: {max_elements: 100}}}, null, 2),
+  "group-quotient": JSON.stringify({op: "permutation_group", request: {operation: {op: "quotient_order", degree: 3, generators: [[1,2,0],[1,0,2]], subgroup_generators: [[1,2,0]]}, limits: {max_elements: 100}}}, null, 2),
+  "group-derived": JSON.stringify({op: "permutation_group", request: {operation: {op: "derived_subgroup", degree: 3, generators: [[1,2,0],[1,0,2]]}, limits: {max_elements: 100}}}, null, 2),
+  "group-center": JSON.stringify({op: "permutation_group", request: {operation: {op: "center", degree: 4, generators: [[1,2,3,0],[0,3,2,1]]}, limits: {max_elements: 100}}}, null, 2),
   "group-table": JSON.stringify({op: "permutation_group", request: {operation: {op: "cayley_table", degree: 3, generators: [[1,2,0],[1,0,2]]}, limits: {max_elements: 100}}}, null, 2),
   "group-cosets": JSON.stringify({op: "permutation_group", request: {operation: {op: "cosets", degree: 3, generators: [[1,2,0],[1,0,2]], subgroup_generators: [[1,0,2]]}, limits: {max_elements: 100}}}, null, 2),
   "group-abelian": JSON.stringify({op: "permutation_group", request: {operation: {op: "abelianness", degree: 3, generators: [[1,2,0],[2,0,1]]}}}, null, 2),
@@ -226,7 +268,7 @@ $("query").value = EXAMPLES.sat;
 for (const c of document.querySelectorAll(".chip"))
   c.onclick = () => {
     $("query").value = EXAMPLES[c.dataset.ex];
-    $("mode").value = c.dataset.ex === "resource" ? "cas-limits" : c.dataset.ex === "cnf-bounded" ? "cnf-session" : c.dataset.ex === "evidence-bounded" ? "evidence" : c.dataset.ex === "optimize" ? "lex" : ["matrix", "matrix-power", "integer-gcd", "boolean", "finite-field", "wide-rational", "gf2", "number-theory", "gf2-artifact", "permutation", "permutation-group", "group-membership", "group-orbit", "group-stabilizer", "group-bounded", "group-table", "group-cosets", "group-abelian", "group-nonabelian", "statistics", "wide-statistics", "fps", "sequences", "analytic-radius", "analytic-samples"].includes(c.dataset.ex) ? "cas" : ["cas", "cas-limits", "lean", "evidence", "configured", "geometry", "cnf", "cnf-session"].includes(c.dataset.ex) ? c.dataset.ex : "session";
+    $("mode").value = c.dataset.ex === "resource" ? "cas-limits" : c.dataset.ex === "cnf-bounded" ? "cnf-session" : c.dataset.ex === "evidence-bounded" ? "evidence" : c.dataset.ex === "optimize" ? "lex" : ["matrix", "matrix-power", "integer-gcd", "boolean", "finite-field", "wide-rational", "gf2", "number-theory", "gf2-artifact", "permutation", "permutation-group", "matrix-action", "matrix-order", "matrix-projective", "group-membership", "group-orbit", "group-stabilizer", "group-bounded", "group-table", "group-cosets", "group-center", "group-derived", "group-normality", "group-quotient", "group-normal-closure", "group-sylow", "group-sylow-count", "group-isomorphism", "group-nonisomorphism", "group-presentation", "group-presentation-declined", "group-invariants", "group-distinguish", "group-agreement", "group-classes", "group-abelian", "group-nonabelian", "statistics", "wide-statistics", "fps", "sequences", "analytic-radius", "analytic-samples", "root-count", "root-isolate", "root-approximate"].includes(c.dataset.ex) ? "cas" : ["cas", "cas-limits", "lean", "evidence", "configured", "geometry", "cnf", "cnf-session"].includes(c.dataset.ex) ? c.dataset.ex : "session";
     if (c.dataset.ex === "resource") $("cas-limits").value = JSON.stringify({max_estimated_bits: 128}, null, 2);
     updateMode();
   };

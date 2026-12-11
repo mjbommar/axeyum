@@ -94,11 +94,28 @@ mod abelian;
 pub use abelian::{AbelianCheckError, abelian_admitted};
 #[path = "permgroup_admitted.rs"]
 mod admitted;
+#[path = "permgroup_center.rs"]
+mod center;
+pub use center::{CenterBuildError, CenterCheckError};
 #[path = "permgroup_chain.rs"]
 mod chain;
+#[path = "permgroup_conjugacy.rs"]
+mod conjugacy;
+#[path = "permgroup_conjugacy_admitted.rs"]
+mod conjugacy_admitted;
+pub use conjugacy_admitted::ConjugacyError;
+#[path = "permgroup_derived.rs"]
+mod derived;
+pub use derived::DerivedError;
 #[path = "permgroup_enumerate.rs"]
 mod enumerate;
 pub use enumerate::{GroupEnumerationError, enumerate_group_admitted};
+#[path = "permgroup_normal_closure.rs"]
+mod normal_closure;
+pub use normal_closure::NormalClosureError;
+#[path = "permgroup_normality.rs"]
+mod normality;
+pub use normality::NormalityError;
 #[path = "permgroup_tables.rs"]
 mod tables;
 pub use tables::{CayleyCheckError, CosetCheckError, GroupTableBuildError};
@@ -115,14 +132,28 @@ pub use admitted::{
 // and quotient order live in a sibling file (this module would otherwise
 // exceed its line-count budget); re-exported here so `permgroup::` callers
 // see one flat surface, exactly as if it had stayed inline.
+#[path = "permgroup_distinguish_admitted.rs"]
+mod distinguish_admitted;
+pub use distinguish_admitted::{DistinguishError, distinguish_admitted};
+#[path = "permgroup_invariants_admitted.rs"]
+mod invariants_admitted;
+pub use invariants_admitted::InvariantsError;
+#[path = "permgroup_element_order_admitted.rs"]
+mod element_order;
 #[path = "permgroup_sylow.rs"]
 mod permgroup_sylow;
+#[path = "permgroup_sylow_admitted.rs"]
+mod sylow_admitted;
+#[path = "permgroup_sylow_count_admitted.rs"]
+mod sylow_count_admitted;
 pub use permgroup_sylow::{
     DistinguishCertificate, DistinguishFailure, InvariantField, Invariants, InvariantsCertificate,
     InvariantsFailure, NormalClosureCertificate, NormalClosureFailure, NormalityCertificate,
     NormalityFailure, QuotientOrderCertificate, QuotientOrderFailure, SylowCertificate,
     SylowCountCertificate, SylowCountFailure, SylowFailure, distinguish,
 };
+pub use sylow_admitted::{SylowBuildError, SylowCheckError};
+pub use sylow_count_admitted::SylowCountError;
 
 // Isomorphism testing and presentations from a BSGS live in a sibling file
 // (wave three of item 5; this module would otherwise exceed its
@@ -132,9 +163,10 @@ pub use permgroup_sylow::{
 mod permgroup_iso;
 pub use permgroup_iso::{
     COSET_ENUMERATION_BOUND, CosetEnumerationOutcome, CosetTableCertificate, CosetTableFailure,
-    ISOMORPHISM_BOUND, IsoCertificate, IsoFailure, IsomorphismDecision, IsomorphismUnknownReason,
-    NonIsomorphismReason, PresentationCertificate, PresentationFailure, Relator,
-    SearchExhaustionCertificate, SearchExhaustionFailure, isomorphism,
+    ISOMORPHISM_BOUND, IsoCertificate, IsoCheckError, IsoFailure, IsomorphismDecision,
+    IsomorphismError, IsomorphismUnknownReason, NonIsomorphismReason, PresentationAdmissionError,
+    PresentationCertificate, PresentationFailure, Relator, SearchExhaustionCertificate,
+    SearchExhaustionFailure, isomorphism, isomorphism_admitted,
 };
 
 // ---------------------------------------------------------------------------
@@ -1904,7 +1936,8 @@ fn is_power_of(mut m: u128, p: u128) -> bool {
 /// that partition every element of `G` exactly once, each closed under
 /// conjugation by every original generator (which, by finiteness plus
 /// `conj_gh = conj_g ∘ conj_h`, forces closure under conjugation by every
-/// element of `G`), with sizes summing to `|G|` (the class equation) and each
+/// element of `G`), each the single conjugation orbit of one member, with
+/// sizes summing to `|G|` (the class equation) and each
 /// individually dividing `|G|`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ConjugacyClassCertificate {
@@ -1938,6 +1971,16 @@ pub enum ConjugacyClassFailure {
     /// `classes[index]` is not closed under conjugation by some original
     /// generator.
     ClassNotClosedUnderConjugation {
+        /// The offending class index.
+        index: usize,
+    },
+    /// A class member acts on a different number of points than the source.
+    ElementDegreeMismatch {
+        /// The offending class index.
+        index: usize,
+    },
+    /// The class is not the single conjugation orbit of its first member.
+    ClassNotSingleOrbit {
         /// The offending class index.
         index: usize,
     },
@@ -1990,6 +2033,9 @@ impl ConjugacyClassCertificate {
             }
             let mut class_keys: BTreeSet<Vec<usize>> = BTreeSet::new();
             for p in class {
+                if p.len() != degree {
+                    return Err(F::ElementDegreeMismatch { index });
+                }
                 let key = image_key(p, degree);
                 if !g_keys.contains(&key) {
                     return Err(F::ElementNotInGroup { index });
@@ -2014,6 +2060,14 @@ impl ConjugacyClassCertificate {
             let size = u128::try_from(class.len()).unwrap_or(u128::MAX);
             if !self.group_order.claimed_order.is_multiple_of(size) {
                 return Err(F::ClassSizeDoesNotDivideOrder { index });
+            }
+            if !conjugacy::one_orbit(
+                &class[0],
+                &self.group_order.original_generators,
+                degree,
+                &class_keys,
+            ) {
+                return Err(F::ClassNotSingleOrbit { index });
             }
         }
         if covered != g_keys {

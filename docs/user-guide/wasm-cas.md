@@ -90,21 +90,6 @@ rational fragment; unsupported heads or missing bindings return `unknown`.
 Other native declines, including unsupported fragments and exact-arithmetic
 limits, also remain `unknown`. Invalid requests return `error` with detail.
 
-## Root result scope
-
-`solve` returns roots found by the native supported fragments. For polynomials,
-it returns distinct rational roots and roots of supported quadratic factors;
-real roots of remaining irreducible cubic or higher factors can be omitted.
-Supported trigonometric cases return principal solutions. A computed root list,
-including an empty list, is not a general completeness or unsatisfiability claim.
-
-`real_root_intervals` uses native Sturm isolation for all distinct real roots of
-a supported univariate polynomial. Returned rational pairs represent half-open
-isolating intervals `(lower, upper]`. This is a computed native value, without a
-portable replay certificate or kernel admission. Native declines remain
-`unknown`. The scalar evaluation and polynomial-normalization quotas have their
-documented scopes; they are not an end-to-end budget for root isolation.
-
 ## Calculus example
 
 ```js
@@ -930,7 +915,9 @@ complex-root convergence radius and finite coefficient evidence separately.
 
 The `permutation_group` domain exposes admitted native Schreier–Sims operations:
 `capabilities`, `order`, `membership`, `orbit`, `stabilizer`, `abelianness`,
-`cayley_table`, `cosets`, and `check`.
+`cayley_table`, `cosets`, `center`, `conjugacy_classes`, `derived_subgroup`,
+`normality`, `quotient_order`, `normal_closure`, `sylow_subgroup`, `sylow_count`,
+`invariants`, `distinguish`, and `check`.
 For example, the order of the symmetric group on three points:
 
 ```json
@@ -993,7 +980,7 @@ that is not contained in the ambient group is an invalid request.
 {"op":"permutation_group","request":{"operation":{"op":"cosets","degree":3,"generators":[[1,2,0],[1,0,2]],"subgroup_generators":[[1,0,2]]},"limits":{"max_elements":100}}}
 ```
 
-These two operations enumerate elements. Their `max_elements` limit defaults to
+Cayley tables, cosets, centers and conjugacy classes enumerate elements. Their `max_elements` limit defaults to
 10,000 and applies to production and imported replay; it does not restrict order,
 membership, orbit, stabilizer or abelianness queries. Work and storage-volume
 budgets can refuse a request below that ceiling. Table cells and row headers,
@@ -1008,3 +995,244 @@ source serialization. Table replay checks the certified source order, distinct
 correct-degree elements, source inclusion and every multiplication entry. These
 facts identify the entire generated permutation group, whose group laws are
 inherited from permutation composition. No kernel admission is claimed.
+
+
+`center` takes `degree` and `generators` and returns the exact group center's
+order, with complete ambient and center order receipts. It independently
+enumerates the ambient group, selects elements commuting with every source
+generator, and compares that exact set with the claimed center subgroup on
+replay. Both receipts must use the same action degree. Pointwise commutation
+checks allocate no temporary product permutations. Construction, receipt copies,
+enumeration and post-wire replay share native admission; codec payload admission
+covers both order receipts. `max_elements` applies to this route too. Exhaustion
+returns `unknown` with no receipt or claim. These are native checks, not kernel
+admissions.
+
+```json
+{"op":"permutation_group","request":{"operation":{"op":"center","degree":4,"generators":[[1,2,3,0],[0,3,2,1]]},"limits":{"max_elements":100}}}
+```
+
+
+`conjugacy_classes` takes `degree` and `generators`. It returns the group order,
+class count and complete class partition in a portable receipt. Each class is
+one exact orbit under generator conjugation. Replay independently verifies the
+source order and recomputes the orbits, then checks exact disjoint coverage;
+class or member presentation order does not affect the mathematical claim.
+The source hash still binds the ordered original generators, including duplicates.
+
+```json
+{"op":"permutation_group","request":{"operation":{"op":"conjugacy_classes","degree":3,"generators":[[1,2,0],[1,0,2]]},"limits":{"max_elements":100}}}
+```
+
+The explicit `max_elements` ceiling applies to the ambient enumeration and the
+total members in a receipt. Construction, conjugation, retained classes, exact
+wire conversion and replay share their respective cumulative budgets. A limit
+refusal returns `unknown` without a certified claim or certificate. These are
+logical work and representation limits, rather than a wall-clock or heap quota.
+
+
+`derived_subgroup` takes `degree` and ordered `generators`. It returns exact
+ambient and derived orders with both complete order receipts. Production
+enumerates the ambient group, computes all ordered-pair commutators while
+retaining distinct images, and constructs their generated subgroup. Replay
+independently checks both orders, the common action and exact derived closure.
+`max_elements` and the cumulative native allowance must admit enumeration; all
+products, temporary keys, subgroup construction and receipt copies spend that
+allowance. Wire conversion and publication/import replay also remain admitted.
+A resource refusal returns unknown with no partial claim. These logical
+counters are not hard heap or time quotas, and no speedup is claimed.
+
+```json
+{"op":"permutation_group","request":{"operation":{"op":"derived_subgroup","degree":3,"generators":[[1,2,0],[1,0,2]]},"limits":{"max_elements":100}}}
+```
+
+
+`normality` and `quotient_order` take `degree`, ordered ambient `generators`
+and ordered `subgroup_generators`. Both groups must act on the same points and
+the subgroup must be contained in the ambient group. `normality` returns a
+certified boolean `normal`: a false result includes a checked conjugating
+element and subgroup element whose conjugate leaves the subgroup. A true
+result checks all conjugations in the admitted finite enumeration. Both
+complete group-order receipts and the exact ordered source lists are carried.
+
+`quotient_order` requires a normal subgroup and returns the exact decimal-string
+order quotient. It supplies no quotient multiplication table or action. A
+non-normal subgroup returns `invalid` for this request; use `normality` to obtain
+a checked non-normality witness. Resource refusal remains `unknown` with no
+claim or partial receipt. Production, containment, conjugation, retained keys,
+receipt/witness copies and independent replay share cumulative native admission;
+wire conversion and publication/import replay have their own cumulative
+allowance. `max_elements` applies to each complete enumeration. These logical
+counters are not hard time or heap quotas.
+
+```json
+{"op":"permutation_group","request":{"operation":{"op":"quotient_order","degree":3,"generators":[[1,2,0],[1,0,2]],"subgroup_generators":[[1,2,0]]},"limits":{"max_elements":100}}}
+```
+
+
+`normal_closure` takes `degree`, ordered ambient `generators` and ordered
+`subgroup_generators`, with common action and subgroup containment required.
+It returns the exact order of the smallest normal subgroup of the ambient
+group containing the supplied subgroup, carrying complete ambient, subgroup
+and closure order receipts. Production admits every conjugation and retains
+distinct conjugate-generator images before constructing the closure. Replay
+checks all three orders, containment and the exact regenerated closure.
+
+The element ceiling and cumulative native work/storage allowance cover
+construction and independent replay; wire conversion and publication/imports
+also spend cumulative admission. Resource refusal returns `unknown` without a
+partial claim or receipt. These counters are not hard heap/time quotas, and
+no performance gain has been measured for deduplication.
+
+```json
+{"op":"permutation_group","request":{"operation":{"op":"normal_closure","degree":3,"generators":[[1,2,0],[1,0,2]],"subgroup_generators":[[1,0,2]]},"limits":{"max_elements":100}}}
+```
+
+`sylow_subgroup` takes `degree`, ordered ambient `generators` and `prime`, a
+canonical unsigned decimal string. The prime must divide the ambient group
+order. It returns a subgroup with the full prime-part order, a numeric `exponent`
+and two complete order receipts. Prime-domain/full-prime-part arithmetic,
+canonical enumeration, element-order work, candidate subgroup construction,
+receipt copies and independent replay share cumulative native admission.
+
+`sylow_count` also takes ordered `subgroup_generators`. It independently checks
+that this subgroup is Sylow for the same ambient group and prime, then counts
+all distinct conjugate subgroups. The decimal `n_p` is an exact finite count;
+arithmetic congruence/divisibility conditions accompany exact replay. A supplied
+subgroup that does not establish the Sylow premise is rejected.
+
+Both routes bind the prime and ordered ambient generators; counting also binds
+the ordered subgroup generators. Complete receipts can be imported with `check`.
+`max_elements` bounds the admitted finite group orders/enumerations. Native and
+wire admission includes publication and imported replay; a resource refusal
+returns `unknown` without a partial claim or receipt. Logical counters are not
+hard heap or time quotas. The assurance remains native receipt replay.
+
+```json
+{"op":"permutation_group","request":{"operation":{"op":"sylow_subgroup","degree":3,"generators":[[1,2,0],[1,0,2]],"prime":"2"},"limits":{"max_elements":100}}}
+```
+
+```json
+{"op":"permutation_group","request":{"operation":{"op":"sylow_count","degree":3,"generators":[[1,2,0],[1,0,2]],"subgroup_generators":[[1,0,2]],"prime":"2"},"limits":{"max_elements":100}}}
+```
+
+`invariants` takes `degree` and ordered `generators`. It returns exact decimal
+`order`, `center_order` and `derived_order`, Boolean `abelian`, an
+`element_order_counts` list of decimal orders and numeric counts, and sorted
+decimal `conjugacy_class_sizes`. The certificate retains all component receipts,
+including the abelianness witness and complete conjugacy classes. Native replay
+checks the tuple and binds every component to the same ordered source.
+
+`distinguish` additionally takes `other_degree` and ordered `other_generators`.
+The two permutation actions can have different degrees. Both action degrees
+and both ordered generator sources enter the source digest. A returned
+`comparison: "distinguished"` identifies the first differing invariant in the
+native order: group order, abelianness, center order, derived order, element-order
+histogram, then conjugacy-class sizes. A returned
+`comparison: "invariant_agreement"` with `difference: null` establishes only
+agreement of this tuple. It does not establish an isomorphism. Both complete
+invariant receipts are carried and independently replayed.
+
+Construction, retained element/class/histogram data, conversion and publication
+replay share cumulative admission. `max_elements` bounds the finite enumerations;
+work, image, word, node and wire quotas retain their separate scopes. Imported
+receipts also spend conversion and native replay budgets. Resource refusal
+returns `unknown` without a partial claim or certificate. These are logical
+resource counters, not a hard heap ceiling, cancellation guarantee or kernel
+proof. No optimization gain is implied.
+
+```json
+{"op":"permutation_group","request":{"operation":{"op":"invariants","degree":3,"generators":[[1,2,0],[1,0,2]]},"limits":{"max_elements":100}}}
+```
+
+For example, a cyclic group of order six and the symmetric group on three
+points have equal orders but different abelianness:
+
+```json
+{"op":"permutation_group","request":{"operation":{"op":"distinguish","degree":6,"generators":[[1,2,3,4,5,0]],"other_degree":3,"other_generators":[[1,2,0],[1,0,2]]},"limits":{"max_elements":100}}}
+```
+
+
+`isomorphism` takes two independently sized source actions using `degree`,
+ordered `generators`, `other_degree` and ordered `other_generators`. A checked
+positive result carries all three order receipts and generator images. Checked
+negative results distinguish a complete invariant difference from completed
+constrained-search exhaustion. Invariant agreement alone gives neither result.
+The native order ceiling returns `unknown`; shared resource refusals also return
+`unknown`, with separate reasons and without a certificate. Publication and
+import recheck the complete receipts under cumulative request allowances.
+
+`presentation` takes `degree`, ordered `generators` and `max_cosets` (at most
+the native 20,000 retained-coset bound). It carries the complete source order,
+signed relators and either a full completed table or an explicit bounded decline.
+A completed result reports `presented_order`; a declined result reports its
+checked `bound` and no completed presented order. The requested coset bound
+enters the source statement, and a decline must replay at that same bound.
+Completed table replay repeats the deterministic native enumeration engine;
+it is not an independent enumeration algorithm or a kernel theorem. Native
+work/storage and codec limits are cumulative admission counts, not hard heap
+or elapsed-time guarantees. The playground offers positive/negative map,
+completed presentation and bound-decline samples, each independently replayable.
+
+## Admitted real-root computations
+
+The candidate `root_analysis` operation accepts `input` with either
+`kind: "coefficients"` and an LSB-first `values` array of rational fractions,
+or `kind: "expression"` with `expr` and `var`. Its nested `operation` chooses
+`kind: "count"` with `lower`/`upper`, `kind: "isolate"`, or
+`kind: "approximate"` with a positive rational `width`. Counts and intervals
+concern distinct roots on `(lower, upper]`. Approximations carry
+`absolute_error_at_most`; all results have `status: "computed"`, without a
+proof certificate. Nonzero constants have no roots. Zero-polynomial isolation
+returns `unknown` with `cas_root_infinite_roots`; an empty-domain count is zero.
+
+Optional nested `limits` specify `max_degree` and `max_output_bytes` as numbers,
+and `max_work`, `max_coefficients`, `max_intervals`, `max_iterations` as u64
+decimal strings. Defaults are degree256, work100000000, coefficients4000000,
+intervals100000, iterations100000 and root payload4194304 bytes. The outer
+`cas_json_with_limits` polynomial node/depth/term/work/payload limits also apply.
+Conversion and native analysis consume one shared allowance, including nominal
+output admission before publication. Counters estimate work and payload; they
+are not hard heap/time limits. Effective root limits and usage accompany success. u64 usage counters are decimal
+strings; the normalization-node counter is a u32 JSON number.
+
+Fractions are reduced before checked machine conversion. Larger raw decimal
+components are supported when their reduced value fits the machine route; the
+outer max_estimated_bits profile bounds temporary component estimates. Parsing
+and reduction work/workspace consume the shared root allowance before growth.
+Irreducible wide values decline without promotion into the shared rational pool. No partial root array is
+published on refusal. `real_root_intervals` uses the same admitted isolation
+core and default root limits. The isolated candidate still requires actual
+WASM/browser validation and integration before becoming part of the primary
+playground bundle.
+
+## Matrix actions and generated image orders (isolated candidate)
+
+`matrix_group` accepts a `request` containing `operation` and optional `limits`
+(the permutation-group work/image/word/node and wire ceilings) plus
+`matrix_limits` (`max_dimension`, default64; `max_bytes`, a u64 decimal string,
+default33554432). Matrix source data uses exact decimal strings throughout:
+
+```json
+{"op":"matrix_group","request":{"operation":{"op":"order","source":{"modulus":"3","dimension":1,"action":"vector","generators":[[["2"]]]}}}}
+```
+
+The `action` operation checks the encoding on all canonical nonzero vectors or
+projective representatives and returns no order claim. `order` checks the
+action, its ordered source binding and the permutation order receipt. For
+`vector`, that gives the generated matrix-group order; for `projective`, only
+the image order on lines. The example has vector order2 and projective image
+order1. Arbitrary determinant-one generators do not establish generation of
+a full named classical group. These are native replay results, not kernel
+admission. `check` accepts an unchanged complete `certificate` and explicit
+`expected` source, and applies the same replay/admission path.
+
+Scalars must be nonnegative i128 decimal strings and canonical field residues;
+moduli outside the native exact-primality predicate domain need additional
+exact evidence and decline. Raw scalar length, nested wire items/bytes, native
+matrix workspace and permutation resources are admitted separately. One
+native budget covers construction and replay; wire conversion/projection
+usage is cumulative and reported separately. These nominal counters are not
+hard allocator/time limits. Refusals return `unknown` with no partial order
+or certificate. Compilation, host/runtime/browser/worker checks and primary
+integration remain pending for this isolated candidate.

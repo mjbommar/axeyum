@@ -1,4 +1,8 @@
+import {checkMatrixActions} from './wasm-matrix-action-cases.mjs';
+import {checkGroupInvariants} from './wasm-group-invariants-cases.mjs';
+import {checkGroupIsomorphism} from './wasm-group-iso-cases.mjs';
 // Shared by the Node gate and browser smoke page; all calls execute real WASM.
+import {checkRootRuntime} from './wasm-root-cases.mjs';
 export function checkRuntime(wasm) {
   let checks = 0;
   function equal(actual, expected, label) {
@@ -1007,8 +1011,10 @@ export function checkRuntime(wasm) {
     return [cycle, swap];
   }
   const groupCatalog = groupCall({op: 'capabilities'});
-  equal(groupCatalog.operations, ['capabilities', 'order', 'membership', 'orbit', 'stabilizer', 'abelianness', 'cayley_table', 'cosets', 'check'], 'group operation catalog');
+  equal(groupCatalog.operations, ['capabilities', 'isomorphism', 'presentation', 'order', 'membership', 'orbit', 'stabilizer', 'abelianness', 'cayley_table', 'cosets', 'center', 'conjugacy_classes', 'derived_subgroup', 'normality', 'quotient_order', 'normal_closure', 'sylow_subgroup', 'sylow_count', 'invariants', 'distinguish', 'check'], 'group operation catalog');
   equal(groupCatalog.certificate_schema, 'axeyum.permutation_group.v1', 'group schema version');
+  checkGroupInvariants({groupCall, groupGenerators, equal});
+  checkGroupIsomorphism({groupCall, groupGenerators, equal});
   // Tables and cosets use admitted enumeration and replay genuine native receipts.
   for (const [degree, generators, order] of [
     [0, [], 1], [1, [], 1], [3, groupGenerators(3), 6],
@@ -1048,6 +1054,163 @@ export function checkRuntime(wasm) {
   }
   equal(groupCall({op:'order',degree:8,generators:groupGenerators(8)},{max_elements:0}).order, '40320', 'enumeration cap leaves nonenumerating order available');
   equal(groupCall({op:'cosets',degree:3,generators:[[1,0,2]],subgroup_generators:[[0,2,1]]}).status, 'invalid', 'ordinary nonnested sources refused');
+  for (const [degree, subgroup, expected] of [[0,[],'1'],[3,[],'1'],[3,[[1,0,2]],'6'],[3,[[1,2,0]],'3'],[4,[[1,2,0,3]],'12']]) {
+    const operation = {op:'normal_closure',degree,generators:groupGenerators(degree),subgroup_generators:subgroup};
+    const produced = groupCall(operation);
+    equal(produced.status,'certified','normal closure checked before publication');
+    equal(produced.closure_order,expected,'exact normal closure order');
+    equal(produced.certificate.claim.data.group_order.original_generators,operation.generators,'normal closure binds ambient source');
+    equal(produced.certificate.claim.data.subgroup_order.original_generators,subgroup,'normal closure binds subgroup source');
+    const checked = groupCall({op:'check',certificate:produced.certificate});
+    equal(checked.status,'verified','normal closure replays');
+    equal(checked.source_sha256,produced.source_sha256,'normal closure source digest replays');
+    equal(checked.certificate_sha256,produced.certificate_sha256,'normal closure receipt digest replays');
+  }
+  // Genuine native Sylow receipts; no manufactured certificate input.
+  const sylowPrimeSources = [];
+  for (const [degree, prime, order, count] of [[3,'2','2','3'],[3,'3','3','1'],[4,'2','8','3'],[4,'3','3','4']]) {
+    const produced = groupCall({op:'sylow_subgroup',degree,generators:groupGenerators(degree),prime});
+    equal(produced.status,'certified','Sylow subgroup publication');
+    equal(produced.sylow_order,order,'full prime-part subgroup order');
+    equal(produced.prime,prime,'decimal Sylow prime');
+    equal(produced.certificate.claim.data.group_order.original_generators,groupGenerators(degree),'Sylow ambient source binding');
+    const checked = groupCall({op:'check',certificate:produced.certificate});
+    equal(checked.status,'verified','Sylow subgroup independent replay');
+    equal(checked.source_sha256,produced.source_sha256,'Sylow subgroup source hash');
+    equal(checked.certificate_sha256,produced.certificate_sha256,'Sylow subgroup receipt hash');
+    if (degree===3) sylowPrimeSources.push(produced.source_sha256);
+    const subgroup = produced.certificate.claim.data.sylow_order.original_generators;
+    const counted = groupCall({op:'sylow_count',degree,generators:groupGenerators(degree),subgroup_generators:subgroup,prime});
+    equal(counted.status,'certified','Sylow count publication after premise replay');
+    equal(counted.n_p,count,'exact Sylow subgroup count');
+    equal(counted.certificate.claim.data.sylow_order.original_generators,subgroup,'Sylow count ordered subgroup source');
+    const replayed = groupCall({op:'check',certificate:counted.certificate});
+    equal(replayed.status,'verified','Sylow count independent replay');
+    equal(replayed.source_sha256,counted.source_sha256,'Sylow count source hash');
+    equal(replayed.certificate_sha256,counted.certificate_sha256,'Sylow count receipt hash');
+  }
+  equal(sylowPrimeSources[0]===sylowPrimeSources[1],false,'Sylow statement binds prime');
+  for (const operation of [
+    {op:'sylow_subgroup',degree:3,generators:groupGenerators(3),prime:'2'},
+    {op:'sylow_count',degree:3,generators:groupGenerators(3),subgroup_generators:[[1,0,2]],prime:'2'},
+  ]) {
+    const valid = groupCall(operation);
+    for (const limits of [{max_elements:1},{max_work:'0'},{max_wire_items:0},{max_wire_bytes:0}]) {
+      const refused = groupCall(operation,limits);
+      equal(refused.status,'unknown','Sylow production admission refusal');
+      equal(refused.certificate,undefined,'Sylow refusal has no receipt');
+      equal(refused.claim,undefined,'Sylow refusal has no partial claim');
+    }
+    for (const limits of [{max_elements:1},{max_work:'0'},{max_wire_items:0}]) {
+      const refused = groupCall({op:'check',certificate:valid.certificate},limits);
+      equal(refused.status,'unknown','Sylow import admission refusal');
+      equal(refused.certificate,undefined,'Sylow import refusal has no receipt');
+      equal(refused.claim,undefined,'Sylow import refusal has no partial claim');
+    }
+  }
+  const nonSylowQuestion = groupCall({op:'sylow_count',degree:3,generators:groupGenerators(3),subgroup_generators:groupGenerators(3),prime:'2'});
+  equal(nonSylowQuestion.status,'rejected','ordinary subgroup requires Sylow premise');
+  equal(nonSylowQuestion.certificate,undefined,'ordinary non-Sylow question publishes no receipt');
+  const normalClosureOperation = {op:'normal_closure',degree:3,generators:groupGenerators(3),subgroup_generators:[[1,0,2]]};
+  const normalClosureReceipt = groupCall(normalClosureOperation);
+  const changedNormalClosure = groupCall({...normalClosureOperation,generators:groupGenerators(3).reverse(),subgroup_generators:[[1,0,2],[1,0,2]]});
+  equal(changedNormalClosure.closure_order,normalClosureReceipt.closure_order,'duplicate ordered sources preserve closure');
+  equal(changedNormalClosure.source_sha256 === normalClosureReceipt.source_sha256,false,'normal closure ordered sources affect digest');
+  for (const limits of [{max_elements:5},{max_work:'0'},{max_images:'0'},{max_nodes:'0'},{max_wire_items:0},{max_wire_bytes:0}]) {
+    const refused = groupCall(normalClosureOperation,limits);
+    equal(refused.status,'unknown','normal closure resource refusal');
+    equal(refused.certificate,undefined,'normal closure refusal has no receipt');
+    equal(refused.claim,undefined,'normal closure refusal has no claim');
+  }
+  equal(groupCall({op:'check',certificate:normalClosureReceipt.certificate},{max_elements:0}).reason,'group_element_budget','imported normal closure enumeration allowance');
+  equal(groupCall({op:'check',certificate:normalClosureReceipt.certificate},{max_work:'0'}).reason,'group_work_budget','imported normal closure replay allowance');
+  equal(groupCall({...normalClosureOperation,generators:[[1,0,2]],subgroup_generators:[[1,2,0]]}).status,'rejected','normal closure requires source containment');
+  for (const [subgroup, normal] of [[[[1,2,0]],true],[[[1,0,2]],false],[[],true]]) {
+    const operation = {op:'normality',degree:3,generators:groupGenerators(3),subgroup_generators:subgroup};
+    const produced = groupCall(operation);
+    equal(produced.status,'certified','normality checked before publication');
+    equal(produced.normal,normal,'exact normality decision');
+    equal(produced.certificate.claim.data.subgroup_order.original_generators,subgroup,'normality preserves subgroup source');
+    const checked = groupCall({op:'check',certificate:produced.certificate});
+    equal(checked.status,'verified','normality receipt replays');
+    equal(checked.source_sha256,produced.source_sha256,'normality source digest replays');
+    equal(checked.certificate_sha256,produced.certificate_sha256,'normality receipt digest replays');
+  }
+  for (const op of ['normality','quotient_order']) {
+    const operation = {op,degree:3,generators:groupGenerators(3),subgroup_generators:[[1,2,0]]};
+    const produced = groupCall(operation);
+    if (op === 'quotient_order') equal(produced.quotient_order,'2','normal subgroup quotient order');
+    const checked = groupCall({op:'check',certificate:produced.certificate});
+    equal(checked.status,'verified','structural group receipt replays');
+    equal(checked.source_sha256,produced.source_sha256,'both structural sources bound');
+    const changed = groupCall({...operation,generators:groupGenerators(3).reverse(),subgroup_generators:[[1,2,0],[1,2,0]]});
+    equal(changed.status,'certified','ordered duplicate sources remain valid');
+    equal(changed.source_sha256 === produced.source_sha256,false,'ordered structural sources affect digest');
+    for (const limits of [{max_elements:5},{max_work:'0'},{max_images:'0'},{max_nodes:'0'},{max_wire_items:0},{max_wire_bytes:0}]) {
+      const refused = groupCall(operation,limits);
+      equal(refused.status,'unknown','structural resource refusal');
+      equal(refused.certificate,undefined,'structural refusal has no receipt');
+      equal(refused.claim,undefined,'structural refusal has no claim');
+    }
+    equal(groupCall({op:'check',certificate:produced.certificate},{max_elements:0}).reason,'group_element_budget','structural imported element allowance');
+    equal(groupCall({op:'check',certificate:produced.certificate},{max_work:'0'}).reason,'group_work_budget','structural imported replay allowance');
+    equal(groupCall({...operation,generators:[[1,0,2]]}).status,'rejected','structural source containment required');
+    const trivial = groupCall({op,degree:0,generators:[],subgroup_generators:[]});
+    equal(trivial.status,'certified','zero degree structural action');
+    equal(groupCall({op:'check',certificate:trivial.certificate}).status,'verified','zero degree structural receipt replays');
+  }
+  const quotientNonNormal = groupCall({op:'quotient_order',degree:3,generators:groupGenerators(3),subgroup_generators:[[1,0,2]]});
+  equal(quotientNonNormal.status,'invalid','quotient requires normal subgroup');
+  equal(quotientNonNormal.certificate,undefined,'non-normal source has no quotient receipt');
+  for (const [n, derivedOrder] of [[0,'1'],[1,'1'],[2,'1'],[3,'3'],[4,'12']]) {
+    const operation = {op:'derived_subgroup',degree:n,generators:groupGenerators(n)};
+    const produced = groupCall(operation);
+    equal(produced.status,'certified','derived subgroup checked before publication');
+    equal(produced.derived_order,derivedOrder,'exact derived subgroup order');
+    equal(produced.certificate.claim.data.group_order.original_generators,operation.generators,'derived source generators preserved');
+    const checked = groupCall({op:'check',certificate:produced.certificate});
+    equal(checked.status,'verified','derived closure replays');
+    equal(checked.source_sha256,produced.source_sha256,'derived source digest replays');
+    equal(checked.certificate_sha256,produced.certificate_sha256,'derived typed receipt digest replays');
+  }
+  const derivedOperation = {op:'derived_subgroup',degree:3,generators:groupGenerators(3)};
+  const derivedReceipt = groupCall(derivedOperation);
+  const derivedSource = groupGenerators(3).reverse(); derivedSource.push(derivedSource[0]);
+  const reorderedDerived = groupCall({...derivedOperation,generators:derivedSource});
+  equal(reorderedDerived.derived_order,derivedReceipt.derived_order,'source order preserves derived subgroup order');
+  equal(reorderedDerived.source_sha256===derivedReceipt.source_sha256,false,'derived binds ordered generators and duplicates');
+  for (const limits of [{max_elements:5},{max_work:'0'},{max_images:'0'},{max_nodes:'0'},{max_wire_items:0},{max_wire_bytes:0}]) {
+    const refused = groupCall(derivedOperation,limits);
+    equal(refused.status,'unknown','derived refusal is unknown');
+    equal(refused.claim,undefined,'derived refusal publishes no claim');
+    equal(refused.certificate,undefined,'derived refusal publishes no receipt');
+  }
+  equal(groupCall({op:'check',certificate:derivedReceipt.certificate},{max_elements:0}).reason,'group_element_budget','derived imported enumeration admitted');
+  equal(groupCall({op:'check',certificate:derivedReceipt.certificate},{max_work:'0'}).reason,'group_work_budget','derived imported replay spends work');
+  equal(groupCall({...derivedOperation,generators:[[0]]}).status,'invalid','derived source degree is explicit');
+  for (const [degree, generators, centerOrder] of [
+    [0, [], '1'], [1, [], '1'], [2, groupGenerators(2), '2'],
+    [3, groupGenerators(3), '1'], [5, groupGenerators(5), '1'],
+    [7, [[1,2,3,4,5,6,0]], '7'],
+  ]) {
+    const produced = groupCall({op:'center',degree,generators});
+    equal(produced.status, 'certified', 'native exact center publication');
+    equal(produced.center_order, centerOrder, 'center exact order');
+    equal(produced.certificate.claim.data.group_order.original_generators, generators, 'center preserves ordered source');
+    const checked = groupCall({op:'check',certificate:produced.certificate});
+    equal(checked.status, 'verified', 'center independent native replay');
+    equal(checked.source_sha256, produced.source_sha256, 'center replay source binding');
+    equal(checked.certificate_sha256, produced.certificate_sha256, 'center replay receipt binding');
+  }
+  const centerOperation = {op:'center',degree:3,generators:groupGenerators(3)};
+  const centerReceipt = groupCall(centerOperation);
+  for (const limits of [{max_elements:5},{max_work:'0'},{max_wire_items:0},{max_wire_bytes:0}]) {
+    const refused = groupCall(centerOperation, limits);
+    equal(refused.status, 'unknown', 'center budget refusal');
+    equal(refused.certificate, undefined, 'center refusal has no partial receipt');
+  }
+  equal(groupCall({op:'check',certificate:centerReceipt.certificate},{max_elements:0}).reason, 'group_element_budget', 'center imported enumeration admission');
+  equal(groupCall({op:'check',certificate:centerReceipt.certificate},{max_work:'0'}).reason, 'group_work_budget', 'center imported replay admission');
   // Direct commutativity uses source generators, without an order certificate.
   for (const [degree, generators, abelian] of [
     [0, [], true], [1, [[0]], true], [3, [[1,2,0],[2,0,1]], true],
@@ -1099,6 +1262,33 @@ export function checkRuntime(wasm) {
     equal(checked.certificate_sha256, produced.certificate_sha256, 'canonical typed receipt hash survives replay');
     equal(groupCall(operation), produced, 'native group output and counters deterministic');
   }
+  for (const [n, classCount] of [[0,1],[1,1],[2,2],[3,3],[4,5],[5,7]]) {
+    const operation = {op:'conjugacy_classes',degree:n,generators:groupGenerators(n)};
+    const produced = groupCall(operation);
+    equal(produced.status,'certified','conjugacy partition checked before publication');
+    equal(produced.class_count,String(classCount),'symmetric group conjugacy count');
+    equal(produced.certificate.claim.data.classes.flat().length.toString(),produced.group_order,'class equation counts complete source');
+    equal(produced.certificate.claim.data.group_order.original_generators,operation.generators,'conjugacy receipt binds ordered source');
+    const checked = groupCall({op:'check',certificate:produced.certificate});
+    equal(checked.status,'verified','exact conjugacy orbits replay');
+    equal(checked.source_sha256,produced.source_sha256,'conjugacy source hash replays');
+    equal(checked.certificate_sha256,produced.certificate_sha256,'conjugacy typed receipt hash replays');
+  }
+  const conjugacyOperation = {op:'conjugacy_classes',degree:3,generators:groupGenerators(3)};
+  const conjugacyReceipt = groupCall(conjugacyOperation);
+  const reorderedConjugacySource = groupGenerators(3).reverse(); reorderedConjugacySource.push(reorderedConjugacySource[0]);
+  const reorderedConjugacy = groupCall({...conjugacyOperation,generators:reorderedConjugacySource});
+  equal(reorderedConjugacy.class_count,conjugacyReceipt.class_count,'generator ordering preserves conjugacy count');
+  equal(reorderedConjugacy.source_sha256===conjugacyReceipt.source_sha256,false,'conjugacy binds source order and duplicates');
+  for (const limits of [{max_elements:5},{max_work:'0'},{max_images:'0'},{max_nodes:'0'},{max_wire_items:0},{max_wire_bytes:0}]) {
+    const refused = groupCall(conjugacyOperation,limits);
+    equal(refused.status,'unknown','conjugacy refusal is unknown');
+    equal(refused.claim,undefined,'conjugacy refusal publishes no claim');
+    equal(refused.certificate,undefined,'conjugacy refusal publishes no receipt');
+  }
+  equal(groupCall({op:'check',certificate:conjugacyReceipt.certificate},{max_elements:0}).reason,'group_element_budget','conjugacy imported element volume admitted');
+  equal(groupCall({op:'check',certificate:conjugacyReceipt.certificate},{max_work:'0'}).reason,'group_work_budget','conjugacy imported replay spends work');
+  equal(groupCall({...conjugacyOperation,generators:[[0]]}).status,'invalid','conjugacy source degree is explicit');
   const orderedGroup = groupCall({op: 'order', degree: 3, generators: groupGenerators(3)});
   const changedSource = groupGenerators(3).reverse(); changedSource.push(changedSource[0]);
   const sameGroup = groupCall({op: 'order', degree: 3, generators: changedSource});
@@ -1884,5 +2074,7 @@ export function checkRuntime(wasm) {
   exactGeometry.conclusions[0] = {id: 'c', description: 'x=0', poly: poly(1), cofactors: [poly(0)]};
   const exactGeometryText = JSON.stringify(exactGeometry).replaceAll('"BIG_A"', '1000000000000000000000000000000000001').replaceAll('"BIG_B"', '-1000000000000000000000000000000000000');
   equal(geometryCheck(exactGeometryText).status, 'verified', 'exact native integer codec bypasses floating round trips');
+  checkRootRuntime(wasm, equal);
+  checkMatrixActions(wasm, equal);
   return checks;
 }

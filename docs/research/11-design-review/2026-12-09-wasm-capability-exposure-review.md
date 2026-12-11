@@ -1107,7 +1107,8 @@ An isolated candidate now implements admitted determinant/primality prerequisite
 canonical vector/projective point construction, native action/group construction
 and source-bound replay (ADR4500; native bridge473862575). The WASM adapter
 55ed1cf0a/ea787c23d exposes action, group-order and receipt-check requests in that
-candidate. Primary integration is still pending.
+candidate. Local source integration is underway; primary package validation and the fresh
+aggregate gate remain pending.
 
 The adapter uses nonnegative decimal strings for exact scalars, charges input
 conversion before scanning/parsing, and preserves typed representation/resource
@@ -1126,7 +1127,7 @@ passed. Actual debug and release WASM each passed8291checks in Node and Chromium
 playground checks, with pinned source, stage-exit, log and artifact hash audits.
 Full workspace libraries independently passed8891/16ignored, including kernel
 2654/1ignored. Explicit full-feature solver tests independently passed2010;
-all-target followup remains in progress.
+release all-target compilation independently checked all26libraries.
 Both WASM profiles are independently verified.
 These tests establish their observed results; they do not prove universal
 correctness, kernel admission, benchmark gains or primary deployment.

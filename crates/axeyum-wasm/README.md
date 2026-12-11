@@ -145,7 +145,28 @@ finite-sample scope. Shape, width and nominal work admission precede native
 production/checking. See the [analytic guide](../../docs/user-guide/wasm-cas.md#analytic-series-evidence).
 
 The CAS `permutation_group` domain exposes native order, membership, standalone
-orbit, stabilizer, abelianness, Cayley-table and coset operations with cumulative
+orbit, stabilizer, abelianness, Cayley-table, coset, center, conjugacy-class and derived-subgroup operations with cumulative
 resource admission and complete
 receipt replay. Produced receipts can be checked again through the same domain;
 see [permutation groups](../../docs/user-guide/wasm-cas.md#permutation-groups).
+
+Permutation-group requests also expose admitted `normality` and `quotient_order`,
+binding both ordered generator sources and replaying complete order/witness
+receipts before publication. See the CAS guide for limits and result scope.
+
+`normal_closure` carries three complete group orders and independently checks
+the exact regenerated closure, with both ordered input sources bound.
+
+`sylow_subgroup` and `sylow_count` bind a decimal prime, replay complete group
+orders and establish the same-source Sylow premise before accepting a subgroup
+or count. Enumeration, prime arithmetic, candidate/retained-set volume and
+publication/import replay share cumulative admission. See the CAS guide.
+
+`invariants` retains the complete order, abelianness, center, derived-subgroup
+and conjugacy receipts, together with the element-order histogram and sorted
+class sizes. `distinguish` compares two such tuples, with independent action
+degrees and ordered generator sources. A differing field distinguishes the
+groups; `invariant_agreement` establishes agreement of the tuple and carries no
+isomorphism claim. Decimal strings preserve wide orders. Native construction,
+conversion and independent replay share admission limits; a resource refusal
+publishes neither a claim nor a certificate.

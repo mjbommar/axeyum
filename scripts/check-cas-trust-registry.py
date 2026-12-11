@@ -353,8 +353,8 @@ def _impl_target_name(core: str) -> tuple[str | None, bool]:
         rest = body[after_for.end() :] if after_for else body
     else:
         rest = body
-    m = re.match(r"[A-Za-z_][A-Za-z0-9_]*", rest)
-    name = m.group(0) if m else None
+    m = re.match(r"(?:::)?[A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z_][A-Za-z0-9_]*)*", rest)
+    name = m.group(0).rsplit("::", 1)[-1] if m else None
     return name, is_trait
 
 

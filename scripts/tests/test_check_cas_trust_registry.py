@@ -182,6 +182,24 @@ class ScannerFixtureTests(unittest.TestCase):
         _all_types, fns = self.gate.scan_crate(src_root)
         self.assertEqual([fn.path for fn in fns], ["widget::Box2::area"])
 
+    def test_qualified_inherent_impl_tracks_public_carrier(self):
+        with tempfile.TemporaryDirectory() as directory:
+            src_root = Path(directory)
+            write_file(src_root, "carrier.rs", "pub struct Carrier {} struct Hidden {}")
+            write_file(src_root, "methods.rs", """
+                impl super::Carrier {
+                    pub fn receipt(&self) -> bool { true }
+                }
+                impl crate::carrier::Hidden {
+                    pub fn hidden(&self) -> bool { true }
+                }
+                impl crate::Trait for super::Carrier {
+                    fn helper(&self) -> bool { true }
+                }
+            """)
+            _types, fns = self.gate.scan_crate(src_root)
+            self.assertEqual({fn.path for fn in fns}, {"methods::Carrier::receipt"})
+
     def test_impl_of_non_pub_type_is_excluded(self):
         src_root = Path(tempfile.mkdtemp())
         write_file(

@@ -19,6 +19,8 @@ mod number_theory;
 mod permutation;
 #[path = "cas_resources.rs"]
 mod resources;
+#[path = "cas_roots.rs"]
+mod roots;
 #[path = "cas_statistics.rs"]
 mod statistics;
 
@@ -387,6 +389,7 @@ requests! {
     NumberTheory => "number_theory" { request: number_theory::Request },
     Permutation => "permutation" { request: permutation::Request },
     PermutationGroup => "permutation_group" { request: Box<group::Request> },
+    MatrixGroup => "matrix_group" { request: Box<group::MatrixRequest> },
     Statistics => "statistics" { request: statistics::Request },
     Fps => "fps" { request: fps::Request },
     Sequences => "sequences" { request: fps::sequences::Request },
@@ -531,6 +534,9 @@ requests! {
     Solve => "solve" {
         expr: Expr,
         var: Variable,
+    },
+    RootAnalysis => "root_analysis" {
+        request: roots::Request,
     },
     RealRootIntervals => "real_root_intervals" {
         expr: Expr,
@@ -710,6 +716,7 @@ fn run(request: Request, limits: &resources::Limits) -> Result<Value, Failure> {
         Request::NumberTheory { request } => number_theory::run(request)?,
         Request::Permutation { request } => permutation::run(request),
         Request::PermutationGroup { request } => group::run(*request),
+        Request::MatrixGroup { request } => group::run_matrix(*request),
         Request::Statistics { request } => statistics::run(request, limits),
         Request::Fps { request } => fps::run(request, limits),
         Request::Sequences { request } => fps::sequences::run(request, limits),
@@ -721,6 +728,7 @@ fn run(request: Request, limits: &resources::Limits) -> Result<Value, Failure> {
             "growth_admission_scope":"scalar eval, closed normalization, closed matrix entry evaluation, constant matrix products and numeric matrix power products; not matrix elimination or symbolic expansion",
             "matrix_entry_clone_node_bytes":resources::MATRIX_ENTRY_CLONE_NODE_BYTES,
             "polynomial_normalization_admission_scope":"symbolic polynomial normalize only: nodes, depth, completed terms, term work and nominal monomial/name clone bytes; other CAS normalization callers are separate",
+            "root_analysis_admission_scope":"root_analysis and real_root_intervals: shared conversion, normalization, degree, dense storage, Sturm work, isolation/refinement and root payload estimates; machine rational arithmetic; computed results, no proof receipt",
             "structural_admission_scope":"Laplace source-entry clone volume and recursion visits for determinant/cofactor/adjugate and symbolic linear matrix-power work; not symbolic canonicalization cost",
             "wide_rational_routes":["eval", "constant_normalize", "matrix_transpose", "rational_matrix_mul", "rational_matrix_solve", "rational_matrix_inverse", "rational_matrix_pow"],
             "variables":"injectively renamed UTF-8; named constants are explicit",
@@ -875,16 +883,8 @@ fn run(request: Request, limits: &resources::Limits) -> Result<Value, Failure> {
             cas::solve(&expr, &var).map_or_else(unknown, |roots|
                 json!({"status":"computed", "roots":roots.iter().map(Expr::from).collect::<Vec<_>>()}))
         }
-        Request::RealRootIntervals { expr, var } => value(
-            cas::real_root_intervals(&expr.native_limited(limits)?, &var).map(|intervals| {
-                json!(
-                    intervals
-                        .into_iter()
-                        .map(|(lo, hi)| [Fraction::from(lo), Fraction::from(hi)])
-                        .collect::<Vec<_>>()
-                )
-            }),
-        ),
+        Request::RootAnalysis { request } => roots::run(request, limits)?,
+        Request::RealRootIntervals { expr, var } => roots::legacy(expr, &var, limits)?,
         Request::Substitute {
             expr,
             var,

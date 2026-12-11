@@ -40,7 +40,7 @@ pub use axeyum_arith::{BezoutCertificate, extended_gcd as extended_gcd_exact};
 /// modulus). For moduli that fit in `u64` a single `u128` widening multiply is
 /// used; larger moduli fall back to a binary (double-and-add) multiply so the
 /// running sum never exceeds `2^128`.
-fn mul_mod(left: u128, right: u128, modulus: u128) -> u128 {
+pub(crate) fn mul_mod(left: u128, right: u128, modulus: u128) -> u128 {
     debug_assert!(modulus != 0, "mul_mod requires a non-zero modulus");
     if modulus <= u128::from(u64::MAX) {
         // Each operand reduces below `2^64`, so the product fits in `u128`.

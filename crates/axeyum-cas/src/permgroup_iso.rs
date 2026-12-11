@@ -95,6 +95,16 @@ use super::{
 };
 use std::collections::{BTreeSet, VecDeque};
 
+#[path = "permgroup_iso_admitted.rs"]
+mod admitted_replay;
+pub use admitted_replay::IsoCheckError;
+#[path = "permgroup_iso_search_admitted.rs"]
+mod admitted_search;
+pub use admitted_search::{IsomorphismError, isomorphism_admitted};
+#[path = "permgroup_presentation_admitted.rs"]
+mod admitted_presentation;
+pub use admitted_presentation::PresentationAdmissionError;
+
 /// The largest `max(|G|, |H|)` [`isomorphism`] will attempt: matches
 /// [`crate::permgroup::DERIVED_SUBGROUP_ENUMERATION_BOUND`], the bound
 /// `distinguish` (called internally) already carries, so a group passing

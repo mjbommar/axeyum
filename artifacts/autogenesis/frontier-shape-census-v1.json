@@ -468,7 +468,7 @@
           "carriers": [
             "Nat"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "le",
           "dialect": "lean-surface",
           "divergence_blocked": false,
@@ -495,7 +495,7 @@
           "carriers": [
             "Nat"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "Eq",
           "dialect": "lean-surface",
           "divergence_blocked": true,
@@ -519,7 +519,7 @@
         "signature": {
           "bound_variable_count": 0,
           "carriers": [],
-          "conclusion_constants_declared": false,
+          "conclusion_constants_declared": null,
           "conclusion_head": "other:Monotone",
           "dialect": "lean-surface",
           "divergence_blocked": false,
@@ -545,7 +545,7 @@
           "carriers": [
             "Int"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "le",
           "dialect": "lean-surface",
           "divergence_blocked": false,
@@ -573,7 +573,7 @@
           "carriers": [
             "Nat"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "lt",
           "dialect": "lean-surface",
           "divergence_blocked": false,
@@ -602,7 +602,7 @@
           "carriers": [
             "Nat"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "Eq",
           "dialect": "lean-surface",
           "divergence_blocked": false,
@@ -628,7 +628,7 @@
           "carriers": [
             "Nat"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "Eq",
           "dialect": "lean-surface",
           "divergence_blocked": true,
@@ -653,7 +653,7 @@
           "carriers": [
             "Nat"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "And",
           "dialect": "lean-surface",
           "divergence_blocked": false,
@@ -679,7 +679,7 @@
         "signature": {
           "bound_variable_count": 0,
           "carriers": [],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "Eq",
           "dialect": "kernel-rendered",
           "divergence_blocked": false,
@@ -706,7 +706,7 @@
           "carriers": [
             "Int"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "Iff",
           "dialect": "lean-surface",
           "divergence_blocked": false,
@@ -733,7 +733,7 @@
           "carriers": [
             "Nat"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "Eq",
           "dialect": "lean-surface",
           "divergence_blocked": false,
@@ -758,7 +758,7 @@
           "carriers": [
             "Nat"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "Iff",
           "dialect": "lean-surface",
           "divergence_blocked": false,
@@ -783,7 +783,7 @@
           "carriers": [
             "Nat"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "le",
           "dialect": "lean-surface",
           "divergence_blocked": false,
@@ -808,7 +808,7 @@
           "carriers": [
             "Nat"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "other:Provable",
           "dialect": "kernel-rendered",
           "divergence_blocked": false,
@@ -837,7 +837,7 @@
           "carriers": [
             "Int"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "Iff",
           "dialect": "lean-surface",
           "divergence_blocked": false,
@@ -855,7 +855,7 @@
       {
         "divergence_blocked_count": 0,
         "fact_ids": [
-          "F:int-two-squares-composite-characterisation"
+          "F:ml430-nat-not-exists-sq-3678b0c0"
         ],
         "mutation_control_count": 0,
         "rank": 16,
@@ -864,32 +864,7 @@
           "carriers": [
             "Nat"
           ],
-          "conclusion_constants_declared": false,
-          "conclusion_head": "lt",
-          "dialect": "lean-surface",
-          "divergence_blocked": false,
-          "fragment": "Int",
-          "hypothesis_count": 0,
-          "hypothesis_heads": [],
-          "mutation_control": false,
-          "provenance": "native"
-        },
-        "size": 1,
-        "targetable_size": 1
-      },
-      {
-        "divergence_blocked_count": 0,
-        "fact_ids": [
-          "F:ml430-nat-not-exists-sq-3678b0c0"
-        ],
-        "mutation_control_count": 0,
-        "rank": 17,
-        "signature": {
-          "bound_variable_count": 2,
-          "carriers": [
-            "Nat"
-          ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "Eq",
           "dialect": "lean-surface",
           "divergence_blocked": false,
@@ -911,13 +886,13 @@
           "F:ml430-nat-fermat-primefactors-one-lt-58343c6f"
         ],
         "mutation_control_count": 0,
-        "rank": 18,
+        "rank": 17,
         "signature": {
           "bound_variable_count": 2,
           "carriers": [
             "Nat"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "Eq",
           "dialect": "lean-surface",
           "divergence_blocked": false,
@@ -940,13 +915,13 @@
           "F:ml430-nat-le-succ-iff-eq-or-le-0cd6331b"
         ],
         "mutation_control_count": 0,
-        "rank": 19,
+        "rank": 18,
         "signature": {
           "bound_variable_count": 2,
           "carriers": [
             "Nat"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "Iff",
           "dialect": "lean-surface",
           "divergence_blocked": false,
@@ -965,13 +940,13 @@
           "F:ml430-nat-prime-dvd-choose-self-b81c2438"
         ],
         "mutation_control_count": 0,
-        "rank": 20,
+        "rank": 19,
         "signature": {
           "bound_variable_count": 2,
           "carriers": [
             "Nat"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "dvd",
           "dialect": "lean-surface",
           "divergence_blocked": false,
@@ -991,6 +966,31 @@
       {
         "divergence_blocked_count": 0,
         "fact_ids": [
+          "F:int-two-squares-composite-characterisation"
+        ],
+        "mutation_control_count": 0,
+        "rank": 20,
+        "signature": {
+          "bound_variable_count": 2,
+          "carriers": [
+            "Nat"
+          ],
+          "conclusion_constants_declared": null,
+          "conclusion_head": "lt",
+          "dialect": "lean-surface",
+          "divergence_blocked": false,
+          "fragment": "Int",
+          "hypothesis_count": 0,
+          "hypothesis_heads": [],
+          "mutation_control": false,
+          "provenance": "native"
+        },
+        "size": 1,
+        "targetable_size": 1
+      },
+      {
+        "divergence_blocked_count": 0,
+        "fact_ids": [
           "F:ml430-nat-choose-lt-two-pow-233c6d67"
         ],
         "mutation_control_count": 0,
@@ -1000,7 +1000,7 @@
           "carriers": [
             "Nat"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "lt",
           "dialect": "lean-surface",
           "divergence_blocked": false,
@@ -1027,7 +1027,7 @@
           "carriers": [
             "Nat"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "lt",
           "dialect": "lean-surface",
           "divergence_blocked": false,
@@ -1055,7 +1055,7 @@
           "carriers": [
             "Nat"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "lt",
           "dialect": "lean-surface",
           "divergence_blocked": false,
@@ -1083,7 +1083,7 @@
           "carriers": [
             "Nat"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "other:Deficient",
           "dialect": "lean-surface",
           "divergence_blocked": false,
@@ -1110,7 +1110,7 @@
           "carriers": [
             "Nat"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "Eq",
           "dialect": "lean-surface",
           "divergence_blocked": false,
@@ -1135,7 +1135,7 @@
           "carriers": [
             "Nat"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "Eq",
           "dialect": "lean-surface",
           "divergence_blocked": false,
@@ -1162,7 +1162,7 @@
           "carriers": [
             "Nat"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "Eq",
           "dialect": "lean-surface",
           "divergence_blocked": false,
@@ -1190,7 +1190,7 @@
           "carriers": [
             "Nat"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "Iff",
           "dialect": "lean-surface",
           "divergence_blocked": false,
@@ -1215,7 +1215,7 @@
           "carriers": [
             "Nat"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "dvd",
           "dialect": "lean-surface",
           "divergence_blocked": false,
@@ -1245,7 +1245,7 @@
           "carriers": [
             "Nat"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "le",
           "dialect": "lean-surface",
           "divergence_blocked": false,
@@ -1273,7 +1273,7 @@
           "carriers": [
             "Nat"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "le",
           "dialect": "lean-surface",
           "divergence_blocked": false,
@@ -1301,7 +1301,7 @@
           "carriers": [
             "Nat"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "lt",
           "dialect": "lean-surface",
           "divergence_blocked": false,
@@ -1329,7 +1329,7 @@
           "carriers": [
             "Nat"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "Exists",
           "dialect": "kernel-rendered",
           "divergence_blocked": false,
@@ -1354,7 +1354,7 @@
           "carriers": [
             "Nat"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "Exists",
           "dialect": "kernel-rendered",
           "divergence_blocked": false,
@@ -1380,7 +1380,7 @@
         "signature": {
           "bound_variable_count": 0,
           "carriers": [],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "other:Coprime",
           "dialect": "lean-surface",
           "divergence_blocked": false,
@@ -1405,7 +1405,7 @@
           "carriers": [
             "Int"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "Iff",
           "dialect": "lean-surface",
           "divergence_blocked": false,
@@ -1430,7 +1430,7 @@
           "carriers": [
             "Nat"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "Iff",
           "dialect": "lean-surface",
           "divergence_blocked": false,
@@ -1455,7 +1455,7 @@
           "carriers": [
             "Nat"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "lt",
           "dialect": "lean-surface",
           "divergence_blocked": false,
@@ -1482,7 +1482,7 @@
           "carriers": [
             "Int"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "And",
           "dialect": "lean-surface",
           "divergence_blocked": false,
@@ -1509,7 +1509,7 @@
           "carriers": [
             "Nat"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "Eq",
           "dialect": "lean-surface",
           "divergence_blocked": false,
@@ -1534,7 +1534,7 @@
           "carriers": [
             "Nat"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "Eq",
           "dialect": "lean-surface",
           "divergence_blocked": true,
@@ -1559,7 +1559,7 @@
           "carriers": [
             "Nat"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "lt",
           "dialect": "lean-surface",
           "divergence_blocked": false,
@@ -1584,7 +1584,7 @@
           "carriers": [
             "Int"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "ModEq",
           "dialect": "lean-surface",
           "divergence_blocked": false,
@@ -1609,7 +1609,7 @@
           "carriers": [
             "Nat"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "Eq",
           "dialect": "lean-surface",
           "divergence_blocked": true,
@@ -1636,7 +1636,7 @@
           "carriers": [
             "Nat"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "ModEq",
           "dialect": "lean-surface",
           "divergence_blocked": false,
@@ -1661,7 +1661,7 @@
           "carriers": [
             "Nat"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "lt",
           "dialect": "lean-surface",
           "divergence_blocked": true,
@@ -1690,7 +1690,7 @@
           "carriers": [
             "Nat"
           ],
-          "conclusion_constants_declared": true,
+          "conclusion_constants_declared": null,
           "conclusion_head": "Iff",
           "dialect": "lean-surface",
           "divergence_blocked": true,
@@ -1709,9 +1709,9 @@
     ]
   },
   "environment_snapshot": {
-    "declaration_count": 2876,
-    "provisional": false,
-    "snapshot_kernel_tree": "524df45e2a879c96384fa4607803d16cbca77d1e"
+    "declaration_count": null,
+    "provisional": null,
+    "snapshot_kernel_tree": null
   },
   "frontier": {
     "diagnostics": {
@@ -1743,12 +1743,12 @@
         "proof-route-only": 250
       }
     },
-    "frontier_sha256": "19b4f8e5102e96b4a2c22afdb18c28ad569933ad7df3b454e939ce944809016a"
+    "frontier_sha256": "ec0ac7c59aec93f2f9c6855e93a2f3eb7d1a124cf5b948d44fded9a6fef5556b"
   },
   "kind": "axeyum-frontier-shape-census",
   "ledger": {
     "fact_count": 2971,
-    "ledger_sha256": "8e1953bcd6e27fe2a80671f46b2611116ac3db7b728be1667e440c49d687440e"
+    "ledger_sha256": "6e853483c2c54f667832851ef107fd86e393b847cfd418a29a9fe29319ecb87b"
   },
   "other": [
     {
@@ -1760,7 +1760,7 @@
         "carriers": [
           "Nat"
         ],
-        "conclusion_constants_declared": true,
+        "conclusion_constants_declared": null,
         "conclusion_head": "Eq",
         "dialect": "lean-surface",
         "divergence_blocked": false,
@@ -1855,7 +1855,7 @@
       "signature": {
         "bound_variable_count": 0,
         "carriers": [],
-        "conclusion_constants_declared": true,
+        "conclusion_constants_declared": null,
         "conclusion_head": "other:Let",
         "dialect": "lean-surface",
         "divergence_blocked": false,
@@ -1877,7 +1877,7 @@
           "Bool",
           "Nat"
         ],
-        "conclusion_constants_declared": true,
+        "conclusion_constants_declared": null,
         "conclusion_head": "Eq",
         "dialect": "lean-surface",
         "divergence_blocked": false,
@@ -1899,7 +1899,7 @@
           "Bool",
           "Nat"
         ],
-        "conclusion_constants_declared": true,
+        "conclusion_constants_declared": null,
         "conclusion_head": "Iff",
         "dialect": "lean-surface",
         "divergence_blocked": false,
@@ -1921,7 +1921,7 @@
           "Bool",
           "Nat"
         ],
-        "conclusion_constants_declared": true,
+        "conclusion_constants_declared": null,
         "conclusion_head": "Iff",
         "dialect": "lean-surface",
         "divergence_blocked": false,
@@ -1943,7 +1943,7 @@
           "Bool",
           "Nat"
         ],
-        "conclusion_constants_declared": true,
+        "conclusion_constants_declared": null,
         "conclusion_head": "Iff",
         "dialect": "lean-surface",
         "divergence_blocked": false,
@@ -1965,7 +1965,7 @@
           "Bool",
           "Nat"
         ],
-        "conclusion_constants_declared": true,
+        "conclusion_constants_declared": null,
         "conclusion_head": "Eq",
         "dialect": "lean-surface",
         "divergence_blocked": false,
@@ -1988,7 +1988,7 @@
         "carriers": [
           "Bool"
         ],
-        "conclusion_constants_declared": true,
+        "conclusion_constants_declared": null,
         "conclusion_head": "Eq",
         "dialect": "lean-surface",
         "divergence_blocked": false,
@@ -2009,7 +2009,7 @@
         "carriers": [
           "Nat"
         ],
-        "conclusion_constants_declared": true,
+        "conclusion_constants_declared": null,
         "conclusion_head": "other:Coprime",
         "dialect": "lean-surface",
         "divergence_blocked": [
@@ -2035,7 +2035,7 @@
         "carriers": [
           "Nat"
         ],
-        "conclusion_constants_declared": true,
+        "conclusion_constants_declared": null,
         "conclusion_head": "other:Coprime",
         "dialect": "lean-surface",
         "divergence_blocked": false,

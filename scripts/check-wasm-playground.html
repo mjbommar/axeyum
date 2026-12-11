@@ -73,6 +73,12 @@ try {
   const matrixPower = await runExample('matrix-power');
   assert(matrixPower.status === 'computed', 'large matrix power example computed');
   assert(matrixPower.matrix.data.map(x => x.numerator).join(',') === '0,1,-1,0', 'maximum-exponent rotation result');
+  const matrixAction = await runExample('matrix-action');
+  assert(matrixAction.status === 'certified' && matrixAction.conclusion === 'matrix_action_encoding' && matrixAction.degree === 2, 'matrix action encoding independently replayed');
+  const matrixOrder = await runExample('matrix-order');
+  assert(matrixOrder.status === 'certified' && matrixOrder.order === '2' && matrixOrder.conclusion === 'generated_matrix_group_order', 'faithful vector action group order');
+  const matrixProjective = await runExample('matrix-projective');
+  assert(matrixProjective.status === 'certified' && matrixProjective.order === '1' && matrixProjective.conclusion === 'projective_image_order', 'projective image order has its own scope');
   const gcd = await runExample('integer-gcd');
   assert(gcd.status === 'certified', 'integer GCD certificate displayed');
   assert(gcd.gcd === '170141183460469231731687303715884105728', 'full minimum-integer GCD magnitude');
@@ -85,6 +91,12 @@ try {
   assert(get('timeout').disabled, 'import uses record limits and worker cancellation');
   const sequence = await runExample('sequences');
   assert(sequence.status === 'certified' && sequence.assurance === 'sequence_prefix_rechecked' && sequence.equations_checked === 7 && sequence.claim_scope === 'supplied terms only', 'finite factorial recurrence receipt');
+  const rootCount = await runExample('root-count');
+  assert(rootCount.status === 'computed' && rootCount.count === 2 && rootCount.interval === '(lower, upper]', 'root count preserves half-open scope');
+  const rootIsolate = await runExample('root-isolate');
+  assert(rootIsolate.status === 'computed' && rootIsolate.value.length === 2 && rootIsolate.multiplicity === 'distinct', 'complete distinct root isolation');
+  const rootApproximate = await runExample('root-approximate');
+  assert(rootApproximate.status === 'computed' && rootApproximate.roots.length === 2 && rootApproximate.absolute_error_at_most.denominator === '100', 'root approximation displays positive error bound');
   const analyticRadius = await runExample('analytic-radius');
   assert(analyticRadius.status === 'certified' && analyticRadius.assurance === 'analytic_radius_rechecked' && analyticRadius.certificate.data.radius.kind === 'exact' && analyticRadius.certificate.data.radius.value.numerator === '1', 'complex-root convergence radius receipt');
   const analyticSamples = await runExample('analytic-samples');
@@ -126,9 +138,24 @@ try {
     assert(!('order' in result) && result.native_usage.images==='0','direct comparison does not require order or product allocation');
     assert(!get('group-replay').disabled,'direct commutativity receipt is replayable');
   }
-  for (const [name, kind] of [['group-table','cayley_table'],['group-cosets','cosets']]) {
+  for (const [name, kind] of [['group-isomorphism','isomorphism'],['group-nonisomorphism','non_isomorphism_invariants'],['group-presentation','presentation'],['group-presentation-declined','presentation'],['group-table','cayley_table'],['group-cosets','cosets'],['group-center','center'],['group-derived','derived_subgroup'],['group-normality','normality'],['group-quotient','quotient_order'],['group-normal-closure','normal_closure'],['group-sylow','sylow_subgroup'],['group-sylow-count','sylow_count'],['group-invariants','invariants'],['group-distinguish','distinguish'],['group-agreement','distinguish'],['group-classes','conjugacy_classes']]) {
     const produced = await runExample(name);
     assert(produced.status === 'certified' && produced.certificate.claim.kind === kind, 'enumerated group receipt displayed');
+    if (name === 'group-isomorphism') assert(produced.result === 'isomorphic' && produced.certificate.claim.data.right.degree === 4, 'different-action positive map displayed');
+    if (name === 'group-nonisomorphism') assert(produced.result === 'not_isomorphic' && produced.reason === 'invariant_difference', 'checked negative reason displayed');
+    if (name === 'group-presentation') assert(produced.enumeration === 'completed' && produced.presented_order === '6', 'completed presentation order scope displayed');
+    if (name === 'group-presentation-declined') assert(produced.enumeration === 'declined' && produced.bound === 1 && !('presented_order' in produced), 'bound decline carries no completed presented order');
+    if (name === 'group-invariants') assert(produced.invariants.order === '6' && produced.invariants.derived_order === '3', 'exact S3 invariant tuple displayed');
+    if (name === 'group-distinguish') assert(produced.comparison === 'distinguished' && produced.difference === 'abelian', 'different-action C6/S3 distinction displayed');
+    if (name === 'group-agreement') assert(produced.comparison === 'invariant_agreement' && produced.difference === null && !('isomorphic' in produced), 'tuple agreement displayed with limited scope');
+    if (name === 'group-normality') assert(produced.normal === false, 'non-normal subgroup conclusion displayed');
+    if (name === 'group-sylow') assert(produced.sylow_order === '2' && produced.prime === '2', 'full prime-part subgroup order displayed');
+    if (name === 'group-sylow-count') assert(produced.n_p === '3' && produced.prime === '2', 'exact Sylow count displayed');
+    if (name === 'group-normal-closure') assert(produced.closure_order === '6' && produced.subgroup_order === '2', 'exact normal closure order displayed');
+    if (name === 'group-quotient') assert(produced.quotient_order === '2', 'exact quotient order displayed');
+    if (name === 'group-derived') assert(produced.group_order === '6' && produced.derived_order === '3', 'symmetric derived subgroup order displayed');
+    if (name === 'group-center') assert(produced.group_order === '8' && produced.center_order === '2', 'dihedral center order displayed');
+    if (name === 'group-classes') assert(produced.group_order === '6' && produced.class_count === '3', 'symmetric conjugacy partition displayed');
     assert(produced.effective_limits.max_elements === 100, 'enumeration profile displayed');
     assert(!get('group-replay').disabled, 'enumerated receipt enables replay');
     get('group-replay').click();
