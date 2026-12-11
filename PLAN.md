@@ -119,14 +119,15 @@ Structured query now implements algebraic_real descriptors, admitted exact
 import/projection, deferred algebraic arithmetic admission and original-query
 replay with one allowance. Scalar literal/division positions are explicit;
 no dummy constants stand in for roots. Four tests added and all-kind coverage
-extended. Native binding lib/tests compilation running; execution, Clippy,
+extended. Native binding lib/tests compilation PASS after fixing an omitted scalar
+lookup flatten; first compile failure retained. Execution, Clippy,
 negative controls, actual WASM package/browser checks remain pending.
 Baseline decimal input/output:150IRunit/120integration/10query tests and Clippy
 PASS; independent native population audit PASS. Actual wasm32 query build/
 Clippy PASS. Query/pow2 guard controls: three exactly-one-death reports PASS.
 Previous frozen algebraic-wire source: request-entry budget compiles in native
-bindings and Clippy PASS; full native binding tests compiling. Older e1a release
-binding suite also compiling. Those results do not validate this new wire code.
+bindings and Clippy PASS; full native binding262 tests PASS. Older e1a release
+binding261 tests PASS. Those results do not validate this new wire code.
 Earlier structured03704: both-profile21736 Node/Chromium checks/430UI PASS;
 that package predates the arithmetic/wire changes. Historical failures retained.
 Frozen aac broad frame:2011 full release solver tests PASS, workspace build PASS;

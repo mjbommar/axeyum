@@ -363,6 +363,7 @@ fn assigned_shapes(
         {
             let denominator = variable_name(&source.nodes[*rhs])
                 .and_then(|name| bindings.get(name))
+                .and_then(Option::as_ref)
                 .unwrap_or(&source.nodes[*rhs]);
             let nonzero_literal = matches!(denominator,Node::Real{numerator,..} if numerator.strip_prefix('-').unwrap_or(numerator).bytes().any(|b|b!=b'0'));
             if !nonzero_literal && let Some(choice) = division_bound {

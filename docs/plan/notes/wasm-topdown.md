@@ -909,3 +909,12 @@ with projected original replay. Existing all-kind test now includes the new kind
 Native binding --lib --tests cargo check session2952 running in a fresh private
 8G target. No compilation/execution pass yet. Prior source Clippy is terminal
 PASS; prior binding test jobs remain live on their frozen roots.
+
+Algebraic wire compile v1 stopped on two E0308 errors at one division-bound
+lookup that still expected Node instead of Option<Node>. Added Option::as_ref
+flatten in that scalar-only path; v2 binding lib/tests cargo check PASS. Initial
+log retained `/var/tmp/axeyum-wasm-algebraic-model-wire-v1-check.log`; corrected
+log `...-v2-check.log`. New-source Clippy session29297 is running; runtime not yet
+executed. Previous frozen e1a release binding suite terminal261passed/0failed/
+0ignored, and c285 dev suite262passed/0failed/0ignored. Their source frames
+predate algebraic model wire; listings/source reconciliation remains pending.
