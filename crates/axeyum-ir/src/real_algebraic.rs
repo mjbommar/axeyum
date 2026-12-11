@@ -150,6 +150,33 @@ impl RealAlgebraic {
         }
     }
 
+    /// Build a value after independently checking the unique-root invariant.
+    /// Preparation, exact endpoint/root checks and owned payload copies share
+    /// the caller's request budget. Legacy constructors retain their existing
+    /// caller-isolation contract. This does not admit later field arithmetic.
+    ///
+    /// # Errors
+    /// Returns typed resource or arithmetic refusal. `Ok(None)` means that the
+    /// interval does not establish the native strict sign bracket and one root.
+    pub fn new_big_admitted(
+        polynomial: &[BigInt],
+        lo: &BigRational,
+        hi: &BigRational,
+        budget: &mut crate::poly_big::admitted::Budget,
+    ) -> Result<Option<Self>, crate::poly_big::admitted::Error> {
+        Ok(
+            crate::poly_big::admitted::isolated_payload(polynomial, lo, hi, budget)?.map(
+                |payload| Self {
+                    inner: Box::new(Repr {
+                        poly: payload.polynomial,
+                        lo: payload.lo,
+                        hi: payload.hi,
+                    }),
+                },
+            ),
+        )
+    }
+
     /// Represent a **rational** `c` as a degree-1 algebraic number: the unique
     /// root of `q·x − p` (where `c = p/q`, `q > 0`) in the open interval
     /// `(c − 1, c + 1)`. Used to lift a rational operand of algebraic field

@@ -113,33 +113,9 @@ pub(crate) fn big_sign(r: &BigRational) -> Sign {
     }
 }
 
-/// Formal derivative.
-fn big_derivative(p: &[BigRational]) -> BigVec {
-    admitted::Arithmetic::unlimited()
-        .derivative(p)
-        .expect("unlimited derivative admission")
-}
-
 /// Exact polynomial remainder `a mod b` (LSB-first), `b ≠ 0`.
 fn big_rem(a: &[BigRational], b: &[BigRational]) -> Option<BigVec> {
     admitted::Arithmetic::unlimited().division(a, b, false).ok()
-}
-
-/// Exact polynomial GCD (monic), bounded by `max_degree` iterations.
-fn big_gcd(a: &[BigRational], b: &[BigRational], max_degree: usize) -> Option<BigVec> {
-    admitted::Arithmetic::unlimited().gcd(a, b, max_degree).ok()
-}
-
-/// Normalize to monic (bignum division never overflows, so this is total).
-fn big_make_monic(p: &[BigRational]) -> BigVec {
-    admitted::Arithmetic::unlimited()
-        .monic(p)
-        .expect("unlimited monic admission")
-}
-
-/// Exact division `a / b` assuming `b | a`.
-fn big_exact_div(a: &[BigRational], b: &[BigRational]) -> Option<BigVec> {
-    admitted::Arithmetic::unlimited().division(a, b, true).ok()
 }
 
 /// Squarefree part `p / gcd(p, p')`.

@@ -41,8 +41,8 @@ computed conclusions conditional on the algorithm, not kernel-admitted proofs.
 ## Consequences and remaining obligations
 
 This numeric foundation alone does not expose algebraic input or complete
-algebraic models. A subsequent checked algebraic constructor must establish
-exactly one root and the native endpoint sign bracket under this allowance.
+algebraic models. The checked algebraic constructor establishes exactly one root and the native
+endpoint sign bracket under this allowance before copying the owned payload.
 WASM conversion/output, refinement, resultants, algebraic field operations and
 original-query replay must also be admitted before enabling that wire kind.
 No raw native intern IDs become cross-request handles. Existing legacy algebraic

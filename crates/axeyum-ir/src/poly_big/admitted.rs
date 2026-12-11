@@ -476,6 +476,50 @@ impl RootAnalysis {
     }
 }
 
+/// Independently establish the native sign bracket and unique-root invariant,
+/// then admit the owned payload before constructing a native algebraic value.
+pub(crate) struct IsolatedPayload {
+    pub(crate) polynomial: Vec<BigInt>,
+    pub(crate) lo: BigRational,
+    pub(crate) hi: BigRational,
+}
+
+pub(crate) fn isolated_payload(
+    polynomial: &[BigInt],
+    lo: &BigRational,
+    hi: &BigRational,
+    budget: &mut Budget,
+) -> Result<Option<IsolatedPayload>, Error> {
+    let analysis = RootAnalysis::new(polynomial, budget)?;
+    if analysis.count_open(lo, hi, budget)? != 1 {
+        return Ok(None);
+    }
+    let mut arithmetic = Arithmetic::admitted(budget);
+    let original = arithmetic.input(polynomial)?;
+    let left = super::big_sign(&arithmetic.eval(&original, lo)?);
+    let right = super::big_sign(&arithmetic.eval(&original, hi)?);
+    if !matches!(
+        (left, right),
+        (crate::Sign::Neg, crate::Sign::Pos) | (crate::Sign::Pos, crate::Sign::Neg)
+    ) {
+        return Ok(None);
+    }
+    arithmetic.dimensions::<(Vec<BigInt>, BigRational, BigRational)>(1, false)?;
+    arithmetic.dimensions::<BigInt>(polynomial.len(), true)?;
+    let mut owned = Vec::with_capacity(polynomial.len());
+    for coefficient in polynomial {
+        arithmetic.value(coefficient.bits(), 1, false)?;
+        owned.push(coefficient.clone());
+    }
+    let lo = arithmetic.clone_value(lo)?;
+    let hi = arithmetic.clone_value(hi)?;
+    Ok(Some(IsolatedPayload {
+        polynomial: owned,
+        lo,
+        hi,
+    }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -601,6 +645,28 @@ mod tests {
             Err(Error::Work)
         );
         assert_eq!(budget.usage(), spent);
+    }
+    #[test]
+    fn checked_algebraic_constructor_uses_computed_isolation() {
+        let mut budget = Budget::new(roomy());
+        let polynomial = polynomial(&[-2, 0, 1]);
+        let lower = integer(1);
+        let upper = integer(2);
+        let value =
+            crate::RealAlgebraic::new_big_admitted(&polynomial, &lower, &upper, &mut budget)
+                .unwrap()
+                .unwrap();
+        assert_eq!(value.defining_poly(), polynomial.as_slice());
+        assert_eq!(value.interval_ref(), (&lower, &upper));
+        let used = budget.usage();
+        let mut short = Budget::new(Limits {
+            bytes: used.bytes - 1,
+            ..roomy()
+        });
+        assert!(matches!(
+            crate::RealAlgebraic::new_big_admitted(&polynomial, &lower, &upper, &mut short),
+            Err(Error::Storage)
+        ));
     }
     #[test]
     fn repeated_roots_are_counted_once() {
