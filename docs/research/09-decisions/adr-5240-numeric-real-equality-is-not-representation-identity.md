@@ -62,3 +62,8 @@ accepts ground Bool/BV/Int/Real DAGs. Quantifiers, aggregate values and function
 key congruence require further admission before this entry accepts them. Logical
 work and nominal storage estimates are not hard heap or time limits. This entry
 is a prerequisite for WASM model replay, not an exported binding by itself.
+
+Original-query admission uses the same replay result handling as native replay.
+One mutable allowance covers every original assertion and assumption, including
+conjuncts omitted from the solver plan. Admission failure retains original role
+and term provenance and never accepts a partial replay.

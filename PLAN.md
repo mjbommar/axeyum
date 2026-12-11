@@ -125,8 +125,10 @@ real comparison.144unit/115integration/all-target Clippy PASS; actual wasm32 IR
 build/Clippy and four exactly-one-death controls PASS; independent-v8 PASS.
 Shared ground scalar evaluator admission now implemented locally: traversal,
 memo/operand copies, arithmetic and model division-at-zero lookup share one
-allowance. Native144unit/120integration and wasm32 build PASS. Clippy found two style
-issues; fixes implemented, revalidation pending. Four isolated guards queued.
+allowance. Native144unit/120integration and wasm32 build PASS. Clippy fixes verified natively and on wasm32. Four isolated admission guards
+each kill exactly one of five tests. Query original replay now shares one
+allowance across all original terms;8unit/2integration/native Clippy and
+wasm32 build/Clippy PASS. Bindings and complete model domains remain pending.
 These are logical allowances, not hard heap/time guarantees. Native regression,
 new guard controls, target checks and binding/runtime integration remain.
 Quantified/aggregate/function domains and full model projection remain pending.

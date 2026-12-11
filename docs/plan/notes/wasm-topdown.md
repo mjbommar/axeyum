@@ -801,3 +801,22 @@ Scalar admission78f: native regression144unit/120integration PASS and actual
 wasm32 build PASS. Native/target Clippy each stopped on single-match-else and
 duplicate match-arm style findings. Fixes preserve operations; reruns required.
 Four ordinary scalar controls drafted for assignment sort, precision/work/storage.
+
+Scalar e0d: native144unit/120integration/Clippy independently reconciled to
+nine executable listings, log events and unchanged source hashes. Actual wasm32
+IR release build/Clippy PASS. Native audit:
+`/var/tmp/axeyum-wasm-scalar-admission-v4-native-audit.json`; target audit:
+`/var/tmp/axeyum-wasm-scalar-admission-portable-v2-audit.json`. Four isolated
+assignment-sort/precision/work/storage controls each kill exactly one of five
+tests; `/var/tmp/axeyum-wasm-scalar-admission-controls-v1-receipt.json`.
+New QueryPlan::replay_original_admitted shares one allowance across all original
+terms and reuses native result handling. Two tests cover cumulative assertion/
+assumption allowance and a false omitted conjunct. Checks pending.
+
+Query admitted replay checks:8unit/2integration PASS, all-target release Clippy
+PASS, actual wasm32 query release build/Clippy PASS. V1 only ran the eight
+existing tests because the new test directory was absent; V2 includes both new
+tests. Logs `/var/tmp/axeyum-wasm-query-admitted-v2-tests.log`, native Clippy v1
+and portable-v1. Source review before binding integration found integer pow2
+needs a specific predicted result width in generic evaluator admission; this
+is a pending admission-estimate correction, not an observed wrong verdict.

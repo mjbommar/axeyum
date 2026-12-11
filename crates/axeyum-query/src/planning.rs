@@ -150,8 +150,30 @@ impl QueryPlan {
         arena: &TermArena,
         assignment: &Assignment,
     ) -> Result<(), QueryReplayFailure> {
+        self.replay_with(|term| eval(arena, term, assignment))
+    }
+
+    /// Replay every original assertion and assumption under one shared allowance.
+    /// Each term uses the shared native scalar evaluator body. Limits are
+    /// cumulative across terms, including terms omitted by the solver plan.
+    ///
+    /// # Errors
+    /// Returns the first original-term failure, including typed admission refusal.
+    pub fn replay_original_admitted(
+        &self,
+        arena: &TermArena,
+        assignment: &Assignment,
+        budget: &mut axeyum_ir::poly_big::admitted::Budget,
+    ) -> Result<(), QueryReplayFailure> {
+        self.replay_with(|term| axeyum_ir::eval_scalar_admitted(arena, term, assignment, budget))
+    }
+
+    fn replay_with(
+        &self,
+        mut evaluate: impl FnMut(TermId) -> Result<Value, IrError>,
+    ) -> Result<(), QueryReplayFailure> {
         for entry in &self.original_terms {
-            match eval(arena, entry.term, assignment) {
+            match evaluate(entry.term) {
                 Ok(Value::Bool(true)) => {}
                 Ok(Value::Bool(false)) => {
                     return Err(QueryReplayFailure::Unsatisfied {
