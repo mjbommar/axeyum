@@ -84,18 +84,18 @@ impl<'a> Admission<'a> {
         if !self.bounded_mode() {
             return Ok(value.clone());
         }
-        match value {
-            Value::RealAlgebraic(value) => Ok(Value::RealAlgebraic(
+        if let Value::RealAlgebraic(value) = value {
+            Ok(Value::RealAlgebraic(
                 value
                     .clone_admitted(self.budget.as_deref_mut().expect("bounded mode"))
                     .map_err(limit)?,
-            )),
-            _ => {
-                self.payload(value_bits(value)?)?;
-                Ok(value.clone())
-            }
+            ))
+        } else {
+            self.payload(value_bits(value)?)?;
+            Ok(value.clone())
         }
     }
+
     pub(super) fn division_lookup(&mut self, assignment: &Assignment) -> Result<(), IrError> {
         if !self.bounded_mode() {
             return Ok(());
@@ -164,8 +164,7 @@ impl<'a> Admission<'a> {
         let output = match sort {
             Sort::Bool => 1,
             Sort::BitVec(width) => u64::from(width),
-            Sort::Int => bits,
-            Sort::Real => bits,
+            Sort::Int | Sort::Real => bits,
             _ => return Err(IrError::Unsupported("unadmitted scalar result sort")),
         };
         let span = bits.checked_add(output).ok_or_else(|| limit(Limit::Work))?;

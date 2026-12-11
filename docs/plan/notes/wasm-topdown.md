@@ -796,3 +796,8 @@ one expected-representation failure: product was an exact algebraic value of2,
 not a linear rational representation. V2 tests numeric equality to2. Logs:
 `/var/tmp/axeyum-wasm-scalar-admission-v{1,2}-tests.log`. No wrong numeric result
 was observed. All-target cargo check v1 passed. Broader gates remain required.
+
+Scalar admission78f: native regression144unit/120integration PASS and actual
+wasm32 build PASS. Native/target Clippy each stopped on single-match-else and
+duplicate match-arm style findings. Fixes preserve operations; reruns required.
+Four ordinary scalar controls drafted for assignment sort, precision/work/storage.
