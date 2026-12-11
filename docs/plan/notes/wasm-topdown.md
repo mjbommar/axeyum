@@ -861,3 +861,12 @@ Clippy stopped on a test-only unnecessary clone, corrected to slice::from_ref;
 v2 native validation running (session75344). Target and guard checks pending.
 Design continuation outside repo: `/var/tmp/axeyum-wasm-algebraic-wire-next-design.md`
 (proposed, not completed). Prior binding native session17604 remains live.
+
+Decimal output107089: native150IRunit/120integration/8queryunit/2query
+integration and all-target Clippy PASS. Eleven executable listings reconcile
+with280 unique per-binary test events; current Rust source is clean and hashed.
+Audit `/var/tmp/axeyum-wasm-decimal-format-v2-native-audit.json`; source inventory
+`/var/tmp/axeyum-wasm-decimal-format-sources.json`. Actual wasm32 query target
+build/Clippy session86314 remains running. No conversion guard or runtime claim.
+Status detail archived with archive-plan-status.process scoped to this lane;
+status is again below3000 bytes, with all moved text retained in notes100.
