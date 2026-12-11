@@ -1746,6 +1746,60 @@ mod overflow_tests {
     }
 
     #[test]
+    fn promoted_rational_floor_has_exact_integer_output() {
+        use axeyum_arith::big::{BigInt, BigRational};
+        let large = (BigInt::from(1_u8) << 223_u32) + 17_u8;
+        let cases = [
+            (large.clone(), BigInt::from(1)),
+            (-large.clone(), BigInt::from(1)),
+            (large.clone(), BigInt::from(3)),
+            (-large.clone(), BigInt::from(3)),
+            (BigInt::from(1), large.clone()),
+            (BigInt::from(-1), large.clone()),
+            (&large * 2_u8, large),
+        ];
+        for (numerator, denominator) in cases {
+            // Independent truncating division plus the negative-fraction
+            // correction; the native implementation owns Euclidean flooring.
+            let mut expected = &numerator / &denominator;
+            if numerator < BigInt::from(0) && &numerator % &denominator != BigInt::from(0) {
+                expected -= 1;
+            }
+            let rational =
+                Rational::from_big_rational(&BigRational::new(numerator, denominator)).unwrap();
+            let mut arena = TermArena::new();
+            let literal = arena.real_const(rational);
+            let floor = arena.real_to_int(literal).unwrap();
+            assert_eq!(
+                eval(&arena, floor, &Assignment::new()),
+                Ok(Value::from_wide_int(crate::WideInt::from_big(expected)))
+            );
+        }
+    }
+    #[test]
+    fn promoted_rational_integrality_is_exact() {
+        use axeyum_arith::big::{BigInt, BigRational};
+        let large = (BigInt::from(1_u8) << 223_u32) + 17_u8;
+        for (numerator, denominator, expected) in [
+            (large.clone(), BigInt::from(1), true),
+            (-large.clone(), BigInt::from(1), true),
+            (large.clone(), BigInt::from(3), false),
+            (BigInt::from(1), large.clone(), false),
+            (BigInt::from(0), large, true),
+        ] {
+            let rational =
+                Rational::from_big_rational(&BigRational::new(numerator, denominator)).unwrap();
+            let mut arena = TermArena::new();
+            let literal = arena.real_const(rational);
+            let integer = arena.real_is_int(literal).unwrap();
+            assert_eq!(
+                eval(&arena, integer, &Assignment::new()),
+                Ok(Value::Bool(expected))
+            );
+        }
+    }
+
+    #[test]
     fn integer_bitvector_crossings_preserve_modular_bits_at_all_widths() {
         use crate::{WideInt, WideUint};
 

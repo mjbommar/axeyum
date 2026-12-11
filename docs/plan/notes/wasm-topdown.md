@@ -351,3 +351,15 @@ a narrowed BV or Boolean result use its result precision. Two ordinary
 positive cases (4096-bit source narrowed/compared, then100fold one-bit repeat)
 prevent an unnecessarily inherited width refusal; native and independent JS
 cases are written, execution remains pending.
+
+
+### Promoted rational observation review, 2026-12-11
+
+Before typed Real exposure, two ordinary native regressions check floor and
+integrality over promoted rational constants, negative fractions and canonical
+demotion. Source inspection suggests narrow numerator/denominator accessors
+can reject these values. This is a hypothesis until the isolated old-code
+regression runs. No production change or typed Real exposure at this checkpoint.
+Expected native IR population108; old positive106 remains the prior result.
+Shared Rational promotion pool and native checked arithmetic remain explicit
+contracts rather than a promise of global arbitrary-precision arithmetic.

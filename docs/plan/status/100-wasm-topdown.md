@@ -26,6 +26,8 @@ allocations, peak internal width and expansion depth before construction.
 Six new native tests and3196 independent runtime assertions are written;
 execution is pending. Static constructor map derives its population from
 arena.rs and keeps internal symbol workflows on the broader review list.
+Typed Real review adds two ordinary native promoted-rational observation
+regressions; hypotheses remain unverified until their isolated execution.
 Next: validate these candidates and integrate with genuine final-source gates;
 then remaining typed sorts, assignments/queries, rewriting/lowering, CAS and
 consumer workflows. No deployment, kernel admission or completion is claimed.
