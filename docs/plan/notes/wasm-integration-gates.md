@@ -267,8 +267,9 @@ b4589f2e53977b4d7c753261cfc7058bba7734a3493e99ac58f970bf75eb54c4
 . Fresh2copy guard controls now run; their audit remains pending, so guard
 coverage is not yet cleared. Corrected source stays frozen.
 
-`combined-repaired-wasm-prebuild-v1` authentic debug/release wasm32 builds were
-started after corrected host225passed, in spare8G slot while isolated controls
-run. Raw Cargo WASM header/hash checks are recorded, no bindgen or runtime
+`combined-repaired-wasm-prebuild-v1` starts authentic debug/release wasm32 build
+preparation after corrected host225passed, in spare8G slot while isolated controls
+run. The controller is currently at debug compilation; it records raw Cargo
+WASM header/hash checks only after successful builds, without bindgen or runtime
 execution. Existing actual-runtime/replay/independent gates remain unchanged
 and required; compile preparation cannot substitute for them.
