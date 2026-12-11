@@ -164,6 +164,15 @@ impl<'a> Admission<'a> {
         let output = match sort {
             Sort::Bool => 1,
             Sort::BitVec(width) => u64::from(width),
+            Sort::Int if matches!(op, Op::IntPow2) => match values[0].as_int() {
+                Some(exponent) if (0..127).contains(&exponent) => {
+                    u64::try_from(exponent).expect("bounded nonnegative exponent") + 1
+                }
+                // Negative exponents produce zero. Out-of-range or wide
+                // exponents are declined by the native evaluator before a result.
+                Some(exponent) if exponent < 0 => 0,
+                _ => bits,
+            },
             Sort::Int | Sort::Real => bits,
             _ => return Err(IrError::Unsupported("unadmitted scalar result sort")),
         };
@@ -329,4 +338,45 @@ fn real_operation(op: Op, values: &[Value], budget: &mut Budget) -> Result<Optio
         .map(Value::Real)
         .map(Some)
         .ok_or_else(|| limit(Limit::RationalPool))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::poly_big::admitted::Limits;
+
+    #[test]
+    fn pow2_result_width_is_admitted_before_native_evaluation() {
+        let mut denied = Budget::new(Limits {
+            component_bits: 16,
+            ..Limits::default()
+        });
+        assert!(matches!(
+            Admission::bounded(&mut denied).operation(Op::IntPow2, &[Value::Int(20)], Sort::Int),
+            Err(IrError::AdmissionLimited(Limit::Precision))
+        ));
+        // Only the operand-vector reservation was consumed; operation work
+        // was refused with the predicted result width before native arithmetic.
+        assert_eq!(denied.usage().work, 1);
+        let mut accepted = Budget::new(Limits {
+            component_bits: 21,
+            ..Limits::default()
+        });
+        assert!(
+            Admission::bounded(&mut accepted)
+                .operation(Op::IntPow2, &[Value::Int(20)], Sort::Int)
+                .unwrap()
+                .is_none()
+        );
+        let mut negative = Budget::new(Limits {
+            component_bits: 8,
+            ..Limits::default()
+        });
+        assert!(
+            Admission::bounded(&mut negative)
+                .operation(Op::IntPow2, &[Value::Int(-20)], Sort::Int)
+                .unwrap()
+                .is_none()
+        );
+    }
 }

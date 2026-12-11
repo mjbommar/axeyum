@@ -129,8 +129,8 @@ allowance. Native144unit/120integration and wasm32 build PASS. Clippy fixes veri
 each kill exactly one of five tests. Query original replay now shares one
 allowance across all original terms;8unit/2integration/native Clippy and
 wasm32 build/Clippy PASS. Bindings and complete model domains remain pending.
-These are logical allowances, not hard heap/time guarantees. Native regression,
-new guard controls, target checks and binding/runtime integration remain.
+These are logical allowances, not hard heap/time guarantees. Integer pow2 now admits predicted result width;145unit/120integration/native
+Clippy and wasm32 query build/Clippy PASS. Binding/runtime integration remains.
 Quantified/aggregate/function domains and full model projection remain pending.
 No executed wrong verdict or invalid certificate claim.
 Frozen aac core-gates-v4:2011 full release solver tests PASS; workspace build

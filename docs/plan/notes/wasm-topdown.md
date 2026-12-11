@@ -820,3 +820,10 @@ tests. Logs `/var/tmp/axeyum-wasm-query-admitted-v2-tests.log`, native Clippy v1
 and portable-v1. Source review before binding integration found integer pow2
 needs a specific predicted result width in generic evaluator admission; this
 is a pending admission-estimate correction, not an observed wrong verdict.
+
+Integer pow2 admission now predicts exponent+1 result bits for native supported
+nonnegative exponents and zero for negative exponents. A direct policy test
+checks refusal before operation work, plus adequate-budget/negative controls.
+Native145unit/120integration/Clippy PASS; wasm32 query build/Clippy PASS. Logs:
+`/var/tmp/axeyum-wasm-scalar-pow2-v1-*` and `...-portable-v1-*`. Guard mutation
+and independent population reconciliation remain pending for this increment.
