@@ -3,37 +3,30 @@
 <!-- plan-section: lane-status -->
 
 **Top-down WASM implementation (`WIP`, 2026-12-11; user-directed).**
-Implement all relevant Axeyum functionality in axeyum-wasm from workflows down.
-All27 providers have roles; operation reachability and full family coverage are
-incomplete. CAS57 top-level entries remain a partial catalog, not a percentage.
-Primary2bc4c6be3 complete package independently PASS both profiles8715 Node,
-8715 Chromium,372UI; all four generated files and declarations reconcile.
-Search clock repair integrated, eight target libraries compile and152 native
-search tests PASS. No public search API. Actual primary just check is running;
-older timeout failure stays unresolved until an actual terminal gate result.
-Typed Bool/BitVec owned DAGs implement construction, native inspection and
-closed evaluation with exact binary values, local references and preflight
-byte/node/width/depth/cumulative limits.83a native230 and target Clippy PASS;
-actual both profiles8715+3464 Node/Chromium and372UI PASS. Six admission-guard
-deletions each killed1; independent raw log/binary reconciliation PASS.
-UI d893 independently PASS both profiles12179 Node/Chromium and388UI on exact
-compiled83a bytes, including stale disabled-timeout input. No timeout defect:
-the existing JSON-mode whitelist already handles it. This is a code/artifact
-bridge, not a fresh Cargo build or deployment.
-Native remainder availability defect CONFIRMED red104pass/1fail. Correction01e3
-native105/0/0 and native/target Clippy PASS; scratch full105 baseline and104/1
-guard mutant independently reconcile. Original control recorder exit1 retained
-(tuple/list observer mismatch after the actual kill); no test guard relaxed.
-This checkpoint imports verified UI sources and native correction together.
-Native source frame exactly matches green9b829a4c. Prototype bundles omit the
-new native correction; fresh joint binding/runtime gates remain required.
-Isolated integer extension adds decimal literals/variables and checked native
-arithmetic/comparison with preflight growth accounting; four tests written,
-not yet run. Symbolic domains stay unrestricted; no assignment is evaluated.
-Integer/BV crossing adds exact modular native dispatch, two typed wire nodes,
-three binding tests and717 independent runtime checks; all remain unvalidated.
-Isolated red106-test snapshot waits for an8G slot; no defect yet confirmed.
-Next: validate regression, integer extension and joint source; extend query/planning/
-lowering, CAS and domain consumers. Final relevant workspace/solver/aggregate
-gates and operation-level relevance/coverage audit remain required.
+All27 providers have roles; full operation reachability remains incomplete.
+CAS57 top-level entries are a partial catalog, not a functionality percentage.
+Primary2bc4c6be3 package independently PASS both profiles8715 Node/Chromium
+and372UI. Search clock integrated; eight target libraries compile and152 native
+search tests PASS, without a public search API. Its actual just check remains
+running; no green aggregate or final-source workspace/solver gate is claimed.
+Fresh joint06f Bool/BV plus native remainder correction PASS native230 and
+both profiles12179 Node/Chromium plus388UI. Independent source/log/binary/
+artifact reconciliation PASS (14runtime stages); docs checkpointc973 retained.
+Remainder correction native105 and independent one-guard death PASS; original
+observer tuple/list recorder failure remains preserved with its recovery audit.
+Integer0e809 native234/0/0, focused4 and native Clippy PASS. Actual integer5ce9
+debug13555 Node/Chromium and396UI PASS; release and growth controls are running.
+Conversion573 adds exact modular WideInt-to-BV dispatch, two typed wire nodes,
+three binding tests and717 independent runtime checks. Syntax/format/static
+populations PASS; native/target/runtime/guard chains remain queued. Old-code
+conversion concern is still a hypothesis pending red snapshot41a execution.
+Current candidate adds13 native BV builders: structural extension/rotation/
+repeat/coercion and seven overflow predicates. ADR-5203 reserves native
+allocations, peak internal width and expansion depth before construction.
+Six new native tests and3196 independent runtime assertions are written;
+execution is pending. Static constructor map derives its population from
+arena.rs and keeps internal symbol workflows on the broader review list.
+Next: validate these candidates and integrate with genuine final-source gates;
+then remaining typed sorts, assignments/queries, rewriting/lowering, CAS and
+consumer workflows. No deployment, kernel admission or completion is claimed.
 [Inventory, evidence and next steps](../notes/wasm-topdown.md).

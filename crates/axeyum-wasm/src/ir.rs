@@ -8,6 +8,7 @@ use wasm_bindgen::prelude::*;
 
 const MAX_BYTES: usize = 1_048_576;
 const MAX_NODES: usize = 2048;
+const MAX_NATIVE_NODES: u64 = 16_384;
 const MAX_WIDTH: u32 = 4096;
 const MAX_DEPTH: u32 = 128;
 const MAX_BITS: u64 = 262_144;
@@ -22,9 +23,12 @@ enum Unary {
     IntNeg,
     IntAbs,
     IntPow2,
+    BvNego,
 }
 impl Unary {
-    const NAMES: &[&str] = &["not", "bv_not", "bv_neg", "int_neg", "int_abs", "int_pow2"];
+    const NAMES: &[&str] = &[
+        "not", "bv_not", "bv_neg", "int_neg", "int_abs", "int_pow2", "bv_nego",
+    ];
     fn native(self, arena: &mut TermArena, a: TermId) -> Result<TermId, IrError> {
         match self {
             Self::Not => arena.not(a),
@@ -33,6 +37,7 @@ impl Unary {
             Self::IntNeg => arena.int_neg(a),
             Self::IntAbs => arena.int_abs(a),
             Self::IntPow2 => arena.int_pow2(a),
+            Self::BvNego => arena.bv_nego(a),
         }
     }
 }
@@ -79,6 +84,12 @@ enum Binary {
     IntLe,
     IntGt,
     IntGe,
+    BvUaddo,
+    BvSaddo,
+    BvUsubo,
+    BvSsubo,
+    BvUmulo,
+    BvSmulo,
 }
 impl Binary {
     const NAMES: &[&str] = &[
@@ -86,7 +97,8 @@ impl Binary {
         "bv_xnor", "bv_add", "bv_sub", "bv_mul", "bv_udiv", "bv_urem", "bv_sdiv", "bv_srem",
         "bv_smod", "bv_shl", "bv_lshr", "bv_ashr", "bv_ult", "bv_ule", "bv_ugt", "bv_uge",
         "bv_slt", "bv_sle", "bv_sgt", "bv_sge", "bv_comp", "int_add", "int_sub", "int_mul",
-        "int_div", "int_mod", "int_lt", "int_le", "int_gt", "int_ge",
+        "int_div", "int_mod", "int_lt", "int_le", "int_gt", "int_ge", "bv_uaddo", "bv_saddo",
+        "bv_usubo", "bv_ssubo", "bv_umulo", "bv_smulo",
     ];
     fn native(self, arena: &mut TermArena, a: TermId, b: TermId) -> Result<TermId, IrError> {
         match self {
@@ -130,6 +142,12 @@ impl Binary {
             Self::IntLe => arena.int_le(a, b),
             Self::IntGt => arena.int_gt(a, b),
             Self::IntGe => arena.int_ge(a, b),
+            Self::BvUaddo => arena.bv_uaddo(a, b),
+            Self::BvSaddo => arena.bv_saddo(a, b),
+            Self::BvUsubo => arena.bv_usubo(a, b),
+            Self::BvSsubo => arena.bv_ssubo(a, b),
+            Self::BvUmulo => arena.bv_umulo(a, b),
+            Self::BvSmulo => arena.bv_smulo(a, b),
         }
     }
 }
@@ -170,6 +188,30 @@ enum Node {
         then_node: usize,
         else_node: usize,
     },
+    ZeroExtend {
+        arg: usize,
+        by: u32,
+    },
+    SignExtend {
+        arg: usize,
+        by: u32,
+    },
+    RotateLeft {
+        arg: usize,
+        by: u32,
+    },
+    RotateRight {
+        arg: usize,
+        by: u32,
+    },
+    Repeat {
+        arg: usize,
+        count: u32,
+    },
+    CoerceBitVector {
+        arg: usize,
+        width: u32,
+    },
     IntToBitVector {
         arg: usize,
         width: u32,
@@ -195,10 +237,15 @@ enum Request {
 }
 #[derive(Clone, Copy)]
 struct Shape {
+    /// Peak precision charged for this builder.
     width: u32,
+    /// Precision available to consumers of the result.
+    precision: u32,
     depth: u32,
     closed: bool,
+    allocations: u32,
 }
+#[derive(Debug)]
 enum Failure {
     Input(String),
     Resource(&'static str),
@@ -240,7 +287,13 @@ impl Node {
             Self::Unary { arg, .. }
             | Self::Extract { arg, .. }
             | Self::IntToBitVector { arg, .. }
-            | Self::BitVectorToInteger { arg } => vec![*arg],
+            | Self::BitVectorToInteger { arg }
+            | Self::ZeroExtend { arg, .. }
+            | Self::SignExtend { arg, .. }
+            | Self::RotateLeft { arg, .. }
+            | Self::RotateRight { arg, .. }
+            | Self::Repeat { arg, .. }
+            | Self::CoerceBitVector { arg, .. } => vec![*arg],
             Self::Binary { lhs, rhs, .. }
             | Self::Concat {
                 high: lhs,
@@ -257,59 +310,83 @@ impl Node {
             .into_iter()
             .map(|i| reference(earlier, i))
             .collect::<Result<Vec<_>, _>>()?;
-        let maximum = deps.iter().map(|s| s.width).max().unwrap_or(1);
-        let width = match self {
-            Self::Bool { .. } => 1,
-            Self::Integer { value } => integer_width(value)?,
-            Self::BitVector { bits } => {
-                if bits.is_empty() || !bits.bytes().all(|b| b == b'0' || b == b'1') {
-                    return Err(input("bit-vector literals require nonempty binary strings"));
+        let maximum = deps.iter().map(|s| s.precision).max().unwrap_or(1);
+        let width =
+            match self {
+                Self::Bool { .. } => 1,
+                Self::Integer { value } => integer_width(value)?,
+                Self::BitVector { bits } => {
+                    if bits.is_empty() || !bits.bytes().all(|b| b == b'0' || b == b'1') {
+                        return Err(input("bit-vector literals require nonempty binary strings"));
+                    }
+                    u32::try_from(bits.len()).map_err(|_| Failure::Resource("ir_width_limit"))?
                 }
-                u32::try_from(bits.len()).map_err(|_| Failure::Resource("ir_width_limit"))?
-            }
-            Self::BoolVariable { name: n } | Self::IntegerVariable { name: n } => {
-                name(n)?;
-                1
-            }
-            Self::BitVectorVariable { name: n, width } => {
-                name(n)?;
-                *width
-            }
-            // Keep source precision while reserving the entire output. The
-            // squared maximum bounds the input/output product used by exact
-            // signed-bit extraction; a narrow result cannot erase its cost.
-            Self::IntToBitVector { width, .. } => {
-                if *width == 0 {
-                    return Err(input("bit-vector width must be positive"));
+                Self::BoolVariable { name: n } | Self::IntegerVariable { name: n } => {
+                    name(n)?;
+                    1
                 }
-                maximum.max(*width)
-            }
-            Self::Unary {
-                kind: Unary::IntNeg | Unary::IntAbs,
-                ..
-            } => maximum
-                .checked_add(1)
-                .ok_or(Failure::Resource("ir_width_limit"))?,
-            Self::Unary {
-                kind: Unary::IntPow2,
-                ..
-            } => maximum.max(127),
-            Self::Binary {
-                kind: Binary::IntAdd | Binary::IntSub | Binary::IntDiv | Binary::IntMod,
-                ..
-            } => maximum
-                .checked_add(1)
-                .ok_or(Failure::Resource("ir_width_limit"))?,
-            Self::Binary {
-                kind: Binary::IntMul,
-                ..
-            }
-            | Self::Concat { .. } => deps[0]
-                .width
-                .checked_add(deps[1].width)
-                .ok_or(Failure::Resource("ir_width_limit"))?,
-            _ => maximum,
-        };
+                Self::BitVectorVariable { name: n, width } => {
+                    name(n)?;
+                    *width
+                }
+                // Keep source precision while reserving the entire output. The
+                // squared maximum bounds the input/output product used by exact
+                // signed-bit extraction; a narrow result cannot erase its cost.
+                Self::IntToBitVector { width, .. } | Self::CoerceBitVector { width, .. } => {
+                    if *width == 0 {
+                        return Err(input("bit-vector width must be positive"));
+                    }
+                    maximum.max(*width)
+                }
+                Self::ZeroExtend { by, .. } | Self::SignExtend { by, .. } => maximum
+                    .checked_add(*by)
+                    .ok_or(Failure::Resource("ir_width_limit"))?,
+                Self::Repeat { count, .. } => {
+                    if *count == 0 {
+                        return Err(input("repeat count must be positive"));
+                    }
+                    maximum
+                        .checked_mul(*count)
+                        .ok_or(Failure::Resource("ir_width_limit"))?
+                }
+                Self::Binary {
+                    kind: Binary::BvUaddo,
+                    ..
+                } => maximum
+                    .checked_add(1)
+                    .ok_or(Failure::Resource("ir_width_limit"))?,
+                Self::Binary {
+                    kind: Binary::BvSmulo,
+                    ..
+                } => maximum
+                    .checked_mul(2)
+                    .ok_or(Failure::Resource("ir_width_limit"))?,
+                Self::Unary {
+                    kind: Unary::IntNeg | Unary::IntAbs,
+                    ..
+                } => maximum
+                    .checked_add(1)
+                    .ok_or(Failure::Resource("ir_width_limit"))?,
+                Self::Unary {
+                    kind: Unary::IntPow2,
+                    ..
+                } => maximum.max(127),
+                Self::Binary {
+                    kind: Binary::IntAdd | Binary::IntSub | Binary::IntDiv | Binary::IntMod,
+                    ..
+                } => maximum
+                    .checked_add(1)
+                    .ok_or(Failure::Resource("ir_width_limit"))?,
+                Self::Binary {
+                    kind: Binary::IntMul,
+                    ..
+                }
+                | Self::Concat { .. } => deps[0]
+                    .width
+                    .checked_add(deps[1].width)
+                    .ok_or(Failure::Resource("ir_width_limit"))?,
+                _ => maximum,
+            };
         let variable = matches!(
             self,
             Self::BoolVariable { .. }
@@ -339,10 +416,88 @@ impl Node {
                 }
             );
         let width = if symbolic_integer { 1 } else { width };
+        // Native derived builders allocate several applications/constants and
+        // can deepen the DAG by more than a single request edge (ADR-5203).
+        let (allocations, added_depth) = match self {
+            Self::Unary {
+                kind: Unary::BvNego,
+                ..
+            } => (2, 1),
+            Self::Binary {
+                kind: Binary::BvUaddo,
+                ..
+            } => (6, 4),
+            Self::Binary {
+                kind: Binary::BvSaddo,
+                ..
+            } => (8, 5),
+            Self::Binary {
+                kind: Binary::BvSsubo,
+                ..
+            } => (9, 5),
+            Self::Binary {
+                kind: Binary::BvUmulo,
+                ..
+            } => (3, 2),
+            Self::Binary {
+                kind: Binary::BvSmulo,
+                ..
+            } => (7, 6),
+            Self::Repeat { count, .. } => (count.saturating_sub(1), count.saturating_sub(1)),
+            _ => (1, 1),
+        };
+        let precision = match self {
+            Self::IntToBitVector { width, .. } | Self::CoerceBitVector { width, .. } => *width,
+            Self::Extract { high, low, .. } => high
+                .checked_sub(*low)
+                .and_then(|width| width.checked_add(1))
+                .ok_or_else(|| input("extract bounds must define a nonempty slice"))?,
+            Self::Unary {
+                kind: Unary::Not | Unary::BvNego,
+                ..
+            }
+            | Self::Binary {
+                kind:
+                    Binary::And
+                    | Binary::Or
+                    | Binary::Xor
+                    | Binary::Implies
+                    | Binary::Eq
+                    | Binary::BvUlt
+                    | Binary::BvUle
+                    | Binary::BvUgt
+                    | Binary::BvUge
+                    | Binary::BvSlt
+                    | Binary::BvSle
+                    | Binary::BvSgt
+                    | Binary::BvSge
+                    | Binary::BvComp
+                    | Binary::IntLt
+                    | Binary::IntLe
+                    | Binary::IntGt
+                    | Binary::IntGe
+                    | Binary::BvUaddo
+                    | Binary::BvSaddo
+                    | Binary::BvUsubo
+                    | Binary::BvSsubo
+                    | Binary::BvUmulo
+                    | Binary::BvSmulo,
+                ..
+            } => 1,
+            _ => width,
+        };
         Ok(Shape {
             width,
-            depth: 1 + deps.iter().map(|s| s.depth).max().unwrap_or(0),
+            precision,
+            depth: deps
+                .iter()
+                .map(|s| s.depth)
+                .max()
+                .unwrap_or(0)
+                .checked_add(added_depth)
+                .ok_or(Failure::Resource("ir_depth_limit"))?,
             closed,
+            allocations,
         })
     }
 }
@@ -351,7 +506,7 @@ fn admit(nodes: &[Node]) -> Result<Vec<Shape>, Failure> {
         return Err(Failure::Resource("ir_node_limit"));
     }
     let mut shapes = Vec::with_capacity(nodes.len());
-    let (mut bits, mut work) = (0_u64, 0_u64);
+    let (mut bits, mut work, mut native_nodes) = (0_u64, 0_u64, 0_u64);
     for node in nodes {
         let shape = node.shape(&shapes)?;
         if shape.width == 0 {
@@ -366,8 +521,13 @@ fn admit(nodes: &[Node]) -> Result<Vec<Shape>, Failure> {
         // Closed-value precision and retained storage share one conservative
         // account. Unassigned integer symbols reserve stored metadata only;
         // their mathematical domains are unrestricted and never evaluated here.
-        bits += u64::from(shape.width);
-        work += u64::from(shape.width).pow(2) + 1;
+        native_nodes += u64::from(shape.allocations);
+        if native_nodes > MAX_NATIVE_NODES {
+            return Err(Failure::Resource("ir_native_node_limit"));
+        }
+        let retained = u64::from(shape.allocations.max(1));
+        bits += u64::from(shape.width) * retained;
+        work += (u64::from(shape.width).pow(2) + 1) * retained;
         if bits > MAX_BITS {
             return Err(Failure::Resource("ir_cumulative_bit_limit"));
         }
@@ -395,12 +555,9 @@ fn value_json(value: NativeValue) -> Value {
         _ => json!({"status":"unknown","reason":"value_outside_admitted_sorts"}),
     }
 }
-fn build(nodes: Vec<Node>) -> Result<Value, Failure> {
-    let shapes = admit(&nodes)?;
-    let mut arena = TermArena::new();
-    let mut terms = Vec::with_capacity(nodes.len());
-    for node in nodes {
-        let term = match node {
+impl Node {
+    fn native(self, arena: &mut TermArena, terms: &[TermId]) -> Result<TermId, Failure> {
+        Ok(match self {
             Node::Integer { value } => arena.int_const_big(
                 axeyum_ir::WideInt::parse(&value)
                     .ok_or_else(|| input("invalid integer literal"))?,
@@ -417,18 +574,32 @@ fn build(nodes: Vec<Node>) -> Result<Value, Failure> {
             }
             Node::BoolVariable { name } => arena.bool_var(&name)?,
             Node::BitVectorVariable { name, width } => arena.bv_var(&name, width)?,
-            Node::Unary { kind, arg } => kind.native(&mut arena, terms[arg])?,
-            Node::Binary { kind, lhs, rhs } => kind.native(&mut arena, terms[lhs], terms[rhs])?,
+            Node::Unary { kind, arg } => kind.native(arena, terms[arg])?,
+            Node::Binary { kind, lhs, rhs } => kind.native(arena, terms[lhs], terms[rhs])?,
             Node::Ite {
                 condition,
                 then_node,
                 else_node,
             } => arena.ite(terms[condition], terms[then_node], terms[else_node])?,
+            Node::ZeroExtend { arg, by } => arena.zero_ext(by, terms[arg])?,
+            Node::SignExtend { arg, by } => arena.sign_ext(by, terms[arg])?,
+            Node::RotateLeft { arg, by } => arena.rotate_left(by, terms[arg])?,
+            Node::RotateRight { arg, by } => arena.rotate_right(by, terms[arg])?,
+            Node::Repeat { arg, count } => arena.bv_repeat(count, terms[arg])?,
+            Node::CoerceBitVector { arg, width } => arena.coerce_to(terms[arg], width)?,
             Node::IntToBitVector { arg, width } => arena.int2bv(width, terms[arg])?,
             Node::BitVectorToInteger { arg } => arena.bv2nat(terms[arg])?,
             Node::Extract { arg, high, low } => arena.extract(high, low, terms[arg])?,
             Node::Concat { high, low } => arena.concat(terms[high], terms[low])?,
-        };
+        })
+    }
+}
+fn build(nodes: Vec<Node>) -> Result<Value, Failure> {
+    let shapes = admit(&nodes)?;
+    let mut arena = TermArena::new();
+    let mut terms = Vec::with_capacity(nodes.len());
+    for node in nodes {
+        let term = node.native(&mut arena, &terms)?;
         terms.push(term);
     }
     let assignment = Assignment::new();
@@ -469,7 +640,7 @@ fn response(request: &str) -> Value {
     };
     let result = match parsed {
         Request::Capabilities => Ok(
-            json!({"status":"ok","sorts":["bool","bit_vector","integer"],"unary":Unary::NAMES,"binary":Binary::NAMES,"nodes":["integer","integer_variable","bool","bit_vector","bool_variable","bit_vector_variable","unary","binary","ite","extract","concat","int_to_bit_vector","bit_vector_to_integer"],"references":"earlier request node indices; native indices are diagnostic only","bit_encoding":"full-width MSB-first binary strings","integer_encoding":"signed decimal strings","integer_to_bit_vector":"exact modulo 2^width for admitted closed integers","bit_vector_to_integer":"native nonnegative conversion; values outside the checked reference range remain unknown","integer_arithmetic":"native checked range; overflow and unsupported wide combinations remain unknown; zero-divisor values follow the evaluator completion","evaluation":"closed terms only; symbol dependencies remain unknown","limits":{"input_bytes":MAX_BYTES,"nodes":MAX_NODES,"width":MAX_WIDTH,"depth":MAX_DEPTH,"cumulative_bits":MAX_BITS,"cumulative_work_estimate":MAX_WORK}}),
+            json!({"status":"ok","sorts":["bool","bit_vector","integer"],"unary":Unary::NAMES,"binary":Binary::NAMES,"nodes":["integer","integer_variable","bool","bit_vector","bool_variable","bit_vector_variable","unary","binary","ite","extract","concat","int_to_bit_vector","bit_vector_to_integer","zero_extend","sign_extend","rotate_left","rotate_right","repeat","coerce_bit_vector"],"references":"earlier request node indices; native indices are diagnostic only","bit_encoding":"full-width MSB-first binary strings","integer_encoding":"signed decimal strings","integer_to_bit_vector":"exact modulo 2^width for admitted closed integers","bit_vector_to_integer":"native nonnegative conversion; values outside the checked reference range remain unknown","integer_arithmetic":"native checked range; overflow and unsupported wide combinations remain unknown; zero-divisor values follow the evaluator completion","evaluation":"closed terms only; symbol dependencies remain unknown","limits":{"input_bytes":MAX_BYTES,"nodes":MAX_NODES,"native_nodes":MAX_NATIVE_NODES,"width":MAX_WIDTH,"depth":MAX_DEPTH,"cumulative_bits":MAX_BITS,"cumulative_work_estimate":MAX_WORK}}),
         ),
         Request::Build { nodes } => build(nodes),
     };
@@ -819,5 +990,227 @@ mod conversion_tests {
             nodes.push(json!({"op":"int_to_bit_vector","arg":0,"width":1}));
         }
         assert_eq!(run(json!(nodes))["reason"], "ir_work_limit");
+    }
+}
+
+#[cfg(test)]
+mod bv_builder_tests {
+    use super::*;
+    fn run(nodes: Value) -> Value {
+        serde_json::from_str(&ir_json(&json!({"op":"build","nodes":nodes}).to_string())).unwrap()
+    }
+    #[test]
+    fn structural_builders_preserve_order_and_normalized_sharing() {
+        let bits = "1010011";
+        let result = run(json!([
+            {"op":"bit_vector","bits":bits},
+            {"op":"zero_extend","arg":0,"by":2},
+            {"op":"sign_extend","arg":0,"by":2},
+            {"op":"rotate_left","arg":0,"by":9},
+            {"op":"rotate_right","arg":0,"by":9},
+            {"op":"repeat","arg":0,"count":3},
+            {"op":"coerce_bit_vector","arg":0,"width":4},
+            {"op":"coerce_bit_vector","arg":0,"width":9},
+            {"op":"coerce_bit_vector","arg":0,"width":7},
+            {"op":"repeat","arg":0,"count":1},
+            {"op":"zero_extend","arg":0,"by":0},
+            {"op":"sign_extend","arg":0,"by":0},
+            {"op":"rotate_left","arg":0,"by":2}
+        ]));
+        assert_eq!(result["status"], "ok");
+        for (index, expected) in [
+            (1, "001010011"),
+            (2, "111010011"),
+            (3, "1001110"),
+            (4, "1110100"),
+            (5, "101001110100111010011"),
+            (6, "0011"),
+            (7, "001010011"),
+            (10, bits),
+            (11, bits),
+        ] {
+            assert_eq!(
+                result["nodes"][index]["evaluation"]["value"]["bits"],
+                expected
+            );
+        }
+        for index in [8, 9] {
+            assert_eq!(
+                result["nodes"][0]["native_index"],
+                result["nodes"][index]["native_index"]
+            );
+        }
+        assert_eq!(
+            result["nodes"][3]["native_index"],
+            result["nodes"][12]["native_index"]
+        );
+        for width in [1, 128, 129, 257] {
+            let bits = format!("1{}", "0".repeat(width - 1));
+            let result = run(json!([
+                {"op":"bit_vector","bits":bits},
+                {"op":"zero_extend","arg":0,"by":1},
+                {"op":"sign_extend","arg":0,"by":1}
+            ]));
+            assert_eq!(
+                result["nodes"][1]["evaluation"]["value"]["bits"],
+                format!("0{bits}")
+            );
+            assert_eq!(
+                result["nodes"][2]["evaluation"]["value"]["bits"],
+                format!("1{bits}")
+            );
+        }
+    }
+    #[test]
+    fn overflow_predicates_cover_signed_corners_and_zero() {
+        for width in [1, 7, 128, 129, 257] {
+            let cases = [
+                ("bv_uaddo", 0, 1, true),
+                ("bv_saddo", 2, 2, true),
+                ("bv_usubo", 3, 1, true),
+                ("bv_ssubo", 4, 2, true),
+                ("bv_umulo", 0, 3, false),
+                ("bv_umulo", 0, 0, width > 1),
+                ("bv_smulo", 2, 2, true),
+            ];
+            let mut nodes = vec![
+                json!({"op":"bit_vector","bits":"1".repeat(width)}),
+                json!({"op":"bit_vector","bits":format!("{}1","0".repeat(width-1))}),
+                json!({"op":"bit_vector","bits":format!("1{}","0".repeat(width-1))}),
+                json!({"op":"bit_vector","bits":"0".repeat(width)}),
+                json!({"op":"bit_vector","bits":format!("0{}","1".repeat(width-1))}),
+            ];
+            for (kind, lhs, rhs, _) in cases {
+                nodes.push(json!({"op":"binary","kind":kind,"lhs":lhs,"rhs":rhs}));
+            }
+            nodes.push(json!({"op":"unary","kind":"bv_nego","arg":2}));
+            let result = run(json!(nodes));
+            assert_eq!(result["status"], "ok");
+            for (index, (_, _, _, expected)) in cases.into_iter().enumerate() {
+                assert_eq!(
+                    result["nodes"][index + 5]["evaluation"]["value"]["value"],
+                    expected
+                );
+            }
+            assert_eq!(result["nodes"][12]["evaluation"]["value"]["value"], true);
+        }
+    }
+    #[test]
+    fn declared_expansions_cover_native_allocation_and_depth() {
+        for width in [1, 7, 128, 129, 257] {
+            let mut requests = vec![
+                json!({"op":"bit_vector_variable","name":"left","width":width}),
+                json!({"op":"bit_vector_variable","name":"right","width":width}),
+                json!({"op":"zero_extend","arg":0,"by":3}),
+                json!({"op":"sign_extend","arg":0,"by":3}),
+                json!({"op":"rotate_left","arg":0,"by":u32::MAX}),
+                json!({"op":"rotate_right","arg":0,"by":u32::MAX}),
+                json!({"op":"repeat","arg":0,"count":4}),
+                json!({"op":"coerce_bit_vector","arg":0,"width":width+3}),
+                json!({"op":"unary","kind":"bv_nego","arg":0}),
+            ];
+            for kind in [
+                "bv_uaddo", "bv_saddo", "bv_usubo", "bv_ssubo", "bv_umulo", "bv_smulo",
+            ] {
+                requests.push(json!({"op":"binary","kind":kind,"lhs":0,"rhs":1}));
+            }
+            let nodes: Vec<Node> = serde_json::from_value(json!(requests)).unwrap();
+            let shapes = admit(&nodes).unwrap();
+            let mut arena = TermArena::new();
+            let mut terms = Vec::new();
+            for (node, shape) in nodes.into_iter().zip(shapes) {
+                let before = arena.len();
+                let term = node.native(&mut arena, &terms).unwrap();
+                assert!(arena.len() - before <= shape.allocations as usize);
+                assert!(
+                    axeyum_ir::TermStats::compute(&arena, &[term]).max_depth
+                        <= u64::from(shape.depth)
+                );
+                terms.push(term);
+            }
+        }
+    }
+    #[test]
+    fn narrow_results_do_not_inherit_operand_precision() {
+        let narrowed = run(json!([
+            {"op":"bit_vector","bits":"0".repeat(4096)},
+            {"op":"coerce_bit_vector","arg":0,"width":1},
+            {"op":"repeat","arg":1,"count":100}
+        ]));
+        assert_eq!(narrowed["status"], "ok");
+        assert_eq!(
+            narrowed["nodes"][2]["evaluation"]["value"]["bits"],
+            "0".repeat(100)
+        );
+        let compared = run(json!([
+            {"op":"bit_vector","bits":"0".repeat(4096)},
+            {"op":"bit_vector","bits":"1"},
+            {"op":"binary","kind":"eq","lhs":0,"rhs":0},
+            {"op":"ite","condition":2,"then_node":1,"else_node":1},
+            {"op":"repeat","arg":3,"count":100}
+        ]));
+        assert_eq!(compared["status"], "ok");
+        assert_eq!(
+            compared["nodes"][4]["evaluation"]["value"]["bits"],
+            "1".repeat(100)
+        );
+    }
+    #[test]
+    fn derived_native_node_budget_precedes_interning() {
+        let mut nodes = vec![
+            json!({"op":"bit_vector_variable","name":"left","width":1}),
+            json!({"op":"bit_vector_variable","name":"right","width":1}),
+        ];
+        for _ in 0..1840 {
+            nodes.push(json!({"op":"binary","kind":"bv_ssubo","lhs":0,"rhs":1}));
+        }
+        assert_eq!(run(json!(nodes))["reason"], "ir_native_node_limit");
+    }
+    #[test]
+    fn repetition_depth_and_internal_widths_are_admitted() {
+        for (node, reason) in [
+            (json!({"op":"repeat","arg":0,"count":129}), "ir_depth_limit"),
+            (
+                json!({"op":"repeat","arg":0,"count":u32::MAX}),
+                "ir_width_limit",
+            ),
+            (
+                json!({"op":"zero_extend","arg":0,"by":u32::MAX}),
+                "ir_width_limit",
+            ),
+            (
+                json!({"op":"sign_extend","arg":0,"by":u32::MAX}),
+                "ir_width_limit",
+            ),
+        ] {
+            assert_eq!(
+                run(json!([{"op":"bit_vector","bits":"1"},node]))["reason"],
+                reason
+            );
+        }
+        for (kind, width) in [("bv_uaddo", 4096), ("bv_smulo", 2049)] {
+            let result = run(json!([
+                {"op":"bit_vector_variable","name":"x","width":width},
+                {"op":"binary","kind":kind,"lhs":0,"rhs":0}
+            ]));
+            assert_eq!(result["reason"], "ir_width_limit");
+        }
+        assert_eq!(
+            run(json!([{"op":"bit_vector","bits":"1"},{"op":"repeat","arg":0,"count":128}]))["status"],
+            "ok"
+        );
+        for node in [
+            json!({"op":"repeat","arg":0,"count":0}),
+            json!({"op":"coerce_bit_vector","arg":0,"width":0}),
+        ] {
+            assert_eq!(
+                run(json!([{"op":"bit_vector","bits":"1"},node]))["status"],
+                "error"
+            );
+        }
+        assert_eq!(
+            run(json!([{"op":"bool","value":true},{"op":"zero_extend","arg":0,"by":1}]))["status"],
+            "error"
+        );
     }
 }

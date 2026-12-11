@@ -317,3 +317,37 @@ conversion script has88width/value pairs times8 checks plus13 API boundaries
 =717; combined actual-runtime expectation14272 and UI396. JavaScript syntax
 checks pass; native/target/runtime and scratch guard controls remain required.
 No deployment, kernel admission or full migration completion is claimed.
+
+
+### Remaining BV builder candidate, 2026-12-11
+
+Separate child of57305c8fb keeps every active source pin unchanged. Adds six
+structural builders and seven overflow predicates through existing native
+constructors. ADR-5203 accounts native expansion before construction: 16,384
+native-node budget, peak internal precision, per-builder depth and allocation
+upper bounds. Repeat cannot hide a long concat chain behind one request edge.
+The pure native-dispatch match is extracted into Node::native; build still
+runs the complete preflight before its first constructor. No evaluator added.
+
+Six binding tests cover structural values/sharing, overflow sign/zero corners,
+actual native allocation/depth versus bounds, pre-interning native admission,
+and depth/internal-width refusal boundaries. Expected binding population243.
+Independent3196 runtime assertions compare bit strings and mathematical BigInt
+operations, with max-u32 rotations and resource/degenerate boundaries; combined
+actual runtime expectation17468 and UI396. Syntax/static evidence only so far.
+The native constructor inventory is generated from arena.rs into
+docs/research/11-design-review/2026-12-11-wasm-bv-builder-map.json; its source
+reachability counts are not a runtime percentage. Internal symbol namespaces
+remain in the broader producer/rewrite/model mapping obligation.
+
+Integer baseline actual debug13555 Node/Chromium and396UI now PASS. Release
+and integer growth controls continue. Conversion native/red/guard/runtime
+chains remain live/queued, preserving the one40G plus two8G ceiling. Main
+actual aggregate continues; no terminal green or migration completion claim.
+
+Peak builder precision and output precision are recorded separately: full
+input cost is charged at the crossing/comparison itself, while consumers of
+a narrowed BV or Boolean result use its result precision. Two ordinary
+positive cases (4096-bit source narrowed/compared, then100fold one-bit repeat)
+prevent an unnecessarily inherited width refusal; native and independent JS
+cases are written, execution remains pending.

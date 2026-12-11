@@ -1,0 +1,248 @@
+{
+  "date": "2026-12-11",
+  "native_authority": "crates/axeyum-ir/src/arena.rs",
+  "native_sha256": "165c1400919f8ccacfb4aeae923af54508a7ca82c1547d645a7c08eed1d1ee61",
+  "binding_authority": "crates/axeyum-wasm/src/ir.rs",
+  "binding_sha256": "0d18319871cfffc22b3cfe4b2fbdea33757db53b6a5f6fcd4c189ae4beb866e4",
+  "scope": "Public BV-named constructors and structural BV helpers in arena.rs, derived from that file. This is source reachability, not all IR, operator coverage, runtime parity or a project percentage. Internal symbol workflows remain relevant. Integer crossings are covered separately by ADR-5202.",
+  "population": 47,
+  "candidate_external_mappings": 46,
+  "rows": [
+    {
+      "native": "bv_var_internal",
+      "role": "producer-owned internal symbol namespace",
+      "wire": null,
+      "status": "producer/internal symbol mapping remains in the broader rewrite/model workflow review"
+    },
+    {
+      "native": "bv_var",
+      "wire": "bit_vector_variable",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "bv_const",
+      "wire": "bit_vector",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "wide_bv_const",
+      "wire": "bit_vector",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "bv_not",
+      "wire": "bv_not",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "bv_and",
+      "wire": "bv_and",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "bv_or",
+      "wire": "bv_or",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "bv_xor",
+      "wire": "bv_xor",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "bv_add",
+      "wire": "bv_add",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "bv_ult",
+      "wire": "bv_ult",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "extract",
+      "wire": "extract",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "concat",
+      "wire": "concat",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "bv_repeat",
+      "wire": "repeat",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "bv_nand",
+      "wire": "bv_nand",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "bv_nor",
+      "wire": "bv_nor",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "bv_xnor",
+      "wire": "bv_xnor",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "bv_neg",
+      "wire": "bv_neg",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "bv_sub",
+      "wire": "bv_sub",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "bv_mul",
+      "wire": "bv_mul",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "bv_udiv",
+      "wire": "bv_udiv",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "bv_urem",
+      "wire": "bv_urem",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "bv_sdiv",
+      "wire": "bv_sdiv",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "bv_srem",
+      "wire": "bv_srem",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "bv_smod",
+      "wire": "bv_smod",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "bv_shl",
+      "wire": "bv_shl",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "bv_lshr",
+      "wire": "bv_lshr",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "bv_ashr",
+      "wire": "bv_ashr",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "bv_ule",
+      "wire": "bv_ule",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "bv_ugt",
+      "wire": "bv_ugt",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "bv_uge",
+      "wire": "bv_uge",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "bv_slt",
+      "wire": "bv_slt",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "bv_sle",
+      "wire": "bv_sle",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "bv_sgt",
+      "wire": "bv_sgt",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "bv_sge",
+      "wire": "bv_sge",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "bv_comp",
+      "wire": "bv_comp",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "bv_uaddo",
+      "wire": "bv_uaddo",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "bv_saddo",
+      "wire": "bv_saddo",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "bv_usubo",
+      "wire": "bv_usubo",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "bv_ssubo",
+      "wire": "bv_ssubo",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "bv_nego",
+      "wire": "bv_nego",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "bv_umulo",
+      "wire": "bv_umulo",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "bv_smulo",
+      "wire": "bv_smulo",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "zero_ext",
+      "wire": "zero_extend",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "sign_ext",
+      "wire": "sign_extend",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "coerce_to",
+      "wire": "coerce_bit_vector",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "rotate_left",
+      "wire": "rotate_left",
+      "status": "candidate source mapping; execution gates pending"
+    },
+    {
+      "native": "rotate_right",
+      "wire": "rotate_right",
+      "status": "candidate source mapping; execution gates pending"
+    }
+  ]
+}
