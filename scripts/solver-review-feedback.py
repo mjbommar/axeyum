@@ -42,7 +42,7 @@ def summarize(runs):
             flags.append("attempt_sequence_changed")
         if {"sat", "unsat"} <= decisions:
             flags.append("contradiction")
-        if {"sat-flat-rejected", "sat-flat-error"} & set(classes):
+        if {"sat-flat-rejected", "sat-flat-error", "sat-source-word-rejected"} & set(classes):
             flags.append("replay_failure")
         if rejected:
             flags.append("verifier_rejection")
@@ -60,6 +60,8 @@ def summarize(runs):
         if flags:
             exceptions.append(dict(sha256=digest, paths=paths, classes=classes,
                                    flags=flags, final_routes=final_routes, unknown_kinds=causes))
+        if classes == ["sat-source-word-passed"]:
+            counts["always_source_word_replayed_sat"] += 1
         if classes == ["sat-flat-passed"]:
             counts["always_replayed_sat"] += 1
             if not flags:
@@ -90,6 +92,8 @@ def main(archives):
                            paths=len(blocks), categories=dict(Counter(b["category"] for b in blocks))))
         if "worker_policy" in blocks[0]:
             inputs[-1]["worker_policy"] = blocks[0]["worker_policy"]
+        if "source_words" in blocks[0]:
+            inputs[-1]["source_words"] = True
         runs.append(blocks)
     result = summarize(runs)
     print(json.dumps(dict(inputs=inputs, **result), indent=2, sort_keys=True))

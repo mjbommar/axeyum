@@ -1683,6 +1683,70 @@ impl SourceStringSatProblem {
         self.strings.iter().map(|v| (v.name.as_str(), v.symbol))
     }
 
+    /// Re-evaluate a complete assignment by source name against the active
+    /// string assertions (ADR-8442). Only literal, variable and concatenated
+    /// words, equality, containment and ground regex membership are supported.
+    /// A missing binding, an unsupported expression or a size refusal returns
+    /// `None`. Only a fully evaluated conjunction can return `Some(false)`.
+    /// This separate check never participates in bounded candidate search.
+    #[must_use]
+    pub fn check_word_bindings(&self, bindings: &BTreeMap<String, Vec<u32>>) -> Option<bool> {
+        if self.assertions.is_empty()
+            || !self.integers.is_empty()
+            || self.strings.len() > 32
+            || self.strings.len() != bindings.len()
+            || self.strings.iter().any(|v| !bindings.contains_key(&v.name))
+            || bindings
+                .values()
+                .any(|word| word.len() > 128 || word.iter().any(|&cp| cp > SMTLIB_MAX_CODE_POINT))
+        {
+            return None;
+        }
+        // Limit recursion, concatenation and regex translation before use.
+        // An indexed repetition also needs its own bound on nullable bodies.
+        let mut nodes = 128_usize;
+        let mut literal_bytes = 128_usize;
+        for expr in self.assertions.iter().flat_map(SExpr::descendants) {
+            nodes = nodes.checked_sub(1)?;
+            if let Some(token) = expr.atom() {
+                if token.starts_with('"') {
+                    literal_bytes = literal_bytes.checked_sub(token.len())?;
+                } else if token.as_bytes().first().is_some_and(u8::is_ascii_digit)
+                    && token.parse::<u32>().ok()? > 64
+                {
+                    return None;
+                }
+            }
+        }
+        let mut valid = true;
+        for assertion in &self.assertions {
+            let mut expr = assertion.list()?;
+            let mut negate = false;
+            while let [op, inner] = expr
+                && op.atom() == Some("not")
+            {
+                negate = !negate;
+                expr = inner.list()?;
+            }
+            let [op, lhs, rhs] = expr else { return None };
+            let left = replay_word(lhs, bindings)?;
+            let holds = match op.atom()? {
+                "=" => left == replay_word(rhs, bindings)?,
+                "str.contains" => {
+                    let right = replay_word(rhs, bindings)?;
+                    right.is_empty() || left.windows(right.len()).any(|part| part == right)
+                }
+                "str.in_re" => {
+                    let language = crate::regex_membership::translate_regex(rhs)?;
+                    axeyum_strings::regex::matches(&language, &left)
+                }
+                _ => return None,
+            };
+            valid &= holds != negate;
+        }
+        Some(valid)
+    }
+
     /// Whether `witness` re-evaluates every original source assertion to true.
     pub fn replays(&self, witness: &SourceStringWitness) -> bool {
         if witness
@@ -1735,6 +1799,33 @@ impl SourceStringSatProblem {
             self.eval(assertion, &string_values, &int_values, 0) == Some(SourceValue::Bool(true))
         })
     }
+}
+
+/// Flatten a source concatenation without passing through the packed encoder.
+fn replay_word(expr: &SExpr, bindings: &BTreeMap<String, Vec<u32>>) -> Option<Vec<u32>> {
+    let mut pending = vec![expr];
+    let mut value = Vec::new();
+    while let Some(term) = pending.pop() {
+        if let Some(token) = term.atom() {
+            if token.starts_with('"') {
+                value.extend(crate::string_literal_code_points(token)?);
+            } else {
+                value.extend_from_slice(bindings.get(token)?);
+            }
+            if value.len() > 128 {
+                return None;
+            }
+        } else {
+            let [head, args @ ..] = term.list()? else {
+                return None;
+            };
+            if head.atom()? != "str.++" || args.len() < 2 {
+                return None;
+            }
+            pending.extend(args.iter().rev());
+        }
+    }
+    Some(value)
 }
 
 impl SourceStringSatProblem {
@@ -22054,6 +22145,54 @@ mod string_escape_tests {
             assert_eq!(bounds.get("s"), Some(&16));
             assert_eq!(bounds.get("t"), Some(&16));
         }
+    }
+
+    #[test]
+    fn source_word_check_distinguishes_false_from_missing_or_unsupported() {
+        use std::collections::BTreeMap;
+        let evaluate = |conjuncts: &str, bindings: &BTreeMap<String, Vec<u32>>| {
+            let forms =
+                read_all(&format!("(declare-const x String){conjuncts}(check-sat)")).unwrap();
+            build_source_string_sat_problem(&mut TermArena::new(), &forms)
+                .unwrap()
+                .check_word_bindings(bindings)
+        };
+        let bound = |word| BTreeMap::from([("x".to_owned(), word)]);
+        let good = bound(vec![65]);
+        let test = r#"(assert (= x "A"))"#;
+        assert_eq!(evaluate(test, &good), Some(true));
+        assert_eq!(evaluate(test, &bound(vec![])), Some(false));
+        assert_eq!(evaluate(test, &BTreeMap::new()), None);
+        assert_eq!(evaluate(test, &bound(vec![0x30000])), None);
+        assert_eq!(evaluate(test, &bound(vec![65; 129])), None);
+        let mut extra = good.clone();
+        extra.insert("y".to_owned(), vec![]);
+        assert_eq!(evaluate(test, &extra), None);
+        // Even a false first assertion must not hide an unsupported second.
+        assert_eq!(
+            evaluate(r#"(assert (= x "B"))(assert (= (str.len x) 1))"#, &good),
+            None
+        );
+        assert_eq!(
+            evaluate(r#"(assert (str.contains x ""))"#, &good),
+            Some(true)
+        );
+        assert_eq!(
+            evaluate("(assert (str.in_re x ((_ re.^ 4294967295) re.all)))", &good),
+            None
+        );
+        assert_eq!(
+            evaluate("(assert (str.in_re x (str.to_re x)))", &good),
+            None
+        );
+        assert_eq!(
+            evaluate("(assert (not (str.in_re x re.allchar)))", &bound(vec![])),
+            Some(true)
+        );
+        let nested = format!("(assert {}(= x x){})", "(not ".repeat(130), ")".repeat(130));
+        assert_eq!(evaluate(&nested, &good), None);
+        let long = format!("(assert (= x \"{}\"))", "A".repeat(130));
+        assert_eq!(evaluate(&long, &good), None);
     }
 
     #[test]

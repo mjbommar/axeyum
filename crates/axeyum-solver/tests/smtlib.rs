@@ -2718,3 +2718,91 @@ fn string_escapes_require_unsigned_hex_digits() {
         ));
     }
 }
+
+#[test]
+fn source_word_witnesses_are_checked_against_the_original_query() {
+    use axeyum_ir::{Sort, Value};
+    use axeyum_solver::solve_smtlib_with_model;
+    let cases = [
+        (
+            include_str!(
+                "../../../corpus/regression/cvc5/qf_s/cvc5__cli__regress0__strings__bug001.smt2"
+            ),
+            "x",
+            false,
+        ),
+        (
+            include_str!(
+                "../../../corpus/regression/cvc5/qf_s/cvc5__cli__regress0__strings__issue9784.smt2"
+            ),
+            "c",
+            true,
+        ),
+        (
+            include_str!(
+                "../../../corpus/regression/cvc5/qf_s/cvc5__cli__regress1__strings__bug615.smt2"
+            ),
+            "s",
+            false,
+        ),
+        (
+            include_str!(
+                "../../../corpus/regression/cvc5/qf_s/cvc5__cli__regress1__strings__bug768.smt2"
+            ),
+            "f0",
+            false,
+        ),
+        (
+            include_str!(
+                "../../../corpus/regression/cvc5/qf_slia/cvc5__cli__regress0__strings__issue6681-split-eq-strip-l.smt2"
+            ),
+            "a",
+            false,
+        ),
+        (
+            include_str!(
+                "../../../corpus/regression/cvc5/qf_slia/cvc5__cli__regress1__strings__simple-re-consume.smt2"
+            ),
+            "x",
+            false,
+        ),
+        (
+            include_str!(
+                "../../../corpus/regression/cvc5/qf_slia/cvc5__cli__regress2__strings__range-perf.smt2"
+            ),
+            "x",
+            false,
+        ),
+    ];
+    for (text, variable, invalidate_with_empty) in cases {
+        let mut solved = solve_smtlib_with_model(text, &config()).unwrap();
+        assert!(solved.model.is_none(), "expected a source-only case");
+        assert_eq!(solved.replay_source_words(), Some(true), "{text}");
+        let word = solved
+            .script
+            .arena
+            .find_internal_symbol(&format!("!weq!{variable}"))
+            .unwrap();
+        let CheckResult::Sat(model) = &mut solved.outcome.result else {
+            panic!("{text}")
+        };
+        let invalid = if invalidate_with_empty {
+            Vec::new()
+        } else {
+            vec![Value::from_scalar_code(
+                Sort::BitVec(Sort::STRING_ELEM_WIDTH),
+                0x2ffff,
+            )]
+        };
+        model.set(word, Value::Seq(invalid));
+        assert_eq!(solved.replay_source_words(), Some(false), "{text}");
+        let CheckResult::Sat(model) = &mut solved.outcome.result else {
+            unreachable!()
+        };
+        model.set(
+            word,
+            Value::Seq(vec![Value::from_scalar_code(Sort::BitVec(8), 65)]),
+        );
+        assert_eq!(solved.replay_source_words(), None, "{text}");
+    }
+}

@@ -118,14 +118,19 @@ def audit_attempt(step, expected):
         raise ValueError("wrong attempt payload")
 
 
-def audit(path, source, rows):
+WORD_TRIAL_KEYS = TRIAL_KEYS | {"source_word_replay", "source_word_replay_ns"}
+WORKER_OK = {"sat-flat-passed", "sat-source-word-passed", "unsat-unchecked", "unknown"}
+
+
+def audit(path, source, rows, *, source_words=False):
     """Return an evidence category only after checking the individual trials."""
     if len(rows) != 4:
         raise ValueError("incomplete block")
     outcomes = set()
+    expected_keys = WORD_TRIAL_KEYS if source_words else TRIAL_KEYS
     for i, row in enumerate(rows):
         enabled = i in (1, 2)
-        if (set(row) != TRIAL_KEYS or any(type(row[k]) is not int for k in ("index", "block", "timeout_ms"))
+        if (set(row) != expected_keys or any(type(row[k]) is not int for k in ("index", "block", "timeout_ms"))
                 or row["index"] != i or row["block"] != 0 or row["timeout_ms"] != BUDGET
                 or row["path"] != path or row["sha256"] != source
                 or row["attribution"] is not enabled):
@@ -137,6 +142,14 @@ def audit(path, source, rows):
             raise ValueError("invalid replay status")
         if tag != "sat" and replay != "unavailable":
             raise ValueError("unexpected model replay")
+        word = row.get("source_word_replay")
+        word_ns = row.get("source_word_replay_ns")
+        if source_words and tag == "sat" and replay == "unavailable":
+            if (word not in {"passed", "rejected", "unavailable"}
+                    or type(word_ns) is not int or word_ns < 0):
+                raise ValueError("missing source word replay observation")
+        elif word is not None or word_ns is not None:
+            raise ValueError("source word replay outside the missing-flat SAT path")
         reason = row.get("reason")
         if tag == "unknown":
             if (not isinstance(reason, dict) or set(reason) != {"kind", "detail"}
@@ -173,10 +186,12 @@ def audit(path, source, rows):
                 raise ValueError("wire decision mismatch")
         elif trace is not None:
             raise ValueError("trace while disabled")
-        outcomes.add((tag, replay))
+        outcomes.add((tag, replay, word))
     if len(outcomes) != 1:
         raise ValueError("verdict or replay changed within block")
-    tag, replay = outcomes.pop()
+    tag, replay, word = outcomes.pop()
+    if word is not None:
+        return f"sat-source-word-{word}"
     if tag == "sat":
         return f"sat-flat-{replay}"
     return "unsat-unchecked" if tag == "unsat" else tag
@@ -198,8 +213,8 @@ def run(path, *, binary):
                               text=True, env=worker_environment())
         record["exit"] = proc.returncode
         record["rows"] = [json.loads(line, object_pairs_hook=unique_fields) for line in proc.stdout.splitlines()]
-        category = audit(path, source, record["rows"])
-        expected = int(category not in {"sat-flat-passed", "unsat-unchecked", "unknown"})
+        category = audit(path, source, record["rows"], source_words=True)
+        expected = int(category not in WORKER_OK)
         if proc.returncode != expected:
             raise ValueError("unexpected worker exit")
         record["category"] = category
@@ -214,7 +229,7 @@ def main():
     if len(paths) != 221 or len(set(paths)) != len(paths):
         sys.exit("regression population changed")
     binary = release_example()
-    provenance = dict(worker_policy=WORKER_POLICY, revision=commit, binary_sha256=digest(binary), jobs=JOBS, worker_timeout_s=60,
+    provenance = dict(source_words=True, worker_policy=WORKER_POLICY, revision=commit, binary_sha256=digest(binary), jobs=JOBS, worker_timeout_s=60,
                       rustc=subprocess.check_output(["rustc", "-Vv"], text=True).strip(),
                       platform=platform.platform(), lock_sha256=digest("Cargo.lock"))
     if revision() != commit:
@@ -227,7 +242,7 @@ def main():
     if revision() != commit or digest(binary) != provenance["binary_sha256"]:
         sys.exit("revision or executable changed")
     print(dict(counts), file=sys.stderr)
-    return int(bool(set(counts) - {"sat-flat-passed", "unsat-unchecked", "unknown"}))
+    return int(bool(set(counts) - WORKER_OK))
 
 
 if __name__ == "__main__":

@@ -21,6 +21,35 @@ class TrialBlocks(unittest.TestCase):
     def check(self, rows):
         return audit("a", "f"*64, rows)
 
+    def test_source_words_are_distinct_and_require_a_missing_flat_pair(self):
+        def checked(rows):
+            return audit("a", "f"*64, rows, source_words=True)
+
+        with self.assertRaises(ValueError):
+            checked(self.rows)
+        for row in self.rows:
+            row.update(source_word_replay=None, source_word_replay_ns=None)
+        self.assertEqual(checked(self.rows), "sat-flat-passed")
+        with self.assertRaises(ValueError):
+            self.check(self.rows)
+        for row in self.rows:
+            row.update(source_word_replay="passed", source_word_replay_ns=1)
+        with self.assertRaises(ValueError):
+            checked(self.rows)
+        for row in self.rows:
+            row.update(flat_model_replay="unavailable", replay_ns=None)
+        for outcome in ("passed", "rejected", "unavailable"):
+            for row in self.rows:
+                row["source_word_replay"] = outcome
+            self.assertEqual(checked(self.rows), "sat-source-word-" + outcome)
+        for changes in (dict(source_word_replay="passed"), dict(source_word_replay=None),
+                        dict(source_word_replay_ns=-1), dict(source_word_replay_ns=True),
+                        dict(source_word_replay_ns=None), dict(source_word_replay="anything")):
+            corrupt = deepcopy(self.rows)
+            corrupt[1].update(changes)
+            with self.assertRaises(ValueError):
+                checked(corrupt)
+
     def test_worker_is_independent_of_solver_environment(self):
         from unittest.mock import patch
         module = runpy.run_path(str(Path(__file__).parents[1] / "solver-review-pairs.py"))
@@ -125,6 +154,15 @@ class FeedbackAudit(unittest.TestCase):
         decision = dict(outcome="decided", route="qf-bv", verdict=verdict, elapsed_ns=3)
         return dict(path=path, sha256="a"*64, category=category,
                     rows=[dict(verdict=verdict, trace=dict(attempts=[decision])) for _ in range(4)])
+
+    def test_source_word_success_is_not_flat_replay_or_a_preference(self):
+        source = dict(self.block(), category="sat-source-word-passed")
+        counts = self.report([source], [source])["counts"]
+        self.assertEqual(counts, {"always_source_word_replayed_sat": 1})
+        counts = self.report([source], [self.block()])["counts"]
+        self.assertEqual(counts, {"evidence_changed": 1})
+        rejected = dict(source, category="sat-source-word-rejected")
+        self.assertEqual(self.report([source], [rejected])["counts"]["replay_failure"], 1)
 
     def test_copied_observations_keep_identity(self):
         identity = runpy.run_path(str(Path(__file__).parents[1] / "solver-review-feedback.py"))["observation_id"]

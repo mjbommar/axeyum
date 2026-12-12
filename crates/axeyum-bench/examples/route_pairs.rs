@@ -11,7 +11,7 @@ use axeyum_solver::{
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
-fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
+fn arguments() -> Result<(String, Vec<u64>), Box<dyn std::error::Error>> {
     let mut args = std::env::args().skip(1);
     let path = args
         .next()
@@ -22,6 +22,11 @@ fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
     if budgets.is_empty() || budgets.contains(&0) {
         return Err("supply at least one positive timeout in milliseconds".into());
     }
+    Ok((path, budgets))
+}
+
+fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let (path, budgets) = arguments()?;
     let text = std::fs::read_to_string(&path)?;
     let mut digest = String::with_capacity(64);
     for byte in Sha256::digest(text.as_bytes()) {
@@ -55,6 +60,8 @@ fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
             let mut reason = Value::Null;
             let mut replay = "unavailable";
             let mut replay_ns = None;
+            let mut word_replay = None;
+            let mut word_replay_ns = None;
             let tag = match result {
                 Ok(solved) => match solved.outcome.result {
                     CheckResult::Sat(_) => {
@@ -71,8 +78,17 @@ fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
                                     "error"
                                 }
                             };
+                        } else {
+                            let start = Instant::now();
+                            let checked = solved.replay_source_words();
+                            word_replay_ns = Some(start.elapsed().as_nanos());
+                            word_replay = Some(match checked {
+                                Some(true) => "passed",
+                                Some(false) => "rejected",
+                                None => "unavailable",
+                            });
                         }
-                        failed |= replay != "passed";
+                        failed |= replay != "passed" && word_replay != Some("passed");
                         "sat"
                     }
                     CheckResult::Unsat => "unsat",
@@ -90,13 +106,16 @@ fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
             if enabled {
                 failed |= decider != matches!(tag, "sat" | "unsat").then_some(tag);
             }
-            failed |= *baseline.get_or_insert(tag) != tag;
+            let observation = (tag, replay, word_replay);
+            failed |= *baseline.get_or_insert(observation) != observation;
             println!(
                 "{}",
                 json!({
                     "path":path, "sha256":digest, "timeout_ms":ms, "block":block, "index":index,
                     "attribution":enabled, "decider_verdict":decider, "solve_ns":elapsed.as_nanos(), "verdict":tag,
-                    "reason":reason, "flat_model_replay":replay, "replay_ns":replay_ns, "trace":trace
+                    "reason":reason, "flat_model_replay":replay, "replay_ns":replay_ns,
+                    "source_word_replay":word_replay, "source_word_replay_ns":word_replay_ns,
+                    "trace":trace
                 })
             );
         }

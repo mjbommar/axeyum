@@ -1462,6 +1462,39 @@ pub struct SmtLibSolved {
 }
 
 impl SmtLibSolved {
+    /// Check the word-route assignment on the source assertions from this run.
+    /// Returns `None` without a complete, supported word witness. Never uses
+    /// defaults, packed values or a second solve to supply missing bindings.
+    #[must_use]
+    pub fn replay_source_words(&self) -> Option<bool> {
+        let CheckResult::Sat(model) = &self.outcome.result else {
+            return None;
+        };
+        let problem = self.script.source_string_sat_problem.as_ref()?;
+        let mut bindings = BTreeMap::new();
+        for (name, _) in problem.string_variables() {
+            if bindings.len() >= 32 {
+                return None;
+            }
+            let sym = self.script.arena.find_internal_symbol(&format!("!weq!{name}"))?;
+            let Value::Seq(elements) = model.get_ref(sym)? else {
+                return None;
+            };
+            if elements.len() > 128 {
+                return None;
+            }
+            let mut word = Vec::with_capacity(elements.len());
+            for element in elements {
+                let Value::Bv { width: Sort::STRING_ELEM_WIDTH, value } = element else {
+                    return None;
+                };
+                word.push(u32::try_from(*value).ok()?);
+            }
+            bindings.insert(name.to_owned(), word);
+        }
+        problem.check_word_bindings(&bindings)
+    }
+
     /// A verdict with no replayable flat view: an empty assertion stack and no
     /// model, regardless of what the result carries.
     fn without_replay(script: Script, result: CheckResult) -> Self {

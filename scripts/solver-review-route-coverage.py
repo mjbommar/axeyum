@@ -32,6 +32,10 @@ def validated_blocks(archive):
                 if not all(pairs["nonempty"](r.get(key)) for key in extra):
                     sys.exit(f"incomplete toolchain for {path}")
                 run.update({key: r[key] for key in extra})
+            if "source_words" in r:
+                if r["source_words"] is not True:
+                    sys.exit(f"invalid source replay format for {path}")
+                run["source_words"] = True
             if "worker_policy" in r:
                 if r["worker_policy"] != pairs["WORKER_POLICY"]:
                     sys.exit(f"unexpected worker policy for {path}")
@@ -46,8 +50,8 @@ def validated_blocks(archive):
                     or type(r["exit"]) is not int):
                 sys.exit(f"invalid provenance for {path}")
             if (r["path"] != path or r["sha256"] != pairs["digest"](path)
-                    or pairs["audit"](path, r["sha256"], r["rows"]) != r["category"]
-                    or r["exit"] != int(r["category"] not in {"sat-flat-passed", "unsat-unchecked", "unknown"})):
+                    or pairs["audit"](path, r["sha256"], r["rows"], source_words="source_words" in r) != r["category"]
+                    or r["exit"] != int(r["category"] not in pairs["WORKER_OK"])):
                 sys.exit(f"invalid archived block for {path}")
             blocks.append(r)
     if len(provenance) != 1:
@@ -71,6 +75,8 @@ def validated_blocks(archive):
     producer = subprocess.check_output(["git", "show", commit + ":scripts/solver-review-pairs.py"])
     if ("worker_policy" in blocks[0]) != (b"worker_policy=WORKER_POLICY" in producer):
         sys.exit("worker policy inconsistent with producer")
+    if ("source_words" in blocks[0]) != (b"dict(source_words=True," in producer):
+        sys.exit("source replay format inconsistent with producer")
     return blocks
 
 
@@ -101,12 +107,14 @@ def main(archive, dest):
                 counts[decider][trial["verdict"]] += 1
                 if trial["flat_model_replay"] == "passed":
                     counts[decider]["passed"] += 1
+                if trial.get("source_word_replay") == "passed":
+                    counts[decider]["source_word_passed"] += 1
             end = "<" + r["category"] + ">"
             edges[prev, end] += 1
             via[prev, end].add(path)
     with (dest / "routes.tsv").open("w") as output:
         write = csv.writer(output, delimiter="\t", lineterminator="\n").writerow
-        keys = ("probe", "declined", "decided", "sat", "unsat", "passed", "ns")
+        keys = ("probe", "declined", "decided", "sat", "unsat", "passed", "source_word_passed", "ns")
         write(("route", "registered", "files", *keys))
         for name in sorted(labels | counts.keys()):
             write((name, int(name in labels), len(files[name]), *(counts[name][k] for k in keys)))
