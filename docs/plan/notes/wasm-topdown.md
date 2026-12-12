@@ -2713,3 +2713,56 @@ leaving validation trees unchanged. ADR7640 Proposed records required owning
 element sorts,source wire aliases,balanced literals,expanded-node/vector/numeric
 admission and original-model replay. Current generic variable/model API is
 absent;this review does not establish a solver defect or implementation pass.
+
+### Generic sequence models and native owning-sort repair, 2026-12-12
+
+Implementation in wasm-sequence-models adds sequence literals/variables over six
+scalar sorts. Literal expansion is balanced and pre-admitted;embedded scalars
+count toward MAX_NODES and native helpers/retained slots carry separate charges.
+Assignments carry owning sorts even when empty. Projection uses each scalar's
+existing exact codec,then original-query replay;generic aliases are preferred
+over String aliases of the same native symbol. Function signatures stay scalar.
+New portable module has prospective67 checks,not yet executed.
+
+Native IR regression logs /var/tmp/axeyum-wasm-sequence-owning-sort-before-v1.log
+and ...sequence-mixed-sort-before-v1.log each built/ran1 and failed:valid empty
+Seq(Bool) rejected as Seq(BV18),and a mixed Bool/Int assignment accepted. These
+are admitted evaluator findings,not evidence of an observed wrong solver verdict.
+Core repair defers sequence payload validation to owning-sort canonical_copy,
+after vector admission,and checks every scalar element. Full IR after log
+/var/tmp/axeyum-wasm-sequence-owning-sort-after-v1.log:157PASS,0failed/ignored/
+filtered,9.71s. Binding native v1:339PASS/3FAIL(two capability populations plus
+empty owning-sort replay). Populations extended without weakening equality.
+Binding v2 /var/tmp/axeyum-wasm-sequence-models-native-v2.log:343PASS,5.77s;
+IR/WASM all-target Clippy still running33216. MSRV34457 queued/running,not a pass.
+Four snapshot controls prepared in sequence-model-controls-v1.py:owning-sort
+branch,every-element check,generic alias preference,expanded helper accounting.
+They must run from the committed implementation;no mutation result claimed yet.
+
+Earlier frozen8215 flat constructors:debug71720 terminal0;runtime72532 complete
+actual30083Node+30083Chromium+430UI PASS. Independent audit
+/var/tmp/axeyum-wasm-sequences-debug-independent-audit-v1.json validates2493
+product/38runtime sources,raw,all glue,controller/stages/exits/exact counts and
+restored measured export package. Initial audit expected JSON while CDP helper
+prints JS objects;corrected exact full-match parser with positive1/negative2
+controls. Slot14136 terminal0,one baseline and one built mutant killing exactly
+1selected test;independent source/edit/log audit
+/var/tmp/axeyum-wasm-sequence-slot-independent-audit-v1.json PASS. Release94136
+and follow-on runtime10856 running;source stays frozen. Workspace3996 still
+running on separate4a9697 frame;partial crate passes do not establish full gate.
+
+Binding v2 tests343PASS but batch terminal101:IR test hex literal formatting
+violated Clippy unreadable_literal. Grouped the same literal's digits;no value
+change. Added pre-projection expanded model-node accounting with positive/
+negative boundary regression. Native v3 log ...sequence-models-native-v3.log:
+344PASS,0failed/ignored/filtered,5.74s;IR/WASM all-target Clippy45023 running.
+MSRV34457 terminal0:explicit Cargo/rustc1.88,locked/offline WASM target check
+PASS1m59s,typechecking only. Five snapshot controls now prepared,including
+pre-projection element counting;no control pass claimed. JS syntax checks PASS
+for new67-case module and changed catalog/runtime files. The prospective full
+profile count is30150=30083+67;this is not execution evidence.
+
+Native v3 batch45023 terminal0:344binding tests plus IR/WASM all-target
+Clippy-Dwarnings PASS59.02s. Final read-only formatting check found one test
+assertion needing line wrapping;named-file rustfmt applied,semantics unchanged.
+Plan/ADR generated checks PASS;preexisting duplicate ADR0166/0167 retained.

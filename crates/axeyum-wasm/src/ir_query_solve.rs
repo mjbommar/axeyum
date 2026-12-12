@@ -204,9 +204,16 @@ fn projection(
 ) -> Result<ProjectedModel, Failure> {
     let mut bindings = Vec::new();
     let mut divisions = Vec::new();
-    let mut seen = std::collections::BTreeSet::new();
-    let mut bits = 0;
-    let mut wire = Vec::new();
+    // Prefer a generic source alias so full BV18 payloads remain representable
+    // even when the same native symbol also has a legacy String wire alias.
+    allowance
+        .admit_boundary(
+            (source.nodes.len() as u64 + 1) * 16,
+            source.nodes.len() as u64 * 64,
+            0,
+        )
+        .map_err(|_| Failure::Resource("query_model_projection_admission_limit"))?;
+    let mut selected = BTreeMap::new();
     for (index, node) in source.nodes.iter().enumerate() {
         if variable_name(node).is_none() {
             continue;
@@ -214,22 +221,52 @@ fn projection(
         let TermNode::Symbol(symbol) = dag.arena.node(dag.terms[index]) else {
             return Err(input("native model source symbol invariant"));
         };
-        if !seen.insert(symbol.index()) {
+        let previous = selected.entry(symbol.index()).or_insert(index);
+        if matches!(node, Node::SequenceVariable { .. })
+            && !matches!(source.nodes[*previous], Node::SequenceVariable { .. })
+        {
+            *previous = index;
+        }
+    }
+    let mut bits = 0;
+    let mut wire = Vec::new();
+    let mut value_count = input_node_count(&source.nodes);
+    for (index, node) in source.nodes.iter().enumerate() {
+        if variable_name(node).is_none() {
+            continue;
+        }
+        let TermNode::Symbol(symbol) = dag.arena.node(dag.terms[index]) else {
+            return Err(input("native model source symbol invariant"));
+        };
+        if selected.get(&symbol.index()) != Some(&index) {
             continue;
         }
         let Some(value) = model.get_ref(*symbol) else {
             continue;
         };
-        let value = function::project_value(
-            value,
-            dag.arena.sort_of(dag.terms[index]),
-            &mut bits,
-            allowance,
-        )?;
+        let additional = match (node, value) {
+            (Node::SequenceVariable { .. }, NativeValue::Seq(elements)) => {
+                elements.len().saturating_add(1)
+            }
+            _ => 1,
+        };
+        value_count = value_count.saturating_add(additional);
+        if value_count > MAX_NODES {
+            return Err(Failure::Resource("query_model_node_limit"));
+        }
+        let value = if let Node::SequenceVariable { element, .. } = node {
+            sequences::project(value, element, &mut bits, allowance)?
+        } else {
+            function::project_value(
+                value,
+                dag.arena.sort_of(dag.terms[index]),
+                &mut bits,
+                allowance,
+            )?
+        };
         wire.push(json!({"node":index,"name":variable_name(node),"value":value}));
         bindings.push(Binding { node: index, value });
     }
-    let mut value_count = source.nodes.len().saturating_add(bindings.len());
     let functions = function::project(
         &source.functions,
         &dag.arena,
@@ -391,6 +428,11 @@ mod tests {
             json!({"op":"string_variable","name":"text"}),
             json!({"op":"string","code_points":[0,65,55296,196607]}),
             json!({"kind":"string","code_points":[0,65,55296,196607]}),
+        ));
+        fixtures.push((
+            json!({"op":"sequence_variable","name":"xs","element":{"kind":"bit_vector","width":18}}),
+            json!({"op":"sequence","element":{"kind":"bit_vector","width":18},"elements":[{"kind":"bit_vector","bits":"000000000001000001"}]}),
+            json!({"kind":"sequence","element":{"kind":"bit_vector","width":18},"elements":[{"kind":"bit_vector","bits":"000000000001000001"}]}),
         ));
         fixtures.push((
             json!({"op":"bit_vector_variable","name":"wide","width":129}),
@@ -632,6 +674,110 @@ mod tests {
 #[cfg(test)]
 mod function_model_tests {
     use super::*;
+    #[test]
+    fn generic_model_elements_are_counted_before_value_projection() {
+        let mut nodes = vec![json!({"op":"bool","value":true}); MAX_NODES - 49];
+        nodes.push(json!({"op":"sequence_variable","name":"xs","element":{"kind":"bool"}}));
+        let source: Source = serde_json::from_value(json!({"nodes":nodes})).unwrap();
+        let shapes = admit(&source.nodes).unwrap();
+        let mut arena = TermArena::new();
+        let mut terms = Vec::new();
+        for node in source.nodes.iter().cloned() {
+            terms.push(node.native(&mut arena, &terms).unwrap());
+        }
+        let symbol = arena.find_symbol("xs").unwrap();
+        let mut model = Model::new();
+        model.set(symbol, NativeValue::Seq(vec![NativeValue::Bool(true); 49]));
+        let dag = OwnedDag {
+            arena,
+            terms,
+            shapes,
+        };
+        let mut budget = axeyum_ir::poly_big::admitted::Budget::new(Default::default());
+        assert!(matches!(
+            projection(&source, &dag, &model, &mut budget),
+            Err(Failure::Resource("query_model_node_limit"))
+        ));
+        model.set(symbol, NativeValue::Seq(vec![NativeValue::Bool(true); 47]));
+        assert!(
+            projection(
+                &source,
+                &dag,
+                &model,
+                &mut axeyum_ir::poly_big::admitted::Budget::new(Default::default())
+            )
+            .is_ok()
+        );
+    }
+
+    #[test]
+    fn generic_sequence_model_aliases_keep_full_bv18_payloads_and_replay() {
+        for generic_first in [true, false] {
+            for elements in [vec![], vec![0x3ffff_u128]] {
+                let generic = json!({"op":"sequence_variable","name":"xs","element":{"kind":"bit_vector","width":18}});
+                let string = json!({"op":"string_variable","name":"xs"});
+                let nodes = if generic_first {
+                    vec![generic, string]
+                } else {
+                    vec![string, generic]
+                };
+                let source: Source = serde_json::from_value(json!({"nodes":[
+                    nodes[0],nodes[1],{"op":"binary","kind":"eq","lhs":0,"rhs":1}
+                ],"assertions":[{"node":2}]}))
+                .unwrap();
+                let shapes = admit(&source.nodes).unwrap();
+                let mut arena = TermArena::new();
+                let mut terms = Vec::new();
+                for node in source.nodes.iter().cloned() {
+                    terms.push(node.native(&mut arena, &terms).unwrap());
+                }
+                let symbol = arena.find_symbol("xs").unwrap();
+                let mut model = Model::new();
+                model.set(
+                    symbol,
+                    NativeValue::Seq(
+                        elements
+                            .iter()
+                            .map(|value| NativeValue::Bv {
+                                width: 18,
+                                value: *value,
+                            })
+                            .collect(),
+                    ),
+                );
+                let dag = OwnedDag {
+                    arena,
+                    terms,
+                    shapes,
+                };
+                let mut budget = axeyum_ir::poly_big::admitted::Budget::new(Default::default());
+                let ProjectedModel {
+                    bindings,
+                    divisions,
+                    functions,
+                    wire,
+                } = projection(&source, &dag, &model, &mut budget).unwrap();
+                assert_eq!(wire["bindings"][0]["value"]["kind"], "sequence");
+                assert_eq!(
+                    wire["bindings"][0]["node"],
+                    if generic_first { 0 } else { 1 }
+                );
+                let result = execute_in(
+                    source,
+                    Policy::Full,
+                    Some(bindings),
+                    divisions,
+                    None,
+                    None,
+                    functions,
+                    &mut budget,
+                )
+                .unwrap();
+                assert_eq!(result["status"], "verified", "{result}");
+            }
+        }
+    }
+
     #[test]
     fn string_models_project_and_replay_exact_code_points_including_empty() {
         for code_points in [vec![], vec![0_u32, 65, 0xd800, 0x0002_ffff]] {

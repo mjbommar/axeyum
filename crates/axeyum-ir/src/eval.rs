@@ -475,7 +475,13 @@ fn eval_in<S: std::hash::BuildHasher>(
                     .get(s)
                     .ok_or(IrError::UnboundSymbol(*s))?;
                 let sort = arena.symbol(*s).1;
-                if admission.bounded_mode() && !crate::value::value_matches_sort(v, sort) {
+                // Sequence payloads omit their element sort (especially when
+                // empty). The admitted copy checks every element at the owning
+                // sort after reserving vector storage.
+                if admission.bounded_mode()
+                    && !matches!(sort, Sort::Seq(_))
+                    && !crate::value::value_matches_sort(v, sort)
+                {
                     return Err(IrError::SortsDiffer(sort, v.sort()));
                 }
                 memo.insert(t, admission.canonical_copy(v, sort)?);

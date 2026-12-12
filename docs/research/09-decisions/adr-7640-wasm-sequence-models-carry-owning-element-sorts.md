@@ -6,8 +6,9 @@
 
 ## Context
 
-Flat sequence construction is exposed for six scalar element sorts. Generic
-sequence variables and compound assignment literals are still missing. Native
+At the ADR-7540 constructor checkpoint, flat sequence construction is exposed
+for six scalar element sorts; generic variables and compound literals are
+missing. Native
 String aliases Seq(BV18), so native sort identity alone cannot recover the
 source's intended wire representation. The current model projection treats
 native sequences as strings; this is sufficient for the existing string
@@ -67,3 +68,13 @@ assignment-dependent shapes must be recomputed or deferred under native budgets.
 
 Passing selected examples establishes those finite cases. It does not establish
 complete native sequence support, solver completeness or kernel admission.
+
+## Implementation checkpoint
+
+The adapter and owning-sort replay repair are implemented on the sequence-models
+lane. Two native pre-fix regressions separately demonstrated empty-sequence
+rejection and mixed-element acceptance. After repair,157 IR library tests and
+344 binding tests pass. Exact capability populations include the new sequence
+kind. Rust1.88 WASM target checking and IR/WASM all-target Clippy also pass. Native
+controls and portable extension gates remain required;the
+decision remains Proposed. See the lane notes for source-scoped evidence.

@@ -4,7 +4,23 @@ pub(super) const MAX_ELEMENTS: u32 = 4096;
 const SLOT_BITS: u64 = 128 * 8;
 
 pub(super) fn shape(node: &Node, deps: &[Shape]) -> Result<Option<Shape>, Failure> {
+    if let Node::Sequence { element, elements } = node {
+        return literal_shape(element, elements).map(Some);
+    }
     let (length, precision, closed, generic) = match node {
+        Node::SequenceVariable {
+            name: value,
+            element,
+        } => {
+            name(value)?;
+            let precision = match element.native()? {
+                Sort::BitVec(width) => width,
+                Sort::Float { exp, sig } => exp + sig,
+                Sort::RoundingMode => 3,
+                _ => 1,
+            };
+            (Some(0), precision, false, true)
+        }
         Node::SequenceEmpty { element } => {
             element.native()?;
             (Some(0), 1, true, true)
@@ -120,6 +136,161 @@ pub(super) fn value_json(value: NativeValue, sort: Sort) -> Result<Value, Failur
     Ok(json!({"kind":"sequence","element":super::sort_json(element)?,"elements":values}))
 }
 
+pub(super) fn element_key(
+    element: &query::function::ScalarSort,
+) -> Result<axeyum_ir::ArraySortKey, Failure> {
+    axeyum_ir::ArraySortKey::from_sort(element.native()?)
+        .ok_or_else(|| input("sequence element requires a scalar sort"))
+}
+fn scalar_node(
+    element: &query::function::ScalarSort,
+    value: &query::Literal,
+) -> Result<Node, Failure> {
+    use query::Literal;
+    let sort = element.native()?;
+    let valid = match (sort, value) {
+        (Sort::Bool, Literal::Bool { .. })
+        | (Sort::Int, Literal::Integer { .. })
+        | (Sort::Real, Literal::Real { .. }) => true,
+        (Sort::BitVec(width), Literal::BitVector { bits }) => bits.len() == width as usize,
+        (Sort::Float { exp, sig }, Literal::BitVector { bits }) => {
+            bits.len() == (exp + sig) as usize
+        }
+        (Sort::RoundingMode, Literal::BitVector { bits }) => bits.len() == 3,
+        _ => false,
+    };
+    if !valid {
+        return Err(input(
+            "sequence literal element differs from its scalar sort",
+        ));
+    }
+    value
+        .node()
+        .ok_or_else(|| input("sequence literal requires a scalar value"))
+}
+fn literal_shape(
+    element: &query::function::ScalarSort,
+    elements: &[query::Literal],
+) -> Result<Shape, Failure> {
+    element_key(element)?;
+    let count =
+        u32::try_from(elements.len()).map_err(|_| Failure::Resource("ir_sequence_length_limit"))?;
+    if count > MAX_ELEMENTS {
+        return Err(Failure::Resource("ir_sequence_length_limit"));
+    }
+    let levels = if count <= 1 {
+        0
+    } else {
+        u32::BITS - (count - 1).leading_zeros()
+    };
+    let mut precision = 1;
+    let mut depth = 1;
+    let mut allocations = 1_u32;
+    for value in elements {
+        let shape = scalar_node(element, value)?.shape(&[])?;
+        precision = precision.max(shape.precision);
+        depth = depth.max(shape.depth);
+        allocations = allocations
+            .checked_add(shape.allocations + 3)
+            .ok_or(Failure::Resource("ir_native_node_limit"))?;
+    }
+    Ok(Shape {
+        width: precision,
+        precision,
+        depth: depth + levels + 3,
+        closed: true,
+        allocations,
+        real: None,
+        sequence_length: Some(count),
+        generic_sequence: true,
+        retained_bits: retained_bits(count, precision) * u64::from(levels + 2),
+    })
+}
+pub(super) fn literal(
+    arena: &mut TermArena,
+    element: &query::function::ScalarSort,
+    elements: &[query::Literal],
+) -> Result<TermId, Failure> {
+    literal_shape(element, elements)?;
+    let sort = element.native()?;
+    if elements.is_empty() {
+        return Ok(arena.seq_empty(element_key(element)?));
+    }
+    let mut level = Vec::with_capacity(elements.len());
+    for value in elements {
+        let scalar = scalar_node(element, value)?.native_with_functions(arena, &[], &[])?;
+        let scalar = match sort {
+            Sort::Float { exp, sig } => arena.fp_from_bits(scalar, exp, sig)?,
+            Sort::RoundingMode => arena.rounding_mode_from_bits(scalar)?,
+            _ => scalar,
+        };
+        level.push(arena.seq_unit(scalar)?);
+    }
+    while level.len() > 1 {
+        let mut next = Vec::with_capacity(level.len().div_ceil(2));
+        for pair in level.chunks(2) {
+            next.push(if pair.len() == 2 {
+                arena.seq_concat(pair[0], pair[1])?
+            } else {
+                pair[0]
+            });
+        }
+        level = next;
+    }
+    Ok(level[0])
+}
+pub(super) fn validate_value(
+    value: &NativeValue,
+    key: axeyum_ir::ArraySortKey,
+    budget: &mut axeyum_ir::poly_big::admitted::Budget,
+) -> Result<(), Failure> {
+    let NativeValue::Seq(elements) = value else {
+        return Err(input("sequence binding requires a sequence value"));
+    };
+    if elements.len() > MAX_ELEMENTS as usize {
+        return Err(Failure::Resource("ir_sequence_length_limit"));
+    }
+    let sort = key
+        .to_sort()
+        .ok_or_else(|| input("nested sequences are not admitted"))?;
+    for value in elements {
+        value
+            .scalar_at_sort_admitted(sort, budget)
+            .map_err(query::replay_error)?;
+    }
+    Ok(())
+}
+pub(super) fn project(
+    value: &NativeValue,
+    element: &query::function::ScalarSort,
+    total: &mut u64,
+    budget: &mut axeyum_ir::poly_big::admitted::Budget,
+) -> Result<query::Literal, Failure> {
+    let NativeValue::Seq(elements) = value else {
+        return Err(input("sequence model requires a sequence value"));
+    };
+    if elements.len() > MAX_ELEMENTS as usize {
+        return Err(Failure::Resource("ir_sequence_length_limit"));
+    }
+    let slots = elements.len() as u64 * SLOT_BITS;
+    *total = total.saturating_add(slots);
+    if *total > MAX_BITS {
+        return Err(Failure::Resource("query_model_storage_limit"));
+    }
+    budget
+        .admit_boundary(elements.len() as u64 + 1, slots / 8, 0)
+        .map_err(|_| Failure::Resource("query_model_projection_admission_limit"))?;
+    let sort = element.native()?;
+    let values = elements
+        .iter()
+        .map(|value| query::function::project_value(value, sort, total, budget))
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(query::Literal::Sequence {
+        element: element.clone(),
+        elements: values,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -132,6 +303,119 @@ mod tests {
     }
     fn query(request: Value) -> Value {
         serde_json::from_str(&query_json(&request.to_string())).unwrap()
+    }
+
+    fn scalar_cases() -> Vec<(Value, Value)> {
+        vec![
+            (json!({"kind":"bool"}), json!({"kind":"bool","value":true})),
+            (
+                json!({"kind":"integer"}),
+                json!({"kind":"integer","value":"-170141183460469231731687303715884105729"}),
+            ),
+            (
+                json!({"kind":"real"}),
+                json!({"kind":"real","numerator":"170141183460469231731687303715884105728","denominator":"3"}),
+            ),
+            (
+                json!({"kind":"bit_vector","width":18}),
+                json!({"kind":"bit_vector","bits":"111111111111111111"}),
+            ),
+            (
+                json!({"kind":"float","exp":8,"sig":24}),
+                json!({"kind":"bit_vector","bits":"00111111100000000000000000000000"}),
+            ),
+            (
+                json!({"kind":"rounding_mode"}),
+                json!({"kind":"bit_vector","bits":"000"}),
+            ),
+        ]
+    }
+    #[test]
+    fn sequence_literals_and_variable_assignments_preserve_six_owning_sorts() {
+        for (element, scalar) in scalar_cases() {
+            for elements in [json!([]), json!([scalar.clone(), scalar.clone()])] {
+                let nodes = json!([
+                    {"op":"sequence_variable","name":"xs","element":element},
+                    {"op":"sequence","element":element,"elements":elements},
+                    {"op":"binary","kind":"eq","lhs":0,"rhs":1},
+                    {"op":"sequence_length","arg":1}
+                ]);
+                let built = build(nodes.clone(), None);
+                assert_eq!(built["status"], "ok", "{built}");
+                assert_eq!(
+                    built["nodes"][1]["evaluation"]["value"]["elements"], elements,
+                    "{built}"
+                );
+                let binding = json!({"node":0,"value":{"kind":"sequence","element":element,"elements":elements}});
+                let source = json!({"nodes":nodes,"assertions":[{"node":2}]});
+                let result = query(json!({"op":"replay","source":source,"bindings":[binding]}));
+                assert_eq!(result["status"], "verified", "{element}: {result}");
+                let absent = query(json!({"op":"replay","source":source,"bindings":[]}));
+                assert_eq!(absent["status"], "unknown", "{absent}");
+            }
+        }
+    }
+    #[test]
+    fn sequence_assignments_reject_wrong_sort_order_nested_and_false_values() {
+        let integer = json!({"kind":"integer"});
+        let a = json!({"kind":"integer","value":"-17"});
+        let b = json!({"kind":"integer","value":"23"});
+        let source = json!({"nodes":[
+            {"op":"sequence_variable","name":"xs","element":integer},
+            {"op":"sequence","element":integer,"elements":[a,b]},
+            {"op":"binary","kind":"eq","lhs":0,"rhs":1}
+        ],"assertions":[{"node":2}]});
+        let reversed = query(json!({"op":"replay","source":source,"bindings":[
+            {"node":0,"value":{"kind":"sequence","element":integer,"elements":[b,a]}}
+        ]}));
+        assert_eq!(reversed["status"], "rejected", "{reversed}");
+        for value in [
+            json!({"kind":"sequence","element":{"kind":"bool"},"elements":[]}),
+            json!({"kind":"sequence","element":integer,"elements":[{"kind":"bool","value":true}]}),
+            json!({"kind":"sequence","element":integer,"elements":[{"kind":"sequence","element":integer,"elements":[]}]}),
+        ] {
+            let result =
+                query(json!({"op":"replay","source":source,"bindings":[{"node":0,"value":value}]}));
+            assert_eq!(result["status"], "error", "{result}");
+        }
+    }
+    #[test]
+    fn compound_literals_charge_expanded_native_nodes_and_vector_slots() {
+        let node = json!({"op":"sequence","element":{"kind":"bool"},"elements":[{"kind":"bool","value":true},{"kind":"bool","value":false}]});
+        for (limits, reason) in [
+            (json!({"native_nodes":3}), "ir_native_node_limit"),
+            (json!({"cumulative_bits":100}), "ir_cumulative_bit_limit"),
+        ] {
+            let result = build(json!([node]), Some(limits));
+            assert_eq!(result["reason"], reason, "{result}");
+        }
+        let result = build(json!([node]), None);
+        assert_eq!(result["status"], "ok", "{result}");
+    }
+    #[test]
+    fn projected_generic_values_round_trip_even_when_empty_native_values_lose_sort() {
+        for (element, scalar) in scalar_cases() {
+            let sort: query::function::ScalarSort =
+                serde_json::from_value(element.clone()).unwrap();
+            for elements in [json!([]), json!([scalar])] {
+                let literal_value: query::Literal = serde_json::from_value(
+                    json!({"kind":"sequence","element":element,"elements":elements}),
+                )
+                .unwrap();
+                let node = literal_value.node().unwrap();
+                let mut arena = TermArena::new();
+                let term = node.native_with_functions(&mut arena, &[], &[]).unwrap();
+                let mut budget = axeyum_ir::poly_big::admitted::Budget::new(Default::default());
+                let native =
+                    axeyum_ir::eval_scalar_admitted(&arena, term, &Assignment::new(), &mut budget)
+                        .unwrap();
+                let projected = project(&native, &sort, &mut 0, &mut budget).unwrap();
+                assert_eq!(
+                    serde_json::to_value(projected).unwrap(),
+                    serde_json::to_value(literal_value).unwrap()
+                );
+            }
+        }
     }
 
     #[test]

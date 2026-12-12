@@ -255,6 +255,9 @@ fn parse(value: &Literal, budget: &mut Budget) -> Result<NativeValue, Failure> {
                     .collect(),
             )
         }
+        Literal::Sequence { .. } => {
+            return Err(input("function interpretations require scalar literals"));
+        }
         Literal::AlgebraicReal { .. } => return Err(input("algebraic import invariant")),
     })
 }
@@ -429,7 +432,7 @@ fn wire_slots(count: &mut usize, additional: usize, budget: &mut Budget) -> Resu
     }
     charge(additional, budget)
 }
-pub(super) fn project_value(
+pub(in crate::ir) fn project_value(
     value: &NativeValue,
     sort: Sort,
     total: &mut u64,

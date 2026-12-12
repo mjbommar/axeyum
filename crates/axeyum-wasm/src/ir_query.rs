@@ -70,7 +70,11 @@ impl Policy {
 }
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
-enum Literal {
+pub(in crate::ir) enum Literal {
+    Sequence {
+        element: function::ScalarSort,
+        elements: Vec<Literal>,
+    },
     String {
         code_points: Vec<u32>,
     },
@@ -94,8 +98,12 @@ enum Literal {
     },
 }
 impl Literal {
-    fn node(&self) -> Option<Node> {
+    pub(in crate::ir) fn node(&self) -> Option<Node> {
         Some(match self {
+            Self::Sequence { element, elements } => Node::Sequence {
+                element: element.clone(),
+                elements: elements.clone(),
+            },
             Self::String { code_points } => Node::String {
                 code_points: code_points.clone(),
             },
@@ -116,6 +124,12 @@ impl Literal {
     }
     fn matches(&self, variable: &Node) -> bool {
         match (self, variable) {
+            (
+                Self::Sequence { element, .. },
+                Node::SequenceVariable {
+                    element: expected, ..
+                },
+            ) => element.native().ok() == expected.native().ok(),
             (Self::String { .. }, Node::StringVariable { .. }) => true,
             (Self::Bool { .. }, Node::BoolVariable { .. })
             | (Self::Integer { .. }, Node::IntegerVariable { .. })
@@ -133,7 +147,7 @@ impl Literal {
 }
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
-struct Fraction {
+pub(in crate::ir) struct Fraction {
     numerator: String,
     denominator: String,
 }
@@ -202,7 +216,8 @@ enum Request {
 }
 fn variable_name(node: &Node) -> Option<&str> {
     match node {
-        Node::StringVariable { name }
+        Node::SequenceVariable { name, .. }
+        | Node::StringVariable { name }
         | Node::FloatVariable { name, .. }
         | Node::RoundingModeVariable { name }
         | Node::BoolVariable { name }
@@ -759,7 +774,9 @@ fn execute_in_mode(
                 .scalar_at_sort_admitted(sort, allowance)
                 .map_err(replay_error)?
         } else {
-            if value.sort() != sort {
+            if let Sort::Seq(key) = sort {
+                sequences::validate_value(&value, key, allowance)?;
+            } else if value.sort() != sort {
                 return Err(input("native binding sort mismatch"));
             }
             value
@@ -817,7 +834,7 @@ fn evaluation_limits_json() -> Value {
     let caps = axeyum_ir::poly_big::admitted::Limits::default();
     json!({"component_bits":caps.component_bits.to_string(),"work":caps.work.to_string(),"nominal_bytes":caps.bytes.to_string(),"coefficient_slots":caps.coefficients.to_string(),"degree":caps.degree,"matrix_dimension":caps.matrix_dimension,"refinements":caps.refinements.to_string()})
 }
-fn replay_error(error: IrError) -> Failure {
+pub(in crate::ir) fn replay_error(error: IrError) -> Failure {
     match error {
         IrError::AdmissionLimited(_) => Failure::Resource("query_evaluation_admission_limit"),
         other => other.into(),
@@ -833,7 +850,7 @@ pub fn query_json(request: &str) -> String {
     } else {
         let parsed = serde_json::from_str::<Request>(request).map_err(|e| input(&e.to_string()));
         let value = parsed.and_then(|r|match r {
-            Request::Capabilities=>Ok(json!({"status":"ok","construction_limits":ConstructionLimits::capabilities(),"methods":["plan","replay","solve","apply_function","export_smtlib"],"export_limits":export::Options::capabilities(),"export_semantics":"complete original query; scopes are provenance; canonical declaration names with source identity maps; serialization only, no solver verdict or proof","plans":["full","support","exact"],"empty_target_policy":"full plan; support without target symbols also uses a full plan","term_schema":"axeyum.ir.v1","binding_kinds":["bool","bit_vector","integer","real","algebraic_real","string"],"function_binding_targets":["function","function_name"],"function_signature_kinds":["bool","bit_vector","integer","real","float","rounding_mode"],"references":"source node indices and request-local scope creation indices","scope_semantics":"provenance; every assertion and assumption is active","source_digest":"SHA256 of canonical serialized source object","evaluation_limits":evaluation_limits_json(),"algebraic_semantics":"exact low-first integer polynomial and strict rational interval; independent unique-root checking; computed analysis, no kernel proof","assignment_semantics":"explicit typed variable/function bindings and rational division-by-zero interpretations; complete original dependencies required","search_limits":{"timeout_ms_max":60000,"conflicts_max":1000000,"native_nodes_max":MAX_NATIVE_NODES,"cnf_variables_max":262144,"cnf_clauses_max":1000000,"projected_value_bits_max":MAX_WIDTH,"projected_total_bits_max":MAX_BITS,"result_bytes_max":4194304},"search_semantics":"native scalar dispatch; SAT requires admitted original model replay; UNSAT is a native solver verdict without exported proof","limits":{"request_bytes":MAX_BYTES,"term_and_binding_nodes":MAX_NODES,"scopes":MAX_SCOPES,"label_bytes":MAX_LABEL_BYTES,"work_estimate":MAX_QUERY_WORK}})),
+            Request::Capabilities=>Ok(json!({"status":"ok","construction_limits":ConstructionLimits::capabilities(),"methods":["plan","replay","solve","apply_function","export_smtlib"],"export_limits":export::Options::capabilities(),"export_semantics":"complete original query; scopes are provenance; canonical declaration names with source identity maps; serialization only, no solver verdict or proof","plans":["full","support","exact"],"empty_target_policy":"full plan; support without target symbols also uses a full plan","term_schema":"axeyum.ir.v1","binding_kinds":["bool","bit_vector","integer","real","algebraic_real","string","sequence"],"function_binding_targets":["function","function_name"],"function_signature_kinds":["bool","bit_vector","integer","real","float","rounding_mode"],"references":"source node indices and request-local scope creation indices","scope_semantics":"provenance; every assertion and assumption is active","source_digest":"SHA256 of canonical serialized source object","evaluation_limits":evaluation_limits_json(),"algebraic_semantics":"exact low-first integer polynomial and strict rational interval; independent unique-root checking; computed analysis, no kernel proof","assignment_semantics":"explicit typed variable/function bindings and rational division-by-zero interpretations; complete original dependencies required","search_limits":{"timeout_ms_max":60000,"conflicts_max":1000000,"native_nodes_max":MAX_NATIVE_NODES,"cnf_variables_max":262144,"cnf_clauses_max":1000000,"projected_value_bits_max":MAX_WIDTH,"projected_total_bits_max":MAX_BITS,"result_bytes_max":4194304},"search_semantics":"native scalar dispatch; SAT requires admitted original model replay; UNSAT is a native solver verdict without exported proof","limits":{"request_bytes":MAX_BYTES,"term_and_binding_nodes":MAX_NODES,"scopes":MAX_SCOPES,"label_bytes":MAX_LABEL_BYTES,"work_estimate":MAX_QUERY_WORK}})),
             Request::ApplyFunction{interpretation,arguments}=>function::apply(interpretation,arguments),
             Request::Solve{source,plan,limits,expected_source_sha256}=>execute(source,plan,None,vec![],expected_source_sha256,Some(limits),vec![]),
             Request::ExportSmtlib{source,limits,expected_source_sha256}=>export::execute(source,limits,expected_source_sha256),
@@ -968,14 +985,18 @@ mod tests {
             {"op":"real_variable","name":"r"},{"op":"real","numerator":"1","denominator":"3"},{"op":"binary","kind":"eq","lhs":7,"rhs":8},
             {"op":"real_variable","name":"a"},{"op":"binary","kind":"real_mul","lhs":10,"rhs":10},{"op":"real","numerator":"2","denominator":"1"},{"op":"binary","kind":"eq","lhs":11,"rhs":12},
             {"op":"string_variable","name":"text"},{"op":"string","code_points":[0,55296,196607]},
-            {"op":"binary","kind":"eq","lhs":14,"rhs":15}
-        ],"assertions":[{"node":0},{"node":3},{"node":6},{"node":9},{"node":13},{"node":16}]});
+            {"op":"binary","kind":"eq","lhs":14,"rhs":15},
+            {"op":"sequence_variable","name":"xs","element":{"kind":"bool"}},
+            {"op":"sequence","element":{"kind":"bool"},"elements":[{"kind":"bool","value":true}]},
+            {"op":"binary","kind":"eq","lhs":17,"rhs":18}
+        ],"assertions":[{"node":0},{"node":3},{"node":6},{"node":9},{"node":13},{"node":16},{"node":19}]});
         let bindings = json!([boolean(0,true),
             {"node":1,"value":{"kind":"bit_vector","bits":"00101010"}},
             {"node":4,"value":{"kind":"integer","value":"-7"}},
             {"node":7,"value":{"kind":"real","numerator":"2","denominator":"6"}},
             {"node":10,"value":{"kind":"algebraic_real","polynomial":["-2","0","1"],"lower":{"numerator":"1","denominator":"1"},"upper":{"numerator":"2","denominator":"1"}}},
-            {"node":14,"value":{"kind":"string","code_points":[0,55296,196607]}}
+            {"node":14,"value":{"kind":"string","code_points":[0,55296,196607]}},
+            {"node":17,"value":{"kind":"sequence","element":{"kind":"bool"},"elements":[{"kind":"bool","value":true}]}}
         ]);
         let capabilities = call(json!({"op":"capabilities"}));
         let covered = bindings
@@ -993,7 +1014,7 @@ mod tests {
         assert_eq!(covered, advertised);
         let result = call(json!({"op":"replay","source":source,"bindings":bindings}));
         assert_eq!(result["status"], "verified");
-        assert_eq!(result["original_terms_checked"], 6);
+        assert_eq!(result["original_terms_checked"], 7);
         assert!(
             result["evaluation_admission"]["work"]
                 .as_str()

@@ -97,6 +97,9 @@ impl<'a> Admission<'a> {
             self.vector(elements.len())?;
             let mut output = Vec::with_capacity(elements.len());
             for element in elements {
+                if !crate::value::value_matches_sort(element, element_sort) {
+                    return Err(IrError::SortsDiffer(element_sort, element.sort()));
+                }
                 output.push(self.canonical_copy(element, element_sort)?);
             }
             return Ok(Value::Seq(output));
@@ -512,6 +515,91 @@ mod tests {
                 .unwrap();
                 assert_eq!(actual, expected);
             }
+        }
+    }
+
+    #[test]
+    fn admitted_sequence_assignment_rejects_mixed_scalar_elements() {
+        let mut arena = TermArena::new();
+        let symbol = arena
+            .declare("bools", Sort::Seq(crate::ArraySortKey::Bool))
+            .unwrap();
+        let term = arena.var(symbol);
+        let mut assignment = Assignment::new();
+        assignment.set(symbol, Value::Seq(vec![Value::Bool(true), Value::Int(1)]));
+        assert!(
+            crate::eval_scalar_admitted(
+                &arena,
+                term,
+                &assignment,
+                &mut Budget::new(Limits::default())
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn admitted_sequence_assignment_checks_owning_sort_for_empty_and_each_element() {
+        for (key, element) in [
+            (crate::ArraySortKey::Bool, Value::Bool(true)),
+            (crate::ArraySortKey::Int, Value::Int(-7)),
+            (crate::ArraySortKey::Real, Value::Real(Rational::integer(3))),
+            (
+                crate::ArraySortKey::BitVec(18),
+                Value::Bv {
+                    width: 18,
+                    value: 0x3ffff,
+                },
+            ),
+            (
+                crate::ArraySortKey::Float { exp: 8, sig: 24 },
+                Value::Bv {
+                    width: 32,
+                    value: 0x3f80_0000,
+                },
+            ),
+            (
+                crate::ArraySortKey::RoundingMode,
+                Value::Bv { width: 3, value: 0 },
+            ),
+        ] {
+            let mut arena = TermArena::new();
+            let symbol = arena.declare("xs", Sort::Seq(key)).unwrap();
+            let term = arena.var(symbol);
+            for elements in [vec![], vec![element.clone(), element.clone()]] {
+                let expected = Value::Seq(elements);
+                let mut assignment = Assignment::new();
+                assignment.set(symbol, expected.clone());
+                let actual = crate::eval_scalar_admitted(
+                    &arena,
+                    term,
+                    &assignment,
+                    &mut Budget::new(Limits::default()),
+                );
+                assert_eq!(actual.unwrap(), expected, "{key:?}");
+            }
+        }
+        let mut arena = TermArena::new();
+        let symbol = arena
+            .declare("bools", Sort::Seq(crate::ArraySortKey::Bool))
+            .unwrap();
+        let term = arena.var(symbol);
+        for bad in [
+            Value::Bool(true),
+            Value::Seq(vec![Value::Int(1)]),
+            Value::Seq(vec![Value::Bool(true), Value::Int(1)]),
+        ] {
+            let mut assignment = Assignment::new();
+            assignment.set(symbol, bad);
+            assert!(
+                crate::eval_scalar_admitted(
+                    &arena,
+                    term,
+                    &assignment,
+                    &mut Budget::new(Limits::default())
+                )
+                .is_err()
+            );
         }
     }
 

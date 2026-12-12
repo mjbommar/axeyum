@@ -86,9 +86,9 @@ be cancelled and the solver timeout input is disabled for these calls.
 constructs native queries, plans them, checks proposed assignments and searches
 for models. Both accept a JSON string and return a JSON string. Ask either
 function for `{"op":"capabilities"}` to discover its current operators and
-limits. These structured routes currently admit Bool, bit-vector, integer and
-rational Real terms. Broader sorts remain accessible through supported SMT-LIB
-routes while their structured adapters are being added.
+limits. These structured routes admit Bool, bit-vector, integer, rational Real, floating
+point, rounding-mode, string and flat scalar-sequence terms. Supported SMT-LIB
+routes also expose broader sorts while their structured adapters are added.
 
 ### Construct and inspect terms
 
@@ -1112,6 +1112,36 @@ Materialized sequences have at most 4096 elements. Construction charges nominal
 and admitted numeric evaluation budgets. Larger values can need raised
 construction allowances; exhaustion returns unknown. These logical reservations
 are not hard heap/time quotas. Scalar assignments can replay sequence formulas
-and complete queries can be exported. Free generic sequence variables and
-compound model literals remain pending; no new solver completeness or theorem
-admission is claimed.
+and complete queries can be exported. The variable/model extension is described
+below; no new solver completeness or theorem admission is claimed.
+
+### Generic sequence variables and exact assignments
+
+The structured sequence adapter accepts a literal with an owning scalar element
+sort and scalar value objects:
+
+```json
+{"op":"sequence","element":{"kind":"integer"},"elements":[
+  {"kind":"integer","value":"-17"},
+  {"kind":"integer","value":"23"}
+]}
+```
+
+Use `sequence_variable` with `name` and `element` to declare an open sequence.
+A query replay binding uses `{"kind":"sequence","element":...,"elements":[...]}`
+as its value. The owning element sort is mandatory for empty sequences too.
+FP and rounding-mode element values use exact bit-vector payloads; the owning
+sort supplies their semantic type. Nested and mismatched elements are rejected.
+Function signatures and interpretations remain scalar.
+
+Literal construction uses balanced native concatenation. Every embedded scalar
+counts toward the request's term-and-binding node ceiling, with additional
+native helper-node, precision, depth, retained-slot and work admission. Symbolic
+sequence shapes describe construction metadata; they do not constrain the
+mathematical length of a variable. Assignment-dependent evaluation uses the
+native admitted evaluator and recomputes replay shapes from supplied literals.
+
+Generic model projection retains the source element sort and exact values, then
+requires complete original-query assignment replay. Unsupported projections
+return `unknown`. This adapter is under native and portable validation; the
+earlier flat-constructor runtime checkpoint does not verify this extension.
