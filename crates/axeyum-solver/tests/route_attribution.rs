@@ -144,13 +144,8 @@ fn attribution_does_not_change_any_verdict() {
 
 /// Verdict invariance on the axis the corpus sweep passes over vacuously.
 ///
-/// `check_auto` runs a `memory_budget_decline` guard at entry;
-/// `check_auto_explained` does not. That is a pre-existing gap in the two
-/// functions' contract — the differential corpus in `tests/route_trace.rs`
-/// never sets `memory_limit_mb`, so it passes on this axis without testing it
-/// — and it would have become a real verdict change the moment attribution
-/// delegated to the explained path. `check_auto` now runs the guard ahead of
-/// the delegation so both paths are gated by it. This pins that.
+/// Both modes enter through check_auto before the private dispatch.
+/// The direct explained API has a separate guard tested in route_trace.rs.
 ///
 /// The positive control matters as much as the comparison: a memory budget so
 /// large that nothing declines would make this test agree trivially and prove

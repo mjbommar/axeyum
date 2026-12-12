@@ -623,3 +623,34 @@ fn quantified_valid_universal_sub_solve_does_not_own_the_recorded_features() {
          Int-only sub-solve inside valid-universal elimination:\n{trace}"
     );
 }
+
+/// The direct explained API bypasses the front-door attribution wrapper.
+/// Exercise the RSS guard on a trivial query that needs no SAT encoding.
+#[cfg(target_os = "linux")]
+#[test]
+fn direct_explanation_respects_entry_memory_limit() {
+    let mut arena = TermArena::new();
+    let x = arena.bv_var("x", 8).unwrap();
+    let equality = arena.eq(x, x).unwrap();
+    let assertions = [arena.not(equality).unwrap()];
+    let tight = SolverConfig {
+        memory_limit_mb: Some(1),
+        ..SolverConfig::default()
+    };
+    assert!(matches!(
+        check_auto(&mut arena, &assertions, &SolverConfig::default()).unwrap(),
+        CheckResult::Unsat
+    ));
+    let plain = check_auto(&mut arena, &assertions, &tight).unwrap();
+    let (explained, trace) = check_auto_explained(&mut arena, &assertions, &tight).unwrap();
+    for result in [plain, explained] {
+        let CheckResult::Unknown(reason) = result else {
+            panic!("expected entry refusal, got {result:?}");
+        };
+        assert_eq!(reason.kind, axeyum_solver::UnknownKind::MemoryLimit);
+        assert!(reason.detail.contains("check_auto entry"));
+    }
+    assert_eq!(trace.attempts().len(), 1);
+    assert!(trace.to_json().contains("check_auto entry"));
+    assert!(trace.decided_by().is_none());
+}

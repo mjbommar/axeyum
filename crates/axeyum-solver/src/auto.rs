@@ -3664,19 +3664,8 @@ pub fn check_auto(
     //
     // With the guard off this is one thread-local `Cell<bool>` read.
     //
-    // MEASURED DIVERGENCE, repaired here rather than inherited.
-    // `check_auto_explained` does NOT run `memory_budget_decline` at entry; only
-    // `check_auto` does. So a query under a memory budget that `check_auto`
-    // declines at the door would, if delegated naively, run the whole dispatch
-    // instead — a real verdict change, on exactly the axis `smtcomp_cli`'s
-    // `--memory-limit-mb` exercises. The entry guard therefore runs BEFORE the
-    // delegation and both paths return the same decline.
-    //
-    // This is a pre-existing gap in the two functions' contract, not one this
-    // lane introduced: the differential corpus in `tests/route_trace.rs` never
-    // sets `memory_limit_mb`, so it passes vacuously on this axis.
-    // `route_attribution_is_verdict_identical_under_a_memory_budget` in
-    // `tests/route_attribution.rs` pins the repaired behaviour.
+    // Guard before delegation. The attributed path calls the private parts
+    // function, so it shares this watchdog and never samples entry RSS twice.
     if let Some(decline) = memory_budget_decline(config, "check_auto entry") {
         return Ok(decline);
     }
@@ -4088,6 +4077,14 @@ pub fn check_auto_explained(
     assertions: &[TermId],
     config: &SolverConfig,
 ) -> Result<(CheckResult, RouteTrace), SolverError> {
+    // Direct callers bypass check_auto. Apply its resource policy before
+    // even the fast refuters, which can finish without another RSS probe.
+    if let Some(decline) = memory_budget_decline(config, "check_auto entry") {
+        let mut trace = RouteTrace::new();
+        trace.record_result("dispatch-early-exit", &decline);
+        return Ok((decline, trace));
+    }
+    let _memory_watchdog = crate::memory_budget::MemoryWatchdog::install(config);
     let (result, trace) = check_auto_explained_parts(arena, assertions, config);
     result.map(|result| (result, trace))
 }
