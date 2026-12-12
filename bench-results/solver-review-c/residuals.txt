@@ -1,0 +1,32 @@
+corpus/regression/cvc5/qf_abv/cvc5__cli__regress0__arrays__issue5925.smt2
+offline unsat-uncertified Ok(NothingToCheck(UncertifiedUnsat)) Ok(NothingToCheck(UncertifiedUnsat))
+array unavailable
+corpus/regression/cvc5/qf_abv/cvc5__cli__regress0__bv__issue8274.smt2
+offline unsat-drat Ok(Verified) Ok(Failed)
+array verified, empty subject rejected
+corpus/regression/cvc5/qf_abv/cvc5__cli__regress0__bv__issue9518_2.smt2
+offline unsat-drat Ok(Verified) Ok(Failed)
+array verified, empty subject rejected
+corpus/regression/uflia_induction/guarded_linear_closed_form.smt2
+residual 3 unsat unsat-arith-dpll Verified Failed Ok(ArithDpll)
+residual 6 unsat unsat-arith-dpll Verified Failed Ok(ArithDpll)
+induction Some(Unsat)
+corpus/regression/uflia_induction/guarded_linear_nonneg.smt2
+residual 3 unsat unsat-arith-dpll Verified Failed Ok(ArithDpll)
+residual 6 unsat unsat-arith-dpll Verified Failed Ok(ArithDpll)
+induction Some(Unsat)
+corpus/regression/uflia_induction/guarded_monotone_step.smt2
+residual 3 unsat unsat-arith-dpll Verified Failed Ok(ArithDpll)
+residual 6 unsat unsat-arith-dpll Verified Failed Ok(ArithDpll)
+induction Some(Unsat)
+corpus/regression/uflia_induction/guarded_parity_range.smt2
+residual 3 unsat unsat-arith-dpll Verified Failed Ok(ArithDpll)
+residual 6 unsat unsat-arith-dpll Verified Failed Ok(ArithDpll)
+induction Some(Unsat)
+corpus/regression/uflia_induction/guarded_false_base.smt2
+residual not refuted
+induction None
+corpus/regression/uflia_induction/guarded_false_step.smt2
+residual 3 unsat unsat-bool-simplification Verified Failed Ok(BoolSimplification)
+residual not refuted
+induction None

@@ -11,7 +11,7 @@ rg -n 'QF_LRA' docs/plan/archive/lanes/      # every archived lane that mentions
 rg -n '<lane-or-topic>' docs/plan/CATALOG.md  # find the file, then open it
 ```
 
-Counts: 801 archived lanes (191 not DONE when archived), 55 older archive files, 341 dated plan notes, 115 lane notes, 508 strand and planning documents.
+Counts: 801 archived lanes (191 not DONE when archived), 55 older archive files, 341 dated plan notes, 116 lane notes, 508 strand and planning documents.
 
 ## Lanes that were not DONE when archived
 
@@ -1228,6 +1228,7 @@ Result notes, designs, handoffs and earlier queues. Evidence for claims; never t
 |---|---|---|
 | 2026-12-12 | [`docs/plan/notes/wasm-roadmap-2026-12-12.md`](notes/wasm-roadmap-2026-12-12.md) | WASM handoff and remaining roadmap — 2026-12-12 |
 | 2026-12-12 | [`docs/plan/notes/solver-review-checklist.md`](notes/solver-review-checklist.md) | Complete SAT, SMT and reasoning stack review checklist |
+| 2026-12-12 | [`docs/plan/notes/solver-review-c.md`](notes/solver-review-c.md) | Solver review C — evidence, quantified search and telemetry |
 | 2026-12-12 | [`docs/plan/notes/solver-architecture.md`](notes/solver-architecture.md) | Solver architecture review and implementation order, 2026-12-12 |
 | 2026-12-11 | [`docs/plan/notes/wasm-topdown.md`](notes/wasm-topdown.md) | WASM top-down implementation — 2026-12-11 |
 | 2026-12-10 | [`docs/plan/notes/wasm-structural-control-replay.md`](notes/wasm-structural-control-replay.md) | Shared-expression structural control repair |

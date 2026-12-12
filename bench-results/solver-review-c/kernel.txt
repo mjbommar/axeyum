@@ -1,0 +1,33 @@
+revision 040cf91ffe8b0b5ae700634002982064b2230972
+cargo run -q --locked --release -j3 -p axeyum-lean-kernel --example nat_theorem_inventory
+coverage: groups=[nat] declarations=2108
+1263 theorems
+stdout sha256 0a86259a2f3766baf9d7465002ce19c4be8793145a1ca567fe4024f5447ecbdf
+cargo run -q --locked --release -j3 -p axeyum-lean-kernel --example int_theorem_inventory
+Int: 372 derived (372 with an EMPTY axiom footprint), 0 still asserted
+stdout sha256 9fb4e3a8b6cf5d926022a1f44c7b236df45f90457af653ba2ed521f7940ac804
+cargo run -q --locked --release -j3 -p axeyum-lean-kernel --example nat_axiom_inventory
+logic: axiom=0 opaque=0 quotient=0 total_trusted=0
+nat: axiom=0 opaque=0 quotient=0 total_trusted=0
+axreal: axiom=30 opaque=0 quotient=0 total_trusted=30
+integer: axiom=0 opaque=0 quotient=0 total_trusted=0
+rat: axiom=0 opaque=0 quotient=0 total_trusted=0
+string: axiom=0 opaque=0 quotient=0 total_trusted=0
+stdout sha256 1856f80218f8304ee19393449698fc2f9154e6f0ae65903bd1b5d6b502176553
+cargo run -q --locked --release -j3 -p axeyum-lean-kernel --example theorem_axiom_footprint
+nat: 1263 theorems, 1263 axiom-free, footprint min=0 mean=0.0 max=0, environment has 0 trusted declarations
+integer: 1650 theorems, 1650 axiom-free, footprint min=0 mean=0.0 max=0, environment has 0 trusted declarations
+axreal: 68 theorems, 38 axiom-free, footprint min=0 mean=1.5 max=5, environment has 30 trusted declarations
+stdout sha256 1e13d2de99d2a6dd7236332d4cefa54ac4336d83429bc183d947973d6d972c4a
+python3 scripts/validate-facts.py
+DEPENDS_DERIVED|kernel_facts=2586|named=2408|graph=3092|missing_edges=0
+2971 facts checked, 0 errors  (computed=5 conjectured=3 open=267 proved=2692 refuted=4)
+  2697 facts settled (['computed', 'proved']), 32 of those restate a sibling's proposition (`equivalent_to`) -- 2665 DISTINCT PROPOSITIONS ESTABLISHED
+  routes: cas-certificate=69(kernel-reconstructed=16,cas-internal=53) imported-kernel-lean=7 kernel-lean=2586 search-certificate=12 smt-clausal=10 smt-term-level=17; 2584 axiom-free on kernel-lean (not comparable across routes)
+  cas-certificate: 69 total -- kernel-reconstructed 16, cas-internal 53
+    of those 16 kernel-reconstructed, by what the kernel obligation establishes: combination 5, evaluation 8, identity 2, refl 1
+    1 of the 16 are NON-DISCRIMINATING (the obligation holds of every polynomial in place of the certificate's) and are disclosed as such -- do not quote 16 as reconstructions with geometric content
+  7 fact(s) on an IMPORTED route -- proof term checked here, authored elsewhere; not evidence of construction
+  4338 evidence row(s) checked by 2+ distinct checkers -- 1902 of those count the PRODUCING run as one of the two, so 2596 carry 2+ checks that are not the production itself
+  external: 254 settled elsewhere but not here (import backlog), 1154 unclassified
+  NOVEL -- established here, not settled in the literature: F:rado-r4-a5-b3, F:rado-r4-a5-b4

@@ -36,3 +36,32 @@ class EvidenceControls(unittest.TestCase):
         self.assertTrue(acceptable(report, dict(status="absent")))
         self.assertFalse(acceptable(report | dict(fragment="QfBv"), dict(status="absent")))
         self.assertFalse(acceptable(report | dict(changed=gap), dict(status="absent")))
+
+class SweepControls(unittest.TestCase):
+    def test_incomplete_or_stale_direct_sweep(self):
+        import json
+        from tempfile import TemporaryDirectory
+
+        summary = runpy.run_path(str(Path(__file__).parents[1] / "solver-review-evidence-summary.py"))
+        read = summary["read"]
+        rows = [json.loads(line) for line in Path("bench-results/solver-review-c/clausal.jsonl").read_text().splitlines()[:2]]
+        expected = {row["path"]: row["sha256"] for row in rows}
+        first, second = rows
+        with TemporaryDirectory() as root:
+            path = Path(root) / "sample.jsonl"
+
+            def check(sample):
+                path.write_text("".join(json.dumps(row) + "\n" for row in sample))
+                return read(path, expected, True)
+
+            self.assertEqual(list(check(rows)), list(expected))
+            for sample in ([first], [first, first], [first, second | dict(revision="other")],
+                           [first, second | dict(sha256="stale")],
+                           [first, second | dict(archive_sha256="other")],
+                           [first, second | dict(controls_ok=False)]):
+                with self.assertRaises(ValueError):
+                    check(sample)
+            for key, bad in (("verified", "false"), ("changed", "true"), ("lrat", "Some(false)"),
+                             ("gutted", "Ok(true)"), ("damaged", "Some(Ok(true))")):
+                with self.subTest(key=key), self.assertRaises(ValueError):
+                    check([first, second | dict(clausal=second["clausal"] | {key: bad})])

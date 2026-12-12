@@ -1,0 +1,77 @@
+"""Check coverage before summarizing C's source, export and direct replay results."""
+from collections import Counter, defaultdict
+from hashlib import sha256
+import json
+from pathlib import Path
+import re
+import runpy
+import sys
+
+driver = runpy.run_path(str(Path(__file__).with_name("solver-review-evidence.py")))
+archive = driver["ARCHIVE"]
+
+
+def read(path, expected, clausal):
+    rows = {}
+    builds = set()
+    digest = sha256(archive.read_bytes()).hexdigest()
+    for line in path.read_text().splitlines():
+        row = json.loads(line, object_pairs_hook=driver["PAIRS"]["unique_fields"])
+        if (not re.fullmatch("[0-9a-f]{40}", row["revision"])
+                or not re.fullmatch("[0-9a-f]{64}", row["binary_sha256"])
+                or (row["worker_timeout_s"], row.get("address_limit")) not in (
+                    [(60, None), (90, 8 * 1024**3)] if clausal else [(90, 8 * 1024**3)])):
+            raise ValueError("invalid build or limits")
+        subject = row["path"]
+        if (subject in rows or subject not in expected or row["sha256"] != expected[subject]
+                or row["archive_sha256"] != digest):
+            raise ValueError(f"duplicate or foreign subject: {subject}")
+        builds.add((row["revision"], row["binary_sha256"], row["worker_timeout_s"], row.get("address_limit")))
+        for mode in (("clausal",) if clausal else ("report", "proof")):
+            result = row[mode]
+            keys = {"status", "elapsed_ns"}
+            if result["status"] == "returned":
+                keys.update(driver["FIELDS"][mode].split())
+            elif mode != "proof" or result["status"] != "absent":
+                raise ValueError(f"incomplete {mode} for {subject}")
+            if set(result) != keys or any(type(result[k]) is not int or result[k] < 0
+                                          for k in keys if k.endswith(("_ns", "bytes"))):
+                raise ValueError(f"invalid fields for {subject}")
+        passed = (driver["clausal_ok"](row["clausal"]) if clausal
+                  else driver["acceptable"](row["report"], row["proof"]))
+        if not passed or row["controls_ok"] is not True:
+            raise ValueError(f"failed control: {subject}")
+        rows[subject] = row
+    if len(builds) != 1 or rows.keys() != expected.keys():
+        raise ValueError(f"incomplete or mixed sweep: {path}")
+    return rows
+
+
+def main(root):
+    load = runpy.run_path(str(Path(__file__).with_name("solver-review-route-coverage.py")))["validated_blocks"]
+    expected = {b["path"]: b["sha256"] for b in load(archive) if b["category"] == "unsat-unchecked"}
+    bv = {p: h for p, h in expected.items() if Path(p).parent.name == "qf_bv"}
+    if len(expected) != 88 or len(bv) != 33:
+        raise ValueError("changed baseline")
+    rows = read(root / "unsat.jsonl", expected, False)
+    direct = read(root / "clausal.jsonl", bv, True)
+    counts = defaultdict(Counter)
+    for path, row in rows.items():
+        report = row["report"]
+        for key in (Path(path).parent.name, "total"):
+            group = counts[key]
+            group["paths"] += 1
+            group["verified"] += report["fresh"] == "Ok(Verified)"
+            group["unfaithful"] += report["fresh"] == "Ok(NothingToCheck(UnfaithfulSubject))"
+            group["bare"] += report["fresh"] == "Ok(NothingToCheck(UncertifiedUnsat))"
+            group["unknown"] += report["kind"] == "unknown"
+            group["export"] += row["proof"]["status"] == "returned"
+            group["direct"] += path in direct
+    fields = "paths verified unfaithful bare unknown export direct".split()
+    print("family", *fields, sep="\t")
+    for key in sorted(counts, key=lambda k: (k == "total", k)):
+        print(key, *(counts[key][field] for field in fields), sep="\t")
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]))

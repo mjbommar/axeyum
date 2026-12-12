@@ -3,7 +3,7 @@
 **Status — open.** Inventory dated 2026-12-12 and anchored at `400fcfa53`. Every box starts open, including areas with earlier fixes. The [earlier review](solver-architecture.md) supplies leads and measurements. A passing suite, a benchmark improvement or a module name alone cannot close a review item.
 
 Review evidence and current denominators are in the [solver review record](solver-review-record.md).
-See the [A, B and C lane assignments](solver-review-lanes.md) for ownership, first tasks and handoffs.
+See the [A, B and C lane assignments](solver-review-lanes.md) for ownership, first tasks and handoffs. The [C evidence review](solver-review-c.md) distinguishes source replay from proof export and residual checking.
 
 **Objective.** Find where Axeyum loses correct answers, time, memory and checkable evidence. Account for every implementation, including alternate, disabled, experimental, direct-only, proof-only and unsupported paths. Finish the whole-system assessment before ranking architectural changes.
 

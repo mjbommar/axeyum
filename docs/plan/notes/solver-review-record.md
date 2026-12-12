@@ -1,7 +1,8 @@
 # Solver review record
 
 Work in progress against [the full checklist](solver-review-checklist.md).
-Baseline `74c93d269`, solver through `20c0cbec1`. The inventory is a work queue.
+Baseline `74c93d269`, solver through `20c0cbec1`. The [C review](solver-review-c.md) adds fresh evidence through `a7082e65e`
+and kernel counts at `040cf91ff`. The inventory is a work queue.
 No whole-system ranking or held-out evaluation has taken place.
 
 ## Scope and coverage
@@ -11,7 +12,7 @@ at the root. The first column identifies the inventory. A candidate row also
 gives line numbers in `auto.rs`. The script compares exact spellings and
 multiplicity using current Rust formatting. Changes in syntax, macro expansion,
 conditional compilation, nonliteral labels and wrappers require source review.
-The independent section 11 snippet also returned 27 crates and 2,351 baseline files and 2,353 after adding both diagnostics.
+The independent section 11 snippet also returned 27 crates and 2,351 baseline files and 2,353 after adding both diagnostics. The two C examples bring the current inventory to 2,355.
 
 | Inventory | Names matched | Fully reviewed |
 |---|---:|---:|
@@ -36,7 +37,7 @@ The independent section 11 snippet also returned 27 crates and 2,351 baseline fi
 | ProofFragment | 65/65 | 0/65 |
 | population | 37/37 | 0/37 |
 | crate | 27/27 | 0/27 |
-| file | 2353/2353 | 0/2353 |
+| file | 2355/2355 | 0/2355 |
 
 The 12 DispatchRoute members are included in the 45 wire labels. The remaining
 33 come from declare_routes!. Another 36 string literals appear directly in

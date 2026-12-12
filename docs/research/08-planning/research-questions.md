@@ -1238,6 +1238,11 @@ set is mirrored here so the standing register stays the entry point.
 
 ### Solver trace feedback
 
+- [x] How can fresh evidence checks preserve arithmetic literal identity and
+  avoid expanding oversized Alethe multipliers?
+  [ADR-8444](../09-decisions/adr-8444-evidence-replay-budgets.md)
+  records the replay order, resource checks and timed proof fallback.
+
 - [x] Can a route budget decline preserve the originating solver limit
   through both trace serializers without classifying prose?
   [ADR-8441](../09-decisions/adr-8441-trace-budget-kind.md) retains the
