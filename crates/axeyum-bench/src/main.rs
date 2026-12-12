@@ -64,7 +64,7 @@ mod run {
 
     use crate::certificate_process::{IsolatedStatus, certify_file_isolated};
 
-    const ARTIFACT_VERSION: u32 = 39;
+    const ARTIFACT_VERSION: u32 = 40;
     const CORPUS_MANIFEST_VERSION: u64 = 1;
     const CONTENT_HASH_PREFIX: &str = "sha256:";
     const DETERMINISM_PROFILE: &str = "axeyum-bench-fixed-seeds-v1";
@@ -6477,6 +6477,19 @@ mod run {
         serde_json::to_string_pretty(&artifact).map_err(|e| format!("render artifact: {e}"))
     }
 
+    // The benchmark inherits these settings from the process. Record
+    // normalized solver defaults, independently of whether a route consumes
+    // them. A requested preference does not imply a model was changed.
+    fn solver_defaults_record() -> JsonValue {
+        let config = SolverConfig::default();
+        json!({
+            "model_preference": config.model_preference.as_str(),
+            "forced_phase": config.model_preference.forced_phase(),
+            "canonical_constraint_cache": config.canonical_constraint_cache,
+            "warm_keep_trail": config.warm_keep_trail,
+        })
+    }
+
     fn artifact_config_record(args: &Args, identity: &ArtifactIdentity<'_>) -> JsonValue {
         let manifest = identity.corpus_manifest;
         let mut record = json!({
@@ -6540,6 +6553,7 @@ mod run {
             "experiment": experiment_identity_record(identity.experiment),
         });
         if let JsonValue::Object(fields) = &mut record {
+            fields.insert("solver_defaults".to_owned(), solver_defaults_record());
             fields.insert(
                 "end_to_end_process_timeout_ms".to_owned(),
                 json!(args.end_to_end_process_timeout_ms),
@@ -7230,6 +7244,7 @@ mod run {
     ) -> String {
         let mut hash = FNV_OFFSET;
         update_hash(&mut hash, &ARTIFACT_VERSION.to_le_bytes());
+        update_hash(&mut hash, solver_defaults_record().to_string().as_bytes());
         update_hash(&mut hash, args.dir.display().to_string().as_bytes());
         update_hash(&mut hash, &args.timeout_ms.to_le_bytes());
         update_hash(&mut hash, &usize_to_u64(args.jobs).to_le_bytes());

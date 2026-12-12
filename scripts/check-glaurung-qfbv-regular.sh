@@ -91,10 +91,20 @@ artifact_path, policy = sys.argv[1:]
 with open(artifact_path, encoding="utf-8") as handle:
     artifact = json.load(handle)
 
-if artifact.get("version") != 39:
+if artifact.get("version") != 40:
     raise SystemExit(
-        f"glaurung-qfbv-regular: expected artifact v39, got {artifact.get('version')!r}"
+        f"glaurung-qfbv-regular: expected artifact v40, got {artifact.get('version')!r}"
     )
+
+defaults = artifact.get("config", {}).get("solver_defaults")
+if not (
+    isinstance(defaults, dict)
+    and defaults.get("model_preference") == "any"
+    and defaults.get("forced_phase", "missing") is None
+    and defaults.get("canonical_constraint_cache") is False
+    and defaults.get("warm_keep_trail") is True
+):
+    raise SystemExit("glaurung-qfbv-regular: solver defaults missing or changed")
 
 summary = artifact["summary"]
 files = summary["files"]

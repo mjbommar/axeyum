@@ -187,6 +187,23 @@ class BitLoweringMemoProfileTests(unittest.TestCase):
         self.assertTrue(report["accepted"])
         self.assertEqual(report["memo_totals"]["occupied"], 6)
 
+    def test_v40_requires_policy_and_matching_versions(self) -> None:
+        baseline = artifact("btree-v1")
+        candidate = artifact("dense-v1")
+        candidate["version"] = 40
+        with self.assertRaisesRegex(RuntimeError, "solver defaults"):
+            analyze(candidate, "dense-v1")
+        candidate["config"]["solver_defaults"] = {
+            "model_preference": "any",
+            "forced_phase": None,
+            "canonical_constraint_cache": False,
+            "warm_keep_trail": True,
+        }
+        before = analyze(baseline, "btree-v1")
+        after = analyze(candidate, "dense-v1")
+        with self.assertRaisesRegex(RuntimeError, "version drift"):
+            MODULE.compare_artifacts(baseline, candidate, before, after)
+
     def test_rejects_digest_and_invariant_mutations(self) -> None:
         value = artifact("btree-v1")
         value["instances"][0]["layer_attribution"]["bit_lowering_memo"]["digests"]["cnf_fnv64"] = "BAD"

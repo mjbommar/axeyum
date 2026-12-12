@@ -64,7 +64,7 @@ fn complete_worker_self_rechecks_and_hard_timeout_stays_in_denominator() {
     .unwrap();
 
     let completed = run_benchmark(&root, &root.join("completed.json"), 5000);
-    assert_eq!(completed["version"], 39);
+    assert_eq!(completed["version"], 40);
     assert_eq!(completed["summary"]["end_to_end_unsat"]["attempted"], 1);
     assert_eq!(completed["summary"]["end_to_end_unsat"]["certified"], 1);
     assert_eq!(completed["summary"]["end_to_end_unsat"]["hard_timeouts"], 0);
@@ -92,5 +92,65 @@ fn complete_worker_self_rechecks_and_hard_timeout_stays_in_denominator() {
             .contains("killed and reaped")
     );
 
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn policy_identity_tracks_normalized_settings_in_separate_processes() {
+    use std::collections::BTreeSet;
+    let root = temp_dir();
+    fs::write(
+        root.join("choice.smt2"),
+        "(set-logic QF_BV)(declare-const x (_ BitVec 8))(assert (bvugt x #x00))(check-sat)",
+    )
+    .unwrap();
+    let out = root.join("result.json");
+    let run = |pref, phase, cache, trail| {
+        let output = Command::new(env!("CARGO_BIN_EXE_axeyum-bench"))
+            .arg(&root)
+            .args(["--backend", "sat-bv", "--jobs", "1", "--out"])
+            .arg(&out)
+            .env("AXEYUM_MODEL_PREFERENCE", pref)
+            .env("AXEYUM_MODEL_PREFERENCE_PHASE", phase)
+            .env("AXEYUM_CANONICAL_CACHE", cache)
+            .env("AXEYUM_WARM_KEEP_TRAIL", trail)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let result: Value = serde_json::from_slice(&fs::read(&out).unwrap()).unwrap();
+        assert_eq!(result["summary"]["decided"], 1);
+        let config = &result["config"];
+        let policy = &config["solver_defaults"];
+        assert_eq!(
+            policy["model_preference"],
+            if pref == "prefer-zero" { "zero" } else { pref }
+        );
+        assert_eq!(
+            policy["forced_phase"],
+            if phase == "on" && pref != "any" {
+                Value::Bool(false)
+            } else {
+                Value::Null
+            }
+        );
+        assert_eq!(policy["canonical_constraint_cache"], cache == "on");
+        assert_eq!(policy["warm_keep_trail"], trail == "on");
+        config["config_hash"].as_str().unwrap().to_owned()
+    };
+    let zero = run("zero", "off", "off", "on");
+    assert_eq!(zero, run("prefer-zero", "off", "off", "on"));
+    let identities = BTreeSet::from([
+        zero,
+        run("any", "off", "off", "on"),
+        run("least-unsigned", "off", "off", "on"),
+        run("zero", "on", "off", "on"),
+        run("zero", "off", "on", "on"),
+        run("zero", "off", "off", "off"),
+    ]);
+    assert_eq!(identities.len(), 6);
     fs::remove_dir_all(root).unwrap();
 }

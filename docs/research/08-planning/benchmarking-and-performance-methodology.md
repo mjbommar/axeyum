@@ -870,6 +870,14 @@ until resume happens to accept it.
   ADR-0300 requires a committed v39 BTree baseline before the dense candidate
   is built, then exact structural comparison before any separately built
   unprofiled timing pair.
+  Artifact v40 includes normalized `config.solver_defaults` in the configuration
+  hash. These are the process defaults for model preference, effective forced
+  phase (null or false), canonical constraint caching and warm trail retention.
+  A route may ignore a setting. Record actual model changes separately. Do
+  not impute defaults to v39 artifacts or mix versions in a matched pair.
+  The historical ADR-0300 timing validator still requires the registered v39
+  builds. The profile reader accepts same-version pairs and requires the
+  shipped defaults for v40.
 - Timeout regressions must pin the exact pathological public or minimized query
   and exercise both admission outcomes: deterministic oversized refusal before
   allocation and cooperative expiry inside admitted superlinear work. Every

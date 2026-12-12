@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate ADR-0300's v39 memo profile and optional dense comparison."""
+"""Validate ADR-0300's v39/v40 memo profile and optional dense comparison."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from typing import Any
 
 
 SCHEMA = "axeyum.bit-lowering-memo-profile-analysis.v1"
-ARTIFACT_VERSION = 39
+ARTIFACT_VERSIONS = (39, 40)
 MANIFEST_SHA256 = "7818686bc26c56646775eb2f557e1e4edb36e4e8254a8c410fe0333da1ba2064"
 FAMILIES = {
     "arithmetic": 36,
@@ -123,9 +123,19 @@ def load_json(path: Path) -> dict[str, Any]:
 
 
 def validate_config(artifact: dict[str, Any], *, manifest_sha256: str) -> None:
-    require(artifact.get("version") == ARTIFACT_VERSION, "artifact version is not v39")
+    require(artifact.get("version") in ARTIFACT_VERSIONS, "unexpected artifact version")
     config = artifact.get("config")
     require(isinstance(config, dict), "artifact config is missing")
+    if artifact["version"] == 40:
+        defaults = config.get("solver_defaults")
+        require(
+            isinstance(defaults, dict)
+            and defaults.get("model_preference") == "any"
+            and defaults.get("forced_phase", "missing") is None
+            and defaults.get("canonical_constraint_cache") is False
+            and defaults.get("warm_keep_trail") is True,
+            "solver defaults missing or changed",
+        )
     expected = {
         "backend_kind": "sat-bv",
         "logic": "QF_BV",
@@ -353,6 +363,7 @@ def compare_artifacts(
     baseline_report: dict[str, Any],
     candidate_report: dict[str, Any],
 ) -> dict[str, Any]:
+    require(candidate["version"] == baseline["version"], "artifact version drift")
     for key in ("config_hash", "corpus_hash"):
         require(candidate["config"].get(key) == baseline["config"].get(key), f"{key} drift")
     before_environment = baseline["config"].get("experiment", {}).get("environment_hash")

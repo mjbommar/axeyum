@@ -78,7 +78,13 @@ class GlaurungRegularGateTests(unittest.TestCase):
                     out = args[args.index("--out") + 1]
                     files = 128
                     artifact = {
-                        "version": 39,
+                        "version": 40,
+                        "config": {"solver_defaults": {
+                            "model_preference": os.environ.get("FAKE_POLICY", "any"),
+                            "forced_phase": None,
+                            "canonical_constraint_cache": False,
+                            "warm_keep_trail": True,
+                        }},
                         "summary": {
                             "files": files,
                             "decided": files,
@@ -129,6 +135,9 @@ class GlaurungRegularGateTests(unittest.TestCase):
 
             completed = self.run_gate(env)
             invocations = [json.loads(line) for line in log.read_text().splitlines()]
+            drift = self.run_gate({**env, "FAKE_POLICY": "zero"})
+            self.assertNotEqual(drift.returncode, 0)
+            self.assertIn("solver defaults", drift.stderr)
 
         self.assertEqual(completed.returncode, 0, completed.stderr)
         self.assertEqual(len(invocations), 2)
