@@ -1,15 +1,192 @@
 //! Read SMT-LIB paths from stdin and emit one JSON record per file.
 //! Lexical command counts include commands after exit. No solving occurs.
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::fmt::Write;
 use std::io;
 use std::process::ExitCode;
 
-use axeyum_smtlib::{SmtError, parse_script, read_all};
+use axeyum_ir::{Op, Sort, TermNode};
+use axeyum_smtlib::{Script, ScriptCommand, SmtError, parse_script, read_all};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
-fn inventory(text: &str, reader_only: bool) -> Value {
+// Exhaustive matches give a compilation error on inventory drift. Payloads
+// (e.g. widths and symbol IDs) never enter the categorical coverage key.
+macro_rules! variant {
+    ($item:expr, $kind:ident, $($name:ident),+ $(,)?) => {
+        match $item { $($kind::$name { .. } => stringify!($name),)+ }
+    };
+}
+
+fn op_name(op: Op) -> &'static str {
+    variant!(
+        op,
+        Op,
+        Apply,
+        BoolAnd,
+        BoolImplies,
+        BoolNot,
+        BoolOr,
+        BoolXor,
+        Bv2Nat,
+        BvAdd,
+        BvAnd,
+        BvAshr,
+        BvComp,
+        BvLshr,
+        BvMul,
+        BvNand,
+        BvNeg,
+        BvNor,
+        BvNot,
+        BvOr,
+        BvSdiv,
+        BvSge,
+        BvSgt,
+        BvShl,
+        BvSle,
+        BvSlt,
+        BvSmod,
+        BvSrem,
+        BvSub,
+        BvUdiv,
+        BvUge,
+        BvUgt,
+        BvUle,
+        BvUlt,
+        BvUrem,
+        BvXnor,
+        BvXor,
+        Concat,
+        ConstArray,
+        DtConstruct,
+        DtSelect,
+        DtTest,
+        Eq,
+        Exists,
+        Extract,
+        Forall,
+        FpFromBits,
+        Int2Bv,
+        IntAbs,
+        IntAdd,
+        IntDiv,
+        IntGe,
+        IntGt,
+        IntLe,
+        IntLt,
+        IntMod,
+        IntMul,
+        IntNeg,
+        IntPow2,
+        IntSub,
+        IntToReal,
+        Ite,
+        RealAdd,
+        RealDiv,
+        RealGe,
+        RealGt,
+        RealIsInt,
+        RealLe,
+        RealLt,
+        RealMul,
+        RealNeg,
+        RealSub,
+        RealToInt,
+        RotateLeft,
+        RotateRight,
+        RoundingModeFromBits,
+        Select,
+        SeqConcat,
+        SeqEmpty,
+        SeqLen,
+        SeqUnit,
+        SignExt,
+        Store,
+        ZeroExt
+    )
+}
+
+/// Count distinct reachable nodes once per file and root command kind.
+/// These are translated terms. No claim of executing a check or supporting
+/// the source-level operator follows from an IR node.
+fn typed_coverage(script: &Script) -> Value {
+    let mut stack = Vec::new();
+    for command in &script.commands {
+        match command {
+            ScriptCommand::Assert(root) => stack.push(("assert", *root)),
+            ScriptCommand::CheckSatAssuming(roots) => {
+                stack.extend(roots.iter().map(|&t| ("check-sat-assuming", t)));
+            }
+            ScriptCommand::GetValue(roots) => {
+                stack.extend(roots.iter().map(|(_, t)| ("get-value", *t)));
+            }
+            ScriptCommand::Push(_)
+            | ScriptCommand::Pop(_)
+            | ScriptCommand::CheckSat
+            | ScriptCommand::ResetAssertions
+            | ScriptCommand::GetAssertions
+            | ScriptCommand::SetLogic(_)
+            | ScriptCommand::SetOption { .. }
+            | ScriptCommand::GetModel
+            | ScriptCommand::GetUnsatCore
+            | ScriptCommand::GetProof
+            | ScriptCommand::Echo(_)
+            | ScriptCommand::UnansweredOutput(_) => {}
+        }
+    }
+    for &(root, maximize) in &script.objectives {
+        stack.push((if maximize { "maximize" } else { "minimize" }, root));
+    }
+    let mut seen = HashSet::new();
+    let mut counts = BTreeMap::new();
+    while let Some((command, term)) = stack.pop() {
+        if !seen.insert((command, term)) {
+            continue;
+        }
+        let sort = variant!(
+            script.arena.sort_of(term),
+            Sort,
+            Array,
+            BitVec,
+            Bool,
+            Datatype,
+            Float,
+            Int,
+            Real,
+            RoundingMode,
+            Seq,
+            Uninterpreted
+        );
+        let node = script.arena.node(term);
+        let operator = if let TermNode::App { op, args } = node {
+            stack.extend(args.iter().map(|&child| (command, child)));
+            op_name(*op)
+        } else {
+            variant!(
+                node,
+                TermNode,
+                App,
+                BoolConst,
+                BvConst,
+                IntConst,
+                RealConst,
+                Symbol,
+                WideBvConst,
+                WideIntConst
+            )
+        };
+        *counts.entry((command, sort, operator)).or_insert(0_usize) += 1;
+    }
+    json!(
+        counts
+            .into_iter()
+            .map(|((command, sort, operator), n)| (command, sort, operator, n))
+            .collect::<Vec<_>>()
+    )
+}
+
+fn inventory(text: &str, reader_only: bool, coverage: bool) -> Value {
     let mut logics = Vec::new();
     let mut commands = BTreeMap::new();
     let mut invalid_commands = 0;
@@ -47,6 +224,9 @@ fn inventory(text: &str, reader_only: bool) -> Value {
             } else {
                 "typed"
             });
+            if coverage && script.word_only_fallback.is_none() {
+                row["typed_coverage"] = typed_coverage(&script);
+            }
             row["parser_logic"] = json!(script.logic);
             row["parser_checks"] = json!(script.check_sats);
             row["declared_status"] = json!(script.status);
@@ -66,10 +246,11 @@ fn inventory(text: &str, reader_only: bool) -> Value {
 }
 
 fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
-    let reader_only = match std::env::args().skip(1).collect::<Vec<_>>().as_slice() {
-        [] => false,
-        [flag] if flag == "--reader-only" => true,
-        _ => return Err("usage: input_inventory [--reader-only] < paths.txt".into()),
+    let (reader_only, coverage) = match std::env::args().skip(1).collect::<Vec<_>>().as_slice() {
+        [] => (false, false),
+        [flag] if flag == "--reader-only" => (true, false),
+        [flag] if flag == "--coverage" => (false, true),
+        _ => return Err("usage: input_inventory [--reader-only|--coverage] < paths.txt".into()),
     };
     let mut count = 0;
     let mut unreadable = 0;
@@ -81,7 +262,7 @@ fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
                 for byte in Sha256::digest(text.as_bytes()) {
                     write!(digest, "{byte:02x}")?;
                 }
-                let mut row = inventory(&text, reader_only);
+                let mut row = inventory(&text, reader_only, coverage);
                 row["sha256"] = json!(digest);
                 row["bytes"] = json!(text.len());
                 row
@@ -101,4 +282,33 @@ fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
     } else {
         ExitCode::FAILURE
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn count_shared_nodes_once_per_command_class() {
+        let row = inventory(
+            "(set-logic QF_UF)(declare-const a Bool)(assert a)(assert (and a a))
+             (check-sat-assuming (a))(get-value (a))",
+            false,
+            true,
+        );
+        assert_eq!(
+            row["typed_coverage"],
+            json!([
+                ["assert", "Bool", "BoolAnd", 1],
+                ["assert", "Bool", "Symbol", 1],
+                ["check-sat-assuming", "Bool", "Symbol", 1],
+                ["get-value", "Bool", "Symbol", 1]
+            ])
+        );
+        assert!(
+            inventory("(assert missing)", false, true)
+                .get("typed_coverage")
+                .is_none()
+        );
+    }
 }

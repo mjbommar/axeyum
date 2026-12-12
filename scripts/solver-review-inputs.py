@@ -38,10 +38,12 @@ def sources(which):
     return memberships
 
 
-def attempt(binary, path, timeout, reader_only=False):
+def attempt(binary, path, timeout, reader_only=False, coverage=False):
     args = ["prlimit", "--as=3221225472", "--stack=134217728", "--core=0", "--", binary]
     if reader_only:
         args.append("--reader-only")
+    elif coverage:
+        args.append("--coverage")
     start = time.monotonic_ns()
     try:
         child = subprocess.run(args, input=path + "\n", text=True, capture_output=True,
@@ -65,6 +67,7 @@ def summarize(files, stream):
     rows = {}
     runs = set()
     groups = defaultdict(Counter)
+    coverage_modes = set()
     by_hash = defaultdict(list)
     logic_commands = defaultdict(Counter)
     statuses = ("typed", "word_only", "unsupported", "term_error", "syntax",
@@ -76,6 +79,9 @@ def summarize(files, stream):
             raise ValueError(f"Duplicate path or membership mismatch for {path}")
         runs.add(tuple(row[k] for k in ("revision", "binary_sha256", "jobs", "timeout_s")))
         status = row["parse"]
+        coverage_modes.add(row.get("coverage", False))
+        if ("typed_coverage" in row) != (row.get("coverage", False) and status == "typed"):
+            raise ValueError(f"Missing or unexpected typed coverage for {path}")
         if status not in statuses:
             raise ValueError(f"Unhandled outcome {status} for {path}")
         if status in ("typed", "word_only"):
@@ -97,7 +103,7 @@ def summarize(files, stream):
         rows[path] = row
         for name in files[path]:
             groups[name][status] += 1
-    if len(runs) != 1 or rows.keys() != files.keys():
+    if len(coverage_modes) != 1 or len(runs) != 1 or rows.keys() != files.keys():
         raise ValueError(f"Expected one run with {len(files)} paths, got {len(runs)} runs and {len(rows)} paths")
     return {
         "revision_binary_jobs_timeout": next(iter(runs)),
@@ -115,6 +121,7 @@ def summarize(files, stream):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("population", choices=["all", "tracked", "pinned"])
+    parser.add_argument("--coverage", action="store_true")
     parser.add_argument("--jobs", type=int, default=5)
     parser.add_argument("--timeout", type=int, default=12)
     parser.add_argument("--summarize", type=argparse.FileType("r"),
@@ -133,7 +140,7 @@ def main():
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
 
     def scan(path):
-        row = attempt(binary, path, args.timeout)
+        row = attempt(binary, path, args.timeout, coverage=args.coverage)
         if row["parse"] in {"timeout", "process_error"}:
             # Preserve the first failure even when lexical inspection succeeds.
             retry = attempt(binary, path, args.timeout, reader_only=True)
@@ -142,7 +149,7 @@ def main():
                 if key in retry:
                     row[key] = retry[key]
         row.update(populations=files[path], binary_sha256=digest, revision=revision,
-                   jobs=args.jobs, timeout_s=args.timeout)
+                   jobs=args.jobs, timeout_s=args.timeout, coverage=args.coverage)
         return row
 
     counts = Counter()
