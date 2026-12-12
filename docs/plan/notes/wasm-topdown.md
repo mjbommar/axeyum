@@ -1744,3 +1744,19 @@ positive/rejected query replay; updated303/Clippy2488 running. Native FP75
 unsigned, minimum signed, zero, ties/all modes, overflow, replay and refusals.
 Both JavaScript files pass node --check. Prospective combined count29278 derives
 from previous29226 plus52; execution remains pending.
+
+### Integer conversion validation frame started
+
+Binding2488 terminal0:303 tests and all-target Clippy PASS. Independent audit
+compares compiled --list population with303 executed successful names, binary
+and log hashes and2449 source hashes at immutable efede9554. Receipt:
+/var/tmp/axeyum-wasm-fp-integer-binding-native-v2-population-audit.json.
+
+Stable validation checkout fast-forwarded to efede9554 after all conversion
+frame drivers were terminal. Integer release63124/debug71385 builds and
+isolated native guard controls31703 started. Preexecution runtime authority
+contains29 files and prospective29278 checks (29226+52), UI430; no runtime pass
+claimed. Drivers preserve the same stable cache/checkouts and retained historical
+artifacts. Merge hygiene38275 passed available checks; combined command exit2
+comes from pinned recount/no subject, not a failing pin count. Shape duplicates
+and kernel projection remain unavailable. Native FP75 suite88760 is still live.
