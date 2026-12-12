@@ -771,3 +771,21 @@ while preserving the stored IDs. The parser's prefix-count projection
 also needs to accommodate a retired ID between two visible declarations.
 A later declaration must receive a fresh ID even when it has the same
 signature. Validate both query models after parsing the whole batch.
+
+### Constant-array alias declaration guard
+
+On the prior release, the constant-array rewrite returned UNSAT when
+the alias was undeclared, a Boolean, an unapplied unary function, or
+declared inside an already popped scope. The rewrite could erase the
+original declaration and equality before type checking. It now requires
+one preceding depth-zero constant declaration in the current reset
+epoch, with the same textual sort as the constant-array base. This
+conservative check can decline inlining for sort aliases and scoped
+global declarations. Duplicate declarations also disable the rewrite.
+
+Both front doors reject the four missing or mismatched declaration
+controls. Parser tests show that pop and reset cases retain the
+declaration and original equality for the forthcoming lifetime check.
+Both valid declaration spellings still decide UNSAT. The 21-test
+desugaring soundness suite passed. This change does not retire arena
+names or repair historical model projection.
