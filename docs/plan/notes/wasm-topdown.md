@@ -1820,3 +1820,12 @@ node/depth reservation, equivalent fractions, syntax/zero errors and original
 positive/rejected replay. Full305/Clippy67773 running; native76/Clippy53333
 remains pending. ADR5740 and guide updated. WASM runtime and negative controls
 remain required.
+
+### Rational conversion shared runtime prepared
+
+Native76/FP Clippy53333 terminal0 (76 tests138.42s). Binding305 tests PASS;
+all-target Clippy67773 still live. Added shared67 prospective runtime assertions:
+small/promoted numerator and denominator, signed directed tiny/near-one values,
+normalization, original positive/rejected replay, invalid inputs and admission
+refusal. Both JavaScript modules pass node --check. Prospective aggregate29345
+(29278+67),UI430; no WASM execution claim.
