@@ -2138,3 +2138,41 @@ fn a_wide_integer_value_has_no_scalar_bit_encoding() {
         })
     ));
 }
+
+#[test]
+fn unbound_user_declarations_keep_their_terms_and_ids() {
+    let mut arena = TermArena::new();
+    let symbol = arena.declare("x", Sort::Bool).unwrap();
+    let internal = arena.declare_internal("x", Sort::Bool).unwrap();
+    let term = arena.var(symbol);
+    let function = arena.declare_fun("f", &[Sort::Bool], Sort::Bool).unwrap();
+    let internal_function = arena
+        .declare_internal_fun("f", &[Sort::Bool], Sort::Bool)
+        .unwrap();
+    let call = arena.apply(function, &[term]).unwrap();
+
+    assert!(!arena.unbind_symbol(internal));
+    assert!(!arena.unbind_function(internal_function));
+    assert!(arena.unbind_symbol(symbol));
+    assert!(arena.unbind_function(function));
+    assert_eq!(arena.find_symbol("x"), None);
+    assert_eq!(arena.find_function("f"), None);
+    assert_eq!(arena.find_internal_symbol("x"), Some(internal));
+    assert_eq!(arena.find_internal_function("f"), Some(internal_function));
+
+    let next_symbol = arena.declare("x", Sort::Bool).unwrap();
+    let next_function = arena.declare_fun("f", &[Sort::Int], Sort::Int).unwrap();
+    assert_ne!(next_symbol, symbol);
+    assert_ne!(next_function, function);
+    assert!(!arena.unbind_symbol(symbol));
+    assert!(!arena.unbind_function(function));
+    assert_eq!(arena.find_symbol("x"), Some(next_symbol));
+    assert_eq!(arena.find_function("f"), Some(next_function));
+    assert_eq!(arena.symbol(symbol), ("x", Sort::Bool));
+    assert_eq!(
+        arena.function(function),
+        ("f", &[Sort::Bool][..], Sort::Bool)
+    );
+    assert_eq!(arena.var(symbol), term);
+    assert_eq!(arena.apply(function, &[term]).unwrap(), call);
+}

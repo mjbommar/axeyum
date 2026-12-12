@@ -153,6 +153,22 @@ impl TermArena {
         self.symbol_lookup.get(name).copied()
     }
 
+    /// Unbinds a user symbol from name lookup while retaining its ID and
+    /// declaration for existing terms. A subsequent declaration of this name
+    /// receives a fresh ID. Returns whether this ID was the active binding.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the ID does not belong to this arena.
+    pub fn unbind_symbol(&mut self, symbol: SymbolId) -> bool {
+        let name = &self.symbols[symbol.index()].0;
+        if self.symbol_lookup.get(name) != Some(&symbol) {
+            return false;
+        }
+        self.symbol_lookup.remove(name);
+        true
+    }
+
     /// Looks up an **internal helper** symbol by name (one previously minted by
     /// [`TermArena::declare_internal`]). Never returns a user-declared symbol.
     pub fn find_internal_symbol(&self, name: &str) -> Option<SymbolId> {
@@ -187,6 +203,22 @@ impl TermArena {
     /// Looks up a declared uninterpreted function by name.
     pub fn find_function(&self, name: &str) -> Option<FuncId> {
         self.function_lookup.get(name).copied()
+    }
+
+    /// Unbinds a user function from name lookup while retaining its ID and
+    /// declaration for existing terms. A subsequent declaration of this name
+    /// receives a fresh ID. Returns whether this ID was the active binding.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the ID does not belong to this arena.
+    pub fn unbind_function(&mut self, func: FuncId) -> bool {
+        let name = &self.functions[func.index()].name;
+        if self.function_lookup.get(name) != Some(&func) {
+            return false;
+        }
+        self.function_lookup.remove(name);
+        true
     }
 
     /// Looks up a reduction-internal function without consulting user names.
