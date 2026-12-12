@@ -1243,6 +1243,10 @@ set is mirrored here so the standing register stays the entry point.
   [ADR-8441](../09-decisions/adr-8441-trace-budget-kind.md) retains the
   five upstream resource causes in the existing typed name field.
 
+- [x] Does a confirmed string refutation validate every smaller packed
+  core? [ADR-8447](../09-decisions/adr-8447-source-core-confirmation.md)
+  requires unbounded confirmation of the selected subset.
+
 - [x] Can an earlier model expose constants introduced later in a batch?
   [ADR-8446](../09-decisions/adr-8446-model-declaration-order.md) snapshots
   declaration counts and invalidates stale output requests.

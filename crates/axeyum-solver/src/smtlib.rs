@@ -3477,7 +3477,7 @@ fn optimize_one(
 
 // The typed helpers return a single answer, so reject a batch containing
 // any stale request of the requested kind. The session reports each one.
-fn validate_model_requests(script: &Script, values: bool) -> Result<(), SolverError> {
+fn validate_query_requests(script: &Script, requested: &str) -> Result<(), SolverError> {
     if script.check_sats != 1 {
         return Ok(());
     }
@@ -3490,15 +3490,19 @@ fn validate_model_requests(script: &Script, values: bool) -> Result<(), SolverEr
             | ScriptCommand::ResetAssertions
             | ScriptCommand::Push(_)
             | ScriptCommand::Pop(_) => dirty = true,
-            ScriptCommand::GetValue(_) if dirty && values => {
-                return Err(SolverError::Unsupported(
-                    "get-value without a current check".to_owned(),
-                ));
-            }
-            ScriptCommand::GetModel if dirty && !values => {
-                return Err(SolverError::Unsupported(
-                    "get-model without a current check".to_owned(),
-                ));
+            _ if dirty => {
+                let keyword = match command {
+                    ScriptCommand::GetValue(_) => "get-value",
+                    ScriptCommand::GetModel => "get-model",
+                    ScriptCommand::GetUnsatCore => "get-unsat-core",
+                    ScriptCommand::GetProof => "get-proof",
+                    _ => continue,
+                };
+                if keyword == requested {
+                    return Err(SolverError::Unsupported(format!(
+                        "{keyword} without a current check"
+                    )));
+                }
             }
             _ => {}
         }
@@ -3526,7 +3530,7 @@ pub fn solve_smtlib_get_value(
 ) -> Result<Option<Vec<axeyum_ir::Value>>, SolverError> {
     let mut script = parse_script(input).map_err(|error| SolverError::Parse(error.to_string()))?;
     let query = smtlib_single_query(&script)?;
-    validate_model_requests(&script, true)?;
+    validate_query_requests(&script, "get-value")?;
     if script.get_value_terms.is_empty() {
         return Ok(None);
     }
@@ -3935,7 +3939,7 @@ pub fn solve_smtlib_get_model(
     config: &SolverConfig,
 ) -> Result<Option<SmtLibModel>, SolverError> {
     let mut script = parse_script(input).map_err(|error| SolverError::Parse(error.to_string()))?;
-    validate_model_requests(&script, false)?;
+    validate_query_requests(&script, "get-model")?;
     if !script.get_model {
         return Ok(None);
     }
@@ -4014,14 +4018,76 @@ fn solve_parsed_smtlib_model(
     }))
 }
 
+// An unbounded refutation of the complete conjunction does not transfer to
+// a subset selected by the packed solver. Admit each deletion only if the
+// unbounded relaxation refutes the remaining assertions on its own.
+fn smtlib_core(
+    arena: &mut TermArena,
+    assertions: &[TermId],
+    gate: &StringGate,
+    config: &SolverConfig,
+) -> Result<Option<Vec<usize>>, SolverError> {
+    if !gate.active {
+        return unsat_core(arena, assertions, config);
+    }
+    let deadline = config
+        .timeout
+        .and_then(|t| crate::MonotonicInstant::now().checked_add(t));
+    let expired = || axeyum_ir::stop::stop_requested() || axeyum_ir::stop::past_deadline(deadline);
+    let mut refuted = |trial: &[TermId]| -> Result<bool, SolverError> {
+        if trial.is_empty() || expired() {
+            return Ok(false);
+        }
+        let mut remaining = config.clone();
+        if let Some(at) = deadline {
+            remaining.timeout = Some(at.saturating_duration_since(crate::MonotonicInstant::now()));
+        }
+        // An unknown seed asks only for a proof from the unbounded
+        // abstraction, without asserting a packed verdict or running the
+        // bound-bite detector. Never treat a decline as a refutation.
+        let seed = CheckResult::Unknown(UnknownReason::new(
+            UnknownKind::Incomplete,
+            "unconfirmed string core",
+        ));
+        let result = gate.confirm(arena, trial, &remaining, seed)?;
+        Ok(matches!(result, CheckResult::Unsat) && !expired())
+    };
+    if !refuted(assertions)? {
+        return Ok(None);
+    }
+    let mut core: Vec<usize> = (0..assertions.len()).collect();
+    let mut trial = Vec::with_capacity(core.len());
+    let mut index = 0;
+    while index < core.len() && core.len() > 1 {
+        if expired() {
+            return Ok(None);
+        }
+        trial.clear();
+        trial.extend(
+            core.iter()
+                .filter(|&&i| i != core[index])
+                .map(|&i| assertions[i]),
+        );
+        if refuted(&trial)? {
+            core.remove(index);
+        } else {
+            index += 1;
+        }
+    }
+    trial.clear();
+    trial.extend(core.iter().map(|&i| assertions[i]));
+    Ok(refuted(&trial)?.then_some(core))
+}
+
 /// Extracts an **unsat core** from an SMT-LIB script (`get-unsat-core`): the
-/// conjunction of all its assertions is decided, and if it is `unsat`, a minimal
+/// conjunction of all its assertions is decided, and if it is `unsat`, a deletion-reduced
 /// unsatisfiable subset is returned, reported as the assertions' `:named` labels
 /// where present (and `assertion #i` otherwise, in script order). Returns
 /// `Ok(None)` when the script is `sat`/`unknown` (no core exists).
 ///
-/// The core is the deletion-minimized subset from [`crate::unsat_core`], so every
-/// returned name is genuinely needed for unsatisfiability.
+/// A deletion requires confirmed unsatisfiability of the subset. Incomplete
+/// checks can leave extra names. For bounded strings, an unconfirmed core
+/// returns `Ok(None)` even if the packed formula alone is unsatisfiable.
 ///
 /// # Errors
 ///
@@ -4032,20 +4098,10 @@ pub fn solve_smtlib_unsat_core(
     config: &SolverConfig,
 ) -> Result<Option<Vec<String>>, SolverError> {
     let mut script = parse_script(input).map_err(|error| SolverError::Parse(error.to_string()))?;
+    validate_query_requests(&script, "get-unsat-core")?;
     let query = smtlib_single_query(&script)?;
-    // Bounded-string gate (P2.7 A.2): a core is only meaningful for a
-    // bound-independent `unsat`, so confirm the verdict first.
     let gate = StringGate::from_script(&script);
-    if gate.active {
-        let result = solve(&mut script.arena, &query.assertions, config)?;
-        if !matches!(
-            gate.confirm(&mut script.arena, &query.assertions, config, result)?,
-            CheckResult::Unsat
-        ) {
-            return Ok(None);
-        }
-    }
-    let Some(core) = unsat_core(&mut script.arena, &query.assertions, config)? else {
+    let Some(core) = smtlib_core(&mut script.arena, &query.assertions, &gate, config)? else {
         return Ok(None);
     };
     let names = core
@@ -4085,7 +4141,8 @@ pub fn solve_smtlib_unsat_core(
 /// a hole — so it is tried LAST, after the Carcara-valid routes.
 ///
 /// Returns `Ok(None)` when no Alethe proof is available — the script is
-/// `sat`/`unknown`, or its `unsat` is outside all supported fragments (e.g. `QF_BV`
+/// `sat`/`unknown`, the check used nonempty assumptions, or the refutation
+/// is outside all supported fragments (e.g. `QF_BV`
 /// with shifts/division/remainder, or a theory with no Alethe emitter yet).
 ///
 /// # Errors
@@ -4096,7 +4153,11 @@ pub fn solve_smtlib_get_proof(
     config: &SolverConfig,
 ) -> Result<Option<String>, SolverError> {
     let mut script = parse_script(input).map_err(|error| SolverError::Parse(error.to_string()))?;
+    validate_query_requests(&script, "get-proof")?;
     let query = smtlib_single_query(&script)?;
+    if script.commands.iter().any(nonempty_assumptions) {
+        return Ok(None);
+    }
     // Bounded-string gate (P2.7 A.2): a proof of the *lowered* (bounded) query
     // is not a proof for the script unless the `unsat` is bound-independent —
     // confirm before emitting (e.g. a bit-blast refutation of `len(s) = 9`
@@ -4232,8 +4293,8 @@ pub enum SmtLibResponse {
     /// reason as [`SmtLibResponse::Model`]; the typed form is
     /// [`solve_smtlib_get_value`].
     Values(Vec<(String, String)>),
-    /// `(get-unsat-core)` after an `unsat`: the `:named` labels of a minimized
-    /// unsatisfiable subset (`assertion #i` for an unnamed assertion).
+    /// `(get-unsat-core)` after an `unsat`: the `:named` labels of a core.
+    /// Unnamed assertions and assumptions remain implicit in the context.
     UnsatCore(Vec<String>),
     /// `(get-proof)` after an `unsat`: a textual Alethe proof, re-checked by the
     /// in-tree checker before it is returned (same emitters and same
@@ -4689,6 +4750,7 @@ fn run_session(
                 if full {
                     responses.push(answer_get_unsat_core(
                         script,
+                        &gate,
                         &options,
                         &effective,
                         last.as_ref(),
@@ -5393,6 +5455,7 @@ fn smtlib_function_text(
 
 fn answer_get_unsat_core(
     script: &mut Script,
+    gate: &StringGate,
     options: &SessionOptions,
     config: &SolverConfig,
     last: Option<&DecidedQuery>,
@@ -5416,25 +5479,23 @@ fn answer_get_unsat_core(
         });
     }
     let (assertions, assertion_names) = (&query.assertions, &query.assertion_names);
-    // The bounded-string gate already ran on this query inside the walk: the
-    // retained verdict is `Unsat` only if `StringGate::confirm` kept it, so the
-    // refutation is bound-independent and a core of it is meaningful.
-    let Some(core) = unsat_core(&mut script.arena, assertions, config)? else {
+    let Some(core) = smtlib_core(&mut script.arena, assertions, gate, config)? else {
         return Ok(SmtLibResponse::Unsupported {
             command: "get-unsat-core".to_owned(),
             detail: "the refutation route does not expose a core for this query".to_owned(),
         });
     };
+    // Unnamed assertions and one-shot assumptions remain part of the
+    // context. Only source labels belong in a session's core response.
     let labels = core
         .into_iter()
-        .map(|i| {
-            assertion_names
-                .get(i)
-                .and_then(Clone::clone)
-                .unwrap_or_else(|| format!("assertion #{i}"))
-        })
+        .filter_map(|i| assertion_names[i].clone())
         .collect();
     Ok(SmtLibResponse::UnsatCore(labels))
+}
+
+fn nonempty_assumptions(command: &ScriptCommand) -> bool {
+    matches!(command, ScriptCommand::CheckSatAssuming(terms) if !terms.is_empty())
 }
 
 fn answer_get_proof(
@@ -5457,6 +5518,12 @@ fn answer_get_proof(
         return SmtLibResponse::Error {
             command: "get-proof".to_owned(),
             message: "no proof is available (the last check-sat was not unsat)".to_owned(),
+        };
+    }
+    if nonempty_assumptions(&script.commands[query.index]) {
+        return SmtLibResponse::Error {
+            command: "get-proof".to_owned(),
+            message: "get-proof requires a check without assumptions".to_owned(),
         };
     }
     if !query.proof_eligible {
