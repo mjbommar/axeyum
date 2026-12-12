@@ -1349,3 +1349,24 @@ fn get_model_completes_only_visible_unused_functions() {
         axeyum_ir::Value::Bool(false)
     );
 }
+
+#[test]
+fn get_value_and_get_model_agree_on_new_function_applications() {
+    let prefix = "(set-logic QF_UFLIA)
+                  (declare-fun f (Bool) Bool)
+                  (declare-fun g (Bool) Int)(check-sat)";
+    let values = "(get-value ((f true) (g (f false))))";
+    let out = lines(&format!("{prefix}(get-model){values}"));
+    assert!(out[1].contains("(define-fun f ((x!0 Bool)) Bool false)"));
+    assert!(out[1].contains("(define-fun g ((x!0 Bool)) Int 0)"));
+    assert_eq!(out[2], "(((f true) false) ((g (f false)) 0))");
+
+    let typed =
+        axeyum_solver::solve_smtlib_get_value(&format!("{prefix}{values}"), &SolverConfig::new())
+            .unwrap()
+            .unwrap();
+    assert_eq!(
+        typed,
+        [axeyum_ir::Value::Bool(false), axeyum_ir::Value::Int(0)]
+    );
+}

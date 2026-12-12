@@ -3557,7 +3557,14 @@ pub fn solve_smtlib_get_value(
     let CheckResult::Sat(model) = solve(&mut script.arena, &query.assertions, config)? else {
         return Ok(None);
     };
-    let assignment = model.to_assignment();
+    let assignment = assignment_for_value_query(
+        &script,
+        script.model_declarations_at(0).1.as_ref(),
+        &query.assertions,
+        &model,
+        script.get_value_terms.iter().copied(),
+    )
+    .map_err(SolverError::Backend)?;
     let mut values = Vec::with_capacity(script.get_value_terms.len());
     for &term in &script.get_value_terms {
         let value = axeyum_ir::eval(&script.arena, term, &assignment)
@@ -5101,27 +5108,13 @@ fn model_function_for_query<'a>(
     assertions: &[TermId],
     model: &'a Model,
     func: axeyum_ir::FuncId,
-    used_functions: &mut Option<std::collections::HashSet<axeyum_ir::FuncId>>,
+    used_functions: &mut Option<std::collections::BTreeSet<axeyum_ir::FuncId>>,
 ) -> Result<std::borrow::Cow<'a, FuncValue>, String> {
     if let Some(value) = model.function(func) {
         return Ok(std::borrow::Cow::Borrowed(value));
     }
-    let used = used_functions.get_or_insert_with(|| {
-        let mut functions = std::collections::HashSet::new();
-        let mut seen = std::collections::HashSet::new();
-        let mut stack = assertions.to_vec();
-        while let Some(term) = stack.pop() {
-            if seen.insert(term)
-                && let TermNode::App { op, args } = arena.node(term)
-            {
-                if let Op::Apply(id) = op {
-                    functions.insert(*id);
-                }
-                stack.extend(args.iter().copied());
-            }
-        }
-        functions
-    });
+    let used =
+        used_functions.get_or_insert_with(|| functions_in_terms(arena, assertions.iter().copied()));
     let (name, params, result) = arena.function(func);
     if used.contains(&func) {
         return Err(format!(
@@ -5131,6 +5124,53 @@ fn model_function_for_query<'a>(
     crate::abv::default_func_value(arena, params, result)
         .map(std::borrow::Cow::Owned)
         .ok_or_else(|| format!("no default interpretation for function `{name}`"))
+}
+
+fn functions_in_terms(
+    arena: &TermArena,
+    terms: impl IntoIterator<Item = TermId>,
+) -> std::collections::BTreeSet<axeyum_ir::FuncId> {
+    let mut functions = std::collections::BTreeSet::new();
+    let mut seen = std::collections::HashSet::new();
+    let mut stack: Vec<_> = terms.into_iter().collect();
+    while let Some(term) = stack.pop() {
+        if seen.insert(term)
+            && let TermNode::App { op, args } = arena.node(term)
+        {
+            if let Op::Apply(id) = op {
+                functions.insert(*id);
+            }
+            stack.extend(args.iter().copied());
+        }
+    }
+    functions
+}
+
+fn assignment_for_value_query(
+    script: &Script,
+    visible_functions: &[axeyum_ir::FuncId],
+    assertions: &[TermId],
+    model: &Model,
+    terms: impl IntoIterator<Item = TermId>,
+) -> Result<axeyum_ir::Assignment, String> {
+    let mut assignment = model.to_assignment();
+    if visible_functions.is_empty() {
+        return Ok(assignment);
+    }
+    let arena = &script.arena;
+    let mut used_functions = None;
+    let requested_functions = functions_in_terms(arena, terms);
+    if requested_functions.is_empty() {
+        return Ok(assignment);
+    }
+    for &func in visible_functions {
+        if requested_functions.contains(&func) && model.function(func).is_none() {
+            let value =
+                model_function_for_query(arena, assertions, model, func, &mut used_functions)?;
+            assignment.set_function(func, value.into_owned());
+        }
+    }
+    Ok(assignment)
 }
 
 fn answer_get_value(
@@ -5165,7 +5205,16 @@ fn answer_get_value(
         command: "get-value".to_owned(),
         detail,
     };
-    let assignment = model.to_assignment();
+    let assignment = match assignment_for_value_query(
+        script,
+        script.model_declarations_at(query.index).1.as_ref(),
+        &query.assertions,
+        &model,
+        requested.iter().map(|(_, term)| *term),
+    ) {
+        Ok(assignment) => assignment,
+        Err(detail) => return decline(detail),
+    };
     let mut values = Vec::with_capacity(requested.len());
     for (text, term) in requested {
         let Ok(value) = axeyum_ir::eval(&script.arena, *term, &assignment) else {

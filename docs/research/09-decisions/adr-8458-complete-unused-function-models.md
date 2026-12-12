@@ -15,6 +15,8 @@ distinct assertion terms once and collect applied function IDs. If a
 referenced function has no interpretation, decline model output.
 The retained interpretation is used whenever it exists.
 
-Completion only affects the model accessors. This does not extend
-get-value to new applications or change the solver's checked model,
-verdict or proof. See [the session lane](../../plan/notes/solver-review-b.md).
+Value queries use the same default when a requested application
+mentions a visible unused function. Only requested functions are
+completed, and only in the temporary evaluation assignment. This
+leaves the solver's checked model, verdict and proof unchanged.
+See [the session lane](../../plan/notes/solver-review-b.md).

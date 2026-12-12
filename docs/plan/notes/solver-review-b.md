@@ -828,3 +828,12 @@ matched all 24 scope scripts and all six historical model scripts.
 Every script was run twice. All 51 Rust session tests, the negative
 control for a missing referenced function and all 77 Python tests
 passed. See [ADR-8458](../../research/09-decisions/adr-8458-complete-unused-function-models.md).
+
+On `055013ebe`, a fresh application of an unused function still gave
+an unsupported value response after a successful model response.
+Both value accessors now use the same default interpretation for
+requested functions that are visible and unused by the solved query.
+A nested Boolean-to-integer application agrees with the rendered
+model. The evaluation uses a temporary assignment and does not add
+to the solver's evidence model. Scripts without visible functions
+skip the request-term traversal.
