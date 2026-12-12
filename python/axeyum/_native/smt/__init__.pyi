@@ -86,19 +86,11 @@ class Outcome:
         one the solver applies to itself. `True` means the returned model
         genuinely satisfies the script's active assertions.
         
-        `False` is **not** a claim that the model is wrong: it is also what an
-        `unsat`/`unknown` outcome returns, and what a `sat` returns when no
-        replay state could be built. That last case is real — the front door
-        reaches routes that `axeyum_solver::solve` alone does not, so the
-        re-derivation this object carries can come back undecided on a query the
-        front door decided. Measured 2026-08-24 over the 45 committed
-        `corpus/regression` files: 16 `sat` verdicts, of which **1** (a
-        quantified `LIA` negation, `uflia_induction/unguarded_int_nonneg.smt2`)
-        had no replay state.
-        `False` has exactly one meaning: the model was replayed and does NOT
-        satisfy the assertions -- a soundness signal. When there is nothing to
-        replay (`unsat`/`unknown`, or that one quantified route) this RAISES
-        [`ReplayUnavailable`]; `replay_available` says so without raising.
+        A quantified UF assertion can replay when the original model
+        carries its source certificate. An unsupported quantified assertion
+        or a missing flat witness can leave a SAT outcome without replay.
+        Check `replay_available` first. Missing replay raises
+        [`ReplayUnavailable`]. Only a checked mismatch returns `False`.
         
         # Errors
         

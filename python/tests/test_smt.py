@@ -636,3 +636,19 @@ def test_model_preference_rejects_a_misspelling() -> None:
         axeyum.solver.Config(model_preference="smallest")
     assert axeyum.solver.Config(model_preference="zero").model_preference == "zero"
     assert axeyum.solver.Config().model_preference == "any"
+
+
+def test_quantified_uf_replays_the_certified_original_assertions() -> None:
+    outcome = smt.solve(
+        """(set-logic UF)
+        (declare-sort S 0)
+        (declare-const c S)
+        (declare-fun f (S) S)
+        (declare-fun p (S) Bool)
+        (assert (exists ((x S)) (p (f x))))
+        (assert (p c))
+        (check-sat)"""
+    )
+    assert outcome.status == "sat"
+    assert outcome.replay_available
+    assert outcome.replay() is True

@@ -2910,7 +2910,20 @@ fn pair_replay_state(
     // safe, but it is still a failure and it is still tested.
     let mut free = std::collections::BTreeSet::new();
     for &assertion in &assertions {
-        collect_free_symbols(&script.arena, assertion, &mut free);
+        if model
+            .quantified_uf_model_sat_certificate(assertion)
+            .is_some()
+        {
+            // A certified binder has no assignment. Check its scope within
+            // this assertion only. The same ID can be free on another path.
+            let mut symbols = std::collections::BTreeSet::new();
+            collect_symbols(&script.arena, assertion, &mut symbols);
+            free.extend(symbols.into_iter().filter(|&symbol| {
+                model.get(symbol).is_none() && occurs_free(&script.arena, assertion, symbol)
+            }));
+        } else {
+            collect_symbols(&script.arena, assertion, &mut free);
+        }
     }
     if free.iter().any(|&symbol| model.get(symbol).is_none()) {
         // Nothing here is replayable against the flat view. Say so the way the
@@ -3019,7 +3032,29 @@ const fn len_width(max_len: u32) -> u32 {
     32 - max_len.leading_zeros()
 }
 
-/// Collects the free symbols of `term`'s DAG into `out`.
+/// Search only paths on which this symbol is free. Skipping the whole
+/// binding subtree lets the visited set remain keyed by term alone.
+fn occurs_free(arena: &TermArena, root: TermId, symbol: SymbolId) -> bool {
+    let mut stack = vec![root];
+    let mut seen = std::collections::HashSet::new();
+    while let Some(term) = stack.pop() {
+        if !seen.insert(term) {
+            continue;
+        }
+        match arena.node(term) {
+            TermNode::Symbol(id) if *id == symbol => return true,
+            TermNode::App {
+                op: Op::Forall(id) | Op::Exists(id),
+                ..
+            } if *id == symbol => {}
+            TermNode::App { args, .. } => stack.extend(args.iter().copied()),
+            _ => {}
+        }
+    }
+    false
+}
+
+/// Collects all symbols of `term`'s DAG into `out`, including bound occurrences.
 ///
 /// Iterative with a visited set, and both halves are load-bearing. An assertion
 /// vector here is a **DAG**, not a tree — the parser interns aggressively and a
@@ -3031,7 +3066,7 @@ const fn len_width(max_len: u32) -> u32 {
 /// the whole 217-file census in 52 s.
 /// This runs on **every** front-door `sat`, so it is on the shipped hot path
 /// and not a test helper.
-fn collect_free_symbols(
+fn collect_symbols(
     arena: &TermArena,
     term: TermId,
     out: &mut std::collections::BTreeSet<SymbolId>,
@@ -5190,6 +5225,33 @@ mod solve_smtlib_with_model_tests {
         false
     }
 
+    #[test]
+    fn certified_existential_retains_its_replay_state() {
+        let text = "(set-logic UF)
+            (declare-sort S 0)
+            (declare-const c S)
+            (declare-fun f (S) S)
+            (declare-fun p (S) Bool)
+            (assert (exists ((x S)) (p (f x))))
+            (assert (p c))
+            (check-sat)";
+        let solved = solve_smtlib_with_model(text, &SolverConfig::new()).unwrap();
+        assert_eq!(solved.assertions.len(), 2);
+        let model = solved.model.unwrap();
+        assert!(check_model(&solved.script.arena, &solved.assertions, &model).unwrap());
+    }
+
+    #[test]
+    fn shared_symbol_can_be_both_bound_and_free() {
+        let mut arena = axeyum_ir::TermArena::new();
+        let id = arena.declare("b", axeyum_ir::Sort::Bool).unwrap();
+        let b = arena.var(id);
+        let quantified = arena.exists(id, b).unwrap();
+        assert!(!super::occurs_free(&arena, quantified, id));
+        let both = arena.and(b, quantified).unwrap();
+        assert!(super::occurs_free(&arena, both, id));
+    }
+
     /// Every committed `corpus/regression/**.smt2`, in a deterministic order.
     fn regression_files() -> Vec<PathBuf> {
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -5284,15 +5346,12 @@ mod solve_smtlib_with_model_tests {
             "{} carries a model for a non-`sat` verdict",
             path.display()
         );
-        // The ground evaluator is total on GROUND terms; a quantifier is a limit
-        // of the checker, not a failed replay, and the binding declines these for
-        // the same reason. Skipping is honest here only because it is reported:
-        // the sweep asserts a nonzero count of replays that did happen.
-        if solved
-            .assertions
-            .iter()
-            .any(|&term| contains_quantifier(&solved.script.arena, term))
-        {
+        // Include quantified UF certificates. Keep other quantified routes
+        // outside this sweep until their replay contracts are established.
+        if solved.assertions.iter().any(|&term| {
+            contains_quantifier(&solved.script.arena, term)
+                && model.quantified_uf_model_sat_certificate(term).is_none()
+        }) {
             return false;
         }
         match check_model(&solved.script.arena, &solved.assertions, model) {
@@ -5302,9 +5361,7 @@ mod solve_smtlib_with_model_tests {
                  decided for {}",
                 path.display()
             ),
-            // The ground evaluator cannot decide a quantifier; that is a limit of
-            // the checker, not a failed replay.
-            Err(_) => false,
+            Err(error) => panic!("{} failed model replay: {error}", path.display()),
         }
     }
 }
