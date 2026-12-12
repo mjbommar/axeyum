@@ -5,7 +5,8 @@
 **WIP, 2026-12-11.** Full migration across all27 provider roles remains active;
 no coverage percentage, deployment or completion claim.
 Active worktree: wasm-source-functions-2026-12-11. New direct IR Build accepts
-function declarations/typed applications; native full-suite/Clippy89773 pending.
+function declarations/typed applications; native281/all-target Clippy PASS.
+Both-profile WASM build/Clippy running; direct-build runtime cases remain next.
 Prior product16d46f59d has the validated query workflow below.
 Source signatures, declaration-aware Apply nodes, supplied scalar interpretations
 and solver function-model projection feed admitted original query replay.

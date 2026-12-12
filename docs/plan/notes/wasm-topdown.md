@@ -1299,3 +1299,8 @@ Two native tests cover typed inspection/aliases/nullary incompleteness and
 reference/arity/signature errors. Native full-suite/Clippy89773 is pending.
 This is a new product frame: prior279/both-profile22291 evidence does not validate
 these direct-build changes; new portable/runtime checks remain required.
+
+Direct-build native gate89773 completed0:281passed/0failed/0ignored and all-target
+Clippy PASS. Both-profile actual WASM build/target Clippy now run in the dedicated
+ir-function-build-v1-portable-gates job; runtime cases for direct construction
+remain next. Prior profile/runtime source16 evidence is kept separate.
