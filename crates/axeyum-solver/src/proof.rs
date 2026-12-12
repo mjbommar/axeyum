@@ -153,6 +153,44 @@ impl UnsatProof {
         self.recheck()
     }
 
+    /// Plain DRAT and LRAT use the full encoding. The Gaussian route
+    /// instead refutes a core of XOR gate clauses. Confirm inclusion under
+    /// the original variable numbering without running Gaussian elimination
+    /// or proof search. Unsatisfiability of a subset suffices by monotonicity.
+    pub(crate) fn recheck_for_source(
+        &self,
+        arena: &TermArena,
+        assertions: &[TermId],
+    ) -> Result<bool, SolverError> {
+        let encoding = qf_bv_cnf_encoding(arena, assertions)?;
+        let source = encoding.formula();
+        if source.to_dimacs() == self.dimacs {
+            return self.recheck();
+        }
+        if self.lrat.is_some() || assertions.is_empty() {
+            return Ok(false);
+        }
+        let core = parse_dimacs(&self.dimacs).map_err(|error| {
+            SolverError::Backend(format!("certificate DIMACS unparseable: {error}"))
+        })?;
+        if core.variable_count() != source.variable_count() || core.clauses().is_empty() {
+            return Ok(false);
+        }
+        let sorted = |clause: &axeyum_cnf::CnfClause| {
+            let mut lits = clause.lits().to_vec();
+            lits.sort_unstable();
+            lits
+        };
+        let mut missing: std::collections::HashSet<_> = core.clauses().iter().map(sorted).collect();
+        for clause in source.clauses() {
+            missing.remove(&sorted(clause));
+            if missing.is_empty() {
+                return self.recheck();
+            }
+        }
+        Ok(false)
+    }
+
     /// Independently re-checks **only** the LRAT certificate in *linear* time
     /// ([`axeyum_cnf::check_lrat`], following the antecedent hints — no RUP search).
     /// Returns `Ok(None)` when no LRAT certificate is attached.

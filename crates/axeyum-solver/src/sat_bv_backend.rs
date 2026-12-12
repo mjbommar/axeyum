@@ -3353,6 +3353,9 @@ mod tests {
         let (arena, eqs) = bv_parity_chain_query(5);
         let cert = pure_gauss_xor_unsat_certificate_for_query(&arena, &eqs)
             .expect("pure-Gauss certificate for the BV parity chain");
+        let evidence = crate::Evidence::Unsat(Some(cert.clone()));
+        assert!(evidence.check(&arena, &eqs).unwrap());
+        assert!(!evidence.check(&arena, &eqs[..eqs.len() - 1]).unwrap());
         assert!(cert.recheck().expect("recheck parses"));
     }
 

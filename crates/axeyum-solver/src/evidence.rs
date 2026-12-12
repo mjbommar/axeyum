@@ -2032,7 +2032,7 @@ fn check_clausal_evidence(
     assertions: &[TermId],
     proof: &UnsatProof,
 ) -> Result<bool, SolverError> {
-    match proof.recheck_for_bool_terms(arena, assertions) {
+    match proof.recheck_for_source(arena, assertions) {
         Err(SolverError::Unsupported(_)) => {}
         result => return result,
     }
