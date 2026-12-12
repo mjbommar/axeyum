@@ -1157,3 +1157,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [7840](adr-7840-array-equality-needs-domain-coverage-and-owning-component-sorts.md) | Array equality needs domain coverage and owning component sorts | Accepted |
 | [8040](adr-8040-admitted-flat-arrays-share-scalar-checking-and-extensional-equality.md) | Admitted flat arrays share scalar checking and extensional equality | Accepted |
 | [8240](adr-8240-typed-wasm-arrays-preserve-owning-sorts-and-replay-original-models.md) | Typed WASM arrays preserve owning sorts and replay original models | Proposed |
+| [8440](adr-8440-compound-equality-keeps-owning-sorts-and-admitted-scalar-comparisons.md) | Compound equality keeps owning sorts and admitted scalar comparisons | Proposed |

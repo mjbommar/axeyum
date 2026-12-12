@@ -113,42 +113,41 @@ first. Otherwise work runs in five tracks; within a track, take the first
 unblocked item. Tracks may run in parallel, one lane per item.
 
 **WIP, 2026-12-12.** All27 provider roles/29 crates remain in scope.
-Active:wasm-typed-arrays-2026-12-12;branch agent/wasm/typed-arrays-2026-12-12.
-Native admitted-array parent fa4bd4028 remains frozen for validation.
+Active:wasm-compound-equality-2026-12-12;agent/wasm/compound-equality-2026-12-12.
+Typed arrays:wasm-typed-arrays-2026-12-12 frozen d3cb28ac9 for portable/controls.
 
-ADR8240 proposed:typed array variables/constants/select/store and existing
-Eq/ITE;exact model/replay literals carry owning index/element sorts,default and
-ordered overrides. Native admitted maps own import/copy/comparison/normalization;
-model projection preserves promoted/algebraic values and requires original replay
-before SAT. Construction reserves conservative retained entries including ITE;
-compound binding/model entries count toward node populations. Six new native
-regressions and229 prospective runtime checks written. Native binding351PASS
-(v2),Rust1.88 target check PASS(v2);all-target Clippy running. No8240 runtime
-pass yet. First check missed one Shape field;first test run350PASS/1catalog
-fixture failure. Added a real array assignment to the exact catalog test;v2
-passes without weakening population assertions. Nested/opaque arrays
-remain queued,not excluded from the goal.
+ADR8440 proposed:native compound Eq now uses owning term/field sorts and shared
+array extensional comparison policy. Before4 probes:1scalar positive PASS,
+3compound congruence failures(Seq/DT algebraic Real aliases,DT array field).
+No observed wrong solver verdict. New comparator preserves FP/RMode owning
+semantics,recursive fields and different constructors;bad arity/constructor
+metadata declines. Admitted Seq Eq returns a Boolean through admitted scalar
+comparisons rather than legacy fallthrough. Native IR325PASS across13 nonempty
+binaries,including8compound tests and1numeric-quota unit;IR all-target Clippy
+PASS. Binding/MSRV/portable and isolated controls for8440 still pending.
+Datatype/nested compound admission and typed declaration formats remain queued.
 
-ADR8040 fa4:all36 scalar component pairs;native IR316PASS across12 nonempty
-binaries,all-target IR Clippy PASS. Final-source binding345PASS,WASM all-target
-Clippy PASS,Rust1.88 WASM check PASS. Six isolated guards each build and kill
-exactly1;24calls,independent4-file source/edit/log/population audit PASS. Actual
-portable8040 execution remains pending;new8240 portable gates will cover both.
+ADR8240 d3:typed flat array construction/select/store,owning sorts,ordered
+model overrides,source binding and original replay. Binding351,all-target
+Clippy,Rust1.88 target PASS. Actual debug30383Node/30383Chromium/430UI PASS;
+independent2501product/41runtime/raw/glue/log/count/package audit PASS. Release
+build live. Four boundary controls v2 live;first guard built and killed1. v1
+wrong-package baseline ran0 and was correctly rejected,not evidence. No full
+8240 control/release pass yet. Prospective total30383=30154+229.
 
-ADR7840 parent8f:IR303,binding345,Clippy/MSRV PASS. Both actual profiles each
-30154Node/30154Chromium/430UI PASS,independent2497product/40runtime audit PASS.
-Seven isolated native array controls each kill1,28calls independently audited.
-ADR7640 models/fixture and ADR7540 constructors included in that runtime frame;
+ADR8040 fa4:IR316,binding345,Clippy/MSRV PASS;six isolated guards each kill1,
+24calls independently audited. ADR7840 parent8f:both profiles each30154Node/
+Chromium+430UI,independent source/artifact audit PASS;seven controls each kill1,
+28calls audited. Sequence models/fixture and constructors included in8f runtime;
 earlier export/strings/FP/CAS evidence retained. No deployment/parity claim.
 
-Full workspace4a retry terminated-15;exact scope confirms24GiB kernel-stage OOM,
-source2491files unchanged. Last printed L1 test in fresh process under24G:
-1PASS/2654filtered. Per-test demand versus accumulated state remains unestablished.
-Earlier16G OOM retained. No full workspace pass. Current-source broad solver,
-workspace/MSRV/facts/final integration pending.
+Full workspace4a retry:24GiB kernel-stage OOM,source2491files unchanged. Last
+printed L1 test fresh process under24G:1PASS/2654filtered. Per-test demand versus
+accumulated state unestablished. Earlier16G OOM retained. No workspace pass.
+Current-source broad solver/workspace/MSRV/facts/final integration pending.
 
-Next:finish8240 native checks,isolated controls and actual portable gates,then
-remaining sorts,transforms/lifting,kernel/CAS and consumers. No coverage percent.
+Next:finish d3 portable/controls and8440 native/admission controls,then remaining
+sorts,transforms/lifting,kernel/CAS and consumers. No coverage percent.
 [Evidence](docs/plan/notes/wasm-topdown.md).
 
 **Rules-as-code (`WIP`, rules-as-code, 2026-11-09).** 18 U.S.C. § 1030 is lifted

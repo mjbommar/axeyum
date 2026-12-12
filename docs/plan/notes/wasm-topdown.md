@@ -2894,3 +2894,48 @@ with existing CNF WATCH_BYTES_ON_TARGET dead-code warning;no CNF source changed.
 All-target Clippy running. Exact JS node and binding catalogs were extended,
 not relaxed;array node names append after the old sequence names. Runtime
 prospective total30383=30154+229;UI430 unchanged. No execution result inferred.
+
+## Typed arrays d3 debug package independently verified — 2026-12-12
+
+Frozen d3cb28ac99d4f980ccfb4962fae8e20a483586ea:all-target native Clippy PASS
+2m57;Rust1.88 target v2 PASS4.64s. Actual debug build6m01 and target Clippy3m
+PASS. Actual debug30383Node/30383Chromium/430UI PASS. Independent audit
+/var/tmp/axeyum-wasm-typed-array-debug-independent-audit-v1.json verifies2501
+selected product files,41runtime inputs,aggregate source hash,controller/raw/
+allglue hashes,stage exits,exact counts,status-parser positive1/negative2 and
+measured8f package backup. Raw486bc02e31f45ea06fae937cd6030ea355f89aa52b11fbac50cec020c3ac0799.
+Debug restored prior local measured8f package. Release build75311 remains live;
+release runtime controller prepared,not run. No deployment.
+
+Boundary control v1 mistakenly selected axeyum-ir:baseline compiled then ran0,
+correctly rejected by the harness;retained failed invocation is not evidence.
+Corrected v2 selects axeyum-wasm,session42961;first guard baseline1/mutant1
+built and killed1,remaining suites still running. Four selected guards cover
+construction retained slots,binding population,admitted import and projection.
+Independent full-control and both-profile audit scripts prepared,not yet run.
+
+## ADR8440 compound equality repair before further exposure — 2026-12-12
+
+Separate wasm-compound-equality-2026-12-12 begins atd3;d3 remains frozen.
+Before log /var/tmp/axeyum-wasm-compound-equality-before-v1.log:4tests,
+1positive scalar PASS/3FAIL. Equal sqrt2 descriptors x^2-2 and x^4-4 compare
+true directly but false under sequence/datatype construction. Equal finite
+Bool-index arrays compare true directly but false in a datatype field.
+These are native ground-evaluation findings;no wrong solver verdict observed.
+
+New private owning-sort comparator uses constructor field declarations and
+sequence component keys;array comparisons reuse equal_with_policy with that
+context. Scalar exact Real comparisons and Float/RMode canonicalization remain
+native. Malformed field arities/foreign constructors decline. Admitted flat
+sequence Eq now returns admitted scalar comparisons directly,with per-visit
+and numeric accounting;no legacy/unbounded numeric fallthrough. Datatype
+admission and typed JSON declarations remain separate pending work.
+
+Focused initial4 PASS. Native-v1 actual325PASS across13 nonempty binaries:
+161unit,10admitted-array,10array,8compound,6datatype,83IR,13Real,7BigReal,
+5scalar,16function,and3suitesof2. New compound tests include owner-dependent
+NaN/signed-zero/RMode versus BV distinctions,recursive constructors,bad arities
+and exact admitted algebraic Seq assignment equality. New unit discriminates
+zero coefficient allowance from a same-kind positive exact comparison.
+IR all-target Clippy-v1 PASS11.26s. Binding/MSRV,isolated controls and actual
+portable execution of8440 remain pending. No full migration claim.

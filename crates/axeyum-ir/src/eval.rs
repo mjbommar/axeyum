@@ -10,6 +10,8 @@ use std::collections::HashMap;
 mod admission;
 #[path = "eval_array_equality.rs"]
 pub(crate) mod array_equality;
+#[path = "eval_compound_equality.rs"]
+mod compound_equality;
 use admission::Admission;
 
 use crate::arena::TermArena;
@@ -605,6 +607,20 @@ fn eval_in<S: std::hash::BuildHasher>(
                                 } => Value::Bool(built == constructor),
                                 _ => unreachable!("builder guaranteed datatype operand"),
                             },
+                            Op::Eq
+                                if !admission.bounded_mode()
+                                    && matches!(
+                                        arena.sort_of(args[0]),
+                                        Sort::Array { .. } | Sort::Seq(_) | Sort::Datatype(_)
+                                    ) =>
+                            {
+                                Value::Bool(compound_equality::equal(
+                                    arena,
+                                    arena.sort_of(args[0]),
+                                    &vals[0],
+                                    &vals[1],
+                                )?)
+                            }
                             Op::Eq if matches!(arena.sort_of(args[0]), Sort::Float { .. }) => {
                                 let sort = arena.sort_of(args[0]);
                                 Value::Bool(

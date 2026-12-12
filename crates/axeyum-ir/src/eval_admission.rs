@@ -184,28 +184,22 @@ impl<'a> Admission<'a> {
         }
         Ok(Value::Seq(output))
     }
-    fn sequence_equality(&mut self, left: &[Value], right: &[Value]) -> Result<(), IrError> {
-        let mut work = 1_u64;
-        let mut bytes = 128_u64;
-        if left.len() == right.len() {
-            for (left, right) in left.iter().zip(right) {
-                let span = value_bits(left)?
-                    .checked_add(value_bits(right)?)
-                    .ok_or_else(|| limit(Limit::Work))?;
-                work = work
-                    .checked_add(span.checked_mul(span).ok_or_else(|| limit(Limit::Work))?)
-                    .ok_or_else(|| limit(Limit::Work))?;
-                bytes = bytes
-                    .checked_add(
-                        span.checked_div(8)
-                            .and_then(|n| n.checked_add(128))
-                            .and_then(|n| n.checked_mul(8))
-                            .ok_or_else(|| limit(Limit::Storage))?,
-                    )
-                    .ok_or_else(|| limit(Limit::Storage))?;
+    fn sequence_equality(&mut self, left: &[Value], right: &[Value]) -> Result<bool, IrError> {
+        self.charge(1, 128, 1)?;
+        if left.len() != right.len() {
+            return Ok(false);
+        }
+        for (left, right) in left.iter().zip(right) {
+            self.charge(1, 0, 0)?;
+            if !super::equal_scalar_admitted(
+                left,
+                right,
+                self.budget.as_deref_mut().expect("bounded mode"),
+            )? {
+                return Ok(false);
             }
         }
-        self.charge(work, bytes, 1)
+        Ok(true)
     }
     pub(super) fn division_lookup(&mut self, assignment: &Assignment) -> Result<(), IrError> {
         if !self.bounded_mode() {
@@ -316,8 +310,10 @@ impl<'a> Admission<'a> {
         if matches!(op, Op::Eq)
             && let [Value::Seq(left), Value::Seq(right)] = values
         {
-            self.sequence_equality(left, right)?;
-            return Ok(None);
+            return self
+                .sequence_equality(left, right)
+                .map(Value::Bool)
+                .map(Some);
         }
         if matches!(op, Op::Ite) {
             let selected = if values[0].as_bool().expect("typed ITE condition") {
@@ -547,6 +543,30 @@ fn real_operation(op: Op, values: &[Value], budget: &mut Budget) -> Result<Optio
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn sequence_equality_charges_exact_algebraic_comparison() {
+        let root = |p| {
+            Value::RealAlgebraic(
+                RealAlgebraic::new(p, Rational::integer(1), Rational::integer(2)).unwrap(),
+            )
+        };
+        let left = [root(vec![-2, 0, 1])];
+        let right = [root(vec![-4, 0, 0, 0, 1])];
+        let mut tiny = Budget::new(crate::poly_big::admitted::Limits {
+            coefficients: 0,
+            ..Default::default()
+        });
+        assert!(matches!(
+            Admission::bounded(&mut tiny).sequence_equality(&left, &right),
+            Err(IrError::AdmissionLimited(Limit::Coefficients))
+        ));
+        let mut positive = Budget::new(crate::poly_big::admitted::Limits::default());
+        assert!(
+            Admission::bounded(&mut positive)
+                .sequence_equality(&left, &right)
+                .unwrap()
+        );
+    }
     use super::*;
     use crate::poly_big::admitted::Limits;
 
