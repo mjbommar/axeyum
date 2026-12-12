@@ -4,6 +4,25 @@ use crate::value::{ArrayValue, GenericArrayValue};
 use std::borrow::Cow;
 
 type Entry<'a> = (Cow<'a, Value>, Cow<'a, Value>);
+/// One comparison body; bounded callers supply scalar checks and storage costs.
+pub(crate) trait EqualityPolicy {
+    fn same(&mut self, left: &Value, right: &Value, sort: ArraySortKey) -> Result<bool, IrError>;
+    fn prepare(&mut self, entries: usize, keys: bool) -> Result<(), IrError>;
+    fn visit(&mut self) -> Result<(), IrError>;
+}
+struct Legacy;
+impl EqualityPolicy for Legacy {
+    fn same(&mut self, left: &Value, right: &Value, _: ArraySortKey) -> Result<bool, IrError> {
+        equivalent(left, right)
+    }
+    fn prepare(&mut self, _: usize, _: bool) -> Result<(), IrError> {
+        Ok(())
+    }
+    fn visit(&mut self) -> Result<(), IrError> {
+        Ok(())
+    }
+}
+
 #[derive(Clone, Copy)]
 enum View<'a> {
     Bits(&'a ArrayValue),
@@ -24,6 +43,12 @@ impl<'a> View<'a> {
                 ArraySortKey::BitVec(value.element_width()),
             ),
             Self::Generic(value) => (value.index_sort(), value.element_sort()),
+        }
+    }
+    fn count(self) -> usize {
+        match self {
+            Self::Bits(value) => value.num_entries(),
+            Self::Generic(value) => value.num_entries(),
         }
     }
     fn default(self) -> Cow<'a, Value> {
@@ -56,7 +81,11 @@ impl<'a> View<'a> {
             ),
         }
     }
-    fn at(self, index: &Value) -> Result<Cow<'a, Value>, IrError> {
+    fn at(
+        self,
+        index: &Value,
+        policy: &mut impl EqualityPolicy,
+    ) -> Result<Cow<'a, Value>, IrError> {
         match self {
             Self::Bits(value) => {
                 let Some((width, key)) = index.as_bv() else {
@@ -71,6 +100,7 @@ impl<'a> View<'a> {
                         index.sort(),
                     ));
                 }
+                policy.visit()?;
                 Ok(Cow::Owned(Value::Bv {
                     width: value.element_width(),
                     value: value.select(key),
@@ -79,9 +109,10 @@ impl<'a> View<'a> {
             Self::Generic(value) => {
                 let mut found: Option<&Value> = None;
                 for (key, element) in value.entries() {
-                    if equivalent(key, index)? {
+                    policy.visit()?;
+                    if policy.same(key, index, value.index_sort())? {
                         if let Some(previous) = found {
-                            if !equivalent(previous, element)? {
+                            if !policy.same(previous, element, value.element_sort())? {
                                 return Err(IrError::Unsupported(
                                     "ambiguous semantic array index values",
                                 ));
@@ -164,6 +195,13 @@ fn equivalent(left: &Value, right: &Value) -> Result<bool, IrError> {
 }
 /// Returns None only when neither value is an array.
 pub(super) fn equal(left: &Value, right: &Value) -> Result<Option<bool>, IrError> {
+    equal_with_policy(left, right, &mut Legacy)
+}
+pub(crate) fn equal_with_policy(
+    left: &Value,
+    right: &Value,
+    policy: &mut impl EqualityPolicy,
+) -> Result<Option<bool>, IrError> {
     let (left_view, right_view) = match (View::new(left), View::new(right)) {
         (Some(left), Some(right)) => (left, right),
         (None, None) => return Ok(None),
@@ -172,22 +210,32 @@ pub(super) fn equal(left: &Value, right: &Value) -> Result<Option<bool>, IrError
     if left_view.sorts() != right_view.sorts() {
         return Err(IrError::SortsDiffer(left.sort(), right.sort()));
     }
-    let same_default = equivalent(&left_view.default(), &right_view.default())?;
+    let (index_sort, element_sort) = left_view.sorts();
+    let same_default = policy.same(&left_view.default(), &right_view.default(), element_sort)?;
     let carrier = domain(left_view.sorts().0);
     if !same_default && matches!(carrier, Domain::Infinite | Domain::TooLarge) {
         return Ok(Some(false));
     }
+    let count =
+        left_view
+            .count()
+            .checked_add(right_view.count())
+            .ok_or(IrError::AdmissionLimited(
+                crate::poly_big::admitted::Error::AddressSpace,
+            ))?;
+    policy.prepare(count, !same_default)?;
     let mut keys: Vec<Cow<'_, Value>> = Vec::new();
     for (key, _) in left_view.entries().chain(right_view.entries()) {
-        let left_value = left_view.at(&key)?;
-        let right_value = right_view.at(&key)?;
-        if !equivalent(left_value.as_ref(), right_value.as_ref())? {
+        policy.visit()?;
+        let left_value = left_view.at(&key, policy)?;
+        let right_value = right_view.at(&key, policy)?;
+        if !policy.same(left_value.as_ref(), right_value.as_ref(), element_sort)? {
             return Ok(Some(false));
         }
         if !same_default {
             let mut known = false;
             for previous in &keys {
-                if equivalent(previous, &key)? {
+                if policy.same(previous, &key, index_sort)? {
                     known = true;
                     break;
                 }

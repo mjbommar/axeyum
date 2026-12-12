@@ -2,6 +2,8 @@
 
 use std::collections::BTreeMap;
 
+#[path = "value_scalar_array.rs"]
+mod scalar_array;
 #[path = "value_scalar_function.rs"]
 mod scalar_function;
 pub(crate) use scalar_function::scalar as admitted_scalar_sort;
@@ -96,6 +98,9 @@ pub struct ArrayValue {
 }
 
 impl ArrayValue {
+    pub(crate) fn num_entries(&self) -> usize {
+        self.entries.len()
+    }
     /// Creates a constant array mapping every index to `default`.
     pub fn constant(index_width: u32, element_width: u32, default: u128) -> Self {
         Self {
@@ -170,6 +175,9 @@ pub struct GenericArrayValue {
 }
 
 impl GenericArrayValue {
+    pub(crate) fn num_entries(&self) -> usize {
+        self.entries.len()
+    }
     /// Creates a constant array mapping every index to `default`.
     ///
     /// # Panics

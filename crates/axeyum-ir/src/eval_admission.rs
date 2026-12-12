@@ -54,9 +54,12 @@ impl<'a> Admission<'a> {
         let sort = arena.sort_of(term);
         let sequence_supported = matches!(sort, Sort::Seq(element)
             if element.to_sort().is_some_and(crate::value::admitted_scalar_sort));
-        if !crate::value::admitted_scalar_sort(sort) && !sequence_supported {
+        let array_supported = matches!(sort, Sort::Array { index, element }
+            if index.to_sort().is_some_and(crate::value::admitted_scalar_sort)
+            && element.to_sort().is_some_and(crate::value::admitted_scalar_sort));
+        if !crate::value::admitted_scalar_sort(sort) && !sequence_supported && !array_supported {
             return Err(IrError::Unsupported(
-                "admitted evaluation requires a supported scalar or flat sequence sort",
+                "admitted evaluation requires supported scalar or flat compound sorts",
             ));
         }
         let bits = match arena.node(term) {
@@ -80,6 +83,11 @@ impl<'a> Admission<'a> {
         self.charge(1, 256, bits)
     }
     pub(super) fn canonical_copy(&mut self, value: &Value, sort: Sort) -> Result<Value, IrError> {
+        if self.bounded_mode() && matches!(sort, Sort::Array { .. }) {
+            return value
+                .array_at_sort_admitted(sort, self.budget.as_deref_mut().expect("bounded mode"));
+        }
+
         if self.bounded_mode()
             && let Sort::Seq(key) = sort
         {
@@ -123,6 +131,12 @@ impl<'a> Admission<'a> {
     pub(super) fn copy(&mut self, value: &Value) -> Result<Value, IrError> {
         if !self.bounded_mode() {
             return Ok(value.clone());
+        }
+        if matches!(value, Value::Array(_) | Value::GenericArray(_)) {
+            return value.array_at_sort_admitted(
+                value.sort(),
+                self.budget.as_deref_mut().expect("bounded mode"),
+            );
         }
         if let Value::Seq(elements) = value {
             self.vector(elements.len())?;
@@ -227,6 +241,62 @@ impl<'a> Admission<'a> {
         }
         Ok(())
     }
+    fn array_operation(
+        &mut self,
+        op: Op,
+        values: &[Value],
+        sort: Sort,
+    ) -> Result<Option<Value>, IrError> {
+        match op {
+            Op::ConstArray {
+                index: operator_index,
+            } => {
+                let Sort::Array { index, element } = sort else {
+                    return Err(IrError::Unsupported(
+                        "array constructor owning sort invariant",
+                    ));
+                };
+                if operator_index != index {
+                    return Err(IrError::Unsupported(
+                        "array constructor index sort invariant",
+                    ));
+                }
+                let i = index
+                    .to_sort()
+                    .ok_or(IrError::Unsupported("nested array index admission pending"))?;
+                let e = element.to_sort().ok_or(IrError::Unsupported(
+                    "nested array element admission pending",
+                ))?;
+                Value::array_constant_admitted(
+                    i,
+                    e,
+                    &values[0],
+                    self.budget.as_deref_mut().expect("bounded mode"),
+                )
+                .map(Some)
+            }
+            Op::Select => values[0]
+                .array_select_admitted(
+                    &values[1],
+                    self.budget.as_deref_mut().expect("bounded mode"),
+                )
+                .map(Some),
+            Op::Store => values[0]
+                .array_store_admitted(
+                    &values[1],
+                    &values[2],
+                    self.budget.as_deref_mut().expect("bounded mode"),
+                )
+                .map(Some),
+            Op::Eq if matches!(values[0], Value::Array(_) | Value::GenericArray(_)) => values[0]
+                .array_equal_admitted(
+                    &values[1],
+                    self.budget.as_deref_mut().expect("bounded mode"),
+                )
+                .map(|value| Some(Value::Bool(value))),
+            _ => Ok(None),
+        }
+    }
     pub(super) fn operation(
         &mut self,
         op: Op,
@@ -237,6 +307,9 @@ impl<'a> Admission<'a> {
             return Ok(None);
         }
         self.vector(values.len())?;
+        if let Some(value) = self.array_operation(op, values, sort)? {
+            return Ok(Some(value));
+        }
         if matches!(op, Op::FpFromBits { .. } | Op::RoundingModeFromBits) {
             return self.canonical_copy(&values[0], sort).map(Some);
         }
@@ -516,6 +589,38 @@ mod tests {
                 assert_eq!(actual, expected);
             }
         }
+    }
+
+    #[test]
+    fn admitted_array_constructor_checks_operator_and_result_index_sorts() {
+        let mut budget = Budget::new(Limits::default());
+        let mut admission = Admission::bounded(&mut budget);
+        let sort = Sort::Array {
+            index: crate::ArraySortKey::Bool,
+            element: crate::ArraySortKey::Bool,
+        };
+        assert!(matches!(
+            admission.operation(
+                Op::ConstArray {
+                    index: crate::ArraySortKey::Int
+                },
+                &[Value::Bool(false)],
+                sort
+            ),
+            Err(IrError::Unsupported(_))
+        ));
+        assert!(
+            admission
+                .operation(
+                    Op::ConstArray {
+                        index: crate::ArraySortKey::Bool
+                    },
+                    &[Value::Bool(false)],
+                    sort
+                )
+                .unwrap()
+                .is_some()
+        );
     }
 
     #[test]

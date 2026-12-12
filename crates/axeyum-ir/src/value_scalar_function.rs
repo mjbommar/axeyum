@@ -22,7 +22,7 @@ pub(crate) fn scalar(sort: Sort) -> bool {
         _ => false,
     }
 }
-fn reserve<T>(count: usize, budget: &mut Budget) -> Result<(), IrError> {
+pub(super) fn reserve<T>(count: usize, budget: &mut Budget) -> Result<(), IrError> {
     let bytes = count
         .checked_mul(core::mem::size_of::<T>())
         .and_then(|n| n.checked_add(core::mem::size_of::<Vec<T>>()))
@@ -105,7 +105,7 @@ fn prepared_copy(value: &Value, sort: Sort, budget: &mut Budget) -> Result<Value
         Ok(value)
     }
 }
-fn equal_for_sort(
+pub(super) fn equal_for_sort(
     left: &Value,
     right: &Value,
     sort: Sort,

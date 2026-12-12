@@ -9,7 +9,7 @@ use std::collections::HashMap;
 #[path = "eval_admission.rs"]
 mod admission;
 #[path = "eval_array_equality.rs"]
-mod array_equality;
+pub(crate) mod array_equality;
 use admission::Admission;
 
 use crate::arena::TermArena;

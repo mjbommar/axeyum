@@ -2825,3 +2825,30 @@ has no full-suite completion. Same compiled release test in fresh24G process
 15391 terminal0:1PASS/2654filtered. Neither this nor prior16G focused pass
 establishes demand/accumulation cause or erases full-gate failure. Broader
 current-source gates remain required.
+
+## ADR8040 admitted flat-array implementation — 2026-12-12
+
+Active isolated worktree wasm-array-evaluation-2026-12-12 descends from8f7503831.
+Native Value constructors/copy/select/store/equality and admitted evaluator now
+support all36 pairs of Bool/BV/Int/Real/Float/RoundingMode. Shared extensional
+comparison accepts an explicit bounded scalar-comparison policy;retained source
+vectors,temporary keys,rendered key output and sorting are admitted before work.
+Physical BV encodings never replace owning FP/RMode metadata. Exact promoted
+and algebraic values use existing scalar admission. Conflicting semantic aliases
+in unordered legacy maps decline;new stores implement semantic last-write.
+
+Native log /var/tmp/axeyum-wasm-array-evaluation-native-v6.log contains316PASS
+across12 nonempty binaries,including10 new integration and3 new unit tests.
+Clippy-v5 failed one test-only default_trait_access lint;explicit Limits::default
+fixed it. All-target IR Clippy-v6 PASS. Binding-v1 contains345PASS;MSRV-v1
+Rust1.88 wasm32 check PASS. Final-source binding/Clippy/MSRV refresh is running;
+isolated controls and portable8040 execution are still pending. No typed JSON
+array exposure or full-workspace pass is claimed.
+
+Parent8f completed both actual portable profiles:each30154Node,30154Chromium,
+430UI. /var/tmp/axeyum-wasm-array-both-independent-audit-v1.json verifies2497
+selected product/40runtime source files,raw WASM,all generated glue,controllers,
+stage exits,exact populations and local package. Seven isolated native array
+controls each killed exactly1 test;28 calls audited in
+/var/tmp/axeyum-wasm-array-native-controls-independent-audit-v1.json. Neither
+parent audit covers the new8040 provider. No push/deploy occurred.
