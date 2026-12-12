@@ -14,7 +14,7 @@ class TrialBlocks(unittest.TestCase):
             trace = dict(schema_version=3, partial=False, attempts=[
                 dict(outcome="decided", verdict="sat", route="qf-bv", elapsed_ns=3)])
             self.rows.append(dict(path="a", sha256="f"*64, index=i, block=0, timeout_ms=3000,
-                                  verdict="sat", flat_model_replay="passed", attribution=enabled,
+                                  verdict="sat", reason=None, flat_model_replay="passed", attribution=enabled,
                                   trace=trace if enabled else None, solve_ns=15, replay_ns=2,
                                   decider_verdict="sat" if enabled else None))
 
@@ -30,12 +30,12 @@ class TrialBlocks(unittest.TestCase):
     def test_corruption_fails(self):
         for key, value in (("flat_model_replay", "rejected"), ("decider_verdict", "unsat"),
                            ("sha256", "bad"), ("solve_ns", -1), ("replay_ns", None),
-                           ("timeout_ms", 1), ("attribution", False)):
+                           ("reward", 1), ("timeout_ms", 1), ("attribution", False)):
             rows = deepcopy(self.rows)
             rows[1][key] = value
             with self.assertRaises(ValueError):
                 self.check(rows)
-        for key, value in (("partial", True), ("schema_version", 4), ("attempts", [])):
+        for key, value in (("partial", True), ("schema_version", 4), ("attempts", []), ("features", False), ("reward", 1)):
             rows = deepcopy(self.rows)
             rows[1]["trace"][key] = value
             with self.assertRaises(ValueError):
@@ -43,6 +43,12 @@ class TrialBlocks(unittest.TestCase):
         self.rows[1]["trace"]["attempts"][0]["verdict"] = "unsat"
         with self.assertRaises(ValueError):
             self.check(self.rows)
+
+    def test_duplicate_json_keys_fail(self):
+        import json
+        unique = runpy.run_path(str(Path(__file__).parents[1] / "solver-review-pairs.py"))["unique_fields"]
+        with self.assertRaises(ValueError):
+            json.loads('{"trace":{"partial":true,"partial":false}}', object_pairs_hook=unique)
 
     def test_missing_replay_and_rejection_are_different(self):
         for status in ("rejected", "error", "unavailable"):
@@ -72,6 +78,9 @@ class TrialBlocks(unittest.TestCase):
 
     def test_typed_attempts_and_reasons(self):
         for step in [dict(outcome="declined", reason="budget"),
+                     dict(outcome="declined", reason="budget", name="backend", detail="x"),
+                     dict(outcome="declined", reason="unsupported", name="fake", detail="x"),
+                     dict(outcome="declined", reason="verifier-rejected", name="other", detail="x"),
                      dict(outcome="probe", verdict="sat", detail="x"),
                      dict(outcome="declined", reason="incomplete", kind="fake", detail="x")]:
             rows = deepcopy(self.rows)
@@ -103,6 +112,14 @@ class FeedbackAudit(unittest.TestCase):
         return dict(path=path, sha256="a"*64, category=category,
                     rows=[dict(verdict=verdict, trace=dict(attempts=[decision])) for _ in range(4)])
 
+    def test_copied_observations_keep_identity(self):
+        identity = runpy.run_path(str(Path(__file__).parents[1] / "solver-review-feedback.py"))["observation_id"]
+        block = self.block()
+        self.assertEqual(identity([block]), identity([dict(block, revision="changed")]))
+        changed = deepcopy(block)
+        changed["rows"][0]["solve_ns"] = 77
+        self.assertNotEqual(identity([block]), identity([changed]))
+
     def test_replay_is_never_a_preference(self):
         result = self.report([self.block()], [self.block()])
         self.assertFalse(result["training_approved"])
@@ -124,6 +141,15 @@ class FeedbackAudit(unittest.TestCase):
         bad["category"] = "sat-flat-rejected"
         result = self.report([self.block()], [bad])
         self.assertEqual(result["counts"]["replay_failure"], 1)
+
+    def test_earlier_attempt_changes_with_stable_decider(self):
+        other = self.block()
+        other["rows"][1]["trace"]["attempts"].insert(
+            0, dict(outcome="declined", route="early", reason="not-applicable", elapsed_ns=1))
+        counts = self.report([self.block()], [other])["counts"]
+        self.assertEqual(counts["attempt_sequence_changed"], 1)
+        self.assertNotIn("decider_changed", counts)
+        self.assertNotIn("stable_single_route_replay", counts)
 
     def test_verifier_rejection_and_nested_decisions_are_visible(self):
         other = self.block()

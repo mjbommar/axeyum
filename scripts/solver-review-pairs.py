@@ -49,6 +49,35 @@ KINDS = {"Timeout", "ResourceLimit", "MemoryLimit", "NodeBudget", "EncodingBudge
 WIRE_KINDS = {"timeout", "resource-limit", "memory-limit", "node-budget", "encoding-budget", "incomplete", "other"}
 
 
+# Schema 3 names, kept separate by variant (route_trace.rs).
+DECLINES = {
+    "budget": {
+        "nia-relaxation-slice-expired", "nia-refinement-round-cap-reached",
+        "square-coefficient-guard-exceeded", "int-box-enumeration-cap-exceeded", "other",
+    },
+    "unsupported": {
+        "backend", "ingest-refusal", "ownership-inconsistency",
+        "quant-ownership-decline", "quant-ownership-inconsistency",
+    },
+    "verifier-rejected": {
+        "mbqi-candidate-unchecked", "coercion-relax-coupling-failed", "backend",
+        "mbqi-quick-replay-failed", "cas-normal-form-disagreement",
+        "cas-divisibility-certificate-failed", "cas-ideal-combination-failed",
+        "nia-relaxation-replay-failed", "nia-refinement-no-new-lemma",
+        "square-witness-replay-failed", "real-relaxation-sat-does-not-transfer",
+    },
+}
+TRIAL_KEYS = set("path sha256 index block timeout_ms attribution verdict reason "
+                 "flat_model_replay solve_ns replay_ns decider_verdict trace".split())
+
+
+def unique_fields(items):
+    fields = dict(items)
+    if len(fields) != len(items):
+        raise ValueError("duplicate JSON field")
+    return fields
+
+
 def nonempty(value):
     return isinstance(value, str) and bool(value.strip())
 
@@ -77,6 +106,8 @@ def audit_attempt(step, expected):
         elif reason in {"budget", "verifier-rejected"} or (
                 reason == "unsupported" and "name" in step):
             keys.update(("name", "detail"))
+            if step.get("name") not in DECLINES[reason]:
+                raise ValueError("invalid decline name")
         elif reason not in {"not-applicable", "unsupported"}:
             raise ValueError("unknown decline reason")
     else:
@@ -92,7 +123,7 @@ def audit(path, source, rows):
     outcomes = set()
     for i, row in enumerate(rows):
         enabled = i in (1, 2)
-        if (any(type(row[k]) is not int for k in ("index", "block", "timeout_ms"))
+        if (set(row) != TRIAL_KEYS or any(type(row[k]) is not int for k in ("index", "block", "timeout_ms"))
                 or row["index"] != i or row["block"] != 0 or row["timeout_ms"] != BUDGET
                 or row["path"] != path or row["sha256"] != source
                 or row["attribution"] is not enabled):
@@ -106,7 +137,8 @@ def audit(path, source, rows):
             raise ValueError("unexpected model replay")
         reason = row.get("reason")
         if tag == "unknown":
-            if (not isinstance(reason, dict) or reason.get("kind") not in KINDS
+            if (not isinstance(reason, dict) or set(reason) != {"kind", "detail"}
+                    or reason.get("kind") not in KINDS
                     or not nonempty(reason.get("detail"))):
                 raise ValueError("unknown without a classified reason")
         elif tag == "error" or replay == "error":
@@ -127,6 +159,8 @@ def audit(path, source, rows):
         if enabled:
             if (not isinstance(trace, dict) or type(trace.get("schema_version")) is not int
                     or trace["schema_version"] != 3 or trace.get("partial") is not False
+                    or set(trace) - {"schema_version", "partial", "attempts", "features"}
+                    or ("features" in trace and not nonempty(trace["features"]))
                     or not isinstance(trace.get("attempts"), list) or not trace["attempts"]):
                 raise ValueError("missing or partial trace")
             decided = False
@@ -152,7 +186,7 @@ def run(path, *, binary):
     try:
         proc = subprocess.run([binary, path, str(BUDGET)], timeout=60, capture_output=True, text=True)
         record["exit"] = proc.returncode
-        record["rows"] = [json.loads(line) for line in proc.stdout.splitlines()]
+        record["rows"] = [json.loads(line, object_pairs_hook=unique_fields) for line in proc.stdout.splitlines()]
         category = audit(path, source, record["rows"])
         expected = int(category not in {"sat-flat-passed", "unsat-unchecked", "unknown"})
         if proc.returncode != expected:

@@ -32,7 +32,14 @@ def summarize(runs):
         final_routes = sorted({trail[-1]["route"] for trail in trails if trail})
         rejected = any(s.get("reason") == "verifier-rejected" for block in group
                        for r in block["rows"][1:3] for s in r["trace"]["attempts"])
+        # Two identical final decisions may have paid for different
+        # earlier attempts. Exclude timing and free-form diagnostics.
+        keys = ("route", "outcome", "reason", "name", "kind", "verdict")
+        sequences = {tuple(tuple(step.get(k) for k in keys) for step in row["trace"]["attempts"])
+                     for block in group for row in block["rows"][1:3]}
         flags = []
+        if len(sequences) > 1:
+            flags.append("attempt_sequence_changed")
         if {"sat", "unsat"} <= decisions:
             flags.append("contradiction")
         if {"sat-flat-rejected", "sat-flat-error"} & set(classes):
@@ -62,12 +69,19 @@ def summarize(runs):
                 training_approved=False)
 
 
+def observation_id(blocks):
+    # Archive names, build metadata and compression cannot turn a copied
+    # sequence of timed trials into an independent repeat.
+    trials = [block["rows"] for block in blocks]
+    return sha256(json.dumps(trials, sort_keys=True).encode()).hexdigest()
+
+
 def main(archives):
     load = runpy.run_path(str(Path(__file__).with_name("solver-review-route-coverage.py")))["validated_blocks"]
     inputs, runs, seen = [], [], set()
     for path in archives:
         blocks = load(path)
-        identity = sha256(json.dumps(blocks, sort_keys=True).encode()).hexdigest()
+        identity = observation_id(blocks)
         if identity in seen:
             raise ValueError("same observations supplied twice")
         seen.add(identity)

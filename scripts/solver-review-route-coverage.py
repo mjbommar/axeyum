@@ -25,14 +25,19 @@ def validated_blocks(archive):
     provenance = set()
     with gzip.open(archive, "rt") as src:
         for path, line in zip(paths, src, strict=True):
-            r = json.loads(line)
+            r = json.loads(line, object_pairs_hook=pairs["unique_fields"])
             run = {key: r[key] for key in ("revision", "binary_sha256", "jobs", "worker_timeout_s")}
-            for key in ("platform", "rustc", "lock_sha256"):
-                if key in r:
-                    run[key] = r[key]
+            extra = {"platform", "rustc", "lock_sha256"}
+            if extra.intersection(r):
+                if not all(pairs["nonempty"](r.get(key)) for key in extra):
+                    sys.exit(f"incomplete toolchain for {path}")
+                run.update({key: r[key] for key in extra})
+            if set(r) != set(run) | {"path", "sha256", "category", "exit", "rows"}:
+                sys.exit(f"unexpected archived fields for {path}")
             provenance.add(json.dumps(run, sort_keys=True))
             if (not re.fullmatch("[0-9a-f]{40}", r["revision"])
                     or not re.fullmatch("[0-9a-f]{64}", r["binary_sha256"])
+                    or type(r["jobs"]) is not int or type(r["worker_timeout_s"]) is not int
                     or r["jobs"] != pairs["JOBS"] or r["worker_timeout_s"] != 60
                     or type(r["exit"]) is not int):
                 sys.exit(f"invalid provenance for {path}")
@@ -46,6 +51,14 @@ def validated_blocks(archive):
     commit = blocks[0]["revision"]
     subprocess.run(["git", "merge-base", "--is-ancestor", commit, "HEAD"], check=True)
     subprocess.run(["git", "diff", "--quiet", commit, "--", "corpus/regression"], check=True)
+    # These three historical sweeps predate the toolchain fields.
+    legacy = {
+        "fe71e9f5d9f5d65b07ab253c3e624ddfda5e5b57",
+        "36c60bbab946a0713a67a581f3c4698f7032c606",
+        "fbf5689fecb07e64d81133b9b2288be11f430089",
+    }
+    if ("lock_sha256" in blocks[0]) != (commit not in legacy):
+        sys.exit("toolchain metadata inconsistent with producer")
     if "lock_sha256" in blocks[0]:
         from hashlib import sha256
         lock = subprocess.check_output(["git", "show", commit + ":Cargo.lock"])
