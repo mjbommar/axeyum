@@ -1896,3 +1896,14 @@ full/support/exact policies, rejected interpretations, invalid selectors,
 index/name alias duplicates, signature mismatch and source digest preservation.
 JavaScript syntax PASS. Prospective total29367 (29345+22),UI430. Actual WASM and
 isolated selector/lookup guard controls remain pending.
+
+### Named model portable validation frame started
+
+Stable validation checkout fast-forwarded to08d1b5e70 after previous frame
+drivers were terminal. Product snapshot2449 source hashes paired with the308
+compiled/listed/executed native population audit. Release70355/debug45973 builds
+and isolated selector/lookup controls95216 running. Controls target actual
+function-module population8, not full308. Preexecution authority31 runtime/UI
+files,29367 prospective assertions,UI430. Merge hygiene55003 running. Frozen
+validation sources remain unchanged while controllers run; active implementation
+may progress separately. No named-function WASM pass claimed yet.
