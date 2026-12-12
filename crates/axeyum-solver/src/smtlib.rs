@@ -2119,14 +2119,17 @@ pub use crate::incremental::{MODEL_SHRINK_EVALUATIONS, MODEL_SHRINK_MIN_BUDGET, 
 /// route that never built the flat view, passes through untouched.
 ///
 /// `started` is when the query began: the shrink's own time budget is what
-/// the solve spent ([`shrink_deadline`]), so a preference at most doubles a
-/// query and never crosses its deadline.
+/// the solve spent ([`shrink_deadline`]), with a 100 ms floor capped by the query
+/// deadline. Each replay already underway can finish after that deadline.
 fn apply_model_preference(
     solved: &mut SmtLibSolved,
     config: &SolverConfig,
     deadline: Option<crate::MonotonicInstant>,
     started: crate::MonotonicInstant,
 ) {
+    if axeyum_ir::stop::past_deadline(deadline) {
+        return;
+    }
     match config.model_preference {
         ModelPreference::Any => {}
         ModelPreference::PreferZero => {
@@ -2200,8 +2203,7 @@ fn shrink_model_toward_zero(
     let mut evaluations = 0usize;
     let mut cleared = 0usize;
     let out_of_budget = |evaluations: usize| {
-        evaluations >= MODEL_SHRINK_EVALUATIONS
-            || deadline.is_some_and(|at| crate::MonotonicInstant::now() >= at)
+        evaluations >= MODEL_SHRINK_EVALUATIONS || axeyum_ir::stop::past_deadline(deadline)
     };
     for &symbol in symbols {
         match model.get(symbol) {
@@ -2370,7 +2372,10 @@ fn apply_least_witness(
     deadline: Option<crate::MonotonicInstant>,
     started: crate::MonotonicInstant,
 ) -> Option<u128> {
-    if !matches!(solved.outcome.result, CheckResult::Sat(_)) || solved.assertions.is_empty() {
+    if axeyum_ir::stop::past_deadline(deadline)
+        || !matches!(solved.outcome.result, CheckResult::Sat(_))
+        || solved.assertions.is_empty()
+    {
         // Not `sat`, or decided by a route that never built the flat view
         // (see `SmtLibSolved`): there is no assertion stack to extend.
         return None;
@@ -2391,6 +2396,9 @@ fn apply_least_witness(
     // No rung applied or succeeded: the unbounded model, finished the way
     // `PreferZero` finishes it, so `LeastUnsigned` is never WORSE than
     // `PreferZero` on a witness the ladder cannot bound.
+    if axeyum_ir::stop::past_deadline(deadline) {
+        return None;
+    }
     if let Some(mut model) = solved.model.clone() {
         let shrinkable = preference_symbols(&solved.script);
         shrink_model_toward_zero(
@@ -2426,19 +2434,19 @@ fn least_witness_ladder(
         .clone()
         .with_model_preference(ModelPreference::PreferZero);
     for &bound in &LEAST_WITNESS_BOUNDS {
-        let rung = match deadline {
-            Some(at) => {
-                let remaining = at.saturating_duration_since(crate::MonotonicInstant::now());
-                if remaining < MIN_RUNG_BUDGET {
-                    return None;
-                }
-                base.clone().with_timeout(remaining)
-            }
-            None => base.clone(),
-        };
+        if axeyum_ir::stop::past_deadline(deadline)
+            || deadline.is_some_and(|at| {
+                at.saturating_duration_since(crate::MonotonicInstant::now()) < MIN_RUNG_BUDGET
+            })
+        {
+            return None;
+        }
         let mut extended = assertions.to_vec();
         let mut bounded_any = false;
         for &symbol in symbols {
+            if axeyum_ir::stop::past_deadline(deadline) {
+                return None;
+            }
             let Sort::BitVec(width) = script.arena.symbol(symbol).1 else {
                 continue;
             };
@@ -2470,11 +2478,27 @@ fn least_witness_ladder(
             // Every wider rung bounds the same nothing.
             return None;
         }
+        // Charge construction of the extended query to this same check.
+        if axeyum_ir::stop::stop_requested() {
+            return None;
+        }
+        let rung = match deadline {
+            Some(at) => {
+                let remaining = at.saturating_duration_since(crate::MonotonicInstant::now());
+                if remaining < MIN_RUNG_BUDGET {
+                    return None;
+                }
+                base.clone().with_timeout(remaining)
+            }
+            None => base.clone(),
+        };
         if let Ok(CheckResult::Sat(mut model)) = solve(&mut script.arena, &extended, &rung) {
             // Defence in depth: the rung's model satisfies a SUPERSET of the
             // original assertions, so it satisfies them -- and the check is
             // cheap next to the solve, so it is made rather than argued.
-            if crate::check_model(&script.arena, assertions, &model).unwrap_or(false) {
+            if !axeyum_ir::stop::past_deadline(deadline)
+                && crate::check_model(&script.arena, &extended, &model).unwrap_or(false)
+            {
                 // Finish INSIDE the rung: the shrink replays against the
                 // extended stack, so a bit it clears cannot push a symbol
                 // past the magnitude the rung promised (`-1` stays `-1`
@@ -2487,7 +2511,9 @@ fn least_witness_ladder(
                     &mut model,
                     shrink_deadline(deadline, started.elapsed()),
                 );
-                if crate::check_model(&script.arena, assertions, &model).unwrap_or(false) {
+                if !axeyum_ir::stop::past_deadline(deadline)
+                    && crate::check_model(&script.arena, assertions, &model).unwrap_or(false)
+                {
                     return Some((model, bound));
                 }
             }
@@ -4598,9 +4624,10 @@ fn session_model_preference(
     };
     // `started` is when THIS query's solve began, so the shrink's budget is
     // what that solve spent.
-    let deadline = config
-        .timeout
-        .and_then(|t| crate::MonotonicInstant::now().checked_add(t));
+    let deadline = config.timeout.and_then(|t| started.checked_add(t));
+    if axeyum_ir::stop::past_deadline(deadline) {
+        return CheckResult::Sat(model);
+    }
     match config.model_preference {
         ModelPreference::Any => CheckResult::Sat(model),
         ModelPreference::PreferZero => {
@@ -5297,6 +5324,51 @@ mod solve_smtlib_with_model_tests {
     use crate::check_model;
     use std::path::PathBuf;
     use std::time::Duration;
+
+    #[test]
+    fn session_finishing_keeps_the_witness_after_timeout_or_stop() {
+        use crate::ModelPreference;
+        use axeyum_ir::stop::{StopScope, StopToken};
+        let mut solved = solve_smtlib_with_model(
+            "(set-logic QF_BV)(declare-const x (_ BitVec 8))(assert (bvule x #xff))(check-sat)",
+            &SolverConfig::new(),
+        )
+        .unwrap();
+        let x = solved.script.arena.find_symbol("x").unwrap();
+        let mut model = solved.model.take().unwrap();
+        let original = axeyum_ir::Value::Bv {
+            width: 8,
+            value: 127,
+        };
+        model.set(x, original.clone());
+        for preference in [ModelPreference::PreferZero, ModelPreference::LeastUnsigned] {
+            let config = SolverConfig::new()
+                .with_timeout(Duration::from_secs(1))
+                .with_model_preference(preference);
+            for cancelled in [false, true] {
+                let token = StopToken::new();
+                let _scope = StopScope::install(&token);
+                let mut started = crate::MonotonicInstant::now();
+                if cancelled {
+                    token.request();
+                } else {
+                    started -= Duration::from_secs(2);
+                }
+                let before = solved.script.arena.len();
+                let CheckResult::Sat(after) = super::session_model_preference(
+                    &mut solved.script,
+                    &solved.assertions,
+                    &config,
+                    CheckResult::Sat(model.clone()),
+                    started,
+                ) else {
+                    panic!("lost SAT")
+                };
+                assert_eq!(after.get(x), Some(original.clone()));
+                assert_eq!(solved.script.arena.len(), before);
+            }
+        }
+    }
 
     #[test]
     fn macro_global_is_independent_of_call_site_on_both_doors() {

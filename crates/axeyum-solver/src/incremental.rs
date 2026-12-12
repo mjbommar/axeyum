@@ -78,8 +78,8 @@ pub const MODEL_SHRINK_MIN_BUDGET: Duration = Duration::from_millis(100);
 /// MODEL_SHRINK_MIN_BUDGET)` from now, never past `deadline`.
 ///
 /// `elapsed` is what the solve that produced the model cost. A pass bounded
-/// this way at most doubles a query and still never crosses the query's own
-/// deadline -- and it is a bound on the MODEL's finishing, never on the
+/// this way checks the deadline between replays. The 100 ms floor may
+/// exceed the solve cost. This bounds model finishing independently of the
 /// verdict, which was decided before the pass began.
 #[must_use]
 pub fn shrink_deadline(deadline: Option<Instant>, elapsed: Duration) -> Option<Instant> {
@@ -4697,11 +4697,13 @@ impl IncrementalBvSolver {
         model: &mut Model,
         deadline: Option<Instant>,
     ) -> usize {
+        if axeyum_ir::stop::past_deadline(deadline) {
+            return 0;
+        }
         let mut evaluations = 0usize;
         let mut cleared = 0usize;
         let out_of_budget = |evaluations: usize| {
-            evaluations >= MODEL_SHRINK_EVALUATIONS
-                || deadline.is_some_and(|at| Instant::now() >= at)
+            evaluations >= MODEL_SHRINK_EVALUATIONS || axeyum_ir::stop::past_deadline(deadline)
         };
         let accepts = |model: &Model| matches!(self.replay(arena, assumptions, model), Ok(None));
         let symbols: Vec<(SymbolId, Value)> = model
