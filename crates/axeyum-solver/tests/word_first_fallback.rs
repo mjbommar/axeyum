@@ -364,3 +364,49 @@ fn deeply_nested_within_cap_decides_without_aborting() {
         outcome.result
     );
 }
+
+#[test]
+fn word_recovery_cannot_drop_commands_or_malformed_assertions() {
+    let prefix = r#"(set-logic QF_S)(declare-const x String)(assert (= x "\u{100}"))"#;
+    for cmd in [
+        "(assert)",
+        "(assert false true)",
+        "(unknown-command)",
+        "(set-logic ())",
+        "(declare-const x Bool)",
+        "(declare-fun x () String)",
+        "(declare-const y)",
+        "(get-value x)",
+        "(get-info ())",
+        "(get-option ())",
+        "(exit 1)",
+        "(minimize 0)",
+        "(maximize 0)",
+        "(define-fun p () Bool false)",
+    ] {
+        for body in ["", "(assert false)"] {
+            let text = format!("{prefix}{body}{cmd}(check-sat)");
+            assert!(axeyum_smtlib::parse_script(&text).is_err(), "{text}");
+            assert!(solve_smtlib(&text, &config()).is_err(), "{text}");
+            assert!(
+                solve_smtlib_incremental(&text, &config()).is_err(),
+                "{text}"
+            );
+            assert!(solve_smtlib_session(&text, &config()).is_err(), "{text}");
+        }
+    }
+    for text in [
+        "(set-logic ())(assert true)(check-sat)",
+        r#"(declare-const x String)(assert (= x "a"))(bogus)(check-sat)"#,
+        r#"(assert (= x "a"))(declare-const x String)(check-sat)"#,
+        r#"(assert (= x "\u{100}"))(declare-fun x () String)(check-sat)"#,
+        r#"(declare-const x String)(assert (= x "\u{100}"))(check-sat)(bogus)"#,
+    ] {
+        assert!(solve_smtlib(text, &config()).is_err(), "{text}");
+    }
+    let valid = format!("{prefix}(declare-const y String)(assert (= y x))(check-sat)(exit)");
+    assert!(matches!(
+        solve_smtlib(&valid, &config()).unwrap().result,
+        CheckResult::Sat(_)
+    ));
+}

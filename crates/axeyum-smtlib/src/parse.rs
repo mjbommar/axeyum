@@ -1391,16 +1391,62 @@ fn parse_word_only(exprs: &[SExpr], allow_semantic_refuter: bool) -> Option<Scri
     Some(script)
 }
 
+/// Word builders collect declarations from the entire conjunction. Ensure
+/// they cannot resolve a reference with a later declaration or merge two
+/// declarations. The fallback supports only nullary `String`, `Bool`, `RegLan` and `Int`
+/// symbols. Decline ambiguous uses conservatively, including local shadowing.
+fn check_word_declarations(forms: &[SExpr]) -> Result<(), SmtError> {
+    let mut later = BTreeSet::new();
+    for form in forms.iter().rev() {
+        let Some(items) = form.list() else { continue };
+        match items.first().and_then(SExpr::atom) {
+            Some("declare-const" | "declare-fun") => {
+                let name = declared_string_var(form)
+                    .or_else(|| declared_bool_var(form))
+                    .or_else(|| declared_int_var(form))
+                    .or_else(|| crate::regex_membership::declared_regex_var(form))
+                    .ok_or_else(|| SmtError::Unsupported("word-only declaration".to_owned()))?;
+                if !later.insert(name) {
+                    return Err(SmtError::Unsupported(format!(
+                        "repeated word-only declaration `{name}`"
+                    )));
+                }
+            }
+            Some("assert" | "get-value") if !later.is_empty() => {
+                if let Some(name) = items[1..]
+                    .iter()
+                    .flat_map(SExpr::descendants)
+                    .filter_map(SExpr::atom)
+                    .find(|name| later.contains(name))
+                {
+                    return Err(SmtError::Unsupported(format!(
+                        "word-only reference before declaration of `{name}`"
+                    )));
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
 /// Preserve session ordering even when no packed terms were built. A request
 /// requiring those terms must get an explicit response instead of a fabricated
 /// model or proof of the empty conjunction.
 fn record_source_commands(script: &mut Script, forms: &[SExpr]) -> Result<(), SmtError> {
+    check_word_declarations(forms)?;
     for form in forms {
-        let Some(items) = form.list() else { continue };
-        let Some(head) = items.first().and_then(SExpr::atom) else {
-            continue;
-        };
+        let items = form
+            .list()
+            .ok_or_else(|| SmtError::Syntax("top-level atom".to_owned()))?;
+        let head = items
+            .first()
+            .and_then(SExpr::atom)
+            .ok_or_else(|| SmtError::Syntax("empty command".to_owned()))?;
         match head {
+            "declare-fun" | "declare-const" => {}
+            "assert" => exact_len(items, 2, head)?,
+            "exit" => exact_len(items, 1, head)?,
             "check-sat" => {
                 exact_len(items, 1, head)?;
                 script.check_sats += 1;
@@ -1425,11 +1471,21 @@ fn record_source_commands(script: &mut Script, forms: &[SExpr]) -> Result<(), Sm
                     1
                 };
                 exact_len(items, arity, head)?;
+                if head == "get-value" && items[1].list().is_none() {
+                    return Err(SmtError::Syntax("get-value expects (t …)".to_owned()));
+                }
+                if matches!(head, "get-option" | "get-info") && items[1].atom().is_none() {
+                    return Err(SmtError::Syntax(format!("{head} key")));
+                }
                 script
                     .commands
                     .push(ScriptCommand::UnansweredOutput(head.to_owned()));
             }
-            _ => {}
+            other => {
+                return Err(SmtError::Unsupported(format!(
+                    "command `{other}` in word-only parse"
+                )));
+            }
         }
     }
     Ok(())
@@ -6600,10 +6656,13 @@ fn parse_metadata_command(
     match head {
         "set-logic" => {
             exact_len(items, 2, head)?;
-            script.logic = items.get(1).and_then(SExpr::atom).map(str::to_owned);
-            if let Some(logic) = &script.logic {
-                script.commands.push(ScriptCommand::SetLogic(logic.clone()));
-            }
+            let logic = items[1]
+                .atom()
+                .ok_or_else(|| SmtError::Syntax("set-logic expects a symbol".to_owned()))?;
+            script.logic = Some(logic.to_owned());
+            script
+                .commands
+                .push(ScriptCommand::SetLogic(logic.to_owned()));
         }
         "set-info" => {
             exact_len(items, 3, head)?;

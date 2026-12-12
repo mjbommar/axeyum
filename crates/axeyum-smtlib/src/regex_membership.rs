@@ -1034,7 +1034,7 @@ fn declared_string_var(e: &SExpr) -> Option<&str> {
 }
 
 /// The declared name of a 0-ary `RegLan`-sorted symbol, if any.
-fn declared_regex_var(e: &SExpr) -> Option<&str> {
+pub(super) fn declared_regex_var(e: &SExpr) -> Option<&str> {
     let items = e.list()?;
     match items.first().and_then(SExpr::atom)? {
         "declare-const" if items.len() == 3 => {
