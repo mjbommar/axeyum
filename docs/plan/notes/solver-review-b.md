@@ -789,3 +789,26 @@ declaration and original equality for the forthcoming lifetime check.
 Both valid declaration spellings still decide UNSAT. The 21-test
 desugaring soundness suite passed. This change does not retire arena
 names or repair historical model projection.
+
+### Released-binding parity and wide string presentation
+
+The declaration matrix went from 8/24 matches on the prior wheel to
+22/24 on `e29b32f6f`. All six historical model cases now match. The two
+remaining differences are omitted unused global function definitions.
+
+The [specialized matrix](../../../bench-results/solver-review-20261212/b/specialized-scope-matrix.json.gz)
+contains 27 scripts, two observations per script and three release
+extensions. It retains the driver, source strings, extension digests and
+full replies. Default local mode now rejects four references to retired
+short or long strings. In four other cases the new model excludes the
+retired declaration and the earlier model still contains it. All eight
+scoped scripts with non-byte literals still decline. The unscoped
+non-byte control returns SAT and declines model printing.
+
+On `c61ed1245`, all seven long-literal cases that reach model rendering
+print a string literal. Before the shared decoder, they printed a
+bit-vector literal under a String sort. Narrow and wide corrupted
+padding are both rejected in decoder tests. Python's release model and
+source replay agree on the 32-byte control. The 77 Python tests, 271
+parser integration tests, 50 Rust session tests and two corpus gates
+passed locally. These are diagnostic inputs and carry no training labels.
