@@ -1446,3 +1446,33 @@ Mixed comparison operands validate owning format then extract full native BV
 bits before native builder invocation; this avoids generic Eq sort mismatch
 while preserving IEEE semantics. Source edits occurred before binding compilation;
 require final-source gate reconciliation rather than assuming initial log frame.
+
+### Native FP-builder gate and frozen portable work, 2026-12-11
+
+Current3b28 native290 binding tests and all-target Clippy PASS. Independent
+retained binary --list population equals all290 executed successful test names;
+receipt /var/tmp/axeyum-wasm-fp-builders-native-v1-population-audit.json.
+Portable release build13405 and isolated native format-width control71817
+are confirmed live, not passed. Source snapshot2447 product files and runtime
+authority25 files verified; prospective runtime29096 (22342+6754), UI430.
+Source remains frozen pending controllers. Current native/build logs and
+controllers use /var/tmp/axeyum-wasm-fp-builders-*; guard control uses
+/var/tmp/axeyum-wasm-fp-builder-controls-v1*.
+Arithmetic admission review: native count_leading_zeros scans w bits with five
+builder calls per iteration plus four initialization calls (upper call count
+5w+4; interning can retain fewer nodes). pack_params and pack_value each call
+it. Current depth128/cumulative bits262144 cannot simply be assumed sufficient
+for every native arithmetic format. Full helper expansion/precision/depth bounds
+and sufficient explicit bounded admission are required before arithmetic exposure.
+This source review is not an arithmetic runtime or soundness claim; review
+receipt /var/tmp/axeyum-wasm-fp-arithmetic-admission-review-v1.json.
+
+### Native builder-width guard control closed, 2026-12-11
+
+Isolated3b28 control: one focused test passes at baseline and exactly that test
+fails when the native128-bit admission guard is relaxed. Exact committed source,
+single edit, four command exits and all log hashes independently audited PASS.
+Receipt /var/tmp/axeyum-wasm-fp-builder-controls-v1-receipt.json; independent
+audit /var/tmp/axeyum-wasm-fp-builder-controls-v1-independent-audit.json. This
+checks a resource/format guard; it does not establish IEEE correctness. Portable
+release build13405 remains live, advanced to solver crate compilation.

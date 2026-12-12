@@ -127,9 +127,11 @@ Current new implementation exposes native FP classification, abs/neg and IEEE
 comparisons through axeyum-fp. Formats<=128 bits; conservative128-node/32-depth
 reservation precedes each builder. Predicates Bool, sign results typed Float.
 Tiny-format exhaustive classification, typed/mixed operands, original replay
-and format-limit tests added; full
-binding compile/test/Clippy running. New runtime cases cover32 encodings and1024 comparison pairs; syntax PASS,
+and format-limit tests PASS.290 native binding tests and all-target Clippy
+PASS; compiled test population independently reconciled. New runtime cases cover32 encodings and1024 comparison pairs; syntax PASS,
 execution pending. Comparison operands validate then extract full native bits.
+Frozen3b28 WASM release build still live. Native width guard control PASS:
+exactly1 focused test dies; independent source/edit/log audit PASS.
 Prior source functions support typed declarations/applications, supplied tables,
 model export/reimport and admitted original replay under one numeric allowance.
 Aliases share bindings; missing interpretations remain missing. Wide/algebraic
