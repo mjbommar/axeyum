@@ -500,6 +500,37 @@ mod tests {
     }
 
     #[test]
+    fn structural_cache_key_distinguishes_user_and_internal_symbols() {
+        let mut arena = TermArena::new();
+        let user = arena.declare("same", Sort::Bool).unwrap();
+        let helper = arena.declare_internal("same", Sort::Bool).unwrap();
+        let left = arena.var(user);
+        let right = arena.var(helper);
+        let either = arena.or(left, right).unwrap();
+        let not_left = arena.not(left).unwrap();
+        let not_right = arena.not(right).unwrap();
+        let plan = |negation| {
+            let mut builder = Query::builder(&arena);
+            builder.assert(either).unwrap();
+            builder.assert(left).unwrap();
+            builder.assume(negation).unwrap();
+            builder.build().plan_full(&arena)
+        };
+        let impossible = plan(not_left);
+        let possible = plan(not_right);
+        for x in [true, false] {
+            for y in [true, false] {
+                let mut model = Assignment::new();
+                model.set(user, Value::Bool(x));
+                model.set(helper, Value::Bool(y));
+                assert!(impossible.replay_original(&arena, &model).is_err());
+                assert_eq!(possible.replay_original(&arena, &model).is_ok(), x && !y);
+            }
+        }
+        assert_ne!(impossible.solver_cache_key(), possible.solver_cache_key());
+    }
+
+    #[test]
     fn structural_cache_key_uses_structure_not_term_ids_or_labels() {
         let mut left = TermArena::new();
         let x = left.bv_var("x", 8).unwrap();

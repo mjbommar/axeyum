@@ -251,10 +251,9 @@ pub struct SolverConfig {
     pub incremental_positive_and_flattening: bool,
     /// When set, the bit-blasting BV backend may fall back to the CDCL(XOR)
     /// search core ([`axeyum_cnf::solve_with_xor_cdcl`]) after the primary SAT
-    /// solve returns `unknown` (timeout/budget) on an XOR-structured formula
-    /// (ADR-0035, the multiplier-equivalence wall). The primary engine is the
-    /// native CDCL core (ADR-1703); the trigger is its `unknown`, exactly as it
-    /// was the retired adapter's.
+    /// search exhausts its default conflict ceiling on an XOR-structured
+    /// formula (ADR-0035). A caller-specified conflict limit is terminal.
+    /// The fallback shares the deadline and cooperative stop hook.
     ///
     /// A fallback `unsat` is a **trusted** result (search-only Gaussian
     /// reasoning carries no DRAT proof — it is not RUP) and is recorded as the

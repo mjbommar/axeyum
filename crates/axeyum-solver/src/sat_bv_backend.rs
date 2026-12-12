@@ -43,7 +43,7 @@ use axeyum_cnf::{
     OccurrencePass, ProofCoverage, ProofSolveOutcome, ReducedReason, ReductionLink, SatProofStatus,
     SatResult, SatUnknownReason, SatUnsatEvidence, ScheduledInprocess, VivifyOptions,
     XorCdclResult, check_drat, extract_xors, inprocess_scheduled, solve_with_drat_proof,
-    solve_with_drat_proof_with_limits_and_phase, solve_with_xor_cdcl, tseitin_encode,
+    solve_with_drat_proof_with_limits_and_phase, solve_with_xor_cdcl_within, tseitin_encode,
     tseitin_encode_profiled_with_origins, write_drat, xor_gauss_drat_refutation,
 };
 use axeyum_ir::budget::{EffortAccount, EffortPolicy, Grant, WorkMeter};
@@ -327,9 +327,29 @@ impl SatBvBackend {
         let reduction = inprocessed
             .as_ref()
             .map(|out| (encoding.formula(), &out.link));
-        let mut sat_result =
-            primary_sat_search(config, solve_formula, deadline, &mut stats, reduction);
+        let primary = primary_sat_search(config, solve_formula, deadline, &mut stats, reduction);
+        let mut sat_result = primary.result;
         stats.solve = solve_start.elapsed();
+        // Only the internal conflict ceiling can trigger another search.
+        // Explicit limits, cancellation and failed proof checks are terminal.
+        // The opt-in CDCL(XOR) fallback (ADR-0035) only applies to a formula
+        // carrying recognized XOR structure within the conservative clause cap.
+        // Its `unsat` is the trusted `XorGaussian` ledger hole (no DRAT — XOR
+        // reasoning is not RUP); its `sat` carries no trust cost (it threads the
+        // same reconstruction + AIG/model/term replay the primary path uses and
+        // is discarded on replay failure). This never weakens an existing definite
+        // verdict — it can only *upgrade* an `unknown`.
+        let mut xor_cdcl_unsat = false;
+        if primary.internal_ceiling
+            && config.xor_cdcl_fallback
+            && !crate::portfolio::stop_or_past_deadline(deadline)
+        {
+            let fallback = maybe_xor_cdcl_fallback(solve_formula, sat_result, &mut stats, deadline);
+            stats.solve = solve_start.elapsed();
+            sat_result = fallback.result;
+            xor_cdcl_unsat = fallback.unsat_from_xor;
+        }
+
         // A DEFINITE verdict is kept regardless of the wall clock: the deadline is
         // a resource budget, not a correctness gate (ADR-1906). Only an UNDECIDED
         // result degrades to the timeout reason, so every `SatResult::Unknown`
@@ -353,28 +373,13 @@ impl SatBvBackend {
         // against the ORIGINAL terms, which is what makes a late `sat` exactly as
         // checked as a timely one.
         if matches!(sat_result, SatResult::Unknown(_))
-            && deadline.is_some_and(|deadline| Instant::now() >= deadline)
+            && crate::portfolio::stop_or_past_deadline(deadline)
         {
             self.stats = Some(stats);
             return Ok(CheckResult::Unknown(UnknownReason {
                 kind: UnknownKind::Timeout,
                 detail: "pure-Rust BV backend timeout after SAT search".to_owned(),
             }));
-        }
-
-        // CDCL(XOR) search fallback (ADR-0035): only on an `unknown` primary
-        // verdict (timeout/budget), only when opted in, and only on a formula
-        // carrying recognized XOR structure within the conservative clause cap.
-        // Its `unsat` is the trusted `XorGaussian` ledger hole (no DRAT — XOR
-        // reasoning is not RUP); its `sat` carries no trust cost (it threads the
-        // same reconstruction + AIG/model/term replay the primary path uses and
-        // is discarded on replay failure). This never weakens an existing definite
-        // verdict — it can only *upgrade* an `unknown`.
-        let mut xor_cdcl_unsat = false;
-        if matches!(sat_result, SatResult::Unknown(_)) && config.xor_cdcl_fallback {
-            let fallback = maybe_xor_cdcl_fallback(solve_formula, sat_result, &mut stats);
-            sat_result = fallback.result;
-            xor_cdcl_unsat = fallback.unsat_from_xor;
         }
 
         // The xor-derived `unsat` is the trusted `XorGaussian` hole and is NOT
@@ -1212,12 +1217,7 @@ const MAX_LINKED_PROOF_STEPS: usize = 8_000_000;
 /// is deadline-bounded.
 const XOR_PROPAGATE_MAX_CLAUSES: usize = 20_000;
 
-/// CDCL(XOR) search-fallback admission bound (ADR-0035). `solve_with_xor_cdcl`
-/// is conflict-budgeted but carries **no wall-clock budget**, so the fallback is
-/// gated by a conservative clause cap to keep it from running unbounded on very
-/// large CNFs. The cap is generous enough to cover the curated multiplier
-/// instances it is meant to crack (a few thousand clauses) while excluding the
-/// pathologically large encodings. A size skip is recorded as a stat.
+/// Bound the cost of extraction and initialization between deadline checks.
 const XOR_CDCL_FALLBACK_MAX_CLAUSES: usize = 50_000;
 
 /// Outcome of [`maybe_xor_cdcl_fallback`]: the (possibly upgraded) SAT result and
@@ -1753,7 +1753,7 @@ fn reconstruct_sat_result(result: SatResult, inprocessed: Option<&Inprocessed>) 
 }
 
 /// Runs the CDCL(XOR) search core on `formula` as a fallback for an `unknown`
-/// batsat verdict (ADR-0035), gated by recognized XOR structure and a clause cap.
+/// native verdict (ADR-0035), gated by recognized XOR structure and a clause cap.
 ///
 /// Called only when the caller has already confirmed the verdict is `unknown`
 /// and the `xor_cdcl_fallback` flag is set. Records what fired in `stats.backend`.
@@ -1768,15 +1768,15 @@ fn reconstruct_sat_result(result: SatResult, inprocessed: Option<&Inprocessed>) 
 ///   DRAT proof) — the interleaved CDCL(XOR) case is not certifiable here yet.
 /// - `Sat(values)` upgrades to `SatResult::Sat` over `formula`'s variable space;
 ///   it then flows through the same reconstruction + AIG/model/term replay the
-///   batsat path uses, so a wrong model is rejected at replay (never a wrong sat).
-/// - `Unknown` keeps the original batsat `unknown`.
+///   native path uses, so a wrong model is rejected at replay (never a wrong sat).
+/// - `Unknown` keeps the original native `unknown`.
 fn maybe_xor_cdcl_fallback(
     formula: &CnfFormula,
     original: SatResult,
     stats: &mut SolveStats,
+    deadline: Option<Instant>,
 ) -> XorCdclFallback {
-    // Clause cap: the search core has no wall-clock budget, so a huge CNF could
-    // run unbounded. Skip (and record) above the cap.
+    // Keep the size cap even when the caller provides a deadline.
     if formula.clauses().len() > XOR_CDCL_FALLBACK_MAX_CLAUSES {
         stats
             .backend
@@ -1802,7 +1802,7 @@ fn maybe_xor_cdcl_fallback(
     stats
         .backend
         .push(("xor_cdcl_fallback_fired".to_owned(), 1.0));
-    match solve_with_xor_cdcl(formula) {
+    match solve_with_xor_cdcl_within(formula, deadline) {
         XorCdclResult::Unsat => {
             stats
                 .backend
@@ -2338,7 +2338,7 @@ fn primary_sat_search(
     deadline: Option<Instant>,
     stats: &mut SolveStats,
     reduction: Option<(&CnfFormula, &ReductionLink)>,
-) -> SatResult {
+) -> NativeCdclOutcome {
     let outcome = solve_with_native_cdcl(
         formula,
         deadline,
@@ -2353,7 +2353,7 @@ fn primary_sat_search(
     if let Some(coverage) = &outcome.coverage {
         record_proof_coverage(stats, coverage, outcome.prefix_steps, outcome.search_steps);
     }
-    outcome.result
+    outcome
 }
 
 /// Records WHICH formula an `unsat` proof was checked against, and why when it
@@ -2415,6 +2415,8 @@ fn record_proof_coverage(
 /// - `ResourceOut`/`Interrupted` → [`SatResult::Unknown`]; an undecided verdict
 ///   is never reported as `sat`/`unsat`.
 struct NativeCdclOutcome {
+    /// Only exhaustion of the default per-engine cap permits fallback.
+    internal_ceiling: bool,
     result: SatResult,
     /// Time spent independently checking the emitted DRAT proof. This is nested
     /// within SAT search time, not an additional sequential pipeline stage.
@@ -2452,6 +2454,7 @@ fn solve_with_native_cdcl(
         forced_phase,
     ) {
         ProofSolveOutcome::Sat(assignment) => NativeCdclOutcome {
+            internal_ceiling: false,
             result: SatResult::Sat(assignment),
             proof_replay: None,
             coverage: None,
@@ -2461,6 +2464,7 @@ fn solve_with_native_cdcl(
         ProofSolveOutcome::Unsat(proof) => {
             if !check_proof {
                 return NativeCdclOutcome {
+                    internal_ceiling: false,
                     result: SatResult::Unsat(SatUnsatEvidence {
                         proof: SatProofStatus::Unchecked,
                         failed_assumptions: Vec::new(),
@@ -2508,6 +2512,7 @@ fn solve_with_native_cdcl(
                 SatResult::Unknown(SatUnknownReason { detail })
             };
             NativeCdclOutcome {
+                internal_ceiling: false,
                 result,
                 proof_replay: Some(check.check_duration),
                 coverage: Some(check.coverage),
@@ -2516,6 +2521,7 @@ fn solve_with_native_cdcl(
             }
         }
         ProofSolveOutcome::ResourceOut => NativeCdclOutcome {
+            internal_ceiling: resource_limit.is_none(),
             result: SatResult::Unknown(SatUnknownReason {
                 detail: "native CDCL core exhausted its conflict budget".to_owned(),
             }),
@@ -2525,6 +2531,7 @@ fn solve_with_native_cdcl(
             search_steps: 0,
         },
         ProofSolveOutcome::Interrupted => NativeCdclOutcome {
+            internal_ceiling: false,
             result: SatResult::Unknown(SatUnknownReason {
                 detail: "native CDCL core timeout".to_owned(),
             }),
@@ -3297,7 +3304,7 @@ mod tests {
             "fixture must carry XORs"
         );
         let mut stats = SolveStats::default();
-        let out = maybe_xor_cdcl_fallback(&f, unknown(), &mut stats);
+        let out = maybe_xor_cdcl_fallback(&f, unknown(), &mut stats, None);
         let SatResult::Unsat(evidence) = &out.result else {
             panic!("expected unsat");
         };
@@ -3419,7 +3426,7 @@ mod tests {
         assert!(!certify_pure_gauss_xor_unsat(&f));
 
         let mut stats = SolveStats::default();
-        let out = maybe_xor_cdcl_fallback(&f, unknown(), &mut stats);
+        let out = maybe_xor_cdcl_fallback(&f, unknown(), &mut stats, None);
         // Still decided UNSAT — the interleaved path is not regressed.
         let SatResult::Unsat(evidence) = &out.result else {
             panic!("expected unsat");
@@ -3446,7 +3453,7 @@ mod tests {
         assert!(extract_xors(&f).num_recognized > 0);
 
         let mut stats = SolveStats::default();
-        let out = maybe_xor_cdcl_fallback(&f, unknown(), &mut stats);
+        let out = maybe_xor_cdcl_fallback(&f, unknown(), &mut stats, None);
         let SatResult::Sat(assignment) = out.result else {
             panic!("expected sat");
         };
@@ -3462,7 +3469,7 @@ mod tests {
         let f = formula(2, &[&[(0, false), (1, false)]]); // plain (x0 ∨ x1)
         assert_eq!(extract_xors(&f).num_recognized, 0);
         let mut stats = SolveStats::default();
-        let out = maybe_xor_cdcl_fallback(&f, unknown(), &mut stats);
+        let out = maybe_xor_cdcl_fallback(&f, unknown(), &mut stats, None);
         assert!(matches!(out.result, SatResult::Unknown(_)));
         assert!(!out.unsat_from_xor);
         assert_eq!(stat(&stats, "xor_cdcl_fallback_no_xor"), Some(1.0));
@@ -3490,7 +3497,7 @@ mod tests {
         assert!(padded.clauses().len() > XOR_CDCL_FALLBACK_MAX_CLAUSES);
 
         let mut stats = SolveStats::default();
-        let out = maybe_xor_cdcl_fallback(&padded, unknown(), &mut stats);
+        let out = maybe_xor_cdcl_fallback(&padded, unknown(), &mut stats, None);
         assert!(matches!(out.result, SatResult::Unknown(_)));
         assert!(!out.unsat_from_xor);
         assert_eq!(stat(&stats, "xor_cdcl_fallback_skipped_size"), Some(1.0));

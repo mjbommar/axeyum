@@ -395,7 +395,7 @@ The 37 lists under `bench-results/parity-lists/` are distinct populations. Keep 
 
 ## 11. Workspace file inventory
 
-The root workspace has 27 crates and 2,355 Rust files including the review diagnostics. Each path below is relative to its crate. Expand a crate to see the list. Review solver implementations wherever they live. For unrelated files, record the boundary and justification. Tests, examples, fixtures and benches can contain independent implementations or witnesses. A file may contain multiple algorithms.
+The root workspace has 27 crates and 2,356 Rust files including the review diagnostics. Each path below is relative to its crate. Expand a crate to see the list. Review solver implementations wherever they live. For unrelated files, record the boundary and justification. Tests, examples, fixtures and benches can contain independent implementations or witnesses. A file may contain multiple algorithms.
 
 | Crate | src | tests | examples | benches |
 |---|---:|---:|---:|---:|
@@ -793,6 +793,7 @@ print(len(members), "crates,", len(actual), "Rust files accounted for")
 - [ ] `tests/farkas_over_the_integers.rs`
 - [ ] `tests/finite_domain_split.rs`
 - [ ] `tests/finite_modeled_proofs.rs`
+- [ ] `tests/finite_review.rs`
 - [ ] `tests/fp.rs`
 - [ ] `tests/fp_differential_fuzz.rs`
 - [ ] `tests/fp_ground_division.rs`

@@ -37,7 +37,9 @@ impl QueryTermRole {
     }
 }
 
-/// Deterministic structural key suitable for query-cache lookup.
+/// Deterministic structural key for candidate lookup. Validate a cache hit
+/// against the original query before accepting a result. A digest can collide,
+/// and some operator and sort identifiers are local to a declaration context.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StructuralCacheKey {
     /// FNV-1a digest over role-tagged term fingerprints.
@@ -518,7 +520,10 @@ fn term_fingerprint(arena: &TermArena, root: TermId) -> u64 {
             TermNode::Symbol(symbol) => {
                 let (name, sort) = arena.symbol(*symbol);
                 let mut hash = FNV_OFFSET;
-                update_u64(&mut hash, 3);
+                // Identical spellings can denote two independent variables.
+                // Keep the existing tag for user declarations.
+                let internal = arena.find_internal_symbol(name) == Some(*symbol);
+                update_u64(&mut hash, if internal { 10 } else { 3 });
                 update_sort(&mut hash, sort);
                 update_bytes(&mut hash, name.as_bytes());
                 memo.insert(term, hash);

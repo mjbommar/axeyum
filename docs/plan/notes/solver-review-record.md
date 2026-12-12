@@ -12,7 +12,7 @@ at the root. The first column identifies the inventory. A candidate row also
 gives line numbers in `auto.rs`. The script compares exact spellings and
 multiplicity using current Rust formatting. Changes in syntax, macro expansion,
 conditional compilation, nonliteral labels and wrappers require source review.
-The independent section 11 snippet also returned 27 crates and 2,351 baseline files and 2,353 after adding both diagnostics. The two C examples bring the current inventory to 2,355.
+The independent section 11 snippet also returned 27 crates and 2,351 baseline files and 2,353 after adding both diagnostics. The two C examples bring the inventory to 2,355. A adds `tests/finite_review.rs` for 2,356.
 
 | Inventory | Names matched | Fully reviewed |
 |---|---:|---:|
@@ -37,7 +37,7 @@ The independent section 11 snippet also returned 27 crates and 2,351 baseline fi
 | ProofFragment | 65/65 | 0/65 |
 | population | 37/37 | 0/37 |
 | crate | 27/27 | 0/27 |
-| file | 2355/2355 | 0/2355 |
+| file | 2356/2356 | 0/2356 |
 
 The 12 DispatchRoute members are included in the 45 wire labels. The remaining
 33 come from declare_routes!. Another 36 string literals appear directly in

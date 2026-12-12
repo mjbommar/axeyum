@@ -157,7 +157,7 @@ pub use vivify::{VivifyOptions, VivifyOutcome, VivifyStats, vivify, vivify_withi
 pub use weighted::{
     WeightedAtMostEncoding, WeightedAtMostError, WeightedAtMostLimits, encode_weighted_at_most,
 };
-pub use xor_cdcl::{XorCdclResult, solve_with_xor_cdcl};
+pub use xor_cdcl::{XorCdclResult, solve_with_xor_cdcl, solve_with_xor_cdcl_within};
 pub use xor_dpll::{XorDpllResult, solve_with_xor};
 pub use xor_drat::{MAX_XOR_WIDTH, XorGaussRefutation, xor_gauss_drat_refutation};
 pub use xor_extract::{
@@ -181,11 +181,13 @@ impl CnfVar {
     ///
     /// # Errors
     ///
-    /// Returns [`CnfError::VariableIndexTooLarge`] if `index` does not fit in
-    /// the internal `u32` representation.
+    /// Returns [`CnfError::VariableIndexTooLarge`] if the one-based DIMACS
+    /// number for `index` does not fit in `u32`.
     pub fn new(index: usize) -> Result<Self, CnfError> {
-        let index = u32::try_from(index).map_err(|_| CnfError::VariableIndexTooLarge { index })?;
-        Ok(Self(index))
+        match u32::try_from(index) {
+            Ok(value) if value < u32::MAX => Ok(Self(value)),
+            _ => Err(CnfError::VariableIndexTooLarge { index }),
+        }
     }
 
     /// Zero-based variable index.
@@ -2992,7 +2994,11 @@ pub fn parse_dimacs(input: &str) -> Result<CnfFormula, CnfError> {
             if parts.len() != 4 || parts[0] != "p" || parts[1] != "cnf" {
                 return Err(CnfError::InvalidProblemLine(trimmed.to_owned()));
             }
-            variable_count = Some(parse_usize(parts[2])?);
+            let count = parse_usize(parts[2])?;
+            if let Some(last) = count.checked_sub(1) {
+                CnfVar::new(last)?;
+            }
+            variable_count = Some(count);
             expected_clauses = Some(parse_usize(parts[3])?);
             continue;
         }
@@ -3108,7 +3114,10 @@ impl core::fmt::Display for CnfError {
                 )
             }
             CnfError::VariableIndexTooLarge { index } => {
-                write!(f, "CNF variable index {index} does not fit in u32")
+                write!(
+                    f,
+                    "CNF variable index {index} has no one-based u32 representation"
+                )
             }
             CnfError::InvalidVariable {
                 variable,
@@ -3560,7 +3569,7 @@ impl<'a, P: ConstructionProfiler> TseitinEncoder<'a, P> {
         self.plan_sparse_encoding(roots);
         let planning = planning_start.elapsed();
         let allocation_start = Instant::now();
-        self.allocate_variables();
+        self.allocate_variables()?;
         let variable_allocation = allocation_start.elapsed();
         let gate_start = Instant::now();
         self.encode_gates()?;
@@ -3794,7 +3803,7 @@ impl<'a, P: ConstructionProfiler> TseitinEncoder<'a, P> {
         }
     }
 
-    fn allocate_variables(&mut self) {
+    fn allocate_variables(&mut self) -> Result<(), CnfError> {
         for (node_id, node) in self.aig.nodes() {
             if !self.reachable_nodes[node_id.index()]
                 || matches!(node, AigNode::ConstFalse)
@@ -3803,9 +3812,7 @@ impl<'a, P: ConstructionProfiler> TseitinEncoder<'a, P> {
             {
                 continue;
             }
-            let variable = CnfVar(
-                u32::try_from(self.variable_bindings.len()).expect("CNF variable count fits u32"),
-            );
+            let variable = CnfVar::new(self.variable_bindings.len())?;
             self.node_vars[node_id.index()] = Some(variable);
             self.variable_bindings.push(CnfVarBinding {
                 variable,
@@ -3813,6 +3820,7 @@ impl<'a, P: ConstructionProfiler> TseitinEncoder<'a, P> {
             });
         }
         self.formula = CnfFormula::new(self.variable_bindings.len());
+        Ok(())
     }
 
     fn encode_gates(&mut self) -> Result<(), CnfError> {
@@ -6244,6 +6252,38 @@ p cnf 2 3
         let reparsed = parse_dimacs(&dimacs).unwrap();
 
         assert_eq!(reparsed, *encoding.formula());
+    }
+
+    #[test]
+    fn dimacs_variable_numbers_never_wrap_to_clause_terminators() {
+        let text = "p cnf 4294967295 1\n4294967295 -4294967295 0\n";
+        assert_eq!(parse_dimacs(text).unwrap().to_dimacs(), text);
+        assert!(CnfVar::new(u32::MAX as usize).is_err());
+        for input in [
+            "p cnf 4294967296 0",
+            "p cnf 4294967296 1\n4294967296 0",
+            "p cnf 1 1\n-4294967296 0",
+            "p cnf 1 1\n-9223372036854775808 0",
+        ] {
+            assert!(parse_dimacs(input).is_err(), "{input}");
+        }
+    }
+
+    #[test]
+    fn dimacs_preserves_empty_formula_empty_clause_and_multiline_clauses() {
+        for (text, canonical) in [
+            ("p cnf 0 0", "p cnf 0 0\n"),
+            ("p cnf 0 1\n0", "p cnf 0 1\n0\n"),
+            (
+                "c name\r\np cnf 3 2\r\n1\n-2 0 3 0",
+                "p cnf 3 2\n1 -2 0\n3 0\n",
+            ),
+        ] {
+            assert_eq!(parse_dimacs(text).unwrap().to_dimacs(), canonical);
+        }
+        for input in ["p cnf 0 0\np cnf 0 0", "p cnf 1 1\n1", "p cnf 1 0\n0"] {
+            assert!(parse_dimacs(input).is_err());
+        }
     }
 
     #[test]

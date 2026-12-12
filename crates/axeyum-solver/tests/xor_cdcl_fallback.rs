@@ -1,8 +1,7 @@
 //! Integration tests for the opt-in CDCL(XOR) search fallback (ADR-0035).
 //!
-//! The fallback only fires when the native CDCL core's solve returns `unknown`
-//! (timeout /
-//! budget) on an XOR-structured formula AND `xor_cdcl_fallback` is set. These
+//! The fallback only fires when the native CDCL core exhausts its default
+//! conflict ceiling on an XOR-structured formula with the flag enabled. These
 //! tests pin the **default-off** guarantee (the flag changes nothing on
 //! instances the core already decides) and the soundness story (a fallback `unsat`
 //! surfaces the `XorGaussian` trust step in produced evidence; a fallback `sat`
@@ -157,4 +156,57 @@ fn sat_model_replays_with_flag_on() {
     .expect("evidence");
     assert!(matches!(report.evidence, Evidence::Sat(_)));
     assert!(report.evidence.check(&arena, &assertions).expect("replay"));
+}
+
+#[test]
+fn zero_conflicts_does_not_start_a_second_search() {
+    let (arena, roots) = xor_query();
+    let config = SolverConfig::new()
+        .with_xor_cdcl_fallback(true)
+        .with_resource_limit(0);
+    let mut backend = SatBvBackend::new();
+    let result = backend.check(&arena, &roots, &config).unwrap();
+    assert!(
+        matches!(&result, CheckResult::Unknown(reason)
+            if reason.kind == axeyum_solver::UnknownKind::ResourceLimit),
+        "{result:?}"
+    );
+    assert!(
+        !backend
+            .last_stats()
+            .unwrap()
+            .backend
+            .iter()
+            .any(|(name, _)| name == "xor_cdcl_fallback_fired")
+    );
+}
+
+#[test]
+fn cooperative_stop_during_xor_search_returns_unknown() {
+    use axeyum_cnf::{CnfFormula, XorCdclResult, solve_with_xor_cdcl};
+    use std::cell::Cell;
+    thread_local! {
+        static POLLS: Cell<Option<usize>> = const { Cell::new(None) };
+    }
+    // Stop after setup, while assigning unconstrained variables. The hook
+    // affects only this thread in this integration-test process.
+    POLLS.set(Some(0));
+    axeyum_cnf::interrupt::set_stop_hook(|| {
+        POLLS.get().is_some_and(|n| {
+            n == 8 || {
+                POLLS.set(Some(n + 1));
+                false
+            }
+        })
+    });
+    let formula = CnfFormula::new(16);
+    assert!(matches!(
+        solve_with_xor_cdcl(&formula),
+        XorCdclResult::Unknown
+    ));
+    assert_eq!(POLLS.take(), Some(8));
+    assert!(matches!(
+        solve_with_xor_cdcl(&formula),
+        XorCdclResult::Sat(_)
+    ));
 }

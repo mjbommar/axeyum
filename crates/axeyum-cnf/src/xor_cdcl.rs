@@ -100,7 +100,7 @@
 //! model is asserted (in debug builds) to satisfy **every clause and every XOR
 //! constraint** before it is returned.
 
-use crate::{CnfFormula, XorConstraintInput, extract_xors};
+use crate::{CnfFormula, Instant, XorConstraintInput, extract_xors};
 
 /// Maximum conflicts before the solver gives up (safety valve → `Unknown`).
 const MAX_CONFLICTS: usize = 2_000_000;
@@ -158,8 +158,7 @@ pub enum XorCdclResult {
     /// unsatisfiable. Search-only: no proof is emitted (the `XorGaussian` trust
     /// hole, ADR-0035).
     Unsat,
-    /// The conflict budget was exhausted before a verdict was reached. The
-    /// solver is total: this keeps it non-hanging, never an error.
+    /// Search exhausted its conflict budget or observed interruption.
     Unknown,
 }
 
@@ -178,8 +177,29 @@ pub enum XorCdclResult {
 /// constraint; that assertion holding is the module's soundness guarantee.
 #[must_use]
 pub fn solve_with_xor_cdcl(formula: &CnfFormula) -> XorCdclResult {
+    solve_with_xor_cdcl_within(formula, None)
+}
+
+/// Runs [`solve_with_xor_cdcl`] with a cooperative deadline and the native
+/// stop hook. Interruption returns [`XorCdclResult::Unknown`]. Extraction
+/// and individual watch-list scans may run past the deadline.
+///
+/// # Panics
+///
+/// The same debug model assertions as [`solve_with_xor_cdcl`] apply.
+#[must_use]
+pub fn solve_with_xor_cdcl_within(
+    formula: &CnfFormula,
+    deadline: Option<Instant>,
+) -> XorCdclResult {
+    if crate::interrupt::past_deadline(deadline) {
+        return XorCdclResult::Unknown;
+    }
     let constraints = extract_xors(formula).system.constraints();
-    let result = XorCdcl::new(formula, &constraints).solve();
+    if crate::interrupt::past_deadline(deadline) {
+        return XorCdclResult::Unknown;
+    }
+    let result = XorCdcl::new(formula, &constraints).run(deadline);
     if let XorCdclResult::Sat(model) = &result {
         debug_assert!(
             model_satisfies_all(formula, &constraints, model),
@@ -196,7 +216,7 @@ pub fn solve_with_xor_cdcl(formula: &CnfFormula) -> XorCdclResult {
 fn solve_with_xor_cdcl_conflicts(formula: &CnfFormula) -> (XorCdclResult, usize) {
     let constraints = extract_xors(formula).system.constraints();
     let mut solver = XorCdcl::new(formula, &constraints);
-    let result = solver.run();
+    let result = solver.run(None);
     (result, solver.conflicts)
 }
 
@@ -207,7 +227,7 @@ fn solve_with_xor_cdcl_conflicts(formula: &CnfFormula) -> (XorCdclResult, usize)
 fn solve_with_xor_cdcl_reductions(formula: &CnfFormula) -> (XorCdclResult, usize) {
     let constraints = extract_xors(formula).system.constraints();
     let mut solver = XorCdcl::new(formula, &constraints);
-    let result = solver.run();
+    let result = solver.run(None);
     (result, solver.reductions)
 }
 
@@ -455,11 +475,10 @@ impl<'a> XorCdcl<'a> {
         self.trail.push(var);
     }
 
-    fn solve(mut self) -> XorCdclResult {
-        self.run()
-    }
-
-    fn run(&mut self) -> XorCdclResult {
+    fn run(&mut self, deadline: Option<Instant>) -> XorCdclResult {
+        if crate::interrupt::past_deadline(deadline) {
+            return XorCdclResult::Unknown;
+        }
         if self.has_empty_clause || self.top_level_unsat {
             return XorCdclResult::Unsat;
         }
@@ -473,7 +492,13 @@ impl<'a> XorCdcl<'a> {
         }
 
         loop {
-            if let Some(conflict) = self.propagate() {
+            if crate::interrupt::past_deadline(deadline) {
+                return XorCdclResult::Unknown;
+            }
+            let Ok(conflict) = self.propagate(deadline) else {
+                return XorCdclResult::Unknown;
+            };
+            if let Some(conflict) = conflict {
                 if self.decision_level() == 0 {
                     return XorCdclResult::Unsat;
                 }
@@ -691,20 +716,23 @@ impl<'a> XorCdcl<'a> {
 
     /// The conflict produced by propagation: either a conflicting clause id or a
     /// conflicting XOR-constraint id.
-    fn propagate(&mut self) -> Option<Conflict> {
+    fn propagate(&mut self, deadline: Option<Instant>) -> Result<Option<Conflict>, ()> {
         // Interleave clause and XOR propagation off one queue until a fixpoint.
         while self.qhead < self.trail.len() {
+            if self.qhead.is_multiple_of(1024) && crate::interrupt::past_deadline(deadline) {
+                return Err(());
+            }
             let var = self.trail[self.qhead];
             self.qhead += 1;
 
             if let Some(conflict) = self.propagate_clauses(var) {
-                return Some(conflict);
+                return Ok(Some(conflict));
             }
             if let Some(conflict) = self.propagate_xor(var) {
-                return Some(conflict);
+                return Ok(Some(conflict));
             }
         }
-        None
+        Ok(None)
     }
 
     /// Two-watched-literal clause propagation triggered by `var` becoming
@@ -1212,6 +1240,19 @@ mod tests {
         let f = formula(3, &clauses);
         assert_eq!(solve_with_xor_cdcl(&f), XorCdclResult::Unsat);
         assert!(brute_force_models(&f).is_empty());
+    }
+
+    #[test]
+    fn expired_xor_search_cannot_report_a_verdict() {
+        let f = formula(1, &[vec![(0, false)]]);
+        let deadline = Some(Instant::now());
+        assert!(matches!(
+            solve_with_xor_cdcl_within(&f, deadline),
+            XorCdclResult::Unknown
+        ));
+        let mut solver = XorCdcl::new(&f, &[]);
+        assert!(matches!(solver.run(deadline), XorCdclResult::Unknown));
+        assert!(matches!(solver.run(None), XorCdclResult::Sat(_)));
     }
 
     #[test]
