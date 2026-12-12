@@ -1088,3 +1088,15 @@ allowance and precision refusal. Runtime runner is prepared at
 `/var/tmp/axeyum-wasm-function-runtime-release-v1.py`, but requires a successful
 final-source build and refreshed product hashes before execution. Old v1 source
 snapshot remains evidence for the failed/initial frame, not corrected source.
+
+Corrected function-wire native evidence: focused three tests PASS; complete
+binding269 and scalar-function8 PASS in v2-native-gates log. All-target native
+Clippy remains live in41735. Original WASM build17145 terminated101 with missing
+admit_boundary in its previously compiled dependency metadata; v2 build50693
+now recompiles corrected dependencies. Neither initial failure is a pass.
+Final-source2446-file snapshot and corrected runtime runner are prepared at
+`/var/tmp/axeyum-wasm-function-wire-portable-v2-sources.json` and
+`/var/tmp/axeyum-wasm-function-runtime-release-v2.py`; execution remains gated on
+successful v2 build. User guide documents actual signature/literal schema,
+numeric alias/default behavior, shared allowances and remaining source/model
+obligations. No browser or deployment claim for this increment.

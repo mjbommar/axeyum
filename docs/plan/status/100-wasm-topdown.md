@@ -15,7 +15,8 @@ aliases/defaults; IR/query287 tests+5doctests, native/target Clippy and wasm32
 release build PASS. One isolated row-typing control kills exactly one of seven
 tests. New apply_function wire imports typed tables and evaluates under one
 allowance; native2185 failed private budget access; public admit_boundary added.
-Native rerun23133 live; old wasm32 build17145 live, no pass claim. Shared runtime
+Native focused3/full binding269/scalar-function8 PASS. All-target Clippy41735
+and corrected wasm32 build50693 live. Old wasm32 build17145 failed stale metadata. Shared runtime
 cases add37 assertions (expected22124 total); syntax checked, not run. Source-level declarations
 and solver function-model projection remain next. Other domains explicitly decline.
 This IR increment has not yet received full binding/package/browser gates.

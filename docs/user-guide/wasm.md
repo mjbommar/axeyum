@@ -226,6 +226,41 @@ its native route-specific meaning and is not a promise that every dispatcher
 route exports evidence. Native `unknown` reasons and operational failures remain
 explicit. Use supported evidence-export routes when a proof artifact is needed.
 
+### Evaluate a scalar function interpretation
+
+`apply_function` imports an explicit table and evaluates one application:
+
+```js
+const applied = JSON.parse(query_json(JSON.stringify({
+  op: "apply_function",
+  interpretation: {
+    params: [{kind: "integer"}],
+    result: {kind: "bool"},
+    default: {kind: "bool", value: false},
+    entries: [{
+      arguments: [{kind: "integer", value: "7"}],
+      value: {kind: "bool", value: true}
+    }]
+  },
+  arguments: [{kind: "integer", value: "7"}]
+})));
+// applied.value is {kind: "bool", value: true} on success.
+```
+
+Signature kinds are `bool`, `integer`, `real`, and `bit_vector` with a `width`.
+Values use the existing literal kinds, including exact `algebraic_real`
+descriptors. Every row is checked, including rows later overridden. Numerically
+equal keys share an entry; the last definition wins. Results numerically equal
+to the default remove an entry. `normalized_entries` reports the retained count.
+
+Import, independent root checking, table normalization, application and result
+projection share a cumulative numeric allowance. The boundary also limits input
+bytes, value counts and projected precision/storage; conservative output charges
+can decline work before output allocation. Results are computed values and carry
+`kernel_admitted: false`. This operation evaluates a supplied interpretation;
+source-level function declarations and function-valued solver model projection
+remain pending. Check capabilities in the loaded bundle before using the route.
+
 ### Admission and cancellation
 
 The typed boundary admits request bytes, source nodes, native construction
