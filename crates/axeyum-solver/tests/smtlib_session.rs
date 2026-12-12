@@ -1321,3 +1321,31 @@ fn wide_packed_string_models_render_source_values_after_scope_exit() {
     assert!(!out[4].contains("define-fun x"));
     assert_eq!(out[5], format!("((y \"{new}\"))"));
 }
+
+#[test]
+fn get_model_completes_only_visible_unused_functions() {
+    let script = "(set-logic QF_UFLIA)
+        (declare-fun keep (Bool) Bool)
+        (push 1)(declare-fun drop (Bool) Int)(check-sat)(get-model)
+        (pop 1)(check-sat)(get-model)";
+    let out = lines(script);
+    assert_eq!(out[0], "sat");
+    assert!(out[1].contains("(define-fun keep ((x!0 Bool)) Bool false)"));
+    assert!(out[1].contains("(define-fun drop ((x!0 Bool)) Int 0)"));
+    assert_eq!(out[2], "sat");
+    assert!(out[3].contains("(define-fun keep ((x!0 Bool)) Bool false)"));
+    assert!(!out[3].contains("define-fun drop"));
+
+    let typed = axeyum_solver::solve_smtlib_get_model(
+        "(set-logic QF_UF)(declare-fun f (Bool) Bool)(check-sat)(get-model)",
+        &SolverConfig::new(),
+    )
+    .unwrap()
+    .unwrap();
+    assert_eq!(typed.functions.len(), 1);
+    assert_eq!(typed.functions[0].0, "f");
+    assert_eq!(
+        typed.functions[0].1.default_value(),
+        axeyum_ir::Value::Bool(false)
+    );
+}

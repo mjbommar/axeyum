@@ -1485,7 +1485,10 @@ impl SmtLibSolved {
             if bindings.len() >= 32 {
                 return None;
             }
-            let sym = self.script.arena.find_internal_symbol(&format!("!weq!{name}"))?;
+            let sym = self
+                .script
+                .arena
+                .find_internal_symbol(&format!("!weq!{name}"))?;
             let word = Self::checked_word(model.get_ref(sym)?)?;
             bindings.insert(name.to_owned(), word);
         }
@@ -1577,12 +1580,16 @@ impl SmtLibSolved {
         if elements.len() > 128 {
             return None;
         }
-        elements.iter().map(|element| match element {
-            Value::Bv { width: Sort::STRING_ELEM_WIDTH, value } if *value <= 0x2ffff => {
-                u32::try_from(*value).ok()
-            }
-            _ => None,
-        }).collect()
+        elements
+            .iter()
+            .map(|element| match element {
+                Value::Bv {
+                    width: Sort::STRING_ELEM_WIDTH,
+                    value,
+                } if *value <= 0x2ffff => u32::try_from(*value).ok(),
+                _ => None,
+            })
+            .collect()
     }
 
     /// A verdict with no replayable flat view: an empty assertion stack and no
@@ -4001,17 +4008,24 @@ fn solve_parsed_smtlib_model(
             Ok((name.to_owned(), value))
         })
         .collect::<Result<Vec<_>, SolverError>>()?;
+    let mut used_functions = None;
     let functions = script
         .model_declarations_at(0)
         .1
         .iter()
-        .filter_map(|&func| {
-            model.function(func).map(|value| {
-                let (name, _params, _result) = script.arena.function(func);
-                (name.to_owned(), value.clone())
-            })
+        .map(|&func| {
+            let (name, _, _) = script.arena.function(func);
+            model_function_for_query(
+                &script.arena,
+                &query.assertions,
+                &model,
+                func,
+                &mut used_functions,
+            )
+            .map(|value| (name.to_owned(), value.into_owned()))
+            .map_err(SolverError::Backend)
         })
-        .collect();
+        .collect::<Result<Vec<_>, _>>()?;
     Ok(Some(SmtLibModel {
         constants,
         functions,
@@ -5058,18 +5072,65 @@ fn answer_get_model(
         };
         let _ = writeln!(out, "  (define-fun {name} () {sort_text} {text})");
     }
+    let mut used_functions = None;
     for &func in functions.iter() {
-        let Some(value) = model.function(func) else {
-            continue;
+        let (name, _, _) = script.arena.function(func);
+        let value = match model_function_for_query(
+            &script.arena,
+            &query.assertions,
+            &model,
+            func,
+            &mut used_functions,
+        ) {
+            Ok(value) => value,
+            Err(detail) => return decline(detail),
         };
-        let (name, _params, _result) = script.arena.function(func);
-        match smtlib_function_text(&script.arena, name, value) {
+        match smtlib_function_text(&script.arena, name, &value) {
             Ok(text) => out.push_str(&text),
             Err(detail) => return decline(format!("`{name}`: {detail}")),
         }
     }
     out.push(')');
     SmtLibResponse::Model(out)
+}
+
+// An unused function may have any total interpretation of the right sort.
+// A referenced function needs its replayed interpretation.
+fn model_function_for_query<'a>(
+    arena: &TermArena,
+    assertions: &[TermId],
+    model: &'a Model,
+    func: axeyum_ir::FuncId,
+    used_functions: &mut Option<std::collections::HashSet<axeyum_ir::FuncId>>,
+) -> Result<std::borrow::Cow<'a, FuncValue>, String> {
+    if let Some(value) = model.function(func) {
+        return Ok(std::borrow::Cow::Borrowed(value));
+    }
+    let used = used_functions.get_or_insert_with(|| {
+        let mut functions = std::collections::HashSet::new();
+        let mut seen = std::collections::HashSet::new();
+        let mut stack = assertions.to_vec();
+        while let Some(term) = stack.pop() {
+            if seen.insert(term)
+                && let TermNode::App { op, args } = arena.node(term)
+            {
+                if let Op::Apply(id) = op {
+                    functions.insert(*id);
+                }
+                stack.extend(args.iter().copied());
+            }
+        }
+        functions
+    });
+    let (name, params, result) = arena.function(func);
+    if used.contains(&func) {
+        return Err(format!(
+            "missing interpretation for referenced function `{name}`"
+        ));
+    }
+    crate::abv::default_func_value(arena, params, result)
+        .map(std::borrow::Cow::Owned)
+        .ok_or_else(|| format!("no default interpretation for function `{name}`"))
 }
 
 fn answer_get_value(
@@ -5595,6 +5656,17 @@ mod solve_smtlib_with_model_tests {
     use std::time::Duration;
 
     #[test]
+    fn model_completion_rejects_missing_referenced_function() {
+        use super::{Model, Sort, TermArena, model_function_for_query};
+        let mut arena = TermArena::new();
+        let func = arena.declare_fun("f", &[Sort::Bool], Sort::Bool).unwrap();
+        let arg = arena.bool_const(true);
+        let call = arena.apply(func, &[arg]).unwrap();
+        let model = Model::new();
+        assert!(model_function_for_query(&arena, &[call], &model, func, &mut None).is_err());
+    }
+
+    #[test]
     fn session_finishing_keeps_the_witness_after_timeout_or_stop() {
         use crate::ModelPreference;
         use axeyum_ir::stop::{StopScope, StopToken};
@@ -5694,13 +5766,17 @@ mod solve_smtlib_with_model_tests {
     fn integer_witness_replays_only_at_the_original_polarity() {
         use axeyum_ir::Value;
         for lazy in [false, true] {
-            for formula in ["(not (forall ((n Int)) (>= n 0)))", "(exists ((n Int)) (< n 0))"] {
+            for formula in [
+                "(not (forall ((n Int)) (>= n 0)))",
+                "(exists ((n Int)) (< n 0))",
+            ] {
                 let text = format!("(set-logic LIA)(assert {formula})(check-sat)");
                 let cfg = SolverConfig::new().with_lazy_bv(lazy);
                 let solved = solve_smtlib_with_model(&text, &cfg).unwrap();
                 let arena = &solved.script.arena;
                 let assertions = &solved.assertions;
-                let (binder, _, _) = crate::quant_sat_cert::int_witness_body(arena, assertions[0]).unwrap();
+                let (binder, _, _) =
+                    crate::quant_sat_cert::int_witness_body(arena, assertions[0]).unwrap();
                 let mut model = solved.model.unwrap();
                 assert!(matches!(model.get(binder), Some(Value::Int(n)) if n < 0));
                 assert!(check_model(arena, assertions, &model).unwrap());
@@ -5840,7 +5916,8 @@ mod solve_smtlib_with_model_tests {
             contains_quantifier(&solved.script.arena, term)
                 && model.quantified_uf_model_sat_certificate(term).is_none()
                 && !(solved.assertions.len() == 1
-                    && crate::quant_sat_cert::int_witness_body(&solved.script.arena, term).is_some())
+                    && crate::quant_sat_cert::int_witness_body(&solved.script.arena, term)
+                        .is_some())
         }) {
             return false;
         }

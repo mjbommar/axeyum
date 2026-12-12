@@ -812,3 +812,19 @@ padding are both rejected in decoder tests. Python's release model and
 source replay agree on the 32-byte control. The 77 Python tests, 271
 parser integration tests, 50 Rust session tests and two corpus gates
 passed locally. These are diagnostic inputs and carry no training labels.
+
+### Unused function model completion
+
+The final two global-mode failures came from model rendering. The
+session and typed model accessors now supply typed defaults for visible
+functions absent from the backend model when the active assertions
+and assumptions do not reference them. The first missing function
+triggers a single walk of distinct terms. A referenced function with
+a missing interpretation still declines. The solver verdict and
+its checked model remain unchanged.
+
+The [release repeat](../../../bench-results/solver-review-20261212/b/declaration-scopes-complete.json.gz)
+matched all 24 scope scripts and all six historical model scripts.
+Every script was run twice. All 51 Rust session tests, the negative
+control for a missing referenced function and all 77 Python tests
+passed. See [ADR-8458](../../research/09-decisions/adr-8458-complete-unused-function-models.md).

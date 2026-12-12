@@ -3798,7 +3798,11 @@ fn complete_assignment(arena: &TermArena, assignment: &Assignment) -> Assignment
     out
 }
 
-fn default_func_value(arena: &TermArena, params: &[Sort], result: Sort) -> Option<FuncValue> {
+pub(crate) fn default_func_value(
+    arena: &TermArena,
+    params: &[Sort],
+    result: Sort,
+) -> Option<FuncValue> {
     if FuncValue::uses_value_storage_for(params, result) {
         let default = well_founded_default(arena, result)?;
         Some(FuncValue::constant_value(params.to_vec(), result, default))
