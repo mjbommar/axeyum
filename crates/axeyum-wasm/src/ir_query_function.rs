@@ -57,6 +57,7 @@ pub(super) fn declare(
     charge(declarations.len(), budget)?;
     let mut slots = 0usize;
     for declaration in declarations {
+        charge(declaration.name.len(), budget)?;
         name(&declaration.name)?;
         slots = slots
             .checked_add(declaration.params.len().saturating_add(1))
@@ -303,5 +304,40 @@ mod declaration_tests {
         ]}}));
         assert_eq!(result["status"], "error");
         assert!(result["detail"].as_str().unwrap().contains('f'));
+    }
+}
+
+#[cfg(test)]
+mod application_tests {
+    use super::*;
+    fn call(source: Value, op: &str) -> Value {
+        serde_json::from_str(&query_json(&json!({"op":op,"source":source}).to_string())).unwrap()
+    }
+    fn source() -> Value {
+        json!({"functions":[{"name":"f","params":[{"kind":"integer"}],"result":{"kind":"bool"}}],
+            "nodes":[{"op":"integer","value":"7"},{"op":"apply","function":0,"arguments":[0]}],
+            "assertions":[{"node":1}]})
+    }
+    #[test]
+    fn applications_plan_with_native_types_and_require_interpretation_for_replay() {
+        assert_eq!(call(source(), "plan")["status"], "ok");
+        let replay = call(source(), "replay");
+        assert_eq!(replay["status"], "unknown");
+        assert_eq!(replay["reason"], "unassigned_query_dependency");
+    }
+    #[test]
+    fn application_indices_arity_and_argument_types_are_checked() {
+        let mut value = source();
+        value["nodes"][1]["function"] = json!(1);
+        assert_eq!(call(value, "plan")["status"], "error");
+        let mut value = source();
+        value["nodes"][1]["arguments"] = json!([]);
+        assert_eq!(call(value, "plan")["status"], "error");
+        let mut value = source();
+        value["nodes"][0] = json!({"op":"bool","value":true});
+        assert_eq!(call(value, "plan")["status"], "error");
+        let mut value = source();
+        value["nodes"][1]["arguments"] = json!([1]);
+        assert_eq!(call(value, "plan")["status"], "error");
     }
 }

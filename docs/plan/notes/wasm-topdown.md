@@ -1149,3 +1149,18 @@ Application nodes, typed dependencies and complete model/replay remain next.
 Prepared debug runtime runner `/var/tmp/axeyum-wasm-function-runtime-debug-v1.py`
 checks the measured release package before temporary debug installation and
 restores release files in finally, including on failure; not executed yet.
+
+Application increment: query Apply nodes reference source signatures and earlier
+arguments. Native declaration/application enforces identity, arity and sorts;
+result-sort-aware admission uses no invented Int/Real magnitude. Application
+argument counts are bounded before reference-vector allocation. Native DAG
+construction reuses admitted shapes and the arena containing source functions.
+Replay currently marks applications/dependents dynamic and incomplete, so missing
+interpretations return unknown rather than verifying. Added planning/missing-
+interpretation and reference/arity/type tests. Signature import now charges name
+bytes before validation/copying. Native v1 dependency build99353 is still live;
+it may first compile these extended bodies, so final-source verification is
+required and no earlier declaration-only pass is claimed.
+Frozen debug WASM build succeeded; separate target Clippy1703 remains live.
+Debug runtime3441 now runs with source verification and finally release-package
+restoration. This validates the frozen function-wire source, not new source apps.

@@ -339,14 +339,17 @@ fn assigned_shapes(
             continue;
         }
         let binding = variable_name(node).and_then(|name| bindings.get(name));
-        let dynamic = matches!(binding, Some(None))
+        let dynamic = matches!(node, Node::Apply { .. })
+            || matches!(binding, Some(None))
             || node
                 .references()
                 .iter()
                 .any(|reference| deferred[*reference]);
         let mut shape = if dynamic {
             let mut shape = original_shapes[index];
-            shape.closed = if variable_name(node).is_some() {
+            shape.closed = if matches!(node, Node::Apply { .. }) {
+                false
+            } else if variable_name(node).is_some() {
                 binding.is_some()
             } else {
                 node.references()
@@ -526,7 +529,13 @@ fn execute_in(
         nodes.push(choice.numerator.node());
         nodes.push(choice.quotient.node());
     }
-    let shapes = admit(&nodes)?;
+    let mut arena = TermArena::new();
+    let declared_functions = function::declare(&source.functions, &mut arena, allowance)?;
+    let function_sorts = declared_functions
+        .iter()
+        .map(|id| arena.function(*id).2)
+        .collect::<Vec<_>>();
+    let shapes = admit_with_functions(&nodes, &function_sorts)?;
     let reservation = ledger(&shapes)?;
     let original_roots = roots(&source);
     let mut bound_values = BTreeMap::new();
@@ -593,8 +602,15 @@ fn execute_in(
     if work > MAX_QUERY_WORK {
         return Err(Failure::Resource("query_work_limit"));
     }
-    let mut dag = construct(&nodes)?;
-    let declared_functions = function::declare(&source.functions, &mut dag.arena, allowance)?;
+    let mut terms = Vec::with_capacity(nodes.len());
+    for node in nodes.iter().cloned() {
+        terms.push(node.native_with_functions(&mut arena, &terms, &declared_functions)?);
+    }
+    let dag = OwnedDag {
+        arena,
+        terms,
+        shapes,
+    };
     let mut builder = Query::builder(&dag.arena);
     let mut scopes = vec![ROOT_SCOPE];
     for scope in &source.scopes {

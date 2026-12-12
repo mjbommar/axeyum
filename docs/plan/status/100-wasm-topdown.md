@@ -28,8 +28,10 @@ workspace kernel809272 remains live. This old frame does not validate current
 IR changes. Whole workspace/frontdoor/frontier/repaired-predicate/ledger gates
 remain incomplete; main2bc aggregate failed ledger replay.
 Source signature declarations now use native identity/conflict checks and enter
-source digests; native build99353 pending. Frozen debug build1703 live.
-Next: debug runtime, application nodes and complete function model replay;
+source digests. Apply nodes now use native type/arity checks and dynamic
+replay admission; missing interpretations yield unknown. Native99353 pending.
+Frozen debug build PASS; Clippy1703 and runtime3441 live.
+Next: final-source gates, supplied function bindings and complete model replay;
 remaining sorts/aggregate congruence, rewrites/lowering, kernel APIs, CAS parity,
 consumers/search, final-source broad gates and integration. No observed wrong-
 verdict or invalid-certificate claim.

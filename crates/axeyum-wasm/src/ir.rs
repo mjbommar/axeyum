@@ -195,6 +195,10 @@ impl Binary {
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Node {
+    Apply {
+        function: usize,
+        arguments: Vec<usize>,
+    },
     Real {
         numerator: String,
         denominator: String,
@@ -381,6 +385,7 @@ fn integer_width(value: &str) -> Result<u32, Failure> {
 impl Node {
     fn references(&self) -> Vec<usize> {
         match self {
+            Self::Apply { arguments, .. } => arguments.clone(),
             Self::Unary { arg, .. }
             | Self::Extract { arg, .. }
             | Self::IntToBitVector { arg, .. }
@@ -494,11 +499,46 @@ impl Node {
         Ok(Some((bounds.checked_output(), bounds.total()?)))
     }
     fn shape(&self, earlier: &[Shape]) -> Result<Shape, Failure> {
+        self.shape_with_functions(earlier, &[])
+    }
+    fn shape_with_functions(
+        &self,
+        earlier: &[Shape],
+        functions: &[Sort],
+    ) -> Result<Shape, Failure> {
+        if let Self::Apply { arguments, .. } = self
+            && arguments.len() > MAX_NODES
+        {
+            return Err(Failure::Resource("function_argument_count_limit"));
+        }
         let references = self.references();
         let deps = references
             .into_iter()
             .map(|i| reference(earlier, i))
             .collect::<Result<Vec<_>, _>>()?;
+        if let Self::Apply { function, .. } = self {
+            let sort = functions
+                .get(*function)
+                .ok_or_else(|| input("function reference outside source declarations"))?;
+            let width = match sort {
+                Sort::BitVec(width) => *width,
+                _ => 1,
+            };
+            return Ok(Shape {
+                width,
+                precision: width,
+                depth: deps
+                    .iter()
+                    .map(|shape| shape.depth)
+                    .max()
+                    .unwrap_or(0)
+                    .checked_add(1)
+                    .ok_or(Failure::Resource("ir_depth_limit"))?,
+                closed: false,
+                allocations: 1,
+                real: None,
+            });
+        }
         let maximum = deps.iter().map(|s| s.precision).max().unwrap_or(1);
         let real_shape = self.real_shape(&deps)?;
         let width =
@@ -526,6 +566,7 @@ impl Node {
                         1
                     }
                 }
+                Self::Apply { .. } => return Err(input("function shape invariant")),
                 Self::Bool { .. } => 1,
                 Self::Integer { value } => integer_width(value)?,
                 Self::BitVector { bits } => {
@@ -763,13 +804,16 @@ impl Ledger {
     }
 }
 fn admit(nodes: &[Node]) -> Result<Vec<Shape>, Failure> {
+    admit_with_functions(nodes, &[])
+}
+fn admit_with_functions(nodes: &[Node], functions: &[Sort]) -> Result<Vec<Shape>, Failure> {
     if nodes.len() > MAX_NODES {
         return Err(Failure::Resource("ir_node_limit"));
     }
     let mut shapes = Vec::with_capacity(nodes.len());
     let mut ledger = Ledger::default();
     for node in nodes {
-        let shape = node.shape(&shapes)?;
+        let shape = node.shape_with_functions(&shapes, functions)?;
         ledger.reserve(&shape)?;
         shapes.push(shape);
     }
@@ -799,7 +843,32 @@ fn value_json(value: NativeValue) -> Value {
 }
 impl Node {
     fn native(self, arena: &mut TermArena, terms: &[TermId]) -> Result<TermId, Failure> {
+        self.native_with_functions(arena, terms, &[])
+    }
+    fn native_with_functions(
+        self,
+        arena: &mut TermArena,
+        terms: &[TermId],
+        functions: &[axeyum_ir::FuncId],
+    ) -> Result<TermId, Failure> {
         Ok(match self {
+            Node::Apply {
+                function,
+                arguments,
+            } => {
+                let function = *functions
+                    .get(function)
+                    .ok_or_else(|| input("function reference outside source declarations"))?;
+                let arguments = arguments
+                    .iter()
+                    .map(|index| {
+                        terms.get(*index).copied().ok_or_else(|| {
+                            input("function argument must reference an earlier node")
+                        })
+                    })
+                    .collect::<Result<Vec<_>, _>>()?;
+                arena.apply(function, &arguments)?
+            }
             Node::Real {
                 numerator,
                 denominator,

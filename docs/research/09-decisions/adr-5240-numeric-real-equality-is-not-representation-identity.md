@@ -153,3 +153,12 @@ arena, which shares same-name/same-signature identities and rejects conflicts.
 Planning reports declaration-to-native identity mapping. This declaration stage
 does not yet supply application nodes or interpretation completeness; those
 remain required before claiming structured function-model replay.
+
+Query `apply` nodes reference a source declaration index and earlier argument
+node indices. Declaration-aware shape admission uses the declared result sort;
+native arena application independently checks argument arity and sorts. Int/Real
+results carry no invented magnitude bound. Replay marks function applications
+and their dependents dynamic and incomplete until a function interpretation is
+supplied. An omitted interpretation yields unknown, including for zero-argument
+functions; it must never count as a closed ground expression. The plain IR build
+route has no declaration environment and explicitly declines such references.
