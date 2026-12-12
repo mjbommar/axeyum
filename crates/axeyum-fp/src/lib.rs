@@ -98,6 +98,57 @@ mod fp_p0_regressions {
         ));
     }
     #[test]
+    fn integer_conversion_reserves_destination_exponent_headroom() {
+        for exp_bits in [10, 15, 62] {
+            let fmt = FloatFormat {
+                exp_bits,
+                sig_bits: 2,
+            };
+            let bias = (1_u128 << (exp_bits - 1)) - 1;
+            let four = (bias + 2) << 1;
+            let six = four | 1;
+            let sign = 1_u128 << (fmt.width() - 1);
+            for (mode, positive_up, negative_up) in [
+                (RoundingMode::NearestEven, false, false),
+                (RoundingMode::NearestAway, true, true),
+                (RoundingMode::TowardZero, false, false),
+                (RoundingMode::TowardPositive, true, false),
+                (RoundingMode::TowardNegative, false, true),
+            ] {
+                let mut arena = TermArena::new();
+                let positive = arena.bv_const(8, 5).unwrap();
+                let negative = arena.bv_const(8, 251).unwrap();
+                let unsigned = from_ubv(&mut arena, fmt, mode, positive).unwrap();
+                let signed = from_sbv(&mut arena, fmt, mode, negative).unwrap();
+                assert_eq!(
+                    ground_bits(&arena, unsigned),
+                    if positive_up { six } else { four }
+                );
+                assert_eq!(
+                    ground_bits(&arena, signed),
+                    sign | if negative_up { six } else { four }
+                );
+            }
+        }
+    }
+    #[test]
+    fn integer_conversion_declines_unrepresentable_exponent_constants() {
+        let fmt = FloatFormat {
+            exp_bits: 63,
+            sig_bits: 2,
+        };
+        let mut arena = TermArena::new();
+        let value = arena.bv_const(8, 1).unwrap();
+        assert!(matches!(
+            from_ubv(&mut arena, fmt, RoundingMode::NearestEven, value),
+            Err(IrError::Unsupported(_))
+        ));
+        assert!(matches!(
+            from_sbv(&mut arena, fmt, RoundingMode::NearestEven, value),
+            Err(IrError::Unsupported(_))
+        ));
+    }
+    #[test]
     fn format_conversion_reserves_both_exponent_widths() {
         for (source_exp, source_sig, target_exp, target_sig) in
             [(10, 3, 15, 2), (15, 3, 10, 2), (63, 3, 10, 2)]
@@ -1375,7 +1426,12 @@ fn from_int_bits(
     wi: u32,
     signed: bool,
 ) -> Result<TermId, IrError> {
-    let w = wi.max(dst.sig_bits) + 4;
+    if dst.exp_bits >= 63 {
+        return Err(IrError::Unsupported(
+            "integer to fp: exponent exceeds signed constant range",
+        ));
+    }
+    let w = wi.max(dst.sig_bits).max(dst.exp_bits) + 4;
     if w > 128 {
         return Err(IrError::InvalidWidth(w));
     }

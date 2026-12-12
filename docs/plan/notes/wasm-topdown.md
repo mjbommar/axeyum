@@ -1707,3 +1707,19 @@ Next FP remainder review: native rem_sym has distinct F16 scaled and F32/F64
 iterative paths; work/depth grow with exponent span. Existing arithmetic
 reservations cannot be reused without deriving and checking separate bounds.
 This source inspection is not a coverage or correctness result.
+
+### Conversion frame complete; integer-to-FP preparation
+
+Debug98897 terminal0:29226 Node/Chromium and430 UI, release restored. Combined
+independent audit verifies both receipts,2449 product/28 runtime sources, raw
+and glue hashes, stage log hashes/exits/counts and restored package. Receipt:
+/var/tmp/axeyum-wasm-fp-conversion-both-profile-independent-audit.json. All
+validation drivers in this checkout are now terminal. Active hygiene9099
+terminal0; shape-duplicates and kernel projection remain explicitly unverified.
+
+Native integer-to-FP from_int_bits now includes destination exponent width in
+working precision and refuses exponent63+ before signed packing constants.
+Two new valid-input tests cover signed/unsigned5 rounding to4/6 under five
+modes for exponent10/15/62 and explicit exponent63 refusal. Focused9 and FP
+all-target Clippy PASS (98958); full75 suite started. No WASM API yet and no
+claim of observed old wrong solver verdict. Isolated controls remain required.

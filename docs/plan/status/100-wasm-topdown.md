@@ -13,8 +13,9 @@ construction. ADR5540 records contracts. Focused7/FP Clippy and full FP73 PASS.
 Binding300 tests/Clippy PASS, including405 structural format-pair/mode cases,
 exact bits, verified/rejected original replay and declines. Compiled populations
 73/300 audited. Focused7 baseline; each of2 isolated guard edits kills1 intended
-test; exact source edits/log hashes/populations audited. Conversion release29226 Node/Chromium plus430 UI PASS; source/artifact audit
-PASS. Debug focused55 PASS; full debug runtime live. Remainder/integer/Real/min-max still open.
+test; exact source edits/log hashes/populations audited. Conversion both profiles29226 Node/Chromium plus430 UI PASS; combined audit
+PASS, release restored. New integer-to-FP native headroom/range correction:
+focused9/FP Clippy PASS; full75 running; WASM binding still pending. Remainder/integer/Real/min-max still open.
 Frozen40d/c9 arithmetic frame:71 FP/296 binding tests/all-target Clippy PASS;
 independent compiled population/source audit PASS. Two isolated rounding edits
 each kill exactly1 intended test within baseline5; exact-edit/log audits PASS.
