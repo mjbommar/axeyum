@@ -156,3 +156,71 @@ fn wide_integer_and_bitvector_keys_keep_exact_values() {
         Value::Bool(false)
     );
 }
+
+#[test]
+fn admitted_construction_normalizes_numeric_aliases_and_default_results() {
+    let two = Value::Real(Rational::integer(2));
+    let rows = vec![
+        (vec![genuine_two()], Value::Bool(true)),
+        (vec![two.clone()], Value::Bool(false)),
+        (vec![two.clone()], Value::Bool(true)),
+    ];
+    let function = FuncValue::from_scalar_entries_admitted(
+        &[Sort::Real],
+        Sort::Bool,
+        &Value::Bool(false),
+        &rows,
+        &mut allowance(),
+    )
+    .unwrap();
+    assert_eq!(
+        function
+            .apply_scalar_admitted(&[genuine_two()], &mut allowance())
+            .unwrap(),
+        Value::Bool(true)
+    );
+    let removed = FuncValue::from_scalar_entries_admitted(
+        &[Sort::Real],
+        Sort::Bool,
+        &Value::Bool(false),
+        &rows[..2],
+        &mut allowance(),
+    )
+    .unwrap();
+    assert_eq!(
+        removed
+            .apply_scalar_admitted(&[two], &mut allowance())
+            .unwrap(),
+        Value::Bool(false)
+    );
+}
+
+#[test]
+fn admitted_construction_checks_even_rows_later_overridden() {
+    let rows = vec![
+        (vec![Value::Bool(true)], Value::Int(1)),
+        (vec![Value::Bool(true)], Value::Bool(false)),
+    ];
+    assert!(matches!(
+        FuncValue::from_scalar_entries_admitted(
+            &[Sort::Bool],
+            Sort::Bool,
+            &Value::Bool(false),
+            &rows,
+            &mut allowance(),
+        ),
+        Err(IrError::SortsDiffer(..))
+    ));
+    let mut limits = Limits::default();
+    limits.work = 0;
+    assert!(matches!(
+        FuncValue::from_scalar_entries_admitted(
+            &[Sort::Bool],
+            Sort::Bool,
+            &Value::Bool(false),
+            &[],
+            &mut Budget::new(limits),
+        ),
+        Err(IrError::AdmissionLimited(Error::Work))
+    ));
+}

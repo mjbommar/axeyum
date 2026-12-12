@@ -77,6 +77,84 @@ fn checked(value: &Value, sort: Sort, budget: &mut Budget) -> Result<(), IrError
     Ok(())
 }
 impl FuncValue {
+    /// Construct a complete Bool/BV/Int/Real interpretation under one allowance.
+    /// Every supplied row is validated. Numeric aliases share a key; the last
+    /// definition wins, and results numerically equal to the default are omitted.
+    /// No partially constructed interpretation is returned on admission refusal.
+    ///
+    /// # Errors
+    /// Returns typed arity/sort errors, unsupported domains or admission refusal.
+    pub fn from_scalar_entries_admitted(
+        params: &[Sort],
+        result: Sort,
+        default: &Value,
+        rows: &[(Vec<Value>, Value)],
+        budget: &mut Budget,
+    ) -> Result<Self, IrError> {
+        reserve::<Sort>(params.len(), budget)?;
+        if !scalar(result) || params.iter().any(|sort| !scalar(*sort)) {
+            return Err(IrError::Unsupported(
+                "function admission requires Bool/BV/Int/Real parameters and result",
+            ));
+        }
+        checked(default, result, budget)?;
+        let default = crate::eval::copy_scalar_admitted(default, budget)?;
+        reserve::<(Vec<Value>, Value)>(rows.len(), budget)?;
+        let mut entries: Vec<(Vec<Value>, Value)> = Vec::with_capacity(rows.len());
+        for (key, value) in rows {
+            budget.admit_evaluation(1, 0, 0).map_err(resource)?;
+            if key.len() != params.len() {
+                return Err(IrError::ArityMismatch {
+                    expected: params.len(),
+                    found: key.len(),
+                });
+            }
+            for (argument, sort) in key.iter().zip(params) {
+                checked(argument, *sort, budget)?;
+            }
+            checked(value, result, budget)?;
+            let mut position = None;
+            for (index, (stored, _)) in entries.iter().enumerate() {
+                budget.admit_evaluation(1, 0, 0).map_err(resource)?;
+                let mut matches = true;
+                for (left, right) in stored.iter().zip(key) {
+                    if !crate::eval::equal_scalar_admitted(left, right, budget)? {
+                        matches = false;
+                        break;
+                    }
+                }
+                if matches {
+                    position = Some(index);
+                    break;
+                }
+            }
+            if crate::eval::equal_scalar_admitted(value, &default, budget)? {
+                if let Some(index) = position {
+                    let shifts =
+                        u64::try_from(entries.len() - index).map_err(|_| resource(Error::Work))?;
+                    budget.admit_evaluation(shifts, 0, 0).map_err(resource)?;
+                    entries.remove(index);
+                }
+            } else {
+                let value = crate::eval::copy_scalar_admitted(value, budget)?;
+                if let Some(index) = position {
+                    entries[index].1 = value;
+                } else {
+                    reserve::<Value>(key.len(), budget)?;
+                    let key = key
+                        .iter()
+                        .map(|value| crate::eval::copy_scalar_admitted(value, budget))
+                        .collect::<Result<Vec<_>, _>>()?;
+                    entries.push((key, value));
+                }
+            }
+        }
+        Ok(Self {
+            params: params.to_vec(),
+            result,
+            storage: FuncStorage::FullValue { default, entries },
+        })
+    }
     /// Apply a Bool/BV/Int/Real interpretation under one cumulative allowance.
     /// Numeric real keys use the evaluator's exact equality, including independently
     /// checked algebraic roots. Full-value rows are examined in stored order; the

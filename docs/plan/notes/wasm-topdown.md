@@ -1028,3 +1028,17 @@ log/population audit:
 Lookup/evaluator admission groundwork only: checked construction and structured
 function declaration/model wire, then package/browser/broad gates, remain.
 No new browser function-model exposure claim.
+
+### Admitted function construction, 2026-12-11
+
+Added `FuncValue::from_scalar_entries_admitted`: complete Bool/BV/Int/Real row
+validation, exact numeric alias deduplication, last-definition wins and numeric
+default elision. Copies, vector capacity, comparisons and removal shifts are
+admitted under the caller's cumulative budget. Full-value storage avoids a
+second encoded-map construction contract. No partial result escapes refusal.
+Seven focused tests pass (v3 log `/var/tmp/axeyum-wasm-function-construction-v3.log`),
+including genuine computed algebraic/rational aliases and overridden-row typing.
+The initial test build used nonexistent `Limits.max_work`; corrected to `work`,
+retaining v1 failure log. Broad/target/browser and isolated mutation validation
+of this constructor remain pending. Old kernel process809272 was confirmed live
+at elapsed3:07:45; its older frame is not current-source validation.

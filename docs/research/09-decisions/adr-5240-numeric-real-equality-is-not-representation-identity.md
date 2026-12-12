@@ -122,3 +122,11 @@ builder/lookup APIs. Checked construction, function wire declarations/projection
 aggregate extensionality and other domain admission remain required before
 claiming full interpretation coverage. No observed wrong solver verdict is
 claimed; positive tests use genuine computed scalar values.
+
+The admitted scalar interpretation constructor validates every supplied row,
+including rows later overridden. Numeric key aliases use last-definition wins;
+numerically default-valued results remove a row. Construction uses full-value
+storage for all supported scalar sorts and publishes no partial interpretation
+on refusal. Vector storage, owned values, comparisons and removal shifts consume
+one cumulative allowance. Legacy construction and representation equality remain
+unchanged. This constructor is a prerequisite for function-model wire import.
