@@ -7,13 +7,16 @@ import unittest
 summarize = runpy.run_path(str(Path(__file__).parents[1] / "solver-review-inputs.py"))["summarize"]
 
 
+compare = runpy.run_path(str(Path(__file__).parents[1] / "solver-review-compare-inputs.py"))["compare"]
+
+
 class Census(unittest.TestCase):
     def setUp(self):
         self.files = {"a": ["FP", "FP-fullspan"], "b": ["corpus/example"]}
         self.rows = [
             dict(path=path, populations=names, revision="r", binary_sha256="1" * 64,
                  jobs=5, timeout_s=12, parse="typed", commands={"check-sat": 1},
-                 logics=["FP"], parser_checks=1, sha256="2" * 64)
+                 logics=["FP"], parser_checks=1, parser_logic="FP", declared_status=None, bytes=42, wall_ns=1, sha256="2" * 64)
             for path, names in self.files.items()
         ]
 
@@ -34,6 +37,20 @@ class Census(unittest.TestCase):
                      [a, dict(b, sha256="abc")], [a, dict(b, parse="invented")]):
             with self.subTest(rows=rows), self.assertRaises(ValueError):
                 self.aggregate(rows)
+
+    def test_cross_run_join(self):
+        a, b = self.rows
+        def paired(first, second):
+            return compare(self.files, [map(json.dumps, [first, b]), map(json.dumps, [second, b])])
+        slow = dict(a, parse="timeout", reader_retry=dict(a, parse="reader_only"))
+        self.assertEqual(paired(slow, a)["unresolved"], [])
+        self.assertEqual(paired(a, slow)["unresolved"], ["a"])
+        self.assertEqual(paired(slow, slow)["unresolved"], ["a"])
+        self.assertEqual(paired(a, dict(a, parse="unsupported"))["unresolved"], ["a"])
+        for change in (dict(sha256="a" * 64), dict(bytes=11), dict(logics=["UF"]),
+                       dict(parser_logic="UF"), dict(declared_status="sat")):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                paired(a, dict(a, **change))
 
     def test_retry_never_replaces_failure(self):
         a, b = self.rows
