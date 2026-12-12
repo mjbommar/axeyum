@@ -20,7 +20,7 @@ empty sequences and nullary identifiers. SMT380,IR155,binding328 PASS; current
 IR/SMT/WASM all-target Clippy PASS; stronger writer round-trip5 PASS. Numeric
 admission/pool exhaustion uses ResourceLimit and reaches unknown. Wide IntToReal
 already declines Unsupported; production behavior unchanged, regression added.
-Native work uncommitted; no WASM export API yet. Output/work/storage admission
+Native checkpoint0f0981645 committed; no WASM export API yet. Output/work/storage admission
 and namespace review remain required before exposure.
 
 Broad debug full solver v1/v2 hit8G cgroup OOM (journal confirmed); no final
@@ -36,7 +36,11 @@ Merge hygiene available checks PASS; shape duplicates/kernel projection lacked
 subjects, pinned inventory has no subject. Older workspace failure and fact-ledger
 replay failures/three timeouts remain unresolved; historical gates are not current.
 
-Next: native export checkpoint/control/bounds; remaining sorts,transformations/
+Namespace regression: generated shared definitions failed to reserve declared
+function names; focused baseline1 FAILED, function-name reservation added.
+SMT package validation1877 running; isolated removal control still pending.
+
+Next: native export controls/bounds; remaining sorts,transformations/
 lifting,kernel/CAS/consumers and integration. No push/deployment/full parity or
 coverage-percent claim. Resource accounts are logical,not hard heap/time guarantees.
 [Evidence](../notes/wasm-topdown.md).

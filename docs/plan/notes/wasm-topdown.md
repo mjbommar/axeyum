@@ -2424,3 +2424,15 @@ IR/SMT/WASM all-targetClippy;49583 terminal0. Strong writer5/252filtered PASS,
 90114 terminal0. Final-current IR155/0failed/ignored/filtered PASS,9.20s,67167
 terminal0. Native writer/parser and ordinary front-door regression ready for
 checkpoint; bounded WASM export and namespace review still pending.
+
+### Export namespace review, 2026-12-12
+
+Native checkpoint `0f0981645` verified:10 named files. Source review found
+shared-definition freshness reserved symbols but omitted declared functions.
+Added ordinary shared-BV-term/declared-function regression:
+`writer_reserves_declared_function_names_for_shared_definitions`. Baseline
+`/var/tmp/axeyum-wasm-export-namespace-baseline-v1.log`:0pass/1fail/257filtered,
+exit101. Writer now reserves all reachable declared function names before
+generating definitions. Full SMT package controller1877/log
+`/var/tmp/axeyum-wasm-export-namespace-fixed-v1.log` running at this update.
+No new WASM export route; output/work/storage admission remains pending.

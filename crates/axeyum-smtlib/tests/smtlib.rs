@@ -719,6 +719,26 @@ fn writer_escapes_symbols_and_avoids_generated_name_collisions() {
 }
 
 #[test]
+fn writer_reserves_declared_function_names_for_shared_definitions() {
+    let mut arena = axeyum_ir::TermArena::new();
+    let x = arena.bv_var("x", 8).unwrap();
+    let one = arena.bv_const(8, 1).unwrap();
+    let sum = arena.bv_add(x, one).unwrap();
+    let name = format!("axy.t{}", sum.index());
+    let function = arena
+        .declare_fun(&name, &[Sort::BitVec(8)], Sort::BitVec(8))
+        .unwrap();
+    let call = arena.apply(function, &[x]).unwrap();
+    let shared = arena.eq(sum, sum).unwrap();
+    let assertion = arena.eq(call, one).unwrap();
+    let exported = write_script(&arena, &[shared, assertion]);
+    assert!(exported.contains(&format!("(define-fun {name}.1 ()")));
+    let parsed = parse_script(&exported).unwrap();
+    assert!(parsed.arena.find_function(&name).is_some());
+    assert_eq!(parsed.assertions.len(), 2);
+}
+
+#[test]
 fn export_is_linear_in_dag_not_tree() {
     use axeyum_ir::TermArena;
     // The 2^k bomb must export in linear size via define-fun sharing.

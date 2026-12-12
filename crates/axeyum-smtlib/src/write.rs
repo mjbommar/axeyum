@@ -63,6 +63,12 @@ pub fn write_script(arena: &TermArena, assertions: &[TermId]) -> String {
     symbols.sort_by(|a, b| a.0.cmp(&b.0));
     functions.sort_by_key(|f| arena.function(*f).0.to_owned());
     let mut used_names: HashSet<String> = symbols.iter().map(|(name, _)| name.clone()).collect();
+    // Generated definitions share the term namespace with declared functions.
+    used_names.extend(
+        functions
+            .iter()
+            .map(|&function| arena.function(function).0.to_owned()),
+    );
 
     let mut out = write_preamble(arena, &symbols, &functions, uninterpreted_sorts);
 
