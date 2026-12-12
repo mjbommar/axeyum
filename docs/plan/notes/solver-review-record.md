@@ -1,7 +1,7 @@
 # Solver review record
 
 Work in progress against [the full checklist](solver-review-checklist.md).
-Baseline `74c93d269`, solver through `5330aae0e`. The inventory is a work queue.
+Baseline `74c93d269`, solver through `c9665a176`. The inventory is a work queue.
 No whole-system ranking or held-out evaluation has taken place.
 
 ## Scope and coverage
@@ -412,3 +412,118 @@ The completed trace is the unit of assessment. Discard partial readings
 for outcome supervision. The paired runner checks attributed verdicts
 against returned tags independently of its SAT replay check. Quantified
 route tests passed 7/7 and route trace tests 14/14 with full enabled.
+
+## Lexical scope, repeated calls and parse budgets
+
+Revisions 3380ecf4b, dc59142ce and c9665a176 change the iterative term
+converter in axeyum-smtlib/src/parse.rs. Both parse_script and the session
+reader reach parse_command and parse_term. The solver regression
+macro_global_is_independent_of_call_site_on_both_doors checks the single
+query and session answers. The parser test
+define_fun_preserves_globals_across_callers_and_nested_expansion evaluates
+six assertions at both possible values of the global. These checks are
+specific to ordinary typed conversion. Source shortcuts and other dialects
+still require independent controls.
+
+### Two wrong decisions from one capture
+
+```smt2
+(set-logic QF_UF)
+(declare-const a Bool)
+(define-fun f ((z Bool)) Bool (and z a))
+(assert (not a))
+(assert (let ((a true)) (f true)))
+(check-sat)
+```
+
+The last assertion denotes global a. With a false the conjunction is
+contradictory. At a58e693d8 the solver returned SAT and replay passed on
+the wrongly captured term. Replacing the first assertion by a and the
+local value by false gives an explicit witness a = true. That case
+returned UNSAT. At c9665a176 both release route_pairs blocks at 3000 ms
+gave the expected answer on all four calls each, with successful replay
+on all four SAT results. The truth table supplies the independent control.
+No UNSAT proof was checked. A replay tag alone is insufficient to approve
+a source-level training label. Quarantine historical macro cases with
+caller shadowing until reparsed and independently checked.
+
+### Binding and work invariants
+
+Actual arguments enter queue_macro_expansion as caller terms. The frame
+machine swaps out all caller locals, installs formal bindings, checks the
+result sort, then restores the caller. Assignment to a name records the
+previous term in a LIFO undo log. Simultaneous let right-hand sides finish
+before the names become visible. Shadowed variables, match variables and
+quantifier triggers use the same index. Re-entering an active definition
+produces Unsupported. Repeated sibling calls and f(f(x)) remain legal.
+Definition-time validation of unused bodies, forward references, declaration
+scopes and duplicate named annotations remain open.
+
+The earlier lookup scanned every enclosing map on a miss. At depth d,
+one global miss per nested binding costs Θ(d²) probes. The new index
+uses expected constant-time lookups, linear undo storage and no output
+ordering from hashes. [Raw measurements](../../../bench-results/solver-review-20261212/scopes.jsonl)
+come from scripts/solver-review-scope-pairs.py with release input_inventory
+executables at a58e693d8 and 3380ecf4b. Each depth used three blocks of
+before, after, after, before. All 48 child processes admitted one check.
+Reported values are median process milliseconds with observed min–max,
+including startup, reading, hashing and output under concurrent load.
+
+| Depth | Before | Indexed |
+|---:|---:|---:|
+| 1,000 | 11.5 (7.1–13.8) | 4.1 (3.0–4.8) |
+| 2,000 | 25.6 (20.2–39.6) | 5.2 (3.5–5.7) |
+| 4,000 | 80.1 (71.7–80.8) | 6.3 (5.8–8.5) |
+| 8,000 | 321.5 (279.7–434.9) | 17.4 (9.6–36.2) |
+
+A separate source of repeated work is a macro referring twice to the same
+lower definition. MacroMemo reuses successful scalar results within one
+converted term by callee and actual term IDs. It stops inserting at 65,536
+units counting one per entry plus one per actual. This bounds retained key
+elements, with additional table overhead. Effects inside any child invalidate
+its enclosing expansions for insertion. Named registration clears all
+previous hits. The tests cover fresh quantified binders through an indirect
+call, named replacement, both Boolean arguments, different callees and a
+32-level doubling chain. Novel argument combinations can still grow
+exponentially. Timed parsing now checks every 1,024 converter frames.
+deadline_applies_inside_one_term bypasses the command loop and distinguishes
+an expired deadline from an unlimited parse. A single expensive frame,
+preprocessing or an API passing no deadline can still overrun a caller's
+budget.
+
+### Matched admission results
+
+[Three runs](../../../bench-results/solver-review-20261212/admission.json)
+use the release input_inventory binary at each revision, five workers,
+12 seconds per process and the address and stack limits above. Compare
+the three saved stdout streams in order with
+`python3 scripts/solver-review-compare-inputs.py before.jsonl indexed.jsonl memo.jsonl`.
+The comparison exited 1 for two unresolved paths. Its four companion
+census tests passed. Identical path sets, source hashes, sizes, lexical
+commands and logic declarations are required, as are matching check counts,
+logic and declared status wherever both runs admitted a script.
+
+| Revision | Change under test | Typed | Worker timeout |
+|---|---|---:|---:|
+| a58e693d8 | Baseline | 8,356 | 30 |
+| 3380ecf4b | Lexical scopes | 8,374 | 12 |
+| c9665a176 | Ingest polling and repeated call reuse | 8,384 | 2 |
+
+Across 8,618 paths all 87 word-only, 120 unsupported, 18 term errors,
+six resource refusals and one syntax failure stayed in their categories.
+All 28 newly typed paths were previously censored. Host load and run order
+were uncontrolled. Compare per-file costs with randomized repeats before
+inferring a population speedup. No verdict was requested by this benchmark.
+The two persistent cases belong to the same QF_UFLIA Certora family.
+
+At c9665a176 the SMT-LIB crate passed 399 tests including one doctest.
+Full solver tests passed both corpus checks, four quantified UF differential
+tests, 13 replay pairing tests and four solve_smtlib_with_model unit tests.
+Workspace Clippy with all features and all targets passed. This covers the
+host build. These tests cannot validate every source transformation.
+
+Both [60-second retries](../../../bench-results/solver-review-20261212/retries.jsonl)
+admitted one typed check each. With two inputs in a three-worker pool,
+3106 took 13.711 seconds and 93493 took 18.050 seconds. Binary and input
+hashes matched the final run. Keep these as separate observations at a
+different budget, retaining both 12-second timeouts in the denominator.
