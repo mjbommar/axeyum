@@ -1,6 +1,9 @@
 //! Request-owned typed DAG construction and ground evaluation (ADR-5200).
+#[path = "ir_admission.rs"]
+mod admission;
 #[path = "ir_fp.rs"]
 mod fp;
+use admission::ConstructionLimits;
 use axeyum_arith::big::{BigInt, BigRational};
 use axeyum_ir::{
     Assignment, IrError, Rational, Sort, TermArena, TermId, Value as NativeValue, eval_with_memo,
@@ -319,6 +322,8 @@ enum Request {
         nodes: Vec<Node>,
         #[serde(default)]
         functions: Vec<query::function::Declaration>,
+        #[serde(default)]
+        limits: ConstructionLimits,
     },
 }
 #[derive(Clone, Copy)]
@@ -847,30 +852,30 @@ struct Ledger {
     native_nodes: u64,
 }
 impl Ledger {
-    fn reserve(&mut self, shape: &Shape) -> Result<(), Failure> {
+    fn reserve_in(&mut self, shape: &Shape, limits: ConstructionLimits) -> Result<(), Failure> {
         if shape.width == 0 {
             return Err(input("bit-vector width must be positive"));
         }
         if shape.width > MAX_WIDTH {
             return Err(Failure::Resource("ir_width_limit"));
         }
-        if shape.depth > MAX_DEPTH {
+        if shape.depth > limits.depth {
             return Err(Failure::Resource("ir_depth_limit"));
         }
         // Closed-value precision and retained storage share one conservative
         // account. Unassigned integer symbols reserve stored metadata only;
         // their mathematical domains are unrestricted and never evaluated here.
         self.native_nodes += u64::from(shape.allocations);
-        if self.native_nodes > MAX_NATIVE_NODES {
+        if self.native_nodes > limits.native_nodes {
             return Err(Failure::Resource("ir_native_node_limit"));
         }
         let retained = u64::from(shape.allocations.max(1));
         self.bits += u64::from(shape.width) * retained;
         self.work += (u64::from(shape.width).pow(2) + 1) * retained;
-        if self.bits > MAX_BITS {
+        if self.bits > limits.cumulative_bits {
             return Err(Failure::Resource("ir_cumulative_bit_limit"));
         }
-        if self.work > MAX_WORK {
+        if self.work > limits.work {
             return Err(Failure::Resource("ir_work_limit"));
         }
         Ok(())
@@ -880,6 +885,14 @@ fn admit(nodes: &[Node]) -> Result<Vec<Shape>, Failure> {
     admit_with_functions(nodes, &[])
 }
 fn admit_with_functions(nodes: &[Node], functions: &[Sort]) -> Result<Vec<Shape>, Failure> {
+    admit_with_limits(nodes, functions, ConstructionLimits::default())
+}
+fn admit_with_limits(
+    nodes: &[Node],
+    functions: &[Sort],
+    limits: ConstructionLimits,
+) -> Result<Vec<Shape>, Failure> {
+    limits.validate()?;
     if nodes.len() > MAX_NODES {
         return Err(Failure::Resource("ir_node_limit"));
     }
@@ -887,7 +900,7 @@ fn admit_with_functions(nodes: &[Node], functions: &[Sort]) -> Result<Vec<Shape>
     let mut ledger = Ledger::default();
     for node in nodes {
         let shape = node.shape_with_functions(&shapes, functions)?;
-        ledger.reserve(&shape)?;
+        ledger.reserve_in(&shape, limits)?;
         shapes.push(shape);
     }
     Ok(shapes)
@@ -1040,31 +1053,37 @@ fn sort_json(sort: Sort) -> Result<Value, Failure> {
         _ => return Err(input("unexpected sort outside admitted slice")),
     })
 }
-fn build(nodes: Vec<Node>, functions: Vec<query::function::Declaration>) -> Result<Value, Failure> {
-    let (dag, declared_functions) = if functions.is_empty() {
-        (construct(&nodes)?, Vec::new())
-    } else {
-        let mut budget = axeyum_ir::poly_big::admitted::Budget::new(Default::default());
-        let mut arena = TermArena::new();
-        let ids = query::function::declare(&functions, &mut arena, &mut budget)?;
-        let result_sorts = ids
-            .iter()
-            .map(|id| arena.function(*id).2)
-            .collect::<Vec<_>>();
-        let shapes = admit_with_functions(&nodes, &result_sorts)?;
-        let mut terms = Vec::with_capacity(nodes.len());
-        for node in nodes.iter().cloned() {
-            terms.push(node.native_with_functions(&mut arena, &terms, &ids)?);
-        }
-        (
-            OwnedDag {
-                arena,
-                terms,
-                shapes,
-            },
-            ids,
-        )
-    };
+fn build(
+    nodes: Vec<Node>,
+    functions: Vec<query::function::Declaration>,
+    limits: ConstructionLimits,
+) -> Result<Value, Failure> {
+    limits.validate()?;
+    let (dag, declared_functions) =
+        if functions.is_empty() && limits == ConstructionLimits::default() {
+            (construct(&nodes)?, Vec::new())
+        } else {
+            let mut budget = axeyum_ir::poly_big::admitted::Budget::new(Default::default());
+            let mut arena = TermArena::new();
+            let ids = query::function::declare(&functions, &mut arena, &mut budget)?;
+            let result_sorts = ids
+                .iter()
+                .map(|id| arena.function(*id).2)
+                .collect::<Vec<_>>();
+            let shapes = admit_with_limits(&nodes, &result_sorts, limits)?;
+            let mut terms = Vec::with_capacity(nodes.len());
+            for node in nodes.iter().cloned() {
+                terms.push(node.native_with_functions(&mut arena, &terms, &ids)?);
+            }
+            (
+                OwnedDag {
+                    arena,
+                    terms,
+                    shapes,
+                },
+                ids,
+            )
+        };
     let OwnedDag {
         arena,
         terms,
@@ -1103,9 +1122,13 @@ fn response(request: &str) -> Value {
     };
     let result = match parsed {
         Request::Capabilities => Ok(
-            json!({"status":"ok","sorts":["bool","bit_vector","integer","real","float","rounding_mode"],"unary":Unary::NAMES,"binary":Binary::NAMES,"nodes":["integer","integer_variable","bool","bit_vector","bool_variable","bit_vector_variable","unary","binary","ite","extract","concat","int_to_bit_vector","bit_vector_to_integer","zero_extend","sign_extend","rotate_left","rotate_right","repeat","coerce_bit_vector","real","real_variable","apply","float_from_bits","rounding_mode_from_bits","float_variable","rounding_mode_variable","fp_unary","fp_binary"],"fp_unary":fp::Unary::NAMES,"fp_binary":fp::Binary::NAMES,"function_semantics":"request-owned typed declarations; application function indices name declarations, arguments name earlier nodes; interpretations require query replay","references":"earlier request node indices; native indices are diagnostic only","bit_encoding":"full-width MSB-first binary strings","integer_encoding":"signed decimal strings","real_encoding":"normalized numerator/positive denominator decimal strings","real_arithmetic":"native checked i128 fraction results; overflow remains unknown; division by zero follows the evaluator completion","real_integer_observations":"rational floor and integrality are exact; integer-to-real retains native checked input support","rational_pool_capacity":Rational::big_pool_capacity(),"integer_to_bit_vector":"exact modulo 2^width for admitted closed integers","bit_vector_to_integer":"native nonnegative conversion; values outside the checked reference range remain unknown","integer_arithmetic":"native checked range; overflow and unsupported wide combinations remain unknown; zero-divisor values follow the evaluator completion","evaluation":"closed terms only; symbol dependencies remain unknown","limits":{"input_bytes":MAX_BYTES,"nodes":MAX_NODES,"native_nodes":MAX_NATIVE_NODES,"width":MAX_WIDTH,"depth":MAX_DEPTH,"cumulative_bits":MAX_BITS,"cumulative_work_estimate":MAX_WORK}}),
+            json!({"status":"ok","construction_limits":ConstructionLimits::capabilities(),"sorts":["bool","bit_vector","integer","real","float","rounding_mode"],"unary":Unary::NAMES,"binary":Binary::NAMES,"nodes":["integer","integer_variable","bool","bit_vector","bool_variable","bit_vector_variable","unary","binary","ite","extract","concat","int_to_bit_vector","bit_vector_to_integer","zero_extend","sign_extend","rotate_left","rotate_right","repeat","coerce_bit_vector","real","real_variable","apply","float_from_bits","rounding_mode_from_bits","float_variable","rounding_mode_variable","fp_unary","fp_binary"],"fp_unary":fp::Unary::NAMES,"fp_binary":fp::Binary::NAMES,"function_semantics":"request-owned typed declarations; application function indices name declarations, arguments name earlier nodes; interpretations require query replay","references":"earlier request node indices; native indices are diagnostic only","bit_encoding":"full-width MSB-first binary strings","integer_encoding":"signed decimal strings","real_encoding":"normalized numerator/positive denominator decimal strings","real_arithmetic":"native checked i128 fraction results; overflow remains unknown; division by zero follows the evaluator completion","real_integer_observations":"rational floor and integrality are exact; integer-to-real retains native checked input support","rational_pool_capacity":Rational::big_pool_capacity(),"integer_to_bit_vector":"exact modulo 2^width for admitted closed integers","bit_vector_to_integer":"native nonnegative conversion; values outside the checked reference range remain unknown","integer_arithmetic":"native checked range; overflow and unsupported wide combinations remain unknown; zero-divisor values follow the evaluator completion","evaluation":"closed terms only; symbol dependencies remain unknown","limits":{"input_bytes":MAX_BYTES,"nodes":MAX_NODES,"native_nodes":MAX_NATIVE_NODES,"width":MAX_WIDTH,"depth":MAX_DEPTH,"cumulative_bits":MAX_BITS,"cumulative_work_estimate":MAX_WORK}}),
         ),
-        Request::Build { nodes, functions } => build(nodes, functions),
+        Request::Build {
+            nodes,
+            functions,
+            limits,
+        } => build(nodes, functions, limits),
     };
     match result {
         Ok(value) => value,

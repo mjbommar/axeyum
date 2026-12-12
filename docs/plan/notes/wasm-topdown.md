@@ -1476,3 +1476,21 @@ Receipt /var/tmp/axeyum-wasm-fp-builder-controls-v1-receipt.json; independent
 audit /var/tmp/axeyum-wasm-fp-builder-controls-v1-independent-audit.json. This
 checks a resource/format guard; it does not establish IEEE correctness. Portable
 release build13405 remains live, advanced to solver crate compilation.
+
+### Builder release runtime and explicit construction policy, 2026-12-11
+
+Frozen3b28 release29096 Node/29096 Chromium/430 UI PASS. Independent2447
+product/25 runtime source, artifact, log, completed release-build phase and
+installed-package hash audit PASS: /var/tmp/axeyum-wasm-fp-builders-runtime-release-v1-independent-audit.json.
+Target Clippy13405 still running; debug builder profile remains pending.
+
+New worktree wasm-fp-arithmetic-admission-2026-12-11 forks c217. ADR5340
+introduces optional direct-build limits and source construction_limits. Existing
+defaults preserved; limits validated against explicit hard ceilings. Source
+field omission preserves old canonical digests. Source/binding preflight,
+assigned shape reconstruction and original replay planning use selected policy.
+Numeric/output/search/scope/traversal limits remain independent. Tests cover
+explicit depth200 versus default128, original replay, zero-account refusals
+and all four hard ceilings. Native gate13565 running; private cache and log
+/var/tmp/axeyum-wasm-construction-limits-v1-native-gates.log. No arithmetic
+operation or completed gate claim for this policy.

@@ -19,6 +19,8 @@ const MAX_QUERY_WORK: u64 = 100_000_000;
 #[serde(deny_unknown_fields)]
 struct Source {
     nodes: Vec<Node>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    construction_limits: Option<ConstructionLimits>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     functions: Vec<function::Declaration>,
     #[serde(default)]
@@ -271,10 +273,10 @@ fn metadata(
     }
     Ok(())
 }
-fn ledger(shapes: &[Shape]) -> Result<Ledger, Failure> {
+fn ledger(shapes: &[Shape], limits: ConstructionLimits) -> Result<Ledger, Failure> {
     let mut ledger = Ledger::default();
     for shape in shapes {
-        ledger.reserve(shape)?;
+        ledger.reserve_in(shape, limits)?;
     }
     Ok(ledger)
 }
@@ -404,7 +406,7 @@ fn assigned_shapes(
             }
         }
         if !dynamic {
-            budget.reserve(&shape)?;
+            budget.reserve_in(&shape, source.construction_limits.unwrap_or_default())?;
         }
         shapes[index] = shape;
     }
@@ -515,6 +517,8 @@ fn execute_in(
     if let Some(options) = &search {
         options.validate()?;
     }
+    let construction_limits = source.construction_limits.unwrap_or_default();
+    construction_limits.validate()?;
     let binding_slice = bindings.as_deref().unwrap_or(&[]);
     metadata(&source, &policy, binding_slice, &divisions)?;
     let encoded = serde_json::to_vec(&source).map_err(|e| input(&e.to_string()))?;
@@ -557,8 +561,8 @@ fn execute_in(
         .iter()
         .map(|id| arena.function(*id).2)
         .collect::<Vec<_>>();
-    let shapes = admit_with_functions(&nodes, &function_sorts)?;
-    let reservation = ledger(&shapes)?;
+    let shapes = admit_with_limits(&nodes, &function_sorts, construction_limits)?;
+    let reservation = ledger(&shapes, construction_limits)?;
     let original_roots = roots(&source);
     let mut bound_values = BTreeMap::new();
     for binding in binding_slice {
@@ -622,7 +626,7 @@ fn execute_in(
             Some(&assigned.1),
         )?);
     }
-    if work > MAX_QUERY_WORK {
+    if work > construction_limits.work {
         return Err(Failure::Resource("query_work_limit"));
     }
     let mut terms = Vec::with_capacity(nodes.len());
@@ -784,7 +788,7 @@ pub fn query_json(request: &str) -> String {
     } else {
         let parsed = serde_json::from_str::<Request>(request).map_err(|e| input(&e.to_string()));
         let value = parsed.and_then(|r|match r {
-            Request::Capabilities=>Ok(json!({"status":"ok","methods":["plan","replay","solve","apply_function"],"plans":["full","support","exact"],"empty_target_policy":"full plan; support without target symbols also uses a full plan","term_schema":"axeyum.ir.v1","binding_kinds":["bool","bit_vector","integer","real","algebraic_real"],"function_signature_kinds":["bool","bit_vector","integer","real","float","rounding_mode"],"references":"source node indices and request-local scope creation indices","scope_semantics":"provenance; every assertion and assumption is active","source_digest":"SHA256 of canonical serialized source object","evaluation_limits":evaluation_limits_json(),"algebraic_semantics":"exact low-first integer polynomial and strict rational interval; independent unique-root checking; computed analysis, no kernel proof","assignment_semantics":"explicit typed variable/function bindings and rational division-by-zero interpretations; complete original dependencies required","search_limits":{"timeout_ms_max":60000,"conflicts_max":1000000,"native_nodes_max":MAX_NATIVE_NODES,"cnf_variables_max":262144,"cnf_clauses_max":1000000,"projected_value_bits_max":MAX_WIDTH,"projected_total_bits_max":MAX_BITS,"result_bytes_max":4194304},"search_semantics":"native scalar dispatch; SAT requires admitted original model replay; UNSAT is a native solver verdict without exported proof","limits":{"request_bytes":MAX_BYTES,"term_and_binding_nodes":MAX_NODES,"scopes":MAX_SCOPES,"label_bytes":MAX_LABEL_BYTES,"work_estimate":MAX_QUERY_WORK}})),
+            Request::Capabilities=>Ok(json!({"status":"ok","construction_limits":ConstructionLimits::capabilities(),"methods":["plan","replay","solve","apply_function"],"plans":["full","support","exact"],"empty_target_policy":"full plan; support without target symbols also uses a full plan","term_schema":"axeyum.ir.v1","binding_kinds":["bool","bit_vector","integer","real","algebraic_real"],"function_signature_kinds":["bool","bit_vector","integer","real","float","rounding_mode"],"references":"source node indices and request-local scope creation indices","scope_semantics":"provenance; every assertion and assumption is active","source_digest":"SHA256 of canonical serialized source object","evaluation_limits":evaluation_limits_json(),"algebraic_semantics":"exact low-first integer polynomial and strict rational interval; independent unique-root checking; computed analysis, no kernel proof","assignment_semantics":"explicit typed variable/function bindings and rational division-by-zero interpretations; complete original dependencies required","search_limits":{"timeout_ms_max":60000,"conflicts_max":1000000,"native_nodes_max":MAX_NATIVE_NODES,"cnf_variables_max":262144,"cnf_clauses_max":1000000,"projected_value_bits_max":MAX_WIDTH,"projected_total_bits_max":MAX_BITS,"result_bytes_max":4194304},"search_semantics":"native scalar dispatch; SAT requires admitted original model replay; UNSAT is a native solver verdict without exported proof","limits":{"request_bytes":MAX_BYTES,"term_and_binding_nodes":MAX_NODES,"scopes":MAX_SCOPES,"label_bytes":MAX_LABEL_BYTES,"work_estimate":MAX_QUERY_WORK}})),
             Request::ApplyFunction{interpretation,arguments}=>function::apply(interpretation,arguments),
             Request::Solve{source,plan,limits,expected_source_sha256}=>execute(source,plan,None,vec![],expected_source_sha256,Some(limits),vec![]),
             Request::Plan{source,plan}=>execute(source,plan,None,vec![],None,None,vec![]),

@@ -905,3 +905,23 @@ IEEE equality (NaN unequal, signed zeros equal); generic `binary.eq` retains
 theory equality. Admission reserves128 native nodes and32 depth levels per
 FP builder before construction. These conservative bounds can decline long
 chains. Arithmetic and nondeterministic min/max workflows remain separate.
+
+### Explicit construction allowances
+
+Direct typed `build` requests may supply `limits`; query sources may supply
+`construction_limits`. Fields are `native_nodes`, `depth`, `cumulative_bits`,
+`work`. Omitted fields retain existing defaults. Discovery reports defaults and
+hard ceilings in `construction_limits`. A policy above a ceiling is an input
+error; exhaustion under an accepted policy returns `unknown`. Zero is allowed.
+
+For example, `limits: {depth: 200}` permits a deeper direct term while keeping
+other defaults. The equivalent query source uses
+`construction_limits: {depth: 200}`. Query replay uses that source policy for
+source/binding preflight and assigned-value reconstruction. Omitting the source
+field preserves the prior canonical source digest. Changing an explicit policy
+changes the source digest, so callers should refresh expected digests.
+
+Request bytes, source-node count, peak width, scope depth, numeric evaluation,
+traversal, output and search limits still apply independently. These are logical
+accounts, not a hard heap/time guarantee. Larger construction allowances do not
+by themselves add arithmetic operations or change native semantics.
