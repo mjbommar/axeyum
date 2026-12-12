@@ -1152,3 +1152,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [7240](adr-7240-whole-script-smtlib-export-propagates-sink-refusal.md) | Whole-script SMT-LIB export propagates sink refusal | Accepted |
 | [7340](adr-7340-native-smtlib-export-has-explicit-resource-admission.md) | Native SMT-LIB export has explicit resource admission | Accepted |
 | [7440](adr-7440-wasm-query-export-preserves-native-identities-in-canonical-names.md) | WASM query export preserves native identities in canonical names | Accepted |
+| [7540](adr-7540-wasm-flat-sequences-preserve-element-sorts-and-vector-admission.md) | WASM flat sequences preserve element sorts and vector admission | Accepted |

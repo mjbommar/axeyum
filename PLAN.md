@@ -133,12 +133,8 @@ First debug v1 failed stale4-method catalog;exact5-method fixture corrected,
 only selected product change;count unchanged. Failed logs retained.
 No push/deployment claim.
 
-Six isolated wire/canonical controls74479 terminal0,20build/run calls;each
-selected mutant kills1. Independent three-file source/edit/log/population audit
-PASS ate81a1d04c. Native admission cf60 ten guard controls similarly audited;
-Budget/Output core byte-identical ate81. Logical accounts,not heap/time caps.
-Merge hygiene available checks PASS;shape binary absent,kernel projection not
-answerable,pinned recount no subject(exit2). All scope limitations kept in notes.
+Export wire and admission mutation controls independently audited;details in notes.
+Logical resource accounts are not heap/time caps.
 
 Earlier strings/FP/model frames recorded in notes. Required frontdoor158PASS;
 release full solver2012+frontier12PASS historical scopes. Driver20358 later
@@ -149,7 +145,11 @@ unestablished. Full workspace retry3996 at24GiB,serial,all lib tests,locked sour
 4a9697b89 running. Earlier8G OOM/parallel-policy failure also unresolved. Full
 workspace/MSRV/fact replay/final integration gates incomplete.
 
-Next:remaining typed sorts/sequences/arrays,transforms and lifting,kernel/CAS/
+ADR7540 flat scalar sequences:empty/unit/concat/length,six scalar sorts,
+String-alias wire distinction and retained-slot admission. Native338 and
+Clippy PASS;Rust1.88 WASM target check PASS. Portable cases/control pending.
+
+Next:generic sequence variables/models,arrays,transforms and lifting,kernel/CAS/
 consumers and final gates. No whole-stack parity or coverage-percent claim.
 [Evidence](docs/plan/notes/wasm-topdown.md).
 

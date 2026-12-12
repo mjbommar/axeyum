@@ -13,7 +13,7 @@ pub(in crate::ir) enum ScalarSort {
     RoundingMode,
 }
 impl ScalarSort {
-    fn native(&self) -> Result<Sort, Failure> {
+    pub(in crate::ir) fn native(&self) -> Result<Sort, Failure> {
         Ok(match self {
             Self::Bool => Sort::Bool,
             Self::Integer => Sort::Int,

@@ -1080,3 +1080,38 @@ storage are conservative logical accounts, not hard heap/time limits. Exhaustion
 returns `unknown` without partial text or mappings. Excessive ceilings or malformed
 fields return `error`. The response-size allowance includes JSON escaping and
 reserves common envelope space before final serialization.
+
+### Flat scalar sequences
+
+Typed `ir_json` builds and query sources accept `sequence_empty`,
+`sequence_unit`, `sequence_concat` and `sequence_length`. Empty sequences use
+`element` with the scalar function-sort schema: bool, integer, real, bit_vector,
+float or rounding_mode. Unit/length use an earlier `arg`; concat uses earlier
+`lhs` and `rhs`. Elements must be scalar and native element sorts must agree.
+
+```js
+const built = JSON.parse(ir_json(JSON.stringify({op: "build", nodes: [
+  {op: "bool", value: true},
+  {op: "sequence_empty", element: {kind: "bool"}},
+  {op: "sequence_unit", arg: 0},
+  {op: "sequence_concat", lhs: 1, rhs: 2},
+  {op: "sequence_length", arg: 3}
+]})));
+```
+
+Generic results have `kind: "sequence"`, an owning `element` sort and `elements`
+containing ordinary scalar wire values. Float/rounding-mode elements retain
+their owning sort alongside the native bit-vector value encoding. BV18 generic
+sequences retain every bit pattern; existing strings retain their code-point
+encoding. An ITE with a generic sequence branch uses generic output encoding.
+Generic concat/length also accept strings; string-specific operations require
+string wire operands.
+
+Materialized sequences have at most 4096 elements. Construction charges nominal
+128-byte vector slots plus element precision, with independent structural/work
+and admitted numeric evaluation budgets. Larger values can need raised
+construction allowances; exhaustion returns unknown. These logical reservations
+are not hard heap/time quotas. Scalar assignments can replay sequence formulas
+and complete queries can be exported. Free generic sequence variables and
+compound model literals remain pending; no new solver completeness or theorem
+admission is claimed.

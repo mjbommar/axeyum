@@ -77,6 +77,9 @@ pub(super) fn shape(node: &Node, deps: &[Shape]) -> Result<Option<Shape>, Failur
             (Some(0), 18, false)
         }
         Node::StringConcat { .. } => {
+            if deps.iter().any(|dep| dep.generic_sequence) {
+                return Err(input("string concat requires string wire operands"));
+            }
             let count = deps[0]
                 .sequence_length
                 .ok_or_else(|| input("string concat requires string operands"))?
@@ -93,6 +96,9 @@ pub(super) fn shape(node: &Node, deps: &[Shape]) -> Result<Option<Shape>, Failur
             (Some(count), 18, deps.iter().all(|dep| dep.closed))
         }
         Node::StringLength { .. } => {
+            if deps[0].generic_sequence {
+                return Err(input("string length requires a string wire operand"));
+            }
             let count = deps[0]
                 .sequence_length
                 .ok_or_else(|| input("string length requires a string operand"))?;
@@ -113,6 +119,7 @@ pub(super) fn shape(node: &Node, deps: &[Shape]) -> Result<Option<Shape>, Failur
         real: None,
         sequence_length,
         retained_bits,
+        generic_sequence: false,
     }))
 }
 

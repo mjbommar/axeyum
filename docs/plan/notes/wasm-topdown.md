@@ -2683,3 +2683,16 @@ offline,all tests selected. Frozen source4a9697b89 in portable validation tree,
 `/var/tmp/axeyum-wasm-export-workspace-24g-v1.py`,log sameprefix. No test removals
 or production kernel changes. Gate remains unverified until final summaries and
 source checks pass.
+
+### Flat scalar sequence checkpoint, 2026-12-12
+
+ADR7540 adds sequence_empty/unit/concat/length over six scalar sorts. Native
+evaluation and shared memo are reused;per-source encoding preserves String
+aliases. Nested elements decline;length4096;retention charges128 logical bytes
+plus precision per element. Free generic variables/models remain pending.
+Native v3 log /var/tmp/axeyum-wasm-sequences-native-v3.log:338PASS,0failed/
+ignored/filtered,5.42s. Clippy v1 log successful1m20s;MSRV v1 log Rust1.88
+WASM target successful9.81s,with existing CNF dead-code warning. Prospective
+159 runtime assertions are not yet portable evidence. Isolated reservation
+control and actual debug/release runtimes pending. Workspace coordinator1870636
+and cargo1870676 confirmed live;frozen validation source unchanged.

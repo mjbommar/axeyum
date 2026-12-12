@@ -359,6 +359,7 @@ fn assigned_shapes(
         allocations: 0,
         real: None,
         sequence_length: None,
+        generic_sequence: false,
         retained_bits: 0,
     };
     let mut shapes = vec![dummy; source.nodes.len()];
