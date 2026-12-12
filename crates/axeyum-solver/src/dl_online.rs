@@ -950,6 +950,14 @@ fn numeric_mode(
     }
 }
 
+/// Keep speculative evidence scans out of the source arena. The zero
+/// vertex and equality gates are local to the scan. A declined probe
+/// must leave subsequent certificate symbol and term numbering intact.
+pub(crate) fn evidence_scratch(arena: &TermArena, assertions: &[TermId]) -> Option<TermArena> {
+    numeric_mode(arena, assertions, None)?;
+    Some(arena.clone())
+}
+
 fn scan_dl(
     arena: &mut TermArena,
     assertions: &[TermId],

@@ -2767,3 +2767,28 @@ fn array_axiom_rejects_an_unrelated_smaller_script() {
         EvidenceCheck::Failed
     );
 }
+
+#[test]
+fn declined_difference_logic_does_not_shift_lra_certificate_symbols() {
+    for source in [
+        include_str!("../../../corpus/regression/cvc5/qf_lra/cvc5__cli__regress0__simple-lra.smt2"),
+        include_str!(
+            "../../../corpus/regression/cvc5/qf_lra/cvc5__cli__regress0__arith__ite-lift.smt2"
+        ),
+    ] {
+        let result = axeyum_solver::produce_evidence_smtlib_with_script(source, &config()).unwrap();
+        let evidence = &result.report.evidence;
+        assert!(matches!(evidence, Evidence::UnsatLraDpll(_)));
+        assert_eq!(result.check_outcome().unwrap(), EvidenceCheck::Verified);
+        assert_eq!(
+            evidence.check_smtlib_outcome(source).unwrap(),
+            EvidenceCheck::Verified
+        );
+        assert_eq!(
+            evidence
+                .check_smtlib_outcome("(assert true)(check-sat)")
+                .unwrap(),
+            EvidenceCheck::Failed
+        );
+    }
+}

@@ -3628,15 +3628,15 @@ pub fn produce_evidence(
     // `unsat`. It declines — on the first non-numeric sort, so a `QF_BV` query pays
     // two loop iterations — for anything outside pure difference logic, anything
     // with Boolean structure, and any refutation needing the integer tightening.
-    if let Some(report) = dl_conjunctive_farkas_report(arena, assertions, &provenance) {
-        return Ok(report);
-    }
-    // Above the certifying routes' practical size, the difference-logic DECISION
-    // itself is what the front door is missing (see `dl_decided_report`): an
-    // honest bare `unsat` beats the `unknown` a timed-out certificate attempt
-    // returns. Small queries skip this and keep their certificate chain.
-    if let Some(report) = dl_decided_report(arena, assertions, config, &provenance) {
-        return Ok(report);
+    if let Some(mut scratch) = crate::dl_online::evidence_scratch(arena, assertions) {
+        let report = dl_conjunctive_farkas_report(&mut scratch, assertions, &provenance)
+            .or_else(|| dl_decided_report(&mut scratch, assertions, config, &provenance));
+        // Commit extensions only on success. The Farkas variable map
+        // includes the internal zero vertex even when its coefficient is zero.
+        if let Some(report) = report {
+            *arena = scratch;
+            return Ok(report);
+        }
     }
     match evidence_route(arena, assertions) {
         // Pure QF_BV/Boolean: the bit-blast → DRAT route gives a checkable `unsat`.
