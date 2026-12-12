@@ -255,7 +255,7 @@ fn deeply_nested_optional_fallback_declines_instead_of_aborting() {
     // word-first fallback runs; its depth budget must decline the deep nesting
     // (reproducing the original bounded error) instead of exhausting the stack.
     let mut text = format!(
-        "(set-logic QF_SLIA)(declare-const s String)\
+        "; CR terminates this comment before the nested formula\r(set-logic QF_SLIA)(declare-const s String)\
          (assert (= s \"{}\"))(assert ",
         "abcdefghijklmn".repeat(19) // 266 bytes > 256
     );

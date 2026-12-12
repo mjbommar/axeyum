@@ -23,3 +23,11 @@ Reviewed at `2bc4c6be3`. The September same-host comparison decided 2,309 / 3,20
 The shared preorder scanner now keeps borrowed sibling slices. Inspecting the first child of a wide list takes constant work and space. An optimized isolated probe created one 100,000-atom list, then called black_box(&tree).descendants().nth(1) 1,000 times per trial. Three baseline trials took 31.8–35.2 ms, three changed trials 3.1–3.4 µs. This measures early exit only. The same reader now terminates comments at CR as well as LF so assertions after CR survive ingest.
 
 On every tenth path in the pinned QF_UFLRA list (20 files), ten complete scans of every parsed top-level form visited 3,623,440 nodes in each arm. An optimized baseline/change/change/baseline run took 38.5/12.8/12.7/36.7 ms inside traversal. File reading and tree construction were outside the timer.
+
+## Sharing front-end preparation
+
+The bounded string encoder and word-only fallback now borrow the same desugared forms. The tokenizer measures source depth during list construction, so the fallback's 2,048-level guard sees the same comments and quoted text as the parser. Bounded parsing errors survive when the fallback declines. The independently tested depth guard also covers a CR-terminated comment before a deeply nested assertion.
+
+An optimized paired parse probe used one declared string, 2,000 set-info forms, a 257-byte equality literal and check-sat (72,325 bytes). The fallback stayed active in both arms. The ingest counter fell from 4,008 emitted forms to 2,004. Eighty complete parses took 142/82/82/142 ms in baseline/change/change/baseline order. On every tenth pinned QF_S and QF_UFLRA file, all 40 parsed in both arms with identical reported logic, assertion count, command count and fallback flag. QF_S took 19.1/17.7/17.8/20.6 ms and QF_UFLRA 107.5/98.3/98.2/95.0 ms. The latter timings overlap.
+
+A separate typed-parse probe on every tenth file in the four pinned datatype lists (20 each in UFDT, UFDTLIRA, AUFDTLIRA and UFDTNIRA) parsed 80/80 with a five-second process deadline per file and a 2 GiB address-space limit. Investigate downstream route outcomes on these rows. Their parse results alone give no decision or proof counts.

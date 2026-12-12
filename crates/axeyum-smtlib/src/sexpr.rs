@@ -145,11 +145,17 @@ fn needs_quoting(inner: &str) -> bool {
 ///
 /// Returns [`SmtError::Syntax`] on unbalanced parentheses, unterminated
 /// strings/quoted symbols, or stray closing parens.
+pub fn read_all(input: &str) -> Result<Vec<SExpr>, SmtError> {
+    read_all_with_depth(input).map(|(forms, _)| forms)
+}
+
+/// Maximum source nesting is measured at list opens, after lexical classification.
 // The opt-in ingest-counter hooks (`crate::ingest_stats`) pushed this over
 // clippy's line count, not new branching complexity; each hook is a single
 // self-gated call.
 #[allow(clippy::too_many_lines)]
-pub fn read_all(input: &str) -> Result<Vec<SExpr>, SmtError> {
+pub(crate) fn read_all_with_depth(input: &str) -> Result<(Vec<SExpr>, usize), SmtError> {
+    let mut max_depth = 0;
     let mut top = Vec::new();
     // Stack of open lists; pushes/pops instead of recursion.
     let mut stack: Vec<Vec<SExpr>> = Vec::new();
@@ -177,6 +183,7 @@ pub fn read_all(input: &str) -> Result<Vec<SExpr>, SmtError> {
             }
             b'(' => {
                 stack.push(Vec::new());
+                max_depth = max_depth.max(stack.len());
                 crate::ingest_stats::record_depth(stack.len());
                 i += 1;
             }
@@ -275,7 +282,7 @@ pub fn read_all(input: &str) -> Result<Vec<SExpr>, SmtError> {
         ));
     }
     crate::ingest_stats::record_top_level_forms(top.len() as u64);
-    Ok(top)
+    Ok((top, max_depth))
 }
 
 impl Drop for SExpr {

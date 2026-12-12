@@ -138,7 +138,7 @@ source binding and explicit assurance. ADRs precede new public contracts.
 All remaining workflow mappings and relevance dispositions are pending review.
 [Inventory, evidence and next steps](docs/plan/notes/wasm-topdown.md).
 
-**Solver architecture (`WIP`, solver-architecture, 2026-12-12).** Reviewed the end-to-end solver path and measured a wide-list traversal improvement. The freshness checker now reads the complete ledger and reports 16 stale divisions. Full walks on 20 pinned QF_UFLRA inputs took 12.7–12.8 ms versus 36.7–38.5 ms previously. Refresh the paired board on one solver revision. See the [implementation plan](docs/plan/notes/solver-architecture.md).
+**Solver architecture (`WIP`, solver-architecture, 2026-12-12).** Reviewed the end-to-end solver path and measured a wide-list traversal improvement. The freshness checker now reads the complete ledger and reports 16 stale divisions. Full walks on 20 pinned QF_UFLRA inputs took 12.7–12.8 ms versus 36.7–38.5 ms previously. Word-only fallback now shares the prepared forms and all 98 SMT-LIB library tests pass. A typed-parse sample reached 80/80 across four datatype divisions. Refresh the paired board on one solver revision. See the [implementation plan](docs/plan/notes/solver-architecture.md).
 
 **Rules-as-code (`WIP`, rules-as-code, 2026-11-09).** 18 U.S.C. § 1030 is lifted
 from GovInfo (`scripts/uscode_lift.py`: 104 provisions, 49 resolved reference

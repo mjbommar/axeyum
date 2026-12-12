@@ -1845,10 +1845,10 @@ pub static REGISTRY: &[ConfigEntry] = &[
         protects: Protects::Memory,
         on_exceed: OnExceed::DeclineRoute,
         signal: Signal::None,
-        guarded_by: "`word_only_fallback_within_stack_budget` returning `false` (depth cap crossed) and `parse_word_only` itself returning `None` (fallback genuinely fails) both fall through to `Err(error)` - the SAME, unchanged original `SmtError` - so a caller cannot distinguish declined-for-depth from fallback-tried-and-failed, and either way no result is ever upgraded incorrectly",
+        guarded_by: "parse_script_with_string_bound_within retains the bounded error when source_depth exceeds MAX_DEPTH or parse_word_only declines",
         env_override: None,
         justification: undated("doc comment"),
-        note: "Local `const` inside `word_only_fallback_within_stack_budget`, guarding a byte-level nesting scan used to decide whether the word-only source-level retry (an optional completeness improvement over the bounded-encoding error) is safe to attempt without exhausting the native stack.",
+        note: "The tokenizer measures source nesting while reading the shared syntax tree. MAX_DEPTH bounds recursive consumers on the optional word-only route.",
     },
     ConfigEntry {
         name: "MAX_DISTINCT_EXPANSION_PAIRS",

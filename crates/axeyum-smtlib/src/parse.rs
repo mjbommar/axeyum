@@ -24,7 +24,7 @@ use axeyum_ir::{
 use axeyum_strings::regex::Regex;
 
 use crate::SmtError;
-use crate::sexpr::{SExpr, read_all};
+use crate::sexpr::{SExpr, read_all_with_depth};
 
 /// Maximum number of pairwise disequalities materialized for one SMT-LIB
 /// `distinct` application.
@@ -759,7 +759,8 @@ pub fn parse_script(input: &str) -> Result<Script, SmtError> {
 /// As [`parse_script`], plus [`SmtError::DeadlineExceeded`]. A caller must map
 /// both resource variants to `unknown` — neither is a verdict.
 pub fn parse_script_within(input: &str, deadline: Option<Instant>) -> Result<Script, SmtError> {
-    parse_script_bounded_inner(input, STRING_MAX_LEN, deadline, DistinctLinear::from_env())
+    let (forms, _) = prepare_forms(input, deadline)?;
+    parse_script_bounded_inner(&forms, STRING_MAX_LEN, deadline, DistinctLinear::from_env())
 }
 
 /// [`parse_script`] with the ADR-2000 `distinct` lever given explicitly rather
@@ -783,7 +784,8 @@ pub fn parse_script_with_distinct_lever(
     input: &str,
     lever: Option<&str>,
 ) -> Result<Script, SmtError> {
-    parse_script_bounded_inner(input, STRING_MAX_LEN, None, DistinctLinear::parse(lever))
+    let (forms, _) = prepare_forms(input, None)?;
+    parse_script_bounded_inner(&forms, STRING_MAX_LEN, None, DistinctLinear::parse(lever))
 }
 
 /// Returns `Err(DeadlineExceeded)` when `deadline` has passed.
@@ -845,105 +847,26 @@ pub fn parse_script_with_string_bound_within(
     deadline: Option<Instant>,
 ) -> Result<Script, SmtError> {
     let floor = floor.clamp(STRING_MAX_LEN, STRING_BOUND_CAP);
-    match parse_script_bounded_inner(input, floor, deadline, DistinctLinear::from_env()) {
-        // A deadline is a resource limit, not a parse failure: do NOT fall through
-        // to the word-first retry, which would re-parse the whole script and spend
-        // budget the caller has already run out of.
-        Err(e @ (SmtError::DeadlineExceeded(_) | SmtError::ResourceLimit(_))) => Err(e),
-        Ok(script) => Ok(script),
-        // Word-first parse fallback (T-B.4d). The bounded ADR-0029 string encoder
-        // declined the script *wholesale* — a string literal over
-        // `STRING_LITERAL_MAX_LEN`,
-        // a `str.++` result over `STRING_BOUND_CAP`, a sequence element over the
-        // packed-sort ceiling, or another bounded-encoder capacity/unsupported limit
-        // (all surfaced as [`SmtError::Unsupported`], or an [`SmtError::Ir`] width
-        // error from packing). These caps are an artifact of the *bounded* encoding,
-        // not of the string theory: checked source-level routes remain sound
-        // regardless of literal length or concat width. So retry with a source-only
-        // parse that builds no packed-BV terms and no flat assertions. On success
-        // the front door runs only independently checked source routes; on failure
-        // the original bounded error is returned unchanged, so bench/consumer
-        // classification stays honest.
-        //
-        // A [`SmtError::Syntax`] is malformed input — never a capacity decline — so
-        // it is propagated as-is (no fallback).
-        Err(error @ (SmtError::Unsupported(_) | SmtError::Ir(_)))
-            if !word_only_fallback_within_stack_budget(input) =>
-        {
-            Err(error)
-        }
-        Err(error @ (SmtError::Unsupported(_) | SmtError::Ir(_))) => {
-            let allow_semantic_refuter = bounded_capacity_decline(&error);
-            match parse_word_only(input, allow_semantic_refuter) {
-                Some(mut script) => {
-                    script.word_only_fallback = Some(error.to_string());
-                    Ok(script)
-                }
-                None => Err(error),
+    const MAX_DEPTH: usize = 2_048;
+    let (forms, source_depth) = prepare_forms(input, deadline)?;
+    match parse_script_bounded_inner(&forms, floor, deadline, DistinctLinear::from_env()) {
+        // Only a bounded-encoding decline is eligible for source-level recovery.
+        // The fallback has recursive consumers, so bound its source nesting.
+        Err(error @ (SmtError::Unsupported(_) | SmtError::Ir(_))) if source_depth <= MAX_DEPTH => {
+            if let Some(mut script) = parse_word_only(&forms, bounded_capacity_decline(&error)) {
+                script.word_only_fallback = Some(error.to_string());
+                Ok(script)
+            } else {
+                Err(error)
             }
         }
-        Err(error) => Err(error),
+        result => result,
     }
 }
 
-/// Maximum source nesting reparsed by the optional word-only fallback. The bounded
-/// parser has already declined at this point; reparsing much deeper generated terms
-/// can exhaust the native stack while recursively translating or destroying their
-/// S-expression tree. Returning the original bounded error is fail-closed. The scan
-/// ignores parentheses in comments, strings, and quoted symbols.
-fn word_only_fallback_within_stack_budget(input: &str) -> bool {
-    const MAX_DEPTH: u32 = 2_048;
-    let bytes = input.as_bytes();
-    let mut depth = 0_u32;
-    let mut i = 0_usize;
-    let mut string = false;
-    let mut quoted = false;
-    let mut comment = false;
-    while i < bytes.len() {
-        let byte = bytes[i];
-        if comment {
-            comment = byte != b'\n';
-        } else if string {
-            if byte == b'"' {
-                if bytes.get(i + 1) == Some(&b'"') {
-                    i += 1;
-                } else {
-                    string = false;
-                }
-            }
-        } else if quoted {
-            quoted = byte != b'|';
-        } else {
-            match byte {
-                b';' => comment = true,
-                b'"' => string = true,
-                b'|' => quoted = true,
-                b'(' => {
-                    depth = depth.saturating_add(1);
-                    if depth > MAX_DEPTH {
-                        return false;
-                    }
-                }
-                b')' => depth = depth.saturating_sub(1),
-                _ => {}
-            }
-        }
-        i += 1;
-    }
-    true
-}
-
-/// The bounded ADR-0029 parse: the full slice parser (string literals ≤
-/// `STRING_LITERAL_MAX_LEN`, concats ≤ `STRING_BOUND_CAP`, packed-BV model).
-/// A capacity/unsupported decline here is what triggers the word-first fallback in
-/// [`parse_script`].
-fn parse_script_bounded_inner(
-    input: &str,
-    floor: u32,
-    deadline: Option<Instant>,
-    distinct_linear: DistinctLinear,
-) -> Result<Script, SmtError> {
-    let mut exprs = read_all(input)?;
+/// Both routes consume the same desugared syntax and retain the original source depth.
+fn prepare_forms(input: &str, deadline: Option<Instant>) -> Result<(Vec<SExpr>, usize), SmtError> {
+    let (mut exprs, depth) = read_all_with_depth(input)?;
     check_deadline(deadline, "after read_all")?;
     // Finite-set theory: model every `(Set E)` as a `BitVec(W)` over the finite
     // element domain and rewrite the sound subset of set operations to bit-vector
@@ -961,17 +884,26 @@ fn parse_script_bounded_inner(
     // const-array shapes outside the provably-sound subset (see
     // [`desugar_const_arrays`]).
     desugar_const_arrays(&mut exprs);
+    Ok((exprs, depth))
+}
+
+fn parse_script_bounded_inner(
+    exprs: &[SExpr],
+    floor: u32,
+    deadline: Option<Instant>,
+    distinct_linear: DistinctLinear,
+) -> Result<Script, SmtError> {
     // Bounded finite-sequence theory: build the packed-width → element-width
     // registry for every `(Seq E)` over a fixed-width element sort, once, up front.
     // The map is then immutable for the parse; an empty table is the fast path for
     // sequence-free scripts. A `(Seq E)` over an unsupported element sort makes
     // this a clean [`SmtError::Unsupported`].
-    let seq = build_seq_info(&exprs)?;
+    let seq = build_seq_info(exprs)?;
     // Keep the ordinary 12-byte symbolic window unless a declaration is compared
     // directly with a representable 13-byte literal. This avoids making every
     // unrelated string variable/CNF one byte wider just because one path names a
     // protocol token such as "cache-control".
-    let mut string_symbol_bounds = inferred_string_symbol_bounds(&exprs);
+    let mut string_symbol_bounds = inferred_string_symbol_bounds(exprs);
     // String-bound ladder rung (`parse_script_with_string_bound`): raise every
     // declared `String` symbol to at least `floor`. At the default floor this is a
     // no-op, so the ordinary parse is byte-identical. Iteration is over the
@@ -988,8 +920,8 @@ fn parse_script_bounded_inner(
     // `(_ FiniteField p)` sort (directly and via `define-sort`), once, up front
     // (mirroring [`build_seq_info`]). A modulus over the bit-width cap, a non-prime
     // "field", or a width collision makes the whole script a clean `Unsupported`.
-    let ff = build_ff_info(&exprs)?;
-    let split_replace_rejoin_count = count_split_replace_rejoin(&exprs);
+    let ff = build_ff_info(exprs)?;
+    let split_replace_rejoin_count = count_split_replace_rejoin(exprs);
     // The unbounded length-abstraction builder (P2.7 A.2): string/sequence
     // operator hooks record abstraction twins as terms are built; exported on
     // the Script at the end. Interior-mutable so it threads as `&LenAbs`
@@ -1039,8 +971,8 @@ fn parse_script_bounded_inner(
     // used so the text front door can decide whether an `Fpa2Bv` `unsat` may carry
     // a certified trust step. Conservative over the raw (already set/const-array
     // desugared) s-expressions — see [`scan_fp_usage`].
-    script.fp_usage = scan_fp_usage(&exprs);
-    script.source_fp_prefix_monotonic_unsat = source_fp_prefix_monotonic_unsat(&exprs);
+    script.fp_usage = scan_fp_usage(exprs);
+    script.source_fp_prefix_monotonic_unsat = source_fp_prefix_monotonic_unsat(exprs);
     // Eager `seq.nth` Ackermann congruence (ADR-0029 slice 2): two `seq.nth`
     // applications with provably-equal sequence and index operands must return the
     // same (otherwise-unconstrained) out-of-bounds value. The constraints only pin
@@ -1077,16 +1009,16 @@ fn parse_script_bounded_inner(
         // the deadline before each converts a budget overrun into a prompt
         // `unknown` instead of an external kill.
         check_deadline(deadline, "source_string_semantic_facts")?;
-        script.source_string_semantic_unsat = source_string_semantic_facts(&exprs).conflict;
+        script.source_string_semantic_unsat = source_string_semantic_facts(exprs).conflict;
         script.source_string_sat_problem =
-            build_source_string_sat_problem(&mut script.arena, &exprs);
-        script.word_problem = build_word_problem(&mut script.arena, &exprs);
+            build_source_string_sat_problem(&mut script.arena, exprs);
+        script.word_problem = build_word_problem(&mut script.arena, exprs);
         check_deadline(deadline, "build_word_skeleton")?;
         // Parser-side Boolean-structured word skeleton (P1.5b): the superset the
         // online CDCL(T) route decides — `or`/negated word problems the flat
         // conjunction side channel above cannot represent. Same all-or-nothing
         // discipline and same shared `!weq!` symbols.
-        if let Some(skeleton) = build_word_skeleton(&mut script.arena, &exprs) {
+        if let Some(skeleton) = build_word_skeleton(&mut script.arena, exprs) {
             script.word_skeleton = skeleton.assertions;
             script.word_skeleton_memberships = skeleton.memberships;
             script.word_skeleton_opaque_terms = skeleton.opaque_terms;
@@ -1095,15 +1027,15 @@ fn parse_script_bounded_inner(
         // fragment translated to code-point membership problems for the
         // symbolic-derivative sub-solver (ADR-0054). Same all-or-nothing discipline
         // and shared `!weq!` symbols.
-        script.membership_problem = crate::MembershipProblem::build(&mut script.arena, &exprs);
+        script.membership_problem = crate::MembershipProblem::build(&mut script.arena, exprs);
         // Parser-side lexicographic-order side channel (P2.7 T-C.6): the
         // `str.<=`/`str.<` fragment translated to a Boolean skeleton over lex/word-eq
         // atoms for the certified lex-order refuter. Same all-or-nothing discipline.
-        script.lex_problem = build_lex_problem(&exprs);
+        script.lex_problem = build_lex_problem(exprs);
         // Parser-side length/LIA side channel (P2.7 Phase A, `LenAbs` SAT bridge): the
         // `str.len`-coupled fragment re-encoded at the first-class `Seq` level for the
         // length↔LIA route. Same all-or-nothing discipline and shared `!weq!` symbols.
-        if let Some(skeleton) = build_length_skeleton(&mut script.arena, &exprs) {
+        if let Some(skeleton) = build_length_skeleton(&mut script.arena, exprs) {
             script.length_skeleton = skeleton;
         }
     }
@@ -1262,15 +1194,7 @@ fn classify_fp_atom(atom: &str, usage: &mut FpUsage) {
 /// `logic`/`status` are recovered by a light scan so the front door still reports
 /// the benchmark's own `:status`. [`Script::word_only_fallback`] is set by the
 /// caller.
-fn parse_word_only(input: &str, allow_semantic_refuter: bool) -> Option<Script> {
-    // Re-tokenize and re-run the same s-expression desugars the bounded parse
-    // applies before term construction. A set/const-array desugar failure means
-    // the script is not a pure word-equation problem, so decline (bounded error
-    // stands). `desugar_const_arrays` is infallible.
-    let mut exprs = read_all(input).ok()?;
-    desugar_sets(&mut exprs).ok()?;
-    desugar_const_arrays(&mut exprs);
-
+fn parse_word_only(exprs: &[SExpr], allow_semantic_refuter: bool) -> Option<Script> {
     let mut script = Script::default();
     // Preserve whole-conjunction semantic contradictions across the bounded-parser
     // decline. The ordinary parse records this flag before solving; the fallback
@@ -1278,15 +1202,15 @@ fn parse_word_only(input: &str, allow_semantic_refuter: bool) -> Option<Script> 
     // Dense PyEx paths can then spend their whole budget in a weaker side channel
     // despite already requiring both `T = U` and `T != U`.
     script.source_string_semantic_unsat =
-        allow_semantic_refuter && source_string_semantic_facts(&exprs).conflict;
+        allow_semantic_refuter && source_string_semantic_facts(exprs).conflict;
     // The flat conjunction side channel (may decline on `or`/negation) and the
     // Boolean-structured skeleton (P1.5b, decides the `or`/negated shapes). The
     // fallback is accepted when **either** is representable — a purely disjunctive
     // word problem whose *bounded* parse declined at a length/width cap is still
     // decidable by the online route. The skeleton shares the `!weq!` symbols the flat
     // build declared (`TermArena::declare` is idempotent).
-    script.word_problem = build_word_problem(&mut script.arena, &exprs);
-    if let Some(skeleton) = build_word_skeleton(&mut script.arena, &exprs) {
+    script.word_problem = build_word_problem(&mut script.arena, exprs);
+    if let Some(skeleton) = build_word_skeleton(&mut script.arena, exprs) {
         script.word_skeleton = skeleton.assertions;
         script.word_skeleton_memberships = skeleton.memberships;
         script.word_skeleton_opaque_terms = skeleton.opaque_terms;
@@ -1294,15 +1218,15 @@ fn parse_word_only(input: &str, allow_semantic_refuter: bool) -> Option<Script> 
     // Regex-membership side channel (P2.7 T-C.5): a script whose *bounded* parse
     // declined at a length/loop cap may still be a pure `str.in_re` membership
     // problem the unbounded symbolic-derivative sub-solver decides.
-    script.membership_problem = crate::MembershipProblem::build(&mut script.arena, &exprs);
+    script.membership_problem = crate::MembershipProblem::build(&mut script.arena, exprs);
     // Length/LIA side channel (P2.7 Phase A): a script whose *bounded* parse declined
     // at a length/width cap may still be a `str.len`-coupled fragment the length↔LIA
     // route decides (a `sat` witness whose strings exceed the bounded length cap).
-    if let Some(skeleton) = build_length_skeleton(&mut script.arena, &exprs) {
+    if let Some(skeleton) = build_length_skeleton(&mut script.arena, exprs) {
         script.length_skeleton = skeleton;
     }
     script.source_string_sat_problem = allow_semantic_refuter
-        .then(|| build_source_string_sat_problem(&mut script.arena, &exprs))
+        .then(|| build_source_string_sat_problem(&mut script.arena, exprs))
         .flatten();
     if script.word_problem.is_none()
         && script.word_skeleton.is_empty()
@@ -1323,7 +1247,7 @@ fn parse_word_only(input: &str, allow_semantic_refuter: bool) -> Option<Script> 
 
     // Recover `set-logic` / `(set-info :status …)` so `SmtLibOutcome` still carries
     // the script's declared logic and ground-truth status.
-    for e in &exprs {
+    for e in exprs {
         let Some(items) = e.list() else { continue };
         match items.first().and_then(SExpr::atom) {
             Some("set-logic") => {
