@@ -1,3 +1,4 @@
+import { checkTypedArrays } from './wasm-typed-array-cases.mjs';
 import { checkGroundArrays } from './wasm-array-ground-cases.mjs';
 import { checkSequenceModels } from './wasm-sequence-model-cases.mjs';
 import {checkSequences} from './wasm-sequence-cases.mjs';
@@ -33,7 +34,7 @@ import {checkGroupIsomorphism} from './wasm-group-iso-cases.mjs';
 // Shared by the Node gate and browser smoke page; all calls execute real WASM.
 import {checkRootRuntime} from './wasm-root-cases.mjs';
 export function checkRuntime(wasm) {
-  let checks = checkGroundArrays(wasm) + checkSequenceModels(wasm) + checkSequences(wasm) + checkQueryExport(wasm) + checkStrings(wasm) + checkFPSelect(wasm) + checkFPRemainder(wasm) + checkFPToReal(wasm) + checkFPToInteger(wasm) + checkNamedFunctions(wasm) + checkFPRational(wasm) + checkFPInteger(wasm) + checkFPConversion(wasm) + checkFPBuilders(wasm) + checkConstructionLimits(wasm) + checkFPArithmetic(wasm);
+  let checks = checkTypedArrays(wasm) + checkGroundArrays(wasm) + checkSequenceModels(wasm) + checkSequences(wasm) + checkQueryExport(wasm) + checkStrings(wasm) + checkFPSelect(wasm) + checkFPRemainder(wasm) + checkFPToReal(wasm) + checkFPToInteger(wasm) + checkNamedFunctions(wasm) + checkFPRational(wasm) + checkFPInteger(wasm) + checkFPConversion(wasm) + checkFPBuilders(wasm) + checkConstructionLimits(wasm) + checkFPArithmetic(wasm);
   function equal(actual, expected, label) {
     const canonical = value => Array.isArray(value) ? value.map(canonical)
       : value !== null && typeof value === 'object'

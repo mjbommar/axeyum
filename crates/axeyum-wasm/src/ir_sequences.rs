@@ -79,6 +79,7 @@ pub(super) fn shape(node: &Node, deps: &[Shape]) -> Result<Option<Shape>, Failur
         real: None,
         sequence_length: length,
         generic_sequence: generic,
+        array_entries: None,
         retained_bits: length.map_or(0, |count| {
             u64::from(count) * (SLOT_BITS + u64::from(precision))
         }),
@@ -203,6 +204,7 @@ fn literal_shape(
         real: None,
         sequence_length: Some(count),
         generic_sequence: true,
+        array_entries: None,
         retained_bits: retained_bits(count, precision) * u64::from(levels + 2),
     })
 }

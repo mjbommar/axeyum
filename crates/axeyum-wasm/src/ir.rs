@@ -3,6 +3,8 @@
 mod admission;
 #[path = "ir_fp_arithmetic.rs"]
 mod arithmetic;
+#[path = "ir_arrays.rs"]
+mod arrays;
 #[path = "ir_fp.rs"]
 mod fp;
 #[path = "ir_sequences.rs"]
@@ -206,6 +208,24 @@ impl Binary {
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Node {
+    ArrayVariable {
+        name: String,
+        index: query::function::ScalarSort,
+        element: query::function::ScalarSort,
+    },
+    ConstArray {
+        index: query::function::ScalarSort,
+        value: usize,
+    },
+    ArraySelect {
+        array: usize,
+        index: usize,
+    },
+    ArrayStore {
+        array: usize,
+        index: usize,
+        value: usize,
+    },
     Sequence {
         element: query::function::ScalarSort,
         elements: Vec<query::Literal>,
@@ -443,6 +463,7 @@ struct Shape {
     /// Generic sequence wire encoding, including full BV18 values.
     generic_sequence: bool,
     retained_bits: u64,
+    array_entries: Option<u32>,
 }
 #[derive(Debug)]
 enum Failure {
@@ -535,7 +556,8 @@ impl Node {
             Self::Apply { arguments, .. } | Self::FpArithmetic { arguments, .. } => {
                 arguments.clone()
             }
-            Self::SequenceUnit { arg }
+            Self::ConstArray { value: arg, .. }
+            | Self::SequenceUnit { arg }
             | Self::SequenceLength { arg }
             | Self::StringLength { arg }
             | Self::FpToReal { arg, .. }
@@ -555,7 +577,11 @@ impl Node {
             | Self::RotateRight { arg, .. }
             | Self::Repeat { arg, .. }
             | Self::CoerceBitVector { arg, .. } => vec![*arg],
-            Self::SequenceConcat { lhs, rhs }
+            Self::ArraySelect {
+                array: lhs,
+                index: rhs,
+            }
+            | Self::SequenceConcat { lhs, rhs }
             | Self::StringConcat { lhs, rhs }
             | Self::FpSelect { lhs, rhs, .. }
             | Self::FpRemainder { lhs, rhs, .. }
@@ -565,12 +591,18 @@ impl Node {
                 high: lhs,
                 low: rhs,
             } => vec![*lhs, *rhs],
+            Self::ArrayStore {
+                array,
+                index,
+                value,
+            } => vec![*array, *index, *value],
             Self::Ite {
                 condition,
                 then_node,
                 else_node,
             } => vec![*condition, *then_node, *else_node],
-            Self::Sequence { .. }
+            Self::ArrayVariable { .. }
+            | Self::Sequence { .. }
             | Self::SequenceVariable { .. }
             | Self::SequenceEmpty { .. }
             | Self::String { .. }
@@ -704,6 +736,9 @@ impl Node {
             .into_iter()
             .map(|i| reference(earlier, i))
             .collect::<Result<Vec<_>, _>>()?;
+        if let Some(shape) = arrays::shape(self, &deps)? {
+            return Ok(shape);
+        }
         if let Some(shape) = sequences::shape(self, &deps)? {
             return Ok(shape);
         }
@@ -738,12 +773,17 @@ impl Node {
                 sequence_length: None,
                 generic_sequence: false,
                 retained_bits: 0,
+                array_entries: None,
             });
         }
         let maximum = deps.iter().map(|s| s.precision).max().unwrap_or(1);
         let real_shape = self.real_shape(&deps)?;
         let width = match self {
-            Self::Sequence { .. }
+            Self::ArrayVariable { .. }
+            | Self::ConstArray { .. }
+            | Self::ArraySelect { .. }
+            | Self::ArrayStore { .. }
+            | Self::Sequence { .. }
             | Self::SequenceVariable { .. }
             | Self::SequenceEmpty { .. }
             | Self::SequenceUnit { .. }
@@ -1118,6 +1158,7 @@ impl Node {
             },
             generic_sequence: matches!(self, Self::Ite { .. })
                 && deps[1..].iter().any(|dep| dep.generic_sequence),
+            array_entries: None,
             retained_bits: if matches!(self, Self::Ite { .. }) {
                 deps.iter()
                     .filter_map(|dep| dep.sequence_length)
@@ -1240,6 +1281,23 @@ impl Node {
         functions: &[axeyum_ir::FuncId],
     ) -> Result<TermId, Failure> {
         Ok(match self {
+            Node::ArrayVariable {
+                name,
+                index,
+                element,
+            } => {
+                let symbol = arena.declare(&name, arrays::sort(&index, &element)?)?;
+                arena.var(symbol)
+            }
+            Node::ConstArray { index, value } => {
+                arena.const_array_with_index_sort(index.native()?, terms[value])?
+            }
+            Node::ArraySelect { array, index } => arena.select(terms[array], terms[index])?,
+            Node::ArrayStore {
+                array,
+                index,
+                value,
+            } => arena.store(terms[array], terms[index], terms[value])?,
             Node::Sequence { element, elements } => sequences::literal(arena, &element, &elements)?,
             Node::SequenceVariable { name, element } => {
                 let key = sequences::element_key(&element)?;
@@ -1435,6 +1493,7 @@ fn construct(nodes: &[Node]) -> Result<OwnedDag, Failure> {
 }
 fn sort_json(sort: Sort) -> Result<Value, Failure> {
     Ok(match sort {
+        Sort::Array { .. } => arrays::sort_json(sort)?,
         sort if sort == Sort::string() => json!({"kind":"string"}),
         Sort::Float { exp, sig } => json!({"kind":"float","exp":exp,"sig":sig}),
         Sort::RoundingMode => json!({"kind":"rounding_mode"}),
@@ -1454,7 +1513,11 @@ fn build(
     let sequence_mode = nodes.iter().any(|node| {
         matches!(
             node,
-            Node::Sequence { .. }
+            Node::ArrayVariable { .. }
+                | Node::ConstArray { .. }
+                | Node::ArraySelect { .. }
+                | Node::ArrayStore { .. }
+                | Node::Sequence { .. }
                 | Node::SequenceVariable { .. }
                 | Node::SequenceEmpty { .. }
                 | Node::SequenceUnit { .. }
@@ -1522,7 +1585,14 @@ fn build(
             };
             match evaluated {
                 Ok(value) => {
-                    if shapes[index].generic_sequence {
+                    if matches!(native_sort, Sort::Array { .. }) {
+                        match arrays::value_json(&value, native_sort, &mut evaluation_budget) {
+                            Ok(value) => json!({"status":"ok","value":value}),
+                            Err(error) => {
+                                json!({"status":"unknown","reason":"native_evaluation_declined","detail":format!("{error:?}")})
+                            }
+                        }
+                    } else if shapes[index].generic_sequence {
                         match sequences::value_json(value, native_sort) {
                             Ok(value) => json!({"status":"ok","value":value}),
                             Err(error) => {
@@ -1558,7 +1628,7 @@ fn response(request: &str) -> Value {
     };
     let result = match parsed {
         Request::Capabilities => Ok(
-            json!({"status":"ok","construction_limits":ConstructionLimits::capabilities(),"sorts":["bool","bit_vector","integer","real","float","rounding_mode","string","sequence"],"unary":Unary::NAMES,"binary":Binary::NAMES,"nodes":["integer","integer_variable","bool","bit_vector","bool_variable","bit_vector_variable","unary","binary","ite","extract","concat","int_to_bit_vector","bit_vector_to_integer","zero_extend","sign_extend","rotate_left","rotate_right","repeat","coerce_bit_vector","real","real_variable","apply","float_from_bits","rounding_mode_from_bits","float_variable","rounding_mode_variable","fp_unary","fp_binary","fp_arithmetic","fp_convert","fp_from_bit_vector","fp_from_rational","fp_to_bit_vector","fp_to_real","fp_remainder","fp_select","string","string_variable","string_concat","string_length","sequence","sequence_variable","sequence_empty","sequence_unit","sequence_concat","sequence_length"],"sequence_elements_max":sequences::MAX_ELEMENTS,"sequence_encoding":"flat scalar elements with owning element sort; BV18 sequences use full bit patterns rather than string code points","fp_arithmetic":arithmetic::Kind::NAMES,"fp_rounding":arithmetic::Rounding::NAMES,"fp_unary":fp::Unary::NAMES,"fp_binary":fp::Binary::NAMES,"function_semantics":"request-owned typed declarations; application function indices name declarations, arguments name earlier nodes; interpretations require query replay","references":"earlier request node indices; native indices are diagnostic only","bit_encoding":"full-width MSB-first binary strings","integer_encoding":"signed decimal strings","real_encoding":"normalized numerator/positive denominator decimal strings","string_encoding":"exact SMT code-point arrays in 0..=196607","string_elements_max":strings::MAX_ELEMENTS,"real_arithmetic":"native checked i128 fraction results; overflow remains unknown; division by zero follows the evaluator completion","real_integer_observations":"rational floor and integrality are exact; integer-to-real retains native checked input support","rational_pool_capacity":Rational::big_pool_capacity(),"integer_to_bit_vector":"exact modulo 2^width for admitted closed integers","bit_vector_to_integer":"native nonnegative conversion; values outside the checked reference range remain unknown","integer_arithmetic":"native checked range; overflow and unsupported wide combinations remain unknown; zero-divisor values follow the evaluator completion","evaluation":"closed terms only; symbol dependencies remain unknown","limits":{"input_bytes":MAX_BYTES,"nodes":MAX_NODES,"native_nodes":MAX_NATIVE_NODES,"width":MAX_WIDTH,"depth":MAX_DEPTH,"cumulative_bits":MAX_BITS,"cumulative_work_estimate":MAX_WORK}}),
+            json!({"status":"ok","construction_limits":ConstructionLimits::capabilities(),"sorts":["bool","bit_vector","integer","real","float","rounding_mode","string","sequence","array"],"unary":Unary::NAMES,"binary":Binary::NAMES,"nodes":["integer","integer_variable","bool","bit_vector","bool_variable","bit_vector_variable","unary","binary","ite","extract","concat","int_to_bit_vector","bit_vector_to_integer","zero_extend","sign_extend","rotate_left","rotate_right","repeat","coerce_bit_vector","real","real_variable","apply","float_from_bits","rounding_mode_from_bits","float_variable","rounding_mode_variable","fp_unary","fp_binary","fp_arithmetic","fp_convert","fp_from_bit_vector","fp_from_rational","fp_to_bit_vector","fp_to_real","fp_remainder","fp_select","string","string_variable","string_concat","string_length","sequence","sequence_variable","sequence_empty","sequence_unit","sequence_concat","sequence_length","array_variable","const_array","array_select","array_store"],"array_entries_max":arrays::MAX_ENTRIES,"array_encoding":"flat scalar index/element sorts with exact default and ordered scalar overrides","sequence_elements_max":sequences::MAX_ELEMENTS,"sequence_encoding":"flat scalar elements with owning element sort; BV18 sequences use full bit patterns rather than string code points","fp_arithmetic":arithmetic::Kind::NAMES,"fp_rounding":arithmetic::Rounding::NAMES,"fp_unary":fp::Unary::NAMES,"fp_binary":fp::Binary::NAMES,"function_semantics":"request-owned typed declarations; application function indices name declarations, arguments name earlier nodes; interpretations require query replay","references":"earlier request node indices; native indices are diagnostic only","bit_encoding":"full-width MSB-first binary strings","integer_encoding":"signed decimal strings","real_encoding":"normalized numerator/positive denominator decimal strings","string_encoding":"exact SMT code-point arrays in 0..=196607","string_elements_max":strings::MAX_ELEMENTS,"real_arithmetic":"native checked i128 fraction results; overflow remains unknown; division by zero follows the evaluator completion","real_integer_observations":"rational floor and integrality are exact; integer-to-real retains native checked input support","rational_pool_capacity":Rational::big_pool_capacity(),"integer_to_bit_vector":"exact modulo 2^width for admitted closed integers","bit_vector_to_integer":"native nonnegative conversion; values outside the checked reference range remain unknown","integer_arithmetic":"native checked range; overflow and unsupported wide combinations remain unknown; zero-divisor values follow the evaluator completion","evaluation":"closed terms only; symbol dependencies remain unknown","limits":{"input_bytes":MAX_BYTES,"nodes":MAX_NODES,"native_nodes":MAX_NATIVE_NODES,"width":MAX_WIDTH,"depth":MAX_DEPTH,"cumulative_bits":MAX_BITS,"cumulative_work_estimate":MAX_WORK}}),
         ),
         Request::Build {
             nodes,

@@ -202,7 +202,7 @@ fn import_error(error: Error) -> Failure {
         _ => Failure::Resource("function_admission_limit"),
     }
 }
-fn parse(value: &Literal, budget: &mut Budget) -> Result<NativeValue, Failure> {
+pub(in crate::ir) fn parse(value: &Literal, budget: &mut Budget) -> Result<NativeValue, Failure> {
     if let Some(value) = algebraic::parse(value, budget)? {
         return Ok(value);
     }
@@ -255,7 +255,7 @@ fn parse(value: &Literal, budget: &mut Budget) -> Result<NativeValue, Failure> {
                     .collect(),
             )
         }
-        Literal::Sequence { .. } => {
+        Literal::Array { .. } | Literal::Sequence { .. } => {
             return Err(input("function interpretations require scalar literals"));
         }
         Literal::AlgebraicReal { .. } => return Err(input("algebraic import invariant")),

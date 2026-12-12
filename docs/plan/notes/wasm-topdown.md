@@ -2852,3 +2852,45 @@ stage exits,exact populations and local package. Seven isolated native array
 controls each killed exactly1 test;28 calls audited in
 /var/tmp/axeyum-wasm-array-native-controls-independent-audit-v1.json. Neither
 parent audit covers the new8040 provider. No push/deploy occurred.
+
+## ADR8040 final native checks and isolated controls — 2026-12-12
+
+Frozen fa4bd402853481ad049a334a015e94be68106c57:binding-v2 actual345PASS;
+bindings-clippy-v2 all-target PASS1m27;Rust1.88 wasm32 msrv-v2 PASS21.87s.
+IR316 and IR all-target Clippy-v6 retained. Six isolated admission guards each
+built and killed exactly1 corresponding test;24Cargo calls. Independent audit
+/var/tmp/axeyum-wasm-array-admitted-controls-independent-audit-v1.json checks
+four source files against Git objects and the exact single edits for every call,
+retained log digests,baseline1/mutant1 and exit statuses. Controls cover array
+node admission,source entry reserve,bounded numeric comparison,owning sort,
+formatter output bound and operator/result index consistency. No8040 portable
+execution or full solver correctness claim follows from these controls.
+
+## ADR8240 typed array adapter in progress — 2026-12-12
+
+Active isolated wasm-typed-arrays-2026-12-12 descends fromfa4. Typed DAG adds
+array_variable,const_array,array_select,array_store;Eq and ITE remain existing
+operators. Replay/model Array literals carry scalar component declarations,
+default and ordered overrides;native admitted stores give semantic last-write.
+Scalar parsing shares exact numeric/algebraic codecs. Projection keeps owning
+FP/RMode metadata,source IDs and required original-query replay. Construction
+tracks conservative retained entry counts;binding/model counts include scalar
+keys/defaults/overrides. Compound components decline before recursive parsing.
+
+Six new Rust regressions cover36component pairs,missing/false assignments,
+conditional copying,solver model roundtrips,malformed sorts,retained storage,
+finite coverage/ordered overrides,promoted values and genuine algebraic aliases.
+The runtime fixture has229 prospective checks;syntax and count authority PASS,
+actual runtime not run. Initial cargo check found one missing array_entries
+initializer in the string Shape;fixed. Full binding tests and Rust1.88 target
+checking are running. ADR8240 remains Proposed until required evidence arrives.
+
+ADR8240 native-v1 executed351 tests:350PASS/1FAIL. All six new array tests
+passed;the existing exact literal binding-kind census omitted arrays. Extended
+that census with an actual source array variable/constant/equality and replayed
+array assignment;kept set equality and increased original checks7to8.
+Native-v2 actual351PASS/0failed/0ignored4.69s. Rust1.88 wasm32 msrv-v2 PASS4.64s
+with existing CNF WATCH_BYTES_ON_TARGET dead-code warning;no CNF source changed.
+All-target Clippy running. Exact JS node and binding catalogs were extended,
+not relaxed;array node names append after the old sequence names. Runtime
+prospective total30383=30154+229;UI430 unchanged. No execution result inferred.

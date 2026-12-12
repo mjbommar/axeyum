@@ -119,6 +119,7 @@ pub(super) fn shape(node: &Node, deps: &[Shape]) -> Result<Option<Shape>, Failur
         real: None,
         sequence_length,
         retained_bits,
+        array_entries: None,
         generic_sequence: false,
     }))
 }

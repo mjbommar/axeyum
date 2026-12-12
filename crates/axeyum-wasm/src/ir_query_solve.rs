@@ -245,6 +245,7 @@ fn projection(
             continue;
         };
         let additional = match (node, value) {
+            (Node::ArrayVariable { .. }, _) => arrays::native_nodes(value)?,
             (Node::SequenceVariable { .. }, NativeValue::Seq(elements)) => {
                 elements.len().saturating_add(1)
             }
@@ -254,7 +255,9 @@ fn projection(
         if value_count > MAX_NODES {
             return Err(Failure::Resource("query_model_node_limit"));
         }
-        let value = if let Node::SequenceVariable { element, .. } = node {
+        let value = if let Node::ArrayVariable { index, element, .. } = node {
+            arrays::project(value, index, element, &mut bits, allowance)?
+        } else if let Node::SequenceVariable { element, .. } = node {
             sequences::project(value, element, &mut bits, allowance)?
         } else {
             function::project_value(
@@ -481,6 +484,16 @@ mod tests {
                 .any(|v| v["numerator"]["numerator"] == "1"
                     && v["numerator"]["denominator"] == "2"
                     && v["quotient"]["numerator"] == "7")
+        );
+        let array_source = json!({"nodes":[{"op":"array_variable","name":"a","index":{"kind":"bool"},"element":{"kind":"integer"}},{"op":"integer","value":"7"},{"op":"const_array","index":{"kind":"bool"},"value":1},{"op":"binary","kind":"eq","lhs":0,"rhs":2}],"assertions":[{"node":3}]});
+        let array = call(json!({"op":"solve","source":array_source}));
+        assert_eq!(array["status"], "sat", "{array}");
+        assert_eq!(array["model_replay"]["status"], "verified");
+        kinds.insert(
+            array["model"]["bindings"][0]["value"]["kind"]
+                .as_str()
+                .unwrap()
+                .to_owned(),
         );
         let caps = call(json!({"op":"capabilities"}));
         assert_eq!(

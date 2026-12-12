@@ -9,7 +9,7 @@ export function checkAlgebraicModels(wasm) {
   const equal=(actual,expected,label)=>{checks++;if(JSON.stringify(canonical(actual))!==JSON.stringify(canonical(expected)))throw new Error(`${label}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);};
   const call=request=>JSON.parse(wasm.query_json(JSON.stringify(request)));
   const caps=call({op:'capabilities'});
-  equal(caps.binding_kinds.slice().sort(),['algebraic_real','bit_vector','bool','integer','real','sequence','string'],'complete advertised binding kinds');
+  equal(caps.binding_kinds.slice().sort(),['algebraic_real','array','bit_vector','bool','integer','real','sequence','string'],'complete advertised binding kinds');
   equal(caps.algebraic_semantics.includes('independent unique-root'),true,'independent algebraic isolation advertised');
   equal(caps.evaluation_limits.work,'100000000','cumulative native work ceiling');
   for(const [n,lower,upper] of roots) {
