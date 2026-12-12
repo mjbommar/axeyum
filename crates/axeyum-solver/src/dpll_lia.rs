@@ -471,7 +471,18 @@ impl ArithDpllRefutation {
         if expected != self.skeleton {
             return Ok(false);
         }
-        self.verify(arena)
+        // Fresh proposition numbers recur across different queries. The
+        // skeleton alone does not bind the meaning of a learned clause.
+        let atoms: HashMap<_, _> = abstractor.atoms.iter().map(|a| (a.prop, a)).collect();
+        for lit in self.lemmas.iter().flatten() {
+            let Some(atom) = atoms.get(&lit.prop) else {
+                return Ok(false);
+            };
+            if static_lemma_literal(&mut scratch, atom, lit.truth)? != *lit {
+                return Ok(false);
+            }
+        }
+        self.verify(&scratch)
     }
 
     /// The Boolean symbols (atom props and original Boolean variables) the

@@ -1502,6 +1502,67 @@ fn collect_units(
     true
 }
 
+fn conjunctive_units(arena: &mut TermArena, assertions: &[TermId]) -> Option<(DlScan, Vec<Unit>)> {
+    let scan = scan_dl(arena, assertions, None)?;
+    let atom_index: HashMap<TermId, usize> = scan
+        .atom_terms
+        .iter()
+        .enumerate()
+        .map(|(index, &term)| (term, index))
+        .collect();
+    let eq_pairs: HashMap<TermId, (usize, usize)> = scan
+        .eq_gates
+        .iter()
+        .map(|&(term, le, ge)| (term, (le, ge)))
+        .collect();
+
+    let mut units: Vec<Unit> = Vec::new();
+    for (origin, &assertion) in assertions.iter().enumerate() {
+        if !collect_units(
+            arena,
+            assertion,
+            true,
+            origin,
+            &atom_index,
+            &eq_pairs,
+            &mut units,
+        ) {
+            return None;
+        }
+    }
+
+    Some((scan, units))
+}
+
+/// A cycle cites a subset of source units, in cycle order. Rebuild those
+/// units without running graph search or applying integer tightening.
+pub(crate) fn matches_farkas_cycle(
+    arena: &TermArena,
+    assertions: &[TermId],
+    cert: &FarkasCertificate,
+) -> bool {
+    let Some((scan, units)) = conjunctive_units(&mut arena.clone(), assertions) else {
+        return false;
+    };
+    // The fresh zero vertex has no coefficient in an exact atom. Only
+    // compare actual columns, since scanning again allocates a new zero.
+    if scan.symbols.get(ZERO_VERTEX + 1..) != cert.vars.get(ZERO_VERTEX + 1..)
+        || cert.atoms.len() != cert.origins.len()
+    {
+        return false;
+    }
+    let available: std::collections::HashSet<_> = units
+        .into_iter()
+        .filter_map(|unit| {
+            let atom = exact_farkas_atom(*scan.raw.get(unit.atom)?, unit.value)?;
+            Some((unit.origin, atom.coeffs, atom.constant, atom.strict))
+        })
+        .collect();
+    cert.origins.iter().zip(&cert.atoms).all(|(&origin, atom)| {
+        available.contains(&(origin, atom.coeffs.clone(), atom.constant, atom.strict))
+    })
+}
+
 /// Exports a **conjunctive** difference-logic refutation as a query-level
 /// [`FarkasCertificate`] — the same shape `QF_LRA` already emits, never a new
 /// evidence format.
@@ -1537,34 +1598,7 @@ pub(crate) fn conjunctive_farkas_certificate(
     arena: &mut TermArena,
     assertions: &[TermId],
 ) -> Option<FarkasCertificate> {
-    let scan = scan_dl(arena, assertions, None)?;
-    let atom_index: HashMap<TermId, usize> = scan
-        .atom_terms
-        .iter()
-        .enumerate()
-        .map(|(index, &term)| (term, index))
-        .collect();
-    let eq_pairs: HashMap<TermId, (usize, usize)> = scan
-        .eq_gates
-        .iter()
-        .map(|&(term, le, ge)| (term, (le, ge)))
-        .collect();
-
-    let mut units: Vec<Unit> = Vec::new();
-    for (origin, &assertion) in assertions.iter().enumerate() {
-        if !collect_units(
-            arena,
-            assertion,
-            true,
-            origin,
-            &atom_index,
-            &eq_pairs,
-            &mut units,
-        ) {
-            return None;
-        }
-    }
-
+    let (scan, units) = conjunctive_units(arena, assertions)?;
     let mut graph = DlGraph::new(scan.symbols.len());
     let mut scratch = Scratch::new(scan.symbols.len());
     for (position, unit) in units.iter().enumerate() {

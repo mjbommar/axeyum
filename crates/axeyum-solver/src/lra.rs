@@ -1623,6 +1623,31 @@ pub struct FarkasCertificate {
 }
 
 impl FarkasCertificate {
+    /// Recollect the premises without elimination. Difference logic can
+    /// instead cite only the edges of a negative cycle.
+    pub(crate) fn verify_for(&self, arena: &TermArena, assertions: &[TermId]) -> bool {
+        if !self.verify() || assertions.is_empty() {
+            return false;
+        }
+        if let Ok(Ok(ctx)) = collect_constraints(arena, assertions, None)
+            && !ctx.overflow
+            && ctx.vars == self.vars
+            && ctx
+                .constraints
+                .iter()
+                .map(|c| c.origin)
+                .eq(self.origins.iter().copied())
+            && ctx
+                .constraints
+                .iter()
+                .map(FarkasAtom::from)
+                .eq(self.atoms.iter().cloned())
+        {
+            return true;
+        }
+        crate::dl_online::matches_farkas_cycle(arena, assertions, self)
+    }
+
     /// Verifies the refutation from scratch: every multiplier is nonnegative,
     /// at least one is positive, the combined variable coefficients all cancel,
     /// and the combined constant relation is unsatisfiable. Returns `true` iff

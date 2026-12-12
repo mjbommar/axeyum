@@ -1113,7 +1113,7 @@ impl Evidence {
             // text and ran the forward checker independently, which is how the
             // consumer path silently kept the superlinear checker after the
             // producer stopped using it.
-            Evidence::Unsat(Some(proof)) => proof.recheck(),
+            Evidence::Unsat(Some(proof)) => proof.recheck_for_bool_terms(arena, assertions),
             Evidence::UnsatTermLevel { max_total_bits, .. } => {
                 // Re-run the reduction-free enumeration; it must again find no
                 // satisfying assignment.
@@ -1172,9 +1172,9 @@ impl Evidence {
                     },
                 )
             }
-            Evidence::UnsatFarkas(certificate) => Ok(certificate.verify()),
-            Evidence::UnsatLraDpll(refutation) => refutation.verify(arena),
-            Evidence::UnsatArithDpll(refutation) => refutation.verify(arena),
+            Evidence::UnsatFarkas(certificate) => Ok(certificate.verify_for(arena, assertions)),
+            Evidence::UnsatLraDpll(refutation) => refutation.verify_for(arena, assertions),
+            Evidence::UnsatArithDpll(refutation) => refutation.verify_for(arena, assertions),
             // Degree-2 SOS/PSD refutation: re-validate the self-contained
             // certificate (rebuilds the Gram matrix from its own terms and confirms
             // the carried LDLᵀ factors reconstruct it with D ≥ 0). When a Lean module
@@ -1188,7 +1188,7 @@ impl Evidence {
                 arena,
                 assertions,
                 certificate,
-                lean_module.is_some(),
+                lean_module.as_deref(),
             )),
             Evidence::UnsatIntQuadraticNegativeDiscriminant(certificate) => Ok(
                 crate::nia_square::check_int_quadratic_negative_discriminant_refutation(
@@ -2028,17 +2028,13 @@ fn check_sos_evidence(
     arena: &TermArena,
     assertions: &[TermId],
     certificate: &SosCertificate,
-    lean_module_present: bool,
+    lean_module: Option<&str>,
 ) -> bool {
-    if !certificate.verify() {
-        return false;
-    }
-    if lean_module_present {
-        // Re-run the immutable SOS→Lean reconstruction; success means the
-        // trusted kernel re-accepted a freshly-built proof of `False`.
-        return crate::reconstruct::reconstruct_sos_to_lean_module(arena, assertions).is_ok();
-    }
-    true
+    certificate.verifies_conjunct(arena, assertions)
+        && lean_module.is_none_or(|stored| {
+            crate::reconstruct::reconstruct_sos_to_lean_module(arena, assertions)
+                .is_ok_and(|fresh| fresh == stored)
+        })
 }
 
 fn check_diophantine_evidence(
@@ -2048,11 +2044,15 @@ fn check_diophantine_evidence(
     certificate: &DiophantineCertificate,
     lean_module: Option<&String>,
 ) -> bool {
-    if !check_diophantine_certificate(equalities, certificate) {
+    if !crate::lia_gcd::matches_equalities(arena, assertions, equalities)
+        || !check_diophantine_certificate(equalities, certificate)
+    {
         return false;
     }
-    lean_module.is_none()
-        || crate::int_reconstruct::reconstruct_diophantine_to_lean_module(arena, assertions).is_ok()
+    lean_module.is_none_or(|stored| {
+        crate::int_reconstruct::reconstruct_diophantine_to_lean_module(arena, assertions)
+            .is_ok_and(|fresh| fresh == *stored)
+    })
 }
 
 /// Runs the pure-Rust `QF_BV` pipeline on `assertions` and packages the outcome
@@ -4954,6 +4954,88 @@ fn evidence_route(arena: &TermArena, assertions: &[TermId]) -> EvidenceRoute {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn source_binding_drat() {
+        let (mut arena, assertions) = unsat_bv_query();
+        let UnsatProofOutcome::Proved(proof) =
+            crate::proof::export_qf_bv_unsat_proof(&arena, &assertions).unwrap()
+        else {
+            panic!("missing proof")
+        };
+        let sat = arena.not(assertions[0]).unwrap();
+        let evidence = Evidence::Unsat(Some(proof));
+        assert!(evidence.check(&arena, &assertions).unwrap());
+        assert!(!evidence.check(&arena, &[sat]).unwrap());
+        assert!(!evidence.check(&arena, &[]).unwrap());
+    }
+
+    #[test]
+    fn source_binding_farkas() {
+        let mut a = TermArena::new();
+        let symbol = a.declare("x", Sort::Real).unwrap();
+        let x = a.var(symbol);
+        let zero = a.real_const(axeyum_ir::Rational::integer(0));
+        let lt = a.real_lt(x, zero).unwrap();
+        let ge = a.real_ge(x, zero).unwrap();
+        let le = a.real_le(x, zero).unwrap();
+        let assertions = [lt, ge];
+        for mut cert in [
+            lra_farkas_certificate(&a, &assertions).unwrap().unwrap(),
+            crate::dl_online::conjunctive_farkas_certificate(&mut a, &assertions).unwrap(),
+        ] {
+            let proof = Evidence::UnsatFarkas(cert.clone());
+            assert!(proof.check(&a, &assertions).unwrap());
+            assert!(!proof.check(&a, &[le, ge]).unwrap());
+            assert!(!proof.check(&a, &[]).unwrap());
+            cert.origins.swap(0, 1);
+            assert!(!Evidence::UnsatFarkas(cert).check(&a, &assertions).unwrap());
+        }
+    }
+
+    #[test]
+    fn source_binding_sos() {
+        let mut a = TermArena::new();
+        let symbol = a.declare("x", Sort::Real).unwrap();
+        let x = a.var(symbol);
+        let square = a.real_mul(x, x).unwrap();
+        let zero = a.real_const(axeyum_ir::Rational::integer(0));
+        let strict = a.real_lt(square, zero).unwrap();
+        let weak = a.real_le(square, zero).unwrap();
+        let opposite = a.real_gt(square, zero).unwrap();
+        let other = a.real_lt(x, zero).unwrap();
+        let certificate = crate::nra_real_root::sos_refute_with_certificate(&a, &[strict]).unwrap();
+        let proof = Evidence::UnsatSos {
+            certificate,
+            lean_module: None,
+        };
+        assert!(proof.check(&a, &[other, strict]).unwrap());
+        for query in [vec![weak], vec![opposite], vec![other], vec![]] {
+            assert!(!proof.check(&a, &query).unwrap(), "{query:?}");
+        }
+    }
+
+    #[test]
+    fn source_binding_diophantine() {
+        let mut a = TermArena::new();
+        let symbol = a.declare("x", Sort::Int).unwrap();
+        let x = a.var(symbol);
+        let twice = a.int_add(x, x).unwrap();
+        let one = a.int_const(1);
+        let two = a.int_const(2);
+        let impossible = a.eq(twice, one).unwrap();
+        let possible = a.eq(twice, two).unwrap();
+        let (equalities, certificate) =
+            prove_lia_unsat_by_diophantine_certified(&a, &[impossible]).unwrap();
+        let proof = Evidence::UnsatDiophantine {
+            equalities,
+            certificate,
+            lean_module: None,
+        };
+        assert!(proof.check(&a, &[impossible]).unwrap());
+        assert!(!proof.check(&a, &[possible]).unwrap());
+        assert!(!proof.check(&a, &[]).unwrap());
+    }
     use super::*;
     use crate::backend::UnknownKind;
 

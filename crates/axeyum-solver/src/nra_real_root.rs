@@ -7324,6 +7324,55 @@ pub struct SosCertificate {
 }
 
 impl SosCertificate {
+    /// Bind the indexed polynomial to a strict source conjunct. The sign proof
+    /// is universal, so canonical variable renaming is immaterial. No LDL
+    /// search is needed here. Visit shared Boolean subterms only once.
+    pub(crate) fn verifies_conjunct(&self, arena: &TermArena, assertions: &[TermId]) -> bool {
+        if !self.verify() {
+            return false;
+        }
+        let mut work = assertions.to_vec();
+        let mut seen = std::collections::BTreeSet::new();
+        while let Some(term) = work.pop() {
+            if !seen.insert(term) {
+                continue;
+            }
+            if let TermNode::App {
+                op: Op::BoolAnd,
+                args,
+            } = arena.node(term)
+            {
+                work.extend(args);
+                continue;
+            }
+            let Some((cmp, poly)) = match_multi_constraint(arena, term) else {
+                continue;
+            };
+            if !matches!((cmp, self.strict_lt), (Cmp::Lt, true) | (Cmp::Gt, false))
+                || poly.terms.len() != self.terms.len()
+            {
+                continue;
+            }
+            let vars: Vec<_> = poly.vars().into_iter().collect();
+            if vars.len() == self.n_vars
+                && poly
+                    .terms
+                    .iter()
+                    .zip(&self.terms)
+                    .all(|((key, coeff), (factors, value))| {
+                        coeff == value
+                            && key.len() == factors.len()
+                            && key.iter().zip(factors).all(|((sym, power), (i, exp))| {
+                                vars.get(*i) == Some(sym) && power == exp
+                            })
+                    })
+            {
+                return true;
+            }
+        }
+        false
+    }
+
     /// Independently re-validate this sum-of-squares refutation. **Fully
     /// independent of the producer**: it rebuilds the Gram matrix from
     /// `SosCertificate::terms`, never trusting any matrix the producer carried,

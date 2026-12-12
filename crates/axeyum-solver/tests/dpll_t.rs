@@ -249,6 +249,14 @@ fn certified_unsat_yields_a_verifying_refutation() {
         !refutation.lemmas.is_empty(),
         "an unsat from case-split conflicts must record theory lemmas"
     );
+    let evidence = axeyum_solver::Evidence::UnsatLraDpll(refutation);
+    assert!(evidence.check(&arena, &assertions).unwrap());
+    assert!(!evidence.check(&arena, &[split, ge, gt]).unwrap());
+    // Same Boolean skeleton, but the last bound now allows x = 1.
+    let one = arena.real_ratio(1, 1);
+    let relaxed = arena.real_le(x, one).unwrap();
+    assert!(!evidence.check(&arena, &[split, ge, relaxed]).unwrap());
+    assert!(!evidence.check(&arena, &[]).unwrap());
 }
 
 #[test]

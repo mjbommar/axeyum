@@ -267,6 +267,10 @@ fn large_total_atom_skeleton_with_small_opaque_subset_is_admitted() {
 
 #[test]
 fn opaque_app_interface_overflow_declines_without_enumerative_fallback() {
+    use axeyum_solver::{
+        UfliaInterfaceCountersGuard, UfliaInterfacePolicy, UfliaInterfacePolicyGuard,
+        last_uflia_interface_counters,
+    };
     let mut arena = TermArena::new();
     let f = arena
         .declare_fun("f", &[Sort::Int], Sort::Int)
@@ -284,10 +288,6 @@ fn opaque_app_interface_overflow_declines_without_enumerative_fallback() {
         assertion = arena.or(assertion, eq).unwrap();
     }
 
-    use axeyum_solver::{
-        UfliaInterfaceCountersGuard, UfliaInterfacePolicy, UfliaInterfacePolicyGuard,
-        last_uflia_interface_counters,
-    };
     // ADR-1801 permits truncation by default. Exercise the refusing policy
     // explicitly so the test reaches the build guard it promises to check.
     let config = SolverConfig::default().with_timeout(Duration::from_secs(2));

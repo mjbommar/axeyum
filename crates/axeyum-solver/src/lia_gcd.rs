@@ -69,17 +69,7 @@ pub fn prove_lia_unsat_by_diophantine(arena: &TermArena, assertions: &[TermId]) 
     // non-integer, and non-linear assertions are skipped.
     // Two indexings: `pending` holds the eligible integer equalities (term sides);
     // `m` is their count so each row's provenance vector has the right length.
-    let pending: Vec<(TermId, TermId)> = assertions
-        .iter()
-        .filter_map(|&assertion| match arena.node(assertion) {
-            TermNode::App { op: Op::Eq, args }
-                if args.len() == 2 && arena.sort_of(args[0]) == Sort::Int =>
-            {
-                Some((args[0], args[1]))
-            }
-            _ => None,
-        })
-        .collect();
+    let pending = integer_equations(arena, assertions);
     let m = pending.len();
     let mut rows: Vec<Row> = Vec::new();
     for (idx, &(a, b)) in pending.iter().enumerate() {
@@ -109,17 +99,7 @@ pub fn prove_lia_unsat_by_diophantine_certified(
     arena: &TermArena,
     assertions: &[TermId],
 ) -> Option<(Vec<Equality>, DiophantineCertificate)> {
-    let pending: Vec<(TermId, TermId)> = assertions
-        .iter()
-        .filter_map(|&assertion| match arena.node(assertion) {
-            TermNode::App { op: Op::Eq, args }
-                if args.len() == 2 && arena.sort_of(args[0]) == Sort::Int =>
-            {
-                Some((args[0], args[1]))
-            }
-            _ => None,
-        })
-        .collect();
+    let pending = integer_equations(arena, assertions);
     let m = pending.len();
 
     // Self-contained originals (for the checker) and provenance-carrying rows (for
@@ -265,6 +245,34 @@ struct Row {
     /// the unit vector `eᵢ` for input row `i`; every integer row op updates it
     /// identically to the coefficient/rhs update.
     combo: Vec<i128>,
+}
+
+fn integer_equations(arena: &TermArena, assertions: &[TermId]) -> Vec<(TermId, TermId)> {
+    assertions
+        .iter()
+        .filter_map(|&assertion| match arena.node(assertion) {
+            TermNode::App { op: Op::Eq, args }
+                if args.len() == 2 && arena.sort_of(args[0]) == Sort::Int =>
+            {
+                Some((args[0], args[1]))
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+/// Bind multiplier positions to the source without repeating elimination.
+pub(crate) fn matches_equalities(
+    arena: &TermArena,
+    assertions: &[TermId],
+    equalities: &[Equality],
+) -> bool {
+    let pending = integer_equations(arena, assertions);
+    pending.len() == equalities.len()
+        && pending
+            .into_iter()
+            .zip(equalities)
+            .all(|((a, b), expected)| equality_of(arena, a, b).as_ref() == Some(expected))
 }
 
 /// Builds the normalized [`Row`] for the integer equality `a = b`, or `None` if

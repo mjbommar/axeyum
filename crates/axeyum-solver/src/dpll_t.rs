@@ -933,6 +933,30 @@ fn finish_certified_unsat(
 }
 
 impl LraDpllRefutation {
+    /// Check both the Boolean shape and what each learned literal denotes.
+    pub(crate) fn verify_for(
+        &self,
+        arena: &TermArena,
+        assertions: &[TermId],
+    ) -> Result<bool, SolverError> {
+        let mut scratch = arena.clone();
+        let mut ctx = Abstractor::with_deadline(None);
+        if ctx.abstract_assertions(&mut scratch, assertions)?.as_ref() != Some(&self.skeleton) {
+            return Ok(false);
+        }
+        let atoms: HashMap<_, _> = ctx.atoms.iter().map(|a| (a.prop, a.term)).collect();
+        for lit in self.lemmas.iter().flatten() {
+            let Some(&term) = atoms.get(&lit.prop) else {
+                return Ok(false);
+            };
+            let expected = if lit.truth { term } else { scratch.not(term)? };
+            if expected != lit.literal {
+                return Ok(false);
+            }
+        }
+        self.verify(&scratch)
+    }
+
     /// The Boolean symbols (atom propositions and original Boolean variables)
     /// the refutation ranges over, in deterministic order.
     fn bool_symbols(&self, arena: &TermArena) -> Vec<SymbolId> {

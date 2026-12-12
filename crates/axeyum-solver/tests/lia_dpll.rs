@@ -182,6 +182,12 @@ fn unsat_certificate_verifies_independently() {
             // certify_* already self-checked, but verify again explicitly.
             assert!(refutation.verify(&arena).unwrap(), "refutation must verify");
             assert!(!refutation.lemmas.is_empty(), "should have learned lemmas");
+            let evidence = axeyum_solver::Evidence::UnsatArithDpll(refutation);
+            assert!(evidence.check(&arena, &[disj, pin]).unwrap());
+            assert!(!evidence.check(&arena, &[disj, is2]).unwrap());
+            let relaxed = arena.int_le(x, three).unwrap();
+            assert!(!evidence.check(&arena, &[disj, relaxed]).unwrap());
+            assert!(!evidence.check(&arena, &[]).unwrap());
         }
         other => panic!("expected a verified unsat refutation, got {other:?}"),
     }
