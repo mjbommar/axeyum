@@ -1077,3 +1077,14 @@ module and aggregate pass Node syntax checks. Preexecution authority is
 UI430 unchanged. This is a prospective count, not a runtime pass. Native test
 session2185 and actual wasm32 release build17145 remain live; CAS dependencies
 are compiling. Product source stays frozen for these observations.
+
+First native function-wire build terminated101: binding called crate-private
+`Budget::admit_evaluation` (E0624). Added public documented `admit_boundary`,
+delegating to the existing cumulative admission implementation, and switched
+the wire charge helper to it. The original WASM build17145 is still compiling
+old dependencies; no positive evidence is attributed to it. Native rerun23133
+uses corrected product source. Added an IR regression for shared boundary/numeric
+allowance and precision refusal. Runtime runner is prepared at
+`/var/tmp/axeyum-wasm-function-runtime-release-v1.py`, but requires a successful
+final-source build and refreshed product hashes before execution. Old v1 source
+snapshot remains evidence for the failed/initial frame, not corrected source.

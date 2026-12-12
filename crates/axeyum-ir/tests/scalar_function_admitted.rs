@@ -226,3 +226,17 @@ fn admitted_construction_checks_even_rows_later_overridden() {
         Err(IrError::AdmissionLimited(Error::Work))
     ));
 }
+
+#[test]
+fn boundary_admission_and_numeric_parsing_share_one_allowance() {
+    let mut budget = Budget::new(Limits {
+        work: 2,
+        ..Limits::default()
+    });
+    budget.admit_boundary(2, 32, 0).unwrap();
+    assert_eq!(budget.usage().work, 2);
+    assert_eq!(budget.parse_integer_decimal("1"), Err(Error::Work));
+    let mut budget = allowance();
+    assert_eq!(budget.admit_boundary(0, 0, u64::MAX), Err(Error::Precision));
+    assert_eq!(budget.usage().work, 0);
+}

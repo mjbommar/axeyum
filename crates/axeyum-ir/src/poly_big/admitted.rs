@@ -125,6 +125,20 @@ impl Budget {
         }
         self.charge(work, 0, bytes)
     }
+    /// Admit boundary work and nominal storage before copying or formatting.
+    /// Uses the same cumulative allowance as numeric evaluation and root analysis.
+    /// This is a logical accounting contract, not a hard allocator or time limit.
+    ///
+    /// # Errors
+    /// Returns precision, work or storage refusal without resetting consumption.
+    pub fn admit_boundary(
+        &mut self,
+        work: u64,
+        bytes: u64,
+        component_bits: u64,
+    ) -> Result<(), Error> {
+        self.admit_evaluation(work, bytes, component_bits)
+    }
     /// Read cumulative consumption without resetting it.
     #[must_use]
     pub fn usage(&self) -> Usage {

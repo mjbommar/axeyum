@@ -44,7 +44,7 @@ fn charge(count: usize, budget: &mut Budget) -> Result<(), Failure> {
         .checked_mul(128)
         .ok_or(Failure::Resource("function_storage_limit"))?;
     budget
-        .admit_evaluation(count.saturating_add(1), bytes, 0)
+        .admit_boundary(count.saturating_add(1), bytes, 0)
         .map_err(|_| Failure::Resource("function_admission_limit"))
 }
 fn import_error(error: Error) -> Failure {

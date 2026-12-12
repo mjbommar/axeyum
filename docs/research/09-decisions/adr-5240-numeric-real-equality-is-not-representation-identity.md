@@ -140,3 +140,8 @@ independent unique-root checking. Existing source digests are unchanged. Value
 count/request-byte ceilings bound boundary metadata, and projection charges a
 conservative scalar-output allowance before copying/formatting. Source-level
 function declarations and solver model projection remain separate obligations.
+
+`Budget::admit_boundary` exposes cumulative nominal work/storage/precision
+accounting to binding layers. It delegates to the evaluator's existing admission
+implementation; callers charge before boundary copies and formatting. It does
+not relax limits, reset usage, or claim a hard allocation/deadline guarantee.
