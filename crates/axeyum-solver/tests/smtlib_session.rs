@@ -898,3 +898,57 @@ fn every_command_the_parser_accepts_draws_a_response_or_is_listed() {
          Answer them, or add them to SILENT_BY_DESIGN with a reason."
     );
 }
+
+#[test]
+fn rejected_pop_preserves_assertions_and_last_result() {
+    let text = "(set-logic QF_UF)(declare-const a Bool)(push 1)(assert (not a))
+        (check-sat)(pop 2)(get-value (a))(check-sat-assuming (a))(pop 1)(check-sat)";
+    let answers = session(text);
+    assert!(
+        matches!(
+            answers.as_slice(),
+            [SmtLibResponse::CheckSat(CheckResult::Sat(_)),
+             SmtLibResponse::Error { command, .. },
+             SmtLibResponse::Values(values),
+             SmtLibResponse::CheckSat(CheckResult::Unsat),
+             SmtLibResponse::CheckSat(CheckResult::Sat(_))]
+             if command == "pop" && values == &[("a".to_owned(), "false".to_owned())]
+        ),
+        "{:?}",
+        answers.iter().map(line).collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn scope_underflow_is_an_error_without_a_response_channel() {
+    let text = "(set-logic QF_UF)(push 1)(assert false)(pop 2)(get-assertions)(check-sat)";
+    let config = SolverConfig::new();
+    for error in [
+        axeyum_solver::solve_smtlib_incremental(text, &config).unwrap_err(),
+        axeyum_solver::solve_smtlib_get_assertions(text, &config).unwrap_err(),
+        axeyum_solver::solve_smtlib(text, &config).unwrap_err(),
+    ] {
+        assert!(
+            matches!(error, axeyum_solver::SolverError::Parse(message) if message.contains("cannot pop"))
+        );
+    }
+}
+
+#[test]
+fn bulk_scopes_cross_runs_and_reset_together() {
+    let text = "(set-logic QF_UF)(declare-const a Bool)
+        (assert a)(push 40000)(assert (not a))(push 30000)(assert false)
+        (pop 29999)(check-sat)(pop 2)(check-sat)
+        (push 0)(assert false)(pop 0)(check-sat)
+        (reset-assertions)(pop 1)(check-sat)";
+    let answers = session(text);
+    assert!(matches!(
+        answers.as_slice(),
+        [SmtLibResponse::CheckSat(CheckResult::Unsat),
+         SmtLibResponse::CheckSat(CheckResult::Sat(_)),
+         SmtLibResponse::CheckSat(CheckResult::Unsat),
+         SmtLibResponse::Error { command, .. },
+         SmtLibResponse::CheckSat(CheckResult::Sat(_))]
+         if command == "pop"
+    ));
+}

@@ -586,7 +586,8 @@ fn relift_replay_state(
             "multi-`check-sat` scripts are not replayed through `Outcome`; use `session`".into(),
         );
     }
-    let assertions = active_assertions(&script);
+    let assertions = axeyum_solver::smtlib::smtlib_query_assertions(&script)
+        .map_err(|error| error.to_string())?;
     if let Some(term) = assertions
         .iter()
         .copied()
@@ -693,47 +694,6 @@ fn encode_packed_string(width: u32, bytes: &[u8]) -> Option<u128> {
         content |= u128::from(b) << (8 * i);
     }
     Some((content << lw) | u128::from(len))
-}
-
-/// The assertion stack active at the script's `check-sat`, honoring
-/// `push`/`pop`, `check-sat-assuming` and `reset-assertions`.
-///
-/// Used only by the re-lift fallback; the ordinary path takes the stack the
-/// front door actually decided, so the two can no longer disagree.
-fn active_assertions(script: &Script) -> Vec<TermId> {
-    let mut stack: Vec<TermId> = Vec::new();
-    let mut scopes: Vec<usize> = Vec::new();
-    let mut queried: Option<Vec<TermId>> = None;
-    for command in &script.commands {
-        match command {
-            ScriptCommand::Assert(term) => stack.push(*term),
-            ScriptCommand::Push(n) => {
-                for _ in 0..*n {
-                    scopes.push(stack.len());
-                }
-            }
-            ScriptCommand::Pop(n) => {
-                for _ in 0..*n {
-                    if let Some(depth) = scopes.pop() {
-                        stack.truncate(depth);
-                    }
-                }
-            }
-            ScriptCommand::CheckSat => queried = Some(stack.clone()),
-            ScriptCommand::CheckSatAssuming(assumptions) => {
-                let mut with_assumptions = stack.clone();
-                with_assumptions.extend(assumptions.iter().copied());
-                queried = Some(with_assumptions);
-            }
-            ScriptCommand::ResetAssertions => {
-                stack.clear();
-                scopes.clear();
-            }
-            // Output/metadata commands do not move the assertion stack.
-            _ => {}
-        }
-    }
-    queried.unwrap_or(stack)
 }
 
 /// Gives every symbol the model left unconstrained the solver's own
@@ -1686,7 +1646,7 @@ mod tests {
             "this fixture no longer exercises the fallback"
         );
         assert!(
-            super::active_assertions(&parsed).is_empty(),
+            parsed.assertions.is_empty(),
             "the fallback parse must have no flat assertions -- that is the hazard"
         );
 

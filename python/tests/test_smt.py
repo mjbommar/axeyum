@@ -255,14 +255,22 @@ def test_session_keeps_unsupported_and_error_distinct() -> None:
     # lose the difference between "that script is wrong" and "we do not do
     # that", so the binding keeps them as separate kinds.
     responses = smt.session(MULTI_QUERY, timeout_ms=TIMEOUT_MS)
-    kinds = {response.kind for response in responses}
-    assert "error" in kinds or "unsupported" in kinds
-    for response in responses:
-        if response.kind in {"error", "unsupported"}:
-            assert response.command is not None
-            assert response.text is not None
-    # The two never share a kind string.
-    assert not ({"error"} & {"unsupported"})
+    nonanswers = [r for r in responses if r.kind in {"error", "unsupported"}]
+    assert [(r.kind, r.command) for r in nonanswers] == [
+        ("error", "get-unsat-core"),
+        ("unsupported", "get-info"),
+    ]
+    assert all(r.text for r in nonanswers)
+
+
+def test_session_underflow_keeps_assertions_and_last_model() -> None:
+    text = """(set-logic QF_UF)(declare-const a Bool)(push 1)(assert (not a))
+        (check-sat)(pop 2)(get-value (a))(check-sat-assuming (a))(pop 1)(check-sat)"""
+    responses = smt.session(text, timeout_ms=TIMEOUT_MS)
+    assert [r.kind for r in responses] == ["check-sat", "error", "values", "check-sat", "check-sat"]
+    assert responses[1].command == "pop"
+    assert responses[2].values == [("a", "false")]
+    assert [r.status for r in responses if r.kind == "check-sat"] == ["sat", "unsat", "sat"]
 
 
 def test_incremental_returns_one_verdict_per_check_sat() -> None:

@@ -1,0 +1,33 @@
+input	commands	session	incremental
+(assert true)	assert	-	-
+(check-sat)	check-sat	sat	sat
+(check-sat-assuming (false))	check-sat-assuming	unsat	unsat
+(declare-const x Bool)	-	-	-
+(declare-datatype T ((t)))	-	-	-
+(declare-datatypes ((T 0)) (((t))))	-	-	-
+(declare-fun f (Bool) Bool)	-	-	-
+(declare-sort A 0)	-	-	-
+(define-const x Bool true)	-	-	-
+(define-fun f ((x Bool)) Bool x)	-	-	-
+(define-sort A () Bool)	-	-	-
+(echo "hello")	echo	echo	-
+(exit)	-	-	-
+(get-assertions)	get-assertions	assertions	-
+(get-assignment)	unanswered-output	unsupported/get-assignment	-
+(get-info :status)	unanswered-output	unsupported/get-info	-
+(get-model)	get-model	error/get-model	-
+(get-objectives)	unanswered-output	unsupported/get-objectives	-
+(get-option :timeout)	unanswered-output	unsupported/get-option	-
+(get-proof)	get-proof	error/get-proof	-
+(get-unsat-assumptions)	unanswered-output	unsupported/get-unsat-assumptions	-
+(get-unsat-core)	get-unsat-core	error/get-unsat-core	-
+(get-value (true))	get-value	error/get-value	-
+(maximize 1)	-	-	-
+(minimize 1)	-	-	-
+(pop 1)	pop	error/pop	parse-error
+(push 1)	push	-	-
+(reset)	parse-error	parse-error	parse-error
+(reset-assertions)	reset-assertions	-	-
+(set-info :status unsat)	-	-	-
+(set-logic QF_UF)	set-logic	-	-
+(set-option :print-success true)	set-option	success	-

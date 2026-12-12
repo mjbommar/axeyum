@@ -1800,6 +1800,64 @@ fn mentions_int_sort(arena: &TermArena, t: TermId) -> bool {
     go(arena, t, &mut HashMap::new())
 }
 
+/// Each push command opens a run of identical assertion depths. Keeping
+/// one entry per command bounds space by script size even for `u32::MAX`.
+/// A script has at most `usize::MAX` commands, so their u32 counts fit u128.
+#[derive(Default)]
+struct AssertionScopes {
+    runs: Vec<(u32, usize)>,
+    levels: u128,
+}
+
+impl AssertionScopes {
+    fn push(&mut self, count: u32, depth: usize) {
+        if count != 0 {
+            self.levels += u128::from(count);
+            self.runs.push((count, depth));
+        }
+    }
+
+    /// Validate the entire operation before changing any state. Return the
+    /// final depth only, since popping can only decrease assertion depth.
+    fn pop(&mut self, mut count: u32) -> Result<Option<usize>, String> {
+        if u128::from(count) > self.levels {
+            return Err(format!(
+                "cannot pop {count} levels with {} open",
+                self.levels
+            ));
+        }
+        self.levels -= u128::from(count);
+        let mut depth = None;
+        while count != 0 {
+            let (remaining, start) = self.runs.last_mut().expect("validated level count");
+            depth = Some(*start);
+            let take = count.min(*remaining);
+            *remaining -= take;
+            count -= take;
+            if *remaining == 0 {
+                self.runs.pop();
+            }
+        }
+        Ok(depth)
+    }
+
+    fn clear(&mut self) {
+        self.runs.clear();
+        self.levels = 0;
+    }
+}
+
+/// The flat assertions of the single checked query, including one-shot
+/// assumptions. Without a check, return the final active assertions.
+/// IDs belong to the supplied script's arena.
+///
+/// # Errors
+///
+/// Rejects source-only views, multiple checks and invalid scope pops.
+pub fn smtlib_query_assertions(script: &Script) -> Result<Vec<TermId>, SolverError> {
+    Ok(smtlib_single_query(script)?.assertions)
+}
+
 fn smtlib_single_query(script: &Script) -> Result<SmtLibSingleQuery, SolverError> {
     if script.word_only_fallback.is_some() {
         return Err(SolverError::Unsupported(
@@ -1823,7 +1881,7 @@ fn smtlib_single_query(script: &Script) -> Result<SmtLibSingleQuery, SolverError
     }
 
     let mut stack = Vec::<(TermId, Option<String>)>::new();
-    let mut scopes = Vec::<usize>::new();
+    let mut scopes = AssertionScopes::default();
     let mut queried_stack = None;
     for command in &script.commands {
         match command {
@@ -1835,15 +1893,11 @@ fn smtlib_single_query(script: &Script) -> Result<SmtLibSingleQuery, SolverError
                 stack.push((*term, name));
             }
             ScriptCommand::Push(n) => {
-                for _ in 0..*n {
-                    scopes.push(stack.len());
-                }
+                scopes.push(*n, stack.len());
             }
             ScriptCommand::Pop(n) => {
-                for _ in 0..*n {
-                    if let Some(depth) = scopes.pop() {
-                        stack.truncate(depth);
-                    }
+                if let Some(depth) = scopes.pop(*n).map_err(SolverError::Parse)? {
+                    stack.truncate(depth);
                 }
             }
             ScriptCommand::CheckSat => {
@@ -3450,21 +3504,17 @@ pub fn solve_smtlib_get_assertions(
 ) -> Result<Option<Vec<Vec<String>>>, SolverError> {
     let script = parse_script(input).map_err(|error| SolverError::Parse(error.to_string()))?;
     let mut stack = Vec::<TermId>::new();
-    let mut scopes = Vec::<usize>::new();
+    let mut scopes = AssertionScopes::default();
     let mut snapshots = Vec::new();
     for command in &script.commands {
         match command {
             ScriptCommand::Assert(term) => stack.push(*term),
             ScriptCommand::Push(n) => {
-                for _ in 0..*n {
-                    scopes.push(stack.len());
-                }
+                scopes.push(*n, stack.len());
             }
             ScriptCommand::Pop(n) => {
-                for _ in 0..*n {
-                    if let Some(depth) = scopes.pop() {
-                        stack.truncate(depth);
-                    }
+                if let Some(depth) = scopes.pop(*n).map_err(SolverError::Parse)? {
+                    stack.truncate(depth);
                 }
             }
             ScriptCommand::ResetAssertions => {
@@ -4223,7 +4273,7 @@ fn run_session(
 
     let mut stack: Vec<TermId> = Vec::new();
     let mut names: Vec<Option<String>> = Vec::new();
-    let mut scopes: Vec<usize> = Vec::new(); // assertion-stack depth at each open push
+    let mut scopes = AssertionScopes::default();
     let mut responses = Vec::new();
     // The last `check-sat` and the exact assertion set it decided. `get-model`,
     // `get-value`, `get-unsat-core` and `get-proof` all answer about THAT query,
@@ -4251,17 +4301,24 @@ fn run_session(
                 stack_dirty_since_check = true;
             }
             ScriptCommand::Push(n) => {
-                for _ in 0..*n {
-                    scopes.push(stack.len());
-                }
+                scopes.push(*n, stack.len());
                 stack_dirty_since_check = true;
             }
             ScriptCommand::Pop(n) => {
-                for _ in 0..*n {
-                    if let Some(depth) = scopes.pop() {
+                match scopes.pop(*n) {
+                    Ok(Some(depth)) => {
                         stack.truncate(depth);
                         names.truncate(depth);
                     }
+                    Ok(None) => {}
+                    Err(message) if full => {
+                        responses.push(SmtLibResponse::Error {
+                            command: "pop".into(),
+                            message,
+                        });
+                        continue;
+                    }
+                    Err(message) => return Err(SolverError::Parse(message)),
                 }
                 stack_dirty_since_check = true;
             }
@@ -5621,5 +5678,59 @@ mod root_object_printing_tests {
             smtlib_value_text(&arena, &Value::RealAlgebraic(plain), false).expect("renders"),
             smtlib_value_text(&arena, &Value::RealAlgebraic(scaled), false).expect("renders"),
         );
+    }
+}
+
+#[cfg(test)]
+mod assertion_scope_tests {
+    use super::AssertionScopes;
+
+    #[test]
+    fn compressed_depths_match_an_expanded_stack() {
+        let mut compressed = AssertionScopes::default();
+        let mut expanded = Vec::new();
+        let mut seed = 13_u32;
+        let mut underflows = 0;
+        let mut successes = 0;
+        for depth in 0..10_000 {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            let count = (seed >> 8) % 17;
+            match seed >> 27 {
+                0 => {
+                    expanded.clear();
+                    compressed.clear();
+                }
+                1..=15 => {
+                    compressed.push(count, depth);
+                    expanded.extend(std::iter::repeat_n(depth, count as usize));
+                }
+                _ if count as usize > expanded.len() => {
+                    assert!(compressed.pop(count).is_err());
+                    underflows += 1;
+                }
+                _ => {
+                    let mut expected = None;
+                    for _ in 0..count {
+                        expected = expanded.pop();
+                    }
+                    assert_eq!(compressed.pop(count), Ok(expected));
+                    successes += 1;
+                }
+            }
+            assert_eq!(compressed.levels, expanded.len() as u128);
+            assert_eq!(compressed.runs.last().map(|r| &r.1), expanded.last());
+        }
+        assert!(underflows > 100 && successes > 100);
+    }
+
+    #[test]
+    fn two_maximum_pushes_do_not_wrap_or_expand() {
+        let mut scopes = AssertionScopes::default();
+        scopes.push(u32::MAX, 0);
+        scopes.push(u32::MAX, 1);
+        assert_eq!(scopes.runs.len(), 2);
+        assert_eq!(scopes.pop(u32::MAX), Ok(Some(1)));
+        assert_eq!(scopes.pop(u32::MAX), Ok(Some(0)));
+        assert!(scopes.pop(1).is_err());
     }
 }
