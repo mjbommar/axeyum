@@ -1560,3 +1560,20 @@ PASS and independent2448 product/26 runtime source, retained-artifact, stage-log
 completed-build-phase and installed-package audit PASS. Audit receipt:
 /var/tmp/axeyum-wasm-construction-runtime-release-v1-independent-audit.json.
 Construction debug build56965 running; this evidence predates arithmetic ops.
+
+### Arithmetic native/control audits and construction profiles, 2026-12-11
+
+Current40d arithmetic71 FP/296 binding tests and all-target FP/WASM Clippy
+PASS. Independent binary --list populations and current2449 product source
+hashes reconciled; /var/tmp/axeyum-wasm-fp-arithmetic-native-v1-population-audit.json.
+Two isolated native rounding edits each kill exactly their intended test within
+the five-test regression suite (baseline5, each mutant4+1). Independent committed
+source, exact edit, six command exits and log/population hashes audited PASS:
+/var/tmp/axeyum-wasm-fp-rounding-controls-v1-independent-audit.json. Focused
+controls are not a full FP71 mutant-population claim. Arithmetic portable
+build68881 still live, source40d fixed; prospective29171 runtime assertions
+not executed.
+Construction b8bc both debug/release29117 Node/29117 Chromium/430 UI PASS.
+Independent2448 product/26 runtime source, retained-artifact/stage-log/package
+audit PASS; release package restored. Combined receipt:
+/var/tmp/axeyum-wasm-construction-both-profile-independent-audit.json.
