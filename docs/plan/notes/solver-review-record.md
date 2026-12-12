@@ -1,7 +1,7 @@
 # Solver review record
 
 Work in progress against [the full checklist](solver-review-checklist.md).
-Baseline `74c93d269`, solver through `d7a5beb56`. The inventory is a work queue.
+Baseline `74c93d269`, solver through `590e037d4`. The inventory is a work queue.
 No whole-system ranking or held-out evaluation has taken place.
 
 ## Scope and coverage
@@ -974,3 +974,70 @@ rebuild. No byte measurement failed. An isolated copy avoids replacement
 of the test executable. Other concurrent runs picked up two freshly built
 Alethe negatives before the fixes, so exclude that combined run from
 pass counts.
+
+## Real Boolean abstraction under stack pressure
+
+At `48aa064e4` the full debug binary run outside Cargo aborted with a
+stack overflow on the depth-2,000 shared conjunction in
+`dpll_t::tests::the_real_sort_scan_does_not_re_traverse_the_subtree_per_node`.
+An isolated copy with the workspace's RUST_MIN_STACK=16777216 passed
+1,708 library tests excluding reconstruct::. A locked run of eleven
+integration targets including evidence and proof_export passed 353 tests.
+
+At `590e037d4` the real DPLL solver and verifier both reach the same
+Abstractor in dpll_t.rs. Visit children left first on an explicit worklist,
+memoize per term and rebuild Boolean parents once. A Real equality schedules
+both directions of the inequality before rebuilding the conjunction.
+Subtrees free of reals pass through unchanged. Unsupported shapes still
+decline. Each 256 worklist operations sample a configured deadline, including
+the sort scan. A partial memo never licenses a result. Expected work is
+linear in visited nodes and edges with hash lookup, with heap storage for
+the working frontier and memo tables. No call stack proportional to depth
+in these two walks. Other IR, lowering and checker walks remain separate.
+
+The 17 abstraction tests passed on a 2 MiB host stack, including an explicit
+256 KiB thread on a 20,000-level shared DAG and a control for atom and
+skeleton ordering through ITE and equality. The 15 dpll_t and 20 lra
+integration tests passed. [Debug process timings](../../../bench-results/solver-review-20261212/stack.json)
+are eight before/after/after/before blocks per CPU setting, the same depth
+2,000 test with --exact, 16 MiB stack and Python perf_counter_ns around
+subprocess.run, including process startup. Medians on i9-12900K CPU 8
+were 10.81 to 8.75 ms, CPU 18 19.24 to 16.24 ms and unrestricted 17.15
+to 17.81 ms. No general speed claim or release performance inference.
+
+## Repeatability and feedback controls
+
+`4b3ed3f51` makes solver-review-pairs.py request the locked Cargo release
+artifact, check the build and corpus worktree state, and retain executable
+hash, lock hash, rustc and platform. This records local provenance without
+attesting the build environment. Validate typed decline payloads, all
+decider signs, reasons, timings, block order and replay state. The script
+still returns nonzero for an incomplete sweep or missing SAT replay.
+`5583cd2d2` adds the digest audit. Reproduce from the repository root.
+
+```bash
+d=bench-results/solver-review-20261212
+python3 -m unittest scripts/tests/test_solver_review_pairs.py
+python3 scripts/solver-review-feedback.py "$d"/{regression,deadlines,loaded,checked}.jsonl.gz
+```
+
+Ten controls passed. Repeating an identical archive failed as intended.
+The [report](../../../bench-results/solver-review-20261212/feedback.json)
+groups 3,536 calls into 220 exact source digests across four 221-path
+runs. Each run must independently match the tracked population, ancestry,
+trial schema and original bytes. The three older archives lack some build
+metadata. The audit flags changing evidence, route, reason, duplicates,
+nested decisions and verifier rejection. Contradictions and failed model
+checks fail the process. A successful audit can still describe missing
+proofs, errors and unstable performance. It never approves training.
+
+The [latest run](../../../bench-results/solver-review-20261212/checked.jsonl.gz)
+retained 57 files with SAT replay. Across repeats these amount to 56
+distinct always-replayed inputs. Two escchar paths are byte-identical,
+issue8106_2 changes between abv-online-cdclt and array-fast-path, and
+unguarded_int_nonneg has nested decisions. That leaves 53 unflagged
+replay diagnostics. In the [loaded run](../../../bench-results/solver-review-20261212/loaded.jsonl.gz)
+bug615 was Unknown. Across runs three quantified cases change unknown
+kind. Exact SHA-256 cannot isolate semantically related families. No
+holdout, human preferences, independent proof corpus or causal routing
+improvement is established here.
