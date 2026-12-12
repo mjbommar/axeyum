@@ -137,6 +137,7 @@ pub(crate) fn find_uf_finite_model(
     // cloning to the same deadline as deepening.
     let arena = &mut arena.clone();
     let budget = |detail: &str| Err(DeclineReason::Budget(Budget::Other(detail.to_owned())));
+    let timeout = |detail: &str| Err(DeclineReason::Budget(Budget::Timeout(detail.to_owned())));
 
     let floors: Vec<u32> = shape
         .sorts
@@ -178,7 +179,7 @@ pub(crate) fn find_uf_finite_model(
                 if debug {
                     eprintln!("uf_fmf: step={step} deadline exhausted during backoff");
                 }
-                return Ok(budget("UF finite model: deadline during backoff"));
+                return Ok(timeout("UF finite model: deadline during backoff"));
             }
             let (estimate, tallies) = estimate_expansion(arena, assertions, &shape, &bounds);
             if estimate <= MAX_GROUND_INSTANCES as u64
@@ -236,7 +237,7 @@ pub(crate) fn find_uf_finite_model(
             if debug {
                 eprintln!("uf_fmf: step={step} deadline exhausted before the round");
             }
-            return Ok(budget("UF finite model: deadline before round"));
+            return Ok(timeout("UF finite model: deadline before round"));
         };
         let round_start = Instant::now();
         // The expansion is pure scalar QF_BV (the function tables eliminated
@@ -255,7 +256,7 @@ pub(crate) fn find_uf_finite_model(
                     if debug {
                         eprintln!("uf_fmf: step={step} deadline exhausted before fallback");
                     }
-                    return Ok(budget("UF finite model: deadline before fallback"));
+                    return Ok(timeout("UF finite model: deadline before fallback"));
                 };
                 crate::auto::check_auto(arena, &expansion.assertions, &fallback_config)?
             }

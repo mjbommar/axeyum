@@ -42,10 +42,7 @@ fn past_deadline(deadline: Option<Instant>) -> bool {
 /// An [`UnknownReason`] attributed to the wall-clock timeout (a resource limit,
 /// not fundamental incompleteness).
 fn timed_out_reason() -> UnknownReason {
-    UnknownReason {
-        kind: UnknownKind::ResourceLimit,
-        detail: "optimization: wall-clock timeout reached".to_owned(),
-    }
+    UnknownReason::interrupted("optimization: wall-clock timeout reached")
 }
 
 /// A deadline derived from `config.timeout`, or `None` when no timeout is set.

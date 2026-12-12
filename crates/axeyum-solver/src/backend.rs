@@ -39,6 +39,17 @@ pub struct UnknownReason {
 }
 
 impl UnknownReason {
+    /// A cooperative interrupt may be observed by the same poll as a clock
+    /// expiry. Never label a stopped sibling as a measured timeout.
+    #[cfg(feature = "full")]
+    pub(crate) fn interrupted(timeout: &'static str) -> Self {
+        if axeyum_ir::stop::stop_requested() {
+            Self::new(UnknownKind::Other, "cooperative stop requested")
+        } else {
+            Self::new(UnknownKind::Timeout, timeout)
+        }
+    }
+
     /// Builds a reason from its two parts.
     ///
     /// `#[non_exhaustive]` blocks the struct expression outside this crate, so

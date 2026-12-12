@@ -2734,7 +2734,7 @@ fn solve_smtlib_at_string_bound(
             return Ok(SmtLibSolved::without_replay(
                 Script::default(),
                 CheckResult::Unknown(UnknownReason {
-                    kind: UnknownKind::ResourceLimit,
+                    kind: UnknownKind::Timeout,
                     detail: format!("ingest exceeded the configured timeout during {phase}"),
                 }),
             ));

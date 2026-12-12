@@ -21,6 +21,20 @@ class TrialBlocks(unittest.TestCase):
     def check(self, rows):
         return audit("a", "f"*64, rows)
 
+    def test_worker_is_independent_of_solver_environment(self):
+        from unittest.mock import patch
+        module = runpy.run_path(str(Path(__file__).parents[1] / "solver-review-pairs.py"))
+        with patch.dict("os.environ", {"AXEYUM_MODEL_PREFERENCE": "zero",
+                                       "AXEYUM_UNKNOWN_LEVER": "on", "PATH": "/bin"}, clear=True):
+            self.assertEqual(module["worker_environment"](), {"PATH": "/bin"})
+
+    def test_solver_limit_names_are_checked_separately(self):
+        for name in ("timeout", "resource-limit", "memory-limit", "node-budget", "encoding-budget"):
+            rows = deepcopy(self.rows)
+            rows[1]["trace"]["attempts"].insert(0, dict(
+                route="early", elapsed_ns=1, outcome="declined", reason="budget", name=name, detail="x"))
+            self.assertEqual(self.check(rows), "sat-flat-passed")
+
     def test_cannot_lose_or_reorder_a_trial(self):
         self.assertEqual(self.check(self.rows), "sat-flat-passed")
         for rows in ([], self.rows[:-1], self.rows[::-1], [self.rows[0]]*4):

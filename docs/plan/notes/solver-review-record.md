@@ -24,7 +24,7 @@ The independent section 11 snippet also returned 27 crates and 2,351 baseline fi
 | ModelPreference | 3/3 | 3/3 |
 | RouteOutcome | 3/3 | 0/3 |
 | DeclineReason | 6/6 | 0/6 |
-| Budget | 5/5 | 0/5 |
+| Budget | 10/10 | 0/10 |
 | VerifierRejected | 11/11 | 0/11 |
 | UnsupportedDetail | 5/5 | 0/5 |
 | command | 32/32 | 0/32 |

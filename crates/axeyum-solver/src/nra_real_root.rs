@@ -126,7 +126,7 @@ fn isolate_deadline_reached() -> bool {
 /// The `Unknown` returned when a decision loop bails at [`deadline_reached`].
 fn cad_timeout_unknown() -> CheckResult {
     CheckResult::Unknown(UnknownReason {
-        kind: UnknownKind::ResourceLimit,
+        kind: UnknownKind::Timeout,
         detail: "nra sign-cell decomposition: wall-clock timeout reached".to_owned(),
     })
 }

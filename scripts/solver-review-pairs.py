@@ -9,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from hashlib import sha256
 import json
+import os
 import platform
 from pathlib import Path
 import subprocess
@@ -52,6 +53,7 @@ WIRE_KINDS = {"timeout", "resource-limit", "memory-limit", "node-budget", "encod
 # Schema 3 names, kept separate by variant (route_trace.rs).
 DECLINES = {
     "budget": {
+        "timeout", "resource-limit", "memory-limit", "node-budget", "encoding-budget",
         "nia-relaxation-slice-expired", "nia-refinement-round-cap-reached",
         "square-coefficient-guard-exceeded", "int-box-enumeration-cap-exceeded", "other",
     },
@@ -180,11 +182,20 @@ def audit(path, source, rows):
     return "unsat-unchecked" if tag == "unsat" else tag
 
 
+WORKER_POLICY = "axeyum-environment-cleared-v1"
+
+
+def worker_environment():
+    # Hold runtime levers fixed without recording potentially sensitive values.
+    return {k: v for k, v in os.environ.items() if not k.startswith("AXEYUM_")}
+
+
 def run(path, *, binary):
     source = digest(path)
     record = dict(path=path, sha256=source, category="invalid", rows=[], exit=None)
     try:
-        proc = subprocess.run([binary, path, str(BUDGET)], timeout=60, capture_output=True, text=True)
+        proc = subprocess.run([binary, path, str(BUDGET)], timeout=60, capture_output=True,
+                              text=True, env=worker_environment())
         record["exit"] = proc.returncode
         record["rows"] = [json.loads(line, object_pairs_hook=unique_fields) for line in proc.stdout.splitlines()]
         category = audit(path, source, record["rows"])
@@ -203,7 +214,7 @@ def main():
     if len(paths) != 221 or len(set(paths)) != len(paths):
         sys.exit("regression population changed")
     binary = release_example()
-    provenance = dict(revision=commit, binary_sha256=digest(binary), jobs=JOBS, worker_timeout_s=60,
+    provenance = dict(worker_policy=WORKER_POLICY, revision=commit, binary_sha256=digest(binary), jobs=JOBS, worker_timeout_s=60,
                       rustc=subprocess.check_output(["rustc", "-Vv"], text=True).strip(),
                       platform=platform.platform(), lock_sha256=digest("Cargo.lock"))
     if revision() != commit:

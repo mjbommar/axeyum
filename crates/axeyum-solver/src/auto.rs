@@ -11880,10 +11880,9 @@ fn dispatch_int_blast_width_ladder(
     }
     for width in widths {
         if past_deadline(deadline) {
-            return Ok(CheckResult::Unknown(UnknownReason {
-                kind: UnknownKind::ResourceLimit,
-                detail: "integer bit-blast width ladder: wall-clock timeout reached".to_owned(),
-            }));
+            return Ok(CheckResult::Unknown(UnknownReason::interrupted(
+                "integer bit-blast width ladder: wall-clock timeout reached",
+            )));
         }
         // Each width's bit-blast declares fresh `!int_bv_*` bit-vector symbols, whose
         // names collide across widths if reused on the same arena. Run every width on

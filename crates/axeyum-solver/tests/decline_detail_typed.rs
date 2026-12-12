@@ -134,11 +134,10 @@ fn budget_square_coefficient_guard_exceeded_is_driven_by_an_oversized_coefficien
     );
 }
 
-/// A nonlinear multi-variable integer query, under a timeout that has already
-/// expired by the time NIA's refinement loop checks its deadline, drives
-/// [`Budget::NiaRelaxationSliceExpired`].
+/// Top-level timeout may fire before the nonlinear relaxation even starts.
+/// This checks only the general timeout classification.
 #[test]
-fn budget_nia_relaxation_slice_expired_is_driven_by_a_zero_timeout_nonlinear_query() {
+fn expired_nonlinear_query_reports_timeout() {
     let mut arena = TermArena::new();
     let sx = arena.declare("x", Sort::Int).unwrap();
     let sy = arena.declare("y", Sort::Int).unwrap();
@@ -157,7 +156,7 @@ fn budget_nia_relaxation_slice_expired_is_driven_by_a_zero_timeout_nonlinear_que
     let (_result, trace) = check_auto_explained(&mut arena, &[eq1, eq2], &cfg).unwrap();
     let hit = declined_reasons(&trace)
         .into_iter()
-        .any(|(_, reason)| matches!(reason, DeclineReason::Budget(Budget::Other(_))));
+        .any(|(_, reason)| matches!(reason, DeclineReason::Budget(Budget::Timeout(_))));
     assert!(
         hit,
         "expected some budget-style (resource-limited) decline under a \
@@ -165,16 +164,10 @@ fn budget_nia_relaxation_slice_expired_is_driven_by_a_zero_timeout_nonlinear_que
     );
 }
 
-/// A route that returns `Unknown` with a budget-style [`UnknownKind`] (e.g.
-/// `ResourceLimit`) is mapped by [`DeclineReason::from_unknown`] onto
-/// [`Budget::Other`] — the pass-through from an already-typed
-/// [`axeyum_solver::UnknownKind`]/[`axeyum_solver::UnknownReason`], not a
-/// sentence this crate composes. A tiny top-level timeout on an undecided
-/// nonlinear goal is the same fixture `tests/route_trace.rs`'s
-/// `resource_capped_lia_records_budget` already uses, re-asserted here
-/// against the typed variant.
+/// A tiny wall clock budget on an undecided nonlinear goal survives
+/// conversion from the solver's typed unknown to a traced decline.
 #[test]
-fn budget_other_is_driven_by_a_resource_capped_query() {
+fn budget_timeout_is_driven_by_a_resource_capped_query() {
     let mut arena = TermArena::new();
     let sx = arena.declare("ns_x", Sort::Int).unwrap();
     let sy = arena.declare("ns_y", Sort::Int).unwrap();
@@ -193,8 +186,11 @@ fn budget_other_is_driven_by_a_resource_capped_query() {
     assert!(matches!(result, CheckResult::Unknown(_)));
     let hit = declined_reasons(&trace)
         .into_iter()
-        .any(|(_, reason)| matches!(reason, DeclineReason::Budget(Budget::Other(_))));
-    assert!(hit, "expected at least one Budget::Other decline: {trace}");
+        .any(|(_, reason)| matches!(reason, DeclineReason::Budget(Budget::Timeout(_))));
+    assert!(
+        hit,
+        "expected at least one Budget::Timeout decline: {trace}"
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -243,7 +239,7 @@ fn unsupported_detail_account(detail: &UnsupportedDetail) -> &'static str {
 fn budget_account(detail: &Budget) -> &'static str {
     match detail {
         Budget::NiaRelaxationSliceExpired => {
-            "driven: budget_nia_relaxation_slice_expired_is_driven_by_a_zero_timeout_nonlinear_query"
+            "undriven: the top-level clock can expire before entering the relaxation loop"
         }
         Budget::NiaRefinementRoundCapReached => {
             "undriven: MAX_REFINEMENT_ROUNDS is 64; reaching this decline needs a nonlinear \
@@ -260,7 +256,14 @@ fn budget_account(detail: &Budget) -> &'static str {
              box's case count exceeds MAX_INT_BOX_ENUM_CASES -- a three-stage chain of internal \
              decisions this test would have to reverse-engineer rather than construct directly."
         }
-        Budget::Other(_) => "driven: budget_other_is_driven_by_a_resource_capped_query",
+        Budget::Timeout(_) => "driven: expired_nonlinear_query_reports_timeout",
+        Budget::ResourceLimit(_)
+        | Budget::MemoryLimit(_)
+        | Budget::NodeBudget(_)
+        | Budget::EncodingBudget(_) => {
+            "driven: identical_detail_does_not_collapse_distinct_resource_causes"
+        }
+        Budget::Other(_) => "undriven here: local UF expansion or backoff budget, no upstream kind",
     }
 }
 
@@ -346,6 +349,11 @@ fn every_typed_detail_variant_is_accounted_for() {
         Budget::NiaRefinementRoundCapReached,
         Budget::SquareCoefficientGuardExceeded,
         Budget::IntBoxEnumerationCapExceeded,
+        Budget::Timeout(String::new()),
+        Budget::ResourceLimit(String::new()),
+        Budget::MemoryLimit(String::new()),
+        Budget::NodeBudget(String::new()),
+        Budget::EncodingBudget(String::new()),
         Budget::Other(String::new()),
     ] {
         assert!(!budget_account(&detail).is_empty());
@@ -364,5 +372,34 @@ fn every_typed_detail_variant_is_accounted_for() {
         VerifierRejected::RealRelaxationSatDoesNotTransfer,
     ] {
         assert!(!verifier_rejected_account(&detail).is_empty());
+    }
+}
+
+#[test]
+fn identical_detail_does_not_collapse_distinct_resource_causes() {
+    use axeyum_solver::{UnknownKind, UnknownReason};
+    for (kind, name) in [
+        (UnknownKind::Timeout, "timeout"),
+        (UnknownKind::ResourceLimit, "resource-limit"),
+        (UnknownKind::MemoryLimit, "memory-limit"),
+        (UnknownKind::NodeBudget, "node-budget"),
+        (UnknownKind::EncodingBudget, "encoding-budget"),
+    ] {
+        let result = CheckResult::Unknown(UnknownReason::new(kind, "same detail"));
+        let mut trace = RouteTrace::new();
+        trace.record_result("plain", &result);
+        let elapsed = trace.take_open_segment();
+        trace.record_result_with_elapsed("deferred", &result, elapsed);
+        assert!(trace.decided_by().is_none());
+        for wire in [trace.to_json(), trace.to_json_with_timing()] {
+            assert_eq!(
+                wire.matches(&format!(
+                    r#""reason":"budget","name":"{name}","detail":"same detail""#
+                ))
+                .count(),
+                2,
+                "{wire}"
+            );
+        }
     }
 }

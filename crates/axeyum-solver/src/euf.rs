@@ -694,7 +694,7 @@ pub fn check_qf_ufbv_lazy_with_pair_bound<B: SolverBackend>(
     // ends the loop with a graceful `Unknown` — never a hang (the standing hard
     // rule). `timeout == None` keeps the loop bounded only by its finite
     // refinement count, as before.
-    let deadline = config.timeout.map(|t| Instant::now() + t);
+    let deadline = config.timeout.and_then(|t| Instant::now().checked_add(t));
     let mut encoded_uninterpreted_sorts = false;
     let result = check_with_function_consistency(arena, assertions, |a, asserts| {
         let round_config = match deadline {
@@ -702,7 +702,7 @@ pub fn check_qf_ufbv_lazy_with_pair_bound<B: SolverBackend>(
                 let now = Instant::now();
                 if now >= d {
                     return Ok(CheckResult::Unknown(UnknownReason {
-                        kind: UnknownKind::ResourceLimit,
+                        kind: UnknownKind::Timeout,
                         detail: "lazy UF function-consistency exhausted the configured timeout \
                                  before converging"
                             .to_string(),
@@ -860,7 +860,7 @@ pub fn check_with_uf_arithmetic_lazy(
     // could run N×budget (unbounded in aggregate). With it, every per-round solve
     // gets only the *remaining* budget and an exhausted deadline ends the loop with
     // a graceful `Unknown` — the loop is bounded by `config.timeout`, not a multiple.
-    let deadline = config.timeout.map(|t| Instant::now() + t);
+    let deadline = config.timeout.and_then(|t| Instant::now().checked_add(t));
     let mut incremental_arith: Option<IncrementalArithDpll> = None;
     let mut incremental_assertions = 0usize;
     let mut reusable_arith_lemmas = ReusableArithLemmas::default();
@@ -869,7 +869,7 @@ pub fn check_with_uf_arithmetic_lazy(
             let now = Instant::now();
             if now >= d {
                 return Ok(CheckResult::Unknown(UnknownReason {
-                    kind: UnknownKind::ResourceLimit,
+                    kind: UnknownKind::Timeout,
                     detail: "lazy UF+arithmetic exhausted the configured timeout before \
                              converging"
                         .to_string(),

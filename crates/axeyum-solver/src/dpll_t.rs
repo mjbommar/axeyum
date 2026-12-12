@@ -451,10 +451,9 @@ pub fn check_with_lra_dpll_within_mode(
     // 1. Boolean abstraction: skeleton terms + the atom map.
     let mut ctx = Abstractor::with_deadline(deadline);
     let Some(skeleton) = ctx.abstract_assertions(arena, assertions)? else {
-        return Ok(CheckResult::Unknown(UnknownReason {
-            kind: UnknownKind::ResourceLimit,
-            detail: "lazy SMT: wall-clock timeout during Boolean abstraction".to_owned(),
-        }));
+        return Ok(CheckResult::Unknown(UnknownReason::interrupted(
+            "lazy SMT: wall-clock timeout during Boolean abstraction",
+        )));
     };
 
     let mut solver =
@@ -491,10 +490,9 @@ pub fn check_with_lra_dpll_within_mode(
         // clauses accumulate, so a long-running solve must bail here rather than
         // overrun the caller's deterministic budget (#15).
         if past_deadline(deadline) {
-            return Ok(CheckResult::Unknown(UnknownReason {
-                kind: UnknownKind::ResourceLimit,
-                detail: "lazy SMT: wall-clock timeout reached".to_owned(),
-            }));
+            return Ok(CheckResult::Unknown(UnknownReason::interrupted(
+                "lazy SMT: wall-clock timeout reached",
+            )));
         }
         // Memory bound, at the same boundary and for the same reason: the
         // per-round work grows as blocking clauses accumulate, so this loop is
@@ -609,10 +607,9 @@ pub fn check_with_nra_dpll_within(
 ) -> Result<CheckResult, SolverError> {
     let mut ctx = Abstractor::with_deadline(deadline);
     let Some(skeleton) = ctx.abstract_assertions(arena, assertions)? else {
-        return Ok(CheckResult::Unknown(UnknownReason {
-            kind: UnknownKind::ResourceLimit,
-            detail: "nra lazy SMT: wall-clock timeout during Boolean abstraction".to_owned(),
-        }));
+        return Ok(CheckResult::Unknown(UnknownReason::interrupted(
+            "nra lazy SMT: wall-clock timeout during Boolean abstraction",
+        )));
     };
     let mut solver = SkeletonSolver::new(skeleton_solve_policy(), arena, &skeleton, config);
     let mut blocking: Vec<TermId> = Vec::new();
@@ -620,10 +617,9 @@ pub fn check_with_nra_dpll_within(
 
     for _ in 0..MAX_ROUNDS {
         if past_deadline(deadline) {
-            return Ok(CheckResult::Unknown(UnknownReason {
-                kind: UnknownKind::ResourceLimit,
-                detail: "nra lazy SMT: wall-clock timeout reached".to_owned(),
-            }));
+            return Ok(CheckResult::Unknown(UnknownReason::interrupted(
+                "nra lazy SMT: wall-clock timeout reached",
+            )));
         }
         // Bound this round's propositional solve by the budget REMAINING to the
         // shared deadline, so a round entered near the deadline cannot run a further
@@ -805,11 +801,9 @@ pub fn certify_lra_dpll_unsat(
     let deadline = config.timeout.and_then(|t| Instant::now().checked_add(t));
     let mut ctx = Abstractor::with_deadline(deadline);
     let Some(skeleton) = ctx.abstract_assertions(arena, assertions)? else {
-        return Ok(LraDpllOutcome::Unknown(UnknownReason {
-            kind: UnknownKind::ResourceLimit,
-            detail: "lra-dpll certificate: wall-clock timeout during Boolean abstraction"
-                .to_owned(),
-        }));
+        return Ok(LraDpllOutcome::Unknown(UnknownReason::interrupted(
+            "lra-dpll certificate: wall-clock timeout during Boolean abstraction",
+        )));
     };
 
     let mut backend = SatBvBackend::new();

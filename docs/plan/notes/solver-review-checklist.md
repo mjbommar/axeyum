@@ -265,9 +265,11 @@ Source authorities are `DispatchRoute` in `auto.rs` and `Route::ALL` in `route_t
 
 - [ ] `Unsupported`, `UnsupportedDetail`, `NotApplicable`, `Budget`, `Incomplete`, `VerifierRejected`
 
-### Budget (5) in `axeyum-solver/src/route_trace.rs`
+### Budget (10) in `axeyum-solver/src/route_trace.rs`
 
 - [ ] `NiaRelaxationSliceExpired`, `NiaRefinementRoundCapReached`, `SquareCoefficientGuardExceeded`, `IntBoxEnumerationCapExceeded`, `Other`
+
+- [ ] `Timeout`, `ResourceLimit`, `MemoryLimit`, `NodeBudget`, `EncodingBudget`
 
 ### VerifierRejected (11) in `axeyum-solver/src/route_trace.rs`
 

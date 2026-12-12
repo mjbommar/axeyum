@@ -297,11 +297,8 @@ impl core::fmt::Display for UnsupportedDetail {
 ///
 /// Four gates construct this directly, each a distinct, closed situation this
 /// crate detects itself, so each gets its own name and fixed text rather than
-/// an interpolated sentence. [`Budget::Other`] is the one open case: the
-/// pass-through from [`DeclineReason::from_unknown`], which carries whatever
-/// [`UnknownReason::detail`] a route already built — a String upstream of
-/// this enum's control, out of this ADR's scope the same way
-/// [`DeclineReason::Incomplete`]'s `UnknownReason` payload is.
+/// an interpolated sentence. Solver limits retain the upstream kind and
+/// detail separately. `Other` covers local declines without that classification.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Budget {
     /// `nia_linearize`'s refinement loop: the relaxation slice's deadline
@@ -319,10 +316,17 @@ pub enum Budget {
     /// The exact-bounded-box decider: the blast declined and the proven
     /// integer box still exceeds the exhaustive-enumeration case cap.
     IntBoxEnumerationCapExceeded,
-    /// A pass-through from [`DeclineReason::from_unknown`]: a route returned
-    /// `Unknown` with a budget-style [`UnknownKind`], and the detail is
-    /// whatever that route's own [`UnknownReason::detail`] said. Out of this
-    /// ADR's scope (see the type-level doc).
+    /// The solver reported a timeout.
+    Timeout(String),
+    /// The solver reached a work or resource limit.
+    ResourceLimit(String),
+    /// The solver reported its memory limit.
+    MemoryLimit(String),
+    /// The solver reported its node limit.
+    NodeBudget(String),
+    /// The solver reported its encoding limit.
+    EncodingBudget(String),
+    /// A local budget decline with no upstream `UnknownKind`.
     Other(String),
 }
 
@@ -336,6 +340,11 @@ impl Budget {
             Budget::NiaRefinementRoundCapReached => "nia-refinement-round-cap-reached",
             Budget::SquareCoefficientGuardExceeded => "square-coefficient-guard-exceeded",
             Budget::IntBoxEnumerationCapExceeded => "int-box-enumeration-cap-exceeded",
+            Budget::Timeout(_) => unknown_kind_str(UnknownKind::Timeout),
+            Budget::ResourceLimit(_) => unknown_kind_str(UnknownKind::ResourceLimit),
+            Budget::MemoryLimit(_) => unknown_kind_str(UnknownKind::MemoryLimit),
+            Budget::NodeBudget(_) => unknown_kind_str(UnknownKind::NodeBudget),
+            Budget::EncodingBudget(_) => unknown_kind_str(UnknownKind::EncodingBudget),
             Budget::Other(_) => "other",
         }
     }
@@ -357,7 +366,12 @@ impl core::fmt::Display for Budget {
                 "exact box blast declined and the proven int box exceeds the \
                  exhaustive-enumeration cap",
             ),
-            Budget::Other(detail) => f.write_str(detail),
+            Budget::Timeout(detail)
+            | Budget::ResourceLimit(detail)
+            | Budget::MemoryLimit(detail)
+            | Budget::NodeBudget(detail)
+            | Budget::EncodingBudget(detail)
+            | Budget::Other(detail) => f.write_str(detail),
         }
     }
 }
@@ -521,12 +535,18 @@ impl DeclineReason {
     #[must_use]
     pub fn from_unknown(reason: &UnknownReason) -> Self {
         match reason.kind {
-            UnknownKind::Timeout
-            | UnknownKind::ResourceLimit
-            | UnknownKind::MemoryLimit
-            | UnknownKind::NodeBudget
-            | UnknownKind::EncodingBudget => {
-                DeclineReason::Budget(Budget::Other(reason.detail.clone()))
+            UnknownKind::Timeout => DeclineReason::Budget(Budget::Timeout(reason.detail.clone())),
+            UnknownKind::ResourceLimit => {
+                DeclineReason::Budget(Budget::ResourceLimit(reason.detail.clone()))
+            }
+            UnknownKind::MemoryLimit => {
+                DeclineReason::Budget(Budget::MemoryLimit(reason.detail.clone()))
+            }
+            UnknownKind::NodeBudget => {
+                DeclineReason::Budget(Budget::NodeBudget(reason.detail.clone()))
+            }
+            UnknownKind::EncodingBudget => {
+                DeclineReason::Budget(Budget::EncodingBudget(reason.detail.clone()))
             }
             UnknownKind::Incomplete | UnknownKind::Other => {
                 DeclineReason::Incomplete(reason.clone())
@@ -2048,10 +2068,32 @@ mod json_tests {
         let inner = RouteAttributionGuard::enable();
         drop(outer);
         record_front_door("inner", RouteOutcome::Probe("still active".into()));
-        assert_eq!(last_route_attribution().last_recorded_route(), Some("inner"));
+        assert_eq!(
+            last_route_attribution().last_recorded_route(),
+            Some("inner")
+        );
         drop(inner);
         assert!(!attribution_collecting());
-        assert_eq!(last_route_attribution().last_recorded_route(), Some("outer"));
+        assert_eq!(
+            last_route_attribution().last_recorded_route(),
+            Some("outer")
+        );
+    }
+
+    #[test]
+    fn cooperative_interruption_does_not_train_the_clock() {
+        let token = axeyum_ir::stop::StopToken::new();
+        let _scope = axeyum_ir::stop::StopScope::install(&token);
+        let expired = UnknownReason::interrupted("expired");
+        assert_eq!(expired.kind, UnknownKind::Timeout);
+        token.request();
+        let cancelled = UnknownReason::interrupted("expired");
+        assert_eq!(cancelled.kind, UnknownKind::Other);
+        assert_eq!(cancelled.detail, "cooperative stop requested");
+        assert!(matches!(
+            DeclineReason::from_unknown(&cancelled),
+            DeclineReason::Incomplete(_)
+        ));
     }
 
     #[test]

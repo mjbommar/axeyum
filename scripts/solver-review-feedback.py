@@ -88,6 +88,8 @@ def main(archives):
         inputs.append(dict(archive=path.name, archive_sha256=sha256(path.read_bytes()).hexdigest(),
                            revision=blocks[0]["revision"], binary_sha256=blocks[0]["binary_sha256"],
                            paths=len(blocks), categories=dict(Counter(b["category"] for b in blocks))))
+        if "worker_policy" in blocks[0]:
+            inputs[-1]["worker_policy"] = blocks[0]["worker_policy"]
         runs.append(blocks)
     result = summarize(runs)
     print(json.dumps(dict(inputs=inputs, **result), indent=2, sort_keys=True))

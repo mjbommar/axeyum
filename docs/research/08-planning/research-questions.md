@@ -1236,6 +1236,13 @@ set is mirrored here so the standing register stays the entry point.
       kernel ports nanoda's semantics (ADR-0036), so any diversity claim must say
       *independent code, shared lineage*, never independent derivation.
 
+### Solver trace feedback
+
+- [x] Can a route budget decline preserve the originating solver limit
+  through both trace serializers without classifying prose?
+  [ADR-8441](../09-decisions/adr-8441-trace-budget-kind.md) retains the
+  five upstream resource causes in the existing typed name field.
+
 ## Resolution Process
 
 When a question is answered, write a decision record in

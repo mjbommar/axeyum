@@ -32,6 +32,10 @@ def validated_blocks(archive):
                 if not all(pairs["nonempty"](r.get(key)) for key in extra):
                     sys.exit(f"incomplete toolchain for {path}")
                 run.update({key: r[key] for key in extra})
+            if "worker_policy" in r:
+                if r["worker_policy"] != pairs["WORKER_POLICY"]:
+                    sys.exit(f"unexpected worker policy for {path}")
+                run["worker_policy"] = r["worker_policy"]
             if set(r) != set(run) | {"path", "sha256", "category", "exit", "rows"}:
                 sys.exit(f"unexpected archived fields for {path}")
             provenance.add(json.dumps(run, sort_keys=True))
@@ -64,6 +68,9 @@ def validated_blocks(archive):
         lock = subprocess.check_output(["git", "show", commit + ":Cargo.lock"])
         if sha256(lock).hexdigest() != blocks[0]["lock_sha256"]:
             sys.exit("lockfile provenance mismatch")
+    producer = subprocess.check_output(["git", "show", commit + ":scripts/solver-review-pairs.py"])
+    if ("worker_policy" in blocks[0]) != (b"worker_policy=WORKER_POLICY" in producer):
+        sys.exit("worker policy inconsistent with producer")
     return blocks
 
 

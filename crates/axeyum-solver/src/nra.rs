@@ -56,10 +56,9 @@ const SIGN_REFUTE_BUDGET: Duration = Duration::from_millis(500);
 /// An `unknown` result attributed to the wall-clock timeout (a resource limit,
 /// not fundamental incompleteness).
 fn timed_out() -> CheckResult {
-    CheckResult::Unknown(UnknownReason {
-        kind: UnknownKind::ResourceLimit,
-        detail: "nonlinear abstraction: wall-clock timeout reached".to_owned(),
-    })
+    CheckResult::Unknown(UnknownReason::interrupted(
+        "nonlinear abstraction: wall-clock timeout reached",
+    ))
 }
 
 /// Whether `deadline` (if set) has passed.
