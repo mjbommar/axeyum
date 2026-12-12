@@ -551,3 +551,33 @@ prefix-only registry cannot represent a hole followed by another declaration.
 The explicit false option is still reported unsupported. Keep all these
 examples out of preference data. A batch rejection, an unsupported option,
 a silent command and a checked verdict need distinct telemetry.
+
+### Core label identity
+
+[ADR-8450](../../research/09-decisions/adr-8450-core-label-identity.md)
+and [matched observations with the Python driver](../../../bench-results/solver-review-20261212/b/core-labels.json.gz)
+cover the direct helper and ordered session on the same ten QF_UF
+inputs. The locked release wheels at `8549f9e4d` and `8229af1d8` used
+a 3,000 ms budget and two repeats per entry point. All repeats agreed.
+Mismatches fell from 14/20 to 0/20. The script checks the exception
+class for rejected inputs and the ambiguity diagnostic for direct
+helper collisions. Its session controls require UNSAT followed by the
+expected labels.
+
+- Duplicate labels, including equivalent quoted spelling, previously
+  yielded two copies of p. Missing, repeated and list-valued attributes
+  also allowed a verdict. All five cases now fail parsing at both doors.
+- A valueless attribute before the label no longer hides the name. Reuse
+  after pop and distinct labels remain accepted.
+- A quoted `|assertion #0|` can collide with the direct helper's unnamed
+  first assertion, even when deletion removes that first assertion.
+  The helper declines both cases. The session only exposes actual labels
+  and returns the single source name.
+
+The attribute reader scans the annotation once per registration and
+again for a top-level label. Active-name lookup uses the scoped table.
+Direct core output checks the whole active name vector for collisions
+with generated indices. Keep the query digest and occurrence index in
+telemetry. A label alone is not a stable source ID across scopes.
+Closedness remains open. On `8549f9e4d`, naming a bound occurrence of x
+inside a quantifier or let allowed a later command to refer to it.

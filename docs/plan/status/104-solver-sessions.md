@@ -6,6 +6,8 @@
 
 <!-- plan-section: landed-changes -->
 
+| 2026-12-12 | `8229af1d8` | Reject ambiguous assertion labels. Verify 20 direct and ordered core responses across two release wheels. |
+
 | 2026-12-12 | `ef4413d5e`, `609146b52`, `08d5576b6`, `8549f9e4d` | Preserve array scopes at large depth, retract parser definitions, acknowledge global lifetime and drop whole definition levels. Compare 46,656 traces with full snapshots. |
 
 | 2026-12-12 | `12dd15c07` | Confirm string cores independently of packing and refuse proofs after assumptions. Compare production to 20 prototype fixtures. |
