@@ -2031,3 +2031,14 @@ finite numeric unknown, NaN table identity across planning policies, missing and
 rejected models, metadata/resource declines, mixed Real/BV completions, namespace
 collision and digest preservation. JavaScript syntax PASS. Prospective total
 29529 (29447+82),UI430. Actual execution remains pending.
+
+### FP-to-Real portable frame started
+
+Stable checkout fast-forwarded to a486d4299 after prior completion-frame
+controllers were terminal. Native81/317 compiled/listed/executed populations and
+2449 product source hashes independently audited; focused populations15/20.
+Receipt /var/tmp/axeyum-wasm-fp-to-real-native-v1-population-audit.json.
+Release47063/debug39168 builds and native normalization controls13510/binding
+format-depth controls13796 running. Preexecution authority33 runtime/UI files,
+29529 prospective assertions,UI430. Merge hygiene36444 running. Keep validation
+sources frozen while controllers run; no new portable pass claimed.

@@ -11,7 +11,10 @@ masks zero/exceptional/unused scaling arithmetic for the strict evaluator.
 Focused15/FP Clippy and full81 PASS at e22. Added dense-fraction guard cases and
 fp_to_real with shared Real completions/deferred numeric admission. Updated
 FP81/binding317/Clippy46620 PASS. Shared82 runtime assertions added, syntax
-PASS; prospective29529 (29447+82),UI430. ADR6140/6240; no new portable claim.
+PASS; prospective29529 (29447+82),UI430. Native populations/source hashes
+audited. Validation ff a486:release47063/debug39168 builds and native controls
+13510/binding controls13796 running; authority33 runtime files fixed.
+ADR6140/6240; no new portable claim.
 
 Frozen543b FP-to-BV/completion frame:FP78/binding313/Clippy PASS; compiled/listed/
 executed populations and2449 source hashes audited. Automatic sorted/deduplicated
