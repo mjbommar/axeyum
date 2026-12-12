@@ -1685,6 +1685,13 @@ impl SourceStringSatProblem {
 
     /// Whether `witness` re-evaluates every original source assertion to true.
     pub fn replays(&self, witness: &SourceStringWitness) -> bool {
+        if witness
+            .strings
+            .iter()
+            .any(|(_, word)| word.iter().any(|&code| code > SMTLIB_MAX_CODE_POINT))
+        {
+            return false;
+        }
         let string_symbols: BTreeSet<SymbolId> =
             witness.strings.iter().map(|(symbol, _)| *symbol).collect();
         let integer_symbols: BTreeSet<SymbolId> =
@@ -9673,50 +9680,38 @@ const SMTLIB_MAX_CODE_POINT: u32 = 0x2_FFFF;
 /// route expanded escapes, so `"\u{62}"` was six raw bytes `\ u { 6 2 }` — a wrong
 /// verdict against the regex side, which does expand them).
 ///
-/// Returns `None` if an escape names a code point above [`SMTLIB_MAX_CODE_POINT`],
+/// Returns `None` if a literal or escape contains a code point above [`SMTLIB_MAX_CODE_POINT`],
 /// so the caller declines the literal instead of emitting a truncated character.
 pub(crate) fn decode_string_code_points(inner: &str) -> Option<Vec<u32>> {
-    let chars: Vec<char> = inner.chars().collect();
-    let mut out: Vec<u32> = Vec::new();
-    let mut i = 0;
-    while i < chars.len() {
-        // A `\u{h…}` / `\uhhhh` escape, or a literal backslash if neither matches.
-        if chars[i] == '\\' && chars.get(i + 1) == Some(&'u') {
-            let after = i + 2;
-            if chars.get(after) == Some(&'{') {
-                if let Some(close) = chars[after + 1..].iter().position(|&c| c == '}') {
-                    let hex: String = chars[after + 1..after + 1 + close].iter().collect();
-                    if (1..=5).contains(&hex.len())
-                        && let Ok(v) = u32::from_str_radix(&hex, 16)
-                    {
-                        if v > SMTLIB_MAX_CODE_POINT {
-                            return None;
-                        }
-                        out.push(v);
-                        i = after + 1 + close + 1;
-                        continue;
-                    }
-                }
-            } else if after + 4 <= chars.len() {
-                let hex: String = chars[after..after + 4].iter().collect();
-                if let Ok(v) = u32::from_str_radix(&hex, 16) {
-                    if v > SMTLIB_MAX_CODE_POINT {
-                        return None;
-                    }
-                    out.push(v);
-                    i = after + 4;
-                    continue;
-                }
-            }
-            // Not a well-formed `\u` escape: a literal backslash.
-            out.push(u32::from('\\'));
-            i += 1;
-        } else {
-            out.push(chars[i] as u32);
-            i += 1;
+    let mut rest = inner;
+    let mut out = Vec::new();
+    while let Some(ch) = rest.chars().next() {
+        let (code, consumed) =
+            decode_unicode_escape(rest).unwrap_or_else(|| (u32::from(ch), ch.len_utf8()));
+        if code > SMTLIB_MAX_CODE_POINT {
+            return None;
         }
+        out.push(code);
+        rest = &rest[consumed..];
     }
     Some(out)
+}
+
+/// Return the value and ASCII byte count only for a syntactic escape.
+/// Bound lookahead even for long runs of unterminated braced prefixes.
+/// Checking hex digits explicitly excludes the '+' accepted by `from_str_radix`.
+fn decode_unicode_escape(text: &str) -> Option<(u32, usize)> {
+    let tail = text.strip_prefix(r"\u")?;
+    let (digits, consumed) = if let Some(body) = tail.strip_prefix('{') {
+        let end = body.bytes().take(6).position(|b| b == b'}')?;
+        (&body[..end], end + 4)
+    } else {
+        (tail.get(..4)?, 6)
+    };
+    if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
+    Some((u32::from_str_radix(digits, 16).ok()?, consumed))
 }
 
 /// The byte-model bytes of an SMT-LIB string literal's inner text (see
@@ -9726,7 +9721,7 @@ pub(crate) fn decode_string_code_points(inner: &str) -> Option<Vec<u32>> {
 /// never a wrong verdict from a truncated character.
 fn string_literal_bytes(inner: &str) -> Result<Vec<u8>, SmtError> {
     let code_points = decode_string_code_points(inner).ok_or_else(|| {
-        SmtError::Unsupported("string literal escape names a code point above U+2FFFF".to_owned())
+        SmtError::Unsupported("string literal contains a code point above U+2FFFF".to_owned())
     })?;
     code_points
         .iter()
@@ -22062,6 +22057,19 @@ mod string_escape_tests {
     }
 
     #[test]
+    fn source_replay_checks_the_alphabet_even_for_unused_variables() {
+        let forms = read_all("(declare-const x String)(assert true)(check-sat)").unwrap();
+        let problem = build_source_string_sat_problem(&mut TermArena::new(), &forms).unwrap();
+        let mut witness = super::SourceStringWitness {
+            strings: vec![(problem.strings[0].symbol, vec![0x2ffff])],
+            integers: vec![],
+        };
+        assert!(problem.replays(&witness));
+        witness.strings[0].1.push(0x30000);
+        assert!(!problem.replays(&witness));
+    }
+
+    #[test]
     fn source_sat_evaluator_matches_reference_string_semantics_exhaustively() {
         let declarations = read_all(
             r"(declare-fun x () String)
@@ -24954,6 +24962,31 @@ mod string_escape_tests {
             Some(vec![0x5c, u32::from(b'n')])
         );
         assert_eq!(decode_string_code_points("\\"), Some(vec![0x5c]));
+    }
+
+    #[test]
+    fn certificate_literal_requires_doubled_inner_quotes() {
+        use crate::string_literal_code_points as decode;
+        assert_eq!(decode("\"a\"b\""), None);
+        assert_eq!(decode("\"\"\""), None);
+        assert_eq!(decode("\"a\"\"b\""), Some(vec![97, 34, 98]));
+        assert_eq!(decode("\"\"\"\""), Some(vec![34]));
+    }
+
+    #[test]
+    fn malformed_escape_keeps_literal_characters() {
+        for raw in [r"\u+041", r"\u{+41}", r"\u{000041}", r"\u{1234"] {
+            assert_eq!(
+                decode_string_code_points(raw),
+                Some(raw.chars().map(u32::from).collect())
+            );
+        }
+    }
+
+    #[test]
+    fn direct_character_obeys_the_escape_limit() {
+        assert_eq!(decode_string_code_points("\u{2ffff}"), Some(vec![0x2ffff]));
+        assert_eq!(decode_string_code_points("\u{30000}"), None);
     }
 
     #[test]

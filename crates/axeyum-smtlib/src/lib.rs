@@ -61,7 +61,7 @@ use axeyum_ir::IrError;
 
 /// The Unicode code points of an SMT-LIB string-literal token — the atom as the
 /// reader produced it, **surrounding quotes included** — or `None` when `atom` is
-/// not a well-formed string literal (or an escape names a code point above
+/// not a well-formed string literal (or contains a code point above
 /// `\u{2FFFF}`, which SMT-LIB does not have).
 ///
 /// This is the one decoder every route already shares internally (the byte-model
@@ -76,8 +76,16 @@ pub fn string_literal_code_points(atom: &str) -> Option<Vec<u32>> {
     if atom.len() < 2 || !atom.starts_with('"') || !atom.ends_with('"') {
         return None;
     }
-    let inner = atom[1..atom.len() - 1].replace("\"\"", "\"");
-    parse::decode_string_code_points(&inner)
+    let inner = &atom[1..atom.len() - 1];
+    let mut rest = inner;
+    while let Some((_, suffix)) = rest.split_once('"') {
+        rest = suffix.strip_prefix('"')?;
+    }
+    if rest.len() == inner.len() {
+        parse::decode_string_code_points(inner)
+    } else {
+        parse::decode_string_code_points(&inner.replace("\"\"", "\""))
+    }
 }
 
 /// Errors from SMT-LIB reading.

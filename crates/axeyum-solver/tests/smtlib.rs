@@ -2701,3 +2701,20 @@ fn bounded_string_optimization_cannot_certify_infeasibility_or_optimality() {
         }
     }
 }
+
+#[test]
+fn string_escapes_require_unsigned_hex_digits() {
+    for (literal, expected) in [
+        (r"\u+041", false),
+        (r"\u{+41}", false),
+        (r"\u0041", true),
+        (r"\u{41}", true),
+    ] {
+        let input = format!(r#"(set-logic QF_S)(assert (= "{literal}" "A"))(check-sat)"#);
+        let outcome = run(&input).result;
+        assert!(matches!(
+            (expected, outcome),
+            (true, CheckResult::Sat(_)) | (false, CheckResult::Unsat)
+        ));
+    }
+}
