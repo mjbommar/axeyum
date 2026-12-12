@@ -24,15 +24,18 @@ SMT382 PASS,including8192-deep linear-token output and early sink refusal.
 Clippy v1 rejected test constant placement; corrected,v2 all-target PASS.
 ADR7240:whole-script fallible native sink,including preamble/parameter lists,
 shared definitions and assertions. Every-byte-boundary refusal regression;
-SMT383 and all-target Clippy PASS. No WASM export API yet. Numeric/sort/name
-pre-admission,planning/work/storage limits and scope/namespace review remain.
+SMT383 and all-target Clippy PASS. No WASM export API yet.
+ADR7340 native write_script_with_limits:node/edge/name/sort/precision admission,
+live numeric formatting work/storage,and output cap. SMT387 and Clippy PASS;
+binding85534 running. Logical accounts,not allocator/time guarantees. Native
+isolated guard controls,portable adapter/name mapping and validation pending.
 
 Required frontdoor suites PASS:corpus2,online48,fixed-splice82,stoi13,word13.
 Full solver release serial16G2012 PASS; frontier12 PASS. Broad full solver
 began before final parser changes:current-source rerun still required. Earlier
 8G debug jobs OOM; policy test parallel failure cause unresolved (isolated pass).
-Current-source full solver then workspace release driver20358 running at a11f
-source frame; newer whole-script sink not covered. MSRV/fact replay/final
+Driver20358:a11f full solver2012 PASS(285.03s),workspace release now running;
+newer writer/admission not covered by that full run. MSRV/fact replay/final
 integration remain incomplete.
 
 Earlier FP/conversion/model finite frames and remaining audit gaps are in notes.

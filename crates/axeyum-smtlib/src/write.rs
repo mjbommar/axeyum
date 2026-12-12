@@ -9,6 +9,10 @@ use std::collections::{HashMap, HashSet};
 
 use axeyum_ir::{ArraySortKey, FuncId, Op, Sort, SortId, TermArena, TermId, TermNode};
 
+#[path = "write_admission.rs"]
+mod admission;
+pub use admission::{ExportLimit, ExportLimits, write_script_with_limits};
+
 /// Renders `assertions` as a complete SMT-LIB script
 /// (`set-logic` … `check-sat`).
 ///
@@ -40,6 +44,16 @@ pub fn write_script_into(
     assertions: &[TermId],
     out: &mut impl std::fmt::Write,
 ) -> std::fmt::Result {
+    write_script_in(arena, assertions, out, &mut admission::Budget::unlimited())
+}
+
+fn write_script_in(
+    arena: &TermArena,
+    assertions: &[TermId],
+    out: &mut impl std::fmt::Write,
+    budget: &mut admission::Budget,
+) -> std::fmt::Result {
+    budget.roots(assertions.len())?;
     // Count uses to find shared interior nodes (iterative).
     let mut uses: HashMap<TermId, u32> = HashMap::new();
     let mut stack: Vec<TermId> = assertions.to_vec();
@@ -52,10 +66,12 @@ pub fn write_script_into(
         if seen.contains(&t) {
             continue;
         }
+        budget.node(arena, t)?;
         seen.insert(t);
         match arena.node(t) {
             TermNode::Symbol(s) => {
                 let (name, sort) = arena.symbol(*s);
+                budget.name(name)?;
                 collect_uninterpreted_sort(arena, sort, &mut uninterpreted_sorts);
                 symbols.push((name.to_owned(), sort));
             }
@@ -63,14 +79,19 @@ pub fn write_script_into(
                 if let Op::Apply(func) = op
                     && seen_functions.insert(*func)
                 {
-                    let (_, params, result) = arena.function(*func);
+                    let (name, params, result) = arena.function(*func);
+                    budget.name(name)?;
+                    budget.roots(params.len())?;
+                    budget.sort(arena, result)?;
                     for &sort in params {
+                        budget.sort(arena, sort)?;
                         collect_uninterpreted_sort(arena, sort, &mut uninterpreted_sorts);
                     }
                     collect_uninterpreted_sort(arena, result, &mut uninterpreted_sorts);
                     functions.push(*func);
                 }
                 for &a in &**args {
+                    budget.edge()?;
                     *uses.entry(a).or_insert(0) += 1;
                     stack.push(a);
                 }
@@ -83,8 +104,9 @@ pub fn write_script_into(
             | TermNode::RealConst(_) => {}
         }
     }
+    budget.naming()?;
     symbols.sort_by(|a, b| a.0.cmp(&b.0));
-    functions.sort_by_key(|f| arena.function(*f).0.to_owned());
+    functions.sort_by(|a, b| arena.function(*a).0.cmp(arena.function(*b).0));
     let mut used_names: HashSet<String> = symbols.iter().map(|(name, _)| name.clone()).collect();
     // Generated definitions share the term namespace with declared functions.
     used_names.extend(
@@ -110,7 +132,7 @@ pub fn write_script_into(
                 "(define-fun {escaped_name} () {} ",
                 sort_str(arena, arena.sort_of(t))
             )?;
-            render_node_into(arena, t, &names, out)?;
+            render_node_in(arena, t, &names, out, budget)?;
             out.write_str(")\n")?;
             names.insert(t, escaped_name);
         }
@@ -120,7 +142,7 @@ pub fn write_script_into(
         if let Some(name) = names.get(&t) {
             out.write_str(name)?;
         } else {
-            render_node_into(arena, t, &names, out)?;
+            render_node_in(arena, t, &names, out, budget)?;
         }
         out.write_str(")\n")?;
     }
@@ -391,11 +413,23 @@ enum RenderPiece {
 /// Emits directly to the sink without retaining rendered ancestor strings.
 /// The stack holds term references and fixed punctuation, never subtree text.
 #[allow(clippy::too_many_lines)]
+#[cfg(test)]
 fn render_node_into(
     arena: &TermArena,
     root: TermId,
     names: &HashMap<TermId, String>,
     out: &mut impl std::fmt::Write,
+) -> std::fmt::Result {
+    render_node_in(arena, root, names, out, &mut admission::Budget::unlimited())
+}
+
+#[allow(clippy::too_many_lines)]
+fn render_node_in(
+    arena: &TermArena,
+    root: TermId,
+    names: &HashMap<TermId, String>,
+    out: &mut impl std::fmt::Write,
+    budget: &mut admission::Budget,
 ) -> std::fmt::Result {
     let mut stack = vec![RenderPiece::Term(root)];
     while let Some(piece) = stack.pop() {
@@ -412,6 +446,7 @@ fn render_node_into(
             out.write_str(name)?;
             continue;
         }
+        budget.render(arena, t)?;
         match arena.node(t) {
             TermNode::BoolConst(value) => write!(out, "{value}")?,
             TermNode::BvConst { width, value } => write!(out, "(_ bv{value} {width})")?,

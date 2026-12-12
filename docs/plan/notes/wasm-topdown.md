@@ -2494,3 +2494,36 @@ terminal0,log `/var/tmp/axeyum-wasm-export-script-sink-clippy-v1.log` PASS.
 Broad gate driver20358 was started at a11f10658:serial release full solver16G
 then workspace release lib. That source frame predates whole-script sink;
 source applicability must remain explicit.
+
+### Native export admission, 2026-12-12
+
+ADR7340/native `write_script_with_limits` adds typed ExportLimits/ExportLimit:
+reachable nodes,argument edges,numeric component precision,source-name bytes,
+expanded sort components,work,storage and appended output. Node/edge metadata
+is admitted before growth; names before copies; sort expansion uses an iterative
+preflight and declines depth>128 before recursive legacy formatting. Promoted
+component_bits reads metadata without materializing pooled values. Numeric
+conversion work/scratch are charged live per rendered occurrence. Output is
+fallible and partial output is discarded; allocation refusal is Storage.
+Logical reservations are conservative accounts,not a measured allocator or
+hard CPU/time guarantee. Explicit address/edge/counter restrictions decline.
+Unlimited writer behavior stays available; function-name sorting borrows names.
+
+Tests cover all eight allowances,exact output boundary,ordinary promoted-real
+formatting work,unused arena terms and overdeep interned sort refusal. Initial
+test fixtures needed correction:borrow String names for bv_var; construct nested
+array symbols through general declare rather than scalar-component convenience
+builder; use a variable equality because parsed identical constants fold true.
+These were fixture errors,not native product findings. Logs v2/v3 compilefail,
+v4 100pass/2fail retained. Final native v5 controller92981 terminal0:
+`/var/tmp/axeyum-wasm-export-admission-native-v5.log`,102+16+5+5+258+1=387PASS,
+zero failed/ignored/filtered. Clippy v1 rejected wildcard import and missing
+unit-branch semicolon; corrected. V2 controller86954 terminal0 all-target
+-D warnings PASS,`/var/tmp/axeyum-wasm-export-admission-clippy-v2.log`.
+Binding controller85534/log
+`/var/tmp/axeyum-wasm-export-admission-binding-v1.log` running at this update.
+Isolated budget-guard controls and portable native-export adapter remain next;
+no new public WASM export or semantic-parity claim.
+
+Driver20358 a11f full solver terminal summary2012PASS285.03s; workspace
+release stage started. Later writer/admission changes are outside that full run.
