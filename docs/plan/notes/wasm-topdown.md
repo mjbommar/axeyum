@@ -1270,3 +1270,18 @@ Current native IR/query broad suite completed0:289 unit/integration tests plus
 prepared debug runner uses167 source assertions and restores measured release
 package in finally. Current-source debug runtime and final broad integration
 remain pending. These finite cases are not universal soundness or parity claims.
+
+Current-source debug validation completed0: actual WASM debug build and target
+Clippy PASS;22291 Node/22291 Chromium and430 fresh UI checks PASS. Runner restored
+the measured current release package in finally. Independent debug audit rechecked
+all product/runtime source hashes, raw artifact, every stage/log and release
+restoration, preserving runtime sources. Combined audit:
+`/var/tmp/axeyum-wasm-source-function-combined-v1-audit.json`.
+It binds native279, IR/query294 including doctests, both profiles22291 per runtime,
+UI transfer/fresh-debug evidence and exact signature-control death to one product
+source hash. The debug receipt's human scope sentence retained an older native269
+reference; the audit explicitly uses current native279 evidence and validates the
+runtime fields/source hashes directly. Raw historical receipts were not rewritten.
+This closes finite validation for the supported scalar source-function workflow;
+whole Axeyum migration, remaining sorts/providers and current broad integration
+remain unfinished. No push/deploy or kernel theorem admission occurred.

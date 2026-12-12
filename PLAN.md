@@ -129,7 +129,8 @@ integer/Real/129-bit BV model export/reimport across three policies. Initial
 source runtime22228 and430UI PASS. UI430 transfer to expanded matrix explicitly
 audited through identical artifacts/package/UI sources; no UI rerun claimed.
 Independent source/artifact/log/local-package audits and retained case snapshots
-PASS. Debug build/Clippy62005 live; current-source debug runtime remains pending.
+PASS. Current debug build/target Clippy and22291 checks per Node/Chromium plus
+430 fresh UI PASS. Release package restoration and combined audit PASS.
 Signature guard control kills exactly1/9 with independent exact-edit/log/
 population audit PASS. Ambiguous initial control was cancelled, not validated.
 Boundary precision and constructor row controls are earlier separate receipts.
@@ -140,7 +141,7 @@ Frozen aac broad frame:2011 full solver tests/workspace build PASS; kernel809272
 still live and advanced to rat geometry. This old frame does not validate current
 IR changes. Workspace/frontdoor/frontier/repaired-predicate/ledger gates remain
 incomplete; main aggregate failed ledger replay.
-Next: current debug/runtime and broad integration; remaining sorts/aggregate
+Next: broad integration; remaining sorts/aggregate
 congruence, rewrites/lowering, kernel APIs, CAS parity, consumers/search.
 [Evidence and next contracts](docs/plan/notes/wasm-topdown.md).
 
