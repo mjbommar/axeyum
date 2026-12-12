@@ -8,6 +8,8 @@ import sys
 import time
 
 ARCHIVE = Path("bench-results/solver-review-20261212/literals.jsonl.gz")
+PAIRS = runpy.run_path(str(Path(__file__).with_name("solver-review-pairs.py")))
+WATCHDOG = 60
 FIELDS = {
     "report": "kind fragment produce_ns retained_ns retained fresh changed trust",
     "proof": "availability produce_ns bytes plain arithmetic damaged",
@@ -17,9 +19,10 @@ FIELDS = {
 def probe(binary, mode, source):
     start = time.monotonic_ns()
     try:
-        run = subprocess.run([binary, mode], input=source, capture_output=True, timeout=10)
+        run = subprocess.run([binary, mode], input=source, capture_output=True,
+                             env=PAIRS["worker_environment"](), timeout=WATCHDOG)
     except subprocess.TimeoutExpired:
-        return {"status": "timeout"}
+        return dict(status="timeout", elapsed_ns=time.monotonic_ns() - start)
     elapsed = time.monotonic_ns() - start
     if run.returncode:
         return dict(status="error", code=run.returncode, message=run.stderr.decode()[:512],
@@ -38,24 +41,39 @@ def acceptable(report, proof):
     if report["status"] != "returned" or proof["status"] not in ("returned", "absent"):
         return False
     if proof["status"] == "returned" and (
-        proof["damaged"] != "false" or "true" not in (proof["plain"], proof["arithmetic"])
+        proof["availability"] != "present" or proof["damaged"] != "false" or "true" not in (proof["plain"], proof["arithmetic"])
     ):
         return False
+    if report["changed"] == "Ok(Verified)":
+        return False
     if report["kind"] in ("unknown", "unsat-uncertified"):
-        return (report["retained"] == report["fresh"]
-                and report["fresh"].startswith("Ok(NothingToCheck("))
+        reason = "Undecided" if report["kind"] == "unknown" else "UncertifiedUnsat"
+        return report["retained"] == report["fresh"] == f"Ok(NothingToCheck({reason}))"
     return (report["kind"].startswith("unsat-")
             and report["retained"] == report["fresh"] == "Ok(Verified)"
             and report["changed"] == "Ok(Failed)")
 
 
-def main(binary):
+def main():
+    revision = PAIRS["revision"]()
+    if subprocess.check_output(["git", "status", "--porcelain", "--", __file__]):
+        sys.exit("uncommitted evidence diagnostic")
+    output = subprocess.check_output([
+        "cargo", "build", "--locked", "--release", "-p", "axeyum-solver",
+        "--features", "full", "--example", "review_evidence",
+        "--message-format=json-render-diagnostics",
+    ], text=True)
+    binary, = (Path(item["executable"]) for item in map(json.loads, output.splitlines())
+               if item.get("executable") and item["target"]["name"] == "review_evidence"
+               and item["target"]["kind"] == ["example"])
+    if PAIRS["revision"]() != revision:
+        sys.exit("build inputs changed")
     load = runpy.run_path(str(Path(__file__).with_name("solver-review-route-coverage.py")))["validated_blocks"]
     blocks = [b for b in load(ARCHIVE) if b["category"] == "unsat-unchecked"]
     if len(blocks) != 88 or len({b["sha256"] for b in blocks}) != 88:
         raise ValueError("unexpected UNSAT population")
     digest = sha256(binary.read_bytes()).hexdigest()
-    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    archive_digest = sha256(ARCHIVE.read_bytes()).hexdigest()
     failures = 0
     for block in blocks:
         path = block["path"]
@@ -66,9 +84,10 @@ def main(binary):
         ok = acceptable(**results)
         failures += not ok
         print(json.dumps(dict(path=path, sha256=block["sha256"], revision=revision,
-                              binary_sha256=digest, controls_ok=ok, **results)), flush=True)
+                              binary_sha256=digest, archive_sha256=archive_digest,
+                              worker_timeout_s=WATCHDOG, controls_ok=ok, **results)), flush=True)
     return int(failures != 0)
 
 
 if __name__ == "__main__":
-    sys.exit(main(Path(sys.argv[1])))
+    sys.exit(main())
