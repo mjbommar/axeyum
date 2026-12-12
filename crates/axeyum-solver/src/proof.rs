@@ -146,32 +146,7 @@ impl UnsatProof {
         arena: &TermArena,
         assertions: &[TermId],
     ) -> Result<bool, SolverError> {
-        for &term in assertions {
-            if arena.sort_of(term) != Sort::Bool {
-                return Err(SolverError::NonBooleanAssertion(term));
-            }
-        }
-        if let Some((term, op)) = first_unsupported_op(arena, assertions) {
-            return Err(SolverError::Unsupported(format!(
-                "term #{} uses unsupported pure-Rust BV operator {op:?}",
-                term.index()
-            )));
-        }
-        if let Some((term, sort)) = first_unsupported_sort(arena, assertions) {
-            return Err(SolverError::Unsupported(format!(
-                "term #{} has sort {sort} the pure-Rust BV backend cannot bit-blast",
-                term.index()
-            )));
-        }
-        let lowering = lower_terms(arena, assertions)
-            .map_err(|error| SolverError::Backend(format!("bit-blasting failed: {error}")))?;
-        let roots = lowering
-            .roots()
-            .iter()
-            .map(|root| root.bits()[0])
-            .collect::<Vec<_>>();
-        let encoding = tseitin_encode(lowering.aig(), &roots)
-            .map_err(|error| SolverError::Backend(format!("CNF encoding failed: {error}")))?;
+        let encoding = qf_bv_cnf_encoding(arena, assertions)?;
         if encoding.formula().to_dimacs() != self.dimacs {
             return Ok(false);
         }
@@ -768,6 +743,15 @@ pub fn export_qf_aufbv_unsat_proof_within(
     assertions: &[TermId],
     deadline: Option<Instant>,
 ) -> Result<UnsatProofOutcome, SolverError> {
+    let eliminated = reduce_aufbv(arena, assertions)?;
+    export_qf_bv_unsat_proof_within(arena, &eliminated, deadline)
+}
+
+/// Reproduce the trusted reduction without launching another proof search.
+pub(crate) fn reduce_aufbv(
+    arena: &mut TermArena,
+    assertions: &[TermId],
+) -> Result<Vec<TermId>, SolverError> {
     let array_elim = eliminate_arrays(arena, assertions).map_err(|error| match error {
         ArrayElimError::Unsupported(what) => SolverError::Unsupported(what),
         ArrayElimError::Ir(inner) => SolverError::Backend(inner.to_string()),
@@ -777,8 +761,7 @@ pub fn export_qf_aufbv_unsat_proof_within(
         FuncElimError::Unsupported(what) => SolverError::Unsupported(what),
         FuncElimError::Ir(inner) => SolverError::Backend(inner.to_string()),
     })?;
-    let eliminated = func_elim.assertions().to_vec();
-    export_qf_bv_unsat_proof_within(arena, &eliminated, deadline)
+    Ok(func_elim.assertions().to_vec())
 }
 
 /// Like [`export_qf_bv_unsat_proof`] but for **`QF_UFBV`** (uninterpreted
@@ -842,9 +825,9 @@ pub fn export_qf_lia_unsat_proof(
         Err(IntBlastError::Ir(inner)) => return Err(SolverError::Backend(inner.to_string())),
     };
     // Fail-closed against restricting guards: when the blast added any
-    // no-overflow (faithful-product) side-constraints, the resulting `QF_BV`
+    // no-overflow (product or additive) side-constraints, the resulting `QF_BV`
     // query is a *strict restriction* of the original (it prunes wrapping
-    // products to steer the `sat` search). A DRAT refutation of that restricted
+    // operations to steer the `sat` search). A DRAT refutation of that restricted
     // query therefore does NOT establish `unsat` of the original integer
     // formula — exporting it would be a wrong `unsat` proof. So we decline to a
     // sound `Inconclusive` rather than certify a refutation we cannot transfer.

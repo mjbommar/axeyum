@@ -1113,7 +1113,7 @@ impl Evidence {
             // text and ran the forward checker independently, which is how the
             // consumer path silently kept the superlinear checker after the
             // producer stopped using it.
-            Evidence::Unsat(Some(proof)) => proof.recheck_for_bool_terms(arena, assertions),
+            Evidence::Unsat(Some(proof)) => check_clausal_evidence(arena, assertions, proof),
             Evidence::UnsatTermLevel { max_total_bits, .. } => {
                 // Re-run the reduction-free enumeration; it must again find no
                 // satisfying assignment.
@@ -2022,6 +2022,39 @@ fn check_fifo_bc04_evidence(
     cert: &FifoBc04Certificate,
 ) -> bool {
     crate::array_fifo::fifo_bc04_refutation(arena, assertions).is_some_and(|fresh| fresh == *cert)
+}
+
+/// Reproduce the trusted reductions used by `reduction_unsat_certificate`.
+/// The common pure-BV case needs no arena clone. Keep malformed proof
+/// errors distinct from source mismatches.
+fn check_clausal_evidence(
+    arena: &TermArena,
+    assertions: &[TermId],
+    proof: &UnsatProof,
+) -> Result<bool, SolverError> {
+    match proof.recheck_for_bool_terms(arena, assertions) {
+        Err(SolverError::Unsupported(_)) => {}
+        result => return result,
+    }
+    let (array, function, datatype) = reduction_fragment_flags(arena, assertions);
+    if !(array || function || datatype) {
+        return Ok(false);
+    }
+    let mut scratch = arena.clone();
+    if (array || function)
+        && let Ok(terms) = crate::proof::reduce_aufbv(&mut scratch, assertions)
+    {
+        match proof.recheck_for_bool_terms(&scratch, &terms) {
+            Err(SolverError::Unsupported(_)) => {}
+            result => return result,
+        }
+    }
+    if datatype
+        && let Ok(terms) = axeyum_rewrite::simplify_datatypes(&mut scratch, assertions)
+    {
+        return proof.recheck_for_bool_terms(&scratch, &terms);
+    }
+    Ok(false)
 }
 
 fn check_sos_evidence(

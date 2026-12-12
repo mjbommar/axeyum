@@ -181,12 +181,16 @@ fn qf_aufbv_unsat_exports_a_recheckable_certificate() {
         check_drat(&formula, &steps).expect("re-check runs"),
         "exported DRAT must refute the array+function-reduced CNF"
     );
+    let evidence = axeyum_solver::Evidence::Unsat(Some(proof));
+    assert!(evidence.check(&arena, &[a_eq_b, f_ne]).unwrap());
+    assert!(!evidence.check(&arena, &[f_ne]).unwrap());
 }
 
 #[test]
 fn bounded_qf_lia_unsat_exports_a_recheckable_certificate() {
-    // x + 2 == 5 (x == 3) and x == 0 is unsat. Bit-blasted at width 8, the
-    // resulting QF_BV CNF's DRAT refutation is exported and re-checked.
+    // ADR-1937 guards addition by default. A proof of the restricted
+    // blast alone cannot transfer. Check the equivalent unguarded pair
+    // too, so the positive certificate test always runs.
     use axeyum_ir::Sort;
     use axeyum_solver::export_qf_lia_unsat_proof;
 
@@ -200,7 +204,15 @@ fn bounded_qf_lia_unsat_exports_a_recheckable_certificate() {
     let sum_eq_5 = arena.eq(sum, five).unwrap();
     let x_eq_0 = arena.eq(x, zero).unwrap();
 
-    let outcome = export_qf_lia_unsat_proof(&mut arena, &[sum_eq_5, x_eq_0], 8).unwrap();
+    let guarded = export_qf_lia_unsat_proof(&mut arena, &[sum_eq_5, x_eq_0], 8).unwrap();
+    if axeyum_rewrite::additive_no_overflow_armed() {
+        assert!(matches!(guarded, UnsatProofOutcome::Inconclusive));
+    } else {
+        assert!(matches!(guarded, UnsatProofOutcome::Proved(_)));
+    }
+    let three = arena.int_const(3);
+    let x_eq_3 = arena.eq(x, three).unwrap();
+    let outcome = export_qf_lia_unsat_proof(&mut arena, &[x_eq_3, x_eq_0], 8).unwrap();
     let UnsatProofOutcome::Proved(proof) = outcome else {
         panic!("expected an unsat certificate, got {outcome:?}");
     };
@@ -267,4 +279,8 @@ fn datatype_unsat_exports_a_recheckable_certificate() {
         check_drat(&formula, &steps).expect("re-check runs"),
         "exported DRAT must refute the datatype-simplified CNF"
     );
+    let evidence = axeyum_solver::Evidence::Unsat(Some(proof));
+    assert!(evidence.check(&arena, &[is_green]).unwrap());
+    let is_red = arena.dt_test(red, red_t).unwrap();
+    assert!(!evidence.check(&arena, &[is_red]).unwrap());
 }
