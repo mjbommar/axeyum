@@ -402,14 +402,25 @@ pub(crate) fn int_witness_body(
     assertion: TermId,
 ) -> Option<(SymbolId, TermId, bool)> {
     let (binder, body, expected) = match arena.node(assertion) {
-        TermNode::App { op: Op::Exists(binder), args } => {
+        TermNode::App {
+            op: Op::Exists(binder),
+            args,
+        } => {
             let [body] = &**args else { return None };
             (*binder, *body, true)
         }
-        TermNode::App { op: Op::BoolNot, args } => {
+        TermNode::App {
+            op: Op::BoolNot,
+            args,
+        } => {
             let [inner] = &**args else { return None };
-            let TermNode::App { op: Op::Forall(binder), args } = arena.node(*inner)
-            else { return None };
+            let TermNode::App {
+                op: Op::Forall(binder),
+                args,
+            } = arena.node(*inner)
+            else {
+                return None;
+            };
             let [body] = &**args else { return None };
             (*binder, *body, false)
         }
@@ -425,6 +436,8 @@ pub(crate) fn int_witness_body(
 /// enumeration; assertions without certificates use ordinary evaluator replay.
 /// A direct integer existential or negated universal with a ground matrix
 /// can instead replay a concrete witness stored under the binder symbol.
+/// For one arithmetic universal, exact half-line coverage or nonnegative
+/// squares can establish truth without enumerating the binder.
 ///
 /// # Errors
 ///
@@ -514,6 +527,9 @@ pub fn check_model_with_assignment(
                 )));
             }
             Err(IrError::UnsupportedQuantifierDomain(_)) => {
+                if covers_arithmetic_universal(arena, assertion, assignment) {
+                    continue;
+                }
                 let Some((binder, body, expected)) = int_witness_body(arena, assertion) else {
                     return Ok(false);
                 };
@@ -532,6 +548,157 @@ pub fn check_model_with_assignment(
         }
     }
     Ok(checked_certificates.len() == certificate_count)
+}
+
+/// Sufficient truth sets for a single arithmetic binder. Covering the entire
+/// real line also covers an integer binder. Never infer falsity from a gap.
+enum Coverage {
+    All,
+    Above(Rational, bool),
+    Below(Rational, bool),
+}
+
+fn covers_arithmetic_universal(
+    arena: &TermArena,
+    assertion: TermId,
+    assignment: &Assignment,
+) -> bool {
+    let TermNode::App {
+        op: Op::Forall(binder),
+        args,
+    } = arena.node(assertion)
+    else {
+        return false;
+    };
+    if !matches!(
+        arena.symbol(*binder).1,
+        axeyum_ir::Sort::Int | axeyum_ir::Sort::Real
+    ) {
+        return false;
+    }
+    let [body] = args.as_ref() else { return false };
+    // Bound tree work (including repeated DAG occurrences) before invoking
+    // the recursive affine parser. Admit only total arithmetic and comparisons.
+    let mut stack = vec![(*body, 0)];
+    let mut remaining = 4096;
+    while let Some((term, depth)) = stack.pop() {
+        if remaining == 0 || depth >= 128 {
+            return false;
+        }
+        remaining -= 1;
+        match arena.node(term) {
+            TermNode::Symbol(s) if s == binder => {}
+            TermNode::Symbol(s) => match (arena.symbol(*s).1, assignment.get(*s)) {
+                (axeyum_ir::Sort::Int, Some(Value::Int(_)))
+                | (axeyum_ir::Sort::Real, Some(Value::Real(_))) => {}
+                _ => return false,
+            },
+            TermNode::IntConst(_) | TermNode::RealConst(_) => {}
+            TermNode::App { op, args }
+                if matches!(
+                    op,
+                    Op::IntAdd
+                        | Op::IntSub
+                        | Op::IntMul
+                        | Op::IntNeg
+                        | Op::RealAdd
+                        | Op::RealSub
+                        | Op::RealMul
+                        | Op::RealNeg
+                        | Op::RealLt
+                        | Op::RealLe
+                        | Op::RealGt
+                        | Op::RealGe
+                        | Op::IntLt
+                        | Op::IntLe
+                        | Op::IntGt
+                        | Op::IntGe
+                        | Op::BoolOr
+                ) && args.len() <= 2 =>
+            {
+                stack.extend(args.iter().map(|&t| (t, depth + 1)));
+            }
+            _ => return false,
+        }
+    }
+    let check = |term| arithmetic_coverage(arena, term, *binder, assignment);
+    if let TermNode::App {
+        op: Op::BoolOr,
+        args,
+    } = arena.node(*body)
+        && let [a, b] = args.as_ref()
+    {
+        return match (check(*a), check(*b)) {
+            (Some(Coverage::All), _) | (_, Some(Coverage::All)) => true,
+            (Some(Coverage::Above(lo, lc)), Some(Coverage::Below(hi, hc)))
+            | (Some(Coverage::Below(hi, hc)), Some(Coverage::Above(lo, lc))) => lo
+                .checked_cmp(&hi)
+                .is_some_and(|ord| ord.is_lt() || (ord.is_eq() && (lc || hc))),
+            _ => false,
+        };
+    }
+    matches!(check(*body), Some(Coverage::All))
+}
+
+fn arithmetic_coverage(
+    arena: &TermArena,
+    term: TermId,
+    binder: SymbolId,
+    assignment: &Assignment,
+) -> Option<Coverage> {
+    let TermNode::App { op, args } = arena.node(term) else {
+        return None;
+    };
+    let [a, b] = args.as_ref() else { return None };
+    // Normalize to left < right or left <= right.
+    let (left, right, closed) = match op {
+        Op::IntLt | Op::RealLt => (*a, *b, false),
+        Op::IntLe | Op::RealLe => (*a, *b, true),
+        Op::IntGt | Op::RealGt => (*b, *a, false),
+        Op::IntGe | Op::RealGe => (*b, *a, true),
+        _ => return None,
+    };
+    let zero = matches!(arena.node(left), TermNode::IntConst(0))
+        || matches!(arena.node(left), TermNode::RealConst(v) if v.is_zero());
+    if closed
+        && zero
+        && let TermNode::App {
+            op: Op::IntMul | Op::RealMul,
+            args,
+        } = arena.node(right)
+        && let [x, y] = args.as_ref()
+        && x == y
+    {
+        return Some(Coverage::All);
+    }
+    let diff = Affine::from_term(arena, left)?.sub(&Affine::from_term(arena, right)?)?;
+    let mut constant = diff.constant;
+    let mut slope = Rational::zero();
+    for (id, coeff) in diff.coefficients {
+        let TermNode::Symbol(s) = arena.node(id) else {
+            return None;
+        };
+        if *s == binder {
+            slope = slope.checked_add(coeff)?;
+        } else {
+            let value = match assignment.get(*s)? {
+                Value::Real(v) => v,
+                Value::Int(v) => Rational::integer(v),
+                _ => return None,
+            };
+            constant = constant.checked_add(coeff.checked_mul(value)?)?;
+        }
+    }
+    if slope.is_zero() {
+        let ord = constant.checked_cmp(&Rational::zero())?;
+        return (ord.is_lt() || (closed && ord.is_eq())).then_some(Coverage::All);
+    }
+    let boundary = constant.checked_neg()?.checked_div(slope)?;
+    if slope.checked_cmp(&Rational::zero())?.is_lt() {
+        Some(Coverage::Above(boundary, closed))
+    } else {
+        Some(Coverage::Below(boundary, closed))
+    }
 }
 
 /// Counts certificates only when every one names an assertion in this query.

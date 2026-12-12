@@ -1,0 +1,5 @@
+(set-logic LIA)
+(declare-const c Int)
+(assert (forall ((x Int)) (>= (+ x c) x)))
+(assert (< c 0))
+(check-sat)

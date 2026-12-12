@@ -582,3 +582,99 @@ fn identity_near_miss_does_not_receive_sat_credit() {
         "non-reflexive identity candidate must not receive Sat credit: {result:?}"
     );
 }
+
+#[test]
+fn arithmetic_universals_replay_on_the_source() {
+    for name in ["valid", "square", "trichotomy", "vacuous", "fm-residual"] {
+        let path = format!(
+            "{}/../../bench-results/solver-review-c/quantified/{name}.smt2",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        let mut script = parse_script(&std::fs::read_to_string(path).unwrap()).unwrap();
+        let roots = assertions(&script);
+        let CheckResult::Sat(model) =
+            solve(&mut script.arena, &roots, &SolverConfig::new()).unwrap()
+        else {
+            panic!("{name} should be satisfiable");
+        };
+        assert!(
+            check_model(&script.arena, &roots, &model).unwrap(),
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn universal_replay_checks_free_values_strict_endpoints_and_scope() {
+    for (body, c, expected) in [
+        ("(or (<= x c) (> x 1))", 1, true),
+        ("(or (<= x c) (> x 1))", 0, false),
+        ("(or (< x c) (> x 1))", 1, false),
+        ("(or (> x 1) (< x c))", 2, true),
+        ("(or (> x 1) (> x c))", 2, false),
+        ("(or (>= (* 2 x) c) (<= x 1))", 2, true),
+        ("(or (>= (* 2 x) c) (<= x 1))", 3, false),
+        ("(>= (+ x c) x)", -1, false),
+        ("(>= (* x x) 1)", 0, false),
+        ("(> (* x x) 0)", 0, false),
+        ("(>= (* x c) 0)", 1, false),
+        ("(forall ((y Real)) (> x y))", 0, false),
+        ("(>= x c)", 0, false),
+    ] {
+        let script = parse_script(&format!(
+            "(set-logic NRA)(declare-const c Real)(assert (forall ((x Real)) {body}))(check-sat)"
+        ))
+        .unwrap();
+        let mut model = axeyum_solver::Model::new();
+        let roots = assertions(&script);
+        if body.contains('c') {
+            assert!(!check_model(&script.arena, &roots, &model).unwrap());
+        }
+        for (s, name, _) in script.arena.symbols() {
+            model.set(
+                s,
+                axeyum_ir::Value::Real(Rational::integer(if name == "c" { c } else { 99 })),
+            );
+        }
+        assert_eq!(
+            check_model(&script.arena, &roots, &model).unwrap(),
+            expected,
+            "{body} c={c}"
+        );
+    }
+}
+
+#[test]
+fn real_half_lines_agree_with_exact_cells_in_both_orders() {
+    let mut arena = TermArena::new();
+    let symbol = arena.declare("x", Sort::Real).unwrap();
+    let x = arena.var(symbol);
+    let mut bounds = vec![];
+    for n in -2..=2 {
+        let endpoint = arena.real_ratio(n, 1);
+        bounds.extend([
+            arena.real_lt(x, endpoint).unwrap(),
+            arena.real_le(x, endpoint).unwrap(),
+            arena.real_gt(x, endpoint).unwrap(),
+            arena.real_ge(x, endpoint).unwrap(),
+        ]);
+    }
+    // Include every endpoint, one point in every open cell and both tails.
+    let model = axeyum_solver::Model::new();
+    for &a in &bounds {
+        for &b in &bounds {
+            let body = arena.or(a, b).unwrap();
+            let goal = arena.forall(symbol, body).unwrap();
+            let expected = (-5..=5).all(|k| {
+                let mut values = axeyum_ir::Assignment::new();
+                values.set(symbol, axeyum_ir::Value::Real(Rational::new(k, 2)));
+                axeyum_ir::eval(&arena, body, &values).unwrap() == axeyum_ir::Value::Bool(true)
+            });
+            assert_eq!(
+                check_model(&arena, &[goal], &model).unwrap(),
+                expected,
+                "{a:?} {b:?}"
+            );
+        }
+    }
+}

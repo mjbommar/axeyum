@@ -1238,6 +1238,10 @@ set is mirrored here so the standing register stays the entry point.
 
 ### Solver trace feedback
 
+- [x] How can the original arithmetic universal be checked after ground
+  dispatch drops its binder? [ADR-8448](../09-decisions/adr-8448-arithmetic-universal-model-replay.md)
+  uses exact coverage with the returned free values.
+
 - [x] How can fresh evidence checks preserve arithmetic literal identity and
   avoid expanding oversized Alethe multipliers?
   [ADR-8444](../09-decisions/adr-8444-evidence-replay-budgets.md)
