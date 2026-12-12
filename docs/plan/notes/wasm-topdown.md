@@ -2527,3 +2527,54 @@ no new public WASM export or semantic-parity claim.
 
 Driver20358 a11f full solver terminal summary2012PASS285.03s; workspace
 release stage started. Later writer/admission changes are outside that full run.
+
+### Canonical WASM query export, 2026-12-12
+
+Active worktree moved to `wasm-smtlib-export-2026-12-12`, branch
+`agent/wasm/smtlib-export-2026-12-12`, forked at cf60f7a62. This keeps original
+workspace/control source fixed. Original native binding85534 terminal0:
+328PASS5.76s. Admission controls42153 terminal0:8 population guards plus live
+numeric-work and sort-depth guards,three focused baselines,26build/run calls,
+each mutant kills exactly1 selected test. Independent exact source/edit/hash/
+exit/population classification audit PASS:
+`/var/tmp/axeyum-wasm-export-admission-controls-v1-independent-audit.json`.
+These controls establish cf60,not later canonical/wire changes.
+
+ADR7440 adds native canonical export receipts with disjoint identity-derived
+symbol/function/sort names,stable reachable identity maps and ALL header.
+Legacy source-name output unchanged. Ordinary native same-name user/internal
+symbols produce duplicate source-name declarations; canonical output distinguishes
+them and function names,with all16 Boolean model interpretations independently
+evaluated before/after reparse. Sort mapping covers quoted names and unused
+declarations. Native v2 had fixture u128/value type mismatches; corrected.
+Native v3 controller89798 terminal0:
+`/var/tmp/axeyum-wasm-export-canonical-native-v3.log`,104+16+5+5+258+1=389PASS.
+
+New query_json op export_smtlib reuses full original source admission/planning/
+digest checks and serializes all assertions/assumptions. Maps retain source-node
+aliases and declaration/signature indices,including completions. Mapping work/
+storage and JSON result volume are independently admitted; serializer counting
+sink reserves common envelope space and never returns partial text/maps.
+No solver verdict or kernel admission. Native typed source has no quantifier/
+datatype builders; no arbitrary-native semantic-parity claim.
+
+Binding v1 controller75669 terminal101:330PASS/1FAIL. The test assumed one parsed
+assertion for a Seq declaration. Source review of declare_seq_symbol shows the
+parser packs Seq and inserts one canonical well-formedness assertion in both
+flat/incremental views. Corrected test checks uses_bounded_strings,source syntax
+assert count1 and exact parsed count2 for sequence (1 for Real). Added escaped
+name/result-counter test. V2 controller83492 terminal0,332PASS5.22s:
+`/var/tmp/axeyum-wasm-export-adapter-binding-v2.log`. Native Clippy v1 rejected
+planner line count and one missing unit-branch semicolon; scoped annotation and
+semicolon fixed. Clippy v2 controller9695 terminal0 for SMT/WASM all-target
+-D warnings. Final-source v3 controller83377 running at this update.
+
+`scripts/wasm-export-cases.mjs` added to shared runtime authority; both JS files
+pass node --check. It covers mappings,digests,complete Boolean UNSAT export,
+wide rationals,exact strings,output/result refusals and ceilings. No portable
+execution/build claim yet. User guide and crate README document source maps,
+ALL consumer requirement,limits and serialization assurance.
+
+Final current-source Clippy v3 controller83377 terminal0:SMT/WASM all-target
+-D warnings PASS16.91s. Shared JS module includes serialized-response refusal
+with escaped source names; node syntax checks PASS. Portable runs still pending.

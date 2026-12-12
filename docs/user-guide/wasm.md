@@ -1042,3 +1042,41 @@ also applying. An unassigned symbol's mathematical domain is unrestricted;
 resource declines do not assert a length bound. Balanced literal construction
 keeps native DAG depth logarithmic. String-bearing direct builds share one native
 admitted evaluation memo. Portable validation of these new nodes is pending.
+
+### Typed query export
+
+`query_json` accepts `export_smtlib` with the same typed `source` used by `plan`,
+`solve` and `replay`. The complete original query is exported: assertions and
+assumptions are active; scopes and labels preserve provenance in `plan`.
+
+```js
+const exported = JSON.parse(query_json(JSON.stringify({
+  op: "export_smtlib",
+  source,
+  limits: { output_bytes: 1048576, result_bytes: 2097152 }
+})));
+if (exported.status === "ok") {
+  console.log(exported.smtlib);
+  console.log(exported.symbol_map, exported.function_map);
+}
+```
+
+Symbols, functions and uninterpreted sorts receive distinct names derived from
+native identities. `symbol_map[].source_nodes` lists source variable aliases.
+`function_map[].declarations` indexes the response's `function_signatures` and
+`function_declarations` arrays, including generated completion declarations.
+Use these maps to interpret external models; source names can coincide across
+native namespaces. The script uses `(set-logic ALL)`, which the consuming SMT
+implementation must support.
+
+The export retains `source_sha256`; optional `expected_source_sha256` rejects a
+mismatched source. Its assurance is `native_smtlib_serialization`, without a
+solver verdict or kernel admission. Serialization is not proof evidence.
+
+Capabilities publish default allowances and ceilings for `nodes`, `edges`,
+`numeric_bits`, `name_bytes`, `sort_components`, `work`, `storage`, `output_bytes`
+and `result_bytes`. Existing construction limits apply independently. Work and
+storage are conservative logical accounts, not hard heap/time limits. Exhaustion
+returns `unknown` without partial text or mappings. Excessive ceilings or malformed
+fields return `error`. The response-size allowance includes JSON escaping and
+reserves common envelope space before final serialization.

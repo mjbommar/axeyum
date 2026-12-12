@@ -113,45 +113,38 @@ first. Otherwise work runs in five tracks; within a track, take the first
 unblocked item. Tracks may run in parallel, one lane per item.
 
 **WIP, 2026-12-12.** Full migration across all27 provider roles remains active.
-Active: wasm-topdown-implementation-2026-12-11. Validation checkout:
-wasm-fp-arithmetic-ops-2026-12-11 at e0a9; measured string frame complete.
+Active implementation:wasm-smtlib-export-2026-12-12(branch agent/wasm/smtlib-export-2026-12-12).
+Frozen gate source:wasm-topdown-implementation-2026-12-11 atcf60f7a62.
+Portable validation:wasm-fp-arithmetic-ops-2026-12-11 ate0a9,string frame done.
 
-Typed strings cdc/e0a9:exact code points,balanced literals,concat,length,
-variables,assignment/native-model replay. Debug/release each29859
-Node/Chromium+430UI PASS; independent2486 product/36runtime hash/package audit
-PASS. Cost preflight baseline1/removal1 intended death and independent audit
-PASS. ADR6840/6940; sequence storage controls at5459 independently audited.
+ADR7440:new query_json export_smtlib exports complete original typed query,
+assertions+assumptions,digest/roles and canonical symbol/function/sort mappings.
+Native identities survive same-name user/internal namespaces. ALL header;
+serialization only,no verdict or kernel admission. Typed input has no quantifier/
+datatype builders; arbitrary native writer semantics remain unverified.
+Native SMT389 and binding332 PASS. Native16 Boolean interpretations preserve
+model semantics. Binding v1 330pass/1fail assumed parser assertion count1 for
+Seq declaration; parser adds canonical well-formedness fact. Test now verifies
+source syntax count1 and exact packed assertion count2; v2 all332PASS.
+Clippy v2/v3 all-target PASS. Shared Node/
+Chromium export module added and syntax checked; portable execution pending.
 
-Native export preparation0f0981645/761b6b2fe:exact promoted decimal ingest/
-serialization,checked division fallback,wide observations,qualified empty
-sequences,nullary identifiers and declared-function name reservation.
-SMT381,IR155,binding328 and prior IR/SMT/WASM Clippy PASS. Numeric admission
-exhaustion reaches unknown. Two focused writer guard controls eachkill1 and
-independent source/log/population audit PASS at761b6b2fe.
+Native admission cf60:SMT387,Clippy,binding328 PASS. Ten isolated guard controls
+42153 terminal0,26build/run logs; each focused mutant kills1. Independent exact
+source/edit/log/population audit PASS atcf60. Canonical/wire controls still next.
+Logical resource accounts,not allocator/time guarantees. Earlier native export
+checkpoints0f0981645/761b6b2fe/a11f10658/87f39889e recorded in notes.
 
-ADR7140:replace inline ancestor-string memo with iterative fallible sink;
-SMT382 PASS,including8192-deep linear-token output and early sink refusal.
-Clippy v1 rejected test constant placement; corrected,v2 all-target PASS.
-ADR7240:whole-script fallible native sink,including preamble/parameter lists,
-shared definitions and assertions. Every-byte-boundary refusal regression;
-SMT383 and all-target Clippy PASS. No WASM export API yet.
-ADR7340 native write_script_with_limits:node/edge/name/sort/precision admission,
-live numeric formatting work/storage,and output cap. SMT387 and Clippy PASS;
-binding85534 running. Logical accounts,not allocator/time guarantees. Native
-isolated guard controls,portable adapter/name mapping and validation pending.
+Measured strings e0a9:debug/release each29859Node/Chromium+430UI PASS;
+independent2486 product/36runtime audit PASS. Earlier FP/model frames in notes.
+Required frontdoor suites158PASS; release solver2012+frontier12 PASS historical
+frames. Driver20358 later full2012PASS285.03s,workspace release still compiling
+in frozen old tree; newer canonical/wire source not covered. Earlier8G OOM and
+parallel policy failure remain historical unresolved limitations.
 
-Required frontdoor suites PASS:corpus2,online48,fixed-splice82,stoi13,word13.
-Full solver release serial16G2012 PASS; frontier12 PASS. Broad full solver
-began before final parser changes:current-source rerun still required. Earlier
-8G debug jobs OOM; policy test parallel failure cause unresolved (isolated pass).
-Driver20358:a11f full solver2012 PASS(285.03s),workspace release now running;
-newer writer/admission not covered by that full run. MSRV/fact replay/final
-integration remain incomplete.
-
-Earlier FP/conversion/model finite frames and remaining audit gaps are in notes.
-No push/deployment/full parity or coverage-percent claim. Resource accounts are
-logical,not hard heap/time guarantees. Next:bounded native export,portable new
-parser validation,remaining sorts/transforms/kernel/CAS/consumers and gates.
+Next:freeze/export portable builds+runtimes+independent audits and wire controls;
+remaining sorts/transforms/kernel/CAS/consumers and integration. Workspace/MSRV/
+fact replay/final gates incomplete. No push/deployment/full parity/percent claim.
 [Evidence](docs/plan/notes/wasm-topdown.md).
 
 **Rules-as-code (`WIP`, rules-as-code, 2026-11-09).** 18 U.S.C. § 1030 is lifted

@@ -11,7 +11,12 @@ use axeyum_ir::{ArraySortKey, FuncId, Op, Sort, SortId, TermArena, TermId, TermN
 
 #[path = "write_admission.rs"]
 mod admission;
-pub use admission::{ExportLimit, ExportLimits, write_script_with_limits};
+pub use admission::{
+    ExportLimit, ExportLimits, write_script_canonical_with_limits, write_script_with_limits,
+};
+#[path = "write_names.rs"]
+mod names;
+pub use names::{CanonicalExport, ExportFunction, ExportSort, ExportSymbol};
 
 /// Renders `assertions` as a complete SMT-LIB script
 /// (`set-logic` … `check-sat`).
@@ -44,14 +49,24 @@ pub fn write_script_into(
     assertions: &[TermId],
     out: &mut impl std::fmt::Write,
 ) -> std::fmt::Result {
-    write_script_in(arena, assertions, out, &mut admission::Budget::unlimited())
+    write_script_in(
+        arena,
+        assertions,
+        out,
+        &mut admission::Budget::unlimited(),
+        names::Policy::Source,
+        &mut None,
+    )
 }
 
+#[allow(clippy::too_many_lines)]
 fn write_script_in(
     arena: &TermArena,
     assertions: &[TermId],
     out: &mut impl std::fmt::Write,
     budget: &mut admission::Budget,
+    policy: names::Policy,
+    manifest: &mut Option<names::Manifest>,
 ) -> std::fmt::Result {
     budget.roots(assertions.len())?;
     // Count uses to find shared interior nodes (iterative).
@@ -73,7 +88,15 @@ fn write_script_in(
                 let (name, sort) = arena.symbol(*s);
                 budget.name(name)?;
                 collect_uninterpreted_sort(arena, sort, &mut uninterpreted_sorts);
-                symbols.push((name.to_owned(), sort));
+                let exported_name = policy.symbol(arena, *s);
+                if let Some(manifest) = manifest {
+                    manifest.symbols.push(ExportSymbol {
+                        symbol: *s,
+                        source_name: name.to_owned(),
+                        exported_name: exported_name.clone(),
+                    });
+                }
+                symbols.push((exported_name, sort));
             }
             TermNode::App { op, args } => {
                 if let Op::Apply(func) = op
@@ -88,6 +111,13 @@ fn write_script_in(
                         collect_uninterpreted_sort(arena, sort, &mut uninterpreted_sorts);
                     }
                     collect_uninterpreted_sort(arena, result, &mut uninterpreted_sorts);
+                    if let Some(manifest) = manifest {
+                        manifest.functions.push(ExportFunction {
+                            function: *func,
+                            source_name: name.to_owned(),
+                            exported_name: policy.function(arena, *func),
+                        });
+                    }
                     functions.push(*func);
                 }
                 for &a in &**args {
@@ -112,10 +142,26 @@ fn write_script_in(
     used_names.extend(
         functions
             .iter()
-            .map(|&function| arena.function(function).0.to_owned()),
+            .map(|&function| policy.function(arena, function)),
     );
 
-    write_preamble(arena, &symbols, &functions, uninterpreted_sorts, out)?;
+    if let Some(manifest) = manifest {
+        for &sort in &uninterpreted_sorts {
+            manifest.sorts.push(ExportSort {
+                sort,
+                source_name: arena.uninterpreted_sort_name(sort).to_owned(),
+                exported_name: policy.sort(arena, sort),
+            });
+        }
+    }
+    write_preamble(
+        arena,
+        &symbols,
+        &functions,
+        uninterpreted_sorts,
+        out,
+        policy,
+    )?;
 
     // Emit shared App nodes as defs in ascending id order (children first).
     let mut names: HashMap<TermId, String> = HashMap::new();
@@ -130,9 +176,9 @@ fn write_script_in(
             write!(
                 out,
                 "(define-fun {escaped_name} () {} ",
-                sort_str(arena, arena.sort_of(t))
+                sort_str(arena, arena.sort_of(t), policy)
             )?;
-            render_node_in(arena, t, &names, out, budget)?;
+            render_node_in(arena, t, &names, out, budget, policy)?;
             out.write_str(")\n")?;
             names.insert(t, escaped_name);
         }
@@ -142,7 +188,7 @@ fn write_script_in(
         if let Some(name) = names.get(&t) {
             out.write_str(name)?;
         } else {
-            render_node_in(arena, t, &names, out, budget)?;
+            render_node_in(arena, t, &names, out, budget, policy)?;
         }
         out.write_str(")\n")?;
     }
@@ -155,6 +201,7 @@ fn write_preamble(
     functions: &[FuncId],
     uninterpreted_sorts: HashSet<SortId>,
     out: &mut impl std::fmt::Write,
+    policy: names::Policy,
 ) -> std::fmt::Result {
     // Assemble the quantifier-free logic name from the features present:
     // `QF_` + `A` (arrays) + `UF` (functions/sorts) + arithmetic core.
@@ -192,7 +239,9 @@ fn write_preamble(
     }
     let has_uninterpreted_sorts = !uninterpreted_sorts.is_empty();
     let has_uf = !functions.is_empty() || has_uninterpreted_sorts;
-    let logic = if has_uf && !has_arrays && !has_integers && !has_reals && !has_bitvec {
+    let logic = if policy == names::Policy::Canonical {
+        "ALL".to_owned()
+    } else if has_uf && !has_arrays && !has_integers && !has_reals && !has_bitvec {
         "QF_UF".to_owned()
     } else {
         let arithmetic = if has_reals {
@@ -215,7 +264,7 @@ fn write_preamble(
         writeln!(
             out,
             "(declare-sort {} 0)",
-            symbol_syntax(arena.uninterpreted_sort_name(id))
+            symbol_syntax(&policy.sort(arena, id))
         )?;
     }
     for (name, sort) in symbols {
@@ -223,19 +272,23 @@ fn write_preamble(
             out,
             "(declare-const {} {})",
             symbol_syntax(name),
-            sort_str(arena, *sort)
+            sort_str(arena, *sort, policy)
         )?;
     }
     for &func in functions {
-        let (name, params, result) = arena.function(func);
-        write!(out, "(declare-fun {} (", symbol_syntax(name))?;
+        let (_, params, result) = arena.function(func);
+        write!(
+            out,
+            "(declare-fun {} (",
+            symbol_syntax(&policy.function(arena, func))
+        )?;
         for (index, &sort) in params.iter().enumerate() {
             if index > 0 {
                 out.write_char(' ')?;
             }
-            out.write_str(&sort_str(arena, sort))?;
+            out.write_str(&sort_str(arena, sort, policy))?;
         }
-        writeln!(out, ") {})", sort_str(arena, result))?;
+        writeln!(out, ") {})", sort_str(arena, result, policy))?;
     }
     Ok(())
 }
@@ -364,31 +417,31 @@ fn collect_uninterpreted_sort(arena: &TermArena, sort: Sort, out: &mut HashSet<S
 /// therefore decline those sorts rather than print the placeholder — see
 /// `axeyum_solver::SmtLibResponse`.
 pub fn sort_text(arena: &TermArena, sort: Sort) -> String {
-    sort_str(arena, sort)
+    sort_str(arena, sort, names::Policy::Source)
 }
 
-fn sort_str(arena: &TermArena, sort: Sort) -> String {
+fn sort_str(arena: &TermArena, sort: Sort, policy: names::Policy) -> String {
     match sort {
         Sort::Bool => "Bool".to_owned(),
         Sort::BitVec(w) => format!("(_ BitVec {w})"),
         Sort::Array { index, element } => {
             format!(
                 "(Array {} {})",
-                array_sort_key_str(arena, index),
-                array_sort_key_str(arena, element)
+                array_sort_key_str(arena, index, policy),
+                array_sort_key_str(arena, element, policy)
             )
         }
         Sort::Int => "Int".to_owned(),
         Sort::Real => "Real".to_owned(),
         Sort::RoundingMode => "RoundingMode".to_owned(),
         Sort::Datatype(id) => format!("(Datatype {})", id.index()),
-        Sort::Uninterpreted(id) => symbol_syntax(arena.uninterpreted_sort_name(id)),
+        Sort::Uninterpreted(id) => symbol_syntax(&policy.sort(arena, id)),
         Sort::Float { exp, sig } => format!("(_ FloatingPoint {exp} {sig})"),
-        Sort::Seq(element) => format!("(Seq {})", array_sort_key_str(arena, element)),
+        Sort::Seq(element) => format!("(Seq {})", array_sort_key_str(arena, element, policy)),
     }
 }
 
-fn array_sort_key_str(arena: &TermArena, sort: ArraySortKey) -> String {
+fn array_sort_key_str(arena: &TermArena, sort: ArraySortKey, policy: names::Policy) -> String {
     match sort {
         ArraySortKey::Bool => "Bool".to_owned(),
         ArraySortKey::BitVec(w) => format!("(_ BitVec {w})"),
@@ -396,11 +449,11 @@ fn array_sort_key_str(arena: &TermArena, sort: ArraySortKey) -> String {
         ArraySortKey::Real => "Real".to_owned(),
         ArraySortKey::RoundingMode => "RoundingMode".to_owned(),
         ArraySortKey::Datatype(id) => format!("(Datatype {})", id.index()),
-        ArraySortKey::Uninterpreted(id) => symbol_syntax(arena.uninterpreted_sort_name(id)),
+        ArraySortKey::Uninterpreted(id) => symbol_syntax(&policy.sort(arena, id)),
         ArraySortKey::Float { exp, sig } => format!("(_ FloatingPoint {exp} {sig})"),
         // A nested component renders as the array sort it interns, so a script
         // written out of the arena round-trips through `parse_script`.
-        ArraySortKey::Array(_) => sort_str(arena, arena.array_key_sort(sort)),
+        ArraySortKey::Array(_) => sort_str(arena, arena.array_key_sort(sort), policy),
     }
 }
 
@@ -420,7 +473,14 @@ fn render_node_into(
     names: &HashMap<TermId, String>,
     out: &mut impl std::fmt::Write,
 ) -> std::fmt::Result {
-    render_node_in(arena, root, names, out, &mut admission::Budget::unlimited())
+    render_node_in(
+        arena,
+        root,
+        names,
+        out,
+        &mut admission::Budget::unlimited(),
+        names::Policy::Source,
+    )
 }
 
 #[allow(clippy::too_many_lines)]
@@ -430,6 +490,7 @@ fn render_node_in(
     names: &HashMap<TermId, String>,
     out: &mut impl std::fmt::Write,
     budget: &mut admission::Budget,
+    policy: names::Policy,
 ) -> std::fmt::Result {
     let mut stack = vec![RenderPiece::Term(root)];
     while let Some(piece) = stack.pop() {
@@ -494,20 +555,26 @@ fn render_node_in(
                     out.write_char(')')?;
                 }
             }
-            TermNode::Symbol(symbol) => out.write_str(&symbol_syntax(arena.symbol(*symbol).0))?,
+            TermNode::Symbol(symbol) => {
+                out.write_str(&symbol_syntax(&policy.symbol(arena, *symbol)))?;
+            }
             TermNode::App { op, args } => {
                 if matches!(op, Op::SeqEmpty(_)) {
-                    write!(out, "(as seq.empty {})", sort_str(arena, arena.sort_of(t)))?;
+                    write!(
+                        out,
+                        "(as seq.empty {})",
+                        sort_str(arena, arena.sort_of(t), policy)
+                    )?;
                     continue;
                 }
                 if let Op::Apply(function) = op
                     && args.is_empty()
                 {
-                    out.write_str(&symbol_syntax(arena.function(*function).0))?;
+                    out.write_str(&symbol_syntax(&policy.function(arena, *function)))?;
                     continue;
                 }
                 if let Op::Forall(var) | Op::Exists(var) = op {
-                    let (name, sort) = arena.symbol(*var);
+                    let (_, sort) = arena.symbol(*var);
                     let keyword = if matches!(op, Op::Forall(_)) {
                         "forall"
                     } else {
@@ -516,8 +583,8 @@ fn render_node_in(
                     write!(
                         out,
                         "({keyword} (({} {})) ",
-                        symbol_syntax(name),
-                        sort_str(arena, sort)
+                        symbol_syntax(&policy.symbol(arena, *var)),
+                        sort_str(arena, sort, policy)
                     )?;
                     stack.push(RenderPiece::Text(")"));
                     stack.push(RenderPiece::Term(args[0]));
@@ -530,8 +597,8 @@ fn render_node_in(
                     write!(
                         out,
                         "((as const (Array {} {})) ",
-                        array_sort_key_str(arena, *index),
-                        array_sort_key_str(arena, element)
+                        array_sort_key_str(arena, *index, policy),
+                        array_sort_key_str(arena, element, policy)
                     )?;
                     stack.push(RenderPiece::Text(")"));
                     stack.push(RenderPiece::Term(args[0]));
@@ -550,7 +617,7 @@ fn render_node_in(
                     continue;
                 }
                 let head = match op {
-                    Op::Apply(function) => symbol_syntax(arena.function(*function).0),
+                    Op::Apply(function) => symbol_syntax(&policy.function(arena, *function)),
                     _ => op_str(*op),
                 };
                 write!(out, "({head}")?;

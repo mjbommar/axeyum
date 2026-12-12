@@ -266,6 +266,56 @@ pub fn write_script_with_limits(
     assertions: &[TermId],
     limits: ExportLimits,
 ) -> Result<String, ExportLimit> {
+    export_in(
+        arena,
+        assertions,
+        limits,
+        super::names::Policy::Source,
+        &mut None,
+    )
+}
+
+/// Exports with disjoint identity-derived declaration names and an identity receipt.
+/// Uses the ALL logic header rather than guessing a fragment from declarations.
+/// The resource and semantic limitations of `write_script_with_limits` apply.
+///
+/// # Errors
+/// Returns the exhausted resource allowance without partial script or receipt.
+///
+/// # Panics
+/// Panics if an assertion does not belong to `arena`.
+pub fn write_script_canonical_with_limits(
+    arena: &TermArena,
+    assertions: &[TermId],
+    limits: ExportLimits,
+) -> Result<super::CanonicalExport, ExportLimit> {
+    let mut manifest = Some(super::names::Manifest::default());
+    let script = export_in(
+        arena,
+        assertions,
+        limits,
+        super::names::Policy::Canonical,
+        &mut manifest,
+    )?;
+    let mut manifest = manifest.expect("canonical manifest was supplied");
+    manifest.symbols.sort_by_key(|entry| entry.symbol);
+    manifest.functions.sort_by_key(|entry| entry.function);
+    manifest.sorts.sort_by_key(|entry| entry.sort);
+    Ok(super::CanonicalExport {
+        script,
+        symbols: manifest.symbols,
+        functions: manifest.functions,
+        sorts: manifest.sorts,
+    })
+}
+
+fn export_in(
+    arena: &TermArena,
+    assertions: &[TermId],
+    limits: ExportLimits,
+    policy: super::names::Policy,
+    manifest: &mut Option<super::names::Manifest>,
+) -> Result<String, ExportLimit> {
     if limits.storage > isize::MAX as u64 || limits.output_bytes > isize::MAX as u64 {
         return Err(ExportLimit::Storage);
     }
@@ -288,7 +338,7 @@ pub fn write_script_with_limits(
         remaining: limits.output_bytes,
         failure: None,
     };
-    write_script_in(arena, assertions, &mut out, &mut budget).map_err(|_| {
+    write_script_in(arena, assertions, &mut out, &mut budget, policy, manifest).map_err(|_| {
         budget
             .failure
             .or(out.failure)

@@ -6,6 +6,8 @@ use std::collections::BTreeMap;
 
 #[path = "ir_query_algebraic.rs"]
 mod algebraic;
+#[path = "ir_query_export.rs"]
+mod export;
 #[path = "ir_query_function.rs"]
 pub(super) mod function;
 #[path = "ir_query_solve.rs"]
@@ -169,6 +171,13 @@ enum Request {
         plan: Policy,
         #[serde(default)]
         limits: solve::Options,
+        #[serde(default)]
+        expected_source_sha256: Option<String>,
+    },
+    ExportSmtlib {
+        source: Source,
+        #[serde(default)]
+        limits: export::Options,
         #[serde(default)]
         expected_source_sha256: Option<String>,
     },
@@ -515,7 +524,7 @@ fn execute(
 }
 #[allow(clippy::too_many_arguments)]
 fn execute_in(
-    mut source: Source,
+    source: Source,
     policy: Policy,
     bindings: Option<Vec<Binding>>,
     divisions: Vec<DivisionChoice>,
@@ -524,6 +533,25 @@ fn execute_in(
     functions: Vec<function::Binding>,
     allowance: &mut axeyum_ir::poly_big::admitted::Budget,
 ) -> Result<Value, Failure> {
+    execute_in_mode(
+        source, policy, bindings, divisions, expected, search, functions, allowance, None,
+    )
+}
+#[allow(clippy::too_many_arguments)]
+fn execute_in_mode(
+    mut source: Source,
+    policy: Policy,
+    bindings: Option<Vec<Binding>>,
+    divisions: Vec<DivisionChoice>,
+    expected: Option<String>,
+    search: Option<solve::Options>,
+    functions: Vec<function::Binding>,
+    allowance: &mut axeyum_ir::poly_big::admitted::Budget,
+    export: Option<export::Options>,
+) -> Result<Value, Failure> {
+    if let Some(limits) = export {
+        limits.validate()?;
+    }
     function::retain_source_declarations(&mut source.functions);
     if let Some(options) = &search {
         options.validate()?;
@@ -689,6 +717,9 @@ fn execute_in(
     );
     result["native_functions"] = json!(dag.arena.functions().count());
     result["function_signatures"] = function::descriptions(&declared_functions, &dag.arena)?;
+    if let Some(options) = export {
+        return export::run(&source, &dag, &plan, result, options);
+    }
     if let Some(options) = search {
         return solve::run(source, policy, dag, query, plan, result, options, allowance);
     }
@@ -801,9 +832,10 @@ pub fn query_json(request: &str) -> String {
     } else {
         let parsed = serde_json::from_str::<Request>(request).map_err(|e| input(&e.to_string()));
         let value = parsed.and_then(|r|match r {
-            Request::Capabilities=>Ok(json!({"status":"ok","construction_limits":ConstructionLimits::capabilities(),"methods":["plan","replay","solve","apply_function"],"plans":["full","support","exact"],"empty_target_policy":"full plan; support without target symbols also uses a full plan","term_schema":"axeyum.ir.v1","binding_kinds":["bool","bit_vector","integer","real","algebraic_real","string"],"function_binding_targets":["function","function_name"],"function_signature_kinds":["bool","bit_vector","integer","real","float","rounding_mode"],"references":"source node indices and request-local scope creation indices","scope_semantics":"provenance; every assertion and assumption is active","source_digest":"SHA256 of canonical serialized source object","evaluation_limits":evaluation_limits_json(),"algebraic_semantics":"exact low-first integer polynomial and strict rational interval; independent unique-root checking; computed analysis, no kernel proof","assignment_semantics":"explicit typed variable/function bindings and rational division-by-zero interpretations; complete original dependencies required","search_limits":{"timeout_ms_max":60000,"conflicts_max":1000000,"native_nodes_max":MAX_NATIVE_NODES,"cnf_variables_max":262144,"cnf_clauses_max":1000000,"projected_value_bits_max":MAX_WIDTH,"projected_total_bits_max":MAX_BITS,"result_bytes_max":4194304},"search_semantics":"native scalar dispatch; SAT requires admitted original model replay; UNSAT is a native solver verdict without exported proof","limits":{"request_bytes":MAX_BYTES,"term_and_binding_nodes":MAX_NODES,"scopes":MAX_SCOPES,"label_bytes":MAX_LABEL_BYTES,"work_estimate":MAX_QUERY_WORK}})),
+            Request::Capabilities=>Ok(json!({"status":"ok","construction_limits":ConstructionLimits::capabilities(),"methods":["plan","replay","solve","apply_function","export_smtlib"],"export_limits":export::Options::capabilities(),"export_semantics":"complete original query; scopes are provenance; canonical declaration names with source identity maps; serialization only, no solver verdict or proof","plans":["full","support","exact"],"empty_target_policy":"full plan; support without target symbols also uses a full plan","term_schema":"axeyum.ir.v1","binding_kinds":["bool","bit_vector","integer","real","algebraic_real","string"],"function_binding_targets":["function","function_name"],"function_signature_kinds":["bool","bit_vector","integer","real","float","rounding_mode"],"references":"source node indices and request-local scope creation indices","scope_semantics":"provenance; every assertion and assumption is active","source_digest":"SHA256 of canonical serialized source object","evaluation_limits":evaluation_limits_json(),"algebraic_semantics":"exact low-first integer polynomial and strict rational interval; independent unique-root checking; computed analysis, no kernel proof","assignment_semantics":"explicit typed variable/function bindings and rational division-by-zero interpretations; complete original dependencies required","search_limits":{"timeout_ms_max":60000,"conflicts_max":1000000,"native_nodes_max":MAX_NATIVE_NODES,"cnf_variables_max":262144,"cnf_clauses_max":1000000,"projected_value_bits_max":MAX_WIDTH,"projected_total_bits_max":MAX_BITS,"result_bytes_max":4194304},"search_semantics":"native scalar dispatch; SAT requires admitted original model replay; UNSAT is a native solver verdict without exported proof","limits":{"request_bytes":MAX_BYTES,"term_and_binding_nodes":MAX_NODES,"scopes":MAX_SCOPES,"label_bytes":MAX_LABEL_BYTES,"work_estimate":MAX_QUERY_WORK}})),
             Request::ApplyFunction{interpretation,arguments}=>function::apply(interpretation,arguments),
             Request::Solve{source,plan,limits,expected_source_sha256}=>execute(source,plan,None,vec![],expected_source_sha256,Some(limits),vec![]),
+            Request::ExportSmtlib{source,limits,expected_source_sha256}=>export::execute(source,limits,expected_source_sha256),
             Request::Plan{source,plan}=>execute(source,plan,None,vec![],None,None,vec![]),
             Request::Replay{source,plan,bindings,functions,real_div_zero,expected_source_sha256}=>execute(source,plan,Some(bindings),real_div_zero,expected_source_sha256,None,functions),
         });

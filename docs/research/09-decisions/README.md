@@ -1151,3 +1151,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [7140](adr-7140-smtlib-term-rendering-streams-into-a-fallible-sink.md) | SMT-LIB term rendering streams into a fallible sink | Accepted |
 | [7240](adr-7240-whole-script-smtlib-export-propagates-sink-refusal.md) | Whole-script SMT-LIB export propagates sink refusal | Accepted |
 | [7340](adr-7340-native-smtlib-export-has-explicit-resource-admission.md) | Native SMT-LIB export has explicit resource admission | Accepted |
+| [7440](adr-7440-wasm-query-export-preserves-native-identities-in-canonical-names.md) | WASM query export preserves native identities in canonical names | Accepted |

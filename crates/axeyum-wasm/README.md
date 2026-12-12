@@ -170,3 +170,9 @@ groups; `invariant_agreement` establishes agreement of the tuple and carries no
 isomorphism claim. Decimal strings preserve wide orders. Native construction,
 conversion and independent replay share admission limits; a resource refusal
 publishes neither a claim nor a certificate.
+
+`query_json({op: "export_smtlib", source})` exports the complete typed query
+with canonical declaration names, source identity maps and explicit resource
+allowances. It preserves assertions, assumptions and the original source digest.
+This returns serialization, without a solver verdict or kernel admission.
+See [typed query export](../../docs/user-guide/wasm.md#typed-query-export).
