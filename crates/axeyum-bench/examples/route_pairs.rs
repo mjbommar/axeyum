@@ -1,0 +1,98 @@
+//! Paired front-door attribution diagnostic. Run on a single-check script.
+//! Emits JSONL in off/on/on/off order. Never treats agreement as proof.
+use std::fmt::Write;
+use std::process::ExitCode;
+use std::time::{Duration, Instant};
+
+use axeyum_solver::{
+    CheckResult, RouteAttributionGuard, SolverConfig, check_model, last_route_attribution,
+    solve_smtlib_with_model,
+};
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+
+fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let mut args = std::env::args().skip(1);
+    let path = args
+        .next()
+        .ok_or("usage: route_pairs FILE TIMEOUT_MS ...")?;
+    let budgets = args
+        .map(|s| s.parse::<u64>())
+        .collect::<Result<Vec<_>, _>>()?;
+    if budgets.is_empty() || budgets.contains(&0) {
+        return Err("supply at least one positive timeout in milliseconds".into());
+    }
+    let text = std::fs::read_to_string(&path)?;
+    let mut digest = String::with_capacity(64);
+    for byte in Sha256::digest(text.as_bytes()) {
+        write!(digest, "{byte:02x}")?;
+    }
+    let mut failed = false;
+    for (block, ms) in budgets.into_iter().enumerate() {
+        let config = SolverConfig::default().with_timeout(Duration::from_millis(ms));
+        let mut baseline = None;
+        for (index, enabled) in [false, true, true, false].into_iter().enumerate() {
+            let start = Instant::now();
+            let guard = enabled.then(RouteAttributionGuard::enable);
+            let result = solve_smtlib_with_model(&text, &config);
+            drop(guard);
+            let elapsed = start.elapsed();
+            let trace = if enabled {
+                let trail = last_route_attribution();
+                failed |= trail.is_empty() || trail.is_partial();
+                serde_json::from_str(&trail.to_json_with_timing())?
+            } else {
+                Value::Null
+            };
+            let mut reason = Value::Null;
+            let mut replay = "unavailable";
+            let mut replay_ns = None;
+            let tag = match result {
+                Ok(solved) => match solved.outcome.result {
+                    CheckResult::Sat(_) => {
+                        if let Some(model) = solved.model {
+                            let check_start = Instant::now();
+                            let checked =
+                                check_model(&solved.script.arena, &solved.assertions, &model);
+                            replay_ns = Some(check_start.elapsed().as_nanos());
+                            replay = match checked {
+                                Ok(true) => "passed",
+                                Ok(false) => "rejected",
+                                Err(error) => {
+                                    reason = json!(error.to_string());
+                                    "error"
+                                }
+                            };
+                        }
+                        failed |= replay != "passed";
+                        "sat"
+                    }
+                    CheckResult::Unsat => "unsat",
+                    CheckResult::Unknown(r) => {
+                        reason = json!({"kind":format!("{:?}", r.kind),"detail":r.detail});
+                        "unknown"
+                    }
+                },
+                Err(error) => {
+                    failed = true;
+                    reason = json!(error.to_string());
+                    "error"
+                }
+            };
+            failed |= *baseline.get_or_insert(tag) != tag;
+            println!(
+                "{}",
+                json!({
+                    "path":path, "sha256":digest, "timeout_ms":ms, "block":block, "index":index,
+                    "attribution":enabled, "solve_ns":elapsed.as_nanos(), "verdict":tag,
+                    "reason":reason, "flat_model_replay":replay, "replay_ns":replay_ns, "trace":trace
+                })
+            );
+        }
+    }
+    Ok(if failed {
+        ExitCode::FAILURE
+    } else {
+        ExitCode::SUCCESS
+    })
+}
