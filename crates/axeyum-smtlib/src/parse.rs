@@ -763,10 +763,9 @@ pub fn parse_script(input: &str) -> Result<Script, SmtError> {
 /// open discrepancy against measured `parse_script` throughput, not a
 /// settled explanation.
 ///
-/// The deadline is checked between top-level commands and before each of the
-/// two measured-expensive semantic phases, so the granularity is one command or
-/// one phase, not one token. That is enough to convert a multi-minute ingest
-/// into a prompt decline without putting a clock read in the hot lexer loop.
+/// Ingest samples the deadline between command batches, during iterative
+/// term conversion and before expensive semantic phases. One expensive frame,
+/// lexer pass or phase can still overrun its budget.
 ///
 /// # Errors
 ///
@@ -1069,6 +1068,7 @@ fn parse_script_bounded_inner(
             check_deadline(deadline, "parse_command_loop")?;
         }
         parse_command(
+            deadline,
             &mut script,
             &mut aliases,
             &mut macros,
@@ -6543,6 +6543,7 @@ fn parse_metadata_command(
 // A flat dispatch over the SMT-LIB command keywords; one match arm per command.
 #[allow(clippy::too_many_lines, clippy::too_many_arguments)]
 fn parse_command<'a>(
+    deadline: Option<Instant>,
     script: &mut Script,
     aliases: &mut HashMap<String, TermId>,
     macros: &mut HashMap<String, MacroDef<'a>>,
@@ -6626,6 +6627,7 @@ fn parse_command<'a>(
             exact_len(items, 2, head)?;
             let guard_checkpoint = lenabs.encoding_guard_checkpoint();
             let t = parse_term(
+                deadline,
                 &mut script.arena,
                 sexpr_at(items, 1)?,
                 aliases,
@@ -6677,6 +6679,7 @@ fn parse_command<'a>(
             let mut requested = Vec::with_capacity(list.len());
             for t in list {
                 let term = parse_term(
+                    deadline,
                     &mut script.arena,
                     t,
                     aliases,
@@ -6704,6 +6707,7 @@ fn parse_command<'a>(
             let mut assumptions = Vec::with_capacity(list.len());
             for lit in list {
                 assumptions.push(parse_term(
+                    deadline,
                     &mut script.arena,
                     lit,
                     aliases,
@@ -6749,6 +6753,7 @@ fn parse_command<'a>(
         "declare-datatypes" => parse_declare_datatypes(script, sort_aliases, items)?,
         "define-fun" => {
             parse_define_fun(
+                deadline,
                 script,
                 aliases,
                 macros,
@@ -6765,6 +6770,7 @@ fn parse_command<'a>(
         // no-args alias path verbatim, so soundness is identical to `define-fun`.
         "define-const" => {
             parse_define_const(
+                deadline,
                 script,
                 aliases,
                 macros,
@@ -6793,6 +6799,7 @@ fn parse_command<'a>(
             // deterministic cap.
             let linear = LinearDistinctSites::for_assert(body, distinct_linear, macros);
             let t = parse_term(
+                deadline,
                 &mut script.arena,
                 body,
                 aliases,
@@ -7270,6 +7277,7 @@ fn declare_ff_symbol(script: &mut Script, name: &str, p: u128) -> Result<(), Smt
 
 #[allow(clippy::too_many_arguments)]
 fn parse_define_fun<'a>(
+    deadline: Option<Instant>,
     script: &mut Script,
     aliases: &mut HashMap<String, TermId>,
     macros: &mut HashMap<String, MacroDef<'a>>,
@@ -7290,6 +7298,7 @@ fn parse_define_fun<'a>(
     let body_expr = sexpr_at(items, 4)?;
     if args.is_empty() {
         parse_define_fun_alias(
+            deadline,
             script,
             aliases,
             sort_aliases,
@@ -7323,6 +7332,7 @@ fn parse_define_fun<'a>(
 /// `define-fun`.
 #[allow(clippy::too_many_arguments)]
 fn parse_define_const<'a>(
+    deadline: Option<Instant>,
     script: &mut Script,
     aliases: &mut HashMap<String, TermId>,
     macros: &mut HashMap<String, MacroDef<'a>>,
@@ -7338,6 +7348,7 @@ fn parse_define_const<'a>(
     let declared_sort = parse_sort(&mut script.arena, sort_aliases, sexpr_at(items, 2)?)?;
     let body_expr = sexpr_at(items, 3)?;
     parse_define_fun_alias(
+        deadline,
         script,
         aliases,
         sort_aliases,
@@ -7354,6 +7365,7 @@ fn parse_define_const<'a>(
 
 #[allow(clippy::too_many_arguments)]
 fn parse_define_fun_alias(
+    deadline: Option<Instant>,
     script: &mut Script,
     aliases: &mut HashMap<String, TermId>,
     sort_aliases: &HashMap<String, Sort>,
@@ -7368,6 +7380,7 @@ fn parse_define_fun_alias(
 ) -> Result<(), SmtError> {
     let guard_checkpoint = lenabs.encoding_guard_checkpoint();
     let body = parse_term(
+        deadline,
         &mut script.arena,
         body_expr,
         aliases,
@@ -7815,6 +7828,7 @@ enum Frame<'a> {
 #[allow(clippy::too_many_lines)]
 #[allow(clippy::too_many_arguments)]
 fn parse_term<'a>(
+    deadline: Option<Instant>,
     arena: &mut TermArena,
     root: &'a SExpr,
     aliases: &HashMap<String, TermId>,
@@ -7830,8 +7844,18 @@ fn parse_term<'a>(
     let mut results: Vec<TermId> = Vec::new();
     let mut scopes = TermScopes::default();
     let mut active_macros = HashSet::new();
+    let mut frames_left = 1024;
 
     while let Some(frame) = frames.pop() {
+        // A single assertion can expand exponentially many macro calls.
+        // Poll inside the evaluator, including calls within define-const.
+        if deadline.is_some() {
+            frames_left -= 1;
+            if frames_left == 0 {
+                check_deadline(deadline, "parse_term_frames")?;
+                frames_left = 1024;
+            }
+        }
         match frame {
             Frame::Eval(e) => queue_eval(
                 arena,
@@ -24958,5 +24982,37 @@ mod declared_name_wins_tests {
             Some(func),
             "the redirect rule must bind the declared signature"
         );
+    }
+}
+
+#[cfg(test)]
+mod term_deadline_tests {
+    use super::*;
+
+    #[test]
+    fn deadline_applies_inside_one_term() {
+        // Bypass the command loop so its deadline guard cannot mask a missing
+        // check in the converter. No machine-dependent elapsed threshold.
+        let forms = crate::read_all(&format!("(and {})", "true ".repeat(2048))).unwrap();
+        let convert = |deadline| {
+            parse_term(
+                deadline,
+                &mut TermArena::new(),
+                &forms[0],
+                &HashMap::new(),
+                &HashMap::new(),
+                &HashMap::new(),
+                &mut HashMap::new(),
+                &SeqInfo::default(),
+                &FfInfo::default(),
+                &LenAbs::default(),
+                &LinearDistinctSites::none(),
+            )
+        };
+        assert!(convert(None).is_ok());
+        assert!(matches!(
+            convert(Some(Instant::now())),
+            Err(SmtError::DeadlineExceeded(phase)) if phase == "parse_term_frames"
+        ));
     }
 }
