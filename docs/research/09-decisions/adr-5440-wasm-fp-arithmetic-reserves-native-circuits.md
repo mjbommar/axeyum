@@ -53,7 +53,7 @@ from successful construction alone.
 ## Validation status
 
 The unchanged FP baseline69 tests/Clippy passed. The width correction passed
-five focused tests and all-target FP Clippy. Full FP/binding checks, structural
+five focused tests and all-target FP Clippy. Full corrected FP71 tests passed. Binding checks, structural
 allocation/depth/precision checks, isolated controls and actual WASM runtime
 checks for this arithmetic slice remain pending. Structural tests exercise small
 and standard-format cases; they are not a universal soundness proof.

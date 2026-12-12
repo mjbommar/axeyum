@@ -1,7 +1,7 @@
 //! Admitted native arithmetic circuit construction; no host float conversion.
 use super::*;
 use axeyum_ir::{Op, TermNode};
-#[derive(Clone, Copy, Default, Deserialize, Serialize)]
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub(super) enum Rounding {
     #[default]
@@ -29,7 +29,7 @@ impl Rounding {
         }
     }
 }
-#[derive(Clone, Copy, Deserialize, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub(super) enum Kind {
     Add,
@@ -169,6 +169,20 @@ mod tests {
         .unwrap()
     }
     #[test]
+    fn arithmetic_arity_formats_and_native_declines_are_explicit() {
+        let bad_arity =
+            build(json!([{"op":"fp_arithmetic","kind":"add","exp":8,"sig":24,"arguments":[]}]));
+        assert_eq!(bad_arity["status"], "error");
+        let unsupported = build(json!([{"op":"bit_vector_variable","name":"x","width":15},
+            {"op":"fp_arithmetic","kind":"add","exp":12,"sig":3,"arguments":[0,0]}]));
+        assert_eq!(unsupported["status"], "unknown", "{unsupported}");
+        assert_eq!(unsupported["reason"], "native_fp_arithmetic_declined");
+        let exponent = build(json!([{"op":"bit_vector","bits":"0".repeat(65)},
+            {"op":"fp_arithmetic","kind":"round_to_integral","exp":63,"sig":2,"arguments":[0]}]));
+        assert_eq!(exponent["status"], "unknown", "{exponent}");
+        assert_eq!(exponent["reason"], "native_fp_arithmetic_exponent_limit");
+    }
+    #[test]
     fn symbolic_reservations_cover_small_and_standard_format_cases() {
         let mut formats = Vec::new();
         for exp in 2..=10 {
@@ -201,7 +215,10 @@ mod tests {
                         .collect::<Vec<_>>();
                     let before = arena.len();
                     let result = kind.native(&mut arena, exp, sig, rounding, &args);
-                    assert!(arena.len() - before <= bounds.allocations as usize);
+                    assert!(
+                        arena.len() - before <= bounds.allocations as usize,
+                        "{kind:?} ({exp},{sig}) {rounding:?} node reservation"
+                    );
                     match result {
                         Ok(term) => {
                             assert_eq!(arena.sort_of(term), Sort::Float { exp, sig });
@@ -264,7 +281,7 @@ mod tests {
     }
     #[test]
     fn typed_constants_preserve_native_exact_division_fallback() {
-        let one = (2047_u32 << 2) as u16;
+        let one = 2047_u32 << 2;
         let result = build(json!([
             {"op":"bit_vector","bits":format!("{one:015b}")},
             {"op":"float_from_bits","arg":0,"exp":12,"sig":3},

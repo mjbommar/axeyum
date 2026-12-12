@@ -1545,3 +1545,18 @@ Corrected code five focused regressions/Clippy PASS, including signed fractions
 under all five modes; full FP71/binding/Clippy job95904 running. Logs preserve
 initial failed edit (no source change) versus unchanged baseline and corrected
 focused frames. ADR5440 records arithmetic contracts and remaining obligations.
+
+### Arithmetic runtime cases; construction release audit, 2026-12-11
+
+Added54 arithmetic runtime assertions: explicit operation/mode populations,
+seven exact FP32 results, signed half-integer rounding in five modes, typed
+constant exact division fallback, original replay including a different rejected
+assignment, pre-expansion resource refusal, arity and native-format/mode declines.
+JS syntax PASS; execution pending. Prospective29171 =29117+54. Native tests
+add explicit boundary declines and reservation diagnostics; no completed binding
+gate claim. Full corrected FP71 PASS (205.50s), binding/Clippy95904 running.
+Construction b8bc release29117 Node/29117 Chromium/430 UI PASS, target Clippy
+PASS and independent2448 product/26 runtime source, retained-artifact, stage-log,
+completed-build-phase and installed-package audit PASS. Audit receipt:
+/var/tmp/axeyum-wasm-construction-runtime-release-v1-independent-audit.json.
+Construction debug build56965 running; this evidence predates arithmetic ops.

@@ -117,16 +117,16 @@ Active: wasm-fp-arithmetic-ops-2026-12-11, base b8bc3469b.
 Seven native FP arithmetic kinds/five rounding modes added with typed/BV input
 validation, native constant canonicalization, native declines as unknown and
 pre-expansion precision/node/depth reservations. ADR5440 records contracts.
-Structural and semantic/original-replay tests added; job95904 running. No
+Structural, semantic/original-replay and decline tests added; job95904 running.
+54 arithmetic runtime assertions added; syntax PASS, execution pending. No
 completed arithmetic gate/runtime claim. Rem/conversions/min-max remain next.
 Native round-to-integral now reserves exponent as well as significand headroom
 and declines unrepresentable signed exponent constants. Unchanged baseline69
-FP tests/Clippy PASS; corrected five focused tests/Clippy PASS. Full FP71 and
-binding tests/Clippy pending. Initial edit failure retained, not validation.
+FP tests/Clippy PASS; corrected five focused tests/Clippy PASS. Full FP71 PASS; binding tests/Clippy pending. Initial edit failure retained, not validation.
 Frozen b8bc construction-policy frame:292 native tests/all-target Clippy PASS;
 independent compiled population/source-hash audit PASS. Focused depth-ceiling
-control baseline1/mutant1 death, exact edit/log audit PASS. Portable build94948
-running;29117 runtime assertions prospective, not executed. Explicit bounded
+control baseline1/mutant1 death, exact edit/log audit PASS. Release29117 Node/29117 Chromium/430 UI PASS; independent source/artifact/
+log/package audit PASS and target Clippy PASS. Debug build56965 running. Explicit bounded
 construction policy preserves defaults; numeric/search limits independent.
 Frozen3b28 FP builder frame:290 native tests/Clippy PASS, actual debug/release
 WASM builds/target Clippy PASS. Each profile29096 Node/29096 Chromium/430 UI
