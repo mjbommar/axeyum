@@ -157,7 +157,7 @@ pub use vivify::{VivifyOptions, VivifyOutcome, VivifyStats, vivify, vivify_withi
 pub use weighted::{
     WeightedAtMostEncoding, WeightedAtMostError, WeightedAtMostLimits, encode_weighted_at_most,
 };
-pub use xor_cdcl::{XorCdclResult, solve_with_xor_cdcl};
+pub use xor_cdcl::{XorCdclResult, solve_with_xor_cdcl, solve_with_xor_cdcl_within};
 pub use xor_dpll::{XorDpllResult, solve_with_xor};
 pub use xor_drat::{MAX_XOR_WIDTH, XorGaussRefutation, xor_gauss_drat_refutation};
 pub use xor_extract::{
