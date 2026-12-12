@@ -1137,3 +1137,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [5740](adr-5740-real-to-fp-keeps-promoted-rationals-exact.md) | Real-to-FP keeps promoted rationals exact | accepted |
 | [5840](adr-5840-function-model-targets-have-names-and-native-signatures.md) | Function model targets have names and native signatures | accepted |
 | [5940](adr-5940-fp-to-integer-reserves-source-exponent-headroom.md) | FP-to-integer reserves source exponent headroom | accepted |
+| [6040](adr-6040-typed-fp-integer-conversions-share-replayable-completions.md) | Typed FP integer conversions share replayable completions | accepted |

@@ -4,7 +4,7 @@ use axeyum_ir::poly_big::admitted::{Budget, Error, Limits};
 
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
-pub(super) enum ScalarSort {
+pub(in crate::ir) enum ScalarSort {
     Bool,
     Integer,
     Real,
@@ -62,6 +62,63 @@ pub(in crate::ir) struct Declaration {
     name: String,
     params: Vec<ScalarSort>,
     result: ScalarSort,
+    #[serde(skip)]
+    completion: bool,
+}
+pub(in crate::ir) fn retain_source_declarations(declarations: &mut Vec<Declaration>) {
+    declarations.retain(|declaration| !declaration.completion);
+}
+/// Append sorted, deduplicated operation-owned completion signatures.
+pub(in crate::ir) fn append_completions(
+    nodes: &[Node],
+    declarations: &mut Vec<Declaration>,
+) -> Result<(), Failure> {
+    retain_source_declarations(declarations);
+    if nodes.len() > MAX_NODES {
+        return Err(Failure::Resource("ir_node_limit"));
+    }
+    if declarations.len() > MAX_NODES {
+        return Err(Failure::Resource("function_declaration_count_limit"));
+    }
+    let mut keys = std::collections::BTreeMap::new();
+    for node in nodes {
+        if let Node::FpToBitVector {
+            exp,
+            sig,
+            width,
+            signed,
+            rounding,
+            ..
+        } = node
+        {
+            arithmetic::to_integer_expansion(*exp, *sig, *width)?;
+            keys.insert(
+                arithmetic::integer_completion_name(*exp, *sig, *width, *signed, *rounding),
+                (*exp, *sig, *width),
+            );
+        }
+    }
+    if declarations.len().saturating_add(keys.len()) > MAX_NODES {
+        return Err(Failure::Resource("function_declaration_count_limit"));
+    }
+    let names = declarations
+        .iter()
+        .map(|d| d.name.as_str())
+        .collect::<std::collections::BTreeSet<_>>();
+    if keys.keys().any(|key| names.contains(key.as_str())) {
+        return Err(input(
+            "source function name conflicts with an operation completion",
+        ));
+    }
+    for (name, (exp, sig, width)) in keys {
+        declarations.push(Declaration {
+            name,
+            params: vec![ScalarSort::Float { exp, sig }],
+            result: ScalarSort::BitVector { width },
+            completion: true,
+        });
+    }
+    Ok(())
 }
 /// Declare source-owned signatures through the native arena's conflict checks.
 pub(in crate::ir) fn declare(
@@ -96,7 +153,11 @@ pub(in crate::ir) fn declare(
             .map(ScalarSort::native)
             .collect::<Result<Vec<_>, _>>()?;
         let result = declaration.result.native()?;
-        functions.push(arena.declare_fun(&declaration.name, &params, result)?);
+        functions.push(if declaration.completion {
+            arena.declare_internal_fun(&declaration.name, &params, result)?
+        } else {
+            arena.declare_fun(&declaration.name, &params, result)?
+        });
     }
     Ok(functions)
 }
@@ -313,8 +374,10 @@ pub(in crate::ir) fn descriptions(
 ) -> Result<Value, Failure> {
     let rows = ids.iter().enumerate().map(|(index, id)| {
         let (name, params, result) = arena.function(*id);
-        Ok(json!({"function":index,"name":name,"params":params.iter().copied().map(sort_json).collect::<Result<Vec<_>,_>>()?,
-            "result":sort_json(result)?}))
+        let mut row=json!({"function":index,"name":name,"params":params.iter().copied().map(sort_json).collect::<Result<Vec<_>,_>>()?,
+            "result":sort_json(result)?});
+        if arena.find_internal_function(name)==Some(*id) { row["completion"]=json!(true); }
+        Ok(row)
     }).collect::<Result<Vec<Value>, Failure>>()?;
     Ok(json!(rows))
 }
@@ -362,9 +425,12 @@ pub(super) fn project(
     let mut seen = std::collections::BTreeSet::new();
     let mut projected = Vec::new();
     for (index, declaration) in declarations.iter().enumerate() {
-        let id = arena
-            .find_function(&declaration.name)
-            .ok_or_else(|| input("source function missing from native arena"))?;
+        let id = if declaration.completion {
+            arena.find_internal_function(&declaration.name)
+        } else {
+            arena.find_function(&declaration.name)
+        }
+        .ok_or_else(|| input("source function missing from native arena"))?;
         if !seen.insert(id) {
             continue;
         }

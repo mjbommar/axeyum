@@ -1934,3 +1934,28 @@ and current local package matches measured named release. Receipt:
 Isolated selector/lookup controls95216 are still live; keep that validation
 checkout frozen. Full native FP-to-BV78 suite24168 remains live on the active
 checkout's later source. Compacted status under the3000-byte cap.
+
+### FP-to-BV shared completion implementation
+
+Added fp_to_bit_vector with admitted native signed/unsigned conversion and
+automatically sorted/deduplicated internal Float-to-BV completion declarations.
+Generated metadata is stripped/rederived before source hashing and recursive
+projected-model replay. Signatures mark completion targets; existing named/index
+model import, alias checks and native projection apply. ADR6040 records contracts.
+Four new regressions cover200 structural cases, finite values/refusals, distinct
+NaN encodings sharing a table entry, missing models, native model projection
+and original digest replay. Full312/Clippy93316 compiling; no portable claim.
+
+FP78 suite24168 terminal0:78 pass184.45s. Named controls95216 terminal0:baseline8,
+each of2 guard edits kills exactly its intended test; independent exact-edit/log/
+population audit PASS. Receipt prefix /var/tmp/axeyum-wasm-named-functions-controls-v1.
+All frozen named-frame drivers are terminal, so validation checkout can advance
+once the new completion source/runtime cases are ready.
+
+Completion first native run93316 failed:310 pass/2 fail. Finite ground output
+retained an unbound completion under strict native evaluation; oversized node
+requests returned the new function-limit reason. Corrected with native exact
+constant fold before the completion application and preservation of ir_node_limit.
+Added a registry test for all200 distinct static signatures, duplicate requests,
+sorted discovery and idempotent rederivation. Updated313 tests PASS; Clippy22609
+finishing. First-run failure log retained; it is not counted as a pass.

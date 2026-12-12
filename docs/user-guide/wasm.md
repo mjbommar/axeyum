@@ -992,3 +992,13 @@ When supplying a query interpretation, use either `function: 0` or
 `function_name: "f"`. Supply exactly one selector. Both forms receive the same
 signature checks, and two selectors resolving to the same native function cannot
 supply duplicate interpretations. Exported models retain index-based bindings.
+
+### Floating point to integer bit vectors
+
+`fp_to_bit_vector` takes an earlier `arg`, source `exp` and `sig`, output `width`,
+and optional `signed` and `rounding`. Finite in-range values use native rounding.
+For exceptional values, discovery lists shared completion functions with
+`completion: true`. Supply interpretations through the usual named or indexed
+query function bindings. Missing interpretations leave dependent replay unknown.
+Completion names are opaque; use the discovered signatures. Resource declines
+return unknown and do not select an arbitrary completion result.

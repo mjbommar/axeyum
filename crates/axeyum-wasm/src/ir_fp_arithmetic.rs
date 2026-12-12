@@ -156,6 +156,90 @@ fn raw(arena: &mut TermArena, term: TermId, exp: u32, sig: u32) -> Result<TermId
     Ok(arena.extract(exp + sig - 1, 0, term)?)
 }
 
+pub(super) fn to_integer_expansion(exp: u32, sig: u32, width: u32) -> Result<Expansion, Failure> {
+    let encoded = fp::width(exp, sig)?;
+    if width == 0 {
+        return Err(input(
+            "FP integer conversion requires positive output width",
+        ));
+    }
+    if width > 128 {
+        return Err(Failure::Resource("native_fp_to_integer_width_limit"));
+    }
+    if exp > 63 {
+        return Err(Failure::Resource("native_fp_to_integer_exponent_limit"));
+    }
+    let working = (width + sig + 4).max(exp + 4);
+    if working > 128 {
+        return Err(Failure::Resource(
+            "native_fp_to_integer_conversion_declined",
+        ));
+    }
+    Ok(Expansion {
+        peak: working.max(encoded).max(width),
+        output: width,
+        allocations: 1028 + 64 * working,
+        depth: 132 + 8 * working,
+    })
+}
+pub(super) fn integer_completion_name(
+    exp: u32,
+    sig: u32,
+    width: u32,
+    signed: bool,
+    rounding: Rounding,
+) -> String {
+    format!(
+        "!fp.to_{}.{exp}.{sig}.{width}.{rounding:?}",
+        if signed { "sbv" } else { "ubv" }
+    )
+}
+pub(super) fn to_integer_bits(
+    arena: &mut TermArena,
+    arg: TermId,
+    exp: u32,
+    sig: u32,
+    width: u32,
+    signed: bool,
+    rounding: Rounding,
+) -> Result<TermId, Failure> {
+    to_integer_expansion(exp, sig, width)?;
+    let bits = raw(arena, arg, exp, sig)?;
+    let fmt = axeyum_fp::FloatFormat {
+        exp_bits: exp,
+        sig_bits: sig,
+    };
+    let folded = if signed {
+        axeyum_fp::to_sbv(arena, fmt, rounding.native(), bits, width)?
+    } else {
+        axeyum_fp::to_ubv(arena, fmt, rounding.native(), bits, width)?
+    };
+    if let Some(value) = folded {
+        return Ok(value);
+    }
+    let typed = arena.fp_from_bits(bits, exp, sig)?;
+    let name = integer_completion_name(exp, sig, width, signed, rounding);
+    let function = arena
+        .find_internal_function(&name)
+        .ok_or_else(|| input("missing FP conversion completion declaration"))?;
+    let fallback = arena.apply(function, &[typed])?;
+    let fmt = axeyum_fp::FloatFormat {
+        exp_bits: exp,
+        sig_bits: sig,
+    };
+    let result = if signed {
+        axeyum_fp::to_sbv_sym(arena, fmt, rounding.native(), bits, width, fallback)
+    } else {
+        axeyum_fp::to_ubv_sym(arena, fmt, rounding.native(), bits, width, fallback)
+    };
+    result.map_err(|error| match error {
+        IrError::Unsupported(_) | IrError::InvalidWidth(_) => {
+            Failure::Resource("native_fp_to_integer_conversion_declined")
+        }
+        _ => Failure::from(error),
+    })
+}
+
 pub(super) fn rational_expansion(
     numerator: &str,
     denominator: &str,
@@ -314,6 +398,168 @@ mod tests {
             &json!({"op":"build","nodes":nodes,"limits":allowance()}).to_string(),
         ))
         .unwrap()
+    }
+    #[test]
+    fn fp_to_integer_reservations_include_shared_completion_applications() {
+        for (exp, sig) in [(2, 3), (5, 11), (8, 24), (11, 53), (63, 3)] {
+            for width in [1, 8, 32, 64] {
+                for signed in [false, true] {
+                    for rounding in [
+                        Rounding::NearestEven,
+                        Rounding::NearestAway,
+                        Rounding::TowardZero,
+                        Rounding::TowardPositive,
+                        Rounding::TowardNegative,
+                    ] {
+                        let node = Node::FpToBitVector {
+                            arg: 0,
+                            exp,
+                            sig,
+                            width,
+                            signed,
+                            rounding,
+                        };
+                        let input = Node::BitVectorVariable {
+                            name: "x".into(),
+                            width: exp + sig,
+                        };
+                        let shape = node.shape(&[input.shape(&[]).unwrap()]).unwrap();
+                        assert_eq!(shape.precision, width);
+                        let mut declarations = Vec::new();
+                        query::function::append_completions(
+                            std::slice::from_ref(&node),
+                            &mut declarations,
+                        )
+                        .unwrap();
+                        let mut arena = TermArena::new();
+                        query::function::declare(
+                            &declarations,
+                            &mut arena,
+                            &mut axeyum_ir::poly_big::admitted::Budget::new(Default::default()),
+                        )
+                        .unwrap();
+                        let arg = input.native(&mut arena, &[]).unwrap();
+                        let before = arena.len();
+                        let term = node.native(&mut arena, &[arg]).unwrap();
+                        assert_eq!(arena.sort_of(term), Sort::BitVec(width));
+                        assert!(arena.len() - before <= shape.allocations as usize);
+                        assert!(
+                            axeyum_ir::TermStats::compute(&arena, &[term]).max_depth
+                                <= u64::from(shape.depth)
+                        );
+                        for index in before..arena.len() {
+                            if let Sort::BitVec(w) =
+                                arena.sort_of(arena.term_by_index(index).unwrap())
+                            {
+                                assert!(w <= shape.width);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    #[test]
+    fn completion_registry_preserves_every_static_conversion_distinction() {
+        let mut nodes = Vec::new();
+        for (exp, sig) in [(2, 3), (5, 11), (8, 24), (11, 53), (63, 3)] {
+            for width in [1, 8, 32, 64] {
+                for signed in [false, true] {
+                    for rounding in [
+                        Rounding::NearestEven,
+                        Rounding::NearestAway,
+                        Rounding::TowardZero,
+                        Rounding::TowardPositive,
+                        Rounding::TowardNegative,
+                    ] {
+                        nodes.push(Node::FpToBitVector {
+                            arg: 0,
+                            exp,
+                            sig,
+                            width,
+                            signed,
+                            rounding,
+                        });
+                    }
+                }
+            }
+        }
+        let population = nodes.len();
+        nodes.extend(nodes.clone());
+        let mut declarations = Vec::new();
+        query::function::append_completions(&nodes, &mut declarations).unwrap();
+        let mut arena = TermArena::new();
+        let mut budget = axeyum_ir::poly_big::admitted::Budget::new(Default::default());
+        let ids = query::function::declare(&declarations, &mut arena, &mut budget).unwrap();
+        assert_eq!(ids.len(), population);
+        let rows = query::function::descriptions(&ids, &arena).unwrap();
+        let rows = rows.as_array().unwrap();
+        assert!(rows.iter().all(|row| row["completion"] == true));
+        let names = rows
+            .iter()
+            .map(|row| row["name"].as_str().unwrap())
+            .collect::<Vec<_>>();
+        assert!(names.windows(2).all(|pair| pair[0] < pair[1]));
+        query::function::append_completions(&nodes, &mut declarations).unwrap();
+        let mut again = TermArena::new();
+        let ids = query::function::declare(&declarations, &mut again, &mut budget).unwrap();
+        assert_eq!(
+            query::function::descriptions(&ids, &again).unwrap(),
+            json!(rows)
+        );
+    }
+    #[test]
+    fn fp_to_integer_defined_values_and_resource_declines_are_distinct() {
+        for (bits, signed, expected) in [(0x3fc0_0000_u32, false, 2), (0xbfc0_0000, true, 254)] {
+            let result = build(json!([{"op":"bit_vector","bits":format!("{bits:032b}")},
+                {"op":"fp_to_bit_vector","arg":0,"exp":8,"sig":24,"width":8,"signed":signed}]));
+            assert_eq!(result["status"], "ok", "{result}");
+            assert_eq!(
+                result["nodes"][1]["evaluation"]["value"]["bits"],
+                format!("{expected:08b}")
+            );
+            assert_eq!(result["function_signatures"][0]["completion"], true);
+        }
+        for (exp, sig, width, status) in [
+            (8, 24, 0, "error"),
+            (8, 24, 128, "unknown"),
+            (64, 3, 8, "unknown"),
+            (8, 1, 8, "error"),
+        ] {
+            let result = build(json!([{"op":"bit_vector","bits":"0000"},
+                {"op":"fp_to_bit_vector","arg":0,"exp":exp,"sig":sig,"width":width}]));
+            assert_eq!(result["status"], status, "{result}");
+        }
+    }
+    #[test]
+    fn fp_to_integer_completion_is_shared_for_semantically_equal_nan_inputs() {
+        let source = json!({"construction_limits":allowance(),"nodes":[
+            {"op":"bit_vector","bits":format!("{:032b}",0x7fc0_0000_u32)},
+            {"op":"fp_to_bit_vector","arg":0,"exp":8,"sig":24,"width":8},
+            {"op":"bit_vector","bits":format!("{:032b}",0xffc0_1234_u32)},
+            {"op":"fp_to_bit_vector","arg":2,"exp":8,"sig":24,"width":8},
+            {"op":"binary","kind":"eq","lhs":1,"rhs":3},
+            {"op":"bit_vector","bits":"00101010"},{"op":"binary","kind":"eq","lhs":1,"rhs":5}],
+            "assertions":[{"node":4},{"node":6}]});
+        let call = |request: Value| -> Value {
+            serde_json::from_str(&query_json(&request.to_string())).unwrap()
+        };
+        let plan = call(json!({"op":"plan","source":source}));
+        assert_eq!(plan["status"], "ok", "{plan}");
+        assert_eq!(plan["function_signatures"].as_array().unwrap().len(), 1);
+        let name = plan["function_signatures"][0]["name"].as_str().unwrap();
+        let interpretation = json!({"params":[{"kind":"float","exp":8,"sig":24}],"result":{"kind":"bit_vector","width":8},
+            "default":{"kind":"bit_vector","bits":"00000000"},
+            "entries":[{"arguments":[{"kind":"bit_vector","bits":format!("{:032b}",0x7fc0_0000_u32)}],
+                "value":{"kind":"bit_vector","bits":"00101010"}}]});
+        let replay = call(
+            json!({"op":"replay","source":source,"expected_source_sha256":plan["source_sha256"],
+            "functions":[{"function_name":name,"interpretation":interpretation}]}),
+        );
+        assert_eq!(replay["status"], "verified", "{replay}");
+        assert_eq!(replay["original_terms_checked"], 2);
+        let missing = call(json!({"op":"replay","source":source}));
+        assert_eq!(missing["status"], "unknown", "{missing}");
     }
     #[test]
     fn rational_conversion_keeps_promoted_values_and_precision() {

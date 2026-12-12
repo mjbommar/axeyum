@@ -8,7 +8,7 @@ export function checkTypedIR(wasm) {
   assert(capabilities.status==='ok','IR capability status');
   assert(JSON.stringify(capabilities.binary)===JSON.stringify(kinds),'explicit primitive operation population');
   assert(JSON.stringify(capabilities.unary)===JSON.stringify(['not','bv_not','bv_neg','int_neg','int_abs','int_pow2','bv_nego','real_neg','int_to_real','real_to_int','real_is_int']),'explicit unary population');
-  assert(JSON.stringify(capabilities.nodes)===JSON.stringify(['integer','integer_variable','bool','bit_vector','bool_variable','bit_vector_variable','unary','binary','ite','extract','concat','int_to_bit_vector','bit_vector_to_integer','zero_extend','sign_extend','rotate_left','rotate_right','repeat','coerce_bit_vector','real','real_variable','apply','float_from_bits','rounding_mode_from_bits','float_variable','rounding_mode_variable','fp_unary','fp_binary','fp_arithmetic','fp_convert','fp_from_bit_vector','fp_from_rational']),'explicit node population');
+  assert(JSON.stringify(capabilities.nodes)===JSON.stringify(['integer','integer_variable','bool','bit_vector','bool_variable','bit_vector_variable','unary','binary','ite','extract','concat','int_to_bit_vector','bit_vector_to_integer','zero_extend','sign_extend','rotate_left','rotate_right','repeat','coerce_bit_vector','real','real_variable','apply','float_from_bits','rounding_mode_from_bits','float_variable','rounding_mode_variable','fp_unary','fp_binary','fp_arithmetic','fp_convert','fp_from_bit_vector','fp_from_rational','fp_to_bit_vector']),'explicit node population');
   for(const a of [false,true])for(const b of [false,true]) {
     const ops=['and','or','xor','implies','eq'];
     const expected=[a&&b,a||b,a!==b,!a||b,a===b];

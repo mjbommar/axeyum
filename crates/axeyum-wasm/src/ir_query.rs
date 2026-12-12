@@ -505,7 +505,7 @@ fn execute(
 }
 #[allow(clippy::too_many_arguments)]
 fn execute_in(
-    source: Source,
+    mut source: Source,
     policy: Policy,
     bindings: Option<Vec<Binding>>,
     divisions: Vec<DivisionChoice>,
@@ -514,6 +514,7 @@ fn execute_in(
     functions: Vec<function::Binding>,
     allowance: &mut axeyum_ir::poly_big::admitted::Budget,
 ) -> Result<Value, Failure> {
+    function::retain_source_declarations(&mut source.functions);
     if let Some(options) = &search {
         options.validate()?;
     }
@@ -535,6 +536,7 @@ fn execute_in(
     {
         return Err(input("query source digest mismatch"));
     }
+    function::append_completions(&source.nodes, &mut source.functions)?;
     let mut nodes = source.nodes.clone();
     let mut binding_positions = Vec::with_capacity(binding_slice.len());
     for binding in binding_slice {

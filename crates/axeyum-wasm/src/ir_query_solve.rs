@@ -617,6 +617,70 @@ mod tests {
 #[cfg(test)]
 mod function_model_tests {
     use super::*;
+    #[test]
+    fn generated_completion_models_project_and_replay_with_original_source_digest() {
+        let mut source: Source = serde_json::from_value(
+            json!({"construction_limits":ConstructionLimits::capabilities()["ceilings"],"nodes":[
+            {"op":"bit_vector","bits":format!("{:032b}",0x7fc0_0000_u32)},
+            {"op":"fp_to_bit_vector","arg":0,"exp":8,"sig":24,"width":8},
+            {"op":"bit_vector","bits":"00101010"},{"op":"binary","kind":"eq","lhs":1,"rhs":2}],
+            "assertions":[{"node":3}]}),
+        )
+        .unwrap();
+        let digest = crate::byte_digest(&serde_json::to_vec(&source).unwrap());
+        function::append_completions(&source.nodes, &mut source.functions).unwrap();
+        let mut budget = axeyum_ir::poly_big::admitted::Budget::new(Default::default());
+        let mut arena = TermArena::new();
+        let ids = function::declare(&source.functions, &mut arena, &mut budget).unwrap();
+        let sorts = ids
+            .iter()
+            .map(|id| arena.function(*id).2)
+            .collect::<Vec<_>>();
+        let shapes =
+            admit_with_limits(&source.nodes, &sorts, source.construction_limits.unwrap()).unwrap();
+        let mut terms = Vec::new();
+        for node in source.nodes.iter().cloned() {
+            terms.push(
+                node.native_with_functions(&mut arena, &terms, &ids)
+                    .unwrap(),
+            );
+        }
+        let dag = OwnedDag {
+            arena,
+            terms,
+            shapes,
+        };
+        let mut model = Model::new();
+        model.set_function(
+            ids[0],
+            axeyum_ir::FuncValue::constant(
+                vec![Sort::Float { exp: 8, sig: 24 }],
+                Sort::BitVec(8),
+                42,
+            ),
+        );
+        let ProjectedModel {
+            bindings,
+            divisions,
+            functions,
+            wire,
+        } = projection(&source, &dag, &model, &mut budget).unwrap();
+        assert_eq!(wire["functions"][0]["function"], 0);
+        let result = execute_in(
+            source,
+            Policy::Full,
+            Some(bindings),
+            divisions,
+            Some(digest.clone()),
+            None,
+            functions,
+            &mut budget,
+        )
+        .unwrap();
+        assert_eq!(result["status"], "verified", "{result}");
+        assert_eq!(result["source_sha256"], digest);
+        assert_eq!(result["function_signatures"].as_array().unwrap().len(), 1);
+    }
     fn source() -> Source {
         serde_json::from_value(json!({"functions":[{
             "name":"f","params":[{"kind":"bool"}],"result":{"kind":"bool"}}],

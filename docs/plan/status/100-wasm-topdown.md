@@ -8,7 +8,9 @@ wasm-fp-arithmetic-ops-2026-12-11; update only after all frame jobs close.
 
 Native FP-to-BV now reserves source exponent headroom with checked arithmetic,
 preserves source63 and declines64+. Focused12/FP Clippy PASS; full78 suite24168
-running. ADR5940. No FP-to-BV WASM node yet; completion registration next.
+PASS. ADR5940. fp_to_bit_vector and automatic shared completion registration
+implemented; corrected313 binding tests PASS, Clippy22609 finishing. ADR6040.
+Portable validation pending; completion keys/source digest/model replay covered.
 
 Frozen08d named-model frame:308 binding tests/Clippy PASS; compiled/listed/
 executed population and2449 source hashes audited. Function signatures derive
@@ -17,8 +19,8 @@ signature checking and alias deduplication. Lookup work admitted before search.
 ADR5840. Focused22 and actual WASM builds/target Clippy PASS. Both profiles29367
 Node/Chromium plus430 UI PASS; independent2449 product/31 runtime source/raw/
 glue/stage-log/count audit PASS; local package matches measured named release.
-Isolated selector/lookup controls95216 still running; baseline population8.
-Keep validation checkout frozen until that controller is terminal.
+Isolated selector/lookup controls95216 PASS:baseline8, each guard edit kills1
+intended test; independent edit/log/population audit PASS. All frame jobs terminal.
 
 Earlier rational58de:FP76/binding305; both profiles29345/430 plus audits PASS;
 promoted rational rounding control10 baseline/1 death audited. Integer efede:

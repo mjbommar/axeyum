@@ -202,6 +202,16 @@ impl Binary {
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Node {
+    FpToBitVector {
+        arg: usize,
+        exp: u32,
+        sig: u32,
+        width: u32,
+        #[serde(default)]
+        signed: bool,
+        #[serde(default)]
+        rounding: arithmetic::Rounding,
+    },
     FpFromRational {
         numerator: String,
         denominator: String,
@@ -465,7 +475,8 @@ impl Node {
             Self::Apply { arguments, .. } | Self::FpArithmetic { arguments, .. } => {
                 arguments.clone()
             }
-            Self::FpFromBitVector { arg, .. }
+            Self::FpToBitVector { arg, .. }
+            | Self::FpFromBitVector { arg, .. }
             | Self::FpConvert { arg, .. }
             | Self::FpUnary { arg, .. }
             | Self::FloatFromBits { arg, .. }
@@ -664,6 +675,9 @@ impl Node {
                     1
                 }
             }
+            Self::FpToBitVector {
+                exp, sig, width, ..
+            } => maximum.max(arithmetic::to_integer_expansion(*exp, *sig, *width)?.peak),
             Self::FpFromRational {
                 numerator,
                 denominator,
@@ -825,6 +839,12 @@ impl Node {
         // Native derived builders allocate several applications/constants and
         // can deepen the DAG by more than a single request edge (ADR-5203).
         let (allocations, added_depth) = match self {
+            Self::FpToBitVector {
+                exp, sig, width, ..
+            } => {
+                let bounds = arithmetic::to_integer_expansion(*exp, *sig, *width)?;
+                (bounds.allocations, bounds.depth)
+            }
             Self::FpFromRational {
                 numerator,
                 denominator,
@@ -888,6 +908,7 @@ impl Node {
             bounds.total()?
         } else {
             match self {
+                Self::FpToBitVector { width, .. } => *width,
                 Self::FpFromRational { exp, sig, .. } => fp::width(*exp, *sig)?,
                 Self::FpFromBitVector {
                     width, exp, sig, ..
@@ -1056,6 +1077,14 @@ impl Node {
         functions: &[axeyum_ir::FuncId],
     ) -> Result<TermId, Failure> {
         Ok(match self {
+            Node::FpToBitVector {
+                arg,
+                exp,
+                sig,
+                width,
+                signed,
+                rounding,
+            } => arithmetic::to_integer_bits(arena, terms[arg], exp, sig, width, signed, rounding)?,
             Node::FpFromRational {
                 numerator,
                 denominator,
@@ -1222,10 +1251,11 @@ fn sort_json(sort: Sort) -> Result<Value, Failure> {
 }
 fn build(
     nodes: Vec<Node>,
-    functions: Vec<query::function::Declaration>,
+    mut functions: Vec<query::function::Declaration>,
     limits: ConstructionLimits,
 ) -> Result<Value, Failure> {
     limits.validate()?;
+    query::function::append_completions(&nodes, &mut functions)?;
     let (dag, declared_functions) =
         if functions.is_empty() && limits == ConstructionLimits::default() {
             (construct(&nodes)?, Vec::new())
@@ -1289,7 +1319,7 @@ fn response(request: &str) -> Value {
     };
     let result = match parsed {
         Request::Capabilities => Ok(
-            json!({"status":"ok","construction_limits":ConstructionLimits::capabilities(),"sorts":["bool","bit_vector","integer","real","float","rounding_mode"],"unary":Unary::NAMES,"binary":Binary::NAMES,"nodes":["integer","integer_variable","bool","bit_vector","bool_variable","bit_vector_variable","unary","binary","ite","extract","concat","int_to_bit_vector","bit_vector_to_integer","zero_extend","sign_extend","rotate_left","rotate_right","repeat","coerce_bit_vector","real","real_variable","apply","float_from_bits","rounding_mode_from_bits","float_variable","rounding_mode_variable","fp_unary","fp_binary","fp_arithmetic","fp_convert","fp_from_bit_vector","fp_from_rational"],"fp_arithmetic":arithmetic::Kind::NAMES,"fp_rounding":arithmetic::Rounding::NAMES,"fp_unary":fp::Unary::NAMES,"fp_binary":fp::Binary::NAMES,"function_semantics":"request-owned typed declarations; application function indices name declarations, arguments name earlier nodes; interpretations require query replay","references":"earlier request node indices; native indices are diagnostic only","bit_encoding":"full-width MSB-first binary strings","integer_encoding":"signed decimal strings","real_encoding":"normalized numerator/positive denominator decimal strings","real_arithmetic":"native checked i128 fraction results; overflow remains unknown; division by zero follows the evaluator completion","real_integer_observations":"rational floor and integrality are exact; integer-to-real retains native checked input support","rational_pool_capacity":Rational::big_pool_capacity(),"integer_to_bit_vector":"exact modulo 2^width for admitted closed integers","bit_vector_to_integer":"native nonnegative conversion; values outside the checked reference range remain unknown","integer_arithmetic":"native checked range; overflow and unsupported wide combinations remain unknown; zero-divisor values follow the evaluator completion","evaluation":"closed terms only; symbol dependencies remain unknown","limits":{"input_bytes":MAX_BYTES,"nodes":MAX_NODES,"native_nodes":MAX_NATIVE_NODES,"width":MAX_WIDTH,"depth":MAX_DEPTH,"cumulative_bits":MAX_BITS,"cumulative_work_estimate":MAX_WORK}}),
+            json!({"status":"ok","construction_limits":ConstructionLimits::capabilities(),"sorts":["bool","bit_vector","integer","real","float","rounding_mode"],"unary":Unary::NAMES,"binary":Binary::NAMES,"nodes":["integer","integer_variable","bool","bit_vector","bool_variable","bit_vector_variable","unary","binary","ite","extract","concat","int_to_bit_vector","bit_vector_to_integer","zero_extend","sign_extend","rotate_left","rotate_right","repeat","coerce_bit_vector","real","real_variable","apply","float_from_bits","rounding_mode_from_bits","float_variable","rounding_mode_variable","fp_unary","fp_binary","fp_arithmetic","fp_convert","fp_from_bit_vector","fp_from_rational","fp_to_bit_vector"],"fp_arithmetic":arithmetic::Kind::NAMES,"fp_rounding":arithmetic::Rounding::NAMES,"fp_unary":fp::Unary::NAMES,"fp_binary":fp::Binary::NAMES,"function_semantics":"request-owned typed declarations; application function indices name declarations, arguments name earlier nodes; interpretations require query replay","references":"earlier request node indices; native indices are diagnostic only","bit_encoding":"full-width MSB-first binary strings","integer_encoding":"signed decimal strings","real_encoding":"normalized numerator/positive denominator decimal strings","real_arithmetic":"native checked i128 fraction results; overflow remains unknown; division by zero follows the evaluator completion","real_integer_observations":"rational floor and integrality are exact; integer-to-real retains native checked input support","rational_pool_capacity":Rational::big_pool_capacity(),"integer_to_bit_vector":"exact modulo 2^width for admitted closed integers","bit_vector_to_integer":"native nonnegative conversion; values outside the checked reference range remain unknown","integer_arithmetic":"native checked range; overflow and unsupported wide combinations remain unknown; zero-divisor values follow the evaluator completion","evaluation":"closed terms only; symbol dependencies remain unknown","limits":{"input_bytes":MAX_BYTES,"nodes":MAX_NODES,"native_nodes":MAX_NATIVE_NODES,"width":MAX_WIDTH,"depth":MAX_DEPTH,"cumulative_bits":MAX_BITS,"cumulative_work_estimate":MAX_WORK}}),
         ),
         Request::Build {
             nodes,
