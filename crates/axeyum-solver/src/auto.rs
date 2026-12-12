@@ -8532,7 +8532,14 @@ fn check_auto_dispatch_inner(
     // decides the equality/UF structure with congruence (no Ackermann blow-up) and
     // returns a replay-checked `sat`, a congruence `unsat`, or `unknown` for
     // base-sort semantics outside congruence, which falls through to bit-blasting.
-    let uf_routes = dispatch_uf_routes(arena, assertions, ladder_config!(), &features, rec);
+    let uf_routes = dispatch_uf_routes(
+        arena,
+        assertions,
+        ladder_config!(),
+        &features,
+        dispatch_deadline,
+        rec,
+    );
     if let Some(result) =
         rung_or_decline(DispatchRoute::UfRoutes, query, uf_routes, rec, &conversion)
             .map_err(|e| DispatchError::at(DispatchRoute::UfRoutes, e))?
@@ -8862,11 +8869,31 @@ fn dispatch_uf_routes(
     assertions: &[TermId],
     config: &SolverConfig,
     features: &Features,
+    dispatch_deadline: Option<Instant>,
     rec: &mut Recorder<'_>,
 ) -> Result<Option<CheckResult>, SolverError> {
     if !features.has_function && !features.has_uninterpreted_sort {
         return Ok(None);
     }
+    // The pre-LIA UF probe and integer refuters already spent part of
+    // this dispatch. Starting the UF ladder with the original duration
+    // gives it that time again. Keep any narrower ownership slice too.
+    let remaining;
+    let config = if let Some(deadline) = dispatch_deadline {
+        let Some(left) = config_with_remaining_timeout(config, Some(deadline)) else {
+            let result = CheckResult::Unknown(timeout_reason("dispatch timeout before UF routes"));
+            with_recorder(rec, |t| t.record_result("uf-routes", &result));
+            return Ok(Some(result));
+        };
+        remaining = left;
+        if config.timeout.is_some() && config.timeout < remaining.timeout {
+            config
+        } else {
+            &remaining
+        }
+    } else {
+        config
+    };
     if let Some(result) = dispatch_uf_pigeonhole(arena, assertions, rec) {
         return Ok(Some(result));
     }
@@ -16708,6 +16735,33 @@ mod tests {
              ({calibration_elapsed:?}), not also spend the online probe's reserve on an \
              already-inadmissible query; got {elapsed:?} against a budget of {budget:?}"
         );
+    }
+
+    #[test]
+    fn exhausted_dispatch_cannot_start_a_fresh_uf_ladder() {
+        let mut arena = TermArena::new();
+        let f = arena.declare_fun("f", &[Sort::Int], Sort::Int).unwrap();
+        let x = arena.int_var("x").unwrap();
+        let app = arena.apply(f, &[x]).unwrap();
+        let goal = arena.eq(app, x).unwrap();
+        let features = Features::scan_within(&arena, &[goal], None).unwrap();
+        let cfg = SolverConfig::new().with_timeout(Duration::from_secs(10));
+        let mut trace = RouteTrace::new();
+        let answer = dispatch_uf_routes(
+            &mut arena,
+            &[goal],
+            &cfg,
+            &features,
+            Some(Instant::now()),
+            &mut Some(&mut trace),
+        ).unwrap();
+        assert!(matches!(answer, Some(CheckResult::Unknown(r)) if r.kind == UnknownKind::Timeout));
+        assert_eq!(trace.attempts().len(), 1);
+        assert!(trace.decided_by().is_none());
+        assert!(matches!(
+            dispatch_uf_routes(&mut arena, &[goal], &cfg, &features, None, &mut None).unwrap(),
+            Some(CheckResult::Sat(_))
+        ));
     }
 
     #[test]
