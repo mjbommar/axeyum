@@ -5689,14 +5689,24 @@ std::thread_local! {
 /// Sets the integer-linear group's worker count on this thread until dropped.
 ///
 /// Restores the previous value rather than clearing it, so nesting is safe.
+///
+/// Dropping this guard restores thread-local state on its installing thread.
+///
+/// ```compile_fail,E0277
+/// fn transferable<T: Send>() {}
+/// transferable::<axeyum_solver::IntLinearPortfolioWorkersGuard>();
+/// ```
 #[derive(Debug)]
-pub struct IntLinearPortfolioWorkersGuard(Option<usize>);
+pub struct IntLinearPortfolioWorkersGuard(Option<usize>, core::marker::PhantomData<*const ()>);
 
 impl IntLinearPortfolioWorkersGuard {
     /// Overrides the worker count on this thread.
     #[must_use]
     pub fn set(workers: usize) -> Self {
-        Self(INT_LINEAR_PORTFOLIO_WORKERS_OVERRIDE.with(|cell| cell.replace(Some(workers))))
+        Self(
+            INT_LINEAR_PORTFOLIO_WORKERS_OVERRIDE.with(|cell| cell.replace(Some(workers))),
+            core::marker::PhantomData,
+        )
     }
 }
 

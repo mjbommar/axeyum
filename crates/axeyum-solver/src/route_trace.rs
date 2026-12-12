@@ -1657,7 +1657,14 @@ pub fn attribution_collecting() -> bool {
 /// appears in a branch condition. `tests/route_attribution.rs` pins the
 /// end-to-end property directly: the front door returns the identical verdict
 /// with the guard on and off, over a corpus.
-pub struct RouteAttributionGuard(bool);
+///
+/// Dropping this guard restores thread-local state on its installing thread.
+///
+/// ```compile_fail,E0277
+/// fn transferable<T: Send>() {}
+/// transferable::<axeyum_solver::RouteAttributionGuard>();
+/// ```
+pub struct RouteAttributionGuard(bool, core::marker::PhantomData<*const ()>);
 
 impl RouteAttributionGuard {
     /// Enables collection for the lifetime of the returned guard.
@@ -1666,7 +1673,7 @@ impl RouteAttributionGuard {
         let previous = COLLECT_ATTRIBUTION.with(|c| c.replace(true));
         ATTRIBUTION.with(|a| *a.borrow_mut() = RouteTrace::new());
         DISPATCH_DEPTH.with(|d| d.set(0));
-        RouteAttributionGuard(previous)
+        RouteAttributionGuard(previous, core::marker::PhantomData)
     }
 }
 

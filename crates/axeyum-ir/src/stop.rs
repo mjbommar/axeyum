@@ -101,8 +101,16 @@ thread_local! {
 /// Nested installs are supported and restore the previous token on drop, so a
 /// portfolio arm that itself dispatches a nested group cannot strand the outer
 /// token.
+///
+/// Dropping this guard restores thread-local state on its installing thread.
+///
+/// ```compile_fail,E0277
+/// fn transferable<T: Send>() {}
+/// transferable::<axeyum_ir::stop::StopScope>();
+/// ```
 #[derive(Debug)]
 pub struct StopScope {
+    _thread: core::marker::PhantomData<*const ()>,
     previous: Option<StopToken>,
     previously_armed: bool,
 }
@@ -114,6 +122,7 @@ impl StopScope {
         let previous = TOKEN.with(|slot| slot.replace(Some(token.clone())));
         let previously_armed = ARMED.with(|armed| armed.replace(true));
         Self {
+            _thread: core::marker::PhantomData,
             previous,
             previously_armed,
         }
