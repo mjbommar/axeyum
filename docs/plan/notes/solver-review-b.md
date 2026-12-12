@@ -581,3 +581,40 @@ with generated indices. Keep the query digest and occurrence index in
 telemetry. A label alone is not a stable source ID across scopes.
 Closedness remains open. On `8549f9e4d`, naming a bound occurrence of x
 inside a quantifier or let allowed a later command to refer to it.
+
+### Closed named subterms
+
+[ADR-8451](../../research/09-decisions/adr-8451-closed-named-subterms.md)
+addresses the lexical escape above. The [release matrix and driver](../../../bench-results/solver-review-20261212/b/named-closure.json.gz)
+record 49 distinct scripts across the direct predecessor `8229af1d8`,
+first fix `c563ed481` and compact fix `b080f93fb`. Each of six build
+orders ran in fresh processes. Each script ran twice per process at
+3,000 ms. Within each build every repeat agreed.
+
+The predecessor accepted all 25 invalid captures and reported 19 SAT
+and six UNSAT. Both fixes reject all 25 at parse time. All 24 legal
+cases still report SAT, including a let shadowing an outer variable.
+Keep these as syntax controls. They do not constitute checked SAT
+training labels. The dedicated parser tests also cover nested names,
+sibling scopes, a closed quantified body, macro actuals and a global
+constant. Unexpanded definitions and source-only recovery remain open.
+
+The term converter compares the annotation nesting depth of each local
+reference with that of its binding. When a binding belongs to an older
+annotation level it cannot escape into the script namespace. Shadowing
+inside an annotation is legal. The compact version keeps a u32 beside
+each term ID and checks for overflow at entry. It avoids an extra stack
+per macro environment and preserves expected constant-time lookup.
+
+The timing control has no named terms. It reads a global Boolean at each
+nested let and checks the outermost and innermost bindings. Each cell is
+median / nearest-rank p95 wall time in milliseconds over 90 accepted
+queries, after two warmups per depth per process. Concurrent builds and
+solver tests shared this host. Tail changes have mixed signs.
+
+| Let depth | Predecessor | First fix | Compact |
+|---:|---:|---:|---:|
+| 1,000 | 0.424 / 0.496 | 0.425 / 0.508 | 0.422 / 0.519 |
+| 2,000 | 0.879 / 0.957 | 0.926 / 1.038 | 0.881 / 0.949 |
+| 4,000 | 1.810 / 2.168 | 1.881 / 2.141 | 1.843 / 2.257 |
+| 8,000 | 3.811 / 4.880 | 3.950 / 4.502 | 3.821 / 4.413 |

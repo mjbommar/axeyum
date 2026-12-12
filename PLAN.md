@@ -117,6 +117,7 @@ measured after it are **not ledger entries** and are listed separately:
 | 2026-12-12 | `9f6e6581d`, `e53f459e5` | Lift pure UF models after quantified reductions and preserve certified replay across SMT-LIB and Python. |
 | 2026-12-12 | `ed728b291`, `32d782873`, `74e193ff8` | Enforce direct explained resource limits, search shared conjunctions once and report actual finite finder attempts. |
 | 2026-12-12 | `3fbdfbbb9`, `c304e8f42`, `6811b822b`, `beacdcd42` | Reject overflowing DIMACS numbers, compare native BV routes with source controls, preserve symbol namespaces in query keys and honor caller limits across XOR fallback. |
+| 2026-12-12 | `c563ed481`, `b080f93fb` | Reject lexical capture by named subterms. Check 25 invalid and 24 legal scripts and measure bindings to depth 8,000. |
 | 2026-12-12 | `8229af1d8` | Reject ambiguous assertion labels. Verify 20 direct and ordered core responses across two release wheels. |
 | 2026-12-12 | `ef4413d5e`, `609146b52`, `08d5576b6`, `8549f9e4d` | Preserve array scopes at large depth, retract parser definitions, acknowledge global lifetime and drop whole definition levels. Compare 46,656 traces with full snapshots. |
 | 2026-12-12 | `12dd15c07` | Confirm string cores independently of packing and refuse proofs after assumptions. Compare production to 20 prototype fixtures. |
