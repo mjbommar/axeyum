@@ -6,7 +6,8 @@
 no coverage percentage, deployment or completion claim.
 Active worktree: wasm-source-functions-2026-12-11. New native FP/rounding scalar
 provider and owning-sort scalar copy reuse native canonicalization/admission;
-native v2 run95764 pending. Float/RoundingMode WASM schema, evaluator and model
+native IR/query298/binding281/all-target Clippy PASS. Provider wasm32
+IR/query build/Clippy running; format control pending. Float/RoundingMode WASM schema, evaluator and model
 exposure remain next. Prior validation below predates this IR provider change.
 Prior direct IR Build supports typed function declarations/applications;
 query signatures, supplied interpretations and solver function-model projection

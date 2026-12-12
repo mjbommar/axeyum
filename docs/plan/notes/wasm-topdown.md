@@ -1343,3 +1343,11 @@ current native v2 run95764 repeats IR/query, full WASM bindings and Clippy on th
 final provider source. No pass claim for this newest frame yet. Actual WASM FP/
 rounding schema and evaluator/model support remain next. Prior281/both-profile
 22333 evidence predates these IR provider changes. Legacy APIs/Eq/Hash unchanged.
+
+Final native FP-provider v2 gate completed0: IR/query298 checks including doctests,
+WASM binding281 tests and all-target Clippy PASS. These are host checks of the
+provider and regression suite, not FP JSON or browser functionality evidence.
+Actual wasm32 IR/query release build/Clippy is now running in the provider
+portable-v1 gate. Format-validation isolated control is next, then wire/evaluator/
+model exposure. No native-wide Float API/Eq/Hash representation was redefined;
+canonicalization reuses existing native helpers under owning-sort context.
