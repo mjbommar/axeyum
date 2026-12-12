@@ -1505,3 +1505,43 @@ Prospective29117 total =29096+21; no execution claim for these assertions.
 Native policy gate13565 reached binding compilation, still live. Frozen parent
 FP builder target Clippy13405 completed PASS; debug build78402 running. Parent
 release29096 runtime evidence remains separate from this policy change.
+
+### Construction native gate closed; builder debug runtime live, 2026-12-11
+
+Current b8bc construction policy292 native tests and all-target Clippy PASS.
+Independent compiled binary --list population equals all292 successful test
+names; current2448 product source hashes verified. Population/source receipt:
+/var/tmp/axeyum-wasm-construction-native-v1-population-audit.json. Isolated
+depth-ceiling control3624 and portable build94948 confirmed live; not passed.
+Frozen3b28 builder debug build/target Clippy PASS; runtime99646 started against
+retained actual debug artifact with29096 expected assertions and430 UI.
+
+### Construction ceiling control; complete builder profiles, 2026-12-11
+
+Focused b8bc depth-ceiling guard control3624 terminal PASS: baseline1 passes,
+mutant exactly1 intended failure. Independent exact committed-source edit, four
+command exits and log hashes audited PASS. Receipts /var/tmp/axeyum-wasm-construction-controls-v1*.
+This is focused guard evidence, not an all-binding mutant-population claim.
+Frozen3b28 builder both profiles29096 Node/29096 Chromium/430 UI PASS;
+independent2447 source/25 runtime files, artifact/stage logs/package verification
+PASS. Release package restored. Combined audit /var/tmp/axeyum-wasm-fp-builders-both-profile-independent-audit.json.
+New implementation proceeds in wasm-fp-arithmetic-ops-2026-12-11; this worktree
+remains frozen for construction-policy portable/runtime evidence.
+
+### Native arithmetic dispatch and rounding headroom, 2026-12-11
+
+Active implementation moves to wasm-fp-arithmetic-ops-2026-12-11 (base b8bc).
+Native arithmetic dispatch now routes seven kinds with five static rounding
+modes, checked arity/formats, matching BV/FP operands and native constant
+canonicalization. Conservative expansion accounts precede construction;
+explicit limits admit larger native circuits. Native unsupported formats and
+width declines remain unknown. Structural tests cover allocation/depth/precision
+for small/standard cases; semantic tests cover exact FP32 results, original
+replay and a genuine typed-constant exact division fallback. Checks running;
+no completed arithmetic WASM validation claim.
+Native round-to-integral now reserves max(significand+4,exponent+4), with an
+early signed-constant exponent decline. Unchanged baseline69 tests/Clippy PASS.
+Corrected code five focused regressions/Clippy PASS, including signed fractions
+under all five modes; full FP71/binding/Clippy job95904 running. Logs preserve
+initial failed edit (no source change) versus unchanged baseline and corrected
+focused frames. ADR5440 records arithmetic contracts and remaining obligations.

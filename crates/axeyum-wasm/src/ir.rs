@@ -1,6 +1,8 @@
 //! Request-owned typed DAG construction and ground evaluation (ADR-5200).
 #[path = "ir_admission.rs"]
 mod admission;
+#[path = "ir_fp_arithmetic.rs"]
+mod arithmetic;
 #[path = "ir_fp.rs"]
 mod fp;
 use admission::ConstructionLimits;
@@ -200,6 +202,14 @@ impl Binary {
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Node {
+    FpArithmetic {
+        kind: arithmetic::Kind,
+        exp: u32,
+        sig: u32,
+        #[serde(default)]
+        rounding: arithmetic::Rounding,
+        arguments: Vec<usize>,
+    },
     FpUnary {
         kind: fp::Unary,
         exp: u32,
@@ -425,7 +435,9 @@ fn integer_width(value: &str) -> Result<u32, Failure> {
 impl Node {
     fn references(&self) -> Vec<usize> {
         match self {
-            Self::Apply { arguments, .. } => arguments.clone(),
+            Self::Apply { arguments, .. } | Self::FpArithmetic { arguments, .. } => {
+                arguments.clone()
+            }
             Self::FpUnary { arg, .. }
             | Self::FloatFromBits { arg, .. }
             | Self::RoundingModeFromBits { arg }
@@ -552,6 +564,13 @@ impl Node {
         earlier: &[Shape],
         functions: &[Sort],
     ) -> Result<Shape, Failure> {
+        if let Self::FpArithmetic {
+            kind, arguments, ..
+        } = self
+            && arguments.len() != kind.arity()
+        {
+            return Err(input("FP arithmetic arity mismatch"));
+        }
         if let Self::Apply { arguments, .. } = self
             && arguments.len() > MAX_NODES
         {
@@ -615,6 +634,9 @@ impl Node {
                     } else {
                         1
                     }
+                }
+                Self::FpArithmetic { kind, exp, sig, .. } => {
+                    maximum.max(kind.expansion(*exp, *sig)?.peak)
                 }
                 Self::FpUnary { exp, sig, .. } | Self::FpBinary { exp, sig, .. } => {
                     maximum.max(fp::width(*exp, *sig)?)
@@ -753,6 +775,10 @@ impl Node {
         // Native derived builders allocate several applications/constants and
         // can deepen the DAG by more than a single request edge (ADR-5203).
         let (allocations, added_depth) = match self {
+            Self::FpArithmetic { kind, exp, sig, .. } => {
+                let expansion = kind.expansion(*exp, *sig)?;
+                (expansion.allocations, expansion.depth)
+            }
             Self::FpUnary { .. } | Self::FpBinary { .. } => (128, 32),
             Self::Unary {
                 kind: Unary::BvNego,
@@ -785,6 +811,7 @@ impl Node {
             bounds.total()?
         } else {
             match self {
+                Self::FpArithmetic { kind, exp, sig, .. } => kind.expansion(*exp, *sig)?.output,
                 Self::IntToBitVector { width, .. } | Self::CoerceBitVector { width, .. } => *width,
                 Self::Extract { high, low, .. } => high
                     .checked_sub(*low)
@@ -938,6 +965,24 @@ impl Node {
         functions: &[axeyum_ir::FuncId],
     ) -> Result<TermId, Failure> {
         Ok(match self {
+            Node::FpArithmetic {
+                kind,
+                exp,
+                sig,
+                rounding,
+                arguments,
+            } => {
+                let arguments = arguments
+                    .iter()
+                    .map(|i| {
+                        terms
+                            .get(*i)
+                            .copied()
+                            .ok_or_else(|| input("FP argument must reference an earlier node"))
+                    })
+                    .collect::<Result<Vec<_>, _>>()?;
+                kind.native(arena, exp, sig, rounding, &arguments)?
+            }
             Node::FpUnary {
                 kind,
                 exp,
@@ -1122,7 +1167,7 @@ fn response(request: &str) -> Value {
     };
     let result = match parsed {
         Request::Capabilities => Ok(
-            json!({"status":"ok","construction_limits":ConstructionLimits::capabilities(),"sorts":["bool","bit_vector","integer","real","float","rounding_mode"],"unary":Unary::NAMES,"binary":Binary::NAMES,"nodes":["integer","integer_variable","bool","bit_vector","bool_variable","bit_vector_variable","unary","binary","ite","extract","concat","int_to_bit_vector","bit_vector_to_integer","zero_extend","sign_extend","rotate_left","rotate_right","repeat","coerce_bit_vector","real","real_variable","apply","float_from_bits","rounding_mode_from_bits","float_variable","rounding_mode_variable","fp_unary","fp_binary"],"fp_unary":fp::Unary::NAMES,"fp_binary":fp::Binary::NAMES,"function_semantics":"request-owned typed declarations; application function indices name declarations, arguments name earlier nodes; interpretations require query replay","references":"earlier request node indices; native indices are diagnostic only","bit_encoding":"full-width MSB-first binary strings","integer_encoding":"signed decimal strings","real_encoding":"normalized numerator/positive denominator decimal strings","real_arithmetic":"native checked i128 fraction results; overflow remains unknown; division by zero follows the evaluator completion","real_integer_observations":"rational floor and integrality are exact; integer-to-real retains native checked input support","rational_pool_capacity":Rational::big_pool_capacity(),"integer_to_bit_vector":"exact modulo 2^width for admitted closed integers","bit_vector_to_integer":"native nonnegative conversion; values outside the checked reference range remain unknown","integer_arithmetic":"native checked range; overflow and unsupported wide combinations remain unknown; zero-divisor values follow the evaluator completion","evaluation":"closed terms only; symbol dependencies remain unknown","limits":{"input_bytes":MAX_BYTES,"nodes":MAX_NODES,"native_nodes":MAX_NATIVE_NODES,"width":MAX_WIDTH,"depth":MAX_DEPTH,"cumulative_bits":MAX_BITS,"cumulative_work_estimate":MAX_WORK}}),
+            json!({"status":"ok","construction_limits":ConstructionLimits::capabilities(),"sorts":["bool","bit_vector","integer","real","float","rounding_mode"],"unary":Unary::NAMES,"binary":Binary::NAMES,"nodes":["integer","integer_variable","bool","bit_vector","bool_variable","bit_vector_variable","unary","binary","ite","extract","concat","int_to_bit_vector","bit_vector_to_integer","zero_extend","sign_extend","rotate_left","rotate_right","repeat","coerce_bit_vector","real","real_variable","apply","float_from_bits","rounding_mode_from_bits","float_variable","rounding_mode_variable","fp_unary","fp_binary","fp_arithmetic"],"fp_arithmetic":arithmetic::Kind::NAMES,"fp_rounding":arithmetic::Rounding::NAMES,"fp_unary":fp::Unary::NAMES,"fp_binary":fp::Binary::NAMES,"function_semantics":"request-owned typed declarations; application function indices name declarations, arguments name earlier nodes; interpretations require query replay","references":"earlier request node indices; native indices are diagnostic only","bit_encoding":"full-width MSB-first binary strings","integer_encoding":"signed decimal strings","real_encoding":"normalized numerator/positive denominator decimal strings","real_arithmetic":"native checked i128 fraction results; overflow remains unknown; division by zero follows the evaluator completion","real_integer_observations":"rational floor and integrality are exact; integer-to-real retains native checked input support","rational_pool_capacity":Rational::big_pool_capacity(),"integer_to_bit_vector":"exact modulo 2^width for admitted closed integers","bit_vector_to_integer":"native nonnegative conversion; values outside the checked reference range remain unknown","integer_arithmetic":"native checked range; overflow and unsupported wide combinations remain unknown; zero-divisor values follow the evaluator completion","evaluation":"closed terms only; symbol dependencies remain unknown","limits":{"input_bytes":MAX_BYTES,"nodes":MAX_NODES,"native_nodes":MAX_NATIVE_NODES,"width":MAX_WIDTH,"depth":MAX_DEPTH,"cumulative_bits":MAX_BITS,"cumulative_work_estimate":MAX_WORK}}),
         ),
         Request::Build {
             nodes,

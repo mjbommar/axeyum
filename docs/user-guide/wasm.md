@@ -925,3 +925,23 @@ Request bytes, source-node count, peak width, scope depth, numeric evaluation,
 traversal, output and search limits still apply independently. These are logical
 accounts, not a hard heap/time guarantee. Larger construction allowances do not
 by themselves add arithmetic operations or change native semantics.
+
+### FP arithmetic circuits
+
+`fp_arithmetic` takes `kind`, `exp`, `sig`, `arguments` (earlier node indices),
+and optional `rounding`. Kinds are `add`, `sub`, `mul`, `div`, `sqrt`, `fma`,
+`round_to_integral`. Sqrt and rounding take one argument, FMA three, others two.
+Rounding names are `nearest_even` (default), `nearest_away`, `toward_zero`,
+`toward_positive`, `toward_negative`. Inputs are exact BV bits or matching typed
+FP terms; results have their FP sort and an exact BV-backed evaluation payload.
+
+Arithmetic circuits require larger construction reservations than classification.
+Supply explicit `limits` for a direct build, or source `construction_limits` for
+a query; capability discovery reports supported ceilings. Native unsupported
+formats, working-width declines and exhausted accounts return `unknown`.
+Native exact constant-fold routes remain available for typed literal conversions.
+No host floating-point parser or conversion is used at the binding boundary.
+
+Original-query replay evaluates these native circuits. It does not independently
+prove the FP encoding or admit a kernel theorem. Remainder, conversions and
+min/max workflows remain separate work.

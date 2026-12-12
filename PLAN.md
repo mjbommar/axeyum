@@ -113,39 +113,34 @@ first. Otherwise work runs in five tracks; within a track, take the first
 unblocked item. Tracks may run in parallel, one lane per item.
 
 **WIP, 2026-12-11.** Full migration across all27 provider roles remains active.
-Active worktree: wasm-fp-arithmetic-admission-2026-12-11, forked fromc217b08b8.
-New shared ConstructionLimits policy for direct build/query sources preserves
-existing defaults and admits explicit larger accounts within hard ceilings.
-Source/binding preflight, assigned shapes and original replay share policy.
-ADR5340 records the contract. Two tests added; native gate13565 running.
-21 runtime policy assertions added (prospective29117 total); syntax PASS,
-execution pending. Numeric/output/search/scope/traversal limits remain
-independent. No arithmetic
-operation or completed gate claim for this policy.
-Frozen3b28 FP builder frame:290 native tests/all-target Clippy PASS; independent
-compiled test population reconciliation PASS. Release29096 Node/29096 Chromium/
-430 UI PASS; independent2447 product/25 runtime source, artifact/log/completed
-build-phase/package audit PASS. Target Clippy PASS. Debug build78402 running.
-Native width guard control kills exactly1 focused test; independent exact-edit/
-log audit PASS. FP classification/sign/IEEE comparison reuse native<=128-bit
-builders;128-node/32-depth reservations precede expansion. Comparison operands
-validate owning formats then extract full bits; IEEE and theory Eq distinct.
-Runtime finite checks cover32 encodings and1024 comparison pairs; no universal
-soundness claim. All gates above predate the new ConstructionLimits policy.
-Parent8d FP/RM signatures/conversions/variables/model replay:287 native tests/
-Clippy PASS; both profiles22342 Node/22342 Chromium/430 UI and independent
-source/artifact/log/package audit PASS; release package restored. Prior source
-functions, wide/algebraic model evidence and earlier controls are in lane notes.
-Logical accounts are not hard heap/time bounds. Constructed model roundtrips
-are projection evidence, not search discovery or kernel admission. No push,
-deployment, coverage-percentage or full parity claim.
-Frozen aac frame:2011 full solver tests/workspace build PASS; kernel809272 still
-live. Workspace/frontdoor/frontier/repaired-predicate/ledger gates incomplete;
-main aggregate failed ledger replay. Old-frame gates do not validate new code.
-Next: finish builder/debug audits and construction-policy gates/controls;
-full arithmetic expansion/precision/depth bounds and replay; remaining sorts,
-rewrites/lifting, kernel/CAS/consumers and final integration.
-[Evidence](docs/plan/notes/wasm-topdown.md).
+Active: wasm-fp-arithmetic-ops-2026-12-11, base b8bc3469b.
+Seven native FP arithmetic kinds/five rounding modes added with typed/BV input
+validation, native constant canonicalization, native declines as unknown and
+pre-expansion precision/node/depth reservations. ADR5440 records contracts.
+Structural and semantic/original-replay tests added; job95904 running. No
+completed arithmetic gate/runtime claim. Rem/conversions/min-max remain next.
+Native round-to-integral now reserves exponent as well as significand headroom
+and declines unrepresentable signed exponent constants. Unchanged baseline69
+FP tests/Clippy PASS; corrected five focused tests/Clippy PASS. Full FP71 and
+binding tests/Clippy pending. Initial edit failure retained, not validation.
+Frozen b8bc construction-policy frame:292 native tests/all-target Clippy PASS;
+independent compiled population/source-hash audit PASS. Focused depth-ceiling
+control baseline1/mutant1 death, exact edit/log audit PASS. Portable build94948
+running;29117 runtime assertions prospective, not executed. Explicit bounded
+construction policy preserves defaults; numeric/search limits independent.
+Frozen3b28 FP builder frame:290 native tests/Clippy PASS, actual debug/release
+WASM builds/target Clippy PASS. Each profile29096 Node/29096 Chromium/430 UI
+PASS; independent2447 product/25 runtime source, artifact/log/package audits
+PASS; release restored. Width-guard focused control/audit PASS. Finite small-
+format cases are not universal soundness proofs or kernel admission.
+Source functions and FP/RM variables/models use admitted owning-sort projection
+and original replay. Constructed model roundtrips are projection evidence,
+not search discovery. No push/deployment/full parity/coverage-percent claim.
+Frozen aac:2011 full solver tests/workspace build PASS; kernel809272 still live.
+Workspace/frontdoor/frontier/repaired ledger and final-source gates incomplete;
+main aggregate failed ledger replay. Historical gates do not validate new code.
+Next: arithmetic/controls/runtime; remaining sorts, rewrites/lifting, kernel/
+CAS/consumers and final integration. [Evidence](docs/plan/notes/wasm-topdown.md).
 
 **Rules-as-code (`WIP`, rules-as-code, 2026-11-09).** 18 U.S.C. § 1030 is lifted
 from GovInfo (`scripts/uscode_lift.py`: 104 provisions, 49 resolved reference

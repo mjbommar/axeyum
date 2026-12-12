@@ -1131,3 +1131,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [5220](adr-5220-admit-arbitrary-precision-root-analysis-before-algebraic-wire.md) | Admit arbitrary-precision root analysis before algebraic wire values | accepted |
 | [5240](adr-5240-numeric-real-equality-is-not-representation-identity.md) | Numeric real equality is not representation identity | accepted |
 | [5340](adr-5340-wasm-construction-accounts-are-explicit-and-bounded.md) | WASM construction accounts are explicit and bounded | accepted |
+| [5440](adr-5440-wasm-fp-arithmetic-reserves-native-circuits.md) | WASM FP arithmetic reserves native circuits | accepted |

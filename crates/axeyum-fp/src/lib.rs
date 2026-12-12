@@ -55,6 +55,48 @@ mod fp_p0_regressions {
     use super::*;
     use axeyum_ir::{Assignment, Value, eval};
 
+    #[test]
+    fn integral_rounding_reserves_exponent_headroom() {
+        for (exp_bits, sig_bits) in [(10, 2), (8, 3), (15, 2)] {
+            let fmt = FloatFormat { exp_bits, sig_bits };
+            let mut arena = TermArena::new();
+            let bias = (1_u128 << (exp_bits - 1)) - 1;
+            let one = bias << (sig_bits - 1);
+            let two = (bias + 1) << (sig_bits - 1);
+            let half = one | (1_u128 << (sig_bits - 2));
+            let sign = 1_u128 << (fmt.width() - 1);
+            for (mode, positive_up, negative_up) in [
+                (RoundingMode::NearestEven, true, true),
+                (RoundingMode::NearestAway, true, true),
+                (RoundingMode::TowardZero, false, false),
+                (RoundingMode::TowardPositive, true, false),
+                (RoundingMode::TowardNegative, false, true),
+            ] {
+                for (bits, expected) in [
+                    (one, one),
+                    (half, if positive_up { two } else { one }),
+                    (sign | half, sign | if negative_up { two } else { one }),
+                ] {
+                    let term = arena.bv_const(fmt.width(), bits).unwrap();
+                    let rounded = round_to_integral_sym(&mut arena, fmt, mode, term).unwrap();
+                    assert_eq!(ground_bits(&arena, rounded), expected);
+                }
+            }
+        }
+    }
+    #[test]
+    fn integral_rounding_declines_unrepresentable_exponent_constants() {
+        let fmt = FloatFormat {
+            exp_bits: 63,
+            sig_bits: 2,
+        };
+        let mut arena = TermArena::new();
+        let term = arena.bv_const(fmt.width(), 0).unwrap();
+        assert!(matches!(
+            round_to_integral_sym(&mut arena, fmt, RoundingMode::NearestEven, term),
+            Err(IrError::Unsupported(_))
+        ));
+    }
     fn ground_bits(arena: &TermArena, term: TermId) -> u128 {
         match eval(arena, term, &Assignment::new()).expect("ground FP term evaluates") {
             Value::Bv { value, .. } => value,
@@ -2652,7 +2694,15 @@ pub fn round_to_integral_sym(
     fmt.check(arena, x)?;
     let (eb, sb) = (fmt.exp_bits, fmt.sig_bits);
     let total = fmt.width();
-    let w = sb + 4;
+    // Shared unpack/pack exponent arithmetic uses signed i64 constants.
+    if eb >= 63 {
+        return Err(IrError::Unsupported(
+            "fp.roundToIntegral: exponent exceeds signed constant range",
+        ));
+    }
+    // Reserve exponent headroom too, including formats whose exponent is wider
+    // than the significand. Shared unpack/pack helpers operate at this width.
+    let w = (sb + 4).max(eb + 4);
     if w > 128 {
         return Err(IrError::InvalidWidth(w));
     }
