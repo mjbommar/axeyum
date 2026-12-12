@@ -6,9 +6,12 @@
 no coverage percentage, deployment or completion claim.
 Active worktree: wasm-source-functions-2026-12-11. New native FP/rounding scalar
 provider and owning-sort scalar copy reuse native canonicalization/admission;
-native IR/query298/binding281/all-target Clippy PASS. Provider wasm32
-IR/query build/Clippy running; format control pending. Float/RoundingMode WASM schema, evaluator and model
-exposure remain next. Prior validation below predates this IR provider change.
+native IR/query301/all-target Clippy PASS after owning-sort evaluator extension.
+Provider wasm32 build/Clippy and isolated format control PASS (exactly1/13 dies).
+Evaluator now admits FP/RM terms and symbols, charges canonical copies, and
+checks function interpretations against owning declarations. Binding regression
+and evaluator wasm32 gates running. FP/RM WASM schema/model exposure remain next.
+Prior browser validation below predates these IR changes.
 Prior direct IR Build supports typed function declarations/applications;
 query signatures, supplied interpretations and solver function-model projection
 feed admitted original query replay. Aliases share one binding; duplicate aliases

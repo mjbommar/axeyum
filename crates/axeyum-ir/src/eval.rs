@@ -373,7 +373,8 @@ pub fn eval_with_memo<S: std::hash::BuildHasher>(
     eval_in(arena, term, assignment, memo, &mut Admission::unbounded())
 }
 
-/// Evaluate a ground Bool/BV/Int/Real DAG under one shared numeric allowance.
+/// Evaluate a supported ground scalar DAG under one shared numeric allowance.
+/// Float and rounding-mode values use the native owning-sort canonicalization.
 /// Uses the native evaluator body and admits node/memo/operand storage before
 /// growth. Algebraic arithmetic, comparison, copies and normalization are admitted.
 /// Scalar function interpretations use admitted numeric key comparison.
@@ -453,10 +454,10 @@ fn eval_in<S: std::hash::BuildHasher>(
                     .get(s)
                     .ok_or(IrError::UnboundSymbol(*s))?;
                 let sort = arena.symbol(*s).1;
-                if admission.bounded_mode() && sort != v.sort() {
+                if admission.bounded_mode() && !crate::value::value_matches_sort(v, sort) {
                     return Err(IrError::SortsDiffer(sort, v.sort()));
                 }
-                memo.insert(t, canonicalize_for_sort(sort, admission.copy(v)?));
+                memo.insert(t, admission.canonical_copy(v, sort)?);
             }
             TermNode::App { op, args } => match op {
                 // Quantifiers bind a symbol and range over its domain, so their
@@ -487,6 +488,14 @@ fn eval_in<S: std::hash::BuildHasher>(
                                 let interp = assignment
                                     .function(*func)
                                     .ok_or(IrError::UnboundFunction(*func))?;
+                                if admission.bounded_mode() {
+                                    let (_, params, result) = arena.function(*func);
+                                    if interp.params() != params || interp.result() != result {
+                                        return Err(IrError::Unsupported(
+                                            "function interpretation differs from owning declaration",
+                                        ));
+                                    }
+                                }
                                 // `apply_value` handles both storage modes: scalar
                                 // (`Bool`/`BitVec`/`Float`) functions code their
                                 // keys to `u128` internally, while arithmetic
@@ -498,7 +507,14 @@ fn eval_in<S: std::hash::BuildHasher>(
                                 } else {
                                     interp.apply_value(&vals)
                                 };
-                                canonicalize_for_sort(arena.sort_of(t), value)
+                                let sort = arena.sort_of(t);
+                                if admission.bounded_mode()
+                                    && matches!(sort, Sort::Float { .. } | Sort::RoundingMode)
+                                {
+                                    admission.canonical_copy(&value, sort)?
+                                } else {
+                                    canonicalize_for_sort(sort, value)
+                                }
                             }
                             // Model-interpreted real division-by-zero (P2.5
                             // free-division witnesses, see [`real_div_zero_hit`]);
@@ -563,8 +579,8 @@ fn eval_in<S: std::hash::BuildHasher>(
                             Op::Eq if matches!(arena.sort_of(args[0]), Sort::Float { .. }) => {
                                 let sort = arena.sort_of(args[0]);
                                 Value::Bool(
-                                    canonicalize_for_sort(sort, vals[0].clone())
-                                        == canonicalize_for_sort(sort, vals[1].clone()),
+                                    admission.canonical_copy(&vals[0], sort)?
+                                        == admission.canonical_copy(&vals[1], sort)?,
                                 )
                             }
                             _ => apply_in(*op, &vals, arena.sort_of(t), admission)?,

@@ -8,7 +8,7 @@ use crate::poly_big::admitted::{Budget, Error};
 fn resource(error: Error) -> IrError {
     IrError::AdmissionLimited(error)
 }
-fn scalar(sort: Sort) -> bool {
+pub(crate) fn scalar(sort: Sort) -> bool {
     match sort {
         Sort::Bool | Sort::Int | Sort::Real | Sort::RoundingMode => true,
         Sort::BitVec(width) => width > 0 && width <= crate::sort::MAX_BV_WIDTH,

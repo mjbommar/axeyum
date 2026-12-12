@@ -1351,3 +1351,17 @@ Actual wasm32 IR/query release build/Clippy is now running in the provider
 portable-v1 gate. Format-validation isolated control is next, then wire/evaluator/
 model exposure. No native-wide Float API/Eq/Hash representation was redefined;
 canonicalization reuses existing native helpers under owning-sort context.
+
+### FP/rounding owning-sort evaluator, 2026-12-11
+
+Admitted evaluation now recognizes supported FP/RM scalar sorts and physical
+BV-backed symbol values through their owning sorts. FP/RM bit conversion and
+FP theory equality canonicalize through admitted copies. Function application
+validates the supplied interpretation signature against its arena declaration.
+Three new tests cover NaN representatives, signed-zero distinction, rounding
+completion, wide FP application and mismatched owning signatures. IR/query
+301 tests (including five doctests) and all-target Clippy passed; binding and
+portable evaluator checks are running. Logs: /var/tmp/axeyum-wasm-fp-evaluator-v1-native-gates.log.
+The earlier provider format control independently audited at e10af01c8 kills
+exactly the intended test among thirteen; receipt and independent audit remain
+under /var/tmp/axeyum-wasm-fp-format-controls*. No FP wire/model parity claim.

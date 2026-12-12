@@ -52,9 +52,9 @@ impl<'a> Admission<'a> {
             return Ok(());
         }
         let sort = arena.sort_of(term);
-        if !matches!(sort, Sort::Bool | Sort::BitVec(_) | Sort::Int | Sort::Real) {
+        if !crate::value::admitted_scalar_sort(sort) {
             return Err(IrError::Unsupported(
-                "admitted ground scalar evaluation requires Bool/BV/Int/Real",
+                "admitted ground scalar evaluation requires a supported scalar sort",
             ));
         }
         let bits = match arena.node(term) {
@@ -70,10 +70,21 @@ impl<'a> Admission<'a> {
             _ => match sort {
                 Sort::Bool => 1,
                 Sort::BitVec(width) => u64::from(width),
+                Sort::Float { exp, sig } => u64::from(exp) + u64::from(sig),
+                Sort::RoundingMode => 3,
                 _ => 0,
             },
         };
         self.charge(1, 256, bits)
+    }
+    pub(super) fn canonical_copy(&mut self, value: &Value, sort: Sort) -> Result<Value, IrError> {
+        if let Some(budget) = self.budget.as_deref_mut()
+            && matches!(sort, Sort::Float { .. } | Sort::RoundingMode)
+        {
+            value.scalar_at_sort_admitted(sort, budget)
+        } else {
+            Ok(crate::value::canonicalize_for_sort(sort, self.copy(value)?))
+        }
     }
     pub(super) fn payload(&mut self, bits: u64) -> Result<(), IrError> {
         let bytes = bits
@@ -143,6 +154,9 @@ impl<'a> Admission<'a> {
             return Ok(None);
         }
         self.vector(values.len())?;
+        if matches!(op, Op::FpFromBits { .. } | Op::RoundingModeFromBits) {
+            return self.canonical_copy(&values[0], sort).map(Some);
+        }
         if matches!(op, Op::Ite) {
             let selected = if values[0].as_bool().expect("typed ITE condition") {
                 &values[1]

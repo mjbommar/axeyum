@@ -194,5 +194,8 @@ wide FP encodings. Formats require valid exponent/significand widths and checked
 total width before canonicalization. Numeric Real equality retains its existing
 exact-root path. `Value::scalar_at_sort_admitted` provides this validated context-
 aware copy for binding layers. Aggregate/uninterpreted domains remain declined.
-WASM FP schema, evaluator admission and model projection are separate remaining
-obligations; provider support alone is not a WASM functionality claim.
+Admitted evaluation uses owning-sort symbol matching and canonical copies for
+FP/RM conversions and FP theory equality. Function application checks the
+interpretation signature against its owning declaration before lookup.
+WASM FP schema and model projection remain separate obligations; native
+evaluator support alone is not a WASM functionality claim.

@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 
 #[path = "value_scalar_function.rs"]
 mod scalar_function;
+pub(crate) use scalar_function::scalar as admitted_scalar_sort;
 
 use crate::rational::Rational;
 use crate::sort::{ArraySortKey, Sort, SortId};

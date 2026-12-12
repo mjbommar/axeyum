@@ -418,3 +418,99 @@ fn invalid_floating_formats_decline_before_bit_canonicalization() {
         ));
     }
 }
+
+#[test]
+fn admitted_fp_terms_and_symbols_use_their_owning_sort() {
+    let mut arena = TermArena::new();
+    let bits_a = arena.bv_const(32, 0x7f80_0001).unwrap();
+    let a = arena.fp_from_bits(bits_a, 8, 24).unwrap();
+    let bits_b = arena.bv_const(32, 0xffc0_0017).unwrap();
+    let b = arena.fp_from_bits(bits_b, 8, 24).unwrap();
+    let equal = arena.eq(a, b).unwrap();
+    assert_eq!(
+        eval_scalar_admitted(&arena, equal, &Assignment::new(), &mut allowance()).unwrap(),
+        Value::Bool(true)
+    );
+    let zero = arena.bv_const(32, 0).unwrap();
+    let positive = arena.fp_from_bits(zero, 8, 24).unwrap();
+    let neg_zero = arena.bv_const(32, 0x8000_0000).unwrap();
+    let negative = arena.fp_from_bits(neg_zero, 8, 24).unwrap();
+    let zeros_equal = arena.eq(positive, negative).unwrap();
+    assert_eq!(
+        eval_scalar_admitted(&arena, zeros_equal, &Assignment::new(), &mut allowance()).unwrap(),
+        Value::Bool(false)
+    );
+    let symbol = arena
+        .declare("fp", Sort::Float { exp: 8, sig: 24 })
+        .unwrap();
+    let variable = arena.var(symbol);
+    let observed = arena.eq(variable, a).unwrap();
+    let mut assignment = Assignment::new();
+    assignment.set(symbol, fp32(0xffc0_0001));
+    assert_eq!(
+        eval_scalar_admitted(&arena, observed, &assignment, &mut allowance()).unwrap(),
+        Value::Bool(true)
+    );
+}
+#[test]
+fn admitted_wide_fp_function_terms_validate_native_signatures() {
+    let sort = Sort::Float { exp: 15, sig: 116 };
+    let mut a = vec![false; 131];
+    a[115..130].fill(true);
+    a[0] = true;
+    let mut b = a.clone();
+    b[19] = true;
+    b[130] = true;
+    let key = Value::WideBv(axeyum_ir::WideUint::from_lsb_bits(&a));
+    let interpretation = FuncValue::from_scalar_entries_admitted(
+        &[sort],
+        Sort::Bool,
+        &Value::Bool(false),
+        &[(vec![key], Value::Bool(true))],
+        &mut allowance(),
+    )
+    .unwrap();
+    let mut arena = TermArena::new();
+    let function = arena.declare_fun("wide_fp", &[sort], Sort::Bool).unwrap();
+    let bits = arena.wide_bv_const(axeyum_ir::WideUint::from_lsb_bits(&b));
+    let value = arena.fp_from_bits(bits, 15, 116).unwrap();
+    let call = arena.apply(function, &[value]).unwrap();
+    let mut assignment = Assignment::new();
+    assignment.set_function(function, interpretation);
+    assert_eq!(
+        eval_scalar_admitted(&arena, call, &assignment, &mut allowance()).unwrap(),
+        Value::Bool(true)
+    );
+    let wrong = FuncValue::from_scalar_entries_admitted(
+        &[Sort::BitVec(131)],
+        Sort::Bool,
+        &Value::Bool(true),
+        &[],
+        &mut allowance(),
+    )
+    .unwrap();
+    assignment.set_function(function, wrong);
+    assert!(matches!(
+        eval_scalar_admitted(&arena, call, &assignment, &mut allowance()),
+        Err(IrError::Unsupported(_))
+    ));
+}
+#[test]
+fn admitted_rounding_terms_and_symbols_follow_native_completion() {
+    let mut arena = TermArena::new();
+    let bits = arena.bv_const(3, 7).unwrap();
+    let mode = arena.rounding_mode_from_bits(bits).unwrap();
+    assert_eq!(
+        eval_scalar_admitted(&arena, mode, &Assignment::new(), &mut allowance()).unwrap(),
+        Value::Bv { width: 3, value: 4 }
+    );
+    let symbol = arena.declare("mode", Sort::RoundingMode).unwrap();
+    let variable = arena.var(symbol);
+    let equal = arena.eq(variable, mode).unwrap();
+    let mut assignment = Assignment::new();
+    assignment.set(symbol, Value::Bv { width: 3, value: 6 });
+    assert_eq!(
+        eval_scalar_admitted(&arena, equal, &assignment, &mut allowance()).unwrap(),
+        Value::Bool(true)
+    );
+}
