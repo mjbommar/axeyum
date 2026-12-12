@@ -4092,7 +4092,9 @@ fn smtlib_core(
 /// # Errors
 ///
 /// [`SolverError::Parse`] for malformed/unsupported text, or any [`SolverError`]
-/// from the underlying [`crate::unsat_core`] solving.
+/// from the underlying [`crate::unsat_core`] solving. Returns
+/// [`SolverError::Unsupported`] if a generated label for an unnamed
+/// assertion collides with an active source label.
 pub fn solve_smtlib_unsat_core(
     input: &str,
     config: &SolverConfig,
@@ -4104,6 +4106,21 @@ pub fn solve_smtlib_unsat_core(
     let Some(core) = smtlib_core(&mut script.arena, &query.assertions, &gate, config)? else {
         return Ok(None);
     };
+    // The convenience API synthesizes labels for unnamed assertions.
+    // A quoted user symbol can collide with one even if deletion retained
+    // only one member of the pair. Check against the entire active query.
+    for name in query.assertion_names.iter().flatten() {
+        if let Some(index) = name
+            .strip_prefix("assertion #")
+            .and_then(|n| n.parse::<usize>().ok())
+            && query.assertion_names.get(index) == Some(&None)
+            && *name == format!("assertion #{index}")
+        {
+            return Err(SolverError::Unsupported(format!(
+                "ambiguous unsat core label `{name}` also identifies an unnamed assertion"
+            )));
+        }
+    }
     let names = core
         .into_iter()
         .map(|i| {

@@ -1164,3 +1164,76 @@ fn global_definitions_are_acknowledged_and_remain_active() {
         );
     }
 }
+
+#[test]
+fn core_labels_identify_one_active_assertion() {
+    use axeyum_solver::{SolverError, solve_smtlib_unsat_core};
+    let config = SolverConfig::default();
+    let source = |body: &str| {
+        format!(
+            "(set-option :produce-unsat-cores true)(set-logic QF_UF)(declare-const x Bool)
+         {body}(check-sat)(get-unsat-core)"
+        )
+    };
+    for annotation in [
+        ":named p",
+        ":named |p|",
+        ":named q :named r",
+        ":named",
+        ":named (q)",
+    ] {
+        let src = source(&format!(
+            "(assert (! x :named p))(assert (! (not x) {annotation}))"
+        ));
+        assert!(
+            matches!(
+                solve_smtlib_session(&src, &config),
+                Err(SolverError::Parse(_))
+            ),
+            "{src}"
+        );
+        assert!(
+            matches!(
+                solve_smtlib_unsat_core(&src, &config),
+                Err(SolverError::Parse(_))
+            ),
+            "{src}"
+        );
+    }
+    let valid = source(
+        "(push 1)(assert (! true :named p))(pop 1)
+                        (assert (! x :flag :named p))(assert (! (not x) :named q))",
+    );
+    let labels = vec!["p".to_owned(), "q".to_owned()];
+    assert_eq!(
+        solve_smtlib_unsat_core(&valid, &config).unwrap(),
+        Some(labels.clone())
+    );
+    assert!(
+        matches!(solve_smtlib_session(&valid, &config).unwrap().last(),
+                     Some(SmtLibResponse::UnsatCore(names)) if names == &labels)
+    );
+}
+
+#[test]
+fn generated_core_labels_cannot_alias_a_quoted_source_label() {
+    use axeyum_solver::{SolverError, solve_smtlib_unsat_core};
+    let config = SolverConfig::default();
+    for body in [
+        "(assert x)(assert (! (not x) :named |assertion #0|))",
+        "(assert true)(assert (! false :named |assertion #0|))",
+    ] {
+        let src = format!(
+            "(set-option :produce-unsat-cores true)(set-logic QF_UF)
+                           (declare-const x Bool){body}(check-sat)(get-unsat-core)"
+        );
+        assert!(matches!(
+            solve_smtlib_unsat_core(&src, &config),
+            Err(SolverError::Unsupported(_))
+        ));
+        assert!(
+            matches!(solve_smtlib_session(&src, &config).unwrap().last(),
+                         Some(SmtLibResponse::UnsatCore(names)) if names == &["assertion #0"])
+        );
+    }
+}

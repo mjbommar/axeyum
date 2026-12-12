@@ -7158,7 +7158,7 @@ fn parse_command<'a>(
         "assert" => {
             exact_len(items, 2, head)?;
             let body = sexpr_at(items, 1)?;
-            let name = named_label(body);
+            let name = named_label(body, named)?;
             let guard_checkpoint = lenabs.encoding_guard_checkpoint();
             // ADR-2000: an `(assert …)` body is the only command body whose
             // polarity this parser can name, so it is the only place the
@@ -7219,37 +7219,52 @@ fn parse_command<'a>(
     Ok(())
 }
 
-/// The `:named` attribute value of an attributed term `(! t :attr v … :named
-/// name …)`, returned as a borrowed name to bind at the current level as an alias for
-/// the inner term `t`. `items` is the full `!` application list. Scans the
-/// `:attr value` pairs after the term (index 2 onward), mirroring
-/// [`named_label`] but yielding the borrowed `&str` the iterative parser needs.
-fn attribute_named_name(items: &[SExpr]) -> Option<&str> {
+/// Use one scanner for term aliases and evidence labels. An attribute
+/// without a value must not consume the next keyword.
+fn attribute_named_name(items: &[SExpr]) -> Result<Option<&str>, SmtError> {
+    let mut label = None;
     let mut i = 2;
-    while i + 1 < items.len() {
-        if items[i].atom() == Some(":named") {
-            return items[i + 1].atom();
+    while i < items.len() {
+        let key = items[i].atom();
+        i += 1;
+        if key == Some(":named") {
+            let name = items
+                .get(i)
+                .and_then(SExpr::atom)
+                .ok_or_else(|| SmtError::Syntax("`:named` requires a symbol".into()))?;
+            if label.replace(name).is_some() {
+                return Err(SmtError::Syntax("repeated `:named` attribute".into()));
+            }
+            i += 1;
+        } else if items
+            .get(i)
+            .is_some_and(|v| !v.atom().is_some_and(|a| a.starts_with(':')))
+        {
+            i += 1;
         }
-        i += 2;
     }
-    None
+    Ok(label)
 }
 
-/// The `:named` label of an attributed assertion `(! t :named name …)`, if any.
-fn named_label(body: &SExpr) -> Option<String> {
-    let items = body.list()?;
-    if items.first().and_then(SExpr::atom) != Some("!") {
-        return None;
+/// A top-level label identifies one assertion in the current scope. The
+/// parser also accepts nested aliases, so check freshness before evaluating
+/// the inner term and registering this label.
+fn named_label(body: &SExpr, named: &Definitions<TermId>) -> Result<Option<String>, SmtError> {
+    let Some(items) = body
+        .list()
+        .filter(|xs| xs.first().and_then(SExpr::atom) == Some("!"))
+    else {
+        return Ok(None);
+    };
+    let label = attribute_named_name(items)?;
+    if let Some(name) = label
+        && named.contains_key(name)
+    {
+        return Err(SmtError::Syntax(format!(
+            "duplicate active assertion name `{name}`"
+        )));
     }
-    // Scan `:attr value` pairs after the term for `:named`.
-    let mut i = 2;
-    while i + 1 < items.len() {
-        if items[i].atom() == Some(":named") {
-            return items[i + 1].atom().map(str::to_owned);
-        }
-        i += 2;
-    }
-    None
+    Ok(label.map(str::to_owned))
 }
 
 fn parse_declare_fun(
@@ -8640,7 +8655,7 @@ fn queue_list_eval<'a>(
         let inner = items
             .get(1)
             .ok_or_else(|| SmtError::Syntax("`!` expects a term".to_owned()))?;
-        if let Some(name) = attribute_named_name(items) {
+        if let Some(name) = attribute_named_name(items)? {
             frames.push(Frame::RegisterNamed { name });
         }
         frames.push(Frame::Eval(inner));
