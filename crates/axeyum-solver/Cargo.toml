@@ -76,6 +76,10 @@ axeyum-scenarios = { path = "../axeyum-scenarios" }
 criterion.workspace = true
 
 [[example]]
+name = "review_clausal"
+required-features = ["full"]
+
+[[example]]
 name = "review_evidence"
 required-features = ["full"]
 
