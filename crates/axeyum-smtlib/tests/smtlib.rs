@@ -6998,3 +6998,30 @@ fn whole_level_clear_and_nested_undo_preserve_the_same_scope_rules() {
         assert_eq!(parse_script(&input).is_ok(), visible, "{input}");
     }
 }
+
+#[test]
+fn named_subterms_cannot_export_enclosing_binders() {
+    for src in [
+        "(assert (forall ((x Bool)) (or (! x :named p) (not x))))",
+        "(assert (let ((x false)) (or true (! x :named p))))",
+        "(assert (let ((x true)) (! (let ((x x)) x) :named p)))",
+        "(assert (! (let ((x true)) (! x :named inner)) :named outer))",
+        "(define-fun f ((x Bool)) Bool (! x :named p))(assert (f true))",
+        "(define-fun f ((y Bool)) Bool y)(assert (let ((x true)) (! (f x) :named p)))",
+    ] {
+        assert!(
+            matches!(parse_script(src), Err(SmtError::Syntax(msg)) if msg.contains("captures local")),
+            "{src}"
+        );
+    }
+    for src in [
+        "(assert (let ((x false)) (or true (! (let ((x true)) x) :named p))))",
+        "(assert (let ((x false)) (or true (! true :named p))))",
+        "(assert (! (forall ((x Bool)) (or x (not x))) :named p))",
+        "(assert (! (let ((x true)) (and (! true :named inner) x)) :named p))",
+        "(define-fun f ((x Bool)) Bool x)(assert (! (f true) :named p))",
+        "(declare-const x Bool)(assert (! x :named p))",
+    ] {
+        parse_script(&format!("{src}(assert p)")).unwrap_or_else(|e| panic!("{src}: {e}"));
+    }
+}

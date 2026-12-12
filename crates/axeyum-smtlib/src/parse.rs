@@ -8105,16 +8105,28 @@ fn is_builtin_sort_name(name: &str) -> bool {
 /// Macro calls temporarily replace this table after evaluating their actuals.
 #[derive(Default)]
 struct TermScopes<'a> {
-    visible: HashMap<&'a str, TermId>,
+    visible: HashMap<&'a str, LexicalBinding>,
     marks: Vec<usize>,
-    undo: Vec<(&'a str, Option<TermId>)>,
+    undo: Vec<(&'a str, Option<LexicalBinding>)>,
+    // Each named subterm must be closed independently of its surroundings.
+    named_boundaries: Vec<usize>,
+}
+
+#[derive(Clone, Copy)]
+struct LexicalBinding {
+    term: TermId,
+    level: usize,
 }
 
 impl<'a> TermScopes<'a> {
     fn push(&mut self, bindings: impl IntoIterator<Item = (&'a str, TermId)>) {
         self.marks.push(self.undo.len());
         for (name, value) in bindings {
-            self.undo.push((name, self.visible.insert(name, value)));
+            let binding = LexicalBinding {
+                term: value,
+                level: self.marks.len(),
+            };
+            self.undo.push((name, self.visible.insert(name, binding)));
         }
     }
 
@@ -8363,11 +8375,12 @@ fn parse_term<'a>(
                 named,
                 ff,
                 lenabs,
-                &scopes,
+                &mut scopes,
                 &mut frames,
                 &mut results,
             )?,
             Frame::RegisterNamed { name } => {
+                scopes.named_boundaries.pop().expect("paired named frames");
                 // The just-evaluated `(! t :named name)` inner term is on top of
                 // the stack; bind `name → t` at the current level (it stays on the
                 // stack as the attributed term's value).
@@ -8598,7 +8611,7 @@ fn queue_eval<'a>(
     named: &HashMap<String, TermId>,
     ff: &FfInfo,
     lenabs: &LenAbs,
-    scopes: &TermScopes<'a>,
+    scopes: &mut TermScopes<'a>,
     frames: &mut Vec<Frame<'a>>,
     results: &mut Vec<TermId>,
 ) -> Result<(), SmtError> {
@@ -8630,7 +8643,7 @@ fn queue_list_eval<'a>(
     macros: &HashMap<String, MacroDef<'a>>,
     ff: &FfInfo,
     lenabs: &LenAbs,
-    scopes: &TermScopes<'a>,
+    scopes: &mut TermScopes<'a>,
     frames: &mut Vec<Frame<'a>>,
     results: &mut Vec<TermId>,
 ) -> Result<(), SmtError> {
@@ -8656,6 +8669,7 @@ fn queue_list_eval<'a>(
             .get(1)
             .ok_or_else(|| SmtError::Syntax("`!` expects a term".to_owned()))?;
         if let Some(name) = attribute_named_name(items)? {
+            scopes.named_boundaries.push(scopes.marks.len());
             frames.push(Frame::RegisterNamed { name });
         }
         frames.push(Frame::Eval(inner));
@@ -8990,8 +9004,16 @@ fn build_trigger_term(
             if let Some((_, term)) = bindings.iter().rev().find(|(n, _)| *n == name.as_str()) {
                 return Some(*term);
             }
-            if let Some(&term) = scopes.visible.get(name.as_str()) {
-                return Some(term);
+            if let Some(binding) = scopes.visible.get(name.as_str()) {
+                // Do not retain a trigger with a free outer binder.
+                if scopes
+                    .named_boundaries
+                    .last()
+                    .is_some_and(|&level| binding.level <= level)
+                {
+                    return None;
+                }
+                return Some(binding.term);
             }
             let sym = arena.find_symbol(name)?;
             Some(arena.var(sym))
@@ -9135,7 +9157,13 @@ fn queue_macro_expansion<'a>(
                 param.sort, actual,
             )));
         }
-        scope.insert(param.name, arg);
+        scope.insert(
+            param.name,
+            LexicalBinding {
+                term: arg,
+                level: 0,
+            },
+        );
     }
     // A definition can see its parameters and globals, never a local
     // binding from a caller. Actuals are already terms in the caller.
@@ -17136,8 +17164,17 @@ fn parse_atom(
     named: &HashMap<String, TermId>,
     scopes: &TermScopes<'_>,
 ) -> Result<TermId, SmtError> {
-    if let Some(&t) = scopes.visible.get(a) {
-        return Ok(t);
+    if let Some(binding) = scopes.visible.get(a) {
+        if scopes
+            .named_boundaries
+            .last()
+            .is_some_and(|&level| binding.level <= level)
+        {
+            return Err(SmtError::Syntax(format!(
+                "`:named` term captures local binding `{a}`"
+            )));
+        }
+        return Ok(binding.term);
     }
     match a {
         "true" => return Ok(arena.bool_const(true)),
