@@ -1222,3 +1222,13 @@ complete suite/Clippy. All failures retained. The initial portable28886 job is
 live; its source frame predates this internal result-struct correction, so
 final-source verification remains required. User guide now documents source
 signatures, applications, supplied bindings and complete model reimport.
+
+Full-value function model coverage added separately from encoded Bool rows:
+two tests explicitly require native full-value storage, project a201-bit integer
+default/key/result and a genuine sqrt(2) result, reimport projected bindings and
+verify the complete original query under the same budget. The tests construct
+ordinary native models; they do not establish that search discovers those wide/
+algebraic interpretations. Native v6 run67299 is pending. The existing encoded
+Bool native-search/model replay test remains separate evidence.
+Portable28886 is still live; final-source verification and runtime22228 remain
+pending. Production bodies are unchanged by these two new cfg(test) cases.

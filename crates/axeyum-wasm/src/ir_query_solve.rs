@@ -638,3 +638,113 @@ mod function_model_tests {
         assert_eq!(result["model"]["functions"].as_array().unwrap().len(), 1);
     }
 }
+
+#[cfg(test)]
+mod full_value_function_tests {
+    use super::*;
+    fn project_and_replay(source: Source, interpretation: axeyum_ir::FuncValue) -> Value {
+        assert!(interpretation.uses_value_storage());
+        let mut budget = axeyum_ir::poly_big::admitted::Budget::new(Default::default());
+        let mut arena = TermArena::new();
+        let ids = function::declare(&source.functions, &mut arena, &mut budget).unwrap();
+        let result_sorts = ids
+            .iter()
+            .map(|id| arena.function(*id).2)
+            .collect::<Vec<_>>();
+        let shapes = admit_with_functions(&source.nodes, &result_sorts).unwrap();
+        let mut terms = Vec::new();
+        for node in source.nodes.iter().cloned() {
+            terms.push(
+                node.native_with_functions(&mut arena, &terms, &ids)
+                    .unwrap(),
+            );
+        }
+        let dag = OwnedDag {
+            arena,
+            terms,
+            shapes,
+        };
+        let mut model = Model::new();
+        model.set_function(ids[0], interpretation);
+        let ProjectedModel {
+            bindings,
+            divisions,
+            functions,
+            wire,
+        } = projection(&source, &dag, &model, &mut budget).unwrap();
+        let before = budget.usage().work;
+        let result = execute_in(
+            source,
+            Policy::Full,
+            Some(bindings),
+            divisions,
+            None,
+            None,
+            functions,
+            &mut budget,
+        )
+        .unwrap();
+        assert_eq!(result["status"], "verified", "{result}");
+        assert!(budget.usage().work > before);
+        wire
+    }
+    #[test]
+    fn wide_function_defaults_keys_and_results_survive_model_roundtrip() {
+        let a = (BigInt::from(1) << 200_usize) + BigInt::from(17);
+        let b = &a + BigInt::from(1);
+        let source = serde_json::from_value(json!({
+            "functions":[{"name":"wide","params":[{"kind":"integer"}],"result":{"kind":"integer"}}],
+            "nodes":[{"op":"integer","value":a.to_string()},{"op":"apply","function":0,"arguments":[0]},
+                {"op":"integer","value":b.to_string()},{"op":"binary","kind":"eq","lhs":1,"rhs":2}],
+            "assertions":[{"node":3}]})).unwrap();
+        let av = NativeValue::from_wide_int(axeyum_ir::WideInt::from_big(a.clone()));
+        let bv = NativeValue::from_wide_int(axeyum_ir::WideInt::from_big(b.clone()));
+        let interpretation =
+            axeyum_ir::FuncValue::constant_value(vec![Sort::Int], Sort::Int, av.clone())
+                .define_value(&[av], bv);
+        let wire = project_and_replay(source, interpretation);
+        let interpretation = &wire["functions"][0]["interpretation"];
+        assert_eq!(
+            interpretation["default"],
+            json!({"kind":"integer","value":a.to_string()})
+        );
+        assert_eq!(
+            interpretation["entries"][0]["arguments"][0]["value"],
+            a.to_string()
+        );
+        assert_eq!(
+            interpretation["entries"][0]["value"]["value"],
+            b.to_string()
+        );
+    }
+    #[test]
+    fn genuine_algebraic_function_results_survive_model_roundtrip() {
+        let source = serde_json::from_value(json!({
+            "functions":[{"name":"root","params":[{"kind":"real"}],"result":{"kind":"real"}}],
+            "nodes":[{"op":"real","numerator":"2","denominator":"1"},
+                {"op":"apply","function":0,"arguments":[0]},
+                {"op":"binary","kind":"real_mul","lhs":1,"rhs":1},
+                {"op":"real","numerator":"2","denominator":"1"},
+                {"op":"binary","kind":"eq","lhs":2,"rhs":3}],"assertions":[{"node":4}]}))
+        .unwrap();
+        let root = axeyum_ir::RealAlgebraic::new(
+            vec![-2, 0, 1],
+            Rational::integer(1),
+            Rational::integer(2),
+        )
+        .unwrap();
+        let interpretation = axeyum_ir::FuncValue::constant_value(
+            vec![Sort::Real],
+            Sort::Real,
+            NativeValue::Real(Rational::integer(0)),
+        )
+        .define_value(
+            &[NativeValue::Real(Rational::integer(2))],
+            NativeValue::RealAlgebraic(root),
+        );
+        let wire = project_and_replay(source, interpretation);
+        let value = &wire["functions"][0]["interpretation"]["entries"][0]["value"];
+        assert_eq!(value["kind"], "algebraic_real");
+        assert_eq!(value["polynomial"], json!(["-2", "0", "1"]));
+    }
+}

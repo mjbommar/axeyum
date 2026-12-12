@@ -122,8 +122,8 @@ Applications need both supplied interpretations and complete arguments; nullary
 applications are not implicitly closed. Dropped original assertions remain checked.
 Defaults, keys/results and borrowed scalar formatting share numeric admission;
 model counts/precision are cumulative. Public scalar-default copy is admitted.
-Current native binding277 tests, scalar-function9 tests and all-target Clippy
-PASS. Tuple Clippy refusal and one missed test destructure were corrected;
+Prior binding277/scalar9/all-target Clippy PASS. Added two explicit full-value
+projection/replay tests (wide Int and genuine root); native v6 run67299 pending. Tuple Clippy refusal and one missed test destructure were corrected;
 failed logs retained. Portable28886 remains live on an earlier source frame;
 final-source verification and source-function runtime execution remain required.
 Prepared104 shared assertions (expected22228 total) are syntax checked, not run.
