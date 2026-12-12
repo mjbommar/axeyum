@@ -8109,13 +8109,15 @@ struct TermScopes<'a> {
     marks: Vec<usize>,
     undo: Vec<(&'a str, Option<LexicalBinding>)>,
     // Each named subterm must be closed independently of its surroundings.
-    named_boundaries: Vec<usize>,
+    // Lexical scopes opened inside an annotation close before its
+    // registration. No live binding can come from a sibling annotation.
+    named_depth: u32,
 }
 
 #[derive(Clone, Copy)]
 struct LexicalBinding {
     term: TermId,
-    level: usize,
+    named_depth: u32,
 }
 
 impl<'a> TermScopes<'a> {
@@ -8124,7 +8126,7 @@ impl<'a> TermScopes<'a> {
         for (name, value) in bindings {
             let binding = LexicalBinding {
                 term: value,
-                level: self.marks.len(),
+                named_depth: self.named_depth,
             };
             self.undo.push((name, self.visible.insert(name, binding)));
         }
@@ -8380,7 +8382,7 @@ fn parse_term<'a>(
                 &mut results,
             )?,
             Frame::RegisterNamed { name } => {
-                scopes.named_boundaries.pop().expect("paired named frames");
+                scopes.named_depth -= 1;
                 // The just-evaluated `(! t :named name)` inner term is on top of
                 // the stack; bind `name → t` at the current level (it stays on the
                 // stack as the attributed term's value).
@@ -8669,7 +8671,9 @@ fn queue_list_eval<'a>(
             .get(1)
             .ok_or_else(|| SmtError::Syntax("`!` expects a term".to_owned()))?;
         if let Some(name) = attribute_named_name(items)? {
-            scopes.named_boundaries.push(scopes.marks.len());
+            scopes.named_depth = scopes.named_depth.checked_add(1).ok_or_else(|| {
+                SmtError::Unsupported("named annotation nesting exceeds u32".into())
+            })?;
             frames.push(Frame::RegisterNamed { name });
         }
         frames.push(Frame::Eval(inner));
@@ -9006,11 +9010,7 @@ fn build_trigger_term(
             }
             if let Some(binding) = scopes.visible.get(name.as_str()) {
                 // Do not retain a trigger with a free outer binder.
-                if scopes
-                    .named_boundaries
-                    .last()
-                    .is_some_and(|&level| binding.level <= level)
-                {
+                if binding.named_depth != scopes.named_depth {
                     return None;
                 }
                 return Some(binding.term);
@@ -9161,7 +9161,7 @@ fn queue_macro_expansion<'a>(
             param.name,
             LexicalBinding {
                 term: arg,
-                level: 0,
+                named_depth: 0,
             },
         );
     }
@@ -17165,11 +17165,7 @@ fn parse_atom(
     scopes: &TermScopes<'_>,
 ) -> Result<TermId, SmtError> {
     if let Some(binding) = scopes.visible.get(a) {
-        if scopes
-            .named_boundaries
-            .last()
-            .is_some_and(|&level| binding.level <= level)
-        {
+        if binding.named_depth != scopes.named_depth {
             return Err(SmtError::Syntax(format!(
                 "`:named` term captures local binding `{a}`"
             )));

@@ -7021,6 +7021,8 @@ fn named_subterms_cannot_export_enclosing_binders() {
         "(assert (! (let ((x true)) (and (! true :named inner) x)) :named p))",
         "(define-fun f ((x Bool)) Bool x)(assert (! (f true) :named p))",
         "(declare-const x Bool)(assert (! x :named p))",
+        "(assert (and (! (let ((x true)) x) :named a) (! (let ((x true)) x) :named p)))",
+        "(assert (! (let ((x true)) (and (! (let ((x true)) x) :named a) x)) :named p))",
     ] {
         parse_script(&format!("{src}(assert p)")).unwrap_or_else(|e| panic!("{src}: {e}"));
     }
