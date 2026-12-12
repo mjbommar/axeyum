@@ -20,6 +20,7 @@ Exit status depends on the finding. `--print-ungated` lists the backlog.
 
 import os
 import re
+import shlex
 import sys
 import glob
 
@@ -33,14 +34,40 @@ def suites():
     return {os.path.basename(p)[:-3] for p in glob.glob(os.path.join(TESTS, "*.rs"))}
 
 
-def gated(hook_text, names):
-    """A suite is gated if the hook names it as a whole word.
+def cargo_test_targets(line):
+    """Recognize the hook's direct and gated solver test invocations."""
+    line = line.strip()
+    if not line.startswith(("cargo test ", "gated_test ")):
+        return set()
+    args = shlex.split(line, comments=True)
+    if args[0] == "gated_test":
+        args = args[2:]
+    if args[:1] == ["env"]:
+        first = 1
+        while first < len(args) and re.match(r"^[A-Za-z_]\w*=", args[first]):
+            first += 1
+        args = args[first:]
+    if args[:4] != ["cargo", "test", "-p", "axeyum-solver"]:
+        return set()
+    args = args[:args.index("--")] if "--" in args else args
+    return {args[i + 1] for i, arg in enumerate(args[:-1]) if arg == "--test"}
 
-    Deliberately generous: a false POSITIVE here weakens the gate, so the
-    control suite pins that a suite the hook does not mention is reported
-    ungated.
-    """
-    return {n for n in names if re.search(r"\b" + re.escape(n) + r"\b", hook_text)}
+
+def gated(hook_text, names):
+    """Count literal test commands and the hook's static suite loops."""
+    hook_text = "\n".join(
+        line for line in hook_text.splitlines() if not line.lstrip().startswith("#")
+    ).replace("\\\n", " ")
+    selected = set()
+    for line in hook_text.splitlines():
+        selected.update(cargo_test_targets(line))
+
+    for variants, body in re.findall(
+        r"(?ms)^ +for suite in ([\w \t]+); do\n(.*?)^ +done\b", hook_text
+    ):
+        if any("$suite" in cargo_test_targets(line) for line in body.splitlines()):
+            selected.update(variants.split())
+    return selected & names
 
 
 def excused():

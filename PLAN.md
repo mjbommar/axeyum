@@ -146,6 +146,7 @@ measured after it are **not ledger entries** and are listed separately:
 | 2026-12-12 | `ebc27f46a` | Validate the full command sequence and declaration order on word recovery. Record 621 paired parses and 3320 timed fallback parses. |
 | 2026-12-12 | `6691ee697` | Keep Python replay tied to the first SAT assignment and check Boolean membership definitions. |
 | 2026-12-12 | `62a93a5cb`, `d66540f51` | Replay active string assertions on the returned words and distinguish source coverage from flat coverage in the benchmark and audit. |
+| 2026-12-12 | Solver suite gate coverage | Count executable hook targets and add the full-feature SMT-LIB session suite to the nonempty gate. |
 | 2026-12-12 | Cargo build surfaces | Record 923 targets, five standalone manifests and five resolved dependency profiles. |
 | 2026-12-12 | Evidence retry coverage | Verify all 88 report subjects after sharing the deadline, with identical proof coverage. |
 | 2026-12-12 | Release retry comparison | Verify matched induction outcomes and measure deadline reuse at 250, 1,000 and 3,000 ms. |

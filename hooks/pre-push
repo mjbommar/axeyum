@@ -990,7 +990,7 @@ export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$GATE_ROOT/target}"
                nested_array_gate_map nested_array_row real_element_array_row \
                dispatch_rung_refusal_declines quant_egraph_reserve_row \
                quant_valid_universal_reserve_row qinst_egraph_retry_share_row \
-               distinct_linear_soundness parser_desugar_soundness \
+               distinct_linear_soundness parser_desugar_soundness smtlib_session \
                replay_pairing_soundness \
                additive_no_overflow_never_becomes_unsat \
                lra_opaque_real_apps decline_detail_typed \

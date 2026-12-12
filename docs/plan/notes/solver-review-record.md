@@ -1826,3 +1826,22 @@ They are absent from the other four graphs above. The census records
 Cargo resolution for these exact feature and target selections. It
 does not measure compile cost, activate required features for every
 target, or establish runtime coverage.
+
+### Solver integration gate coverage
+
+The prior suite census counted whole-word mentions in the push hook.
+It reported 57 of 358 solver integration suites. Eight suites were
+matched only in comments, including the explicit exclusion of
+`route_attribution`. Another was matched in text outside a solver
+test invocation. The corrected census recognizes the hook's direct
+solver test commands, its wrapper and static suite loops. It reports
+48 suites from the prior hook. This is invocation coverage, including
+conditional gates, so it is not a count of executions on every push.
+
+Added `smtlib_session` to the nonempty full-feature dispatch gate.
+That brings the census to 49 named targets, with 309 excuses and 308
+unreviewed entries. The seven newly uncovered suites without excuses
+are tracked as unreviewed. Two already had entries. Controls reject
+comments, echo statements, commands for other crates, and argument
+filters passed after `--`. They accept the actual static loops and
+wrapped commands used by the hook.

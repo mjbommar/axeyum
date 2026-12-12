@@ -267,7 +267,6 @@ sat_bv: unreviewed
 scenarios: unreviewed
 seq_differential_fuzz: unreviewed
 simplex_lra_fallback_differential: unreviewed
-smtlib_session: unreviewed
 solve: unreviewed
 sort_alias_in_binder: unreviewed
 sos_evidence: unreviewed
@@ -315,3 +314,11 @@ word_equation_route: unreviewed
 word_int_coupling_sat: unreviewed
 xor_cdcl_curated_measure: unreviewed
 xor_cdcl_fallback: unreviewed
+# Reclassified 2026-12-12 after excluding comments and prose from hook coverage.
+differential: unreviewed: previously counted from hook comments
+distinct: unreviewed: previously counted from hook comments
+records: unreviewed: previously counted from hook comments
+route_attribution: unreviewed: hook comment explicitly excludes this suite
+smtlib: unreviewed: no solver test invocation in the hook
+strings: unreviewed: previously counted from hook comments
+z3: unreviewed: previously counted from hook comments
