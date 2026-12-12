@@ -7740,6 +7740,97 @@ impl<'a> TermScopes<'a> {
     }
 }
 
+/// Calls are lexical, so an admitted pure body depends only on its name,
+/// actual term IDs and the script environment. Keep the cache local to one
+/// term and discard it on a script-global named binding. A non-pure operation
+/// disqualifies every enclosing expansion, including indirect callers.
+#[derive(Default)]
+struct MacroMemo<'a> {
+    entries: HashMap<&'a str, HashMap<Vec<TermId>, TermId>>,
+    effects: usize,
+    weight: usize,
+}
+
+struct MacroReturn<'a> {
+    caller: TermScopes<'a>,
+    name: &'a str,
+    actuals: Vec<TermId>,
+    effects: usize,
+}
+
+impl<'a> MacroMemo<'a> {
+    fn remember(&mut self, call: MacroReturn<'a>, result: TermId) -> TermScopes<'a> {
+        // Account for keys as well as values. At the cap keep existing hits
+        // and evaluate every new combination by the ordinary frame machine.
+        let cost = 1 + call.actuals.len();
+        if self.effects == call.effects && self.weight + cost <= 65_536 {
+            self.entries
+                .entry(call.name)
+                .or_default()
+                .insert(call.actuals, result);
+            self.weight += cost;
+        }
+        call.caller
+    }
+}
+
+/// Only ordinary scalar operators and other tracked calls. In particular,
+/// never elide fresh binders, triggers, match scopes or encoding guards.
+fn pure_macro_head(items: &[SExpr], arena: &TermArena, result: TermId) -> bool {
+    let Some(head) = items.first() else {
+        return false;
+    };
+    if let Some(name) = head.atom() {
+        matches!(arena.node(result), TermNode::App {op: Op::Apply(f), ..} if arena.find_function(name) == Some(*f))
+            || matches!(
+                name,
+                "_" | "not"
+                    | "and"
+                    | "or"
+                    | "xor"
+                    | "=>"
+                    | "ite"
+                    | "="
+                    | "+"
+                    | "-"
+                    | "*"
+                    | "<"
+                    | "<="
+                    | ">"
+                    | ">="
+                    | "concat"
+                    | "bvnot"
+                    | "bvneg"
+                    | "bvand"
+                    | "bvor"
+                    | "bvxor"
+                    | "bvadd"
+                    | "bvmul"
+                    | "bvsub"
+                    | "bvudiv"
+                    | "bvurem"
+                    | "bvsdiv"
+                    | "bvsrem"
+                    | "bvshl"
+                    | "bvlshr"
+                    | "bvashr"
+                    | "bvult"
+                    | "bvule"
+                    | "bvugt"
+                    | "bvuge"
+                    | "bvslt"
+                    | "bvsle"
+                    | "bvsgt"
+                    | "bvsge"
+            )
+    } else {
+        matches!(
+            head.list().and_then(|h| h.get(1)).and_then(SExpr::atom),
+            Some("extract" | "zero_extend" | "sign_extend")
+        )
+    }
+}
+
 /// One frame of the iterative term converter.
 enum Frame<'a> {
     /// Evaluate this expression (pushing children first when needed).
@@ -7780,7 +7871,7 @@ enum Frame<'a> {
         argc: usize,
     },
     /// Restore the caller after checking the macro body.
-    ReturnMacro(&'a str, Box<TermScopes<'a>>),
+    ReturnMacro(Box<MacroReturn<'a>>),
     /// Pop `argc` results and expand a parameterized `define-fun` body.
     ApplyMacro { name: &'a str, argc: usize },
     /// Check the sort of the most recent result.
@@ -7844,6 +7935,7 @@ fn parse_term<'a>(
     let mut results: Vec<TermId> = Vec::new();
     let mut scopes = TermScopes::default();
     let mut active_macros = HashSet::new();
+    let mut memo = MacroMemo::default();
     let mut frames_left = 1024;
 
     while let Some(frame) = frames.pop() {
@@ -7854,6 +7946,21 @@ fn parse_term<'a>(
             if frames_left == 0 {
                 check_deadline(deadline, "parse_term_frames")?;
                 frames_left = 1024;
+            }
+        }
+        if !active_macros.is_empty() {
+            match &frame {
+                Frame::Eval(SExpr::List(items))
+                    if items.first().and_then(SExpr::atom) == Some("as") =>
+                {
+                    memo.effects += 1;
+                }
+                Frame::Eval(_)
+                | Frame::Apply { .. }
+                | Frame::ApplyMacro { .. }
+                | Frame::ReturnMacro(_)
+                | Frame::CheckSort { .. } => {}
+                _ => memo.effects += 1,
             }
         }
         match frame {
@@ -7877,20 +7984,26 @@ fn parse_term<'a>(
                 let t = *results
                     .last()
                     .ok_or_else(|| SmtError::Syntax("`:named` term".to_owned()))?;
+                memo.entries.clear();
+                memo.weight = 0;
+                memo.effects += 1;
                 named.insert(name.to_owned(), t);
             }
             Frame::Apply { items, argc } => {
                 let args = results.split_off(results.len() - argc);
-                results.push(apply_op(
-                    arena,
-                    sort_aliases,
-                    seq,
-                    ff,
-                    lenabs,
-                    items,
-                    &args,
-                    linear,
-                )?);
+                let result = apply_op(arena, sort_aliases, seq, ff, lenabs, items, &args, linear)?;
+                // Even equality of two user BVs can emit length facts
+                // when their widths happen to match packed strings.
+                if !active_macros.is_empty()
+                    && (!seq.is_empty()
+                        || !ff.is_empty()
+                        || !pure_macro_head(items, arena, result)
+                        || (items[0].atom() == Some("=")
+                            && args.iter().any(|&t| string_shaped(arena, t))))
+                {
+                    memo.effects += 1;
+                }
+                results.push(result);
             }
             Frame::ApplyInRe { re_expr } => {
                 let s = results
@@ -7979,9 +8092,9 @@ fn parse_term<'a>(
                 };
                 results.push(out);
             }
-            Frame::ReturnMacro(name, caller) => {
-                active_macros.remove(name);
-                scopes = *caller;
+            Frame::ReturnMacro(call) => {
+                active_macros.remove(call.name);
+                scopes = memo.remember(*call, *results.last().expect("checked macro result"));
             }
             Frame::ApplyMacro { name, argc } => {
                 if !active_macros.insert(name) {
@@ -7989,7 +8102,18 @@ fn parse_term<'a>(
                         "recursive define-fun `{name}`"
                     )));
                 }
+                if let Some(&term) = memo
+                    .entries
+                    .get(name)
+                    .and_then(|entries| entries.get(&results[results.len() - argc..]))
+                {
+                    results.truncate(results.len() - argc);
+                    results.push(term);
+                    active_macros.remove(name);
+                    continue;
+                }
                 queue_macro_expansion(
+                    memo.effects,
                     arena,
                     macros,
                     &mut scopes,
@@ -8591,7 +8715,9 @@ fn parse_let_names(bindings: &[SExpr]) -> Result<Vec<&str>, SmtError> {
     Ok(names)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn queue_macro_expansion<'a>(
+    effects: usize,
     arena: &TermArena,
     macros: &HashMap<String, MacroDef<'a>>,
     scopes: &mut TermScopes<'a>,
@@ -8612,7 +8738,7 @@ fn queue_macro_expansion<'a>(
         )));
     }
     let mut scope = HashMap::new();
-    for (param, arg) in def.params.iter().zip(actuals) {
+    for (param, &arg) in def.params.iter().zip(&actuals) {
         let actual = arena.sort_of(arg);
         if actual != param.sort {
             return Err(SmtError::Ir(axeyum_ir::IrError::SortsDiffer(
@@ -8623,9 +8749,14 @@ fn queue_macro_expansion<'a>(
     }
     // A definition can see its parameters and globals, never a local
     // binding from a caller. Actuals are already terms in the caller.
-    let caller = Box::new(std::mem::take(scopes));
+    let caller = std::mem::take(scopes);
     scopes.visible = scope;
-    frames.push(Frame::ReturnMacro(name, caller));
+    frames.push(Frame::ReturnMacro(Box::new(MacroReturn {
+        caller,
+        name,
+        actuals,
+        effects,
+    })));
     frames.push(Frame::CheckSort {
         expected: def.result_sort,
         context: name,

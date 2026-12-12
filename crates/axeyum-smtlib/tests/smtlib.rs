@@ -6856,3 +6856,60 @@ fn reject_cyclic_define_fun_expansion() {
         ));
     }
 }
+
+#[test]
+fn repeated_macro_calls_share_work_but_distinguish_arguments_and_callees() {
+    // Exponential without sharing. Keep the deadline in the converter so
+    // a regression fails this test without hanging the whole test process.
+    let mut text = String::from(
+        "(set-logic QF_UF)(define-fun f0 ((x Bool)) Bool x)
+         (define-fun flip ((x Bool)) Bool (not x))",
+    );
+    for i in 1..=32 {
+        let j = i - 1;
+        write!(
+            text,
+            "(define-fun f{i} ((x Bool)) Bool (and (f{j} x) (f{j} x)))"
+        )
+        .unwrap();
+    }
+    text.push_str("(assert (and (f4 true) (not (f4 false)) (not (flip true))))");
+    text.push_str("(assert (and (f32 true) (not (f32 false)) (not (flip true))))");
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let script = axeyum_smtlib::parse_script_within(&text, Some(deadline)).unwrap();
+    assert_eq!(
+        eval(&script.arena, script.assertions[0], &Assignment::new()).unwrap(),
+        Value::Bool(true)
+    );
+    // Inspect the DAG without asking a tree evaluator to visit 2^32 leaves.
+    let stats = TermStats::compute(&script.arena, &script.assertions);
+    assert!(stats.dag_nodes < 100);
+}
+
+#[test]
+fn repeated_macro_calls_preserve_fresh_quantifiers() {
+    let script = parse_script(
+        "(set-logic UF)
+         (define-fun f ((x Bool)) Bool (forall ((y Bool)) (= x y)))
+         (define-fun g ((x Bool)) Bool (not (f x)))
+         (assert (and (g true) (g true)))",
+    )
+    .unwrap();
+    assert!(script.arena.find_symbol("!q.y.0").is_some());
+    assert!(script.arena.find_symbol("!q.y.1").is_some());
+}
+
+#[test]
+fn named_registration_invalidates_macro_values_within_a_term() {
+    // Exercise the reader's current alias replacement behavior. This is a
+    // cache consistency check, not a claim of standard duplicate-name support.
+    let text = "(set-logic QF_UF)
+        (assert (! true :named p))
+        (define-fun f ((x Bool)) Bool (and x p))
+        (assert (and (f true) (not (! false :named p)) (not (f true))))";
+    let script = parse_script(text).unwrap();
+    assert_eq!(
+        eval(&script.arena, script.assertions[1], &Assignment::new()).unwrap(),
+        Value::Bool(true)
+    );
+}
