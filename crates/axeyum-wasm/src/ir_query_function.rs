@@ -82,6 +82,12 @@ pub(in crate::ir) fn append_completions(
     }
     let mut keys = std::collections::BTreeMap::new();
     for node in nodes {
+        if let Node::FpSelect { kind, exp, sig, .. } = node {
+            arithmetic::select_expansion(*exp, *sig)?;
+            for name in kind.completion_names(*exp, *sig) {
+                keys.insert(name, (Vec::new(), ScalarSort::BitVector { width: 1 }));
+            }
+        }
         if let Node::FpToBitVector {
             exp,
             sig,
@@ -94,14 +100,26 @@ pub(in crate::ir) fn append_completions(
             arithmetic::to_integer_expansion(*exp, *sig, *width)?;
             keys.insert(
                 arithmetic::integer_completion_name(*exp, *sig, *width, *signed, *rounding),
-                (*exp, *sig, ScalarSort::BitVector { width: *width }),
+                (
+                    vec![ScalarSort::Float {
+                        exp: *exp,
+                        sig: *sig,
+                    }],
+                    ScalarSort::BitVector { width: *width },
+                ),
             );
         }
         if let Node::FpToReal { exp, sig, .. } = node {
             arithmetic::real_expansion(*exp, *sig)?;
             keys.insert(
                 arithmetic::real_completion_name(*exp, *sig),
-                (*exp, *sig, ScalarSort::Real),
+                (
+                    vec![ScalarSort::Float {
+                        exp: *exp,
+                        sig: *sig,
+                    }],
+                    ScalarSort::Real,
+                ),
             );
         }
     }
@@ -117,10 +135,10 @@ pub(in crate::ir) fn append_completions(
             "source function name conflicts with an operation completion",
         ));
     }
-    for (name, (exp, sig, result)) in keys {
+    for (name, (params, result)) in keys {
         declarations.push(Declaration {
             name,
-            params: vec![ScalarSort::Float { exp, sig }],
+            params,
             result,
             completion: true,
         });

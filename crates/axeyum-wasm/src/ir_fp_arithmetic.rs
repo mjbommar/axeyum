@@ -133,6 +133,74 @@ impl Kind {
         Ok(arena.fp_from_bits(result, exp, sig)?)
     }
 }
+#[derive(Clone, Copy, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum Select {
+    Min,
+    Max,
+}
+impl Select {
+    pub(super) fn completion_names(self, exp: u32, sig: u32) -> [String; 2] {
+        let flavor = match self {
+            Self::Min => "min",
+            Self::Max => "max",
+        };
+        [
+            format!("!fp.{flavor}.zero.{exp}.{sig}.pos_neg"),
+            format!("!fp.{flavor}.zero.{exp}.{sig}.neg_pos"),
+        ]
+    }
+    pub(super) fn native(
+        self,
+        arena: &mut TermArena,
+        lhs: TermId,
+        rhs: TermId,
+        exp: u32,
+        sig: u32,
+    ) -> Result<TermId, Failure> {
+        select_expansion(exp, sig)?;
+        let lhs = raw(arena, lhs, exp, sig)?;
+        let rhs = raw(arena, rhs, exp, sig)?;
+        let mut choices = Vec::with_capacity(2);
+        for name in self.completion_names(exp, sig) {
+            let function = arena
+                .find_internal_function(&name)
+                .ok_or_else(|| input("missing FP min/max completion declaration"))?;
+            choices.push(arena.apply(function, &[])?);
+        }
+        let fmt = axeyum_fp::FloatFormat {
+            exp_bits: exp,
+            sig_bits: sig,
+        };
+        let bits = match self {
+            Self::Min => {
+                axeyum_fp::min_with_zero_signs(arena, fmt, lhs, rhs, choices[0], choices[1])?
+            }
+            Self::Max => {
+                axeyum_fp::max_with_zero_signs(arena, fmt, lhs, rhs, choices[0], choices[1])?
+            }
+        };
+        Ok(arena.fp_from_bits(bits, exp, sig)?)
+    }
+}
+pub(super) fn select_expansion(exp: u32, sig: u32) -> Result<Expansion, Failure> {
+    let output = fp::width(exp, sig)?;
+    if !(axeyum_fp::FloatFormat {
+        exp_bits: exp,
+        sig_bits: sig,
+    })
+    .is_ieee()
+    {
+        return Err(Failure::Resource("native_fp_select_format_declined"));
+    }
+    Ok(Expansion {
+        peak: output,
+        output,
+        allocations: 256,
+        depth: 64,
+    })
+}
+
 pub(super) fn remainder_expansion(exp: u32, sig: u32) -> Result<Expansion, Failure> {
     let output = fp::width(exp, sig)?;
     let peak = match (exp, sig) {
@@ -484,6 +552,107 @@ mod tests {
         ))
         .unwrap()
     }
+    #[test]
+    fn fp_select_reservations_cover_native_circuits_and_completions() {
+        for (exp, sig) in [(2, 3), (5, 11), (8, 24), (11, 53), (15, 113), (63, 3)] {
+            for kind in [Select::Min, Select::Max] {
+                let input = Node::BitVectorVariable {
+                    name: "x".into(),
+                    width: exp + sig,
+                };
+                let dep = input.shape(&[]).unwrap();
+                let node = Node::FpSelect {
+                    kind,
+                    lhs: 0,
+                    rhs: 1,
+                    exp,
+                    sig,
+                };
+                let shape = node.shape(&[dep, dep]).unwrap();
+                let mut declarations = Vec::new();
+                query::function::append_completions(std::slice::from_ref(&node), &mut declarations)
+                    .unwrap();
+                let mut arena = TermArena::new();
+                query::function::declare(
+                    &declarations,
+                    &mut arena,
+                    &mut axeyum_ir::poly_big::admitted::Budget::new(Default::default()),
+                )
+                .unwrap();
+                let x = input.native(&mut arena, &[]).unwrap();
+                let y = Node::BitVectorVariable {
+                    name: "y".into(),
+                    width: exp + sig,
+                }
+                .native(&mut arena, &[])
+                .unwrap();
+                let before = arena.len();
+                let term = node.native(&mut arena, &[x, y]).unwrap();
+                assert_eq!(arena.sort_of(term), Sort::Float { exp, sig });
+                assert!(arena.len() - before <= shape.allocations as usize);
+                assert!(
+                    axeyum_ir::TermStats::compute(&arena, &[term]).max_depth
+                        <= u64::from(shape.depth)
+                );
+                for index in before..arena.len() {
+                    if let Sort::BitVec(width) = arena.sort_of(arena.term_by_index(index).unwrap())
+                    {
+                        assert!(width <= shape.width);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn fp_select_completion_choices_preserve_order_flavor_and_replay() {
+        let call = |request: Value| -> Value {
+            serde_json::from_str(&query_json(&request.to_string())).unwrap()
+        };
+        let source = json!({"construction_limits":allowance(),"nodes":[
+            {"op":"bit_vector","bits":"0".repeat(32)},
+            {"op":"bit_vector","bits":format!("{:032b}",0x8000_0000_u32)},
+            {"op":"fp_select","kind":"min","lhs":0,"rhs":1,"exp":8,"sig":24},
+            {"op":"fp_select","kind":"min","lhs":1,"rhs":0,"exp":8,"sig":24},
+            {"op":"fp_select","kind":"max","lhs":0,"rhs":1,"exp":8,"sig":24},
+            {"op":"float_from_bits","arg":0,"exp":8,"sig":24},
+            {"op":"float_from_bits","arg":1,"exp":8,"sig":24},
+            {"op":"binary","kind":"eq","lhs":2,"rhs":6},
+            {"op":"binary","kind":"eq","lhs":3,"rhs":5},
+            {"op":"binary","kind":"eq","lhs":4,"rhs":5}],
+            "assertions":[{"node":7},{"node":8},{"node":9}]});
+        let planned = call(json!({"op":"plan","source":source}));
+        assert_eq!(planned["status"], "ok", "{planned}");
+        let signatures = planned["function_signatures"].as_array().unwrap();
+        assert_eq!(signatures.len(), 4);
+        let mut functions = Vec::new();
+        for row in signatures {
+            assert_eq!(row["params"], json!([]));
+            assert_eq!(row["result"], json!({"kind":"bit_vector","width":1}));
+            assert_eq!(row["completion"], true);
+            let name = row["name"].as_str().unwrap();
+            let sign = if name.contains(".min.") && name.ends_with(".pos_neg") {
+                "1"
+            } else {
+                "0"
+            };
+            functions.push(json!({"function_name":name,"interpretation":{"params":[],"result":row["result"],"default":{"kind":"bit_vector","bits":sign}}}));
+        }
+        let replayed = call(json!({"op":"replay","source":source,"functions":functions}));
+        assert_eq!(replayed["status"], "verified", "{replayed}");
+        assert_eq!(replayed["source_sha256"], planned["source_sha256"]);
+        let row = functions
+            .iter_mut()
+            .find(|row| {
+                row["function_name"].as_str().unwrap().contains(".min.")
+                    && row["function_name"].as_str().unwrap().ends_with(".pos_neg")
+            })
+            .unwrap();
+        row["interpretation"]["default"]["bits"] = json!("0");
+        let rejected = call(json!({"op":"replay","source":source,"functions":functions}));
+        assert_eq!(rejected["status"], "rejected", "{rejected}");
+    }
+
     #[test]
     fn fp_remainder_reservations_cover_native_symbolic_circuits() {
         for (exp, sig) in [(5, 11), (8, 24), (11, 53)] {

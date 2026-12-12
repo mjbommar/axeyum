@@ -1,3 +1,4 @@
+import {checkFPSelect} from './wasm-fp-select-cases.mjs';
 import {checkFPRemainder} from './wasm-fp-remainder-cases.mjs';
 import {checkFPToReal} from './wasm-fp-to-real-cases.mjs';
 import {checkFPToInteger} from './wasm-fp-to-integer-cases.mjs';
@@ -27,7 +28,7 @@ import {checkGroupIsomorphism} from './wasm-group-iso-cases.mjs';
 // Shared by the Node gate and browser smoke page; all calls execute real WASM.
 import {checkRootRuntime} from './wasm-root-cases.mjs';
 export function checkRuntime(wasm) {
-  let checks = checkFPRemainder(wasm) + checkFPToReal(wasm) + checkFPToInteger(wasm) + checkNamedFunctions(wasm) + checkFPRational(wasm) + checkFPInteger(wasm) + checkFPConversion(wasm) + checkFPBuilders(wasm) + checkConstructionLimits(wasm) + checkFPArithmetic(wasm);
+  let checks = checkFPSelect(wasm) + checkFPRemainder(wasm) + checkFPToReal(wasm) + checkFPToInteger(wasm) + checkNamedFunctions(wasm) + checkFPRational(wasm) + checkFPInteger(wasm) + checkFPConversion(wasm) + checkFPBuilders(wasm) + checkConstructionLimits(wasm) + checkFPArithmetic(wasm);
   function equal(actual, expected, label) {
     const canonical = value => Array.isArray(value) ? value.map(canonical)
       : value !== null && typeof value === 'object'

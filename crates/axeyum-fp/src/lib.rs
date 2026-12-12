@@ -989,35 +989,72 @@ pub fn geq(
 /// (`min(NaN, y) = y`, `min(x, NaN) = x`); the result is always one of the input
 /// bit patterns unchanged, so this is exact (no rounding).
 ///
-/// For zeros of **opposite sign** — where SMT-LIB leaves the result unspecified
-/// (it may be `+0` OR `−0`, and the choice may differ between argument orders) —
-/// the result's sign is a **fresh free Boolean, one per application** (see
-/// `select_by_order`): a faithful nondeterministic-but-consistent encoding,
-/// never a wrong `unsat`.
+/// For opposite-sign zeros, the result's sign is an internal free BV1 choice,
+/// shared per format and ordered zero pair. The two argument orders have
+/// independent choices, preserving functional consistency across applications.
 pub fn min(
     arena: &mut TermArena,
     fmt: FloatFormat,
     x: TermId,
     y: TermId,
 ) -> Result<TermId, IrError> {
-    select_by_order(arena, fmt, x, y, true)
+    select_by_order(arena, fmt, x, y, true, None)
 }
 
 /// `fp.max(x, y)`: the larger operand. NaN propagates the other operand; the
 /// result is one of the inputs unchanged (exact, no rounding).
 ///
-/// On **opposite-sign zeros** SMT-LIB leaves the sign unspecified (it may be
-/// `+0` OR `−0`, order-dependent), so the result's sign is a **fresh free
-/// Boolean, one per application** (see `select_by_order`) — consistent for the
-/// same syntactic term, free to differ across distinct ones, never a wrong
-/// `unsat`.
+/// For opposite-sign zeros, use internal free BV1 choices shared per format
+/// and ordered zero pair. Maximum choices are independent of minimum choices.
 pub fn max(
     arena: &mut TermArena,
     fmt: FloatFormat,
     x: TermId,
     y: TermId,
 ) -> Result<TermId, IrError> {
-    select_by_order(arena, fmt, x, y, false)
+    select_by_order(arena, fmt, x, y, false, None)
+}
+
+/// Native minimum with explicit BV1 signs for (+0,-0) and (-0,+0).
+/// Reuse these two terms for every application of this format and operator.
+/// The signs are used only for opposite-signed zero operands.
+pub fn min_with_zero_signs(
+    arena: &mut TermArena,
+    fmt: FloatFormat,
+    x: TermId,
+    y: TermId,
+    positive_negative: TermId,
+    negative_positive: TermId,
+) -> Result<TermId, IrError> {
+    select_by_order(
+        arena,
+        fmt,
+        x,
+        y,
+        true,
+        Some([positive_negative, negative_positive]),
+    )
+}
+
+/// Native maximum with explicit BV1 signs for (+0,-0) and (-0,+0).
+/// Reuse these two terms for every application of this format and operator;
+/// maximum choices are independent of minimum choices.
+pub fn max_with_zero_signs(
+    arena: &mut TermArena,
+    fmt: FloatFormat,
+    x: TermId,
+    y: TermId,
+    positive_negative: TermId,
+    negative_positive: TermId,
+) -> Result<TermId, IrError> {
+    select_by_order(
+        arena,
+        fmt,
+        x,
+        y,
+        false,
+        Some([positive_negative, negative_positive]),
+    )
 }
 
 // --- symbolic round-and-pack (bit-blaster core, front half) -------------------
@@ -4302,26 +4339,31 @@ fn not_nan_not_zero_and(
 /// Shared core of [`min`]/[`max`]: pick `x` or `y` by ordering key, propagating
 /// the non-NaN operand when one is NaN. `want_smaller` selects min vs max.
 ///
-/// SMT-LIB leaves the result of `fp.min`/`fp.max` on **opposite-sign zeros**
-/// (`+0` vs `−0`, equal magnitude) **unspecified** — the result may be `+0` OR
-/// `−0`, and the choice may even differ between argument orders. A *deterministic*
-/// pick is therefore unsound for `unsat` (it could force two genuinely-free
-/// results equal and exclude a real model). So on the opposite-sign-zero case the
-/// result here is a zero whose sign is a **fresh free Boolean**, one per
-/// application: structural hashing makes the same syntactic `fp.min`/`fp.max`
-/// term reuse its fresh bit (self-consistent — a real function), while distinct
-/// applications (e.g. `fp.max(a,b)` vs `fp.max(b,a)`) get independent bits and so
-/// **may** differ. Every other input keeps the exact [`order_key`] selection
-/// unchanged, so only the genuinely-unspecified case becomes free.
+/// SMT-LIB leaves the zero sign unspecified for opposite-sign zero operands.
+/// The two ordered pairs have independent choices, shared across applications
+/// of each format and operator. Explicit completion terms override the default
+/// internal symbols; every other input keeps the native ordering/NaN selection.
 fn select_by_order(
     arena: &mut TermArena,
     fmt: FloatFormat,
     x: TermId,
     y: TermId,
     want_smaller: bool,
+    zero_signs: Option<[TermId; 2]>,
 ) -> Result<TermId, IrError> {
     fmt.check(arena, x)?;
     fmt.check(arena, y)?;
+    if let Some(signs) = zero_signs {
+        for sign in signs {
+            let found = arena.sort_of(sign);
+            if found != Sort::BitVec(1) {
+                return Err(IrError::SortMismatch {
+                    expected: "BitVec(1) completion sign",
+                    found,
+                });
+            }
+        }
+    }
     let kx = order_key(arena, fmt, x)?;
     let ky = order_key(arena, fmt, y)?;
     let x_le_y = arena.bv_ule(kx, ky)?;
@@ -4329,7 +4371,7 @@ fn select_by_order(
     let (lo, hi) = if want_smaller { (x, y) } else { (y, x) };
     let by_order = arena.ite(x_le_y, lo, hi)?;
     // Opposite-sign-zero override: SMT-LIB-unspecified, so a free zero whose sign
-    // is a fresh per-application bit. `both_zero ∧ sign(x) ≠ sign(y)`.
+    // is shared for its ordered zero pair. `both_zero ∧ sign(x) ≠ sign(y)`.
     //
     // The override is emitted ONLY when the opposite-sign-zero case is not
     // statically excluded — i.e. when BOTH operands COULD be ±0. If either
@@ -4351,7 +4393,14 @@ fn select_by_order(
         return arena.ite(ny, x, if_x_nan);
     }
     let opp = opposite_sign_zero(arena, fmt, x, y)?;
-    let free_zero = free_sign_zero(arena, fmt, x, y, want_smaller)?;
+    let free_zero = if let Some([positive_negative, negative_positive]) = zero_signs {
+        let negative = sign_set(arena, fmt, x)?;
+        let sign = arena.ite(negative, negative_positive, positive_negative)?;
+        let lower = arena.bv_const(fmt.width() - 1, 0)?;
+        arena.concat(sign, lower)?
+    } else {
+        free_sign_zero(arena, fmt, x, y, want_smaller)?
+    };
     let by_order = arena.ite(opp, free_zero, by_order)?;
     // NaN propagation: if x is NaN return y, if y is NaN return x.
     let nx = is_nan(arena, fmt, x)?;
@@ -4455,6 +4504,79 @@ mod tests {
         match eval(arena, term, &Assignment::new()).expect("ground term evaluates") {
             Value::Bv { value, .. } => value,
             other => panic!("expected Bv, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn explicit_min_max_zero_signs_preserve_order_and_special_values() {
+        for fmt in [FloatFormat::F16, FloatFormat::F32, FloatFormat::F64] {
+            let mut arena = TermArena::new();
+            let (eb, sb) = (fmt.exp_bits, fmt.sig_bits);
+            let sign = 1_u128 << (fmt.width() - 1);
+            let bias = (1_u128 << (eb - 1)) - 1;
+            let one = bias << (sb - 1);
+            let two = (bias + 1) << (sb - 1);
+            let infinity = ((1_u128 << eb) - 1) << (sb - 1);
+            let nan = infinity | (1_u128 << (sb - 2));
+            for pn in [0_u128, 1] {
+                for np in [0_u128, 1] {
+                    let positive_negative = arena.bv_const(1, pn).unwrap();
+                    let negative_positive = arena.bv_const(1, np).unwrap();
+                    for (x, y, minimum, maximum) in [
+                        (0, sign, pn * sign, pn * sign),
+                        (sign, 0, np * sign, np * sign),
+                        (0, 0, 0, 0),
+                        (sign, sign, sign, sign),
+                        (one, two, one, two),
+                        (two, one, one, two),
+                        (nan, one, one, one),
+                        (one, nan, one, one),
+                        (infinity, two, two, infinity),
+                    ] {
+                        let x = arena.bv_const(fmt.width(), x).unwrap();
+                        let y = arena.bv_const(fmt.width(), y).unwrap();
+                        let lo = min_with_zero_signs(
+                            &mut arena,
+                            fmt,
+                            x,
+                            y,
+                            positive_negative,
+                            negative_positive,
+                        )
+                        .unwrap();
+                        let hi = max_with_zero_signs(
+                            &mut arena,
+                            fmt,
+                            x,
+                            y,
+                            positive_negative,
+                            negative_positive,
+                        )
+                        .unwrap();
+                        assert_eq!(ground_bits(&arena, lo), minimum);
+                        assert_eq!(ground_bits(&arena, hi), maximum);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn explicit_min_max_zero_signs_validate_unused_completion_sorts() {
+        let mut arena = TermArena::new();
+        let x = arena.bv_const(32, 0x3f80_0000).unwrap();
+        let y = arena.bv_const(32, 0x4000_0000).unwrap();
+        let good = arena.bv_const(1, 0).unwrap();
+        let bad = arena.bool_const(false);
+        for signs in [[bad, good], [good, bad]] {
+            assert!(matches!(
+                min_with_zero_signs(&mut arena, FloatFormat::F32, x, y, signs[0], signs[1]),
+                Err(IrError::SortMismatch { .. })
+            ));
+            assert!(matches!(
+                max_with_zero_signs(&mut arena, FloatFormat::F32, x, y, signs[0], signs[1]),
+                Err(IrError::SortMismatch { .. })
+            ));
         }
     }
 

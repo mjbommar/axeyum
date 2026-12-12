@@ -618,6 +618,74 @@ mod tests {
 mod function_model_tests {
     use super::*;
     #[test]
+    fn nullary_fp_selection_models_project_and_replay() {
+        let mut source: Source = serde_json::from_value(json!({
+            "construction_limits":ConstructionLimits::capabilities()["ceilings"],"nodes":[
+            {"op":"bit_vector","bits":"0".repeat(32)},
+            {"op":"bit_vector","bits":format!("{:032b}",0x8000_0000_u32)},
+            {"op":"fp_select","kind":"min","lhs":0,"rhs":1,"exp":8,"sig":24},
+            {"op":"fp_select","kind":"min","lhs":0,"rhs":1,"exp":8,"sig":24},
+            {"op":"float_from_bits","arg":1,"exp":8,"sig":24},
+            {"op":"binary","kind":"eq","lhs":2,"rhs":4},
+            {"op":"binary","kind":"eq","lhs":2,"rhs":3}],"assertions":[{"node":5},{"node":6}]}))
+        .unwrap();
+        let digest = crate::byte_digest(&serde_json::to_vec(&source).unwrap());
+        function::append_completions(&source.nodes, &mut source.functions).unwrap();
+        let mut budget = axeyum_ir::poly_big::admitted::Budget::new(Default::default());
+        let mut arena = TermArena::new();
+        let ids = function::declare(&source.functions, &mut arena, &mut budget).unwrap();
+        assert_eq!(ids.len(), 2);
+        let sorts = ids
+            .iter()
+            .map(|id| arena.function(*id).2)
+            .collect::<Vec<_>>();
+        let shapes =
+            admit_with_limits(&source.nodes, &sorts, source.construction_limits.unwrap()).unwrap();
+        let mut terms = Vec::new();
+        for node in source.nodes.iter().cloned() {
+            terms.push(
+                node.native_with_functions(&mut arena, &terms, &ids)
+                    .unwrap(),
+            );
+        }
+        assert_eq!(terms[2], terms[3]);
+        let mut model = Model::new();
+        for id in ids {
+            let sign = u128::from(arena.function(id).0.ends_with(".pos_neg"));
+            model.set_function(
+                id,
+                axeyum_ir::FuncValue::constant(vec![], Sort::BitVec(1), sign),
+            );
+        }
+        let dag = OwnedDag {
+            arena,
+            terms,
+            shapes,
+        };
+        let ProjectedModel {
+            bindings,
+            divisions,
+            functions,
+            wire,
+        } = projection(&source, &dag, &model, &mut budget).unwrap();
+        assert_eq!(wire["functions"].as_array().unwrap().len(), 2);
+        let result = execute_in(
+            source,
+            Policy::Full,
+            Some(bindings),
+            divisions,
+            Some(digest.clone()),
+            None,
+            functions,
+            &mut budget,
+        )
+        .unwrap();
+        assert_eq!(result["status"], "verified", "{result}");
+        assert_eq!(result["source_sha256"], digest);
+        assert_eq!(result["original_terms_checked"], 2);
+    }
+
+    #[test]
     fn mixed_real_and_bv_completion_models_project_and_replay() {
         let mut source: Source = serde_json::from_value(
             json!({"construction_limits":ConstructionLimits::capabilities()["ceilings"],"nodes":[

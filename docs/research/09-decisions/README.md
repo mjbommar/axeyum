@@ -1143,3 +1143,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [6340](adr-6340-constant-fp-remainder-retains-quotient-parity-with-bounded-residues.md) | Constant FP remainder retains quotient parity with bounded residues | Accepted |
 | [6440](adr-6440-symbolic-fp-remainder-uses-modular-repeated-squaring.md) | Symbolic FP remainder uses modular repeated squaring | Accepted |
 | [6540](adr-6540-typed-fp-remainder-preserves-native-format-and-resource-boundaries.md) | Typed FP remainder preserves native format and resource boundaries | Accepted |
+| [6640](adr-6640-fp-min-max-completion-signs-are-explicit-native-inputs.md) | FP min/max completion signs are explicit native inputs | Accepted |

@@ -1019,3 +1019,11 @@ remainder uses a nearest-even integer quotient, so the node has no rounding-mode
 field. Other formats decline under the current native symbolic boundary.
 Construction reserves circuit width, nodes and depth before invoking native FP
 builders. Portable runtime verification of this addition is still pending.
+
+Typed `fp_select` nodes use `kind: "min"` or `"max"`, `lhs`, `rhs`, `exp` and
+`sig`. Opposite-signed-zero results have two shared, independent BV1 sign choices
+per format and operator, one for each argument order. Query planning lists these
+as nullary completion functions. Supply their interpretations through the same
+named-function model interface used by FP conversions; changing an interpretation
+changes replayed zero signs. The adapter delegates ordering and NaN handling to
+native min/max. Portable validation of this addition is pending.

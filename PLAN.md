@@ -127,16 +127,14 @@ values, tiny exhaustive pairs, deterministic integer-reference pairs and host
 comparisons; ADR6340/6440. Typed fp_remainder now added with native F16/F32/F64
 format boundary and explicit width/node/depth admission; structural tests PASS.
 Focused3 PASS including original query replay and construction-limit declines.
-Full binding320/FP+WASM all-target Clippy PASS. Shared80 runtime
-assertions syntax PASS, prospective29609/430; no portable remainder execution
-yet. ADR6540; final FP84 rerun PASS (165.64s).
-Frozen34c validation:release44628 building; debug build/target Clippy PASS.
-Debug runtime v1 failed stale capability-list assertion; expected list fixed.
-Focused debug remainder80 PASS. Parity control1 baseline/1 intended death PASS.
-Corrected runtime frame pending; runtime authority
-34 files fixed at29609/430. Isolated F64 parity control53102 running. Native rem_sym width check/comments aligned
-with modular circuit; allowlist unchanged.
-
+Full binding320/FP+WASM Clippy PASS; ADR6540. Corrected cf70 remainder:
+both29609 Node/Chromium and430 UI PASS. Independent2483 selected product/34
+runtime source/artifact/log/package audit PASS. Parity control and independent
+exact-edit/population audit PASS. Native min/max explicit signs full86 PASS
+(150.53s),focused2/Clippy PASS; ADR6640. Typed fp_select/nullary completion
+registry added; focused structural/replay2 and native model projection1 PASS.
+Full binding323/FP+WASM Clippy PASS (4.72s). Shared102 runtime cases syntax
+PASS,prospective29711/430; portable min/max pending.
 
 Previous543b completion frame passed FP78/binding313/Clippy and both portable
 profiles29447/430 with independent source/artifact and isolated-control audits.

@@ -2169,3 +2169,70 @@ Debug build/targetClippy2893 terminal0. Native parity53102 terminal0: baseline1
 F64 regression green, isolated q_lsb=false kills exactly that test. Receipt exact
 edit/source/population audit still pending. Corrected runtime frame needs new
 source authority and v2 paths; no first-frame full runtime pass claimed.
+
+### 2026-12-12 corrected remainder frame and explicit min/max native inputs
+
+Previous turn fixed capability expectation, focused80debug PASS and parity audit
+PASS. Full corrected Node suite1439 now terminal0:29609checks PASS, log
+fp-remainder-corrected-node-v1.log. Stable release44628 terminal0, build5m49s
+plus targetClippy. Stable ff cf70ffa5e; v2 product hash comparison establishes
+only selected source change from34c is scripts/wasm-ir-cases.mjs (not native
+code). v2 source/34-runtime authority fixed,29609/430 unchanged. v2 debug
+build/runtime33733 reached browser; release build59150 started. Do not advance
+stable while these run. v1 failed logs retained; v2 receipts not yet audited.
+
+ADR6640: native min/max explicit BV1 signs for ordered (+0,-0),(-0,+0) pairs,
+shared by consumer across same-format/operator applications. Existing native
+constructors retain internal-symbol behavior; no new typed binding yet. Added
+min_with_zero_signs/max_with_zero_signs sharing select_by_order, checks both
+completion sorts even when inactive. Corrected stale per-application docs to
+actual per-format/operator/ordered-pair choices. Focused2 PASS,84filtered,0.04s;
+Clippy first declined two unreadable test literals, corrected separators then
+focused2/all-targetFPClippy PASS (fp-minmax-native-v2.log). Full86 started;
+log fp-minmax-full-native-v1.log. Native edits/ADR uncommitted pending full gate.
+Next: nullary completion signature registry and typed min/max replay/projection.
+
+### 2026-12-12 typed min/max completion registry WIP
+
+Previous turn native min/max interface focused2/Clippy PASS; full86 still live.
+Corrected remainder cf70 v2 debug33733 and release16567 terminal0:both29609
+Node/Chromium plus430 UI. Release package installed locally; independent v2
+source/artifact consistency audit started, no audit result yet.
+Added FpSelect(kind min/max) typed node and native delegation to explicit zero
+sign constructors. Generalized completion registry values to parameter vectors
+so existing Float->BV/Real and new nullaryBV1 signatures share sorted discovery,
+deduplication and model import. Two completion keys performat/operator, distinct
+ordered pairs. Provisional allocation256/depth64 bounds, peak encoded width.
+Structural test covers six formats/two operators; replay test checks4signatures,
+ordered-pair and flavor independence, supplied interpretations and digest
+stability. Focused binding5086 compiling, no test result yet. Exact node-population
+expectation updated immediately; user guide appended. No portable min/max claim.
+
+Corrected remainder v2 independent audit PASS after correcting audit profile-path
+interpolation (first attempt sought missing v1 receipt and failed; no product
+change). Receipt runtime-independent-audit-v2.json binds cf70,2483 selected product
+files (including runtime),34runtime files, retained raw/glue, stage log hashes/
+exits/count markers and installed measured release package. Native min/max full86
+PASS,0failed/ignored/filtered,150.53s;16776 terminal0. Typed focused5086 terminal0:
+2structural/replay tests PASS,320filtered,0.22s. Full binding/FP+WASM Clippy91111
+running; log fp-select-full-native-v1.log. No portable min/max pass yet.
+
+### 2026-12-12 min/max projection and runtime cases
+
+Previous turn implemented typed selection and generalized completion parameter
+vectors. Full binding322 and FP/WASM Clippy91111 terminal0 (4.67s tests).
+Added dedicated nullary completion model projection test, building native model
+functions then replaying original source/digest; repeated select nodes share the
+same native term, two completions deduplicated. Focused projection48512 PASS,
+1test/322filtered,0.36s. Current full323/Clippy controller started, log
+fp-select-full-native-v2.log; must use this newer frame for final claims.
+Added shared checkFPSelect runtime module: prospective102 assertions (1capability,
+3formats*2operators*4ground cases*3assertions=72,3formats*7plan/replay assertions
+=21,2non-IEEE declines*2=4,collision1,missing choices1,resource2). Wired shared
+runtime and updated exact node capability expectation in same source frame.
+Both JS syntax checks PASS. Prospective combined29711=29609+102,UI430;
+not executed. Native/typed additions and ADR6640 remain uncommitted.
+
+Current min/max binding323 tests PASS,0failed/ignored/filtered,4.72s. FP/WASM
+all-target Clippy PASS,3170 terminal0. Native FP86 source gate remains applicable;
+no native edits since that run. Portable min/max remains pending.
