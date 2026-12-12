@@ -954,3 +954,90 @@ fn bulk_scopes_cross_runs_and_reset_together() {
          if command == "pop"
     ));
 }
+
+#[test]
+fn declarations_are_visible_only_to_subsequent_checks() {
+    for check in ["(check-sat)", "(check-sat-assuming (p))"] {
+        for preference in ["any", "zero", "least-unsigned"] {
+            let text = format!(
+                "(set-option :model-preference {preference})(declare-const p Bool)(assert p)
+                {check}(get-model)(declare-const q Bool)(get-model)(get-value (q))
+                (assert q)(check-sat)(get-model)(get-value (q))"
+            );
+            let replies = session(&text);
+            let [
+                SmtLibResponse::CheckSat(CheckResult::Sat(first)),
+                SmtLibResponse::Model(early),
+                SmtLibResponse::Error { command: model, .. },
+                SmtLibResponse::Error { command: value, .. },
+                SmtLibResponse::CheckSat(CheckResult::Sat(_)),
+                SmtLibResponse::Model(late),
+                SmtLibResponse::Values(values),
+            ] = replies.as_slice()
+            else {
+                panic!("{text}: {replies:?}");
+            };
+            assert_eq!(first.len(), 1);
+            assert!(early.contains("define-fun p"));
+            assert!(!early.contains("define-fun q"));
+            assert_eq!(model, "get-model");
+            assert_eq!(value, "get-value");
+            assert!(late.contains("define-fun q () Bool true"));
+            assert_eq!(values, &[("q".to_owned(), "true".to_owned())]);
+        }
+    }
+}
+
+#[test]
+fn single_query_models_exclude_the_suffix_and_refuse_stale_requests() {
+    use axeyum_solver::{
+        solve_smtlib_get_model, solve_smtlib_get_value, solve_smtlib_model, solve_smtlib_with_model,
+    };
+    let config = SolverConfig::new();
+    let input = "(declare-const p Bool)(assert p)(check-sat)(get-model)(declare-fun q () Bool)";
+    let solved = solve_smtlib_with_model(input, &config).unwrap();
+    let late = solved.script.arena.find_symbol("q").unwrap();
+    assert!(solved.model.unwrap().get(late).is_none());
+    let CheckResult::Sat(model) = solved.outcome.result else {
+        panic!()
+    };
+    assert!(model.get(late).is_none());
+    for result in [
+        solve_smtlib_get_model(input, &config),
+        solve_smtlib_model(input, &config),
+    ] {
+        let m = result.unwrap().unwrap();
+        assert_eq!(m.constants.len(), 1);
+        assert_eq!(m.constants[0].0, "p");
+    }
+    let stale = format!("{input}(get-model)(get-value (q))");
+    assert!(solve_smtlib_get_model(&stale, &config).is_err());
+    assert!(solve_smtlib_get_value(&stale, &config).is_err());
+}
+
+#[test]
+fn definitions_invalidate_results_even_without_new_model_constants() {
+    for definition in [
+        "(declare-fun f (Bool) Bool)",
+        "(define-const q Bool true)",
+        "(define-sort B () Bool)",
+        "(declare-sort S 0)",
+    ] {
+        let responses = session(&format!(
+            "(set-option :produce-unsat-cores true)(set-option :produce-proofs true)
+             (assert false)(check-sat){definition}(get-unsat-core)(get-proof)(check-sat)"
+        ));
+        assert!(
+            matches!(
+                responses.as_slice(),
+                [
+                    SmtLibResponse::CheckSat(CheckResult::Unsat),
+                    SmtLibResponse::Error { command: core, .. },
+                    SmtLibResponse::Error { command: proof, .. },
+                    SmtLibResponse::CheckSat(CheckResult::Unsat),
+                ] if core == "get-unsat-core" && proof == "get-proof"
+            ),
+            "{definition}: {responses:?}"
+        );
+    }
+}
