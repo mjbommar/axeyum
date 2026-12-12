@@ -1760,3 +1760,17 @@ claimed. Drivers preserve the same stable cache/checkouts and retained historica
 artifacts. Merge hygiene38275 passed available checks; combined command exit2
 comes from pinned recount/no subject, not a failing pin count. Shape duplicates
 and kernel projection remain unavailable. Native FP75 suite88760 is still live.
+
+### Integer native validation and focused WASM passed
+
+FP88760 terminal0:75 tests, serial529.53s. Independent compiled/listed/executed
+population audit PASS, source subject hash matches efede frame. Receipt:
+/var/tmp/axeyum-wasm-fp-integer-native-v1-population-audit.json. Controls31703
+terminal0:baseline9; each separate guard edit kills exactly its intended test.
+Independent edit/log/population audit PASS; receipts use
+/var/tmp/axeyum-wasm-fp-integer-controls-v1 prefix. Scope is focused9, not full75
+mutant population. Debug71385 build/target Clippy terminal0. Focused debug35137
+terminal0 with52 assertions and hash-checked source/artifact. Full debug51721
+started before release runtime, backing up/restoring the previously measured
+conversion release package. Package mutation controllers use an outer flock;
+integer release runtime must take the same lock. Release build63124 remains live.

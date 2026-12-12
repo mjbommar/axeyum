@@ -9,11 +9,13 @@ wasm-fp-arithmetic-ops-2026-12-11; update only after all frame jobs close.
 fp_from_bit_vector implemented with source width/signedness, destination format,
 five modes and peak/node/depth admission; ADR5640. Native from_int_bits now
 reserves destination exponent headroom and declines exponent63+. Focused9 and
-FP Clippy PASS; full75 suite88760 running. Binding303/Clippy PASS; compiled/listed/executed population and2449 product
+FP Clippy/full75 PASS; compiled/listed/executed75 population audited. Binding303/Clippy PASS; compiled/listed/executed population and2449 product
 source hashes independently audited. Shared runtime52
 prospective checks added, syntax PASS; combined prospective29278. No integer
-conversion WASM claim yet. Validation ff efede:both builds and isolated native
-controls running; runtime authority29 files/29278 fixed before execution.
+conversion full-runtime claim yet. Validation ff efede:debug build/Clippy and
+focused52 PASS; full debug runtime51721 live. Release build63124 live. Focused9
+baseline, each isolated guard edit kills1 intended test; independent audit PASS.
+Runtime authority29 files/29278 fixed before execution.
 
 Frozen be61 conversion frame:FP73/binding300 and Clippy PASS; compiled populations
 audited. Focused7 baseline; each of2 isolated guard edits kills1 intended test;
