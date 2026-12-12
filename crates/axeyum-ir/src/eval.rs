@@ -8,6 +8,8 @@ use std::collections::HashMap;
 
 #[path = "eval_admission.rs"]
 mod admission;
+#[path = "eval_array_equality.rs"]
+mod array_equality;
 use admission::Admission;
 
 use crate::arena::TermArena;
@@ -746,7 +748,10 @@ fn apply_in(
 ) -> Result<Value, IrError> {
     match admission.operation(op, values, sort)? {
         Some(value) => Ok(value),
-        None => apply(op, values),
+        None => match op {
+            Op::ConstArray { index } => array_equality::constant(sort, index, &values[0]),
+            _ => apply(op, values),
+        },
     }
 }
 
@@ -762,6 +767,12 @@ fn apply_in(
 // artificial split; length is inherent to the operator count.
 #[allow(clippy::too_many_lines)]
 fn apply(op: Op, vals: &[Value]) -> Result<Value, IrError> {
+    if matches!(op, Op::Eq)
+        && let Some(value) = array_equality::equal(&vals[0], &vals[1])?
+    {
+        return Ok(Value::Bool(value));
+    }
+
     // `bv2nat` of a WIDE (> 128-bit) operand crosses BV → Int, so it does NOT
     // belong on the "infallible, pure mod-2^width" wide path below (which has no
     // `Bv2Nat` arm and would panic). A wide value is non-negative; it has a
@@ -1005,16 +1016,10 @@ fn apply(op: Op, vals: &[Value]) -> Result<Value, IrError> {
             }
             _ => unreachable!("builder guaranteed Array operand"),
         },
-        Op::ConstArray { index } => {
-            if let (Some(index_width), Some((element_width, value))) =
-                (index.bv_width(), vals[0].as_bv())
-            {
-                Value::Array(ArrayValue::constant(index_width, element_width, value))
-            } else {
-                let element = ArraySortKey::from_sort(vals[0].sort())
-                    .ok_or(IrError::Unsupported("evaluation of nested constant arrays"))?;
-                Value::GenericArray(GenericArrayValue::constant(index, element, vals[0].clone()))
-            }
+        Op::ConstArray { .. } => {
+            return Err(IrError::Unsupported(
+                "constant array evaluation requires owning sort",
+            ));
         }
         Op::IntToReal => {
             let i = vals[0].as_int().expect("builder guaranteed Int operand");

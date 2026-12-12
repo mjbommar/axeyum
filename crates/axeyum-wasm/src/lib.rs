@@ -246,6 +246,29 @@ mod tests {
         assert_eq!(response["responses"][0]["kind"], "error");
     }
     #[test]
+    fn finite_array_ground_queries_keep_extensional_model_replay() {
+        let sort = "(Array (_ BitVec 1) (_ BitVec 8))";
+        let zero = format!("((as const {sort}) #x00)");
+        let one = format!("((as const {sort}) #x01)");
+        let partial = format!("(store {zero} #b0 #x01)");
+        let complete = format!("(store {partial} #b1 #x01)");
+        for (left, equal) in [(complete, true), (partial, false)] {
+            let equality = format!("(= {left} {one})");
+            for negative in [false, true] {
+                let assertion = if negative {
+                    format!("(not {equality})")
+                } else {
+                    equality.clone()
+                };
+                let input = format!("(set-logic QF_ABV)(assert {assertion})(check-sat)");
+                let result: Value = serde_json::from_str(&solve_smtlib_json(&input, 3000)).unwrap();
+                let expected = if equal != negative { "sat" } else { "unsat" };
+                assert_eq!(result["status"], expected, "{result}");
+            }
+        }
+    }
+
+    #[test]
     fn optimization_modes_and_exact_values() {
         let script = "(declare-const x Int) (declare-const y Int)
                       (assert (<= (+ x y) 10)) (assert (>= x 0)) (assert (>= y 0))

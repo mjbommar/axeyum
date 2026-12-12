@@ -1154,3 +1154,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [7440](adr-7440-wasm-query-export-preserves-native-identities-in-canonical-names.md) | WASM query export preserves native identities in canonical names | Accepted |
 | [7540](adr-7540-wasm-flat-sequences-preserve-element-sorts-and-vector-admission.md) | WASM flat sequences preserve element sorts and vector admission | Accepted |
 | [7640](adr-7640-wasm-sequence-models-carry-owning-element-sorts.md) | WASM sequence models carry their owning element sorts | Proposed |
+| [7840](adr-7840-array-equality-needs-domain-coverage-and-owning-component-sorts.md) | Array equality needs domain coverage and owning component sorts | Accepted |

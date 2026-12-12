@@ -51,7 +51,7 @@ export function checkSequenceModels(wasm) {
     assert(solved.status==='sat','native generic sequence search');
     assert(solved.model.bindings[0].value.kind==='sequence','source-owned model encoding');
     assert(solved.model.bindings[0].value.elements.length===elements.length,'model retains exact length');
-    assert(query({op:'replay',source,bindings:solved.model.bindings,expected_source_sha256:solved.source_sha256}).status==='verified','projected model re-import');
+    assert(query({op:'replay',source,bindings:solved.model.bindings.map(({node,value})=>({node,value})),expected_source_sha256:solved.source_sha256}).status==='verified','projected model re-import');
   }
   if(checks!==expectedSequenceModelChecks)throw new Error(`sequence model population: ${checks} != ${expectedSequenceModelChecks}`);
   return checks;

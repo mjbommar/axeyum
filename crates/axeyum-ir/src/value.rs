@@ -83,8 +83,10 @@ pub enum Value {
 
 /// A concrete array value: a default element plus index→element overrides.
 ///
-/// The map is kept normalized — entries equal to `default` are removed — so
-/// equality is extensional and the representation is deterministic.
+/// The map is kept normalized: entries equal to `default` are removed and
+/// representation equality is deterministic. Ground array equality additionally
+/// accounts for finite-domain coverage; different backing defaults can denote
+/// the same total map.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ArrayValue {
     index_width: u32,
@@ -156,7 +158,8 @@ impl ArrayValue {
 /// datatypes, and declared uninterpreted carriers are not all `u128`-codable.
 /// `Value` is not ordered, so the representation is an insertion-deduplicated
 /// vector. Entries are sorted by a deterministic value key after every update, so
-/// equality is extensional for the represented finite override set; entries equal
+/// representation equality is deterministic for the stored override set. Ground
+/// evaluation compares total maps, including finite-domain coverage. Entries equal
 /// to the default are removed and redefinitions replace in place.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct GenericArrayValue {

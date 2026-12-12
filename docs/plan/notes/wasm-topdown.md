@@ -2766,3 +2766,62 @@ Native v3 batch45023 terminal0:344binding tests plus IR/WASM all-target
 Clippy-Dwarnings PASS59.02s. Final read-only formatting check found one test
 assertion needing line wrapping;named-file rustfmt applied,semantics unchanged.
 Plan/ADR generated checks PASS;preexisting duplicate ADR0166/0167 retained.
+
+### Native array repair before structured exposure, 2026-12-12
+
+New worktree wasm-array-admission from99f keeps model controls/runtime roots
+frozen. ADR7840 fixes five native regressions:Bool/BV1 complete-domain arrays
+equal pointwise but structural Eq false;constant FP/RMode elements inferred as
+physical BV sorts;257-bit index selected compact u128 representation and valid
+store/select panicked. Before logs array-extensional-before-v1:0PASS/2FAIL;
+array-owning-before-v1:0PASS/3FAIL,2filtered. These are evaluator findings.
+Compiled99f WASM front-door observation array-ground-frontdoor-before-v1.json:
+positive equality returns error(array SAT original replay false);negative
+returns expected unsat. No observed wrong solver verdict.
+
+New native helper compares total maps across compact/generic representations,
+uses actual finite coverage and owning constant-array sorts. Int/Real domains
+are infinite;Bool/BV/RMode/valid FP cardinalities are known. Unknown carriers
+with ambiguous full coverage decline;unequal constants over nonempty SMT
+carriers are already different. Native representation Eq/Hash remains unchanged.
+Legacy evaluation remains unbounded;no admitted/typed array JSON API introduced.
+
+Focused after-v1 did not build(Cow temporary coercion);corrected explicit scalar
+borrows. After-v2 focused5PASS. Native-v1 did not build(a test used wrong sort
+declaration method);corrected actual declare_uninterpreted_sort API. Native-v2
+all303 tests PASS across11 nonempty binaries,then Clippy found two style issues;
+corrected. Clippy-v2 PASS7.60s. Added explicit nonempty opaque-carrier boundary
+case;native-v3 all303PASS,Clippy-v3 PASS6.68s. All0failed/ignored/filtered.
+Binding v1 345PASS;v2 validates final native change:345PASS5.07s and IR/WASM
+all-target Clippy PASS0.80s. MSRV97329 terminal0:explicit Cargo/rustc1.88 WASM
+locked/offline check PASS1m49s,typechecking only. Final v2 commands wrap each
+heavy Cargo job individually;batch supervisors alone reserve slots and do not
+prove a process memory cap for bare inner Cargo commands. No such cap claimed.
+Seven snapshot controls prepared;must run from committed source,not yet evidence.
+Four prospective SMT-LIB runtime cases bring full profile to30154;not yet run.
+
+### Sequence checkpoints independently audited, 2026-12-12
+
+Five controls32912 terminal0:5baselines/5built mutants,each kills1,20calls.
+Independent audit sequence-model-controls-independent-audit-v1.json PASS:four
+source-file hashes per call,exact individual edits,builds,logs,populations/deaths.
+Model debug runtime v2 at ea66 terminal0:actual30150Node/Chromium+430UI PASS.
+Independent sequence-models-debug-independent-audit-v2.json PASS:2494product/
+39runtime sources,raw,allglue,controller/stages/exits/exactcounts,restored package
+and unchanged-native reuse proof. Sole selected difference from compiled99f is
+documented {node,value} fixture mapping. Assertion count67 unchanged. Native
+array repair differs and requires its own build/runtime frame.
+Flat8215 both profiles30083/430 combined independent audit also PASS;model
+release remains pending. These finite profiles do not prove full migration.
+
+### Workspace24G failure audited, 2026-12-12
+
+Full retry3996 at frozen4a9697 ended wrapper-15/controller1. Exact systemd scope
+run-p1870676-i6057172.scope Result=oom-kill,MemoryMax=MemoryPeak25769803776,
+06:11:51->07:22:25EST;exact journal confirms kernel OOM killer. Resource audit
+export-workspace-24g-resource-audit-v1.json validates source2491files unchanged
+and log/journal properties. Last printed intspace::l1_tests::l1_headline_types_render
+has no full-suite completion. Same compiled release test in fresh24G process
+15391 terminal0:1PASS/2654filtered. Neither this nor prior16G focused pass
+establishes demand/accumulation cause or erases full-gate failure. Broader
+current-source gates remain required.
