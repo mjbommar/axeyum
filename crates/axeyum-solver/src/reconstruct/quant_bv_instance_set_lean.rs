@@ -79,6 +79,30 @@ impl Drop for LeanModuleSpool {
     }
 }
 
+// Enforce the front door's byte budget below the buffer. A module
+// rejected here never needs to coexist with the kernel as a large String.
+struct ModuleLimit<W> {
+    inner: W,
+    remaining: usize,
+    exceeded: bool,
+}
+
+impl<W: std::io::Write> std::io::Write for ModuleLimit<W> {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        if self.exceeded || bytes.len() > self.remaining {
+            self.exceeded = true;
+            return Err(std::io::Error::other("Lean module size limit exceeded"));
+        }
+        let written = self.inner.write(bytes)?;
+        self.remaining -= written;
+        Ok(written)
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        self.inner.flush()
+    }
+}
+
 fn spool_compact_lean_module(
     ctx: &ReconstructCtx,
     goal: ExprId,
@@ -87,8 +111,14 @@ fn spool_compact_lean_module(
 ) -> Result<LeanModuleSpool, ReconstructError> {
     let (spool, file) = LeanModuleSpool::create()
         .map_err(|error| decline(format!("failed to create Lean module spool: {error}")))?;
-    let mut writer = std::io::BufWriter::new(file);
-    ctx.kernel
+    let mut limit = ModuleLimit {
+        inner: file,
+        remaining: super::MAX_LEAN_MODULE_BYTES,
+        exceeded: false,
+    };
+    let mut writer = std::io::BufWriter::new(&mut limit);
+    let result = ctx
+        .kernel
         .write_lean_module_compact_with_inductives(
             &mut writer,
             LEAN_MODULE_THEOREM,
@@ -96,10 +126,19 @@ fn spool_compact_lean_module(
             proof,
             inductives,
         )
-        .map_err(|error| decline(format!("failed to stream Lean module: {error}")))?;
-    writer
-        .flush()
-        .map_err(|error| decline(format!("failed to flush Lean module spool: {error}")))?;
+        .and_then(|()| writer.flush());
+    drop(writer);
+    if limit.exceeded {
+        return Err(ReconstructError::MalformedStep {
+            rule: "lean_module_size".to_owned(),
+            detail: format!(
+                "Lean module exceeds the {}-byte spool cap",
+                super::MAX_LEAN_MODULE_BYTES
+            ),
+        });
+    }
+    result.map_err(|error| decline(format!("failed to stream Lean module: {error}")))?;
+    drop(limit.inner);
     Ok(spool)
 }
 
@@ -3722,4 +3761,29 @@ fn reconstruct_bv_conjunctive_universal_instance_to_lean_module_impl(
     })?;
     trace_reconstruction("bv-conjunctive", "module-read", started, Some(module.len()));
     Ok(module)
+}
+
+#[cfg(test)]
+mod spool_tests {
+    use super::ModuleLimit;
+    use std::io::Write as _;
+
+    #[test]
+    fn bounded_spool_accepts_exact_fit_and_rejects_buffered_overflow() {
+        let mut limit = ModuleLimit {
+            inner: Vec::new(),
+            remaining: 5,
+            exceeded: false,
+        };
+        {
+            let mut writer = std::io::BufWriter::new(&mut limit);
+            writer.write_all(b"abcde").unwrap();
+            writer.flush().unwrap();
+            writer.write_all(b"f").unwrap();
+            assert!(writer.flush().is_err());
+        }
+        assert!(limit.exceeded);
+        assert_eq!(limit.inner, b"abcde");
+        assert!(limit.write_all(b"g").is_err());
+    }
 }

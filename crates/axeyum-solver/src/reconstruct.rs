@@ -2414,9 +2414,9 @@ pub fn prove_unsat_to_lean_module(
 /// (`cli__regress1__quantifiers__bug802`) and **2.38 GB**
 /// (`small-pipeline-fixpoint-3`) — 22x and 83x the largest real module.
 ///
-/// 64 MiB is therefore ~2x headroom over anything observed to be useful and 10x
-/// to 37x below the pathological cases: the two populations are well separated,
-/// so this is a threshold rather than a guess.
+/// The original 64 MiB threshold gave about twice the observed size in
+/// that audit. The later conjunctive BV stress test produced a checked
+/// 61,313,381-byte module, still within this same threshold.
 ///
 /// This matters beyond tidiness. A 2.4 GB `String` is held in memory on a box
 /// whose kernel OOM-killed a live agent session on 2026-08-17. A route that
@@ -2424,14 +2424,9 @@ pub fn prove_unsat_to_lean_module(
 /// downstream treats `Ok` as a hazard.
 pub const MAX_LEAN_MODULE_BYTES: usize = 64 * 1024 * 1024;
 
-/// Refuse a module too large to be useful, rather than returning it.
-///
-/// **This bounds what is RETURNED, not the peak allocation.** The module is
-/// already built by the time it is measured, so the transient 2.4 GB still
-/// happens; what changes is that it is released immediately and reported as a
-/// failure instead of travelling on as a success. Bounding construction itself
-/// means threading a budget through every renderer, which is the right fix and a
-/// larger one.
+/// Enforce the final byte limit across all routes. The three spooled
+/// quantified BV routes also limit writes before readback. Renderers that
+/// construct strings directly can still allocate more during construction.
 fn bounded(
     fragment: ProofFragment,
     source: String,
@@ -2442,7 +2437,7 @@ fn bounded(
         return Err(ReconstructError::MalformedStep {
             rule: "lean_module_size".to_owned(),
             detail: format!(
-                "{fragment:?} produced a {bytes}-byte Lean module, over the {MAX_LEAN_MODULE_BYTES}-byte cap. The largest module any committed audit records is 28.6 MB; nothing consumes one this size, and holding it is a memory hazard. Declining is the honest outcome"
+                "{fragment:?} produced a {bytes}-byte Lean module, over the {MAX_LEAN_MODULE_BYTES}-byte cap"
             ),
         });
     }
