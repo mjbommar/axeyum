@@ -506,7 +506,7 @@ fn finish(mut solved: SmtLibSolved) -> Finished {
         match built {
             Ok((state, named)) => (Some(state), None, named),
             Err(_) if missing_flat && solved.replay_word_skeleton().is_some() => {
-                let named = source_route_model(&solved.script, &solved.outcome.result);
+                let named = skeleton_model(&solved);
                 (Some(ReplayState::Skeleton(Box::new(solved))), None, named)
             }
             Err(reason) => (
@@ -624,6 +624,28 @@ fn complete_with_defaults(script: &Script, model: &mut Model) {
             model.set(symbol, value);
         }
     }
+}
+
+/// After a definite skeleton check, expose exactly the word assignments
+/// validated by the guard. A declined replay never takes this branch.
+fn skeleton_model(solved: &SmtLibSolved) -> Vec<(String, Value)> {
+    let script = &solved.script;
+    if script.word_only_fallback.is_none() {
+        return source_route_model(script, &solved.outcome.result);
+    }
+    let CheckResult::Sat(model) = &solved.outcome.result else {
+        return Vec::new();
+    };
+    script
+        .fallback_membership_symbols()
+        .iter()
+        .map(|(name, id)| {
+            (
+                name.clone(),
+                model.get(*id).expect("checked membership assignment"),
+            )
+        })
+        .collect()
 }
 
 /// The user-facing model for a `sat` the source-level string routes decided.

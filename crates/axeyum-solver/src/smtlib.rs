@@ -1501,8 +1501,19 @@ impl SmtLibSolved {
             return None;
         };
         let script = &self.script;
-        if script.word_only_fallback.is_some()
-            || script.check_sats > 1
+        if script.word_only_fallback.is_some() {
+            let names = script.fallback_membership_symbols();
+            if names.is_empty()
+                || script.check_sats != 1
+                || script.word_skeleton_memberships.is_empty()
+            {
+                return None;
+            }
+            for (_, symbol) in names {
+                Self::checked_word(model.get_ref(*symbol)?)?;
+            }
+        }
+        if script.check_sats > 1
             || script.word_skeleton.is_empty()
             || script.word_skeleton_opaque_terms != 0
         {
@@ -1515,7 +1526,9 @@ impl SmtLibSolved {
         for symbol in symbols {
             match model.get_ref(symbol)? {
                 Value::Bool(_) => {}
-                value => { Self::checked_word(value)?; }
+                value => {
+                    Self::checked_word(value)?;
+                }
             }
         }
         let mut valid = true;

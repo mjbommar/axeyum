@@ -715,3 +715,25 @@ def test_model_does_not_include_declarations_after_check(preference: str) -> Non
     assert outcome.status == "sat"
     assert outcome.model == {"p": True}
     assert outcome.replay() is True
+
+
+def test_membership_fallback_displays_only_the_checked_word() -> None:
+    src = r"""(set-logic QF_S)(declare-const x String)
+        (assert (not (str.in_re x (str.to_re "\u{100}"))))
+        (check-sat)(declare-const later String)"""
+    outcome = smt.solve(src)
+    assert outcome.status == "sat"
+    assert outcome.replay_available and outcome.replay()
+    model = outcome.model
+    assert set(model) == {"x"}
+    assert model["x"] != "Ā"
+    model["x"] = "Ā"
+    assert outcome.model["x"] != "Ā"
+    assert outcome.replay()
+
+
+def test_unicode_equality_without_checked_membership_still_declines() -> None:
+    src = r'(set-logic QF_S)(declare-const x String)(assert (= x "\u{100}"))(check-sat)'
+    outcome = smt.solve(src)
+    assert outcome.status == "sat"
+    assert not outcome.replay_available

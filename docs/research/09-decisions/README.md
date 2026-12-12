@@ -1169,3 +1169,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [8449](adr-8449-scoped-parser-definitions.md) | Restore parser definitions at assertion boundaries | accepted |
 | [8450](adr-8450-core-label-identity.md) | Require unambiguous assertion labels for core output | accepted |
 | [8451](adr-8451-closed-named-subterms.md) | Reject lexical capture in named subterms | accepted |
+| [8452](adr-8452-fallback-membership-witnesses.md) | Expose the checked fallback membership witness | accepted |

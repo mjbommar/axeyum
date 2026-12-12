@@ -237,6 +237,8 @@ pub struct Script {
     /// error, so a previously-`unsupported` script never silently becomes a bare
     /// `unknown`/`sat`.
     pub word_only_fallback: Option<String>,
+    // Exact declaration order for replay of the active source-only membership query.
+    fallback_membership_symbols: Vec<(String, SymbolId)>,
     /// The **Boolean-structured word skeleton** (P1.5b): one `Sort::Bool`-sorted
     /// term per top-level `assert`, translating the script's string fragment into
     /// first-class `Seq` equality atoms combined by arbitrary Boolean structure
@@ -528,6 +530,14 @@ impl Script {
         self.declaration_changes
             .binary_search_by_key(&index, |entry| entry.0)
             .is_ok()
+    }
+
+    /// String declarations and their internal word IDs for a fallback
+    /// membership query. Empty for other scripts. This table alone makes
+    /// no claim about the model or the validity of any membership proxy.
+    #[must_use]
+    pub fn fallback_membership_symbols(&self) -> &[(String, SymbolId)] {
+        &self.fallback_membership_symbols
     }
 
     /// Word equations for the current plain check. A multi-query summary
@@ -1400,6 +1410,8 @@ fn parse_word_only(exprs: &[SExpr], allow_semantic_refuter: bool) -> Option<Scri
     // Regex-membership side channel (P2.7 T-C.5): a script whose *bounded* parse
     // declined at a length/loop cap may still be a pure `str.in_re` membership
     // problem the unbounded symbolic-derivative sub-solver decides.
+    script.fallback_membership_symbols =
+        fallback_membership_symbols(&script, exprs).unwrap_or_default();
     script.membership_problem = crate::MembershipProblem::build(&mut script.arena, exprs);
     // Length/LIA side channel (P2.7 Phase A): a script whose *bounded* parse declined
     // at a length/width cap may still be a `str.len`-coupled fragment the length↔LIA
@@ -1428,6 +1440,56 @@ fn parse_word_only(exprs: &[SExpr], allow_semantic_refuter: bool) -> Option<Scri
     script.uses_bounded_strings = true;
 
     Some(script)
+}
+
+/// Bind source names only for plain checks over a conjunction of signed
+/// membership literals on declared strings. The caller passes precisely the
+/// prefix selected by `single_query_forms`. A partial projection is unusable.
+fn fallback_membership_symbols(
+    script: &Script,
+    exprs: &[SExpr],
+) -> Option<Vec<(String, SymbolId)>> {
+    if script.word_skeleton_memberships.is_empty() || script.word_skeleton_opaque_terms != 0 {
+        return None;
+    }
+    let mut names = Vec::new();
+    let mut checks = 0;
+    for form in exprs {
+        match form.list()?.first()?.atom()? {
+            "declare-const" | "declare-fun" => {
+                if names.len() >= 32 {
+                    return None;
+                }
+                let name = declared_string_var(form)?;
+                let id = script.arena.find_internal_symbol(&format!("!weq!{name}"))?;
+                names.push((name.to_owned(), id));
+            }
+            "check-sat" => checks += 1,
+            "assert" | "set-option" | "set-info" | "set-logic" => {}
+            _ => return None,
+        }
+    }
+    if names.is_empty() || checks != 1 {
+        return None;
+    }
+    let conjuncts = guaranteed_top_level_conjuncts(exprs);
+    if conjuncts.len() != script.word_skeleton.len() {
+        return None;
+    }
+    for term in conjuncts {
+        let mut items = term.list()?;
+        while let [op, inner] = items
+            && op.atom() == Some("not")
+        {
+            items = inner.list()?;
+        }
+        let [op, var, _] = items else { return None };
+        let name = var.atom()?;
+        if op.atom() != Some("str.in_re") || !names.iter().any(|(n, _)| n == name) {
+            return None;
+        }
+    }
+    Some(names)
 }
 
 /// Word builders collect declarations from the entire conjunction. Ensure

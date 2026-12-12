@@ -2838,3 +2838,44 @@ fn word_replay_recomputes_membership_even_when_the_proxy_satisfies_the_formula()
     solved.script.word_skeleton.clear();
     assert_eq!(solved.replay_word_skeleton(), None);
 }
+
+#[test]
+fn fallback_membership_replay_requires_the_actual_word_and_proxy() {
+    use axeyum_ir::{Sort, TermNode, Value};
+    use axeyum_solver::solve_smtlib_with_model;
+    let src = r#"(set-logic QF_S)(declare-const x String)
+        (assert (not (str.in_re x (str.to_re "\u{100}"))))
+        (check-sat)(declare-const later String)"#;
+    let mut solved = solve_smtlib_with_model(src, &SolverConfig::default()).unwrap();
+    assert!(solved.script.word_only_fallback.is_some());
+    assert!(solved.assertions.is_empty());
+    assert_eq!(solved.replay_word_skeleton(), Some(true));
+    let [(name, id)] = solved.script.fallback_membership_symbols() else {
+        panic!("expected only the declaration before the check")
+    };
+    assert_eq!(name, "x");
+    let id = *id;
+    let (atom, operand, _) = &solved.script.word_skeleton_memberships[0];
+    assert_eq!(id, *operand);
+    let TermNode::Symbol(proxy) = *solved.script.arena.node(*atom) else {
+        panic!()
+    };
+    let replace = |s: &mut axeyum_solver::SmtLibSolved, sym, value| {
+        let CheckResult::Sat(model) = &mut s.outcome.result else {
+            panic!()
+        };
+        model.set(sym, value);
+    };
+    replace(&mut solved, proxy, Value::Bool(true));
+    assert_eq!(solved.replay_word_skeleton(), Some(false));
+    replace(&mut solved, proxy, Value::Bool(false));
+    let char_value = |width| Value::Seq(vec![Value::from_scalar_code(Sort::BitVec(width), 256)]);
+    replace(&mut solved, id, char_value(Sort::STRING_ELEM_WIDTH));
+    assert_eq!(solved.replay_word_skeleton(), Some(false));
+    replace(&mut solved, id, char_value(16));
+    assert_eq!(solved.replay_word_skeleton(), None);
+    replace(&mut solved, id, Value::Seq(Vec::new()));
+    assert_eq!(solved.replay_word_skeleton(), Some(true));
+    solved.script.word_skeleton_memberships.clear();
+    assert_eq!(solved.replay_word_skeleton(), None);
+}

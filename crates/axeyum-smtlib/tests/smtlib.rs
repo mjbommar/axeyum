@@ -7027,3 +7027,26 @@ fn named_subterms_cannot_export_enclosing_binders() {
         parse_script(&format!("{src}(assert p)")).unwrap_or_else(|e| panic!("{src}: {e}"));
     }
 }
+
+#[test]
+fn fallback_replay_names_require_a_complete_membership_query() {
+    use axeyum_smtlib::parse_script_with_string_bound;
+    let prefix = "(set-logic QF_S)(declare-const x String)";
+    let membership = r#"(assert (not (str.in_re x (str.to_re "\u{100}"))))"#;
+    for (extra, suffix, admit) in [
+        ("", "(check-sat)", true),
+        ("", "(check-sat)(declare-const later String)", true),
+        ("", "", false),
+        ("(declare-const p Bool)", "(check-sat)", false),
+        ("", "(assert (= x x))(check-sat)", false),
+    ] {
+        let src = format!("{prefix}{extra}{membership}{suffix}");
+        let script = parse_script_with_string_bound(&src, 12).unwrap();
+        assert!(script.word_only_fallback.is_some(), "{src}");
+        assert_eq!(
+            script.fallback_membership_symbols().len(),
+            usize::from(admit),
+            "{src}"
+        );
+    }
+}
