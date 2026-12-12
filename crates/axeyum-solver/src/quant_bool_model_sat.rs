@@ -248,17 +248,20 @@ enum QuantifiedBoolSearch {
     Declined,
 }
 
+/// Apply the same free-variable admission in the proof router and search.
+pub(crate) fn search_booleans(arena: &TermArena, assertions: &[TermId]) -> Option<Vec<SymbolId>> {
+    admitted_free_booleans(arena, assertions)
+        .filter(|free| !free.is_empty() && free.len() <= max_free_booleans())
+}
+
 fn search_quantified_bool_model(
     arena: &mut TermArena,
     assertions: &[TermId],
     config: &SolverConfig,
 ) -> Result<QuantifiedBoolSearch, SolverError> {
-    let Some(free) = admitted_free_booleans(arena, assertions) else {
+    let Some(free) = search_booleans(arena, assertions) else {
         return Ok(QuantifiedBoolSearch::Declined);
     };
-    if free.is_empty() || free.len() > max_free_booleans() {
-        return Ok(QuantifiedBoolSearch::Declined);
-    }
 
     let mut memo = HashMap::new();
     let mut skeleton = assertions

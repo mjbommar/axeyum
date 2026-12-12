@@ -1744,7 +1744,19 @@ pub fn scan_proof_fragment(arena: &TermArena, assertions: &[TermId]) -> ProofFra
             arena, assertions,
         )
     {
-        ProofFragment::BvConjunctiveUniversalInstance
+        // The conjunctive producer tries one assertion in isolation. If
+        // its sibling supplies a required Boolean premise (psyco-107-bv),
+        // use the producer that can instantiate against the entire query.
+        if assertions.len() > 1
+            && crate::quant_bool_model_sat::search_booleans(arena, assertions).is_some()
+            && quant_bv_instance_set_lean::bv_positive_universal_instance_set_lean_shape(
+                arena, assertions,
+            )
+        {
+            ProofFragment::BvPositiveUniversalInstanceSet
+        } else {
+            ProofFragment::BvConjunctiveUniversalInstance
+        }
     } else if has_forall
         && quant_bv_instance_set_lean::bv_positive_universal_instance_set_lean_shape(
             arena, assertions,

@@ -65,6 +65,10 @@ fn two_instance_formula(width: u32, contradictory: bool) -> String {
 #[test]
 fn public_psyco_107_bv_has_checked_query_scoped_instances() {
     let (mut script, assertions, certificate) = target_certificate();
+    assert_eq!(
+        scan_proof_fragment(&script.arena, &assertions),
+        ProofFragment::BvPositiveUniversalInstanceSet
+    );
     assert_eq!(certificate.assertions, assertions);
     assert!(!certificate.instances.is_empty());
     assert!(certificate.instances.len() <= BV_POSITIVE_INSTANCE_SET_CAP);
