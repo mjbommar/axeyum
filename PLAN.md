@@ -117,6 +117,7 @@ measured after it are **not ledger entries** and are listed separately:
 | 2026-12-12 | `9f6e6581d`, `e53f459e5` | Lift pure UF models after quantified reductions and preserve certified replay across SMT-LIB and Python. |
 | 2026-12-12 | `ed728b291`, `32d782873`, `74e193ff8` | Enforce direct explained resource limits, search shared conjunctions once and report actual finite finder attempts. |
 | 2026-12-12 | `3fbdfbbb9`, `c304e8f42`, `6811b822b`, `beacdcd42` | Reject overflowing DIMACS numbers, compare native BV routes with source controls, preserve symbol namespaces in query keys and honor caller limits across XOR fallback. |
+| 2026-12-12 | Constant-array declaration guard | Preserve malformed source bindings for type checking and keep retired declarations visible to lifetime validation. |
 | 2026-12-12 | Declaration identity groundwork | Test ID-preserving unbinding and document parser and model projection dependencies before adoption. |
 | 2026-12-12 | Declaration scope matrix | Record 60 release observations across declaration kinds, stack transitions, options and model requests. |
 | 2026-12-12 | `d68ac35c8` | Reuse leaf decompositions and poll model search. Compare 400 release pairs and 48 deadline probes. |

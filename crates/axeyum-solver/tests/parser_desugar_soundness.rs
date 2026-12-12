@@ -449,3 +449,47 @@ fn retracted_definitions_do_not_decide_later_queries() {
         }
     }
 }
+
+#[test]
+fn const_array_inlining_requires_an_active_matching_constant_declaration() {
+    let body = "(assert (= a ((as const (Array Int Int)) 0)))
+                (assert (not (= (select a 1) 0)))(check-sat)";
+    for decl in [
+        "",
+        "(declare-const a Bool)",
+        "(declare-const a (Array Bool Int))",
+        "(declare-fun a (Int) (Array Int Int))",
+    ] {
+        let src = format!("(set-logic QF_ALIA){decl}{body}");
+        for result in [
+            axeyum_solver::solve_smtlib(&src, &SolverConfig::default()).map(|_| ()),
+            solve_smtlib_session(&src, &SolverConfig::default()).map(|_| ()),
+        ] {
+            assert!(
+                matches!(result, Err(axeyum_solver::SolverError::Parse(_))),
+                "{src}"
+            );
+        }
+    }
+    // The lifetime bug in arena lookup is tracked separately. The rewrite
+    // must preserve both the declaration and the assertion for that check.
+    for retired in [
+        "(push 1)(declare-const a (Array Int Int))(pop 1)",
+        "(declare-const a (Array Int Int))(reset-assertions)",
+    ] {
+        let src = format!("(set-logic QF_ALIA){retired}{body}");
+        let script = axeyum_smtlib::parse_script(&src).unwrap();
+        assert_eq!(script.model_symbols.len(), 1, "{src}");
+        assert_eq!(script.assertions.len(), 2, "{src}");
+    }
+    for declaration in [
+        "(declare-const a (Array Int Int))",
+        "(declare-fun a () (Array Int Int))",
+    ] {
+        assert_session(
+            "active constant array",
+            &format!("(set-logic QF_ALIA){declaration}{body}"),
+            &["unsat"],
+        );
+    }
+}

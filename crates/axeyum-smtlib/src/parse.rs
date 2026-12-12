@@ -5471,7 +5471,9 @@ fn desugar_const_arrays(exprs: &mut Vec<SExpr>) {
 ///
 /// # The rule
 ///
-/// A symbol is eligible when all four hold:
+/// A symbol must have a single preceding, depth-zero constant declaration
+/// whose sort matches the array literal. The declaration must survive until
+/// the definition. The definition must also satisfy these four conditions:
 ///
 ///  1. **Exactly one** const-array definition anywhere in the script (at any
 ///     depth). A second one disqualifies it outright — the pre-existing rule.
@@ -5492,7 +5494,8 @@ fn eligible_const_array_aliases(exprs: &[SExpr]) -> HashMap<String, SExpr> {
     // Each of at most usize::MAX commands contributes at most u32::MAX.
     // Saturating at a single count loses outer levels after a matching pop.
     let mut depth: u128 = 0;
-    let mut reset_indices: Vec<usize> = Vec::new();
+    let mut declarations = HashMap::new();
+    let mut reset_epoch = 0_usize;
     let mut first_check_sat: Option<usize> = None;
 
     for (index, e) in exprs.iter().enumerate() {
@@ -5503,11 +5506,17 @@ fn eligible_const_array_aliases(exprs: &[SExpr]) -> HashMap<String, SExpr> {
                 first_check_sat.get_or_insert(index);
             }
             ScopeEffect::ResetAssertions => {
-                reset_indices.push(index);
+                reset_epoch += 1;
                 // `reset-assertions` also closes every open scope (SMT-LIB 2.6).
                 depth = 0;
             }
             ScopeEffect::Other => {}
+        }
+        if let Some((name, sort)) = const_array_alias_declaration(e) {
+            declarations
+                .entry(name)
+                .and_modify(|entry| *entry = None)
+                .or_insert_with(|| (depth == 0).then_some((index, reset_epoch, sort?)));
         }
         let Some((symbol, const_array)) = const_array_definition(e) else {
             continue;
@@ -5530,11 +5539,18 @@ fn eligible_const_array_aliases(exprs: &[SExpr]) -> HashMap<String, SExpr> {
 
     // Rules 3 and 4 need the whole command list, so they are applied after the
     // pass that located each definition.
-    value.retain(|symbol, _| {
+    value.retain(|symbol, array| {
         let Some(&index) = defined_at.get(symbol) else {
             return false;
         };
-        if reset_indices.iter().any(|&reset| reset > index) {
+        let Some(Some((declaration, declared_epoch, sort))) = declarations.get(symbol.as_str())
+        else {
+            return false;
+        };
+        if *declaration >= index
+            || *declared_epoch != reset_epoch
+            || const_array_base_sort(array) != Some(*sort)
+        {
             return false;
         }
         match first_check_sat {
@@ -5732,6 +5748,33 @@ fn command_scope_effect(e: &SExpr) -> ScopeEffect {
 }
 
 /// Whether `e` is the `declare-const`/`declare-fun` command for `symbol`.
+// Include malformed and nonconstant declarations in duplicate detection.
+fn const_array_alias_declaration(e: &SExpr) -> Option<(&str, Option<&SExpr>)> {
+    let items = e.list()?;
+    let sort = match items.first()?.atom()? {
+        "declare-const" => match items {
+            [_, _, sort] => Some(sort),
+            _ => None,
+        },
+        "declare-fun" => match items {
+            [_, _, args, sort] if args.list().is_some_and(<[_]>::is_empty) => Some(sort),
+            _ => None,
+        },
+        _ => return None,
+    };
+    Some((items.get(1)?.atom()?, sort))
+}
+
+fn const_array_base_sort(mut e: &SExpr) -> Option<&SExpr> {
+    loop {
+        match e.list()? {
+            [head, _] => return head.list()?.get(2),
+            [store, base, _, _] if store.atom() == Some("store") => e = base,
+            _ => return None,
+        }
+    }
+}
+
 fn is_declaration_of(e: &SExpr, symbol: &str) -> bool {
     let Some(items) = e.list() else { return false };
     let head = items.first().and_then(SExpr::atom);
