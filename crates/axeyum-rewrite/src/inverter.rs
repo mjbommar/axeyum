@@ -269,8 +269,15 @@ impl<'a> InverterCtx<'a> {
     ///
     /// Propagates [`IrError`] from the declaration (a malformed sort).
     pub fn fresh(&mut self, sort: Sort) -> Result<TermId, IrError> {
-        let name = format!("!unconstr!{}", self.next_fresh);
-        *self.next_fresh += 1;
+        // The counter is caller-owned and may restart in a populated arena.
+        // declare_internal interns same-sort names, silently aliasing terms.
+        let name = loop {
+            let candidate = format!("!unconstr!{}", self.next_fresh);
+            *self.next_fresh = self.next_fresh.wrapping_add(1);
+            if self.arena.find_internal_symbol(&candidate).is_none() {
+                break candidate;
+            }
+        };
         let sym = self.arena.declare_internal(&name, sort)?;
         Ok(self.arena.var(sym))
     }

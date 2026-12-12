@@ -256,7 +256,12 @@ pub fn elim_unconstrained_with(
     registry: &InverterRegistry,
 ) -> Result<UnconstrainedElimination, IrError> {
     let mut current: Vec<TermId> = assertions.to_vec();
-    let mut state = PassState::default();
+    // Each fresh variable adds a node. Skip earlier passes' usual range
+    // without rescanning the whole prefix on each incremental check.
+    let mut state = PassState {
+        next_fresh: arena.len() as u64,
+        ..PassState::default()
+    };
 
     for _round in 0..MAX_ROUNDS {
         let mut occ = occurrences(arena, &current);
@@ -569,6 +574,19 @@ pub fn default_inverters() -> InverterRegistry {
 mod tests {
     use super::*;
     use axeyum_ir::{Assignment, Sort, Value, eval};
+
+    #[test]
+    fn restarted_inverter_counters_do_not_alias_internal_symbols() {
+        let mut arena = TermArena::new();
+        let mut mint = |sort| {
+            InverterCtx::new(&mut arena, &|_| true, &mut 0)
+                .fresh(sort)
+                .unwrap()
+        };
+        let a = mint(Sort::Bool);
+        assert_ne!(a, mint(Sort::Bool));
+        assert_ne!(a, mint(Sort::Int));
+    }
 
     /// A deep operand spine must not blow the stack in the free-symbol scan.
     ///
