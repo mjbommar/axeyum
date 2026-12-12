@@ -1182,3 +1182,10 @@ and restoration of measured release package:
 `/var/tmp/axeyum-wasm-function-runtime-debug-v1-independent-audit.json`.
 These debug results cover frozen standalone function-wire code, not this new
 source declaration/application/binding increment. Model projection remains next.
+
+Current supplied-function native run reports275passed/0failed/0ignored,
+including the preexisting zero-budget replay regression and six new source
+function tests. All-target Clippy62769 remains live. The capability description
+now mentions function bindings; final-source portable/package/runtime gates are
+still required for this source branch. Frozen debug runtime receipt remains
+separate from source-function validation. No parity or deployment claim.

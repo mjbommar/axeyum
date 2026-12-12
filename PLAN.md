@@ -119,8 +119,8 @@ Frozen algebraic-model-wire product267e7a21e retains measured release coverage.
 Current function support: admitted Bool/BV/Int/Real table construction and lookup,
 exact numeric keys, independent root checks and bounded evaluator wiring.
 Query apply_function imports typed signatures/defaults/rows and evaluates with
-one allowance through exact projection. Source declarations and solver function
-models remain pending. Public admit_boundary shares numeric budget accounting.
+one allowance through exact projection. Solver function-model projection
+remains pending. Public admit_boundary shares numeric budget accounting.
 Native full binding269/scalar-function8/all-target Clippy PASS; native269 test
 population independently reconciled with a retained binary. Actual release
 wasm32 binding build and target Clippy PASS. Fresh release22124 Node checks,
@@ -140,7 +140,7 @@ remain incomplete; main2bc aggregate failed ledger replay.
 Source signature declarations now use native identity/conflict checks and enter
 source digests. Apply nodes now use native type/arity checks and dynamic
 replay admission; missing interpretations yield unknown. Supplied function bindings now track native aliases and complete dependencies;
-full native/Clippy62769 pending. Frozen debug runtime passed.
+Full native275 tests PASS; Clippy62769 pending. Frozen debug runtime passed.
 Next: final-source gates, function model projection and complete replay;
 remaining sorts/aggregate congruence, rewrites/lowering, kernel APIs, CAS parity,
 consumers/search, final-source broad gates and integration. No observed wrong-
