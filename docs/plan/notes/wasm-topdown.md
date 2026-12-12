@@ -1852,3 +1852,21 @@ log hashes and both ten-test populations. Receipts use
 /var/tmp/axeyum-wasm-fp-rational-controls-v1 prefix. This is not a full76 mutant
 run. Merge hygiene27564 available checks PASS; aggregate exit2 is pinned recount
 no-subject, with unavailable duplicate/projection checks still unverified.
+
+### Rational conversion portable frame complete
+
+Release57652 terminal0:actual release WASM build/target Clippy PASS. Debug28893
+terminal0:29345 Node/29345 Chromium/430 UI, restoring prior integer release.
+Release93768 terminal0 under the package lock:29345 Node/29345 Chromium/430 UI.
+Independent combined audit verifies2449 product/30 runtime sources, source frame
+58de225fd, raw/glue hashes, stage log hashes/exits/counts, and current local
+package matches measured rational release. Receipt:
+/var/tmp/axeyum-wasm-fp-rational-both-profile-independent-audit.json. All frame
+drivers are terminal; no deployment or universal coverage claim.
+
+Next design inspection: SMT-LIB exceptional FP conversions use shared internal
+functions; typed query function bindings currently index source-declared
+functions. Direct exposure must add deterministic completion discovery and
+interpretation import/replay rather than independent fresh values per occurrence.
+No completion API behavior changed in this frame. Full27-role migration and
+final-source broad gates remain open.
