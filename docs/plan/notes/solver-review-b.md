@@ -258,3 +258,70 @@ Validation included 404 SMT-LIB tests, 255 solver tests across
 `word_first_fallback`, `smtlib`, `online_string_front_door`,
 `string_route_parity` and `qf_slia_fixed_splice`, and 71 Python tests
 including 200 properties and 200 comparisons to the existing Axeyum CLI.
+
+## Declarations leaking into prior models
+
+At `ebc27f46a`, this batch printed a value for q before its declaration.
+
+```smt2
+(declare-const p Bool)
+(assert p)
+(check-sat)
+(get-model)
+(declare-const q Bool)
+(get-model)
+(get-value (q))
+```
+
+The raw Boolean assignment already contained q. The model printer could
+also default a missing entry. After introducing q the old result still
+answered both requests. All three Python preferences exposed q even
+when the check preceded its declaration. Filtering only Rust output
+left all three Python failures intact because `complete_with_defaults`
+restored every unassigned arena symbol.
+
+[ADR-8446](../../research/09-decisions/adr-8446-model-declaration-order.md)
+and `ab360f7e6` bind the model to its check. See the
+[release probes, responses and trials](../../../bench-results/solver-review-20261212/b/session-models.json.gz).
+
+| Implementation and mode | Caller, contract and control | Representation, cost and decision |
+|---|---|---|
+| `axeyum-smtlib/src/parse.rs`, ordinary parsing | `parse_command` saves old constant and function counts at declaration changes after a plain or assuming check. Consecutive declarations at one position share a record. The generated sequence constraint inserted before the first check shifts the positions. | Append-only boundaries and ordered map of late symbol IDs to ranks. O(d) space in late declarations d. No snapshot copies of all names per query. Whole-script parser registries remain available for inspection. |
+| `axeyum-solver/src/smtlib.rs`, full and verdict-only sessions | `run_session` uses the check index for preference search, model filtering and rendering. A new declaration or definition invalidates the preceding query for values, model, proof and core. A fresh check restores access. | Binary search per command. If there are future constants, retain visible entries in place, O(m log(d+1)) comparisons for m bindings. Internal symbols and other model components survive. The session still clones the last result and assertion stack. |
+| Same file, typed single query | Limit the raw SAT assignment, flat replay pair and named outputs to the first query. Retain no-check convenience semantics. `validate_model_requests` checks request positions in a command scan. | An earlier valid request followed by a stale one cannot be represented by one typed reply. Decline that batch. Prefer the session for individual errors. |
+| `axeyum-py/src/smt.rs`, single query | Filter default completion and both name renderers. The declaration registry exposed by the parser still covers the whole input. | Completion still walks arena symbols. It skips future constants before allocating defaults. Verify replay for all three preferences. |
+
+The two Rust probes link the solver rlib from the corresponding release
+wheel build. Run `session-matrix` with one archived case per line. For
+`latebench` use CPU 7, default configuration and fresh processes in old,
+new, new, old order. Discard one warm-up block, keep five. Elapsed time
+covers parsing, session execution and counting returned entries. The
+control declares all n Booleans before n checks. The other mode alternates
+one declaration and one check. Every result must be SAT. Median times in ms
+use ten observations per build and cell.
+
+| n | All first, old | All first, new | Alternating, old | Alternating, new |
+|---:|---:|---:|---:|---:|
+| 1 | 0.384 | 0.496 | 0.113 | 0.104 |
+| 16 | 0.977 | 0.946 | 0.929 | 0.955 |
+| 64 | 5.552 | 5.161 | 5.378 | 5.789 |
+| 256 | 60.214 | 57.108 | 54.478 | 56.058 |
+
+For 256 alternating checks, 65,536 reported bindings fell to 32,896,
+exactly the triangular count. The early control kept 65,536. These are
+entry counts, not retained bytes. Backends can still construct complete
+assignments and vector capacity can survive filtering. The workload
+remains quadratic in total returned entries. No speedup claim.
+
+The fourth archived case exposes a separate issue. After a declaration
+inside push, pop still permits an assertion using that name. The shared
+arena outlives the assertion scope. Keep declaration lifetime open,
+along with raw function interpretations, any search effect of future
+symbols and full session response parity. Reject earlier traces containing
+future names as training evidence.
+
+Validation included 404 parser tests, 26 matching solver library tests,
+180 tests across `smtlib`, `smtlib_session`, `word_first_fallback` and
+`model_preference_2140`, four binding tests and 74 Python tests. The
+new cases cover plain and assuming checks, both typed output helpers,
+all preferences, definitions and fresh checks after stale requests.
