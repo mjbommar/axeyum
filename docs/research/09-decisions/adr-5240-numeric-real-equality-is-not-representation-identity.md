@@ -171,3 +171,14 @@ interpretation and complete argument dependencies. Source aliases share that
 completeness through native identity. Original dropped assertions remain checked.
 Empty declaration/binding lists perform no numeric admission so requests without
 functions retain their prior evaluation-budget behavior.
+
+Solver model projection carries source-owned function defaults and every native
+row in deterministic order. Scalar-code and full-value storage use explicit
+branches, signature/key/result checks and cumulative value-count/bit allowances.
+Aliases export one binding. Missing native interpretations remain absent and
+cannot satisfy replay completeness. Projected functions are reimported through
+the checked table constructor and passed to original query replay under the same
+allowance; SAT publication still requires that replay. Defaults use the native
+admitted scalar-default copy API. Scalar literals format borrowed exact values
+under admission; there is no unadmitted clone/JSON conversion intermediate.
+Output-copy allowances scale with admitted component bits before serialization.

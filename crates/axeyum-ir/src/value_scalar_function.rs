@@ -155,6 +155,30 @@ impl FuncValue {
             storage: FuncStorage::FullValue { default, entries },
         })
     }
+    /// Copy the scalar default under the caller's cumulative allowance.
+    /// Algebraic defaults are independently checked before the admitted copy.
+    ///
+    /// # Errors
+    /// Returns unsupported-result, canonical-value or typed admission refusal.
+    pub fn default_scalar_admitted(&self, budget: &mut Budget) -> Result<Value, IrError> {
+        if !scalar(self.result) {
+            return Err(IrError::Unsupported(
+                "function default requires a scalar result",
+            ));
+        }
+        match &self.storage {
+            FuncStorage::Scalar { default, .. } => {
+                let value = Value::from_scalar_code(self.result, *default);
+                checked(&value, self.result, budget)?;
+                crate::eval::copy_scalar_admitted(&value, budget)
+            }
+            FuncStorage::FullValue { default, .. } => {
+                checked(default, self.result, budget)?;
+                crate::eval::copy_scalar_admitted(default, budget)
+            }
+        }
+    }
+
     /// Apply a Bool/BV/Int/Real interpretation under one cumulative allowance.
     /// Numeric real keys use the evaluator's exact equality, including independently
     /// checked algebraic roots. Full-value rows are examined in stored order; the

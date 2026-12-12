@@ -23,13 +23,13 @@ impl ScalarSort {
         })
     }
 }
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Row {
     arguments: Vec<Literal>,
     value: Literal,
 }
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Interpretation {
     params: Vec<ScalarSort>,
@@ -161,9 +161,6 @@ fn apply_in(
     let value = function
         .apply_scalar_admitted(&arguments, budget)
         .map_err(replay_error)?;
-    // The model projector caps total component bits. Admit its bounded scalar
-    // cloning/formatting allowance before it creates output values or strings.
-    charge(MAX_BITS as usize, budget)?;
     let value = solve::literal(&value, &mut 0, budget)?;
     Ok(
         json!({"status":"ok","value":value,"normalized_entries":function.value_entries().count(),
@@ -171,7 +168,7 @@ fn apply_in(
     )
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Binding {
     function: usize,
@@ -263,6 +260,133 @@ pub(super) fn import_bindings(
         imported.push((id, value));
     }
     Ok(imported)
+}
+
+fn wire_slots(count: &mut usize, additional: usize, budget: &mut Budget) -> Result<(), Failure> {
+    *count = count
+        .checked_add(additional)
+        .ok_or(Failure::Resource("query_model_node_limit"))?;
+    if *count > MAX_NODES {
+        return Err(Failure::Resource("query_model_node_limit"));
+    }
+    charge(additional, budget)
+}
+fn project_value(
+    value: &NativeValue,
+    sort: Sort,
+    total: &mut u64,
+    budget: &mut Budget,
+) -> Result<Literal, Failure> {
+    if value.sort() != sort {
+        return Err(input("native function model value sort mismatch"));
+    }
+    solve::literal(value, total, budget)
+}
+/// Project source-owned native function models; omitted native interpretations
+/// remain absent and therefore cannot satisfy original replay completeness.
+pub(super) fn project(
+    declarations: &[Declaration],
+    arena: &TermArena,
+    model: &axeyum_solver::Model,
+    total: &mut u64,
+    count: &mut usize,
+    budget: &mut Budget,
+) -> Result<Vec<Binding>, Failure> {
+    if declarations.is_empty() {
+        return Ok(Vec::new());
+    }
+    charge(declarations.len(), budget)?;
+    let mut seen = std::collections::BTreeSet::new();
+    let mut projected = Vec::new();
+    for (index, declaration) in declarations.iter().enumerate() {
+        let id = arena
+            .find_function(&declaration.name)
+            .ok_or_else(|| input("source function missing from native arena"))?;
+        if !seen.insert(id) {
+            continue;
+        }
+        let Some(value) = model.function(id) else {
+            continue;
+        };
+        let (_, params, result) = arena.function(id);
+        if value.params() != params || value.result() != result {
+            return Err(input("native function model signature differs from source"));
+        }
+        wire_slots(count, params.len().saturating_add(1), budget)?;
+        let default = value
+            .default_scalar_admitted(budget)
+            .map_err(replay_error)?;
+        let default = project_value(&default, result, total, budget)?;
+        let size = if value.uses_value_storage() {
+            value.value_entries().count()
+        } else {
+            value.entries().count()
+        };
+        if size > MAX_NODES {
+            return Err(Failure::Resource("query_model_node_limit"));
+        }
+        charge(size, budget)?;
+        let mut entries = Vec::with_capacity(size);
+        if value.uses_value_storage() {
+            for (key, value) in value.value_entries() {
+                if key.len() != params.len() {
+                    return Err(input("native function model key arity mismatch"));
+                }
+                wire_slots(count, key.len().saturating_add(1), budget)?;
+                let arguments = key
+                    .iter()
+                    .zip(params)
+                    .map(|(value, sort)| project_value(value, *sort, total, budget))
+                    .collect::<Result<Vec<_>, _>>()?;
+                entries.push(Row {
+                    arguments,
+                    value: project_value(value, result, total, budget)?,
+                });
+            }
+        } else {
+            let encoded = |sort| matches!(sort, Sort::Bool | Sort::BitVec(1..=128));
+            if !encoded(result) || params.iter().any(|sort| !encoded(*sort)) {
+                return Err(input(
+                    "native scalar-code function model signature mismatch",
+                ));
+            }
+            for (key, value) in value.entries() {
+                if key.len() != params.len() {
+                    return Err(input("native function model key arity mismatch"));
+                }
+                wire_slots(count, key.len().saturating_add(1), budget)?;
+                let arguments = key
+                    .iter()
+                    .zip(params)
+                    .map(|(code, sort)| {
+                        project_value(
+                            &NativeValue::from_scalar_code(*sort, *code),
+                            *sort,
+                            total,
+                            budget,
+                        )
+                    })
+                    .collect::<Result<Vec<_>, _>>()?;
+                let value = project_value(
+                    &NativeValue::from_scalar_code(result, value),
+                    result,
+                    total,
+                    budget,
+                )?;
+                entries.push(Row { arguments, value });
+            }
+        }
+        projected.push(Binding {
+            function: index,
+            interpretation: Interpretation {
+                params: declaration.params.clone(),
+                result: declaration.result.clone(),
+                default,
+                entries,
+            },
+        });
+    }
+    Ok(projected)
 }
 
 #[cfg(test)]

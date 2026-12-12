@@ -1189,3 +1189,21 @@ function tests. All-target Clippy62769 remains live. The capability description
 now mentions function bindings; final-source portable/package/runtime gates are
 still required for this source branch. Frozen debug runtime receipt remains
 separate from source-function validation. No parity or deployment claim.
+
+### Native function-model projection, 2026-12-11
+
+Added native admitted scalar-default copy and an ordinary genuine-root/default
+budget regression. Replaced model literal clone/JSON conversion with borrowed
+scalar formatting: numeric decimal formatters, admitted rational conversion,
+pre-admitted BV formatting and per-value output-copy allowances. Standalone
+apply_function uses the same projector without the prior fixed33MiB precharge.
+Added source-owned function model projection for encoded/full-value storage,
+explicit signature/arity/value sort checks, cumulative metadata/value/bit caps,
+stable rows and alias deduplication. Missing models stay absent. Projected function
+bindings enter original reimport/replay under the same allowance; SAT remains
+conditional on replay. Tests cover direct native default/row projection plus
+original replay and native search function-model export. Source v3 full native/
+IR/default/Clippy run35470 is pending; no pass claim for these changes.
+Prior source v2 all-target Clippy completed0, alongside275 native tests. Those
+results predate this native default/projection increment. Fresh source-frame
+WASM/runtime and broad gates remain required.

@@ -82,11 +82,86 @@ pub(super) fn literal(
     total: &mut u64,
     allowance: &mut axeyum_ir::poly_big::admitted::Budget,
 ) -> Result<Literal, Failure> {
+    let before = *total;
     reserve(value, total)?;
+    let output_bits = total.saturating_sub(before);
+    allowance
+        .admit_boundary(
+            output_bits.saturating_add(1),
+            output_bits.saturating_mul(32).saturating_add(256),
+            0,
+        )
+        .map_err(|_| Failure::Resource("query_model_projection_admission_limit"))?;
     if let NativeValue::RealAlgebraic(value) = value {
         return algebraic::project(value, allowance);
     }
-    serde_json::from_value(value_json(value.clone())).map_err(|e| input(&e.to_string()))
+    let refused = |_| Failure::Resource("query_model_projection_admission_limit");
+    Ok(match value {
+        NativeValue::Bool(value) => {
+            allowance.admit_boundary(1, 128, 1).map_err(refused)?;
+            Literal::Bool { value: *value }
+        }
+        NativeValue::Int(value) => {
+            let bits = u64::from(128 - value.unsigned_abs().leading_zeros()).max(1);
+            allowance
+                .admit_boundary(bits + 1, 256, bits)
+                .map_err(refused)?;
+            Literal::Integer {
+                value: allowance
+                    .format_integer_decimal(&BigInt::from(*value))
+                    .map_err(refused)?,
+            }
+        }
+        NativeValue::WideInt(value) => Literal::Integer {
+            value: allowance
+                .format_integer_decimal(value.big())
+                .map_err(refused)?,
+        },
+        NativeValue::Real(value) => {
+            let (n, d) = value.component_bits();
+            allowance
+                .admit_boundary(
+                    n.saturating_add(d).saturating_add(1),
+                    n.saturating_add(d).saturating_add(128).saturating_mul(8),
+                    n.max(d),
+                )
+                .map_err(refused)?;
+            let exact = value.to_big_rational();
+            let (numerator, denominator) =
+                allowance.format_rational_decimal(&exact).map_err(refused)?;
+            Literal::Real {
+                numerator,
+                denominator,
+            }
+        }
+        NativeValue::Bv { width, value } => {
+            allowance
+                .admit_boundary(
+                    u64::from(*width) + 1,
+                    u64::from(*width) * 16 + 128,
+                    u64::from(*width),
+                )
+                .map_err(refused)?;
+            Literal::BitVector {
+                bits: format!("{value:0width$b}", width = *width as usize),
+            }
+        }
+        NativeValue::WideBv(value) => {
+            let width = u64::from(value.width());
+            allowance
+                .admit_boundary(width + 1, width * 16 + 128, width)
+                .map_err(refused)?;
+            Literal::BitVector {
+                bits: value
+                    .to_lsb_bits()
+                    .into_iter()
+                    .rev()
+                    .map(|bit| if bit { '1' } else { '0' })
+                    .collect(),
+            }
+        }
+        _ => return Err(Failure::Resource("query_model_sort_not_projected")),
+    })
 }
 fn fraction(
     value: Rational,
@@ -110,7 +185,15 @@ fn projection(
     dag: &OwnedDag,
     model: &Model,
     allowance: &mut axeyum_ir::poly_big::admitted::Budget,
-) -> Result<(Vec<Binding>, Vec<DivisionChoice>, Value), Failure> {
+) -> Result<
+    (
+        Vec<Binding>,
+        Vec<DivisionChoice>,
+        Vec<function::Binding>,
+        Value,
+    ),
+    Failure,
+> {
     let mut bindings = Vec::new();
     let mut divisions = Vec::new();
     let mut seen = std::collections::BTreeSet::new();
@@ -136,15 +219,19 @@ fn projection(
         wire.push(json!({"node":index,"name":variable_name(node),"value":value}));
         bindings.push(Binding { node: index, value });
     }
+    let mut value_count = source.nodes.len().saturating_add(bindings.len());
+    let functions = function::project(
+        &source.functions,
+        &dag.arena,
+        model,
+        &mut bits,
+        &mut value_count,
+        allowance,
+    )?;
     let mut choices = Vec::new();
     for (numerator, quotient) in model.real_div_zeros() {
-        if source
-            .nodes
-            .len()
-            .saturating_add(bindings.len())
-            .saturating_add((divisions.len() + 1) * 2)
-            > MAX_NODES
-        {
+        value_count = value_count.saturating_add(2);
+        if value_count > MAX_NODES {
             return Err(Failure::Resource("query_model_node_limit"));
         }
         let numerator = fraction(numerator, &mut bits, allowance)?;
@@ -155,12 +242,9 @@ fn projection(
             quotient,
         });
     }
-    Ok((
-        bindings,
-        divisions,
-        json!({"bindings":wire,"real_div_zero":choices,
-        "interpretation":"native assigned source symbols; request-local aliases share one binding"}),
-    ))
+    let wire = json!({"bindings":wire,"real_div_zero":choices,"functions":functions,
+        "interpretation":"native assigned source symbols and functions; request-local aliases share one binding"});
+    Ok((bindings, divisions, functions, wire))
 }
 #[allow(clippy::too_many_arguments)]
 pub(super) fn run(
@@ -201,7 +285,8 @@ pub(super) fn run(
             result["detail"] = json!(error.to_string());
         }
         Ok(CheckResult::Sat(model)) => {
-            let (bindings, divisions, model_json) = projection(&source, &dag, &model, allowance)?;
+            let (bindings, divisions, functions, model_json) =
+                projection(&source, &dag, &model, allowance)?;
             let digest = result["source_sha256"]
                 .as_str()
                 .ok_or_else(|| input("missing source digest"))?
@@ -213,7 +298,7 @@ pub(super) fn run(
                 divisions,
                 Some(digest),
                 None,
-                vec![],
+                functions,
                 allowance,
             )?;
             if replay["status"] == "verified" {
@@ -396,7 +481,7 @@ mod tests {
         let key = Rational::wide_new(i128::MIN, -1).unwrap();
         let value = Rational::wide_new(1, i128::MIN).unwrap();
         model.set_real_div_zero(key, value);
-        let (bindings, divisions, wire) = projection(
+        let (bindings, divisions, functions, wire) = projection(
             &source,
             &dag,
             &model,
@@ -419,7 +504,7 @@ mod tests {
             divisions,
             None,
             None,
-            vec![],
+            functions,
         )
         .unwrap();
         assert_eq!(replay["status"], "unknown");
@@ -457,5 +542,83 @@ mod tests {
             ),
             Err(Failure::Resource("query_model_storage_limit"))
         ));
+    }
+}
+
+#[cfg(test)]
+mod function_model_tests {
+    use super::*;
+    fn source() -> Source {
+        serde_json::from_value(json!({"functions":[{
+            "name":"f","params":[{"kind":"bool"}],"result":{"kind":"bool"}}],
+            "nodes":[{"op":"bool","value":true},{"op":"apply","function":0,"arguments":[0]}],
+            "assertions":[{"node":1}]}))
+        .unwrap()
+    }
+    #[test]
+    fn native_function_defaults_and_rows_project_then_replay_original_query() {
+        let source = source();
+        let mut budget = axeyum_ir::poly_big::admitted::Budget::new(Default::default());
+        let mut arena = TermArena::new();
+        let ids = function::declare(&source.functions, &mut arena, &mut budget).unwrap();
+        let shapes = admit_with_functions(&source.nodes, &[Sort::Bool]).unwrap();
+        let mut terms = Vec::new();
+        for node in source.nodes.iter().cloned() {
+            terms.push(
+                node.native_with_functions(&mut arena, &terms, &ids)
+                    .unwrap(),
+            );
+        }
+        let dag = OwnedDag {
+            arena,
+            terms,
+            shapes,
+        };
+        let mut model = Model::new();
+        model.set_function(
+            ids[0],
+            axeyum_ir::FuncValue::constant(vec![Sort::Bool], Sort::Bool, 0).define(&[1], 1),
+        );
+        let (bindings, divisions, functions, wire) =
+            projection(&source, &dag, &model, &mut budget).unwrap();
+        assert_eq!(wire["functions"][0]["function"], 0);
+        assert_eq!(
+            wire["functions"][0]["interpretation"]["default"],
+            json!({"kind":"bool","value":false})
+        );
+        assert_eq!(
+            wire["functions"][0]["interpretation"]["entries"][0]["arguments"],
+            json!([{"kind":"bool","value":true}])
+        );
+        let before = budget.usage().work;
+        let replay = execute_in(
+            source,
+            Policy::Full,
+            Some(bindings),
+            divisions,
+            None,
+            None,
+            functions,
+            &mut budget,
+        )
+        .unwrap();
+        assert_eq!(replay["status"], "verified");
+        assert!(budget.usage().work > before);
+    }
+    #[test]
+    fn native_search_exports_and_replays_function_interpretations() {
+        let result = execute(
+            source(),
+            Policy::Full,
+            None,
+            vec![],
+            None,
+            Some(Options::default()),
+            vec![],
+        )
+        .unwrap();
+        assert_eq!(result["status"], "sat", "{result}");
+        assert_eq!(result["model_replay"]["status"], "verified");
+        assert_eq!(result["model"]["functions"].as_array().unwrap().len(), 1);
     }
 }

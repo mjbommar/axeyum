@@ -240,3 +240,31 @@ fn boundary_admission_and_numeric_parsing_share_one_allowance() {
     assert_eq!(budget.admit_boundary(0, 0, u64::MAX), Err(Error::Precision));
     assert_eq!(budget.usage().work, 0);
 }
+
+#[test]
+fn scalar_defaults_are_copied_under_admission_without_application() {
+    let function = FuncValue::constant_value(vec![Sort::Int], Sort::Real, genuine_two());
+    let value = function.default_scalar_admitted(&mut allowance()).unwrap();
+    let comparison = FuncValue::from_scalar_entries_admitted(
+        &[Sort::Real],
+        Sort::Bool,
+        &Value::Bool(false),
+        &[(vec![Value::Real(Rational::integer(2))], Value::Bool(true))],
+        &mut allowance(),
+    )
+    .unwrap();
+    assert_eq!(
+        comparison
+            .apply_scalar_admitted(&[value], &mut allowance())
+            .unwrap(),
+        Value::Bool(true)
+    );
+    let mut denied = Budget::new(Limits {
+        work: 0,
+        ..Limits::default()
+    });
+    assert!(matches!(
+        function.default_scalar_admitted(&mut denied),
+        Err(IrError::AdmissionLimited(Error::Work))
+    ));
+}
