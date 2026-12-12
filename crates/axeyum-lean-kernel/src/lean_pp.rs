@@ -3154,7 +3154,11 @@ mod tests {
         for _ in 0..2 {
             let plan = k.scoped_share_plan(lambda, &globals, &BTreeSet::new());
             assert!(plan.names.values().any(|name| name == "_s2"));
-            assert!(plan.names.values().all(|name| name != "_s0" && name != "_s1"));
+            assert!(
+                plan.names
+                    .values()
+                    .all(|name| name != "_s0" && name != "_s1")
+            );
         }
     }
 
