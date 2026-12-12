@@ -878,6 +878,7 @@ fn lower_query(
             if let Some(mut script) = single_query_forms(forms)
                 .and_then(|query| parse_word_only(query, bounded_capacity_decline(&error)))
             {
+                record_source_commands(&mut script, forms)?;
                 script.word_only_fallback = Some(error.to_string());
                 Ok(script)
             } else {
@@ -1085,13 +1086,11 @@ fn parse_script_bounded_inner(
         && let Some(exprs) = single_query_forms(exprs)
     {
         script.prefer_source_string_routes = split_replace_rejoin_count > 0;
-        // The two measured-expensive ingest phases. On a 1.1 MB string benchmark
-        // these dominated a 66 s parse: `source_string_semantic_facts` 22.0 s and
-        // `build_word_skeleton` 21.7 s (which re-derives the same facts). Checking
-        // the deadline before each converts a budget overrun into a prompt
-        // `unknown` instead of an external kill.
+        // Derive source facts once per query. The skeleton takes ownership of
+        // the pinned words and derived equalities after we record the conflict.
         check_deadline(deadline, "source_string_semantic_facts")?;
-        script.source_string_semantic_unsat = source_string_semantic_facts(exprs).conflict;
+        let facts = source_string_semantic_facts(exprs);
+        script.source_string_semantic_unsat = facts.conflict;
         script.source_string_sat_problem =
             build_source_string_sat_problem(&mut script.arena, exprs);
         script.word_problem = build_word_problem(&mut script.arena, exprs);
@@ -1100,7 +1099,7 @@ fn parse_script_bounded_inner(
         // online CDCL(T) route decides — `or`/negated word problems the flat
         // conjunction side channel above cannot represent. Same all-or-nothing
         // discipline and same shared `!weq!` symbols.
-        if let Some(skeleton) = build_word_skeleton(&mut script.arena, exprs) {
+        if let Some(skeleton) = build_word_skeleton(&mut script.arena, exprs, Some(facts)) {
             script.word_skeleton = skeleton.assertions;
             script.word_skeleton_memberships = skeleton.memberships;
             script.word_skeleton_opaque_terms = skeleton.opaque_terms;
@@ -1300,8 +1299,8 @@ fn parse_word_only(exprs: &[SExpr], allow_semantic_refuter: bool) -> Option<Scri
     // used to rebuild the word routes but silently dropped the same exact fact.
     // Dense PyEx paths can then spend their whole budget in a weaker side channel
     // despite already requiring both `T = U` and `T != U`.
-    script.source_string_semantic_unsat =
-        allow_semantic_refuter && source_string_semantic_facts(exprs).conflict;
+    let facts = allow_semantic_refuter.then(|| source_string_semantic_facts(exprs));
+    script.source_string_semantic_unsat = facts.as_ref().is_some_and(|facts| facts.conflict);
     // The flat conjunction side channel (may decline on `or`/negation) and the
     // Boolean-structured skeleton (P1.5b, decides the `or`/negated shapes). The
     // fallback is accepted when **either** is representable — a purely disjunctive
@@ -1309,7 +1308,7 @@ fn parse_word_only(exprs: &[SExpr], allow_semantic_refuter: bool) -> Option<Scri
     // decidable by the online route. The skeleton shares the `!weq!` symbols the flat
     // build declared (`TermArena::declare` is idempotent).
     script.word_problem = build_word_problem(&mut script.arena, exprs);
-    if let Some(skeleton) = build_word_skeleton(&mut script.arena, exprs) {
+    if let Some(skeleton) = build_word_skeleton(&mut script.arena, exprs, facts) {
         script.word_skeleton = skeleton.assertions;
         script.word_skeleton_memberships = skeleton.memberships;
         script.word_skeleton_opaque_terms = skeleton.opaque_terms;
@@ -1344,28 +1343,51 @@ fn parse_word_only(exprs: &[SExpr], allow_semantic_refuter: bool) -> Option<Scri
     // `word_only_fallback` before any bounded gate, so this is informational).
     script.uses_bounded_strings = true;
 
-    // Recover `set-logic` / `(set-info :status …)` so `SmtLibOutcome` still carries
-    // the script's declared logic and ground-truth status.
-    for e in exprs {
-        let Some(items) = e.list() else { continue };
-        match items.first().and_then(SExpr::atom) {
-            Some("check-sat") => script.check_sats += 1,
-            Some("set-logic") => {
-                if let Some(logic) = items.get(1).and_then(SExpr::atom) {
-                    script.logic = Some(logic.to_owned());
-                }
+    Some(script)
+}
+
+/// Preserve session ordering even when no packed terms were built. A request
+/// requiring those terms must get an explicit response instead of a fabricated
+/// model or proof of the empty conjunction.
+fn record_source_commands(script: &mut Script, forms: &[SExpr]) -> Result<(), SmtError> {
+    for form in forms {
+        let Some(items) = form.list() else { continue };
+        let Some(head) = items.first().and_then(SExpr::atom) else {
+            continue;
+        };
+        match head {
+            "check-sat" => {
+                exact_len(items, 1, head)?;
+                script.check_sats += 1;
+                script.commands.push(ScriptCommand::CheckSat);
             }
-            Some("set-info") => {
-                if items.get(1).and_then(SExpr::atom) == Some(":status")
-                    && let Some(status) = items.get(2).and_then(SExpr::atom)
-                {
-                    script.status = Some(status.to_owned());
-                }
+            "set-logic" | "set-info" | "set-option" | "echo" => {
+                parse_metadata_command(script, items, head)?;
+            }
+            "get-model"
+            | "get-unsat-core"
+            | "get-proof"
+            | "get-assignment"
+            | "get-unsat-assumptions"
+            | "get-objectives"
+            | "get-assertions"
+            | "get-value"
+            | "get-option"
+            | "get-info" => {
+                let arity = if matches!(head, "get-value" | "get-option" | "get-info") {
+                    2
+                } else {
+                    1
+                };
+                exact_len(items, arity, head)?;
+                script
+                    .commands
+                    .push(ScriptCommand::UnansweredOutput(head.to_owned()));
             }
             _ => {}
         }
     }
-    Some(script)
+    Ok(())
 }
 
 fn build_source_string_sat_problem(
@@ -2229,7 +2251,11 @@ fn build_word_problem(arena: &mut TermArena, exprs: &[SExpr]) -> Option<WordProb
 /// `None`. Incremental scoping is declined for the same reason as
 /// [`build_word_problem`] (the active query at a `check-sat` would be a subset, so a
 /// whole-conjunction `unsat` need not transfer).
-fn build_word_skeleton(arena: &mut TermArena, exprs: &[SExpr]) -> Option<WordSkeleton> {
+fn build_word_skeleton(
+    arena: &mut TermArena,
+    exprs: &[SExpr],
+    facts: Option<SourceStringSemanticFacts>,
+) -> Option<WordSkeleton> {
     // Incremental scoping / macros put the "active subset ⊆ all asserts" soundness
     // argument out of reach — decline wholesale (mirrors `build_word_problem`).
     for e in exprs {
@@ -2293,7 +2319,7 @@ fn build_word_skeleton(arena: &mut TermArena, exprs: &[SExpr]) -> Option<WordSke
     // Translate every `assert` body into a Bool term over `Seq` equality and
     // `str.in_re` membership atoms; a single unrepresentable atom aborts the whole
     // skeleton. `mem` accumulates the membership theory atoms (deduplicated).
-    let semantic_facts = source_string_semantic_facts(exprs);
+    let semantic_facts = facts.unwrap_or_else(|| source_string_semantic_facts(exprs));
     let mut assertions: Vec<TermId> = Vec::new();
     let mut saw_seq_atom = semantic_facts.conflict;
     if semantic_facts.conflict {
@@ -6423,28 +6449,11 @@ fn reject_new_encoding_guards(
     }
 }
 
-// A flat dispatch over the SMT-LIB command keywords; one match arm per command.
-#[allow(clippy::too_many_lines, clippy::too_many_arguments)]
-fn parse_command<'a>(
+fn parse_metadata_command(
     script: &mut Script,
-    aliases: &mut HashMap<String, TermId>,
-    macros: &mut HashMap<String, MacroDef<'a>>,
-    sort_aliases: &mut HashMap<String, Sort>,
-    named: &mut HashMap<String, TermId>,
-    seq: &SeqInfo,
-    ff: &FfInfo,
-    lenabs: &LenAbs,
-    string_symbol_bounds: &BTreeMap<String, u32>,
-    command: &'a SExpr,
-    distinct_linear: DistinctLinear,
+    items: &[SExpr],
+    head: &str,
 ) -> Result<(), SmtError> {
-    let items = command
-        .list()
-        .ok_or_else(|| SmtError::Syntax("top-level atom".to_owned()))?;
-    let head = items
-        .first()
-        .and_then(SExpr::atom)
-        .ok_or_else(|| SmtError::Syntax("empty command".to_owned()))?;
     match head {
         "set-logic" => {
             exact_len(items, 2, head)?;
@@ -6479,6 +6488,43 @@ fn parse_command<'a>(
                 value: value.clone(),
             });
             script.options.insert(key, value);
+        }
+        "echo" => {
+            exact_len(items, 2, head)?;
+            script
+                .commands
+                .push(ScriptCommand::Echo(sexpr_at(items, 1)?.to_text()));
+        }
+        _ => unreachable!("only metadata commands reach this helper"),
+    }
+    Ok(())
+}
+
+// A flat dispatch over the SMT-LIB command keywords; one match arm per command.
+#[allow(clippy::too_many_lines, clippy::too_many_arguments)]
+fn parse_command<'a>(
+    script: &mut Script,
+    aliases: &mut HashMap<String, TermId>,
+    macros: &mut HashMap<String, MacroDef<'a>>,
+    sort_aliases: &mut HashMap<String, Sort>,
+    named: &mut HashMap<String, TermId>,
+    seq: &SeqInfo,
+    ff: &FfInfo,
+    lenabs: &LenAbs,
+    string_symbol_bounds: &BTreeMap<String, u32>,
+    command: &'a SExpr,
+    distinct_linear: DistinctLinear,
+) -> Result<(), SmtError> {
+    let items = command
+        .list()
+        .ok_or_else(|| SmtError::Syntax("top-level atom".to_owned()))?;
+    let head = items
+        .first()
+        .and_then(SExpr::atom)
+        .ok_or_else(|| SmtError::Syntax("empty command".to_owned()))?;
+    match head {
+        "set-logic" | "set-info" | "set-option" | "echo" => {
+            parse_metadata_command(script, items, head)?
         }
         // Output/query commands: accepted as no-ops at parse time. The core is
         // produced by the solver (`solve_smtlib_unsat_core`), the model by the
@@ -6580,12 +6626,6 @@ fn parse_command<'a>(
             script
                 .commands
                 .push(ScriptCommand::UnansweredOutput(head.to_owned()));
-        }
-        "echo" => {
-            exact_len(items, 2, head)?;
-            script
-                .commands
-                .push(ScriptCommand::Echo(sexpr_at(items, 1)?.to_text()));
         }
         "get-value" => {
             exact_len(items, 2, head)?;

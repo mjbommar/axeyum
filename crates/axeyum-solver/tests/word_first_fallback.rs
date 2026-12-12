@@ -30,7 +30,8 @@
 use std::time::Duration;
 
 use axeyum_solver::{
-    CheckResult, SolverConfig, SolverError, solve_smtlib, solve_smtlib_incremental,
+    CheckResult, SmtLibResponse, SolverConfig, SolverError, solve_smtlib, solve_smtlib_incremental,
+    solve_smtlib_session,
 };
 
 fn config() -> SolverConfig {
@@ -46,6 +47,28 @@ fn solve_first_occurrence(assertions: &str) -> CheckResult {
     solve_smtlib(&text, &config())
         .expect("first-occurrence word fallback should parse")
         .result
+}
+
+#[test]
+fn source_only_session_retains_output_order_and_declines_flat_model() {
+    let input = format!(
+        r#"(set-logic QF_S)(echo "start")(declare-const s String)
+           (assert (= s "{}"))(check-sat)(get-model)(echo "done")"#,
+        "a".repeat(257)
+    );
+    let responses = solve_smtlib_session(&input, &config()).unwrap();
+    assert!(matches!(responses.as_slice(), [
+        SmtLibResponse::Echo(start),
+        SmtLibResponse::CheckSat(CheckResult::Sat(_)),
+        SmtLibResponse::Unsupported { command, .. },
+        SmtLibResponse::Echo(done)
+    ] if start == r#""start""# && done == r#""done""# && command == "get-model"));
+    assert!(matches!(
+        solve_smtlib_incremental(&input, &config())
+            .unwrap()
+            .as_slice(),
+        [CheckResult::Sat(_)]
+    ));
 }
 
 #[test]

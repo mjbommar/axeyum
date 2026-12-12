@@ -1801,6 +1801,11 @@ fn mentions_int_sort(arena: &TermArena, t: TermId) -> bool {
 }
 
 fn smtlib_single_query(script: &Script) -> Result<SmtLibSingleQuery, SolverError> {
+    if script.word_only_fallback.is_some() {
+        return Err(SolverError::Unsupported(
+            "source-only string query has no packed assertion view".to_owned(),
+        ));
+    }
     if script.check_sats > 1 {
         return Err(SolverError::Unsupported(
             "single-result SMT-LIB helper received multiple check-sat commands; use \
@@ -4162,17 +4167,6 @@ fn run_session(
     config: &SolverConfig,
     policy: SessionPolicy,
 ) -> Result<Vec<SmtLibResponse>, SolverError> {
-    // Source-first parse fallback (T-B.4d): fallback scripts are non-incremental
-    // by construction, so decide their one query through only the checked
-    // source-level ladder.
-    if script.word_only_fallback.is_some() {
-        if script.check_sats == 0 {
-            return Ok(Vec::new());
-        }
-        return Ok(vec![SmtLibResponse::CheckSat(decide_word_only(
-            script, config,
-        )?)]);
-    }
     let gate = StringGate::from_script(script);
     let mut options = SessionOptions::default();
     // The caller's timeout is a CEILING on the script's `:timeout`, never the
@@ -4235,6 +4229,10 @@ fn run_session(
                     }
                 }
                 stack_dirty_since_check = true;
+            }
+            ScriptCommand::CheckSat if script.word_only_fallback.is_some() => {
+                let result = decide_word_only(script, &effective)?;
+                responses.push(SmtLibResponse::CheckSat(result));
             }
             ScriptCommand::CheckSat => {
                 let started = crate::MonotonicInstant::now();
