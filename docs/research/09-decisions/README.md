@@ -1159,3 +1159,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [8240](adr-8240-typed-wasm-arrays-preserve-owning-sorts-and-replay-original-models.md) | Typed WASM arrays preserve owning sorts and replay original models | Proposed |
 | [8440](adr-8440-compound-equality-keeps-owning-sorts-and-admitted-scalar-comparisons.md) | Compound equality keeps owning sorts and admitted scalar comparisons | Proposed |
 | [8441](adr-8441-trace-budget-kind.md) | Preserve solver budget causes in route traces | accepted |
+| [8442](adr-8442-source-word-replay.md) | Check source-only word assignments separately from flat SAT models | accepted |
