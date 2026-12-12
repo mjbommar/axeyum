@@ -10,3 +10,4 @@
 | 2026-12-12 | `64e5bb3ea`, `0c092ef21`, `a7082e65e` | Bound expanded multiplier folds and timed BV proof work, then repeat the 88-source sweep under process limits. |
 | 2026-12-12 | `ee75bd092`, `c5b683572`, `dd7c98191` | Reconcile the finite review suite and guard lowered multipliers before building projected proof terms. |
 | 2026-12-12 | `bd221d038`, `592bc8ba5` | Check arithmetic universals on original assignments and combine the declaration, core and evidence changes. |
+| 2026-12-12 | `416d809a7`, `706db44c6` | Publish joint evidence, integrate session controls and reconcile variant coverage in the [combined record](../notes/solver-review-record.md). |

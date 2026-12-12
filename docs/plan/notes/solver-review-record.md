@@ -125,7 +125,7 @@ establishes neither replay nor proof.
 | Attributed check_auto, full | Same guard before delegation, private parts avoid a second entry check. Nested calls stay plain. Errors append dispatch-error and preserve the partial history through absorption. | Separate guard-off and guard-on controls in route_attribution. An early RSS refusal occurs before absorption. An absent route cannot establish that no resource limit fired. |
 | Probe, full | Two deadline-aware scans precede record_probe. When recording, assemble tags into a vector and join into text. BV is suppressed with Int, array, function or uninterpreted sort. Empty tags become bool. | Fragment tags lose mixed features. A scan timeout can precede the probe. Avoid inferring theory absence or eligibility from missing tags. Compare against typed features and check feature provenance on nested calls. |
 | Term identity refuter, full | After wide admission and before CAS. Only a top-level binary conjunction leaf of shape `not (= lhs rhs)` can refute. Match reflexivity or identical normal forms after constant-condition or equal-branch ITE reduction. No match continues dispatch. No model, no internal deadline poll. | `term_identity.rs` returns the first matching original conjunct and both sides. `evidence.rs::check_term_identity_evidence` runs the same matcher and compares the complete certificate. `reconstruct/direct.rs::reconstruct_term_identity_to_lean_module` assumes equality and disequality via fresh_axiom and checks False. Large terms can become opaque. Credit same-code replay separately from independent verification and axiom-free proof. |
-| RouteTrace serialization | decided_by selects the last decision. bound_by selects the longest closed segment with later ties. The open segment of a partial reading is separate. Live publication clones and absorbs the recorded prefix, potentially quadratic copying over many attempts. | Never use the largest completed segment alone for timeout attribution. DeclineReason::from_unknown maps five resource kinds to Budget::Other(detail). Preserve typed reason before this conversion. Missing, partial, rejected, invalid and unverified examples need distinct statuses. No human preference labels were collected. |
+| RouteTrace serialization | decided_by selects the last decision. bound_by selects the longest closed segment with later ties. The open segment of a partial reading is separate. Live publication clones and absorbs the recorded prefix, potentially quadratic copying over many attempts. | Never use the largest completed segment alone for timeout attribution. Since `9cd1b4803`, `DeclineReason::from_unknown` preserves each of five resource kinds in a distinct Budget variant. Incomplete and Other keep their UnknownReason. Missing, partial, rejected, invalid and unverified examples need distinct statuses. No human preference labels were collected. |
 
 ### Shared conjunction experiment
 
@@ -1631,3 +1631,36 @@ and then verified a source replay fix. The full implementation review stays
 open. Outside the tracked corpus another 443 tracked SMT-LIB inputs have
 431 distinct hashes and six parser refusals. File reconciliation now checks
 the visible folder totals as well as the path lists.
+
+## C outcome and decline coverage
+
+Run `python3 scripts/solver-review-outcomes.py bench-results/solver-review-c/joint/stack-3.jsonl.gz`
+to reproduce [the 45 rows](../../../bench-results/solver-review-c/joint/outcomes.tsv)
+at `c5b683572`. This joins schema 3 fields to the current checklist and
+strict reader vocabulary after validating the archive. Each event belongs
+to one of two traced calls per path. A path contributes once per variant
+even after a retry. Errors account for 110 of 442 calls outside CheckResult.
+For the other 332, the top-level counts were 126 SAT, 176 UNSAT and 30
+unknown. Of the unknowns, 22 were incomplete and eight timed out.
+Never infer the top-level kind from a nested refusal.
+
+The 3,226 attempts split into 304 decisions, 1,304 probes and 1,618 declines.
+Multiple decisions can occur on the same path. The 22 budget declines
+included 14 resource limits and eight timeouts on eight distinct paths.
+All 346 unsupported declines had a name, including 216 backend, 100 ingest
+refusal and 30 quantified ownership decline events. The other 1,250 declines
+split into 884 inapplicable and 366 incomplete attempts. The runs exercised
+3/3 result, 2/7 unknown, 3/3 outcome, 4/6 decline, 2/10 budget, 0/11 verifier
+rejection and 3/5 unsupported detail variants. Zero means unseen here.
+
+`route_trace.rs::render_json` distinguishes the two unsupported forms by
+the name and detail fields. Both UnsupportedDetail and VerifierRejected can
+be named `backend`. Group by reason before counting names. The strict ABBA
+reader checks the tagged field set and allowed names. The historical reader
+permits missing names. Use the strict reader for these counts.
+`python3 scripts/tests/test_solver_review_outcomes.py` compares the Rust
+renderer arms with all 26 strict payload names, checks each valid shape,
+then rejects an altered name, a dropped name and an injected verdict for
+each. A repeated-attempt fixture checks both meanings of `backend`. These
+synthetic checks exercise the consumer. They provide no evidence that the
+solver reached a particular refusal or correctly rejected a candidate.
