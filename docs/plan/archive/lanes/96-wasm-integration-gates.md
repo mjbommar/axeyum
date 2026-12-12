@@ -2,6 +2,15 @@
 
 <!-- plan-section: lane-status -->
 
+**Historical WASM lane paused (`PAUSED`, wasm-handoff, 2026-12-12).**
+Implementation is paused by user request. This file preserves an earlier
+component checkpoint;its dated WIP text and gate counts are historical.
+[The consolidated roadmap](../../notes/wasm-roadmap-2026-12-12.md) owns current
+WASM state and remaining work. Do not infer a final-source pass from this snapshot.
+
+### Historical checkpoint
+
+
 **WASM expansion integration (`WIP`, 2026-12-11).**
 Corrected candidate 0873f7272 is imported into this commit: admitted Smith/Hermite
 normal forms, source-bound integral homology and their wire/UI routes, homology
@@ -27,4 +36,4 @@ full just check. Keep receipts native replay, kernel_admitted:false.
 Broader user goal now requires all relevant workspace functionality; lane 100
 tracks top-down coverage, including a newly observed search wasm32 clock-type
 compile failure. Original candidate remains frozen for that separate check.
-[Evidence and remaining work](../notes/wasm-integration-gates.md).
+[Evidence and remaining work](../../notes/wasm-integration-gates.md).

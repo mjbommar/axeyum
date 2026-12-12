@@ -1,0 +1,63 @@
+{
+  "applicable_files": [
+    {
+      "path": "crates/axeyum-cas/src/lib.rs",
+      "output": "crates/axeyum-cas/src/lib.rs:13331: [f64] declared=9 counted=9 (single=9 wrapped=0)\ncrates/axeyum-cas/src/lib.rs:22315: [UnaryFunc] declared=5 counted=5 (single=5 wrapped=0)\ncrates/axeyum-cas/src/lib.rs:23112: [(i128, i128)] declared=4 counted=4 (single=4 wrapped=0)\ncrates/axeyum-cas/src/lib.rs:23136: [(i128, i128)] declared=3 counted=3 (single=3 wrapped=0)\ncrates/axeyum-cas/src/lib.rs:23162: [i128] declared=3 counted=3 (single=3 wrapped=0)\n"
+    },
+    {
+      "path": "crates/axeyum-cas/src/ntheory.rs",
+      "output": "crates/axeyum-cas/src/ntheory.rs:119: [u128] declared=13 counted=13 (single=13 wrapped=0)\n"
+    },
+    {
+      "path": "crates/axeyum-cnf/src/proof_sat/incremental.rs",
+      "output": "crates/axeyum-cnf/src/proof_sat/incremental.rs:1926: [(&'static str, TheorySolveOptions)] declared=3 counted=3 (single=1 wrapped=2)\n"
+    },
+    {
+      "path": "crates/axeyum-fp/src/lib.rs",
+      "output": "crates/axeyum-fp/src/lib.rs:4935: [u32] declared=16 counted=16 (single=16 wrapped=0)\ncrates/axeyum-fp/src/lib.rs:5015: [u16] declared=14 counted=14 (single=14 wrapped=0)\ncrates/axeyum-fp/src/lib.rs:5065: [u32] declared=12 counted=12 (single=12 wrapped=0)\ncrates/axeyum-fp/src/lib.rs:5167: [u64] declared=12 counted=12 (single=12 wrapped=0)\ncrates/axeyum-fp/src/lib.rs:5222: [(i128, i128)] declared=8 counted=8 (single=8 wrapped=0)\ncrates/axeyum-fp/src/lib.rs:5562: [u32] declared=12 counted=12 (single=12 wrapped=0)\ncrates/axeyum-fp/src/lib.rs:5836: [u32] declared=14 counted=14 (single=14 wrapped=0)\ncrates/axeyum-fp/src/lib.rs:5888: [u64] declared=10 counted=10 (single=10 wrapped=0)\ncrates/axeyum-fp/src/lib.rs:6001: [u64] declared=12 counted=12 (single=12 wrapped=0)\ncrates/axeyum-fp/src/lib.rs:6063: [(f64, f64, f64)] declared=7 counted=7 (single=7 wrapped=0)\ncrates/axeyum-fp/src/lib.rs:6164: [u32] declared=12 counted=12 (single=12 wrapped=0)\ncrates/axeyum-fp/src/lib.rs:6338: [(u16, u16, u16)] declared=3 counted=3 (single=3 wrapped=0)\ncrates/axeyum-fp/src/lib.rs:6399: [u16] declared=16 counted=16 (single=16 wrapped=0)\ncrates/axeyum-fp/src/lib.rs:6452: [u32] declared=12 counted=12 (single=12 wrapped=0)\ncrates/axeyum-fp/src/lib.rs:6577: [u32] declared=10 counted=10 (single=10 wrapped=0)\ncrates/axeyum-fp/src/lib.rs:6700: [u64] declared=10 counted=10 (single=10 wrapped=0)\ncrates/axeyum-fp/src/lib.rs:6811: [u32] declared=14 counted=14 (single=14 wrapped=0)\ncrates/axeyum-fp/src/lib.rs:6952: [u64] declared=12 counted=12 (single=12 wrapped=0)\ncrates/axeyum-fp/src/lib.rs:7022: [u128] declared=12 counted=12 (single=12 wrapped=0)\ncrates/axeyum-fp/src/lib.rs:7179: [u128] declared=11 counted=11 (single=11 wrapped=0)\ncrates/axeyum-fp/src/lib.rs:7647: [u64] declared=12 counted=12 (single=12 wrapped=0)\ncrates/axeyum-fp/src/lib.rs:7788: [u128] declared=12 counted=12 (single=12 wrapped=0)\ncrates/axeyum-fp/src/lib.rs:7985: [u128] declared=10 counted=10 (single=10 wrapped=0)\ncrates/axeyum-fp/src/lib.rs:8267: [u32] declared=10 counted=10 (single=10 wrapped=0)\ncrates/axeyum-fp/src/lib.rs:8394: [u128] declared=12 counted=12 (single=12 wrapped=0)\ncrates/axeyum-fp/src/lib.rs:8444: [u128] declared=10 counted=10 (single=10 wrapped=0)\ncrates/axeyum-fp/src/lib.rs:8495: [f32] declared=14 counted=14 (single=14 wrapped=0)\n"
+    },
+    {
+      "path": "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs",
+      "output": "crates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:2181: [NameId] declared=31 counted=31 (single=31 wrapped=0)\ncrates/axeyum-lean-kernel/src/nat_prelude/ideal_setoid.rs:2218: [NameId] declared=6 counted=6 (single=6 wrapped=0)\n"
+    },
+    {
+      "path": "crates/axeyum-smtlib/src/parse.rs",
+      "output": "crates/axeyum-smtlib/src/parse.rs:16646: [(RoundingMode, u128)] declared=5 counted=5 (single=5 wrapped=0)\n"
+    },
+    {
+      "path": "crates/axeyum-solver/src/auto.rs",
+      "output": "crates/axeyum-solver/src/auto.rs:5700: [crate::portfolio::Arm] declared=2 counted=2 (single=0 wrapped=2)\ncrates/axeyum-solver/src/auto.rs:9159: [IntTailRoute] declared=6 counted=6 (single=6 wrapped=0)\ncrates/axeyum-solver/src/auto.rs:9175: [IntTailRoute] declared=6 counted=6 (single=6 wrapped=0)\n"
+    },
+    {
+      "path": "crates/axeyum-solver/src/nia_linearize.rs",
+      "output": "crates/axeyum-solver/src/nia_linearize.rs:3412: [(i128, i128, i128, i128, i128, bool)] declared=4 counted=4 (single=4 wrapped=0)\ncrates/axeyum-solver/src/nia_linearize.rs:3751: [(i128, i128)] declared=2 counted=2 (single=2 wrapped=0)\n"
+    },
+    {
+      "path": "crates/axeyum-solver/src/smtlib.rs",
+      "output": "crates/axeyum-solver/src/smtlib.rs:2181: [u128] declared=4 counted=4 (single=4 wrapped=0)\ncrates/axeyum-solver/src/smtlib.rs:2428: [u32] declared=3 counted=3 (single=3 wrapped=0)\n"
+    }
+  ],
+  "no_definition_subject": [
+    "crates/axeyum-cas/src/fps_analytic.rs",
+    "crates/axeyum-cas/src/permgroup_iso_search_admitted_tests.rs",
+    "crates/axeyum-cnf/src/lib.rs",
+    "crates/axeyum-ir/src/eval_admission.rs",
+    "crates/axeyum-ir/tests/scalar_function_admitted.rs",
+    "crates/axeyum-solver/src/cdclt.rs",
+    "crates/axeyum-solver/src/evidence.rs",
+    "crates/axeyum-solver/src/lra_online.rs",
+    "crates/axeyum-solver/src/native_cdclt/tests.rs",
+    "crates/axeyum-solver/src/pbls.rs",
+    "crates/axeyum-solver/src/ufbv_online.rs",
+    "crates/axeyum-wasm/src/cas_fps_sequences.rs",
+    "crates/axeyum-wasm/src/cas_group.rs",
+    "crates/axeyum-wasm/src/cas_matrix.rs",
+    "crates/axeyum-wasm/src/cas_number_theory.rs",
+    "crates/axeyum-wasm/src/ir.rs",
+    "crates/axeyum-wasm/src/ir_arrays.rs",
+    "crates/axeyum-wasm/src/ir_fp_arithmetic.rs",
+    "crates/axeyum-wasm/src/ir_query_solve.rs",
+    "crates/axeyum-wasm/src/lib.rs"
+  ],
+  "mismatches": []
+}

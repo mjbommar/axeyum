@@ -1,0 +1,405 @@
+   Compiling axeyum-ir v0.1.0 (/nas3/data/axeyum/worktrees/wasm-compound-equality-2026-12-12/crates/axeyum-ir)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 36.39s
+     Running unittests src/lib.rs (/nas3/data/axeyum/build-cache/wasm-sequence-models-ir-v1/debug/deps/axeyum_ir-a47d4360569ad84d)
+
+running 161 tests
+test algebraic_bridge::tests::a_request_beyond_the_step_cap_is_declined_rather_than_hung ... ok
+test algebraic_bridge::tests::a_rational_carried_as_an_algebraic_has_the_right_sign ... ok
+test algebraic_bridge::tests::refinement_of_a_negative_root_keeps_its_sign ... ok
+test algebraic_bridge::tests::refinement_narrows_the_interval_and_still_contains_the_root ... ok
+test algebraic_bridge::tests::the_enclosure_contains_the_interval ... ok
+test algebraic_bridge::tests::the_sign_is_decided_when_zero_is_inside_the_interval ... ok
+test algebraic_bridge::tests::the_sign_is_decided_without_refinement_when_zero_is_outside ... ok
+test budget::tests::a_budget_is_an_absolute_stop_value_in_the_meters_own_unit ... ok
+test budget::tests::a_gate_that_advanced_the_watermark_would_never_become_affordable ... ok
+test budget::tests::a_pass_with_no_setup_cost_is_never_delayed ... ok
+test budget::tests::a_mirrored_meter_stays_monotone ... ok
+test budget::tests::a_per_mille_slice_is_exact_integer_arithmetic ... ok
+test budget::tests::a_split_carries_unspent_allowance_to_the_next_sub_pass ... ok
+test budget::tests::a_split_with_no_weights_grants_nothing ... ok
+test budget::tests::charging_saturates_rather_than_wrapping ... ok
+test budget::tests::delayed_wraps_the_gate_the_backoff_and_the_attribution ... ok
+test budget::tests::spend_is_attributed_to_the_pass_that_consumed_it ... ok
+test budget::tests::a_schedule_interval_grows_and_can_be_size_scaled ... ok
+test budget::tests::the_backoff_is_additive_increase_multiplicative_decrease ... ok
+test budget::tests::the_delay_gate_accrues_because_it_does_not_advance_the_watermark ... ok
+test budget::tests::the_growth_ladder_is_exact_integer_arithmetic ... ok
+test budget::tests::one_scripted_reference_stream_gives_one_exact_decision_sequence ... ok
+test budget::tests::the_success_rate_test_uses_no_division_and_no_fractional_constant ... ok
+test budget::tests::the_ledger_is_insertion_ordered_and_totals_correctly ... ok
+test config_lever::tests::a_plain_literal_parses ... ok
+test config_lever::tests::an_absent_variable_keeps_the_shipped_value ... ok
+test config_lever::tests::an_out_of_range_value_is_refused - should panic ... ok
+test config_lever::tests::a_negative_value_for_an_unsigned_cap_is_refused - should panic ... ok
+test config_lever::tests::garbage_is_refused_not_silently_defaulted - should panic ... ok
+test config_lever::tests::the_empty_string_is_refused - should panic ... ok
+test config_lever::tests::the_macro_accessor_defaults_to_the_shipped_constant ... ok
+test config_lever::tests::underscores_and_surrounding_space_are_accepted ... ok
+test config_lever::tests::whitespace_only_is_refused - should panic ... ok
+test eval::admission::tests::admitted_sequence_assignment_checks_owning_sort_for_empty_and_each_element ... ok
+test eval::admission::tests::admitted_sequence_assignment_rejects_mixed_scalar_elements ... ok
+test eval::admission::tests::admitted_array_constructor_checks_operator_and_result_index_sorts ... ok
+test algebraic_bridge::tests::real_algebraic_agrees_with_big_algebraic_on_the_same_root ... ok
+test budget::tests::the_budget_primitive_reads_no_clock_and_no_float ... ok
+test eval::admission::tests::admitted_sequence_storage_is_reserved_before_copy_and_concat ... ok
+test eval::admission::tests::pow2_result_width_is_admitted_before_native_evaluation ... ok
+test eval::admission::tests::sequence_equality_charges_exact_algebraic_comparison ... ok
+test eval::eval_with_memo_tests::incremental_memo_matches_fresh_eval ... ok
+test eval::overflow_tests::bv2nat_127bit_max_is_correct_positive ... ok
+test eval::admission::tests::admitted_sequences_match_native_empty_unit_concat_length_and_equality ... ok
+test eval::overflow_tests::bv2nat_small_value_unchanged ... ok
+test eval::overflow_tests::bv2nat_wide_high_bit_set_is_graceful_overflow ... ok
+test eval::overflow_tests::bv2nat_128bit_high_bit_set_is_graceful_overflow ... ok
+test eval::overflow_tests::bv2nat_wide_small_value_is_exact ... ok
+test eval::overflow_tests::int_add_overflow_is_graceful ... ok
+test eval::overflow_tests::int_abs_of_min_is_graceful ... ok
+test eval::overflow_tests::int_mul_overflow_is_graceful ... ok
+test eval::overflow_tests::int_arithmetic_in_range_unchanged ... ok
+test eval::overflow_tests::int_neg_of_min_is_graceful ... ok
+test eval::overflow_tests::integer_remainder_boundary_population_is_exact ... ok
+test eval::overflow_tests::promoted_rational_floor_has_exact_integer_output ... ok
+test eval::admission::tests::admitted_sequence_payload_is_not_a_numeric_component_and_memo_hits_admit_copying ... ok
+test eval::overflow_tests::integer_bitvector_crossings_preserve_modular_bits_at_all_widths ... ok
+test eval::admission::tests::admitted_sequence_assignments_and_shared_concatenation_preserve_values ... ok
+test eval::overflow_tests::real_add_overflow_is_graceful ... ok
+test eval::overflow_tests::real_mul_overflow_is_graceful ... ok
+test eval::overflow_tests::real_arithmetic_in_range_unchanged ... ok
+test eval::overflow_tests::promoted_rational_integrality_is_exact ... ok
+test eval::overflow_tests::wide_bv_arithmetic_does_not_overflow ... ok
+test eval::overflow_tests::real_neg_of_min_is_graceful ... ok
+test int_wide::tests::a_chain_that_leaves_and_re_enters_the_i128_range_is_exact ... ok
+test eval::overflow_tests::wide_integer_to_real_preserves_explicit_unsupported_decline ... ok
+test int_wide::tests::arithmetic_is_exact_across_the_i128_boundary ... ok
+test int_wide::tests::a_wide_value_never_narrows_to_a_plausible_wrong_number ... ok
+test int_wide::tests::equality_and_hash_are_value_based ... ok
+test int_wide::tests::i128_max_fits_and_the_next_value_does_not ... ok
+test int_wide::tests::parse_round_trips_the_evm_word_and_rejects_non_numerals ... ok
+test poly_big::admitted::decimal::tests::exact_decimal_values_and_rational_normalization ... ok
+test poly_big::admitted::decimal::tests::polynomial_dimension_and_slots_precede_vector_growth ... ok
+test poly_big::admitted::decimal_format::tests::decimal_projection_reserves_before_strings_and_vectors ... ok
+test int_wide::tests::to_i128_panics_rather_than_truncating_a_wide_value - should panic ... ok
+test int_wide::tests::to_i128_returns_the_value_when_it_fits ... ok
+test poly_big::admitted::decimal_format::tests::decimal_projection_roundtrips_promoted_exact_components ... ok
+test poly_big::admitted::decimal::tests::decimal_resources_precede_conversion_and_are_cumulative ... ok
+test poly_big::admitted::determinant::tests::admission_precedes_matrix_workspace_and_products ... ok
+test poly_big::admitted::determinant::tests::promoted_determinant_coefficients_are_exact ... ok
+test poly_big::admitted::field::tests::denominator_clearing_is_exact_and_admitted ... ok
+test poly_big::admitted::determinant::tests::known_polynomial_fractional_and_singular_determinants ... ok
+test poly_big::admitted::field::tests::field_work_uses_the_cumulative_request_allowance ... ok
+test poly_big::admitted::field::tests::genuine_zero_operand_collapse_produces_exact_zero ... ok
+test poly_big::admitted::tests::admitted_algebraic_comparison_preserves_promoted_components ... ok
+test poly_big::admitted::field::tests::promoted_rational_field_operand_preserves_exact_coefficients ... ok
+test poly_big::admitted::field::tests::general_field_values_replay_against_known_polynomials ... ok
+test poly_big::admitted::field::tests::rational_collapse_preserves_exact_scaling_and_operand_order ... ok
+test poly_big::admitted::tests::admitted_algebraic_comparison_refines_exact_brackets ... ok
+test poly_big::admitted::tests::admitted_common_factor_identifies_exact_zero_at_the_isolated_root ... ok
+test poly_big::admitted::tests::arithmetic_growth_is_admitted_before_operations ... ok
+test poly_big::admitted::tests::checked_algebraic_constructor_uses_computed_isolation ... ok
+test poly_big::admitted::tests::cumulative_coefficient_slots_precede_allocation ... ok
+test poly_big::admitted::tests::cumulative_nominal_storage_precedes_allocation ... ok
+test poly_big::admitted::tests::degree_is_admitted_before_numeric_copy ... ok
+test poly_big::admitted::tests::exact_distinct_roots_and_open_endpoints ... ok
+test poly_big::admitted::tests::input_precision_is_admitted_before_numeric_copy ... ok
+test poly_big::admitted::tests::admitted_polynomial_signs_are_exact ... ok
+test poly_big::admitted::tests::promoted_linear_coefficients_remain_exact ... ok
+test poly_big::admitted::tests::admitted_polynomial_signs_preserve_promoted_coefficients ... ok
+test poly_big::admitted::tests::shared_squarefree_copy_trims_trailing_zero_coefficients ... ok
+test poly_big::admitted::tests::repeated_roots_are_counted_once ... ok
+test poly_big::admitted::tests::work_is_cumulative_across_interval_queries ... ok
+test poly_big::admitted::value::tests::copy_and_lift_admission_precedes_payload_allocation ... ok
+test poly_big::admitted::value::tests::native_scalar_equality_and_normalization_use_exact_real_values ... ok
+test poly_big::admitted::value::tests::nonlinear_representation_is_not_forced_to_rational ... ok
+test poly_big::admitted::tests::interval_refinement_is_cumulative_across_comparisons ... ok
+test poly_big::admitted::value::tests::numeric_comparison_refines_natural_overlapping_brackets ... ok
+test rational::tests::arithmetic_is_exact ... ok
+test rational::tests::comparison_never_declines_and_never_panics ... ok
+test rational::tests::component_bits_preserve_small_and_promoted_magnitudes ... ok
+test rational::tests::division_by_zero_still_declines_on_both_families ... ok
+test rational::tests::eq_ord_and_hash_agree_across_representations ... ok
+test poly_big::admitted::value::tests::copy_lift_and_linear_collapse_preserve_promoted_components ... ok
+test poly_big::admitted::value::tests::numeric_comparison_uses_common_roots_across_polynomials ... ok
+test rational::tests::growth_then_cancellation_retakes_the_fast_path ... ok
+test rational::tests::handelman_numerator_1_6e57_is_exact ... ok
+test rational::tests::gcd_matches_the_plain_u128_euclid ... ok
+test rational::tests::just_below_and_just_above_the_i128_ceiling ... ok
+test rational::tests::normalizes_sign_and_lowest_terms ... ok
+test rational::tests::numerator_panics_on_a_promoted_value - should panic ... ok
+test rational::tests::ordering_uses_cross_multiplication ... ok
+test rational::tests::pool_capacity_is_reported ... ok
+test rational::tests::product_across_2_127_promotes_and_is_exact ... ok
+test rational::tests::recip_and_neg_across_the_boundary ... ok
+test rational::tests::the_checked_family_declines_exactly_where_the_wide_family_promotes ... ok
+test rational::tests::the_declining_family_accepts_a_promoted_operand_exactly_or_declines ... ok
+test rational::tests::the_multiplication_operator_still_panics_on_overflow - should panic ... ok
+test rational::tests::zero_and_integer_predicates_hold_for_promoted_values ... ok
+test real_algebraic::tests::compare_rational_brackets ... ok
+test real_algebraic::tests::display_form ... ok
+test real_algebraic::tests::equality_same_root_overlapping_interval ... ok
+test real_algebraic::tests::new_requires_sign_change ... ok
+test real_algebraic::tests::rational_lift_preserves_promoted_and_extreme_values ... ok
+test real_algebraic::tests::regression_two_roots_inside_the_bracket ... ok
+test real_algebraic::tests::root_object_index_tracks_position ... ok
+test real_algebraic::tests::root_object_indexes_distinct_roots_of_a_repeated_factor ... ok
+test real_algebraic::tests::root_object_is_canonical_and_indexed ... ok
+test real_algebraic::tests::sign_at_defining_poly_is_zero ... ok
+test rational::tests::integer_fast_paths_match_the_general_body ... ok
+test poly_big::admitted::tests::admitted_linear_sign_grid_matches_integer_square_comparisons ... ok
+test real_algebraic::tests::sign_at_still_resolves_when_no_root_is_inside ... ok
+test real_algebraic::tests::sign_at_linear_polys ... ok
+test real_algebraic::tests::small_polynomial_constructor_preserves_promoted_interval_endpoints ... ok
+test stop::tests::a_nested_scope_restores_the_outer_token_rather_than_clearing_it ... ok
+test stop::tests::a_thread_with_no_token_never_reports_a_stop ... ok
+test stop::tests::a_token_installed_on_one_thread_is_invisible_to_another ... ok
+test stop::tests::a_worker_thread_observes_a_request_made_from_the_parent ... ok
+test stop::tests::an_installed_token_is_observed_and_the_scope_restores_the_previous_state ... ok
+test value::scalar_array::tests::normalization_key_formatting_is_native_and_pre_admitted ... ok
+test value::scalar_array::tests::normalization_sink_refuses_growth_beyond_reserved_output ... ok
+test wide::tests::extended_ops_match_u128_reference ... ok
+test real_algebraic::tests::sign_at_two_roots_straddling_alpha_family ... ok
+test wide::tests::lsb_bits_round_trip_and_match_u128 ... ok
+test wide::tests::random_pairs_cover_the_small_widths ... ok
+test wide::tests::structural_ops_match_u128_reference ... ok
+test wide::tests::structural_ops_reach_the_full_width_and_the_128_bit_boundary ... ok
+test wide::tests::wide_beyond_u128_algebraic_identities ... ok
+test wide::tests::ops_match_u128_reference_over_widths ... ok
+test real_algebraic::tests::sign_at_matches_float_oracle ... ok
+test rational::tests::every_wide_operation_agrees_with_bigrational ... ok
+
+test result: ok. 161 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.81s
+
+     Running tests/array_admitted.rs (/nas3/data/axeyum/build-cache/wasm-sequence-models-ir-v1/debug/deps/array_admitted-6759d0efe97c97f3)
+
+running 10 tests
+test cumulative_limits_and_invalid_types_never_return_partial_values ... ok
+test finite_coverage_and_fp_rounding_aliases_use_the_shared_rule ... ok
+test numeric_comparisons_keep_charging_after_array_preparation ... ok
+test owning_array_sorts_are_checked_even_when_payload_bits_match ... ok
+test promoted_integer_and_rational_payloads_preserve_their_full_values ... ok
+test public_operations_cover_all_36_component_pairs_against_native_maps ... ok
+test storage_is_reserved_before_examining_retained_key_precision ... ok
+test admitted_evaluator_covers_all_36_pairs_and_source_assignment_copies ... ok
+test algebraic_key_aliases_overwrite_and_ambiguous_legacy_maps_decline ... ok
+test multiple_numeric_keys_keep_native_order_including_wide_rationals ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/array_extensional_eval.rs (/nas3/data/axeyum/build-cache/wasm-sequence-models-ir-v1/debug/deps/array_extensional_eval-48900fc43b452882)
+
+running 10 tests
+test const_array_keeps_the_owning_float_element_sort ... ok
+test bool_index_arrays_compare_extensionally_after_complete_override ... ok
+test bv_index_arrays_compare_extensionally_after_complete_override ... ok
+test compact_and_generic_array_values_compare_as_the_same_total_map ... ok
+test const_array_keeps_the_owning_rounding_element_sort ... ok
+test const_array_wide_indices_keep_all_bits_through_store_and_select ... ok
+test finite_overrides_do_not_cover_integer_or_real_index_domains ... ok
+test rounding_domain_coverage_uses_five_values_and_completion_aliases ... ok
+test opaque_index_domains_need_cardinality_context_after_pointwise_agreement ... ok
+test small_fp_domain_coverage_matches_an_independent_bit_pattern_reference ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/compound_extensional_eval.rs (/nas3/data/axeyum/build-cache/wasm-sequence-models-ir-v1/debug/deps/compound_extensional_eval-b0fe3ef88e8cf11c)
+
+running 8 tests
+test datatype_construction_preserves_extensional_array_field_equality ... ok
+test malformed_datatype_field_counts_and_foreign_constructors_decline ... ok
+test owning_field_sorts_control_nan_signed_zero_and_rounding_equality ... ok
+test datatype_construction_preserves_exact_real_field_equality ... ok
+test direct_scalar_algebraic_aliases_supply_a_positive_control ... ok
+test recursive_datatype_fields_preserve_equal_values_and_distinct_constructors ... ok
+test sequence_construction_preserves_exact_real_element_equality ... ok
+test admitted_sequence_assignments_compare_algebraic_elements_under_one_budget ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/datatypes.rs (/nas3/data/axeyum/build-cache/wasm-sequence-models-ir-v1/debug/deps/datatypes-249f64fc84415cee)
+
+running 6 tests
+test construct_checks_arity_and_field_sorts ... ok
+test well_founded_default_none_for_uninhabited_datatype ... ok
+test well_founded_default_picks_a_base_constructor ... ok
+test selector_on_wrong_constructor_returns_field_default ... ok
+test datatype_symbol_binds_and_evaluates ... ok
+test recursive_list_construct_select_test ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/ir.rs (/nas3/data/axeyum/build-cache/wasm-sequence-models-ir-v1/debug/deps/ir-f464d57497686c0b)
+
+running 83 tests
+test a_wide_integer_value_has_no_scalar_bit_encoding ... ok
+test a_wide_integer_constant_counts_as_one_dag_node ... ok
+test a_wide_integer_constant_renders_as_smtlib_text ... ok
+test a_wide_integer_constant_evaluates_to_a_wide_integer_value ... ok
+test apply_rejects_bad_signatures_and_arguments ... ok
+test apply_interns_and_carries_result_sort ... ok
+test array_builders_reject_mismatched_widths ... ok
+test apply_is_a_function_equal_arguments_give_equal_results ... ok
+test apply_evaluates_against_a_model_interpretation ... ok
+test apply_without_interpretation_is_unbound_function ... ok
+test array_store_is_last_write_wins_and_extensional ... ok
+test array_valued_function_interpretation_evaluates_selects ... ok
+test bitvector_quantifiers_range_over_all_values ... ok
+test bv_int_coercions_evaluate ... ok
+test bv_nego_at_128_bits_stays_on_the_narrow_path ... ok
+test boolean_quantifiers_enumerate ... ok
+test boolean_truth_tables ... ok
+test bv_repeat_concatenates_copies ... ok
+test const_array_evaluates_to_constant_everywhere ... ok
+test array_select_over_store_is_read_over_write ... ok
+test exhaustive_arithmetic_ops ... ok
+test exhaustive_bv_not_small_widths ... ok
+test exhaustive_extensions_and_rotates ... ok
+test exhaustive_extract_concat_roundtrip ... ok
+test bv_overflow_predicates_match_reference_exhaustively ... ok
+test deep_shared_term_evaluates_without_stack_overflow ... ok
+test exhaustive_unsigned_comparisons ... ok
+test explicit_unsigned_width_coercion_extends_truncates_and_preserves_identity ... ok
+test explicit_unsigned_width_coercion_rejects_invalid_inputs ... ok
+test extract_and_concat_bounds_are_static_errors ... ok
+test float_sort_is_represented_as_a_bit_vector ... ok
+test fp_from_bits_reinterprets_as_float_identity_on_bits ... ok
+test func_value_accepts_generic_array_arguments ... ok
+test func_value_normalizes_to_default ... ok
+test generic_int_array_const_store_select_evaluates ... ok
+test generic_int_array_equality_is_store_order_independent ... ok
+test identical_construction_yields_identical_ids ... ok
+test implies_and_comp ... ok
+test int_builders_sort_check_and_intern ... ok
+test int_const_and_negative_evaluate ... ok
+test int_const_big_demotes_a_value_that_fits_i128 ... ok
+test int_const_big_keeps_an_out_of_range_value_wide_and_interns_it_once ... ok
+test int_div_mod_abs_euclidean_semantics ... ok
+test int_divisible_predicate ... ok
+test int_evaluator_matches_reference_arithmetic ... ok
+test internal_mint_precedes_user_declare_without_aliasing ... ok
+test internal_mint_shares_by_name_within_its_namespace ... ok
+test internal_namespace_is_disjoint_from_user_declares ... ok
+test interning_dedups_structurally_equal_terms ... ok
+test ite_selects_branches ... ok
+test lsb_first_bit_conversion_rejects_invalid_shapes ... ok
+test lsb_first_bit_conversion_round_trips_values ... ok
+test lsb_first_bit_conversion_uses_numeric_bit_indices ... ok
+test nested_quantifiers_evaluate ... ok
+test quantifier_over_infinite_domain_is_an_error ... ok
+test real_builders_sort_check_and_intern ... ok
+test real_constant_arithmetic_evaluates_exactly ... ok
+test real_division_by_zero_consults_model_interpretation ... ok
+test real_division_evaluates_exactly ... ok
+test real_evaluator_matches_exact_rational_arithmetic ... ok
+test render_produces_smtlib_syntax ... ok
+test rotate_amounts_normalize_for_interning ... ok
+test seq_builders_type_check ... ok
+test seq_concat_of_mismatched_sorts_errors ... ok
+test seq_len_evaluates_to_element_count ... ok
+test sort_checking_rejects_mixed_operands ... ok
+test string_sort_is_declarable_and_displays ... ok
+test symbol_redeclaration_same_sort_is_idempotent ... ok
+test term_by_index_returns_valid_dense_handles ... ok
+test term_stats_count_op_classes ... ok
+test term_stats_detect_representational_blowup ... ok
+test uf_argument_sorts_admit_arithmetic_and_array_params ... ok
+test unbound_symbol_is_a_typed_error ... ok
+test value_from_wide_int_demotes_so_eq_and_hash_stay_value_equality ... ok
+test wide_bit_vector_evaluation ... ok
+test wide_bv_function_interpretation_uses_full_value_storage ... ok
+test wide_bv_nego_is_the_wide_signed_minimum_not_a_masked_shift ... ok
+test wide_bv_umulo_uses_word_width_division_encoding ... ok
+test width_128_wrapping_and_masking ... ok
+test width_and_value_validation ... ok
+test exhaustive_shifts_including_overshift ... ok
+test exhaustive_bv_binary_ops_small_widths ... ok
+test exhaustive_signed_arithmetic ... ok
+
+test result: ok. 83 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.08s
+
+     Running tests/real_algebraic_field.rs (/nas3/data/axeyum/build-cache/wasm-sequence-models-ir-v1/debug/deps/real_algebraic_field-2d0d6213c3fdf822)
+
+running 13 tests
+test eval_mixing_rational_and_algebraic_computes ... ok
+test eval_real_mul_of_algebraic_operands_computes ... ok
+test eval_real_neg_of_algebraic_computes ... ok
+test neg_sqrt2_is_negative ... ok
+test add_is_commutative_on_replay ... ok
+test eval_real_add_of_algebraic_operands_computes ... ok
+test rational_times_wide_interval_algebraic_computes ... ok
+test rational_plus_wide_interval_algebraic_computes ... ok
+test rational_plus_close_root_pair_algebraic_computes ... ok
+test sqrt2_plus_sqrt3_is_root_of_x4_minus_10x2_plus_1 ... ok
+test eval_real_sub_of_algebraic_computes ... ok
+test sqrt2_plus_neg_sqrt2_is_zero_or_declines_but_never_wrong ... ok
+test sqrt2_times_sqrt3_is_sqrt6 ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/real_algebraic_field_bignum.rs (/nas3/data/axeyum/build-cache/wasm-sequence-models-ir-v1/debug/deps/real_algebraic_field_bignum-57029d944635421e)
+
+running 7 tests
+test huge_final_coefficient_decides_in_bignum ... ok
+test nested_radical_product_is_one ... ok
+test sqrt2_plus_sqrt3_regression ... ok
+test sqrt2_times_sqrt3_regression ... ok
+test intermediate_overflow_upgrades_to_some_and_replays ... ok
+test intermediate_overflow_commutes ... ok
+test nested_radical_squares_sum_to_four ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.33s
+
+     Running tests/scalar_admitted.rs (/nas3/data/axeyum/build-cache/wasm-sequence-models-ir-v1/debug/deps/scalar_admitted-e33367c6719ef97f)
+
+running 5 tests
+test resource_refusals_do_not_return_values ... ok
+test assignment_sort_is_checked_before_use ... ok
+test division_zero_preserves_model_interpretation ... ok
+test scalar_results_agree_with_native_evaluator ... ok
+test algebraic_product_replays_to_exact_rational ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/scalar_function_admitted.rs (/nas3/data/axeyum/build-cache/wasm-sequence-models-ir-v1/debug/deps/scalar_function_admitted-c8f035430d7fe633)
+
+running 16 tests
+test admitted_construction_checks_even_rows_later_overridden ... ok
+test admitted_fp_terms_and_symbols_use_their_owning_sort ... ok
+test admitted_rounding_terms_and_symbols_follow_native_completion ... ok
+test admitted_wide_fp_function_terms_validate_native_signatures ... ok
+test boundary_admission_and_numeric_parsing_share_one_allowance ... ok
+test floating_function_keys_use_native_nan_classes_and_preserve_signed_zero ... ok
+test invalid_floating_formats_decline_before_bit_canonicalization ... ok
+test numeric_real_keys_match_genuine_computed_values ... ok
+test rounding_function_keys_follow_native_bit_completion_in_both_stores ... ok
+test admitted_ground_evaluator_replays_scalar_function_interpretations ... ok
+test scalar_defaults_are_copied_under_admission_without_application ... ok
+test scalar_storage_keeps_encoded_overrides_and_default ... ok
+test wide_floating_keys_canonicalize_under_the_shared_allowance ... ok
+test wide_integer_and_bitvector_keys_keep_exact_values ... ok
+test admission_exhaustion_never_selects_default_and_sort_errors_are_typed ... ok
+test admitted_construction_normalizes_numeric_aliases_and_default_results ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/sylvester_determinant_diff.rs (/nas3/data/axeyum/build-cache/wasm-sequence-models-ir-v1/debug/deps/sylvester_determinant_diff-56861b800fd3a1dd)
+
+running 2 tests
+test eval_interp_determinant_known_values ... ok
+test eval_interp_determinant_matches_leibniz_on_random_matrices ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.64s
+
+     Running tests/sylvester_determinant_diff_bignum.rs (/nas3/data/axeyum/build-cache/wasm-sequence-models-ir-v1/debug/deps/sylvester_determinant_diff_bignum-584147f38f408e16)
+
+running 2 tests
+test big_eval_interp_determinant_known_values ... ok
+test big_eval_interp_determinant_matches_leibniz_on_random_matrices ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.07s
+
+     Running tests/wide_int_eval_fuzz.rs (/nas3/data/axeyum/build-cache/wasm-sequence-models-ir-v1/debug/deps/wide_int_eval_fuzz-5206d77bb64ec2c6)
+
+running 2 tests
+test the_four_named_boundary_magnitudes_follow_the_per_node_rule ... ok
+test integer_evaluation_matches_a_bigint_reference_across_the_i128_boundary ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+

@@ -2,6 +2,15 @@
 
 <!-- plan-section: lane-status -->
 
+**Historical WASM lane paused (`PAUSED`, wasm-handoff, 2026-12-12).**
+Implementation is paused by user request. This file preserves an earlier
+component checkpoint;its dated WIP text and gate counts are historical.
+[The consolidated roadmap](../../notes/wasm-roadmap-2026-12-12.md) owns current
+WASM state and remaining work. Do not infer a final-source pass from this snapshot.
+
+### Historical checkpoint
+
+
 **Matrix action adapter (`WIP`, wasm-matrix-action-wire, 2026-12-10).**
 Isolated child of native bridge94876122d; parent guard frame remains frozen.
 Written matrix_group action/order/check route with exact decimal sources,
@@ -28,4 +37,4 @@ only. Guards/actual WASM/broad remain unverified.
 Parent native bridge2305CAS/11ignored,18focused independently verified.
 Next: compile, inspect actual diagnostics, adapter guards/runtime cases/catalog,
 then full native/host, actual profiles and integration gates. No deployment.
-[Notes](../notes/wasm-matrix-action-wire.md).
+[Notes](../../notes/wasm-matrix-action-wire.md).

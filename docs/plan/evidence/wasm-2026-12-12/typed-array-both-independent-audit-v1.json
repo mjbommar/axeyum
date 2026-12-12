@@ -1,0 +1,27 @@
+{
+  "valid": true,
+  "source_head": "d3cb28ac99d4f980ccfb4962fae8e20a483586ea",
+  "product_files": 2501,
+  "runtime_files": 41,
+  "profiles": [
+    {
+      "profile": "debug",
+      "node_checks": 30383,
+      "chromium_checks": 30383,
+      "playground_checks": 430,
+      "raw_sha256": "486bc02e31f45ea06fae937cd6030ea355f89aa52b11fbac50cec020c3ac0799"
+    },
+    {
+      "profile": "release",
+      "node_checks": 30383,
+      "chromium_checks": 30383,
+      "playground_checks": 430,
+      "raw_sha256": "ce5f971a56fb1bdbad99e7f94fab9a8aa8e2eacb055f4dde21f4a2455e36784f"
+    }
+  ],
+  "status_parser_controls": {
+    "positive": 1,
+    "negative": 2
+  },
+  "scope": "Frozen typed flat-array exposure and admitted provider package; finite regression evidence,not full migration coverage."
+}

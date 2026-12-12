@@ -1,0 +1,9 @@
+{
+  "valid": true,
+  "source_head": "fa4bd402853481ad049a334a015e94be68106c57",
+  "source_files_per_call": 4,
+  "baselines": 6,
+  "mutants_built_and_killed": 6,
+  "calls": 24,
+  "scope": "Six isolated admitted-array node,storage,numeric,owning-sort,formatting and constructor guards. Not portable execution or full solver correctness."
+}

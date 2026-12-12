@@ -2939,3 +2939,42 @@ and exact admitted algebraic Seq assignment equality. New unit discriminates
 zero coefficient allowance from a same-kind positive exact comparison.
 IR all-target Clippy-v1 PASS11.26s. Binding/MSRV,isolated controls and actual
 portable execution of8440 remain pending. No full migration claim.
+
+## User-requested pause and main publication handoff — 2026-12-12
+
+The user paused implementation,then requested a written current state,updated
+roadmap and commit/push to main. The full objective remains paused,not complete.
+The [consolidated roadmap](wasm-roadmap-2026-12-12.md) records all29crate
+roles,the complete remaining objective,source-qualified evidence and resume
+criteria. Historical WASM lane files are archived with explicit paused banners.
+The [evidence bundle](../evidence/wasm-2026-12-12/README.md) retains completed
+portable audits/source manifests/logs and latest IR regression results.
+
+Typed-array d3 both debug/release actual30383Node/Chromium and430UI per profile
+PASS,combined independent audit PASS2501product/41runtime. Latest d50 repair
+IR325/all-target Clippy PASS. Typed-array controls v2,compound controls and
+compound final-source compatibility/binding/solver checks are pending;live or
+queued jobs remain unverified. Prior full-workspace and aggregate failures
+are retained. No universal correctness,coverage percentage or deployment claim.
+
+Main integration uses a separate clean worktree and fast-forwards the complete
+443commit WASM campaign from origin/main5a9a70189 throughd50c8f5f2;it does not
+include the separate session checkout's dirty SMT-LIB parser edit. Publication
+verification and remote outcome are to be reported from actual gate/push output.
+
+Inventory correction during handoff:root Cargo.toml has27workspace members,
+including both macro crates,not29workspace crates. Standalone axeyum-render
+and cas-capability-corpus are listed separately in the current roadmap;three
+verification fixture crates remain test inputs. Historical27roles/29crates
+wording above is retained as history and superseded by this manifest census.
+The full relevance-review objective is unchanged. Compound Rust1.88 target
+check subsequently PASS2m34;binding/Clippy/solver and control results remain
+pending until their own actual terminal outcomes.
+
+Handoff checks before publication:generated PLAN and planning catalog current;
+links PASS;read-only workspace formatting PASS;post-merge hygiene PASS with
+shape-duplicate checking unavailable(no prebuilt binary) and kernel projection
+not answerable without its live count. Changed Rust pinned-inventory recount:
+193files considered,9applicable files,20without definition subjects,0mismatches.
+The repository pre-push hook is not installed globally;publication invokes it
+through command-scoped core.hooksPath rather than bypassing its battery.

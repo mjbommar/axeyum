@@ -2,6 +2,15 @@
 
 <!-- plan-section: lane-status -->
 
+**Historical WASM lane paused (`PAUSED`, wasm-handoff, 2026-12-12).**
+Implementation is paused by user request. This file preserves an earlier
+component checkpoint;its dated WIP text and gate counts are historical.
+[The consolidated roadmap](../../notes/wasm-roadmap-2026-12-12.md) owns current
+WASM state and remaining work. Do not infer a final-source pass from this snapshot.
+
+### Historical checkpoint
+
+
 **Isomorphism/presentation WASM consumer (`WIP`, wasm-group-iso-presentation-codec, 2026-12-10).**
 Isolated child preserves native d0de3374. Historicalf8e63d3a host Clippy/fullhost
 189/0/0 independently audited; binary594235f2 retained before edits. Old queued
@@ -24,4 +33,4 @@ aggregate-v18 and broad prerequisites; no new kernel build yet. Main aggregate
 v18 live after retained checker failures and repairs. No current
 consumer execution or speed/kernel-proof claim.
 Next: fresh host/six guards, actual runtime/UI/broad/kernel, root checker repair
-and integration. [Notes](../notes/wasm-group-iso-presentation-codec.md).
+and integration. [Notes](../../notes/wasm-group-iso-presentation-codec.md).

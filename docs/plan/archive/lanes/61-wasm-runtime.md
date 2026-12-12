@@ -2,6 +2,15 @@
 
 <!-- plan-section: lane-status -->
 
+**Historical WASM lane paused (`PAUSED`, wasm-handoff, 2026-12-12).**
+Implementation is paused by user request. This file preserves an earlier
+component checkpoint;its dated WIP text and gate counts are historical.
+[The consolidated roadmap](../../notes/wasm-roadmap-2026-12-12.md) owns current
+WASM state and remaining work. Do not infer a final-source pass from this snapshot.
+
+### Historical checkpoint
+
+
 **WASM runtime (`WIP`, wasm-runtime, 2026-12-11; user-directed).**
 The active objective is to work top-down and implement all relevant Axeyum
 functionality in axeyum-wasm. Lane100 owns the workspace-wide workflow and
@@ -20,6 +29,6 @@ Earlier primary aggregate failed24fact-replay timeouts and remains unresolved.
 No overall green aggregate, full native-feature coverage, deployment or general
 performance gain is claimed. The CAS 40–60percent estimate is a planning
 hypothesis, not measured coverage; linkage and API entry counts are not coverage.
-[Runtime history](../notes/wasm-runtime.md).
-[Integration](../notes/wasm-integration-gates.md).
-[Top-down implementation](../notes/wasm-topdown.md).
+[Runtime history](../../notes/wasm-runtime.md).
+[Integration](../../notes/wasm-integration-gates.md).
+[Top-down implementation](../../notes/wasm-topdown.md).

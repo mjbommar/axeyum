@@ -11,7 +11,7 @@ rg -n 'QF_LRA' docs/plan/archive/lanes/      # every archived lane that mentions
 rg -n '<lane-or-topic>' docs/plan/CATALOG.md  # find the file, then open it
 ```
 
-Counts: 787 archived lanes (177 not DONE when archived), 55 older archive files, 341 dated plan notes, 109 lane notes, 508 strand and planning documents.
+Counts: 801 archived lanes (191 not DONE when archived), 55 older archive files, 341 dated plan notes, 110 lane notes, 508 strand and planning documents.
 
 ## Lanes that were not DONE when archived
 
@@ -21,6 +21,20 @@ the block's prose rather than its status token; `-` means the file states none.
 
 | Date | Lane | Status | Title |
 |---|---|---|---|
+| 2026-12-12 | [96-wasm-integration-gates](archive/lanes/96-wasm-integration-gates.md) | PAUSED | wasm-integration-gates — integrate validated WASM capabilities |
+| 2026-12-12 | [87-wasm-matrix-action-wire](archive/lanes/87-wasm-matrix-action-wire.md) | PAUSED | wasm-matrix-action-wire — exact matrix actions in WASM |
+| 2026-12-12 | [82-wasm-capability-integration](archive/lanes/82-wasm-capability-integration.md) | PAUSED | wasm-capability-integration — combine admitted group and root routes |
+| 2026-12-12 | [81-wasm-root-component-normalization](archive/lanes/81-wasm-root-component-normalization.md) | PAUSED | wasm-root-component-normalization — preserve reducible scalar input |
+| 2026-12-12 | [80-wasm-root-machine-domain](archive/lanes/80-wasm-root-machine-domain.md) | PAUSED | wasm-root-machine-domain — enforce reusable machine-root input scope |
+| 2026-12-12 | [79-wasm-root-analysis-wire](archive/lanes/79-wasm-root-analysis-wire.md) | PAUSED | wasm-root-analysis-wire — admitted browser root computations |
+| 2026-12-12 | [78-wasm-root-analysis-admission](archive/lanes/78-wasm-root-analysis-admission.md) | PAUSED | wasm-root-analysis-admission — cumulative machine-root analysis |
+| 2026-12-12 | [77-wasm-group-iso-presentation-codec](archive/lanes/77-wasm-group-iso-presentation-codec.md) | PAUSED | wasm-group-iso-presentation-codec — complete admitted decision receipts |
+| 2026-12-12 | [76-wasm-group-iso-presentation-wire](archive/lanes/76-wasm-group-iso-presentation-wire.md) | PAUSED | wasm-group-iso-presentation-wire — combine admitted native routes and expose complete receipts |
+| 2026-12-12 | [72-wasm-group-invariants-wire](archive/lanes/72-wasm-group-invariants-wire.md) | PAUSED | wasm-group-invariants-wire — retained predecessor validation |
+| 2026-12-12 | [71-wasm-group-invariants](archive/lanes/71-wasm-group-invariants.md) | PAUSED | wasm-group-invariants — admitted composite group analysis |
+| 2026-12-12 | [70-wasm-group-integration](archive/lanes/70-wasm-group-integration.md) | PAUSED | wasm-group-integration — retained predecessor validation |
+| 2026-12-12 | [61-wasm-runtime](archive/lanes/61-wasm-runtime.md) | PAUSED | wasm-runtime — expand browser reasoning capabilities |
+| 2026-12-12 | [100-wasm-topdown](archive/lanes/100-wasm-topdown.md) | PAUSED | wasm-topdown — full WASM implementation handoff |
 | 2026-09-17 | [nra-algebraic-witness](archive/lanes/nra-algebraic-witness.md) | - | `nra-algebraic-witness` — exact replay at an algebraic sample (ADR-2134) |
 | 2026-09-17 | [ax-proptest](archive/lanes/ax-proptest.md) | WIP | `ax-proptest` — property-test box audit (improvement-list item 5, ADR-2141) |
 | 2026-09-17 | [ax-policy](archive/lanes/ax-policy.md) | WIP | ax-policy — which model a `sat` returns (ADR-2140; items 6, 7, 9 of the 2026-09-16 list) |
@@ -1212,6 +1226,7 @@ Result notes, designs, handoffs and earlier queues. Evidence for claims; never t
 
 | Date | File | Title |
 |---|---|---|
+| 2026-12-12 | [`docs/plan/notes/wasm-roadmap-2026-12-12.md`](notes/wasm-roadmap-2026-12-12.md) | WASM handoff and remaining roadmap — 2026-12-12 |
 | 2026-12-11 | [`docs/plan/notes/wasm-topdown.md`](notes/wasm-topdown.md) | WASM top-down implementation — 2026-12-11 |
 | 2026-12-10 | [`docs/plan/notes/wasm-structural-control-replay.md`](notes/wasm-structural-control-replay.md) | Shared-expression structural control repair |
 | 2026-12-10 | [`docs/plan/notes/wasm-root-machine-domain.md`](notes/wasm-root-machine-domain.md) | Reusable machine-root representation admission |
@@ -1386,6 +1401,20 @@ Result notes, designs, handoffs and earlier queues. Evidence for claims; never t
 
 | Date | Lane | Status | Title |
 |---|---|---|---|
+| 2026-12-12 | [96-wasm-integration-gates](archive/lanes/96-wasm-integration-gates.md) | PAUSED | wasm-integration-gates — integrate validated WASM capabilities |
+| 2026-12-12 | [87-wasm-matrix-action-wire](archive/lanes/87-wasm-matrix-action-wire.md) | PAUSED | wasm-matrix-action-wire — exact matrix actions in WASM |
+| 2026-12-12 | [82-wasm-capability-integration](archive/lanes/82-wasm-capability-integration.md) | PAUSED | wasm-capability-integration — combine admitted group and root routes |
+| 2026-12-12 | [81-wasm-root-component-normalization](archive/lanes/81-wasm-root-component-normalization.md) | PAUSED | wasm-root-component-normalization — preserve reducible scalar input |
+| 2026-12-12 | [80-wasm-root-machine-domain](archive/lanes/80-wasm-root-machine-domain.md) | PAUSED | wasm-root-machine-domain — enforce reusable machine-root input scope |
+| 2026-12-12 | [79-wasm-root-analysis-wire](archive/lanes/79-wasm-root-analysis-wire.md) | PAUSED | wasm-root-analysis-wire — admitted browser root computations |
+| 2026-12-12 | [78-wasm-root-analysis-admission](archive/lanes/78-wasm-root-analysis-admission.md) | PAUSED | wasm-root-analysis-admission — cumulative machine-root analysis |
+| 2026-12-12 | [77-wasm-group-iso-presentation-codec](archive/lanes/77-wasm-group-iso-presentation-codec.md) | PAUSED | wasm-group-iso-presentation-codec — complete admitted decision receipts |
+| 2026-12-12 | [76-wasm-group-iso-presentation-wire](archive/lanes/76-wasm-group-iso-presentation-wire.md) | PAUSED | wasm-group-iso-presentation-wire — combine admitted native routes and expose complete receipts |
+| 2026-12-12 | [72-wasm-group-invariants-wire](archive/lanes/72-wasm-group-invariants-wire.md) | PAUSED | wasm-group-invariants-wire — retained predecessor validation |
+| 2026-12-12 | [71-wasm-group-invariants](archive/lanes/71-wasm-group-invariants.md) | PAUSED | wasm-group-invariants — admitted composite group analysis |
+| 2026-12-12 | [70-wasm-group-integration](archive/lanes/70-wasm-group-integration.md) | PAUSED | wasm-group-integration — retained predecessor validation |
+| 2026-12-12 | [61-wasm-runtime](archive/lanes/61-wasm-runtime.md) | PAUSED | wasm-runtime — expand browser reasoning capabilities |
+| 2026-12-12 | [100-wasm-topdown](archive/lanes/100-wasm-topdown.md) | PAUSED | wasm-topdown — full WASM implementation handoff |
 | 2026-12-11 | [99-wasm-homology-copy-probe](archive/lanes/99-wasm-homology-copy-probe.md) | DONE? | wasm-homology-copy-probe — independent copy admission tests |
 | 2026-12-11 | [98-wasm-realsets-canonical](archive/lanes/98-wasm-realsets-canonical.md) | DONE? | wasm-realsets-canonical — canonical interval endpoints |
 | 2026-12-11 | [97-wasm-combined-integration](archive/lanes/97-wasm-combined-integration.md) | DONE? | wasm-combined-integration — compose expanded WASM capabilities |

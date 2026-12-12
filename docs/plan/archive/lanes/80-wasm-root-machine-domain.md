@@ -2,6 +2,15 @@
 
 <!-- plan-section: lane-status -->
 
+**Historical WASM lane paused (`PAUSED`, wasm-handoff, 2026-12-12).**
+Implementation is paused by user request. This file preserves an earlier
+component checkpoint;its dated WIP text and gate counts are historical.
+[The consolidated roadmap](../../notes/wasm-roadmap-2026-12-12.md) owns current
+WASM state and remaining work. Do not infer a final-source pass from this snapshot.
+
+### Historical checkpoint
+
+
 **Native root domain (`WIP`, wasm-root-machine-domain, 2026-12-10).**
 Isolated child of root-wire5be9d8446; original runtime/control sources unchanged.
 Written typed WideInput refusal for promoted coefficient/scalar inputs and
@@ -17,4 +26,4 @@ this source. ADR4000 records native vs decoder boundaries.
 Target/broad/kernel waiters retired before build as superseded by component
 normalization20088479f; no runtime outcome inferred. Native guards continue.
 Next: finish remaining parent control; latest child actualWASM/broad/kernel and
-merged source validation. [Notes](../notes/wasm-root-machine-domain.md).
+merged source validation. [Notes](../../notes/wasm-root-machine-domain.md).

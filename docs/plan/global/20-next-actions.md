@@ -7,6 +7,25 @@ unblocked item. Tracks may run in parallel, one lane per item.
 
 <!-- plan-generated: lane-status -->
 
+### WASM — all relevant Rust workflows (`PAUSED`, 2026-12-12)
+
+Implementation is paused explicitly by the user. The handoff contains all27
+workspace crates and standalone capability reviews and preserves the full objective,not a narrower
+coverage target. Latest implementation:`d50c8f5f2`;measured portable array
+frame:`d3cb28ac9`. The latter passed30383Node/Chromium and430UI per profile;
+the later compound repair has325IR tests and Clippy passed,with broader gates
+pending. No full workspace/aggregate pass,migration percentage or deployment
+is claimed. Historical WASM component lanes are archived.
+
+On user-directed resume: **WSM-1** close source-qualified validation and diagnose
+workspace memory failures;**WSM-2** finish admitted typed sorts/models;
+**WSM-3** expose transformations/planning/lowering and lifting;**WSM-4** complete
+evidence/kernel workflows;**WSM-5** census and complete CAS families;
+**WSM-6** implement verification/property/EVM/machine/search/scenario consumers;
+**WSM-7** audit the complete package and final integration. Each route needs
+exact values,owning sorts,cumulative admission,source binding and replay.
+[Current state,module table and exit criteria](docs/plan/notes/wasm-roadmap-2026-12-12.md).
+
 ### SOL — Solver parity
 
 Close the measured gap to the named reference division by division, never

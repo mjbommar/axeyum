@@ -1,0 +1,9 @@
+{
+  "valid": true,
+  "source_head": "8f750383142595ea4155bf47296f152b4a20b8e7",
+  "source_files_per_call": 4,
+  "baselines": 7,
+  "mutants_built_and_killed": 7,
+  "calls": 28,
+  "scope": "Seven isolated native array routing,cardinality,owning-sort and width/nonempty guards. Not admitted array or full solver correctness."
+}

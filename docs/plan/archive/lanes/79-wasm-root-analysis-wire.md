@@ -2,6 +2,15 @@
 
 <!-- plan-section: lane-status -->
 
+**Historical WASM lane paused (`PAUSED`, wasm-handoff, 2026-12-12).**
+Implementation is paused by user request. This file preserves an earlier
+component checkpoint;its dated WIP text and gate counts are historical.
+[The consolidated roadmap](../../notes/wasm-roadmap-2026-12-12.md) owns current
+WASM state and remaining work. Do not infer a final-source pass from this snapshot.
+
+### Historical checkpoint
+
+
 **Root binding (`WIP`, wasm-root-analysis-wire, 2026-12-10).**
 Isolated basef397ff8c8; original root/group/aggregate source frames untouched.
 Written nested count/isolate/approximate route over expression or coefficient
@@ -18,4 +27,4 @@ Shared Node/browser cases and three UI examples written; JS/HTML parse PASS.
 ADR4000 binding contract appended; primary bundle unchanged.
 Next: native check/Clippy/focused/fullhost/fullCAS, guard controls, actual debug
 and release WASM/Node/browser/UI, broad/kernel and final integration.
-[Notes](../notes/wasm-root-analysis-wire.md).
+[Notes](../../notes/wasm-root-analysis-wire.md).

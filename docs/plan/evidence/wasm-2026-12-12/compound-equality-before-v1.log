@@ -1,0 +1,44 @@
+   Compiling axeyum-arith v0.1.0 (/nas3/data/axeyum/worktrees/wasm-compound-equality-2026-12-12/crates/axeyum-arith)
+   Compiling axeyum-ir v0.1.0 (/nas3/data/axeyum/worktrees/wasm-compound-equality-2026-12-12/crates/axeyum-ir)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.70s
+     Running tests/compound_extensional_eval.rs (/nas3/data/axeyum/build-cache/wasm-sequence-models-ir-v1/debug/deps/compound_extensional_eval-b0fe3ef88e8cf11c)
+
+running 4 tests
+test direct_scalar_algebraic_aliases_supply_a_positive_control ... ok
+test datatype_construction_preserves_exact_real_field_equality ... FAILED
+test sequence_construction_preserves_exact_real_element_equality ... FAILED
+test datatype_construction_preserves_extensional_array_field_equality ... FAILED
+
+failures:
+
+---- datatype_construction_preserves_exact_real_field_equality stdout ----
+
+thread 'datatype_construction_preserves_exact_real_field_equality' (2118921) panicked at crates/axeyum-ir/tests/compound_extensional_eval.rs:40:5:
+assertion `left == right` failed
+  left: Bool(false)
+ right: Bool(true)
+
+---- sequence_construction_preserves_exact_real_element_equality stdout ----
+
+thread 'sequence_construction_preserves_exact_real_element_equality' (2118924) panicked at crates/axeyum-ir/tests/compound_extensional_eval.rs:52:5:
+assertion `left == right` failed
+  left: Bool(false)
+ right: Bool(true)
+
+---- datatype_construction_preserves_extensional_array_field_equality stdout ----
+
+thread 'datatype_construction_preserves_extensional_array_field_equality' (2118922) panicked at crates/axeyum-ir/tests/compound_extensional_eval.rs:83:5:
+assertion `left == right` failed
+  left: Bool(false)
+ right: Bool(true)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    datatype_construction_preserves_exact_real_field_equality
+    datatype_construction_preserves_extensional_array_field_equality
+    sequence_construction_preserves_exact_real_element_equality
+
+test result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p axeyum-ir --test compound_extensional_eval`

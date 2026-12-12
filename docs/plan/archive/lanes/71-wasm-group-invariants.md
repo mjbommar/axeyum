@@ -2,6 +2,15 @@
 
 <!-- plan-section: lane-status -->
 
+**Historical WASM lane paused (`PAUSED`, wasm-handoff, 2026-12-12).**
+Implementation is paused by user request. This file preserves an earlier
+component checkpoint;its dated WIP text and gate counts are historical.
+[The consolidated roadmap](../../notes/wasm-roadmap-2026-12-12.md) owns current
+WASM state and remaining work. Do not infer a final-source pass from this snapshot.
+
+### Historical checkpoint
+
+
 **Invariant exposure (`WIP`, wasm-group-invariants, 2026-12-10).**
 Isolated from combined571379619; older combined/runtime frames unchanged.
 Helper847bac2bc uses admitted cycles/checked LCM in Sylow production. Old
@@ -27,7 +36,7 @@ control written, not yet compiled. No host/WASM/broad/kernel result.
 Next: validate distinction, add WASM producer/codec/replay,
 then fresh host, both WASM profiles, broad and kernel gates. Matching tuples
 will establish only agreement; distinct source degrees remain allowed.
-Details: [notes](../notes/wasm-group-invariants.md).
+Details: [notes](../../notes/wasm-group-invariants.md).
 
 Distinction checkpointf15f96491 (8files/stat verified) frozen oncf6e78f4
 (2335files). Followup-v4 PID3283341: distinction4/0/0 PASS; remaining focused,

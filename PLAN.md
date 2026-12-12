@@ -112,44 +112,6 @@ cannot fail (or is red) is reproduced, root-caused, regressed and repaired
 first. Otherwise work runs in five tracks; within a track, take the first
 unblocked item. Tracks may run in parallel, one lane per item.
 
-**WIP, 2026-12-12.** All27 provider roles/29 crates remain in scope.
-Active:wasm-compound-equality-2026-12-12;agent/wasm/compound-equality-2026-12-12.
-Typed arrays:wasm-typed-arrays-2026-12-12 frozen d3cb28ac9 for portable/controls.
-
-ADR8440 proposed:native compound Eq now uses owning term/field sorts and shared
-array extensional comparison policy. Before4 probes:1scalar positive PASS,
-3compound congruence failures(Seq/DT algebraic Real aliases,DT array field).
-No observed wrong solver verdict. New comparator preserves FP/RMode owning
-semantics,recursive fields and different constructors;bad arity/constructor
-metadata declines. Admitted Seq Eq returns a Boolean through admitted scalar
-comparisons rather than legacy fallthrough. Native IR325PASS across13 nonempty
-binaries,including8compound tests and1numeric-quota unit;IR all-target Clippy
-PASS. Binding/MSRV/portable and isolated controls for8440 still pending.
-Datatype/nested compound admission and typed declaration formats remain queued.
-
-ADR8240 d3:typed flat array construction/select/store,owning sorts,ordered
-model overrides,source binding and original replay. Binding351,all-target
-Clippy,Rust1.88 target PASS. Actual debug30383Node/30383Chromium/430UI PASS;
-independent2501product/41runtime/raw/glue/log/count/package audit PASS. Release
-build live. Four boundary controls v2 live;first guard built and killed1. v1
-wrong-package baseline ran0 and was correctly rejected,not evidence. No full
-8240 control/release pass yet. Prospective total30383=30154+229.
-
-ADR8040 fa4:IR316,binding345,Clippy/MSRV PASS;six isolated guards each kill1,
-24calls independently audited. ADR7840 parent8f:both profiles each30154Node/
-Chromium+430UI,independent source/artifact audit PASS;seven controls each kill1,
-28calls audited. Sequence models/fixture and constructors included in8f runtime;
-earlier export/strings/FP/CAS evidence retained. No deployment/parity claim.
-
-Full workspace4a retry:24GiB kernel-stage OOM,source2491files unchanged. Last
-printed L1 test fresh process under24G:1PASS/2654filtered. Per-test demand versus
-accumulated state unestablished. Earlier16G OOM retained. No workspace pass.
-Current-source broad solver/workspace/MSRV/facts/final integration pending.
-
-Next:finish d3 portable/controls and8440 native/admission controls,then remaining
-sorts,transforms/lifting,kernel/CAS and consumers. No coverage percent.
-[Evidence](docs/plan/notes/wasm-topdown.md).
-
 **Rules-as-code (`WIP`, rules-as-code, 2026-11-09).** 18 U.S.C. § 1030 is lifted
 from GovInfo (`scripts/uscode_lift.py`: 104 provisions, 49 resolved reference
 targets) and compiled through the provision-keyed rule IR (`scripts/rules_ir.py`:
@@ -161,254 +123,24 @@ model § 1030(b) and the attempt clauses; model the (g) limitations period as da
 arithmetic; lift § 1029 and check a rule spanning both sections. Detail:
 [`docs/rules-as-code/ROADMAP.md`](docs/rules-as-code/ROADMAP.md).
 
-**WASM runtime (`WIP`, wasm-runtime, 2026-12-11; user-directed).**
-The active objective is to work top-down and implement all relevant Axeyum
-functionality in axeyum-wasm. Lane100 owns the workspace-wide workflow and
-capability inventory; lane 96 owns integration and final gates.
-Previously integrated group, root-analysis and matrix-action functionality is
-preserved. This commit adds admitted integer normal forms and integral homology,
-with exact wire values, cumulative admission, independent expected-source
-binding and replay before publication. Native interval-set canonicalization and
-homology population guards are included. No new kernel-theorem claim.
-Corrected candidate 0873 actual debug/release Node/Chromium8715each/UI372 PASS;
-workspace8949/0/16 over 26 libraries, kernel2654/0/1, explicit fullsolver2010/0/0,
-all-target26 libraries/1067units and six front-door suites170/0/0 independently PASS.
-These are candidate-source results. The primary package still needs a complete
-rebuild and fresh execution, including coherent generated TypeScript declarations.
-Earlier primary aggregate failed24fact-replay timeouts and remains unresolved.
-No overall green aggregate, full native-feature coverage, deployment or general
-performance gain is claimed. The CAS 40–60percent estimate is a planning
-hypothesis, not measured coverage; linkage and API entry counts are not coverage.
-[Runtime history](docs/plan/notes/wasm-runtime.md).
-[Integration](docs/plan/notes/wasm-integration-gates.md).
-[Top-down implementation](docs/plan/notes/wasm-topdown.md).
+### WASM — all relevant Rust workflows (`PAUSED`, 2026-12-12)
 
-**Earlier combined group validation (`WIP`, wasm-group-integration, 2026-12-10).**
-Historical sourceb418b6ee and scoped native/runtime/broad receipts retained in
-[notes](docs/plan/notes/wasm-group-integration.md). Superseded by group codec08d24378 and current
-capability integration. Earlier kernel waiter retired before build as redundant;
-no kernel pass or failure inferred from that retirement. Latest codec/root and
-final combined fresh kernel gates remain required. No parent runtime result
-establishes a pass for the combined source. Lane remains active until final
-integration validation, then archive with notes/links preserved.
+Implementation is paused explicitly by the user. The handoff contains all27
+workspace crates and standalone capability reviews and preserves the full objective,not a narrower
+coverage target. Latest implementation:`d50c8f5f2`;measured portable array
+frame:`d3cb28ac9`. The latter passed30383Node/Chromium and430UI per profile;
+the later compound repair has325IR tests and Clippy passed,with broader gates
+pending. No full workspace/aggregate pass,migration percentage or deployment
+is claimed. Historical WASM component lanes are archived.
 
-**Invariant exposure (`WIP`, wasm-group-invariants, 2026-12-10).**
-Isolated from combined571379619; older combined/runtime frames unchanged.
-Helper847bac2bc uses admitted cycles/checked LCM in Sylow production. Old
-49a01ba6 helper4/Sylow6/Clippy/storage1/1 PASS; native binary and immutable
-Git2333-file source audit retained before composite extension.
-
-Native invariant producer/replayf880f2c85 composes admitted abelian, center,
-derived, conjugacy and element-order histogram under one GroupBudget. Full
-source-order comparison, word/index handling, class sorting/copies and every
-component/tuple field are checked. Public certificate shape unchanged.
-Firstf2e5f8df tests3+4+6 PASS, Clippy failed4; binary retained, no full run.
-Lintc607c34d7 names variants and borrows errors; no suppression.
-
-Fresh40cb67c4 on2334files: invariant3/helper4/Sylow6/native Clippy and full
-CAS2259/0/11 (2270names) independently source/binary/list/log audited PASS.
-Binary0ca1e71f. Source/storage controls-v3 terminal0, each baseline1/killed1 PASS.
-Registry163 retains all earlier rows; signature counts are not proofs.
-Old40cb67c4 binary/Git checkpoint retained before extending source.
-New admitted distinction written: two independent actions, fixed first-field
-priority and agreement without isomorphism. Four tests/one scalar guard
-control written, not yet compiled. No host/WASM/broad/kernel result.
-
-Next: validate distinction, add WASM producer/codec/replay,
-then fresh host, both WASM profiles, broad and kernel gates. Matching tuples
-will establish only agreement; distinct source degrees remain allowed.
-Details: [notes](docs/plan/notes/wasm-group-invariants.md).
-
-Distinction checkpointf15f96491 (8files/stat verified) frozen oncf6e78f4
-(2335files). Followup-v4 PID3283341: distinction4/0/0 PASS; remaining focused,
-Clippy/full CAS running. Three controls-v4 PID3283427 wait for followup.
-No WASM route yet; use explicit independent degree/source binding in codec.
-
-**Earlier invariant/dual-source codec (`WIP`, wasm-group-invariants-wire, 2026-12-10).**
-Historical source11279f2f and scoped native/runtime/broad receipts retained in
-[notes](docs/plan/notes/wasm-group-invariants-wire.md). Superseded by group codec08d24378 and current
-capability integration. Earlier kernel waiter retired before build as redundant;
-no kernel pass or failure inferred from that retirement. Latest codec/root and
-final combined fresh kernel gates remain required. No parent runtime result
-establishes a pass for the combined source. Lane remains active until final
-integration validation, then archive with notes/links preserved.
-
-**Isomorphism/presentation consumer (`WIP`, wasm-group-iso-presentation-wire, 2026-12-10).**
-Isolated from wiref84a86d35/source11279f2f; assembled native search535eccca and
-presentation3e5a6781, including repaired positive helper, eight native files,
-seven controls and additive public/module exports. Shared helper byte-identical;
-all299 prior registry rows retained, one presentation producer row added.
-Formatting/registry PASS; stale frontier census regenerated and --check PASS.
-Independent audit: only two normalized provenance digests changed; snapshot
-unknown. Hygiene-v2 terminal0 with shape duplicate/projection kernel checks
-skipped/unanswerable; these remain gaps. Primary metadata
-repairs still need reconciliation at integration.
-Separate native suite passes do not validate this assembled source. Fresh
-Both parent controls now PASS; Clippy/fullCAS controller3409090 running.
-No new WASM operation or consumer validation yet; codec remains invariant wire.
-Next: compile/check combined native source, preserve source frames and gates,
-then complete isomorphism/presentation codecs, shared admission and independent
-publication/import replay, host/runtime/UI/broad/kernel validation.
-Details: [notes](docs/plan/notes/wasm-group-iso-presentation-wire.md).
-
-**Isomorphism/presentation WASM consumer (`WIP`, wasm-group-iso-presentation-codec, 2026-12-10).**
-Isolated child preserves native d0de3374. Historicalf8e63d3a host Clippy/fullhost
-189/0/0 independently audited; binary594235f2 retained before edits. Old queued
-controls cancelled before scratch work, no control result.
-Current v2 adds explicit equality of carried decline bound and requested
-statement bound, scalar predicate test/sixth guard; no altered certificates.
-Shared Node/Chromium21operation catalog and complete-result cases connected;
-four playground samples/replay checks and guide added. Prior route compatibility
-hashes captured from actual validated WASM76ac62f9, not guessed.
-Current08d24378 formatting/JS/embedded syntax and host release Clippy PASS;
-fullhost190/0/0 independently audited/retained33f3b573 PASS;
-All6guards independently audited1/1 over unchanged08source. Target-v1
-PID3484592 debug build/Clippy/Node8176/Chromium8176/UI315 PASS,
-and release each Node8176/Chromium8176/UI315 independently audited PASS.
-ReleaseWASMe4a5f137 (16284135bytes/gzip4673161). Broad-v1 terminal0:
-workspace6195/0/15 over25nonkernel populations, fullsolver2010/0/0 and
-minimum26libraries/952artifact units PASS. Independent population/artifact
-rechecks retained; fresh kernel/merged source pending. Broad-v1 and fresh codec kernel-v1 queued behind target,
-aggregate-v18 and broad prerequisites; no new kernel build yet. Main aggregate
-v18 live after retained checker failures and repairs. No current
-consumer execution or speed/kernel-proof claim.
-Next: fresh host/six guards, actual runtime/UI/broad/kernel, root checker repair
-and integration. [Notes](docs/plan/notes/wasm-group-iso-presentation-codec.md).
-
-**Root-analysis admission (`WIP`, wasm-root-analysis-admission, 2026-12-10).**
-Isolated from primary5a9f8d8f7; active aggregate/group codec sources unchanged.
-Written reusable machine-rational root analysis and shared normalization/root
-budget, true pre-dense degree/address checks, numeric workspace accounting,
-checked count/isolation/refinement and explicit success/refusal scope. Legacy
-machine/bignum Sturm unchanged. Seven ordinary/native-reference/quota tests
-PASS7/0/0; all-target release check/Clippy and fullCAS2226/0/11 PASS.
-Actual test authority2237 matches execution; source619e14e2/binary56801395.
-Two isolated admission controls now running. No WASM exposure or speed claim.
-ADR4000 records semantics and scope; future conversion/publication work remains.
-Next: complete admission guard controls, consumer conversion/publication, then
-consumer/broad/kernel integration. [Notes](docs/plan/notes/wasm-root-analysis-admission.md).
-
-**Root binding (`WIP`, wasm-root-analysis-wire, 2026-12-10).**
-Isolated basef397ff8c8; original root/group/aggregate source frames untouched.
-Written nested count/isolate/approximate route over expression or coefficient
-input, and replacement of legacy outer isolation with admitted core. Conversion
-visits/payload, numeric input and root output share core allowance. Machine
-conversion declines without pool promotion. Fresh followup-v2 all-target release compilation/Clippy independently audited
-PASS;5focused and164fullhost tests PASS, independently audited/retained
-d2930779 over sourcea8191541. FullCAS building; no actual WASM result.
-36control harness tests PASS;3binding guards queued. Prior queued Clippy
-cancellation before refinements retained, no failure/pass inferred.
-Actual target-v1 waits native/guard success; HTTP8777 verified exact source.
-Broad-v1/kernel-v1 supervisors queued behind target/aggregate/broad success.
-Shared Node/browser cases and three UI examples written; JS/HTML parse PASS.
-ADR4000 binding contract appended; primary bundle unchanged.
-Next: native check/Clippy/focused/fullhost/fullCAS, guard controls, actual debug
-and release WASM/Node/browser/UI, broad/kernel and final integration.
-[Notes](docs/plan/notes/wasm-root-analysis-wire.md).
-
-**Native root domain (`WIP`, wasm-root-machine-domain, 2026-12-10).**
-Isolated child of root-wire5be9d8446; original runtime/control sources unchanged.
-Written typed WideInput refusal for promoted coefficient/scalar inputs and
-root-only normalization constant screening before arithmetic. Public standalone
-normalizer unchanged. Eight native focused tests written (one new ordinary
-scalar/refusal case); native all-target release compilation/Clippy PASS,
-CAS/host compile/Clippy and36harness tests PASS. Native focused8/0/0
-independently audited/retained93bae389. Fullhost164/0/0 and
-fullCAS2227/0/11 independently audited/retained PASS. Four of five guard
-deletions independently verified baseline1/killed1; output guard running.
-Parenta819 passed5focused/164host/fullCAS2226/0/11; those results do not cover
-this source. ADR4000 records native vs decoder boundaries.
-Target/broad/kernel waiters retired before build as superseded by component
-normalization20088479f; no runtime outcome inferred. Native guards continue.
-Next: finish remaining parent control; latest child actualWASM/broad/kernel and
-merged source validation. [Notes](docs/plan/notes/wasm-root-machine-domain.md).
-
-**Root scalar normalization (`WIP`, wasm-root-component-normalization, 2026-12-10).**
-Isolated child of8453aa720, native CAS/IR unchanged from hardened3dsource.
-Validated releaseWASM e4a5 accepted ordinary larger raw fraction components
-reducing to machine value; new decoder's direct i128 parsing needed compatibility
-follow-through. Written temporary normalization with component bit, shared work/
-payload and target-address admission, then checked nonpromoting demotion.
-Six host focused tests written;2new guard deletions and actual runtime cases
-added. All4CAS/host check/Clippy stages and native8focused PASS;
-36control harness tests PASS. Host6focused/fullhost/fullCAS pending.
-Seven controls and fresh target/broad/kernel waiters queued; HTTP8779 exact.
-Next: fresh host gates, guards, actual profiles/broad/kernel and integration.
-[Notes](docs/plan/notes/wasm-root-component-normalization.md).
-
-**Combined capability source (`WIP`, wasm-capability-integration, 2026-12-10).**
-Isolated integration of component-normalization916b5501b and group codecaaefe648a.
-Resolved playground modes, guide and353-suite registry from independently
-checked preview-v2/union-v4; regenerate catalog/PLAN. Main latest LRA/control
-and review/status evidence preserved. No full merged runtime/kernel pass.
-Parent validation continues independently; no primary pkg publication.
-Assembly44e0ee8ae committed61files. Registry/harness36 and hygiene-v2 PASS;
-shape/kernel projection checks skipped explicitly. Primary connected-binding
-repair05a52c5b4 copied exactly, including genuine regression fixture.
-Native followup-v1 source29cf29f6: all4check/Clippy and8focused native PASS,
-independently audited/retained7bfbffb9. FullCAS listing matches2298names/11ignored;
-not full execution. Remaining host-focused/full suites pending; requires196host
-name unions,11CASignored. Controls-v2 queued:11suites/13guard deletions.
-Actual debug/release target-v1 and broad-v1 queued behind native/controls.
-Expected UI324 derived from checked codec315 plus three root samples (9checks);
-HTTP8780 served source byte equality PASS, no actual browser result.
-Next: finish native/guards, actual debug/release WASM, broad,
-solver and kernel gates. [Notes](docs/plan/notes/wasm-capability-integration.md).
-
-**Matrix action adapter (`WIP`, wasm-matrix-action-wire, 2026-12-10).**
-Isolated child of native bridge94876122d; parent guard frame remains frozen.
-Written matrix_group action/order/check route with exact decimal sources,
-existing order codec, shared native construction/replay allowance, cumulative
-wire conversion/projection admission and expected-source binding. Distinguishes
-faithful vector group order from projective image order, native replay from
-kernel admission. Ten ordinary/genuine-receipt tests written, not executed.
-First check retired before Cargo (exit143) to add required replay/output
-tests and runtime cases; no validation outcome. Five suites/eight adapter
-guard deletions registered,36harness PASS. Shared actual runtime cases and
-three playground examples written; JS syntax PASS only. UI expected333.
-Control union366 independently verified, preserving every parent suite.
-Catalog54operations plus discovery;62examples/chips preserve parent59.
-UI333 derived from324+9, not an actual browser result.
-Fresh check-v2 native host release all-target compilation PASS1m45s, source/
-exit/log independently verified. Clippy PASS2m16s with warnings denied.
-Native-v1 terminal0:10focused/full206host independently PASS on99a286db.
-All196parent tests preserved plus10; executable60777978 retained. Native
-CAS/IR/arithmetic/Cargo bytes match parent2305CAS/11ignored frame. No child
-CAS rerun claim. Adapter5suites/8guards started; results pending. Target-v1 queued
-behind host0 and8adapter+9bridge+13combined guard successes. Both profiles,
-Node/Chromium/UI333 required. HTTP8781/CDP9230/bindgen preflight PASS setup
-only. Guards/actual WASM/broad remain unverified.
-Parent native bridge2305CAS/11ignored,18focused independently verified.
-Next: compile, inspect actual diagnostics, adapter guards/runtime cases/catalog,
-then full native/host, actual profiles and integration gates. No deployment.
-[Notes](docs/plan/notes/wasm-matrix-action-wire.md).
-
-**WASM expansion integration (`WIP`, 2026-12-11).**
-Corrected candidate 0873f7272 is imported into this commit: admitted Smith/Hermite
-normal forms, source-bound integral homology and their wire/UI routes, homology
-coefficient population guards, and native interval-endpoint canonicalization.
-Candidate frame b4589f2e actual debug/release independently PASS:Node8715,
-Chromium8715 andUI372 per profile. Complete26-library workspace independently
-PASS:8949passed/0failed/16ignored; kernel2654/0/1; CAS2344/0/11; WASM225/0/0.
-Explicit fullsolver2010/0/0 and all-target26 libraries/1067 artifact units independently
-PASS. Six front-door suites independently PASS:2+48+13+82+13+12=170 tests;
-frontier reference artifacts retained outside tracked inputs.
-Original copy-guard failures remain retained; two corrected copy probes each
-kill1test. Source bridges and two fresh publication/replay controls PASS, with
-no claim of a fresh all-native guard run. Exact reviewed code hashes preserved.
-Component lanes 88–95,97–99 close in this commit; their notes retain history.
-Primary package is still the older bundle until regeneration. Its ignored local
-TypeScript declarations omit CnfSession and the two CNF entry points present
-in JavaScript; regenerate all binding outputs together. No deployment claim.
-Earlier actual aggregate FAILED on 24fact-replay timeouts,2663not-run; later
-recipes were not executed. Warm samples do not clear that failure.
-Next: static integration checks/commit, regenerate complete primary package,
-actual primary Node/Chromium/UI checks, required final-source gates and genuine
-full just check. Keep receipts native replay, kernel_admitted:false.
-Broader user goal now requires all relevant workspace functionality; lane 100
-tracks top-down coverage, including a newly observed search wasm32 clock-type
-compile failure. Original candidate remains frozen for that separate check.
-[Evidence and remaining work](docs/plan/notes/wasm-integration-gates.md).
+On user-directed resume: **WSM-1** close source-qualified validation and diagnose
+workspace memory failures;**WSM-2** finish admitted typed sorts/models;
+**WSM-3** expose transformations/planning/lowering and lifting;**WSM-4** complete
+evidence/kernel workflows;**WSM-5** census and complete CAS families;
+**WSM-6** implement verification/property/EVM/machine/search/scenario consumers;
+**WSM-7** audit the complete package and final integration. Each route needs
+exact values,owning sorts,cumulative admission,source binding and replay.
+[Current state,module table and exit criteria](docs/plan/notes/wasm-roadmap-2026-12-12.md).
 
 ### SOL — Solver parity
 

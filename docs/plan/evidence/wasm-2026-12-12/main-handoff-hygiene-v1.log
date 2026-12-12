@@ -1,0 +1,9 @@
+  check-shape-duplicates.py --prebuilt: SKIPPED (no-binary)
+  A stale index answers about an OLD environment: a duplicate that landed
+  after the build reads as ABSENT. Rebuild to make this gate answer:
+    scripts/cargo-serialized.sh build --release -p axeyum-lean-kernel \
+      --example shape_search
+  kernel-dependency-projection staleness: SKIPPED (no live declaration count on hand)
+  Guard 7 was skipped, unavailable, or printed no coverage line this run --
+  not a finding about the projection either way.
+MERGE_HYGIENE|markers=0|adr_index=ok|generated=current|creal_steps_table=current|py_prelude_fields=current|shape_census=current|pinned_inventories=n/a-empty (no live pin sites; see the note above)|import_backlog=ok|production_provenance=ok|theorem_ledger_consistency=ok|shape_duplicates=skipped(no-binary)|partition_edges=ok|kernel_projection=not-answerable|PASS

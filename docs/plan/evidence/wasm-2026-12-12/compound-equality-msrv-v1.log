@@ -1,0 +1,26 @@
+    Checking axeyum-arith v0.1.0 (/nas3/data/axeyum/worktrees/wasm-compound-equality-2026-12-12/crates/axeyum-arith)
+    Checking axeyum-ir v0.1.0 (/nas3/data/axeyum/worktrees/wasm-compound-equality-2026-12-12/crates/axeyum-ir)
+    Checking axeyum-aig v0.1.0 (/nas3/data/axeyum/worktrees/wasm-compound-equality-2026-12-12/crates/axeyum-aig)
+    Checking axeyum-fp v0.1.0 (/nas3/data/axeyum/worktrees/wasm-compound-equality-2026-12-12/crates/axeyum-fp)
+    Checking axeyum-strings v0.1.0 (/nas3/data/axeyum/worktrees/wasm-compound-equality-2026-12-12/crates/axeyum-strings)
+    Checking axeyum-lean-kernel v0.1.0 (/nas3/data/axeyum/worktrees/wasm-compound-equality-2026-12-12/crates/axeyum-lean-kernel)
+    Checking axeyum-smtlib v0.1.0 (/nas3/data/axeyum/worktrees/wasm-compound-equality-2026-12-12/crates/axeyum-smtlib)
+    Checking axeyum-cas v0.1.0 (/nas3/data/axeyum/worktrees/wasm-compound-equality-2026-12-12/crates/axeyum-cas)
+    Checking axeyum-cnf v0.1.0 (/nas3/data/axeyum/worktrees/wasm-compound-equality-2026-12-12/crates/axeyum-cnf)
+warning: constant `WATCH_BYTES_ON_TARGET` is never used
+    --> crates/axeyum-cnf/src/proof_sat.rs:1790:7
+     |
+1790 | const WATCH_BYTES_ON_TARGET: usize = 12;
+     |       ^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: `#[warn(dead_code)]` on by default
+
+warning: `axeyum-cnf` (lib) generated 1 warning
+    Checking axeyum-bv v0.1.0 (/nas3/data/axeyum/worktrees/wasm-compound-equality-2026-12-12/crates/axeyum-bv)
+    Checking axeyum-query v0.1.0 (/nas3/data/axeyum/worktrees/wasm-compound-equality-2026-12-12/crates/axeyum-query)
+    Checking axeyum-rewrite v0.1.0 (/nas3/data/axeyum/worktrees/wasm-compound-equality-2026-12-12/crates/axeyum-rewrite)
+    Checking axeyum-egraph v0.1.0 (/nas3/data/axeyum/worktrees/wasm-compound-equality-2026-12-12/crates/axeyum-egraph)
+    Checking axeyum-solver v0.1.0 (/nas3/data/axeyum/worktrees/wasm-compound-equality-2026-12-12/crates/axeyum-solver)
+    Checking axeyum-lean-import v0.1.0 (/nas3/data/axeyum/worktrees/wasm-compound-equality-2026-12-12/crates/axeyum-lean-import)
+    Checking axeyum-wasm v0.1.0 (/nas3/data/axeyum/worktrees/wasm-compound-equality-2026-12-12/crates/axeyum-wasm)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2m 34s

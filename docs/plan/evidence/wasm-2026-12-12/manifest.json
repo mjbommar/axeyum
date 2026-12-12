@@ -1,0 +1,119 @@
+{
+  "recorded_at_utc": "2026-12-12T14:26:03.643922+00:00",
+  "goal_status": "paused",
+  "latest_implementation": "d50c8f5f2ce9047d0c115fc355c00e31b20cb3c9",
+  "portable_validation_source": "d3cb28ac99d4f980ccfb4962fae8e20a483586ea",
+  "records": [
+    {
+      "path": "typed-array-both-independent-audit-v1.json",
+      "sha256": "527cbc935b3d334c8c7f0560fba3192b2315e9b63d98b65a136c8e8f31f6af6c",
+      "bytes": 793
+    },
+    {
+      "path": "typed-array-runtime-v1-product-sources.json",
+      "sha256": "8e652b3eecbd06049e684691046d68210da788f65a6082cf936245df15549485",
+      "bytes": 314524
+    },
+    {
+      "path": "typed-array-runtime-v1-authority.json",
+      "sha256": "51f76594abcd4acf13def154d9b48900ef4782fd1371ae2623e0cda2801a1759",
+      "bytes": 4858
+    },
+    {
+      "path": "typed-array-runtime-debug-v1-receipt.json",
+      "sha256": "c14f35c9b1affbd2622c1efa28b2343dcbd99facec8e4c8db85c84db8b205f23",
+      "bytes": 9005
+    },
+    {
+      "path": "typed-array-runtime-release-v1-receipt.json",
+      "sha256": "65abd638663574752fb5a77d575f082955c0bfdf0e41f4a202ccf50970f594cd",
+      "bytes": 9044
+    },
+    {
+      "path": "array-admitted-controls-independent-audit-v1.json",
+      "sha256": "85e159e01e5592433812098e5e864eb00111d895008722e46e2c330dca587974",
+      "bytes": 338
+    },
+    {
+      "path": "array-native-controls-independent-audit-v1.json",
+      "sha256": "52bbdb0c6e20ec8284f7b7ebbb2c3a1496d5cde7eefc348b4db28bd8b385194d",
+      "bytes": 325
+    },
+    {
+      "path": "compound-equality-before-v1.log",
+      "sha256": "a82f0215ddff6b1c55026ef22ef6e9e278497d28bd08f1e89baacc9f73aa32d0",
+      "bytes": 2165
+    },
+    {
+      "path": "compound-equality-native-v1.log",
+      "sha256": "90933460b92a222e8d767974a3cb0d92caaf887c9beb5b0c65e803de1f8197d4",
+      "bytes": 26549
+    },
+    {
+      "path": "compound-equality-clippy-v1.log",
+      "sha256": "d37257cb4853fa5b5a9ac198204a8a00362b1959bff2bea129a36bbd11d58ad5",
+      "bytes": 301
+    },
+    {
+      "path": "typed-array-debug-build-v1.log",
+      "sha256": "3e5967ddf5945d999da11b6c6cc01344e5cb6ec7312976fccdb1093c99ef10ae",
+      "bytes": 3742
+    },
+    {
+      "path": "typed-array-runtime-debug-v1-node.log",
+      "sha256": "2c16c752a4ba3e0a214ce1630e3b49268b8dd7e74cd02aec60385bb463da15e4",
+      "bytes": 34
+    },
+    {
+      "path": "typed-array-runtime-debug-v1-browser.log",
+      "sha256": "88075e2cad193166a2146dfd86f205f7a068509e34daf429704e3edc1adf0a13",
+      "bytes": 36
+    },
+    {
+      "path": "typed-array-runtime-debug-v1-playground.log",
+      "sha256": "80f7c01178d0cff067541de0490ffc30f83f5f1fea81d82afa4756d6ba5d534a",
+      "bytes": 34
+    },
+    {
+      "path": "typed-array-release-build-v1.log",
+      "sha256": "0d703ac20c3ca5e07efc57ce125438b3153de34b4d6560cf38772a7c1839a337",
+      "bytes": 3723
+    },
+    {
+      "path": "typed-array-runtime-release-v1-node.log",
+      "sha256": "2c16c752a4ba3e0a214ce1630e3b49268b8dd7e74cd02aec60385bb463da15e4",
+      "bytes": 34
+    },
+    {
+      "path": "typed-array-runtime-release-v1-browser.log",
+      "sha256": "88075e2cad193166a2146dfd86f205f7a068509e34daf429704e3edc1adf0a13",
+      "bytes": 36
+    },
+    {
+      "path": "typed-array-runtime-release-v1-playground.log",
+      "sha256": "80f7c01178d0cff067541de0490ffc30f83f5f1fea81d82afa4756d6ba5d534a",
+      "bytes": 34
+    },
+    {
+      "path": "compound-equality-msrv-v1.log",
+      "sha256": "fc3538e9ec771168f66226af3143e91b3885de1465fb0067e403604e78730ab1",
+      "bytes": 2251
+    },
+    {
+      "path": "main-handoff-hygiene-v1.log",
+      "sha256": "fd9e5f7d108dc076b815b6bebd842be522ecfb2f194bcc881385a4413a533c20",
+      "bytes": 878
+    },
+    {
+      "path": "main-handoff-links-v1.log",
+      "sha256": "08356a9f631abbff50c3c75c8346ea0e64ec57fa9b985af2a0afaa7d19f36d05",
+      "bytes": 13
+    },
+    {
+      "path": "main-pinned-recount-v1.json",
+      "sha256": "ded4b5fb9efe9bb9ed6d2faf3a705602b4eb802fce6fc92b00f0cbfa4acef550",
+      "bytes": 5877
+    }
+  ],
+  "scope": "Copied completed audit results and logs; source frames differ. Pending jobs are not passes. Absolute paths in retained receipts identify host artifacts, not committed binaries."
+}
