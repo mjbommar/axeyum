@@ -48,13 +48,14 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::interpolant::symbols_of;
 use axeyum_aig::{AigLit, AigNode};
 use axeyum_bv::{BitLowering, lower_terms};
 use axeyum_cnf::{
     AletheCommand, BoolExpr, CnfClause, CnfFormula, CnfLit, CnfVar, propositional_interpolant,
     reachable_node_mask,
 };
-use axeyum_ir::{Op, Sort, SymbolId, TermArena, TermId, TermNode};
+use axeyum_ir::{Op, Sort, TermArena, TermId, TermNode};
 
 use crate::{CheckResult, SolverConfig, SolverError, check_auto, prove_qf_bv_unsat_alethe};
 
@@ -595,38 +596,6 @@ fn verify_interpolant(
     i_and_b.push(interpolant);
     i_and_b.extend_from_slice(b_assertions);
     matches!(check_auto(arena, &i_and_b, &config), Ok(CheckResult::Unsat))
-}
-
-/// Collects every free symbol appearing in any of `terms`.
-fn symbols_of(arena: &TermArena, terms: &[TermId]) -> BTreeSet<SymbolId> {
-    let mut out = BTreeSet::new();
-    let mut seen = BTreeSet::new();
-    for &term in terms {
-        collect_symbols(arena, term, &mut out, &mut seen);
-    }
-    out
-}
-
-fn collect_symbols(
-    arena: &TermArena,
-    term: TermId,
-    out: &mut BTreeSet<SymbolId>,
-    seen: &mut BTreeSet<TermId>,
-) {
-    if !seen.insert(term) {
-        return;
-    }
-    match arena.node(term) {
-        TermNode::Symbol(symbol) => {
-            out.insert(*symbol);
-        }
-        TermNode::App { args, .. } => {
-            for &arg in args {
-                collect_symbols(arena, arg, out, seen);
-            }
-        }
-        _ => {}
-    }
 }
 
 /// Collects every subterm `TermId` appearing in a set of terms.
