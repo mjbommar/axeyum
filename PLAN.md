@@ -116,7 +116,8 @@ unblocked item. Tracks may run in parallel, one lane per item.
 no coverage percentage, deployment or completion claim.
 Active worktree: wasm-source-functions-2026-12-11. New direct IR Build accepts
 function declarations/typed applications; native281/all-target Clippy PASS.
-Both-profile WASM build/Clippy running; direct-build runtime cases remain next.
+Both-profile WASM build/Clippy PASS. Direct-build release22333 checks per
+Node/Chromium and430UI PASS; debug88453 live, newest artifact audit pending.
 Prior product16d46f59d has the validated query workflow below.
 Source signatures, declaration-aware Apply nodes, supplied scalar interpretations
 and solver function-model projection feed admitted original query replay.
@@ -144,7 +145,7 @@ Frozen aac broad frame:2011 full solver tests/workspace build PASS; kernel809272
 still live and advanced to rat geometry. This old frame does not validate current
 IR changes. Workspace/frontdoor/frontier/repaired-predicate/ledger gates remain
 incomplete; main aggregate failed ledger replay.
-Next: direct-build portable/runtime checks and broad integration; remaining sorts/aggregate
+Next: direct-build debug/audits and broad integration; remaining sorts/aggregate
 congruence, rewrites/lowering, kernel APIs, CAS parity, consumers/search.
 [Evidence and next contracts](docs/plan/notes/wasm-topdown.md).
 

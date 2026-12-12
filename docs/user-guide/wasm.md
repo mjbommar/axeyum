@@ -102,6 +102,13 @@ const terms = JSON.parse(ir_json(JSON.stringify({
 })));
 ```
 
+Direct `build` requests also accept the same typed `functions` declarations as
+query sources. An `apply` node names a declaration index and earlier argument
+indices. The response reports `function_declarations` and `native_functions`;
+matching declarations/applications share native identities. Applications,
+including nullary calls, stay unevaluated here. Use query replay with supplied
+interpretations to evaluate them.
+
 Node references are zero-based positions in this request's `nodes` array and
 must name earlier nodes. The result preserves request positions while native
 canonical indices are diagnostic. Independent requests create independent

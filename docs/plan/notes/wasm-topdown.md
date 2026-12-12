@@ -1304,3 +1304,15 @@ Direct-build native gate89773 completed0:281passed/0failed/0ignored and all-targ
 Clippy PASS. Both-profile actual WASM build/target Clippy now run in the dedicated
 ir-function-build-v1-portable-gates job; runtime cases for direct construction
 remain next. Prior profile/runtime source16 evidence is kept separate.
+
+Direct-build runtime population:42 new shared assertions across Bool,201-bit Int,
+rational Real and129-bit BV, plus nullary and invalid-reference/arity/signature
+cases. Expected combined22333; updated capability node list retains its prior
+assertion count. Syntax checks PASS. Both-profile build/target Clippy4254
+completed0 with stable product hashes. Release runner59408 completed0:
+22333 Node/22333 Chromium and430 fresh UI PASS. Debug runner88453 is live and
+restores the measured release package. Authority:
+`/var/tmp/axeyum-wasm-ir-function-runtime-authority-v1.json`.
+User guide now documents direct functions declarations/application inspection and
+query replay for interpretation evaluation. Independent artifacts/population audit
+for this newest direct-build frame remains required.

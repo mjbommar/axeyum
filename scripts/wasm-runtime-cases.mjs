@@ -1,3 +1,4 @@
+import {checkIRFunctions} from './wasm-ir-function-cases.mjs';
 import {checkSourceFunctions} from './wasm-source-function-cases.mjs';
 import {checkFunctions} from './wasm-function-cases.mjs';
 import {checkAlgebraicModels} from './wasm-algebraic-model-cases.mjs';
@@ -2100,5 +2101,6 @@ export function checkRuntime(wasm) {
   checks += checkAlgebraicModels(wasm);
   checks += checkFunctions(wasm);
   checks += checkSourceFunctions(wasm);
+  checks += checkIRFunctions(wasm);
   return checks;
 }
