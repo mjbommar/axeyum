@@ -1144,3 +1144,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [6440](adr-6440-symbolic-fp-remainder-uses-modular-repeated-squaring.md) | Symbolic FP remainder uses modular repeated squaring | Accepted |
 | [6540](adr-6540-typed-fp-remainder-preserves-native-format-and-resource-boundaries.md) | Typed FP remainder preserves native format and resource boundaries | Accepted |
 | [6640](adr-6640-fp-min-max-completion-signs-are-explicit-native-inputs.md) | FP min/max completion signs are explicit native inputs | Accepted |
+| [6740](adr-6740-admitted-evaluation-reserves-flat-sequence-storage-before-growth.md) | Admitted evaluation reserves flat sequence storage before growth | Accepted |

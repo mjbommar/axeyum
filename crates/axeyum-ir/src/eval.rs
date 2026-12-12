@@ -378,8 +378,8 @@ pub fn eval_with_memo<S: std::hash::BuildHasher>(
 /// Uses the native evaluator body and admits node/memo/operand storage before
 /// growth. Algebraic arithmetic, comparison, copies and normalization are admitted.
 /// Scalar function interpretations use admitted numeric key comparison.
-/// Quantified and aggregate model domains remain explicitly unsupported by this
-/// entry; their legacy native evaluator routes are unchanged.
+/// Flat sequences over supported scalar elements admit vector storage and copies.
+/// Other aggregate and quantified domains remain explicitly unsupported.
 ///
 /// # Errors
 /// Returns ordinary evaluation errors or `IrError::AdmissionLimited`; no partial
@@ -1191,7 +1191,7 @@ fn apply(op: Op, vals: &[Value]) -> Result<Value, IrError> {
         // The empty sequence; its element key lives in the operator, not a value.
         Op::SeqEmpty(_) => Value::Seq(Vec::new()),
         // The one-element sequence `[x]` (the builder guarantees `x` is scalar).
-        Op::SeqUnit => Value::Seq(vec![vals[0].clone()]),
+        Op::SeqUnit => Admission::unbounded().sequence_unit(&vals[0])?,
         Op::SeqLen => match &vals[0] {
             Value::Seq(elements) => {
                 // Length as an `Int` (the shared `len` term). A length exceeding
@@ -1205,14 +1205,7 @@ fn apply(op: Op, vals: &[Value]) -> Result<Value, IrError> {
             // (never panic) if that invariant is somehow violated.
             _ => return Err(IrError::Unsupported("str.len of a non-sequence value")),
         },
-        Op::SeqConcat => match (&vals[0], &vals[1]) {
-            (Value::Seq(a), Value::Seq(b)) => {
-                let mut out = a.clone();
-                out.extend(b.iter().cloned());
-                Value::Seq(out)
-            }
-            _ => return Err(IrError::Unsupported("str.++ of non-sequence values")),
-        },
+        Op::SeqConcat => Admission::unbounded().sequence_concat(&vals[0], &vals[1])?,
         // Handled in `eval` (they bind a variable and enumerate its domain).
         Op::Forall(_) | Op::Exists(_) => {
             unreachable!("quantifiers are evaluated by enumeration in `eval`")

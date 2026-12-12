@@ -52,9 +52,11 @@ impl<'a> Admission<'a> {
             return Ok(());
         }
         let sort = arena.sort_of(term);
-        if !crate::value::admitted_scalar_sort(sort) {
+        let sequence_supported = matches!(sort, Sort::Seq(element)
+            if element.to_sort().is_some_and(crate::value::admitted_scalar_sort));
+        if !crate::value::admitted_scalar_sort(sort) && !sequence_supported {
             return Err(IrError::Unsupported(
-                "admitted ground scalar evaluation requires a supported scalar sort",
+                "admitted evaluation requires a supported scalar or flat sequence sort",
             ));
         }
         let bits = match arena.node(term) {
@@ -78,6 +80,27 @@ impl<'a> Admission<'a> {
         self.charge(1, 256, bits)
     }
     pub(super) fn canonical_copy(&mut self, value: &Value, sort: Sort) -> Result<Value, IrError> {
+        if self.bounded_mode()
+            && let Sort::Seq(key) = sort
+        {
+            let Value::Seq(elements) = value else {
+                return Err(IrError::Unsupported(
+                    "sequence assignment requires a sequence value",
+                ));
+            };
+            let element_sort = key
+                .to_sort()
+                .filter(|sort| crate::value::admitted_scalar_sort(*sort))
+                .ok_or(IrError::Unsupported(
+                    "sequence element sort is not admitted",
+                ))?;
+            self.vector(elements.len())?;
+            let mut output = Vec::with_capacity(elements.len());
+            for element in elements {
+                output.push(self.canonical_copy(element, element_sort)?);
+            }
+            return Ok(Value::Seq(output));
+        }
         if let Some(budget) = self.budget.as_deref_mut()
             && matches!(sort, Sort::Float { .. } | Sort::RoundingMode)
         {
@@ -98,6 +121,17 @@ impl<'a> Admission<'a> {
         if !self.bounded_mode() {
             return Ok(value.clone());
         }
+        if let Value::Seq(elements) = value {
+            self.vector(elements.len())?;
+            let mut copied = Vec::with_capacity(elements.len());
+            for element in elements {
+                if matches!(element, Value::Seq(_)) {
+                    return Err(IrError::Unsupported("nested sequences are not admitted"));
+                }
+                copied.push(self.copy(element)?);
+            }
+            return Ok(Value::Seq(copied));
+        }
         if let Value::RealAlgebraic(value) = value {
             Ok(Value::RealAlgebraic(
                 value
@@ -110,6 +144,29 @@ impl<'a> Admission<'a> {
         }
     }
 
+    pub(super) fn sequence_unit(&mut self, element: &Value) -> Result<Value, IrError> {
+        self.vector(1)?;
+        Ok(Value::Seq(vec![self.copy(element)?]))
+    }
+    pub(super) fn sequence_concat(
+        &mut self,
+        left: &Value,
+        right: &Value,
+    ) -> Result<Value, IrError> {
+        let (Value::Seq(left), Value::Seq(right)) = (left, right) else {
+            return Err(IrError::Unsupported("str.++ of non-sequence values"));
+        };
+        let count = left
+            .len()
+            .checked_add(right.len())
+            .ok_or_else(|| limit(Limit::AddressSpace))?;
+        self.vector(count)?;
+        let mut output = Vec::with_capacity(count);
+        for element in left.iter().chain(right) {
+            output.push(self.copy(element)?);
+        }
+        Ok(Value::Seq(output))
+    }
     pub(super) fn division_lookup(&mut self, assignment: &Assignment) -> Result<(), IrError> {
         if !self.bounded_mode() {
             return Ok(());
@@ -190,11 +247,18 @@ impl<'a> Admission<'a> {
                 Some(exponent) if exponent < 0 => 0,
                 _ => bits,
             },
-            Sort::Int | Sort::Real => bits,
+            Sort::Int | Sort::Real | Sort::Seq(_) => bits,
             _ => return Err(IrError::Unsupported("unadmitted scalar result sort")),
         };
         let span = bits.checked_add(output).ok_or_else(|| limit(Limit::Work))?;
-        let work = span.checked_mul(span).ok_or_else(|| limit(Limit::Work))?;
+        let work = if matches!(
+            op,
+            Op::SeqEmpty(_) | Op::SeqUnit | Op::SeqConcat | Op::SeqLen
+        ) {
+            span
+        } else {
+            span.checked_mul(span).ok_or_else(|| limit(Limit::Work))?
+        };
         let bytes = span
             .checked_add(7)
             .and_then(|v| v.checked_div(8))
@@ -202,7 +266,11 @@ impl<'a> Admission<'a> {
             .and_then(|v| v.checked_mul(8))
             .ok_or_else(|| limit(Limit::Storage))?;
         self.charge(work, bytes, output)?;
-        Ok(None)
+        match op {
+            Op::SeqUnit => self.sequence_unit(&values[0]).map(Some),
+            Op::SeqConcat => self.sequence_concat(&values[0], &values[1]).map(Some),
+            _ => Ok(None),
+        }
     }
 }
 fn value_bits(value: &Value) -> Result<u64, IrError> {
@@ -216,6 +284,14 @@ fn value_bits(value: &Value) -> Result<u64, IrError> {
             let (n, d) = value.component_bits();
             Ok(n.max(d))
         }
+        Value::Seq(elements) => elements.iter().try_fold(0_u64, |total, element| {
+            if matches!(element, Value::Seq(_)) {
+                return Err(IrError::Unsupported("nested sequences are not admitted"));
+            }
+            total
+                .checked_add(value_bits(element)?)
+                .ok_or_else(|| limit(Limit::Precision))
+        }),
         Value::RealAlgebraic(_) => Err(IrError::Unsupported(
             "algebraic operand needs admitted numeric operation",
         )),
@@ -361,6 +437,142 @@ fn real_operation(op: Op, values: &[Value], budget: &mut Budget) -> Result<Optio
 mod tests {
     use super::*;
     use crate::poly_big::admitted::Limits;
+
+    #[test]
+    fn admitted_sequences_match_native_empty_unit_concat_length_and_equality() {
+        let mut arena = TermArena::new();
+        let fp_bits = arena.bv_const(32, 0x7fc0_1234).unwrap();
+        let float = arena.fp_from_bits(fp_bits, 8, 24).unwrap();
+        let rm_bits = arena.bv_const(3, 7).unwrap();
+        let rounding = arena.rounding_mode_from_bits(rm_bits).unwrap();
+        for (sort, element) in [
+            (
+                crate::ArraySortKey::BitVec(18),
+                arena.bv_const(18, 0x0002_ffff).unwrap(),
+            ),
+            (crate::ArraySortKey::Bool, arena.bool_const(true)),
+            (crate::ArraySortKey::Int, arena.int_const(-7)),
+            (
+                crate::ArraySortKey::Real,
+                arena.real_const(Rational::integer(3)),
+            ),
+            (crate::ArraySortKey::Float { exp: 8, sig: 24 }, float),
+            (crate::ArraySortKey::RoundingMode, rounding),
+        ] {
+            let empty = arena.seq_empty(sort);
+            let unit = arena.seq_unit(element).unwrap();
+            let joined = arena.seq_concat(empty, unit).unwrap();
+            let doubled = arena.seq_concat(joined, unit).unwrap();
+            let length = arena.seq_len(doubled).unwrap();
+            let equal = arena.eq(joined, unit).unwrap();
+            for term in [empty, unit, joined, doubled, length, equal] {
+                let expected = crate::eval(&arena, term, &Assignment::new()).unwrap();
+                let actual = crate::eval_scalar_admitted(
+                    &arena,
+                    term,
+                    &Assignment::new(),
+                    &mut Budget::new(Limits::default()),
+                )
+                .unwrap();
+                assert_eq!(actual, expected);
+            }
+        }
+    }
+
+    #[test]
+    fn admitted_sequence_assignments_and_shared_concatenation_preserve_values() {
+        let mut arena = TermArena::new();
+        let symbol = arena.declare("text", Sort::string()).unwrap();
+        let variable = arena.var(symbol);
+        let character = arena.bv_const(18, 0).unwrap();
+        let unit = arena.seq_unit(character).unwrap();
+        let mut term = variable;
+        for _ in 0..64 {
+            term = arena.seq_concat(term, unit).unwrap();
+        }
+        let length = arena.seq_len(term).unwrap();
+        let mut assignment = Assignment::new();
+        assignment.set(
+            symbol,
+            Value::Seq(vec![
+                Value::Bv {
+                    width: 18,
+                    value: 0x0002_ffff
+                };
+                3
+            ]),
+        );
+        for root in [variable, term, length] {
+            let expected = crate::eval(&arena, root, &assignment).unwrap();
+            let actual = crate::eval_scalar_admitted(
+                &arena,
+                root,
+                &assignment,
+                &mut Budget::new(Limits::default()),
+            )
+            .unwrap();
+            assert_eq!(actual, expected);
+        }
+        assert_eq!(
+            crate::eval_scalar_admitted(
+                &arena,
+                length,
+                &assignment,
+                &mut Budget::new(Limits::default())
+            )
+            .unwrap(),
+            Value::Int(67)
+        );
+        let mut denied = Budget::new(Limits {
+            bytes: 512,
+            ..Limits::default()
+        });
+        assert!(matches!(
+            crate::eval_scalar_admitted(&arena, term, &assignment, &mut denied),
+            Err(IrError::AdmissionLimited(Limit::Storage))
+        ));
+    }
+
+    #[test]
+    fn admitted_sequence_storage_is_reserved_before_copy_and_concat() {
+        let input = Value::Seq(vec![Value::Bool(true); 8]);
+        for concatenate in [false, true] {
+            let mut denied = Budget::new(Limits {
+                bytes: 512,
+                ..Limits::default()
+            });
+            let mut admission = Admission::bounded(&mut denied);
+            let result = if concatenate {
+                admission.sequence_concat(&input, &input)
+            } else {
+                admission.copy(&input)
+            };
+            assert!(matches!(
+                result,
+                Err(IrError::AdmissionLimited(Limit::Storage))
+            ));
+            assert_eq!(denied.usage().bytes, 0);
+        }
+        let mut work_denied = Budget::new(Limits {
+            work: 0,
+            ..Limits::default()
+        });
+        assert!(matches!(
+            Admission::bounded(&mut work_denied).copy(&input),
+            Err(IrError::AdmissionLimited(Limit::Work))
+        ));
+        let mut nested_budget = Budget::new(Limits::default());
+        assert!(matches!(
+            Admission::bounded(&mut nested_budget).copy(&Value::Seq(vec![input.clone()])),
+            Err(IrError::Unsupported(_))
+        ));
+        let mut allowed = Budget::new(Limits::default());
+        let actual = Admission::bounded(&mut allowed)
+            .sequence_concat(&input, &input)
+            .unwrap();
+        assert_eq!(actual, Value::Seq(vec![Value::Bool(true); 16]));
+        assert!(allowed.usage().bytes >= 16 * 128);
+    }
 
     #[test]
     fn pow2_result_width_is_admitted_before_native_evaluation() {

@@ -2236,3 +2236,32 @@ not executed. Native/typed additions and ADR6640 remain uncommitted.
 Current min/max binding323 tests PASS,0failed/ignored/filtered,4.72s. FP/WASM
 all-target Clippy PASS,3170 terminal0. Native FP86 source gate remains applicable;
 no native edits since that run. Portable min/max remains pending.
+
+### 2026-12-12 flat-sequence admission foundation
+
+Prior turn committed9027da3f2; verified14 files. Frozen stable ff9027, source
+selection2484files including35runtime files; prospective29711=29609+102/UI430.
+Debug92573 build/targetClippy terminal0; debug runtime14696 started, reached glue.
+Release build started separately, still needs terminal poll. Merge hygiene started
+separately; pinned no-subject limitation remains applicable until new result.
+
+Typed string review found native admitted evaluator explicitly rejects Seq sorts.
+Before adding wire constructors/replay, ADR6740 extends admitted evaluation to
+flat sequences over supported scalar element keys. Node admission recognizes
+those sorts; vector slots reserved before copies/concat; per-element admitted
+copies preserve numeric policy; owning-sort canonicalization handles scalar
+sequence elements; checked bit sums/linear construction work. Native legacy and
+bounded routes share sequence helpers. Nested Seq values explicitly declined.
+First compilation failed because apply() lacks admission parameter; corrected by
+calling shared helpers with unbounded policy from legacy apply and bounded policy
+from operation(). Failed v1/v2 logs retained. Focused2 and initial full153/Clippy
+PASS. Strengthened512-byte fixture detects missing vector reservation via zero
+consumption; added assigned/shared concatenation and nested decline. Full153 v2
+PASS/Clippy (9.04s). Enriched same comparison test to all6 scalar element families
+(BV18,Bool,Int,Real,Float,rounding mode); full153 v3/Clippy51823 running. Changes
+uncommitted; native structural/control audit and typed string codecs/construction/
+model projection remain required. No new string browser API claimed.
+
+Final enriched sequence source full153 IR tests PASS,0failed/ignored/filtered,
+9.26s; all-targetIRClippy PASS,51823 terminal0. These native IR gates do not
+validate workspace consumers or yet-unimplemented typed string codecs.

@@ -130,15 +130,18 @@ Focused3 PASS including original query replay and construction-limit declines.
 Full binding320/FP+WASM Clippy PASS; ADR6540. Corrected cf70 remainder:
 both29609 Node/Chromium and430 UI PASS. Independent2483 selected product/34
 runtime source/artifact/log/package audit PASS. Parity control and independent
-exact-edit/population audit PASS. Native min/max explicit signs full86 PASS
-(150.53s),focused2/Clippy PASS; ADR6640. Typed fp_select/nullary completion
-registry added; focused structural/replay2 and native model projection1 PASS.
-Full binding323/FP+WASM Clippy PASS (4.72s). Shared102 runtime cases syntax
-PASS,prospective29711/430; portable min/max pending.
+exact-edit/population audit PASS. Native min/max explicit signs full86/focused2/Clippy PASS; ADR6640. Typed
+fp_select committed9027:full binding323/FP+WASM Clippy PASS, projection/replay
+covered. Frozen9027 debug build/targetClippy PASS; debug runtime14696 running,
+release building;35-file authority prospective29711/430. No portable select pass.
+Flat-sequence admitted evaluator foundation added, ADR6740:copy/concat reserves
+slots and per-element copies before growth. Earlier153 IR tests/Clippy PASS;
+enriched6-family full153/Clippy PASS (9.26s);
+typed strings and model projection remain next.
 
-Previous543b completion frame passed FP78/binding313/Clippy and both portable
-profiles29447/430 with independent source/artifact and isolated-control audits.
-Full records and ADR5940/6040 are in lane notes.
+
+Previous543b completion frame passed native/portable gates and audits; records
+and ADR5940/6040 are in lane notes.
 
 Earlier named/rational/integer/conversion/arithmetic/scalar frames and evidence
 are recorded in lane notes. Finite tests do not establish universal coverage.
