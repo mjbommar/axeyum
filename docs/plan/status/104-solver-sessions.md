@@ -5,6 +5,7 @@
 **Solver review B (`WIP`, solver-sessions, 2026-12-12).** See [lane B evidence](../notes/solver-review-b.md). All seven previously unpaired string SAT paths pass source replay in two release runs. The 57 flat passes remain separate. All seven altered assignments failed. Python retains 151 paired replays and gains 24 on 400 pinned paths. Word recovery rejects all 288 negative command trials and preserves 252 controls. Model output now excludes later constants. Bounded string core checks reject the former invalid singleton. Production matches 64/106 prototype categories. The strict gate reports 42 gaps. Scoped definitions and array depth pass 42 release controls. The new one-second paired run retains 175 SAT replays, adds 30 and leaves 19 unavailable. Leaf polling removed both worker timeouts in a fresh pair with 206 shared SAT replays. Investigate deadline overshoot, retired declarations, instance06141 and unchecked UNSAT.
 
 <!-- plan-section: landed-changes -->
+| 2026-12-12 | Wasm session parity | Verify scope and model responses in the compiled Node and browser runtime suite. |
 | 2026-12-12 | Function value queries | Evaluate requested applications using the defaults printed by the model accessors. |
 | 2026-12-12 | Complete unused functions | Fill visible unused function models from a typed default and refuse missing referenced interpretations. |
 | 2026-12-12 | Specialized scope matrix | Retain three release comparisons for scope and packed-string rendering and run Python replay checks. |

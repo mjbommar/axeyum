@@ -1,0 +1,11 @@
+source_revision=83183c991cb691f4f3d478c4e4ec70fd317d8bca
+rustc 1.97.0-nightly (f53b654a8 2026-04-30)
+wasm-bindgen 0.2.123
+v24.22.1
+Google Chrome for Testing 153.0.8010.12
+b5ecff1177fee3e63838aa02e57f87901bdcf76f14af0aab1e4872f810c17ba1  scripts/wasm-runtime-cases.mjs
+3956068770d90e60beb38379f7afd4227b0da8754116c73d8b91bd83192cda76  target/wasm32-unknown-unknown/release/axeyum_wasm.wasm
+4f88043c1208ac01b983356c6833402c56b63c19a62ba154bc32586b2022c431  axeyum_wasm_bg.wasm
+4f88043c1208ac01b983356c6833402c56b63c19a62ba154bc32586b2022c431  browser/web/axeyum_wasm_bg.wasm
+WASM runtime: 30401 checks passed
+{"status":"passed","checks":30401}

@@ -837,3 +837,21 @@ A nested Boolean-to-integer application agrees with the rendered
 model. The evaluation uses a temporary assignment and does not add
 to the solver's evidence model. Scripts without visible functions
 skip the request-term traversal.
+
+### WebAssembly scope and model parity
+
+The shared Wasm runtime suite covers retirement, differently typed
+historical models, a fresh application of an unused function and wide
+packed string rendering. The original reset control now requests
+global declarations explicitly.
+
+Built `axeyum-wasm` from `83183c991` using
+`cargo build --locked --release --target wasm32-unknown-unknown -p axeyum-wasm`.
+Generated Node and browser bindings with the locked wasm-bindgen
+version. Ran `scripts/check-wasm-runtime.cjs` against the Node module
+and served `scripts/check-wasm-runtime-browser.html` against the
+web module on loopback in headless Chromium. Each runtime passed
+30,401 assertions, including the nine new scope and model assertions.
+The [build digests and results](../../../bench-results/solver-review-20261212/b/wasm-scope.txt)
+record the browser and Node versions. This covers the actual Wasm
+binding and its JSON responses on those two runtimes.

@@ -228,6 +228,7 @@ export function checkRuntime(wasm) {
   const zero = JSON.parse(wasm.solve_smtlib_json('(declare-const x Int) (assert (> x 0)) (check-sat)', 0));
   equal(zero.status, 'unknown', 'zero budget');
   const session = JSON.parse(wasm.solve_smtlib_session_json(`
+    (set-option :global-declarations true)
     (declare-const x Int) (assert (= x 42)) (check-sat) (get-value (x))
     (push 1) (assert (= x 43)) (check-sat) (pop 1) (check-sat) (get-model)
     (reset-assertions) (assert (= x 43)) (check-sat) (get-value (x))
@@ -238,6 +239,36 @@ export function checkRuntime(wasm) {
   equal(r.filter(x => x.kind === 'values').map(x => x.values), [[['x', '42']], [['x', '43']]], 'model values');
   equal(r.find(x => x.kind === 'model').text.includes('define-fun'), true, 'model rendered');
   equal(r.at(-1), {kind: 'echo', text: '"done"'}, 'echo text');
+  const scoped = text => JSON.parse(wasm.solve_smtlib_session_json(text, 2000));
+  const retired = scoped('(push 1)(declare-const x Bool)(pop 1)(assert x)(check-sat)');
+  equal(retired.status, 'error', 'retired name cannot appear in a later assertion');
+
+  const history = scoped(`
+    (set-option :global-declarations false)(set-logic QF_UFLIA)
+    (push 1)(declare-const x Bool)(assert x)(check-sat)(get-model)(pop 1)
+    (declare-const x Int)(assert (= x 17))(check-sat)(get-model)`);
+  equal(history.status, 'ok', 'redeclaration session completed');
+  equal(history.responses.filter(x => x.kind === 'check-sat').map(x => x.status),
+    ['sat', 'sat'], 'redeclaration verdicts');
+  equal(history.responses.filter(x => x.kind === 'model').map(x => x.text),
+    ['(\n  (define-fun x () Bool true)\n)', '(\n  (define-fun x () Int 17)\n)'],
+    'historical models keep their own declaration types');
+
+  const unused = scoped(`
+    (set-logic QF_UF)(declare-fun f (Bool) Bool)(check-sat)
+    (get-model)(get-value ((f true)))`);
+  equal(unused.responses[1].text.includes('(define-fun f ((x!0 Bool)) Bool false)'), true,
+    'unused visible function has an interpretation');
+  equal(unused.responses[2].values, [['(f true)', 'false']], 'fresh application agrees with model');
+
+  const word = 'a'.repeat(32);
+  const wide = scoped(`
+    (set-logic QF_S)(declare-const s String)(assert (= s "${word}"))
+    (check-sat)(get-model)(get-value (s))`);
+  equal(wide.responses[0].status, 'sat', 'wide packed string verdict');
+  equal(wide.responses[1].text.includes(`(define-fun s () String "${word}")`), true,
+    'wide packed model contains a string literal');
+  equal(wide.responses[2].values, [['s', `"${word}"`]], 'wide value agrees with model');
   const assumptions = JSON.parse(wasm.solve_smtlib_session_json(`
     (declare-const p Bool) (check-sat-assuming (p (not p))) (check-sat)`, 2000));
   equal(assumptions.responses.map(x => x.status), ['unsat', 'sat'], 'temporary assumptions');
