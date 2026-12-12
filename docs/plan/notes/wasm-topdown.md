@@ -2022,3 +2022,12 @@ FP/WASM Clippy PASS on the dense-case-enriched source. Mixed Real/BV completion
 projection and original-source digest replay passed. Actual WASM execution,
 compiled population/source audit and isolated normalization/admission controls
 remain next; no new portable coverage claim.
+
+### FP-to-Real shared runtime prepared
+
+Added82 prospective runtime assertions: exact finite component strings, assigned
+zeros/dense FP128/reduced powers/custom exponent62, infinities/NaN completions,
+finite numeric unknown, NaN table identity across planning policies, missing and
+rejected models, metadata/resource declines, mixed Real/BV completions, namespace
+collision and digest preservation. JavaScript syntax PASS. Prospective total
+29529 (29447+82),UI430. Actual execution remains pending.
