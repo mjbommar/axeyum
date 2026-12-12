@@ -4834,6 +4834,49 @@ mod tests {
     }
 
     #[test]
+    fn estimated_and_exact_savings_floors_have_distinct_fallbacks() {
+        let mut arena = TermArena::new();
+        let x = arena.bv_var("x", 64).unwrap();
+        let low = arena.extract(7, 0, x).unwrap();
+        let full = lower_terms(&arena, &[low]).unwrap();
+        // Exactly 56 bits saved. Each threshold is inclusive and a miss at
+        // either stage must preserve the full bit and symbol lift maps.
+        let base = RangeDemandPolicy {
+            min_estimated_bits_avoided: 56,
+            min_exact_bits_avoided: 56,
+            ..permissive_range_policy()
+        };
+        let admitted = lower_terms_range_demanded(&arena, &[low], base).unwrap();
+        assert_eq!(
+            admitted.demand_stats().range_decision,
+            RangeDemandDecision::Applied
+        );
+        for (policy, reason) in [
+            (
+                RangeDemandPolicy {
+                    min_estimated_bits_avoided: 57,
+                    ..base
+                },
+                RangeDemandDecision::InsufficientEstimate,
+            ),
+            (
+                RangeDemandPolicy {
+                    min_exact_bits_avoided: 57,
+                    ..base
+                },
+                RangeDemandDecision::InsufficientExactSavings,
+            ),
+        ] {
+            let lowered = lower_terms_range_demanded(&arena, &[low], policy).unwrap();
+            assert_eq!(lowered.demand_stats().range_decision, reason);
+            assert!(!lowered.demand_stats().lowering_applied);
+            assert_eq!(lowered.term_bits(), full.term_bits());
+            assert_eq!(lowered.symbol_inputs(), full.symbol_inputs());
+            assert_eq!(lowered.roots(), full.roots());
+        }
+    }
+
+    #[test]
     fn range_demand_rejection_uses_unchanged_full_lowerer() {
         let mut arena = TermArena::new();
         let x = arena.bv_var("x", 8).unwrap();
