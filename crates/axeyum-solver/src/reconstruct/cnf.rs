@@ -166,7 +166,8 @@ impl ReconstructCtx {
             // Global gate aliases appear in every clause that refers to
             // them. Use a short private namespace and the same monotonic
             // counter. The kernel still checks and admits each definition.
-            let ns = self.kernel.name_str(self.kernel.anon(), "axG");
+            let anon = self.kernel.anon();
+            let ns = self.kernel.name_str(anon, "axG");
             let name = self.kernel.name_num(ns, self.next_id);
             self.next_id += 1;
             let prop = self.kernel.sort_zero();
