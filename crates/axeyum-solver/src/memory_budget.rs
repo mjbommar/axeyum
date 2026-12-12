@@ -749,6 +749,31 @@ pub(crate) fn clear_watchdog_for_test() {
     SAMPLER_OVERRIDE_BYTES.store(0, Ordering::Relaxed);
 }
 
+/// Run a test that fabricates memory pressure in a separate process.
+/// `WATCHDOG_LOCK` alone leaves ordinary solver calls in unrelated tests
+/// exposed to the fabricated limit. Require an exact, nonempty child run.
+#[cfg(all(test, feature = "full"))]
+pub(crate) fn ran_in_watchdog_child() -> bool {
+    const KEY: &str = "AXEYUM_TEST_WATCHDOG_CHILD";
+    let current = std::thread::current();
+    let name = current.name().expect("named libtest thread");
+    if std::env::var(KEY).as_deref() == Ok(name) {
+        return false;
+    }
+    let output = std::process::Command::new(std::env::current_exe().expect("test binary"))
+        .env(KEY, name)
+        .args(["--exact", name, "--test-threads=1"])
+        .output()
+        .expect("run watchdog test");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        output.status.success() && stdout.contains("test result: ok. 1 passed;"),
+        "watchdog child {name}: {stdout} {}",
+        String::from_utf8_lossy(&output.stderr),
+    );
+    true
+}
+
 /// Serializes every test that touches the process-global watchdog state, for
 /// the same reason [`PROBE_LOCK`] exists: the state is one word shared by the
 /// whole test binary, and two tests scripting it concurrently read each other's
@@ -1018,6 +1043,9 @@ mod watchdog_tests {
     /// that cannot fail to fire is as useless as one that cannot fire.
     #[test]
     fn the_watchdog_samples_and_trips_on_an_over_limit_reading() {
+        if ran_in_watchdog_child() {
+            return;
+        }
         let _lock = locked();
         let config = SolverConfig::default().with_memory_limit_mb(1024);
 
@@ -1077,6 +1105,9 @@ mod watchdog_tests {
     /// query would carry on allocating exactly as it did before this existed.
     #[test]
     fn a_nested_install_does_not_erase_the_outer_trip() {
+        if ran_in_watchdog_child() {
+            return;
+        }
         let _lock = locked();
         let config = SolverConfig::default().with_memory_limit_mb(1024);
         SAMPLER_OVERRIDE_BYTES.store(4096 * 1024 * 1024, Ordering::Relaxed);
@@ -1110,13 +1141,15 @@ mod watchdog_tests {
     #[cfg(target_os = "linux")]
     #[test]
     fn the_peak_resident_instrument_reads_a_real_high_water_mark() {
-        let peak = peak_resident_bytes().expect("Linux exposes VmHWM");
+        // Compare the peak with a *prior* observation. Other test threads
+        // can grow the process between the two status reads.
         let live = resident_bytes().expect("Linux exposes VmRSS");
+        let peak = peak_resident_bytes().expect("Linux exposes VmHWM");
         assert!(peak > 0, "a running process has a nonzero peak");
         // `peak >= live` is what a high-water mark ought to satisfy and it is
         // NOT what the kernel guarantees: measured here at VmHWM 171 630 592
         // against a live VmRSS of 171 716 608, 84 KiB (21 pages) BELOW. The two
-        // lines are read from one `/proc/self/status` but the kernel updates
+        // fields come from separate reads of `/proc/self/status`. Linux updates
         // the peak on its own accounting boundaries, so it trails a growing
         // process by a small, bounded amount. The tolerance is stated here
         // rather than the assertion being deleted, because the property that

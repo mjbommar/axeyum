@@ -5071,6 +5071,9 @@ mod memory_limit_tests {
     /// 28 800 constraints is 26.5 GB, which is what the kernel killed.
     #[test]
     fn a_multiplier_matrix_over_the_budget_is_refused_before_it_is_allocated() {
+        if crate::memory_budget::ran_in_watchdog_child() {
+            return;
+        }
         let _lock = WATCHDOG_LOCK
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -5120,6 +5123,9 @@ mod memory_limit_tests {
     /// fire and only a cooperative site can produce this verdict.
     #[test]
     fn a_tripped_watchdog_stops_the_collection_and_says_so() {
+        if crate::memory_budget::ran_in_watchdog_child() {
+            return;
+        }
         let _lock = WATCHDOG_LOCK
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -5164,6 +5170,9 @@ mod memory_limit_tests {
     /// collection, so this is the only caller that can distinguish the two.
     #[test]
     fn a_tripped_watchdog_stops_the_elimination_loop_itself() {
+        if crate::memory_budget::ran_in_watchdog_child() {
+            return;
+        }
         let _lock = WATCHDOG_LOCK
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -5208,6 +5217,9 @@ mod memory_limit_tests {
     /// a memory guard is most likely to have.
     #[test]
     fn a_budget_that_fits_decides_the_query_unchanged() {
+        if crate::memory_budget::ran_in_watchdog_child() {
+            return;
+        }
         let _lock = WATCHDOG_LOCK
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -5301,6 +5313,9 @@ mod memory_limit_tests {
     /// would have lost it for a caller who never asked for a memory bound.
     #[test]
     fn no_budget_admits_the_matrix_at_any_size() {
+        if crate::memory_budget::ran_in_watchdog_child() {
+            return;
+        }
         let _lock = WATCHDOG_LOCK
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -5878,6 +5893,9 @@ mod give_up_reason_tests {
     #[test]
     #[allow(clippy::too_many_lines)]
     fn each_producer_reports_its_own_reason() {
+        if crate::memory_budget::ran_in_watchdog_child() {
+            return;
+        }
         let _lock = WATCHDOG_LOCK
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
