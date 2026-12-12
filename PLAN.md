@@ -124,6 +124,8 @@ measured after it are **not ledger entries** and are listed separately:
 | 2026-12-12 | `5c6f9ee1d`, `53a6a0c5c`, `17d0f8061`, `d353b1c94` | Check objective rays and remaining budgets, cardinality sorts and MaxSAT witnesses. Require original Horn clauses for multi-predicate refutations. |
 | 2026-12-12 | `49b88464b`, `10da56954`, `837a50d60` | Check interpolant syntax, scan shared sort components once and replay offline cover proofs even for rows marked passed. |
 | 2026-12-12 | `4da8fc5a6` | Compare four native linear arithmetic paths over 1,296 formulas and retain 496 ground regression outcomes. |
+| 2026-12-12 | Sort and datatype lifetime | Retire lookup names and operators with their scope, preserve earlier terms and acknowledge explicit local mode. |
+| 2026-12-12 | Constant and function lifetime | Retire active name bindings and filter historical model declarations at each query. |
 | 2026-12-12 | Constant-array declaration guard | Preserve malformed source bindings for type checking and keep retired declarations visible to lifetime validation. |
 | 2026-12-12 | Declaration identity groundwork | Test ID-preserving unbinding and document parser and model projection dependencies before adoption. |
 | 2026-12-12 | Declaration scope matrix | Record 60 release observations across declaration kinds, stack transitions, options and model requests. |

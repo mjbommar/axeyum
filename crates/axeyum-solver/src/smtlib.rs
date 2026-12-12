@@ -4841,9 +4841,8 @@ fn apply_set_option(
         }
     }
     let set = match key {
-        // The parser already kept definitions and arena declarations global.
-        // Do not acknowledge false until arena names can also be retired.
-        ":global-declarations" if value == "true" => Ok(()),
+        // Parsing applies the declaration scope policy before execution.
+        ":global-declarations" if matches!(value, "true" | "false") => Ok(()),
         ":produce-models" => flag(&mut options.produce_models, key, value),
         ":produce-unsat-cores" => flag(&mut options.produce_unsat_cores, key, value),
         ":produce-proofs" => flag(&mut options.produce_proofs, key, value),
@@ -5045,7 +5044,8 @@ fn answer_get_model(
         detail,
     };
     let mut out = String::from("(\n");
-    for &symbol in script.model_declarations_at(query.index).0 {
+    let (symbols, functions) = script.model_declarations_at(query.index);
+    for &symbol in symbols.iter() {
         let (name, sort) = script.arena.symbol(symbol);
         let Some(value) = model
             .get(symbol)
@@ -5071,7 +5071,7 @@ fn answer_get_model(
         };
         let _ = writeln!(out, "  (define-fun {name} () {sort_text} {text})");
     }
-    for &func in script.model_declarations_at(query.index).1 {
+    for &func in functions.iter() {
         let Some(value) = model.function(func) else {
             continue;
         };

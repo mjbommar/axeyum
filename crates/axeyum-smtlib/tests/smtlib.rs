@@ -7067,3 +7067,58 @@ fn float_bit_reinterpret_rejects_overflow_and_invalid_components() {
         Value::Bool(true)
     );
 }
+
+#[test]
+fn scoped_sort_names_retire_with_their_datatype_operators() {
+    for close in ["(pop 1)", "(reset-assertions)"] {
+        for (declaration, invalid) in [
+            ("(declare-sort U 0)", "(declare-const x U)"),
+            (
+                "(declare-datatype D ((c (field Int))))",
+                "(declare-const x D)",
+            ),
+            (
+                "(declare-datatype D ((c (field Int))))",
+                "(assert (= (c 1) (c 1)))",
+            ),
+            (
+                "(declare-datatype D ((c (field Int))))",
+                "(assert (= (field true) 1))",
+            ),
+        ] {
+            let source = format!("(push 1){declaration}{close}{invalid}(check-sat)");
+            assert!(parse_script(&source).is_err(), "{source}");
+        }
+
+        let source = format!(
+            "(push 1)(declare-sort U 0)(declare-const x U)(check-sat)
+             {close}(declare-sort U 0)(declare-const x U)(check-sat)"
+        );
+        let script = parse_script(&source).unwrap();
+        let first = script.arena.symbol(script.model_symbols[0]).1;
+        let second = script.arena.symbol(script.model_symbols[1]).1;
+        assert_ne!(first, second);
+        assert!(matches!(first, Sort::Uninterpreted(_)));
+        assert!(matches!(second, Sort::Uninterpreted(_)));
+
+        let source = format!(
+            "(push 1)(declare-datatype D ((c (field Int))))
+             (assert (= (field (c 1)) 1))(check-sat)
+             {close}(declare-datatype D ((c (field Bool))))
+             (assert (field (c true)))(check-sat)"
+        );
+        let script = parse_script(&source).unwrap();
+        assert_eq!(script.arena.num_datatypes(), 2);
+        let active = script.arena.find_datatype("D").unwrap();
+        let current = script.arena.find_constructor("c").unwrap();
+        assert_eq!(script.arena.constructor_datatype(current), active);
+        assert_eq!(script.arena.constructor_fields(current)[0].1, Sort::Bool);
+        assert_eq!(script.arena.active_datatype_ids().count(), 1);
+        for &term in &script.assertions {
+            assert_eq!(
+                eval(&script.arena, term, &Assignment::new()).unwrap(),
+                Value::Bool(true)
+            );
+        }
+    }
+}

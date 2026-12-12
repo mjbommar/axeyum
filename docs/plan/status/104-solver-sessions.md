@@ -5,6 +5,8 @@
 **Solver review B (`WIP`, solver-sessions, 2026-12-12).** See [lane B evidence](../notes/solver-review-b.md). All seven previously unpaired string SAT paths pass source replay in two release runs. The 57 flat passes remain separate. All seven altered assignments failed. Python retains 151 paired replays and gains 24 on 400 pinned paths. Word recovery rejects all 288 negative command trials and preserves 252 controls. Model output now excludes later constants. Bounded string core checks reject the former invalid singleton. Production matches 64/106 prototype categories. The strict gate reports 42 gaps. Scoped definitions and array depth pass 42 release controls. The new one-second paired run retains 175 SAT replays, adds 30 and leaves 19 unavailable. Leaf polling removed both worker timeouts in a fresh pair with 206 shared SAT replays. Investigate deadline overshoot, retired declarations, instance06141 and unchecked UNSAT.
 
 <!-- plan-section: landed-changes -->
+| 2026-12-12 | Sort and datatype lifetime | Retire lookup names and operators with their scope, preserve earlier terms and acknowledge explicit local mode. |
+| 2026-12-12 | Constant and function lifetime | Retire active name bindings and filter historical model declarations at each query. |
 | 2026-12-12 | Constant-array declaration guard | Preserve malformed source bindings for type checking and keep retired declarations visible to lifetime validation. |
 | 2026-12-12 | Declaration identity groundwork | Test ID-preserving unbinding and document parser and model projection dependencies before adoption. |
 | 2026-12-12 | Declaration scope matrix | Record 60 release observations across declaration kinds, stack transitions, options and model requests. |
