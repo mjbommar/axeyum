@@ -211,6 +211,7 @@ fn lazy_ext_timeout_reports_refinement_counters() {
     let CheckResult::Unknown(reason) = result else {
         panic!("expected lazy-ext timeout unknown, got {result:?}");
     };
+    assert_eq!(reason.kind, axeyum_solver::UnknownKind::Timeout);
 
     assert!(
         reason

@@ -43,9 +43,10 @@ pub fn check_with_array_elimination<B: SolverBackend>(
     assertions: &[TermId],
     config: &SolverConfig,
 ) -> Result<CheckResult, SolverError> {
+    let deadline = config.timeout.and_then(|t| Instant::now().checked_add(t));
     let elimination = eliminate_arrays_counted(arena, assertions).map_err(map_elim_error)?;
-    let eliminated = elimination.assertions().to_vec();
-    let result = backend.check(arena, &eliminated, config)?;
+    let scoped = config_with_remaining_deadline(config, deadline);
+    let result = backend.check(arena, elimination.assertions(), &scoped)?;
 
     let CheckResult::Sat(model) = result else {
         return Ok(result);
@@ -93,10 +94,26 @@ pub fn check_qf_abv_lazy<B: SolverBackend>(
     assertions: &[TermId],
     config: &SolverConfig,
 ) -> Result<CheckResult, SolverError> {
+    let deadline = config.timeout.and_then(|t| Instant::now().checked_add(t));
     let elim = abstract_arrays_counted(arena, assertions).map_err(map_elim_error)?;
+    solve_array_abstraction(backend, arena, assertions, config, deadline, &elim)
+}
+
+fn solve_array_abstraction<B: SolverBackend>(
+    backend: &mut B,
+    arena: &mut TermArena,
+    assertions: &[TermId],
+    config: &SolverConfig,
+    deadline: Option<Instant>,
+    elim: &ArrayAbstraction,
+) -> Result<CheckResult, SolverError> {
     if !elim.had_arrays() {
         // No array constructs: nothing to abstract, solve directly.
-        return backend.check(arena, assertions, config);
+        return backend.check(
+            arena,
+            assertions,
+            &config_with_remaining_deadline(config, deadline),
+        );
     }
 
     // The select metadata references `arena`-held index terms; snapshot it into
@@ -124,7 +141,6 @@ pub fn check_qf_abv_lazy<B: SolverBackend>(
     // Index pairs whose congruence lemma has already been asserted; bounds the
     // loop and prevents re-adding the same lemma.
     let mut added: HashSet<(usize, usize)> = HashSet::new();
-    let deadline = config.timeout.and_then(|t| Instant::now().checked_add(t));
 
     loop {
         if past_deadline(deadline) {
@@ -157,7 +173,7 @@ pub fn check_qf_abv_lazy<B: SolverBackend>(
         let new_lemmas = violated_congruence_pairs(arena, &congruence_sites, &assignment, &added)?;
         if new_lemmas.is_empty() {
             // Model is select-consistent: project, replay, and return.
-            return project_replay_build(arena, &elim, assertions, &assignment);
+            return project_replay_build(arena, elim, assertions, &assignment);
         }
 
         for (i, j) in new_lemmas {
@@ -750,11 +766,12 @@ fn check_qf_abv_lazy_row_inner<B: SolverBackend>(
     config: &SolverConfig,
     warmth: RowWarmth,
 ) -> Result<CheckResult, SolverError> {
-    // If the eager elimination accepts the query, it (or the existing lazy
-    // select-congruence path built on it) already decides it — delegate and never
-    // change a decided verdict.
+    let deadline = config.timeout.and_then(|t| Instant::now().checked_add(t));
+    // Reuse the accepted abstraction, including its projection map.
     match abstract_arrays_counted(arena, assertions) {
-        Ok(_) => return check_qf_abv_lazy(backend, arena, assertions, config),
+        Ok(elim) => {
+            return solve_array_abstraction(backend, arena, assertions, config, deadline, &elim);
+        }
         Err(ArrayElimError::Ir(inner)) => return Err(SolverError::Backend(inner.to_string())),
         // The refused case: engage the lazy-ROW path below.
         Err(ArrayElimError::Unsupported(_)) => {}
@@ -765,10 +782,11 @@ fn check_qf_abv_lazy_row_inner<B: SolverBackend>(
     // case: hand it to the lazy-extensionality CEGAR path (diff-skolem witnesses +
     // on-demand select-congruence) instead of declining.
     let Some((substituted, defs)) = substitute_array_definitions(arena, assertions)? else {
-        return lazy_ext::check_qf_abv_lazy_ext(backend, arena, assertions, config, warmth);
+        return lazy_ext::check_qf_abv_lazy_ext(
+            backend, arena, assertions, config, warmth, deadline,
+        );
     };
 
-    let deadline = config.timeout.and_then(|t| Instant::now().checked_add(t));
     let replay = ReplayTargets {
         originals: assertions,
         defs: &defs,
@@ -2227,8 +2245,10 @@ impl SolverBackend for ArithDpllBackend {
         assertions: &[TermId],
         config: &SolverConfig,
     ) -> Result<CheckResult, SolverError> {
+        let deadline = config.timeout.and_then(|t| Instant::now().checked_add(t));
         let mut scratch = arena.clone();
-        crate::dpll_lia::check_with_arith_dpll(&mut scratch, assertions, config)
+        let scoped = config_with_remaining_deadline(config, deadline);
+        crate::dpll_lia::check_with_arith_dpll(&mut scratch, assertions, &scoped)
     }
 }
 
@@ -2249,11 +2269,21 @@ impl SolverBackend for UfliaDpllBackend {
         assertions: &[TermId],
         config: &SolverConfig,
     ) -> Result<CheckResult, SolverError> {
+        let deadline = config.timeout.and_then(|t| Instant::now().checked_add(t));
         let mut scratch = arena.clone();
-        match crate::uflia_online::check_qf_uflia_online(&mut scratch, assertions, config)? {
+        let scoped = config_with_remaining_deadline(config, deadline);
+        match crate::uflia_online::check_qf_uflia_online(&mut scratch, assertions, &scoped)? {
             CheckResult::Unknown(reason) if !is_budget_unknown_kind(reason.kind) => {
+                drop(scratch);
+                if past_deadline(deadline) {
+                    return Ok(CheckResult::Unknown(UnknownReason {
+                        kind: UnknownKind::Timeout,
+                        detail: "array scalar deadline before eager UF arithmetic".to_owned(),
+                    }));
+                }
                 let mut eager = arena.clone();
-                crate::check_with_uf_arithmetic(&mut eager, assertions, config)
+                let remaining = config_with_remaining_deadline(config, deadline);
+                crate::check_with_uf_arithmetic(&mut eager, assertions, &remaining)
             }
             result => Ok(result),
         }
@@ -2277,11 +2307,13 @@ impl SolverBackend for DeclaredSortEufBackend {
         assertions: &[TermId],
         config: &SolverConfig,
     ) -> Result<CheckResult, SolverError> {
+        let deadline = config.timeout.and_then(|t| Instant::now().checked_add(t));
         let mut scratch = arena.clone();
+        let scoped = config_with_remaining_deadline(config, deadline);
         Ok(crate::euf_egraph::check_qf_uf_with_config(
             &mut scratch,
             assertions,
-            config,
+            &scoped,
         ))
     }
 }
@@ -3344,6 +3376,7 @@ fn check_scalar_abstraction<B: SolverBackend>(
     assertions: &[TermId],
     config: &SolverConfig,
 ) -> Result<CheckResult, SolverError> {
+    let deadline = config.timeout.and_then(|t| Instant::now().checked_add(t));
     let mut flattened = Vec::new();
     for &assertion in assertions {
         collect_positive_conjuncts(arena, assertion, &mut flattened);
@@ -3372,11 +3405,21 @@ fn check_scalar_abstraction<B: SolverBackend>(
         backend,
         arena,
         &flattened,
-        config,
+        &config_with_remaining_deadline(config, deadline),
         Duration::from_millis(SCALAR_LOCAL_SEARCH_PROBE_MS),
     ) {
-        Ok(result) => Ok(result),
-        Err(_) => backend.check(arena, &flattened, config),
+        // A soundness alarm during model reconstruction must reach the caller.
+        Err(SolverError::Unsupported(_)) => {
+            let Some(remaining) = crate::auto::config_with_remaining_timeout(config, deadline)
+            else {
+                return Ok(CheckResult::Unknown(UnknownReason {
+                    kind: UnknownKind::Timeout,
+                    detail: "array scalar deadline before unprocessed retry".to_owned(),
+                }));
+            };
+            backend.check(arena, &flattened, &remaining)
+        }
+        result => result,
     }
 }
 
@@ -3594,9 +3637,10 @@ fn check_row_cegar<B: SolverBackend>(
 
     for round in 0..MAX_ROW_ROUNDS {
         if past_deadline(deadline) {
-            return Ok(row_unknown(
-                "lazy-ROW deadline exceeded before refinement converged".to_owned(),
-            ));
+            return Ok(CheckResult::Unknown(UnknownReason {
+                kind: UnknownKind::Timeout,
+                detail: "lazy-ROW deadline exceeded before refinement converged".to_owned(),
+            }));
         }
         note_abv(|stats| stats.cegar_rounds += 1);
         let round_config = config_with_remaining_deadline(config, deadline);

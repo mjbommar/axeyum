@@ -3666,3 +3666,40 @@ fn grouped_congruence_scan_honours_already_added() {
         "suppressing one already-added pair must remove exactly that pair"
     );
 }
+
+#[test]
+fn scalar_replay_alarm_is_not_retried_as_an_unsupported_reduction() {
+    struct FalseWitness(usize);
+
+    impl crate::SolverBackend for FalseWitness {
+        fn capabilities(&self) -> crate::Capabilities {
+            crate::Capabilities {
+                name: "deliberately invalid model".to_owned(),
+                produces_models: true,
+                complete: false,
+            }
+        }
+
+        fn check(
+            &mut self,
+            _: &TermArena,
+            _: &[TermId],
+            _: &SolverConfig,
+        ) -> Result<CheckResult, SolverError> {
+            self.0 += 1;
+            Ok(CheckResult::Sat(crate::Model::new()))
+        }
+    }
+
+    let mut arena = TermArena::new();
+    let contradiction = arena.bool_const(false);
+    let mut backend = FalseWitness(0);
+    let result = super::check_scalar_abstraction(
+        &mut backend,
+        &mut arena,
+        &[contradiction],
+        &SolverConfig::default(),
+    );
+    assert!(matches!(result, Err(SolverError::Backend(_))));
+    assert_eq!(backend.0, 1);
+}

@@ -34,6 +34,7 @@ impl ExtProgress<'_> {
 }
 
 fn ext_unknown_with_progress_note(
+    kind: super::UnknownKind,
     detail: &str,
     progress: ExtProgress<'_>,
     note: Option<String>,
@@ -42,7 +43,10 @@ fn ext_unknown_with_progress_note(
         Some(note) => format!("{}, {note}", progress.fields()),
         None => progress.fields(),
     };
-    ext_unknown(format!("{detail} ({fields})"))
+    CheckResult::Unknown(UnknownReason {
+        kind,
+        detail: format!("{detail} ({fields})"),
+    })
 }
 
 fn ext_contextual_unknown_note(
@@ -95,8 +99,8 @@ pub(super) fn check_qf_abv_lazy_ext<B: SolverBackend>(
     assertions: &[TermId],
     config: &SolverConfig,
     warmth: RowWarmth,
+    deadline: Option<Instant>,
 ) -> Result<CheckResult, SolverError> {
-    let deadline = config.timeout.and_then(|t| Instant::now().checked_add(t));
     let mut ctx = RowCtx::default();
 
     // Abstract: array-eq atoms -> fresh Bool flags, selects -> fresh BV sites.
@@ -194,6 +198,7 @@ fn ext_cegar_loop<B: SolverBackend>(
                 other => other.note(),
             };
             return Ok(ext_unknown_with_progress_note(
+                super::UnknownKind::Timeout,
                 "lazy-extensionality deadline exceeded before refinement converged",
                 ExtProgress {
                     round,
@@ -262,6 +267,7 @@ fn ext_cegar_loop<B: SolverBackend>(
         other => other.note(),
     };
     Ok(ext_unknown_with_progress_note(
+        super::UnknownKind::Incomplete,
         &format!("lazy-extensionality refinement did not converge within {MAX_ROW_ROUNDS} rounds"),
         ExtProgress {
             round: MAX_ROW_ROUNDS,

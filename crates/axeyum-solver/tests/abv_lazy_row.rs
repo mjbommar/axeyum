@@ -367,3 +367,22 @@ fn lazy_row_agrees_with_eager_on_small_array_defs() {
     assert!(sat > 0, "expected at least one SAT array-def case");
     assert!(unsat > 0, "expected at least one UNSAT array-def case");
 }
+
+#[test]
+fn accepted_array_abstraction_is_built_once() {
+    let mut arena = TermArena::new();
+    let array = arena.array_var("array", 16, 8).unwrap();
+    let index = arena.bv_var("index", 16).unwrap();
+    let value = arena.bv_const(8, 7).unwrap();
+    let read = arena.select(array, index).unwrap();
+    let root = arena.eq(read, value).unwrap();
+    let mut backend = SatBvBackend::new();
+    let _guard = axeyum_solver::AbvStatsGuard::enable();
+    let result =
+        check_qf_abv_lazy_row(&mut backend, &mut arena, &[root], &SolverConfig::default()).unwrap();
+    let CheckResult::Sat(model) = result else {
+        panic!("expected read witness")
+    };
+    assert!(axeyum_solver::check_model(&arena, &[root], &model).unwrap());
+    assert_eq!(axeyum_solver::last_abv_stats().array_reduction_calls, 1);
+}

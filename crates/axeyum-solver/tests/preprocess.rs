@@ -678,3 +678,17 @@ fn front_door_preprocessed_model_carries_the_function_interpretation() {
     );
     assert_model_satisfies(&arena, &model, &originals);
 }
+
+#[test]
+fn expired_preprocessing_does_not_dispatch_to_a_backend_that_ignores_timeouts() {
+    let mut arena = TermArena::new();
+    let root = arena.bool_const(true);
+    let mut backend = CannedWitnessBackend {
+        model: axeyum_solver::Model::new(),
+    };
+    let config = SolverConfig::default().with_timeout(std::time::Duration::ZERO);
+    let result = check_with_preprocessing(&mut backend, &mut arena, &[root], &config).unwrap();
+    assert!(
+        matches!(result, CheckResult::Unknown(reason) if reason.kind == axeyum_solver::UnknownKind::Timeout)
+    );
+}

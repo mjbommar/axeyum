@@ -85,38 +85,51 @@ fn check_with_preprocessing_impl<B: SolverBackend>(
     config: &SolverConfig,
     local_search_timeout: Option<Duration>,
 ) -> Result<CheckResult, SolverError> {
-    // The reduction itself lives in `reduce_to_fixpoint` (ADR-1811: one home for
-    // word-level preprocessing). This entry point runs it to the module's own cap.
-    //
-    // `deadline: None` is deliberate and preserves this path's behaviour exactly:
-    // `check_with_preprocessing` has never polled a clock inside the reduction, and
-    // ADR-1811 step 3 lands the merge as a pure refactor plus ONE added witness
-    // kind. The front door supplies a real deadline (`auto.rs`); wiring
-    // `config.timeout` in here would turn some of today's `sat` into `unknown` and
-    // is a separate, measured change.
-    let (reduced, trail) = match reduce_to_fixpoint(arena, assertions, None, MAX_PREPROCESS_ROUNDS)?
-    {
-        Some(reduced) => reduced,
-        // Unreachable with `deadline: None`; degrade to the unreduced query rather
-        // than inventing a verdict, since preprocessing is only ever an optimization.
-        None => (assertions.to_vec(), ModelReconstructionTrail::new()),
+    // Reduction, local probing and the backend spend one wall-clock budget.
+    let deadline = config.timeout.and_then(|t| Instant::now().checked_add(t));
+    let expired = |stage: &str| {
+        CheckResult::Unknown(crate::UnknownReason {
+            kind: crate::UnknownKind::Timeout,
+            detail: format!("preprocessing deadline {stage}"),
+        })
+    };
+    let Some((reduced, trail)) =
+        reduce_to_fixpoint(arena, assertions, deadline, MAX_PREPROCESS_ROUNDS)?
+    else {
+        return Ok(expired("during reduction"));
     };
 
     let mut local_search_detail = None;
     if let Some(timeout) = local_search_timeout {
-        let mut probe_config = config.clone();
-        probe_config.timeout = Some(match config.timeout {
+        let Some(mut probe_config) = crate::auto::config_with_remaining_timeout(config, deadline)
+        else {
+            return Ok(expired("before local search"));
+        };
+        probe_config.timeout = Some(match probe_config.timeout {
             Some(config_timeout) => config_timeout.min(timeout),
             None => timeout,
         });
         match crate::pbls::solve_local_search(arena, &reduced, &probe_config)?.result {
             CheckResult::Sat(model) => {
-                return replay_preprocessed_model(
-                    arena,
-                    assertions,
-                    &trail,
-                    &model.to_assignment(),
-                );
+                // Local search binds only variables still reachable after
+                // reduction. A free parameter of an eliminated definition
+                // (e.g. y in x = y) can disappear from every reduced root.
+                // Supply scalar defaults before reverse definitions overwrite
+                // eliminated symbols. Original replay remains mandatory.
+                let mut assignment = model.to_assignment();
+                for (symbol, _, sort) in arena.symbols() {
+                    if matches!(
+                        sort,
+                        axeyum_ir::Sort::Bool
+                            | axeyum_ir::Sort::Int
+                            | axeyum_ir::Sort::BitVec(1..=128)
+                    ) && assignment.get(symbol).is_none()
+                        && let Some(value) = axeyum_ir::well_founded_default(arena, sort)
+                    {
+                        assignment.set(symbol, value);
+                    }
+                }
+                return replay_preprocessed_model(arena, assertions, &trail, &assignment);
             }
             CheckResult::Unknown(reason) => {
                 local_search_detail = Some(reason.detail);
@@ -125,7 +138,10 @@ fn check_with_preprocessing_impl<B: SolverBackend>(
         }
     }
 
-    let result = backend.check(arena, &reduced, config)?;
+    let Some(remaining) = crate::auto::config_with_remaining_timeout(config, deadline) else {
+        return Ok(expired("before backend"));
+    };
+    let result = backend.check(arena, &reduced, &remaining)?;
     let CheckResult::Sat(model) = result else {
         return Ok(match (result, local_search_detail) {
             (CheckResult::Unknown(mut reason), Some(detail)) => {
