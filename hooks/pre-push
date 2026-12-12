@@ -651,12 +651,14 @@ export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$GATE_ROOT/target}"
   #   evidence_lia_cert       — arithmetic UNSAT certificates re-check, and a
   #   evidence_bv2nat_cert      tampered one is REJECTED.
   #
-  # `--features full` is LOAD-BEARING on every one: all four are
+  #   finite_review           — compare direct BV decisions and source checks.
+  #
+  # `--features full` is LOAD-BEARING on every one. These suites are
   # `#![cfg(feature = "full")]`, so without it each compiles to an empty binary
   # that prints "running 0 tests ... ok". `gated_test` fails on a zero count, so
   # that trap is mechanised rather than remembered.
   for suite in capabilities deep_nesting_no_abort \
-               evidence_lia_cert evidence_bv2nat_cert; do
+               evidence_lia_cert evidence_bv2nat_cert finite_review; do
     gated_test "integration: $suite" \
       cargo test -p axeyum-solver --features full --quiet --test "$suite"
   done
