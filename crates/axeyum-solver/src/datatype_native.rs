@@ -1115,6 +1115,10 @@ fn collect_ackermann_groups(
     // Validate BEFORE declaring anything, so a refusal leaves the arena clean.
     for (&func, sites) in &groups {
         let (_, _, result) = arena.function(func);
+        // Exact datatype results must not fall through to the composite
+        // sort refusal below. Keep the inner test isolated for ADR-1946's
+        // mutation control.
+        #[allow(clippy::collapsible_match)]
         match result {
             // A DATATYPE-VALUED RESULT (ADR-1946). The witness is a fresh free
             // variable of this datatype, so the tag/field expansion has to be
@@ -1127,14 +1131,15 @@ fn collect_ackermann_groups(
             // side, and it keeps the whole pass's invariant in one sentence:
             // every datatype this pass introduces or compares is exactly
             // encoded.
-            Sort::Datatype(dt) if datatype_expansion_is_exact(arena, dt) => {}
-            Sort::Datatype(_) => {
-                return Err(unsupported(
-                    "an uninterpreted function whose RESULT datatype's expansion is not \
-                     exact (its Ackermann witness is a fresh datatype variable, and two \
-                     such witnesses cannot be compared exactly, so the congruence \
+            Sort::Datatype(dt) => {
+                if !datatype_expansion_is_exact(arena, dt) {
+                    return Err(unsupported(
+                        "an uninterpreted function whose RESULT datatype's expansion is not \
+                         exact (its Ackermann witness is a fresh datatype variable, and two \
+                         such witnesses cannot be compared exactly, so the congruence \
                          consequent would not be the one the axiom states)",
-                ));
+                    ));
+                }
             }
             // An array over a datatype, or any other sort that mentions one
             // without being one. The witness would be array-sorted and the
