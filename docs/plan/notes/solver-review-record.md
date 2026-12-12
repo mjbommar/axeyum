@@ -1705,3 +1705,15 @@ Maximum worker RSS was 81,796 KiB on the array/BV case
 untraced solve time was −0.67 ms, so the run does not resolve the
 cost of instrumentation. RSS measures a whole worker and cannot
 identify the stage with the highest allocation.
+
+The [same-revision proof sweep](../../../bench-results/solver-review-c/joint/stack-abc-evidence/families.tsv)
+verified 73 of the 88 source-bound reports. All 88 paths and digests
+match the integrated release archive and the previous proof sweep.
+Every report kind, fresh verification status and export presence agrees
+with the prior proof sweep. Eight sources still lack faithful lowering.
+Seven return UNSAT without a report certificate. The 19 exports and the
+33 passed direct clausal controls overlap the 73 source-bound reports.
+All changed-source and damaged-proof controls required by the driver
+passed. The two slowest report workers took 28.88 and 28.52 s on the
+linear real fixtures despite the 3 s solver parameter. That parameter
+does not cover all report generation, reconstruction and checking work.
