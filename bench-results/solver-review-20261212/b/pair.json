@@ -1,0 +1,82 @@
+{
+  "counts": {
+    "always_replayed_sat": 56,
+    "always_source_word_replayed_sat": 7,
+    "duplicate_input": 1,
+    "nested_decisions": 1,
+    "stable_single_route_replay": 54
+  },
+  "distinct_inputs": 220,
+  "exceptions": [
+    {
+      "classes": [
+        "sat-flat-passed"
+      ],
+      "final_routes": [
+        "qf-bv"
+      ],
+      "flags": [
+        "duplicate_input"
+      ],
+      "paths": [
+        "corpus/regression/cvc5/qf_s/cvc5__cli__regress0__strings__escchar.smt2",
+        "corpus/regression/cvc5/qf_s/cvc5__cli__regress0__strings__escchar_25.smt2"
+      ],
+      "sha256": "08ab2a3b94ee300c66804b40cb9f572f1009acd38c25b336ed8c79ea965c070d",
+      "unknown_kinds": []
+    },
+    {
+      "classes": [
+        "sat-flat-passed"
+      ],
+      "final_routes": [
+        "q:skolem-qf"
+      ],
+      "flags": [
+        "nested_decisions"
+      ],
+      "paths": [
+        "corpus/regression/uflia_induction/unguarded_int_nonneg.smt2"
+      ],
+      "sha256": "2e07e7fb6fe1c2d5cf14d2530ce5123ce9d5f0dd37cd2f58ed7b91198945ac2b",
+      "unknown_kinds": []
+    }
+  ],
+  "human_preferences": 0,
+  "inputs": [
+    {
+      "archive": "words1.jsonl.gz",
+      "archive_sha256": "1a9993ff6610546c50b1f9f851074d735dca5bed250cf21fa7bb74aba2e5a844",
+      "binary_sha256": "378b785c0d8218bf029877fc958ed1a3fa24bdfee43f05eca363eed4c543bb73",
+      "categories": {
+        "error": 55,
+        "sat-flat-passed": 57,
+        "sat-source-word-passed": 7,
+        "unknown": 14,
+        "unsat-unchecked": 88
+      },
+      "paths": 221,
+      "revision": "62a93a5cbbf3a86aa9751ad69b9b89782288f6f0",
+      "source_words": true,
+      "worker_policy": "axeyum-environment-cleared-v1"
+    },
+    {
+      "archive": "words2.jsonl.gz",
+      "archive_sha256": "49293bbf82d6f5364267b4e085aa96e6a5ec63ef64d1af4510674d3f5b615f03",
+      "binary_sha256": "378b785c0d8218bf029877fc958ed1a3fa24bdfee43f05eca363eed4c543bb73",
+      "categories": {
+        "error": 55,
+        "sat-flat-passed": 57,
+        "sat-source-word-passed": 7,
+        "unknown": 14,
+        "unsat-unchecked": 88
+      },
+      "paths": 221,
+      "revision": "62a93a5cbbf3a86aa9751ad69b9b89782288f6f0",
+      "source_words": true,
+      "worker_policy": "axeyum-environment-cleared-v1"
+    }
+  ],
+  "purpose": "inspected regression diagnostics",
+  "training_approved": false
+}
