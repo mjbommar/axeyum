@@ -436,3 +436,24 @@ distinct in telemetry. In particular, an unsupported response, a batch
 failure and a silent command have different effects. Do not treat a
 missing model after unknown as a negative preference or fabricate an
 assignment to improve transcript agreement.
+
+### Recheck the archived sessions
+
+Install this checkout's locked release wheel in an isolated environment.
+Run from the repository root.
+
+```sh
+python3 -m unittest scripts.tests.test_solver_review_sessions
+python3 scripts/solver-review-sessions.py
+python3 scripts/solver-review-sessions.py --require-contract
+```
+
+The first command exercises four negative-control tests covering missing
+data, drift, instability and invalid cores. The default replay exits 0 when
+the pinned archives and contract match, all 107 prefixes reproduce their
+recorded response categories twice and all 48 string cores are valid.
+The strict invocation exits 1 on the same build because 44 of 106 comparable
+categories disagree with the prototype. Neither mode authorizes training or
+certifies arbitrary response payloads. The observed native extension SHA-256
+was `1f4ffa172e10506c66b2067c4d951e56020fe420ab7009a94ced48710d68fcaa`.
+Record the emitted digest when comparing another build.
