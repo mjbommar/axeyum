@@ -354,8 +354,7 @@ pub fn maximize_lia_with_config(
             // report it as undecided rather than a wrong optimum.
             return Ok(OptOutcome::Unknown(timed_out_reason()));
         }
-        let half = i128::try_from(hi.abs_diff(lo) / 2).expect("half of an i128 bracket fits i128");
-        let mid = lo + half;
+        let mid = lo.midpoint(hi);
         match objective_ge(
             arena,
             assertions,
