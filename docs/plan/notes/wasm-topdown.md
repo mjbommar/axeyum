@@ -2605,3 +2605,19 @@ namespace identities(2),variable aliases,digest equality,response byte sink and
 ceilings. Snapshots only;record three relevant source hashes per build/run.
 Root stays frozen until control completion. V2 build/runtime frame follows;
 no whole-profile portable pass or deployment claim.
+
+Portable release build18631 terminal0:release8m54s,target Clippy0.64s. Both v1
+portable build coordinators passed. New65-case focused Node run passed; full
+v1 debug runtime failed only at old exact method catalog fixture. Correction
+committed4a9697b89 (4 files verified). V2 prospective manifests/helpers prepared:
+`/var/tmp/axeyum-wasm-export-runtime-v2-{authority,product-sources}.json`,
+2491selected product/37runtime hashes,29924expected per profile plus430UI.
+Selected product comparison e81->4a9697 proves only wasm-query-cases.mjs changed.
+Frozen validation root cannot advance until wire74479 terminal;no v2 runtime
+claim yet.
+
+Installed missing wasm32 standard library for existing Rust1.88 toolchain.
+MSRV target check52903 terminal0,log
+`/var/tmp/axeyum-wasm-export-msrv-1.88-target-v1.log`:explicit Cargo/rustc1.88
+versions,locked/offline check -p axeyum-wasm --target wasm32-unknown-unknown,
+2m56s. This is target typechecking,not runtime/tests/full-workspace MSRV.

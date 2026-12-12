@@ -19,7 +19,8 @@ source syntax count1 and exact packed assertion count2; v2 all332PASS.
 Clippy v2/v3 all-target PASS. Shared export module65 focused Node checks PASS on actual debug artifact.
 Portable debug build+target Clippy PASS. Full debug v1 Node FAILED at older
 4-method catalog expectation;exact 5-method expectation fixed in active tree,
-count unchanged. V2 frame pending;release build18631 and wire controls74479 live.
+count unchanged. V2 frame prepared at4a9697b89;release build18631 PASS,wire74479 live.
+Rust1.88 WASM target check52903 PASS;broader MSRV gates remain separate.
 Preexecution2491 selected product/37runtime hashes,expected29924+430UI per profile.
 Merge hygiene available checks PASS;kernel checks skipped/unanswerable,pins no subject.
 
