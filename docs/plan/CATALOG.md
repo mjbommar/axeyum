@@ -11,7 +11,7 @@ rg -n 'QF_LRA' docs/plan/archive/lanes/      # every archived lane that mentions
 rg -n '<lane-or-topic>' docs/plan/CATALOG.md  # find the file, then open it
 ```
 
-Counts: 787 archived lanes (177 not DONE when archived), 55 older archive files, 341 dated plan notes, 108 lane notes, 508 strand and planning documents.
+Counts: 787 archived lanes (177 not DONE when archived), 55 older archive files, 341 dated plan notes, 109 lane notes, 508 strand and planning documents.
 
 ## Lanes that were not DONE when archived
 
@@ -1212,6 +1212,7 @@ Result notes, designs, handoffs and earlier queues. Evidence for claims; never t
 
 | Date | File | Title |
 |---|---|---|
+| 2026-12-12 | [`docs/plan/notes/solver-architecture.md`](notes/solver-architecture.md) | Solver architecture review and implementation order, 2026-12-12 |
 | 2026-12-11 | [`docs/plan/notes/wasm-topdown.md`](notes/wasm-topdown.md) | WASM top-down implementation — 2026-12-11 |
 | 2026-12-10 | [`docs/plan/notes/wasm-structural-control-replay.md`](notes/wasm-structural-control-replay.md) | Shared-expression structural control repair |
 | 2026-12-10 | [`docs/plan/notes/wasm-root-machine-domain.md`](notes/wasm-root-machine-domain.md) | Reusable machine-root representation admission |

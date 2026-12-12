@@ -179,6 +179,11 @@ entry "$L" QF_NIA "2026-07-12T11:00:00Z" 0
 case_ stale "$L" "$LISTS" 1 "verdict=FAIL" "stalest=QF_NIA" \
   "PARITY_FRESHNESS_ERROR|QF_NIA was last validly measured 40.0 days ago"
 
+# An off-budget probe cannot refresh the 24-second comparison.
+entry "$WORK/probe.md" QF_NIA "2026-08-21T11:00:00Z" 0
+sed 's/24s wall/60s wall/' "$WORK/probe.md" >> "$L"
+case_ off-budget-does-not-refresh "$L" "$LISTS" 1 "stalest=QF_NIA" "|stale=1"
+
 # --- 3. WARN BAND: 12 days old is past the 10-day warning but inside the
 #        14-day budget. Must PASS while SAYING so. Kills a mutation that
 #        collapses the warning into the failure. ------------------------------
@@ -316,7 +321,11 @@ ledger_logics=$(grep -oE '^## [A-Z][A-Z0-9_]* — ' "$REAL_LEDGER" | sort -u | w
 reported_rows=$(printf '%s\n' "$real_out" | awk '/^  [A-Z]/{n++} END{print n+0}')
 freshest_mismatch=""
 for lg in $(printf '%s\n' "$real_out" | awk '/^  [A-Z]/{print $1}'); do
-  want=$(grep -oE "^## ${lg} — [0-9T:Z-]+" "$REAL_LEDGER" | sed -E "s/^## ${lg} — //" | sort | tail -1 | cut -c1-16)
+  want=$(awk -v logic="$lg" '
+    /^## / { candidate = ($2 == logic ? $4 : ""); sound = 0 }
+    /^\| \*\*disagreements\*\* \| \*\*0\*\* \|$/ { sound = 1 }
+    /^\| protocol \| 24s wall, 8GiB, per-file \|$/ && sound && candidate { print candidate }
+  ' "$REAL_LEDGER" | sort | tail -1 | cut -c1-16)
   got=$(printf '%s\n' "$real_out" | awk -v L="$lg" '$1==L{print $3; exit}' | cut -c1-16)
   if [ -n "$want" ] && [ "$want" != "$got" ]; then
     freshest_mismatch="$freshest_mismatch $lg(want=$want got=$got)"

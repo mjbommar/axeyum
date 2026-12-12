@@ -13,7 +13,7 @@ Reviewed at `2bc4c6be3`. The September same-host comparison decided 2,309 / 3,20
 
 ## Execution order
 
-1. Refresh SOL-1 on a fixed solver SHA. Fix classification of the budget-curve section in the freshness checker first and verify only eligible 24 s rows contribute. On the reviewed checkout the checker exits on the heading at PARITY.md:1972. Pin the 16 lists, rotate solver order on identical files, and retain time, status disagreement, timeout and replay outcome per row.
+1. Refresh SOL-1 on a fixed solver SHA. The freshness checker now reads the budget-curve section and selects sound 24 s, 8 GiB board rows. On December 12 it found all 16 divisions stale, each last measured roughly 92 days earlier. Pin the 16 lists, rotate solver order on identical files, and retain time, status disagreement, timeout and replay outcome per row.
 2. Run the front-door census and dispatch slice A/B on that population. Extend coverage sampling to incremental scripts and the four separately measured datatype divisions. Keep those denominators visible. Rank changes by additional independently confirmed decisions and paired latency on already-decided files.
 3. Migrate the remaining shipping CDCL(T) path behind a comparison switch. Require the pinned board, theory-reason tests and evidence replay to agree. Then tackle the dominant arithmetic/quantifier loss family identified in step 2. Run the five arithmetic differential suites for arithmetic changes.
 4. Promote a strategy only after the project ship criterion on pinned and held-out families, zero verdict disagreements, and preserved evidence routes. Report PAR-2 alongside decisions, paired gains/losses and common-solved latency. If a probe finds no recoverable decisions or repeatable latency gain, retain the negative result and move to the next measured cause.
@@ -21,3 +21,5 @@ Reviewed at `2bc4c6be3`. The September same-host comparison decided 2,309 / 3,20
 ## First implementation
 
 The shared preorder scanner now keeps borrowed sibling slices. Inspecting the first child of a wide list takes constant work and space. An optimized isolated probe created one 100,000-atom list, then called black_box(&tree).descendants().nth(1) 1,000 times per trial. Three baseline trials took 31.8–35.2 ms, three changed trials 3.1–3.4 µs. This measures early exit only. The same reader now terminates comments at CR as well as LF so assertions after CR survive ingest.
+
+On every tenth path in the pinned QF_UFLRA list (20 files), ten complete scans of every parsed top-level form visited 3,623,440 nodes in each arm. An optimized baseline/change/change/baseline run took 38.5/12.8/12.7/36.7 ms inside traversal. File reading and tree construction were outside the timer.
