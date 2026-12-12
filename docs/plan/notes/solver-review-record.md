@@ -1,7 +1,7 @@
 # Solver review record
 
 Work in progress against [the full checklist](solver-review-checklist.md).
-Baseline `74c93d269`, solver through `a6790224b`. The inventory is a work queue.
+Baseline `74c93d269`, solver through `d7a5beb56`. The inventory is a work queue.
 No whole-system ranking or held-out evaluation has taken place.
 
 ## Scope and coverage
@@ -924,3 +924,53 @@ loaded failure visible. The broad debug library run also flagged the
 memory encoding calibration. Fresh process readings at widths 192 and
 256 were 256.84 and 266.24 B/clause against the 384 B charge and the
 isolated parent passed. No limit was raised.
+
+## Gaussian and Alethe source replay
+
+The pure Gaussian path in sat_bv_backend.rs also produces
+`Evidence::Unsat(Some(...))`. Its DRAT base consists of the clauses for
+the conflict subset. The full-CNF comparison rejected a five-variable
+parity chain. At `ab56a6f54` proof.rs first tests the full encoding. Only
+a DRAT-only core may fall back to clause inclusion with unchanged variable
+count and literal polarity. Hash the normalized core clauses and remove
+matches while scanning the source. The table never drives output order.
+This costs storage linear in the supplied core and a sort per visited
+clause. No Gaussian search is repeated. Independent DRAT validation is
+still mandatory. The chain now verifies and dropping the final equation
+fails. All five xor_cdcl_fallback tests passed. Separate exact-encoding
+callers of recheck_for_bool_terms retain their original contract.
+
+At `709d017d9` the generic and arithmetic Alethe checks accepted a
+satisfiable prefix of a strict BV cycle, a lone bound on f(0), a
+congruence conflict without the argument equality and the negation of an
+impossible four-bit bv2nat bound. These four controls failed before the
+fix. At `d7a5beb56` the full solver's Evidence path adds these checks
+before validating the supplied proof steps.
+
+| Mode | Binding and remaining costs |
+|---|---|
+| Direct BV | Rebuild the typed bit-blast and Tseitin prefix, stopping before either SAT call. Match commands in order and allow only resolution and constant pins afterwards. The same variable names at another width fail. |
+| Reduced BV | Replay function congruence, array read consistency or datatype projection and tester definitions around the lowered prefix on a scratch arena. This repeats lowering and uses space proportional to the materialized prefix. |
+| Equality and direct array | Rebuild the canonical read-over-write or congruence explanation with its orientation and selected core. This repeats equality reasoning and can reject other valid proofs of the same formula. |
+| Integer and real arithmetic | Require the matching rule and sort. Compare ordered units. Decline numeral-shaped variable names that would be parsed as constants. A refutation of 0 > 1 previously verified for a free integer named 0 compared to 1. |
+| Opaque and congruence UF arithmetic | Rebuild the application substitution or the Ackermann definitions and compare premises, preserving signed literals. No repeated arithmetic search to derive the premises. |
+| BV-to-integer bounds | Rebuild the range abstraction and division elimination before comparing integer premises. The range reduction retains its trust step. |
+
+These checks target internally generated envelopes. Standalone proof
+parsers and step checkers still do not authenticate a source. The
+canonical format may decline reordered external proofs. The replay shares
+rendering and lowering code with the producer. Test further symbol and
+operator collisions, independent external proofs, adversarial resource
+use and cross-language consumers before promoting any evidence class
+to automatic training admission. A successful step check alone remains
+insufficient. The string paths in ADR-0061 still need separate treatment.
+
+The progress_frontier repeat at `c4a0cdbf6` passed all 12 tests with
+reaches 40/35/40/40/40 for BV reduction, LIA cuts, NIA UNSAT, NRA degree
+and string bound. The calibrated NRA sum was 12.2 ms. BV timing was
+advisory under load. No frontier baselines were changed. The broader
+memory test failure above was ENOENT at child launch during a concurrent
+rebuild. No byte measurement failed. An isolated copy avoids replacement
+of the test executable. Other concurrent runs picked up two freshly built
+Alethe negatives before the fixes, so exclude that combined run from
+pass counts.
