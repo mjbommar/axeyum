@@ -46,7 +46,10 @@ impl SExpr {
     /// been iterative for exactly this reason; the scans over its output must
     /// be too.
     pub fn descendants(&self) -> Descendants<'_> {
-        Descendants { stack: vec![self] }
+        Descendants {
+            pending: std::slice::from_ref(self),
+            siblings: Vec::new(),
+        }
     }
 
     /// This tree rendered back to s-expression text, one space between siblings.
@@ -95,17 +98,28 @@ impl SExpr {
 /// Pre-order iterator over an [`SExpr`] tree; see [`SExpr::descendants`].
 #[derive(Debug, Clone)]
 pub struct Descendants<'a> {
-    stack: Vec<&'a SExpr>,
+    pending: &'a [SExpr],
+    siblings: Vec<&'a [SExpr]>,
 }
 
 impl<'a> Iterator for Descendants<'a> {
     type Item = &'a SExpr;
 
     fn next(&mut self) -> Option<&'a SExpr> {
-        let node = self.stack.pop()?;
-        if let SExpr::List(items) = node {
-            // Reversed, so the stack yields children left to right.
-            self.stack.extend(items.iter().rev());
+        if self.pending.is_empty() {
+            self.pending = self.siblings.pop()?;
+        }
+        let (node, rest) = self.pending.split_first()?;
+        self.pending = rest;
+        if let SExpr::List(items) = node
+            && !items.is_empty()
+        {
+            // Keep a cursor into the sibling list. A short-circuiting scan
+            // can now inspect the first child without copying the rest.
+            if !rest.is_empty() {
+                self.siblings.push(rest);
+            }
+            self.pending = items;
         }
         Some(node)
     }
@@ -157,7 +171,7 @@ pub fn read_all(input: &str) -> Result<Vec<SExpr>, SmtError> {
         match c {
             b' ' | b'\t' | b'\r' | b'\n' => i += 1,
             b';' => {
-                while i < n && bytes[i] != b'\n' {
+                while i < n && !matches!(bytes[i], b'\r' | b'\n') {
                     i += 1;
                 }
             }
@@ -291,6 +305,15 @@ impl Drop for SExpr {
 #[cfg(test)]
 mod tests {
     use super::{SExpr, read_all};
+
+    #[test]
+    fn comment_ends_at_either_line_break() {
+        let expected = read_all("(assert false)(check-sat)").unwrap();
+        for end in ["\r", "\n", "\r\n"] {
+            let input = format!("; comment{end}(assert false) ; next{end}(check-sat)");
+            assert_eq!(read_all(&input).unwrap(), expected);
+        }
+    }
 
     /// Builds `(not (not (not … a)))` nested `depth` deep.
     fn nested(depth: usize) -> SExpr {

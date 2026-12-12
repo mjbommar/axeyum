@@ -138,6 +138,8 @@ source binding and explicit assurance. ADRs precede new public contracts.
 All remaining workflow mappings and relevance dispositions are pending review.
 [Inventory, evidence and next steps](docs/plan/notes/wasm-topdown.md).
 
+**Solver architecture (`WIP`, solver-architecture, 2026-12-12).** Reviewed the end-to-end solver path and measured a wide-list traversal improvement. The next board run needs the freshness parser to classify the budget-curve heading. See the [implementation plan](docs/plan/notes/solver-architecture.md).
+
 **Rules-as-code (`WIP`, rules-as-code, 2026-11-09).** 18 U.S.C. § 1030 is lifted
 from GovInfo (`scripts/uscode_lift.py`: 104 provisions, 49 resolved reference
 targets) and compiled through the provision-keyed rule IR (`scripts/rules_ir.py`:
