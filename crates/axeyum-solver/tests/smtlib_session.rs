@@ -1237,3 +1237,35 @@ fn generated_core_labels_cannot_alias_a_quoted_source_label() {
         );
     }
 }
+
+#[test]
+fn scoped_redeclarations_keep_historical_models_and_hide_retired_names() {
+    for close in ["(pop 1)", "(reset-assertions)"] {
+        let out = lines(&format!(
+            "(set-logic QF_UFLIA)
+             (push 1)(declare-const retired Bool)(assert retired)
+             (declare-const x Bool)(assert x)(check-sat)(get-model)
+             {close}
+             (declare-const x Int)(assert (= x 17))(check-sat)(get-model)"
+        ));
+        assert_eq!(out[0], "sat");
+        assert!(out[1].contains("(define-fun x () Bool true)"));
+        assert!(out[1].contains("retired"));
+        assert_eq!(out[2], "sat");
+        assert!(out[3].contains("(define-fun x () Int 17)"));
+        assert!(!out[3].contains("retired"));
+
+        let out = lines(&format!(
+            "(set-logic QF_UFLIA)
+             (push 1)(declare-fun f (Bool) Bool)
+             (assert (f true))(check-sat)(get-model)
+             {close}
+             (declare-fun f (Int) Int)
+             (assert (= (f 1) 17))(check-sat)(get-model)"
+        ));
+        assert_eq!(out[0], "sat");
+        assert!(out[1].contains("Bool)) Bool"), "{}", out[1]);
+        assert_eq!(out[2], "sat");
+        assert!(out[3].contains("Int)) Int"), "{}", out[3]);
+    }
+}

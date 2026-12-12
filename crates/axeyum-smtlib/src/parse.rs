@@ -147,6 +147,11 @@ pub struct Script {
     // Only constants introduced after a check need filtering from previous
     // backend models. Store declaration ordinals once, not once per query.
     late_constants: BTreeMap<SymbolId, usize>,
+    retired_constants: BTreeMap<SymbolId, usize>,
+    retired_functions: BTreeMap<FuncId, usize>,
+    // Command index of the first check, when available. Single-query helpers
+    // use index zero to ask for that signature.
+    first_declaration_query: Option<usize>,
     /// Number of `check-sat` commands seen.
     pub check_sats: u32,
     /// Per-assertion `:named` label (parallel to [`Script::assertions`]; `None`
@@ -495,11 +500,15 @@ impl FpUsage {
 }
 
 impl Script {
-    /// User constants and functions visible at a command index. Index zero
-    /// selects the first query's signature, or all declarations without a
-    /// check. Raw registries still describe the entire parsed batch.
-    #[must_use]
-    pub fn model_declarations_at(&self, index: usize) -> (&[SymbolId], &[FuncId]) {
+    fn declaration_index(&self, index: usize) -> usize {
+        if index == 0 {
+            self.first_declaration_query.unwrap_or(self.commands.len())
+        } else {
+            index
+        }
+    }
+
+    fn declaration_prefix(&self, index: usize) -> (&[SymbolId], &[FuncId]) {
         let next = self
             .declaration_changes
             .partition_point(|&(at, _, _)| at <= index);
@@ -512,14 +521,38 @@ impl Script {
         }
     }
 
-    /// A predicate for removing future declarations from backend assignments.
-    /// Retain internal symbols needed by model checking and reconstruction.
+    /// User constants and functions visible at a command index. Index zero
+    /// selects the first query's signature, or the final signature with no check.
+    /// Raw registries still describe the entire parsed batch.
+    #[must_use]
+    pub fn model_declarations_at(
+        &self,
+        index: usize,
+    ) -> (
+        std::borrow::Cow<'_, [SymbolId]>,
+        std::borrow::Cow<'_, [FuncId]>,
+    ) {
+        let index = self.declaration_index(index);
+        let (constants, functions) = self.declaration_prefix(index);
+        (
+            visible_declarations(constants, &self.retired_constants, index),
+            visible_declarations(functions, &self.retired_functions, index),
+        )
+    }
+
+    /// Removes inactive user declarations from backend assignments.
+    /// Retains internal symbols used by model checking and reconstruction.
     pub fn model_symbol_filter_at(&self, index: usize) -> impl Fn(SymbolId) -> bool + '_ {
-        let count = self.model_declarations_at(index).0.len();
+        let index = self.declaration_index(index);
+        let count = self.declaration_prefix(index).0.len();
         move |symbol| {
             self.late_constants
                 .get(&symbol)
                 .is_none_or(|&rank| rank < count)
+                && self
+                    .retired_constants
+                    .get(&symbol)
+                    .is_none_or(|&end| index < end)
         }
     }
 
@@ -1110,6 +1143,7 @@ fn parse_script_bounded_inner(
     };
     let mut script = Script::default();
     let mut definitions = ScriptDefinitions::default();
+    let mut declarations = DeclarationScopes::default();
     for (command_index, command) in exprs.iter().enumerate() {
         // One clock read per 64 commands: enough to cut a runaway ingest short,
         // cheap enough to be invisible on ordinary scripts.
@@ -1117,6 +1151,7 @@ fn parse_script_bounded_inner(
             check_deadline(deadline, "parse_command_loop")?;
         }
         definitions.advance(command)?;
+        let counts = (script.model_symbols.len(), script.model_functions.len());
         parse_command(
             deadline,
             &mut script,
@@ -1131,6 +1166,7 @@ fn parse_script_bounded_inner(
             command,
             distinct_linear,
         )?;
+        declarations.update(&mut script, command, counts, definitions.mode.global);
     }
     let (len_map, len_facts, len_bounds, len_coarse, ops_used) = lenabs.export();
     script.len_abstraction_map = len_map;
@@ -1168,6 +1204,18 @@ fn parse_script_bounded_inner(
         // Inserted before the first check, hence before every saved boundary.
         for (position, _, _) in &mut script.declaration_changes {
             *position += 1;
+        }
+        for end in script
+            .retired_constants
+            .values_mut()
+            .chain(script.retired_functions.values_mut())
+        {
+            if *end >= at {
+                *end += 1;
+            }
+        }
+        if let Some(index) = &mut script.first_declaration_query {
+            *index += 1;
         }
     }
     // Parser-side word-equation dual build (ADR-0053, T-B.4b). A minimal,
@@ -5563,6 +5611,86 @@ fn eligible_const_array_aliases(exprs: &[SExpr]) -> HashMap<String, SExpr> {
         }
     });
     value
+}
+
+fn visible_declarations<'a, T: Copy + Ord>(
+    declarations: &'a [T],
+    retired: &BTreeMap<T, usize>,
+    index: usize,
+) -> std::borrow::Cow<'a, [T]> {
+    if retired.is_empty() {
+        return std::borrow::Cow::Borrowed(declarations);
+    }
+    std::borrow::Cow::Owned(
+        declarations
+            .iter()
+            .copied()
+            .filter(|id| retired.get(id).is_none_or(|&end| index < end))
+            .collect(),
+    )
+}
+
+#[derive(Default)]
+struct DeclarationScopes {
+    depth: u128,
+    constants: Vec<(u128, SymbolId)>,
+    functions: Vec<(u128, FuncId)>,
+}
+
+impl DeclarationScopes {
+    fn update(
+        &mut self,
+        script: &mut Script,
+        command: &SExpr,
+        counts: (usize, usize),
+        global: bool,
+    ) {
+        match command_scope_effect(command) {
+            ScopeEffect::CheckSat => {
+                script
+                    .first_declaration_query
+                    .get_or_insert(script.commands.len() - 1);
+            }
+            ScopeEffect::Push(n) if !global => self.depth += u128::from(n),
+            ScopeEffect::Pop(n) if !global => {
+                if let Some(depth) = self.depth.checked_sub(u128::from(n)) {
+                    self.depth = depth;
+                    self.retire(script, |at| at > depth);
+                }
+            }
+            ScopeEffect::ResetAssertions if !global => {
+                self.depth = 0;
+                self.retire(script, |_| true);
+            }
+            _ => {}
+        }
+        if !global {
+            self.constants.extend(
+                script.model_symbols[counts.0..]
+                    .iter()
+                    .map(|&id| (self.depth, id)),
+            );
+            self.functions.extend(
+                script.model_functions[counts.1..]
+                    .iter()
+                    .map(|&id| (self.depth, id)),
+            );
+        }
+    }
+
+    fn retire(&mut self, script: &mut Script, expired: impl Fn(u128) -> bool) {
+        let end = script.commands.len();
+        while self.constants.last().is_some_and(|&(at, _)| expired(at)) {
+            let (_, id) = self.constants.pop().expect("nonempty declaration stack");
+            script.arena.unbind_symbol(id);
+            script.retired_constants.insert(id, end);
+        }
+        while self.functions.last().is_some_and(|&(at, _)| expired(at)) {
+            let (_, id) = self.functions.pop().expect("nonempty declaration stack");
+            script.arena.unbind_function(id);
+            script.retired_functions.insert(id, end);
+        }
+    }
 }
 
 #[derive(Default)]

@@ -5045,7 +5045,8 @@ fn answer_get_model(
         detail,
     };
     let mut out = String::from("(\n");
-    for &symbol in script.model_declarations_at(query.index).0 {
+    let (symbols, functions) = script.model_declarations_at(query.index);
+    for &symbol in symbols.iter() {
         let (name, sort) = script.arena.symbol(symbol);
         let Some(value) = model
             .get(symbol)
@@ -5071,7 +5072,7 @@ fn answer_get_model(
         };
         let _ = writeln!(out, "  (define-fun {name} () {sort_text} {text})");
     }
-    for &func in script.model_declarations_at(query.index).1 {
+    for &func in functions.iter() {
         let Some(value) = model.function(func) else {
             continue;
         };

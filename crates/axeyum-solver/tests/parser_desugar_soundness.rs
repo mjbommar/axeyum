@@ -385,7 +385,7 @@ fn const_array_definition_is_not_inlined_backwards_past_a_check_sat() {
 fn const_array_definition_before_a_reset_is_not_inlined() {
     assert_session(
         "definition retracted by reset-assertions",
-        "(set-logic QF_ALIA)\n(declare-const a (Array Int Int))\n\
+        "(set-option :global-declarations true)\n(set-logic QF_ALIA)\n(declare-const a (Array Int Int))\n\
          (assert (= a ((as const (Array Int Int)) 0)))\n(reset-assertions)\n\
          (assert (not (= (select a 5) 0)))\n(check-sat)\n",
         &["sat"],
@@ -471,16 +471,13 @@ fn const_array_inlining_requires_an_active_matching_constant_declaration() {
             );
         }
     }
-    // The lifetime bug in arena lookup is tracked separately. The rewrite
-    // must preserve both the declaration and the assertion for that check.
+    // The source rewrite leaves retired bindings for scope-aware parsing.
     for retired in [
         "(push 1)(declare-const a (Array Int Int))(pop 1)",
         "(declare-const a (Array Int Int))(reset-assertions)",
     ] {
         let src = format!("(set-logic QF_ALIA){retired}{body}");
-        let script = axeyum_smtlib::parse_script(&src).unwrap();
-        assert_eq!(script.model_symbols.len(), 1, "{src}");
-        assert_eq!(script.assertions.len(), 2, "{src}");
+        assert!(axeyum_smtlib::parse_script(&src).is_err(), "{src}");
     }
     for declaration in [
         "(declare-const a (Array Int Int))",
