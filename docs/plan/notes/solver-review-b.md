@@ -144,3 +144,32 @@ Validation included 71 Python tests with 200 replay properties and 200
 Axeyum CLI comparisons, four native binding tests, the corrupted-proxy
 Rust regression, binding and solver Clippy, Ruff, stub regeneration and
 1551 mutation anchor checks. The CLI was built at `62a93a5cb`.
+
+### Why the 47 SAT replays remain unavailable
+
+A [separate diagnostic](../../../bench-results/solver-review-20261212/b/word-declines.json)
+reran those 47 digests with the release solver linked into the wheel,
+default Rust configuration and a 3000 ms timeout. Compile the embedded
+probe against the same release rlib, pass each pinned path in its own
+process and enforce a 12 s watchdog. The probe inspects a fresh assignment.
+It cannot upgrade the evidence of the earlier Python call.
+
+All 47 still lacked both checks. Of these, 45 took the word-only parse
+path. In `parse_word_only`, the optional source table depends on the
+bounded decline class. All 45 lacked that table and had zero entries in
+`model_symbols`. Seven also lacked a Boolean skeleton. Of the remaining
+38, a diagnostic that cleared the fallback marker **after** solving
+could evaluate 31 skeletons successfully. Seven still declined. The other
+two ordinary parses retained source tables but yielded no usable check.
+
+The 31 are leads only. Keep the production guard and existing Unicode
+negative control. A future change must bind the source declaration names
+to exactly the displayed words, reject malformed and missing bindings,
+and preserve active scope. An empty dictionary with a hidden successful
+check would still leave the caller unable to inspect the witness.
+
+The timeout-sensitive parse exception is consistent with
+`source_string_route_verdict` converting an undecided ladder to `None`
+and `decide_word_only` then restoring the original parse error. This
+loses the distinction between budget exhaustion and unsupported syntax.
+A stage-specific cause is needed before attributing any one timeout.
