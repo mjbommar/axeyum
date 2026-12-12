@@ -1,0 +1,5 @@
+order	path	fragment	query_ns	farkas_ns	context_ns	reconstruct_ns	kernel_ns	scan_after_warm_ns
+forward	corpus/regression/qf_lra/unsat_empty_interval.smt2	Lra	2885	96011	32121356759	1616510	564	597484449
+forward	corpus/regression/qf_lra/unsat_sum_conflict.smt2	Lra	990	7850	176443109	1468721	133	587371901
+reverse	corpus/regression/qf_lra/unsat_sum_conflict.smt2	Lra	2703	7612	32255501091	1493115	213	520788150
+reverse	corpus/regression/qf_lra/unsat_empty_interval.smt2	Lra	491	9427	163804356	484768	126	200451947

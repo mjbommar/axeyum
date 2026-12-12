@@ -1717,3 +1717,27 @@ All changed-source and damaged-proof controls required by the driver
 passed. The two slowest report workers took 28.88 and 28.52 s on the
 linear real fixtures despite the 3 s solver parameter. That parameter
 does not cover all report generation, reconstruction and checking work.
+
+### Linear real proof-classification cost
+
+The two 28 s report outliers spent 28.75 and 28.40 s in the diagnostic
+classification span. Evidence production took 0.42 and 1.14 ms.
+Classification trial-builds a Lean proof to choose a reconstruction
+route. It is an additional operation after report production.
+
+The [probe](../../../bench-results/solver-review-c/joint/stack-abc-evidence/lra-scan.rs)
+times a direct reconstruction in both input orders. Its
+[results](../../../bench-results/solver-review-c/joint/stack-abc-evidence/lra-scan.tsv)
+use the same full-feature release solver library at `a9534e8ed`.
+Compile with `rustc --edition 2024 -O -L dependency=target/release/deps
+--extern axeyum_solver=<full-feature release rlib> lra-scan.rs`.
+Each order starts a new process. The rlib SHA-256 was
+`bab13f03ef078288cb542e6615a314314052c581ba85a0e723d0b96090a6f2e8`.
+
+The first constructed-real context took about 32.1–32.3 s in both
+orders. The second took 164–176 ms. Reconstruction took 0.48–1.62 ms,
+and the final kernel type check succeeded for all four terms.
+Classification after warming the prelude took 200–597 ms and still
+selected LRA. Cold and warm classification therefore need separate
+telemetry. The direct phase timings do not add up to the independent
+classifier call and support no change to its acceptance checks.
