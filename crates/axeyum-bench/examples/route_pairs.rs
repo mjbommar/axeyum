@@ -5,8 +5,8 @@ use std::process::ExitCode;
 use std::time::{Duration, Instant};
 
 use axeyum_solver::{
-    CheckResult, RouteAttributionGuard, SolverConfig, check_model, last_route_attribution,
-    solve_smtlib_with_model,
+    CheckResult, RouteAttributionGuard, RouteOutcome, SolverConfig, Verdict, check_model,
+    last_route_attribution, solve_smtlib_with_model,
 };
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -37,9 +37,17 @@ fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
             let result = solve_smtlib_with_model(&text, &config);
             drop(guard);
             let elapsed = start.elapsed();
+            let mut decider = None;
             let trace = if enabled {
                 let trail = last_route_attribution();
                 failed |= trail.is_empty() || trail.is_partial();
+                decider = trail
+                    .decided_by()
+                    .map(|(_, attempt, _)| match attempt.outcome {
+                        RouteOutcome::Decided(Verdict::Sat) => "sat",
+                        RouteOutcome::Decided(Verdict::Unsat) => "unsat",
+                        _ => unreachable!("decided_by only yields decisions"),
+                    });
                 serde_json::from_str(&trail.to_json_with_timing())?
             } else {
                 Value::Null
@@ -79,12 +87,15 @@ fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
                     "error"
                 }
             };
+            if enabled {
+                failed |= decider != matches!(tag, "sat" | "unsat").then_some(tag);
+            }
             failed |= *baseline.get_or_insert(tag) != tag;
             println!(
                 "{}",
                 json!({
                     "path":path, "sha256":digest, "timeout_ms":ms, "block":block, "index":index,
-                    "attribution":enabled, "solve_ns":elapsed.as_nanos(), "verdict":tag,
+                    "attribution":enabled, "decider_verdict":decider, "solve_ns":elapsed.as_nanos(), "verdict":tag,
                     "reason":reason, "flat_model_replay":replay, "replay_ns":replay_ns, "trace":trace
                 })
             );

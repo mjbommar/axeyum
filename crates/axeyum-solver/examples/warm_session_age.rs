@@ -67,7 +67,7 @@ fn parse_args() -> Result<Options, String> {
         replay: None,
         synthetic: 1_200,
         assert_flat: None,
-        timeout: Duration::from_millis(2_000),
+        timeout: Duration::from_secs(2),
         replay_cache: true,
         canonical_cache: false,
     };

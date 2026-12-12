@@ -36,7 +36,7 @@ use axeyum_solver::{
 /// A per-file wall budget small enough to keep the suite quick but large enough
 /// that most corpus files decide. Files that hit it come back `unknown`, which
 /// is a first-class result and still exercises the undecided-attribution path.
-const BUDGET: Duration = Duration::from_millis(3_000);
+const BUDGET: Duration = Duration::from_secs(3);
 
 fn corpus_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus/regression")
@@ -144,8 +144,8 @@ fn attribution_does_not_change_any_verdict() {
 
 /// Verdict invariance on the axis the corpus sweep passes over vacuously.
 ///
-/// Both modes enter through check_auto before the private dispatch.
-/// The direct explained API has a separate guard tested in route_trace.rs.
+/// Both modes enter through `check_auto` before the private dispatch.
+/// The direct explained API has a separate guard tested in `route_trace.rs`.
 ///
 /// The positive control matters as much as the comparison: a memory budget so
 /// large that nothing declines would make this test agree trivially and prove

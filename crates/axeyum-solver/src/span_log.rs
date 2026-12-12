@@ -1541,7 +1541,7 @@ mod tests {
                 crate::lazy_smt_counters::RoundOutcome::Sat,
             );
             crate::lazy_smt_counters::record_theory(
-                Duration::from_millis(4_000),
+                Duration::from_secs(4),
                 crate::lazy_smt_counters::RoundOutcome::Unknown,
             );
             crate::lazy_smt_counters::record_entry(LazySmtLoop::Nia, 3);

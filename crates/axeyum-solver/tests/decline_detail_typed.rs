@@ -25,7 +25,7 @@ use axeyum_solver::{
 
 fn config() -> SolverConfig {
     SolverConfig {
-        timeout: Some(Duration::from_millis(5_000)),
+        timeout: Some(Duration::from_secs(5)),
         ..SolverConfig::default()
     }
 }

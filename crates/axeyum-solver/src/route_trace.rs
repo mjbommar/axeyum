@@ -1847,6 +1847,35 @@ impl Drop for NestedDispatchGuard {
 /// rather than introducing a second mechanism; only the label vocabulary
 /// ([`quant_rung`]) differs.
 pub(crate) fn record_quant_rung_result(route: &'static str, result: &CheckResult) {
+    // A QF dispatch can solve the residual before its model fails source
+    // certification. Keep its timing and candidate visible, but remove the
+    // decision from both decided_by() and the wire trail. Only touch the
+    // attempts inside this handoff, never an earlier stage or another rung.
+    if matches!(result, CheckResult::Unknown(_))
+        && matches!(
+            route,
+            quant_rung::SKOLEM_QF
+                | quant_rung::VALID_UNIVERSAL_QF
+                | quant_rung::VACUOUS_UNIVERSAL_QF
+        )
+        && attribution_collecting()
+    {
+        ATTRIBUTION.with(|a| {
+            if let Ok(mut trace) = a.try_borrow_mut()
+                && let Some(start) = trace.attempts.iter().rposition(|attempt| {
+                    attempt.route == route && matches!(attempt.outcome, RouteOutcome::Probe(_))
+                })
+            {
+                for attempt in &mut trace.attempts[start + 1..] {
+                    if let RouteOutcome::Decided(verdict) = attempt.outcome {
+                        attempt.outcome = RouteOutcome::Probe(format!(
+                            "residual {verdict:?} only, source decision unavailable"
+                        ));
+                    }
+                }
+            }
+        });
+    }
     record_front_door_result(route, result);
 }
 

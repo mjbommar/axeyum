@@ -61,7 +61,7 @@ use axeyum_solver::{
 /// enough to keep the suite bounded. Files that hit it come back `unknown`,
 /// which is a first-class result and exercises the undecided path — which is
 /// exactly where the old behaviour was most wrong.
-const BUDGET: Duration = Duration::from_millis(8_000);
+const BUDGET: Duration = Duration::from_secs(8);
 
 /// The smallest quantified population this suite will accept. A shrunken
 /// corpus would make every assertion below weaker without failing one.
@@ -491,4 +491,32 @@ fn the_finder_keeps_only_its_own_segment() {
         "q:uf-fmf-full must carry ONLY the finder's own segment, never MBQI's pass as well \
          (ADR-1906). Overcharged: {overcharged:?} (all: {reached:?})"
     );
+}
+
+#[test]
+fn rejected_ground_witness_cannot_label_the_source_sat() {
+    // Two distinct tokens and 18 alternating witnesses exceed the exhaustive
+    // source checker budget. The ground problem remains easy and satisfiable.
+    use std::fmt::Write;
+    let mut binders = String::new();
+    let mut equalities = String::new();
+    for i in 0..18 {
+        write!(binders, "(x{i} S)").unwrap();
+        write!(
+            equalities,
+            "(= x{i} {})",
+            if i % 2 == 0 { "a" } else { "b" }
+        )
+        .unwrap();
+    }
+    let (tag, trace) = solve_traced(&format!(
+        "(set-logic UF)(declare-sort S 0)(declare-const a S)(declare-const b S)
+         (assert (distinct a b))(assert (exists ({binders}) (and {equalities})))(check-sat)"
+    ));
+    assert_eq!(tag, "unknown");
+    assert!(trace.decided_by().is_none(), "{trace}");
+    let wire = trace.to_json_with_timing();
+    assert!(wire.contains("ground UF model failed quantified source replay"));
+    assert!(wire.contains("euf-online"));
+    assert!(!wire.contains(r#""outcome":"decided""#));
 }
