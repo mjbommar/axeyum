@@ -445,3 +445,73 @@ Its generated timing snapshots were discarded to preserve the tracked
 baseline. The full solver and search test targets passed Clippy with
 warnings denied. The lane inventory mismatch above is expected at this
 revision. The combined checklist belongs to C.
+
+## Ground arithmetic and source replay at 70ab962bc
+
+The [standalone driver](../../../bench-results/solver-review-20261212/a/linear.rs)
+compares two inequalities on a single scaled variable over integers and
+reals. Coefficients are −3 and 2. Both endpoints independently range from
+−4 to 4 and either comparison can be strict. The 648 problems per domain
+include empty, singleton, open and reversed intervals. They are inspected
+controls. No seed, corpus sampling or external solver is involved.
+
+An integer solution must lie in [−2, 2], so five substitutions suffice.
+For reals a nonzero scale covers the line. Ordered distinct endpoints
+always admit a solution and equal endpoints require both weak comparisons.
+A separate count check rounded the integer endpoints inward to multiples
+of the absolute scale after removing strict endpoints. It verified all
+5,184 keys exactly once, no unknown or error rows and the expected replay
+status on every row. Each engine receives a fresh clone. The timed call
+excludes cloning and replay. Online and automatic calls receive a two
+second timeout, direct conjunctive calls use their default limits.
+
+| Domain | Inputs | SAT per engine | UNSAT per engine | Engines | Original SAT replays | Disagreements |
+|---|---:|---:|---:|---:|---:|---:|
+| Integer | 648 | 246 | 402 | 4 | 984 | 0 |
+| Real | 648 | 306 | 342 | 4 | 1,224 | 0 |
+
+The [raw rows](../../../bench-results/solver-review-20261212/a/linear.tsv.gz)
+have SHA-256 `9670b6b1c34944311f5252f1cca3cf54ffd06770dd5d8f8901c9cc53b994c28f`.
+The strictness mask uses bit zero for the lower and bit one for the upper
+bound. SAT goes through check_model on the untouched arena. Enumeration
+backs the UNSAT labels on this family only. These results do not show
+pivot behavior, multivariate completeness or speed on held-out tasks.
+The standalone executable used optimized rustc and the full release
+solver and IR rlibs. For a fresh target, select the two rlibs reported
+by the build. The source SHA-256 is
+`1322d636f37234858b318864e640dd406fc771f57a8394077afd256e76a8c404`.
+
+```sh
+export CARGO_TARGET_DIR="$PWD/target"
+scripts/cargo-serialized.sh build --release -p axeyum-solver --features full -p axeyum-ir
+rustc --edition 2024 -O -L dependency=target/release/deps \
+    --extern axeyum_solver=target/release/libaxeyum_solver.rlib \
+    --extern axeyum_ir=target/release/libaxeyum_ir.rlib \
+    bench-results/solver-review-20261212/a/linear.rs -o target/linear
+target/linear >target/linear.tsv
+```
+
+| Identity and caller | Contract | Algorithm and representation | Control flow | Evidence | Tests and measurements | Decision |
+|---|---|---|---|---|---|---|
+| solver/lra.rs check_with_lia_simplex | Conjunctive integer atoms | Exact rational relaxation, integer tightening, cuts and branching | Search cap can decline | Integer enumeration and lifted assignment | 648 direct integer probes | No cut frequency or branch-depth attribution on this corpus. |
+| Same, check_with_lra | Linear real conjunction | Fourier–Motzkin elimination pairs lower and upper bounds | Constraint growth guard. Default direct call supplies no deadline. | Rational replay and independent interval condition | 648 direct real probes | Small family does not stress elimination blowup. |
+| solver/lia_online.rs and lra_online.rs | Linear atoms under Boolean structure | Map distinct atoms to propositional variables, maintain backtrackable theory state | Rebuild skeleton once per driver call. Decline if no theory atoms. | Source assignment replay | 648 per domain using online entry points | No cross-call reuse assumed. |
+| solver/lia_theory.rs and lra_theory.rs | Corresponding CDCL(T) entry points | Boolean clauses and theory callbacks exchange implications and conflicts | Explicit config, default levers | Same original obligations | 648 per domain using cdclt | Explanations and learned clauses have no independent trace in this run. |
+| solver/auto.rs check_auto | Original assertion vector | Preprocessing then automatic ladder | Normal selection, no forced engine | Same direct model check | 648 per domain using auto | Agreement does not establish the final decider. |
+| solver/abv.rs check_with_array_elimination | Finite array observations | Counted eager elimination and projected values | Pass remaining deadline to backend | Complete assignment then project_replay_build | Read/write, const defaults, aliasing, disequality | Nested and recognizer-specific completeness remain open. |
+| Same, check_qf_abv_lazy | BV arrays | Eager read-over-write then abstract selects and refine congruence | Direct backend on absence of arrays | Original query retained for projection | Separate array suites below | No claim of a per-route count on shared tests. |
+| solver/datatype_elim.rs | Explicit constructor terms | Simplify tests and selects before deciding residual | Remaining datatype content enters native path | Transfer relies on simplifier | datatype_elim and datatype_solve_path | Prose about blanket Unsupported is stale. |
+| solver/datatype_native.rs | Nonrecursive or partially expanded recursive fields | Projected tags and fields. Inexact equality tries restriction for SAT then relaxation. | Restriction UNSAT cannot transfer. Native replay uses simplified assertions at this boundary. | Recursive disequality and conflicting tester controls | datatype_native and datatype_int_fields | Original-to-simplified equivalence and wrong-constructor interpretation remain separate obligations. |
+| solver/nia_square.rs high-degree equality | Single integer polynomial, bounded coefficient size | For nonzero constant enumerate signed divisor pairs through square root. Test zero separately. | Checked arithmetic failure declines | Exact polynomial evaluation of candidate roots | nia_square, nia_polynomial and nia_quadratic | No transfer from a failed bounded witness search. |
+| solver/evidence.rs produce_nra_sos_evidence | Eligible polynomial contradiction | Generate SOS certificate and attempt Lean reconstruction separately | No certificate declines. Reconstruction failure can leave certificate only. | negated_le_goal_engages_sos_certificate checks returned evidence against input | Nine nra_sos tests took 37.58 s together under load | Combined duration cannot be attributed to decision alone. |
+
+The [42-suite log](../../../bench-results/solver-review-20261212/a/ground.log.gz)
+retains 496 passing tests with no ignored tests. The suite-name groups
+are arrays 12, datatypes 38, EUF 14, LIA 38, LRA 52, NIA 116, NRA 172,
+UFLIA 33 and UFLRA 21. A test may accept Unknown or exercise more than
+one engine. These are regression counts, not decisive-verdict counts.
+Run the following with the same release configuration.
+
+```sh
+scripts/cargo-serialized.sh test --release -p axeyum-solver --features full --no-fail-fast --test array_scenarios --test array_valued_uf_online --test arrays --test datatype_elim --test datatype_int_fields --test datatype_native --test datatype_solve_path --test euf_egraph_diff --test euf_online_arith_atoms --test euf_real --test lia --test lia_dpll --test lia_gomory --test lia_online --test lia_simplex --test lra --test lra_online --test lra_opaque_real_apps --test lra_warm_screen_2132 --test nia_algebraic_refutation --test nia_commutativity --test nia_deadline --test nia_divmod_linearize --test nia_ground_consistency --test nia_iand_bounded_blast --test nia_polynomial --test nia_quadratic --test nia_real_relaxation --test nia_square --test nia_tiny_witness --test nra --test nra_algebraic_witness --test nra_census_levers --test nra_fbbt_route --test nra_interval_refutation --test nra_no_hang --test nra_point_lemma_abstraction --test nra_real_root --test nra_sos --test nra_square_equals_negative --test uflia_online --test uflra_online -- --test-threads=4
+```
