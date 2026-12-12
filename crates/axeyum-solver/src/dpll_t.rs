@@ -1734,19 +1734,17 @@ struct AtomBinding {
     term: TermId,
 }
 
-/// How many freshly-visited term nodes the Boolean abstraction walks between
-/// deadline reads.
+/// Worklist operations between abstraction deadline reads.
 ///
-/// **Why a node count is a safe counter here, where ADR-1906's conflict count
-/// was not.** That defect was a CDCL core testing its deadline every 1,024
-/// *conflicts*: a search can burn its whole budget under 256 conflicts, so the
-/// counter was unrelated to the elapsed time and could never fire. The
-/// abstraction below is memoised — every term node is expanded at most once,
-/// and [`Abstractor::contains_real`] shares one cache across the whole walk —
-/// so its total work is proportional to the number of distinct nodes visited,
-/// which is exactly what this counts. A walk that takes long *must* visit many
-/// nodes; there is no shape that spends seconds under 256 of them.
+/// Count worklist pops in both the sort scan and abstraction. Repeated
+/// edges still consume budget even when they hit a memoized node.
 const ABSTRACTION_DEADLINE_CHECK_NODES: u32 = 256;
+
+enum AbstractFrame {
+    Visit(TermId),
+    Rebuild(TermId),
+    Conjoin(TermId, TermId, TermId),
+}
 
 #[derive(Default)]
 struct Abstractor {
@@ -1824,13 +1822,14 @@ impl Abstractor {
         assertions: &[TermId],
     ) -> Result<Option<Vec<TermId>>, SolverError> {
         // The whole Boolean abstraction is one frame. NOT one per
-        // `abstract_term` node: that walk is the hot recursion this phase is
+        // `abstract_term` node: that walk is the hot loop this phase is
         // made of, and a mutex per node would change the very timing the
         // instrument is being read for.
         let _phase = crate::phase_breadcrumb::enter("dpll-t:abstract");
         let mut skeleton = Vec::with_capacity(assertions.len());
+        let mut work = Vec::new();
         for &assertion in assertions {
-            let Some(abstracted) = self.abstract_term(arena, assertion)? else {
+            let Some(abstracted) = self.abstract_term(arena, assertion, &mut work)? else {
                 return Ok(None);
             };
             skeleton.push(abstracted);
@@ -1840,7 +1839,7 @@ impl Abstractor {
 
     /// Whether the abstraction has run out of wall clock. Never reads the clock
     /// when no deadline is set, and at most once per
-    /// [`ABSTRACTION_DEADLINE_CHECK_NODES`] expanded nodes otherwise.
+    /// [`ABSTRACTION_DEADLINE_CHECK_NODES`] worklist pops otherwise.
     fn out_of_budget(&mut self) -> bool {
         if self.deadline.is_none() {
             return false;
@@ -1861,14 +1860,17 @@ impl Abstractor {
     /// on every one of those calls — quadratic on top of an already exponential
     /// walk. Every node on the path records its own answer, so the cache is
     /// warm for the abstraction's next step as well.
-    fn contains_real(&mut self, arena: &TermArena, term: TermId) -> bool {
+    fn contains_real(&mut self, arena: &TermArena, term: TermId) -> Option<bool> {
         if let Some(&known) = self.real_memo.get(&term) {
-            return known;
+            return Some(known);
         }
         // `(node, expanded)`: `false` is "push my children first", `true` is
         // "my children are resolved, fold their answers".
         let mut stack: Vec<(TermId, bool)> = vec![(term, false)];
         while let Some((t, expanded)) = stack.pop() {
+            if self.out_of_budget() {
+                return None;
+            }
             self.real_scan_nodes += 1;
             if self.real_memo.contains_key(&t) {
                 continue;
@@ -1895,7 +1897,7 @@ impl Abstractor {
                 }
             }
         }
-        self.real_memo.get(&term).copied().unwrap_or(false)
+        self.real_memo.get(&term).copied()
     }
 
     /// Rewrites an assertion into a skeleton: real atoms become fresh Boolean
@@ -1909,126 +1911,95 @@ impl Abstractor {
         &mut self,
         arena: &mut TermArena,
         term: TermId,
+        work: &mut Vec<AbstractFrame>,
     ) -> Result<Option<TermId>, SolverError> {
-        if let Some(&cached) = self.memo.get(&term) {
-            return Ok(Some(cached));
-        }
-        if self.out_of_budget() {
-            return Ok(None);
-        }
-        // No real subterm: leave it for the bit-blasting composition.
-        if !self.contains_real(arena, term) {
-            self.memo.insert(term, term);
-            return Ok(Some(term));
-        }
-        let node = arena.node(term).clone();
-        let rebuilt = match node {
-            TermNode::BoolConst(_) | TermNode::Symbol(_) => term,
-            TermNode::App { op, args } => match op {
-                Op::BoolNot => {
-                    let Some(a) = self.abstract_term(arena, args[0])? else {
-                        return Ok(None);
-                    };
-                    arena.not(a)?
+        use AbstractFrame::{Conjoin, Rebuild, Visit};
+
+        // Explicit postorder keeps depth off the host stack. Schedule left
+        // children first to preserve atom IDs, lemma order and replay.
+        work.push(Visit(term));
+        while let Some(frame) = work.pop() {
+            if self.out_of_budget() {
+                return Ok(None);
+            }
+            let t = match frame {
+                Visit(t) => t,
+                Conjoin(t, le, ge) => {
+                    let prop = arena.and(self.memo[&le], self.memo[&ge])?;
+                    self.memo.insert(t, prop);
+                    continue;
                 }
-                Op::BoolAnd => {
-                    let Some(t) = self.rebuild_binary(arena, &args, TermArena::and)? else {
-                        return Ok(None);
+                Rebuild(t) => {
+                    let TermNode::App { args, .. } = arena.node(t) else {
+                        unreachable!("only Boolean connectives need rebuilding")
                     };
-                    t
+                    // These connectives have at most three Boolean operands.
+                    let mut children = [t; 3];
+                    let children = &mut children[..args.len()];
+                    for (slot, arg) in children.iter_mut().zip(args.iter()) {
+                        *slot = self.memo[arg];
+                    }
+                    self.memo.insert(t, arena.rebuild_with_args(t, children));
+                    continue;
                 }
-                Op::BoolOr => {
-                    let Some(t) = self.rebuild_binary(arena, &args, TermArena::or)? else {
-                        return Ok(None);
-                    };
-                    t
+            };
+            if self.memo.contains_key(&t) {
+                continue;
+            }
+            let Some(has_real) = self.contains_real(arena, t) else {
+                return Ok(None);
+            };
+            if !has_real {
+                self.memo.insert(t, t);
+                continue;
+            }
+            match arena.node(t) {
+                TermNode::BoolConst(_) | TermNode::Symbol(_) => {
+                    self.memo.insert(t, t);
                 }
-                Op::BoolXor => {
-                    let Some(t) = self.rebuild_binary(arena, &args, TermArena::xor)? else {
-                        return Ok(None);
-                    };
-                    t
-                }
-                Op::BoolImplies => {
-                    let Some(t) = self.rebuild_binary(arena, &args, TermArena::implies)? else {
-                        return Ok(None);
-                    };
-                    t
-                }
-                // Boolean `=` (iff) and `ite` keep their structure when their
-                // operands are Boolean; otherwise they are not a skeleton.
-                Op::Eq if arena.sort_of(args[0]) == Sort::Bool => {
-                    let Some(t) = self.rebuild_binary(arena, &args, TermArena::eq)? else {
-                        return Ok(None);
-                    };
-                    t
-                }
-                Op::Ite if arena.sort_of(term) == Sort::Bool => {
-                    let Some(c) = self.abstract_term(arena, args[0])? else {
-                        return Ok(None);
-                    };
-                    let Some(t) = self.abstract_term(arena, args[1])? else {
-                        return Ok(None);
-                    };
-                    let Some(e) = self.abstract_term(arena, args[2])? else {
-                        return Ok(None);
-                    };
-                    arena.ite(c, t, e)?
-                }
-                Op::RealLt | Op::RealLe | Op::RealGt | Op::RealGe => {
-                    let prop = self.atom(arena, term);
-                    arena.var(prop)
-                }
-                Op::Eq if arena.sort_of(args[0]) == Sort::Real => {
-                    // Real equality `a = b` abstracts to `(a <= b) and (a >= b)`,
-                    // so equality *and* disequality (its negation, `a < b or
-                    // a > b`) flow through the order-atom machinery and the SAT
-                    // case split — no special disequality reasoning in the theory
-                    // solver.
-                    let le = arena.real_le(args[0], args[1])?;
-                    let ge = arena.real_ge(args[0], args[1])?;
-                    let Some(le_prop) = self.abstract_term(arena, le)? else {
-                        return Ok(None);
-                    };
-                    let Some(ge_prop) = self.abstract_term(arena, ge)? else {
-                        return Ok(None);
-                    };
-                    arena.and(le_prop, ge_prop)?
-                }
-                _ => {
+                TermNode::App { op, args } => match op {
+                    Op::RealLt | Op::RealLe | Op::RealGt | Op::RealGe => {
+                        let prop = self.atom(arena, t);
+                        self.memo.insert(t, arena.var(prop));
+                    }
+                    Op::Eq if arena.sort_of(args[0]) == Sort::Real => {
+                        let (a, b) = (args[0], args[1]);
+                        let le = arena.real_le(a, b)?;
+                        let ge = arena.real_ge(a, b)?;
+                        work.extend([Conjoin(t, le, ge), Visit(ge), Visit(le)]);
+                    }
+                    Op::BoolNot
+                    | Op::BoolAnd
+                    | Op::BoolOr
+                    | Op::BoolXor
+                    | Op::BoolImplies
+                    | Op::Eq
+                    | Op::Ite
+                        if arena.sort_of(t) == Sort::Bool
+                            && arena.sort_of(args[0]) == Sort::Bool =>
+                    {
+                        work.push(Rebuild(t));
+                        work.extend(args.iter().rev().copied().map(Visit));
+                    }
+                    _ => {
+                        return Err(SolverError::Unsupported(
+                            "lazy SMT: assertion is not Boolean structure over real order atoms"
+                                .to_owned(),
+                        ));
+                    }
+                },
+                TermNode::BvConst { .. }
+                | TermNode::WideBvConst(_)
+                | TermNode::IntConst(_)
+                | TermNode::WideIntConst(_)
+                | TermNode::RealConst(_) => {
                     return Err(SolverError::Unsupported(
-                        "lazy SMT: assertion is not Boolean structure over real order atoms"
-                            .to_owned(),
+                        "lazy SMT: non-Boolean constant at a Boolean position".to_owned(),
                     ));
                 }
-            },
-            TermNode::BvConst { .. }
-            | TermNode::WideBvConst(_)
-            | TermNode::IntConst(_)
-            | TermNode::WideIntConst(_)
-            | TermNode::RealConst(_) => {
-                return Err(SolverError::Unsupported(
-                    "lazy SMT: non-Boolean constant at a Boolean position".to_owned(),
-                ));
             }
-        };
-        self.memo.insert(term, rebuilt);
-        Ok(Some(rebuilt))
-    }
-
-    fn rebuild_binary(
-        &mut self,
-        arena: &mut TermArena,
-        args: &[TermId],
-        build: fn(&mut TermArena, TermId, TermId) -> Result<TermId, axeyum_ir::IrError>,
-    ) -> Result<Option<TermId>, SolverError> {
-        let Some(a) = self.abstract_term(arena, args[0])? else {
-            return Ok(None);
-        };
-        let Some(b) = self.abstract_term(arena, args[1])? else {
-            return Ok(None);
-        };
-        Ok(Some(build(arena, a, b)?))
+        }
+        Ok(Some(self.memo[&term]))
     }
 
     /// Returns the fresh proposition for an atom term, creating it once.
@@ -2421,6 +2392,50 @@ mod tests {
             term = arena.and(term, term).unwrap();
         }
         term
+    }
+
+    #[test]
+    fn abstraction_visits_ite_and_split_equality_in_source_order() {
+        let mut arena = TermArena::new();
+        let x = arena.real_var("x").unwrap();
+        let zero = arena.real_const(Rational::integer(0));
+        let cond = arena.real_lt(x, zero).unwrap();
+        let eq = arena.eq(x, zero).unwrap();
+        let tail = arena.real_gt(x, zero).unwrap();
+        let root = arena.ite(cond, eq, tail).unwrap();
+        let mut ctx = super::Abstractor::with_deadline(None);
+        let skeleton = ctx
+            .abstract_assertions(&mut arena, &[root, eq])
+            .unwrap()
+            .unwrap();
+        let le = arena.real_le(x, zero).unwrap();
+        let ge = arena.real_ge(x, zero).unwrap();
+        let order: Vec<_> = ctx.atoms.iter().map(|atom| atom.term).collect();
+        assert_eq!(order, [cond, le, ge, tail]);
+        let [c, l, g, t] = [cond, le, ge, tail].map(|term| arena.var(ctx.atom_of[&term]));
+        let both = arena.and(l, g).unwrap();
+        assert_eq!(skeleton, [arena.ite(c, both, t).unwrap(), both]);
+    }
+
+    #[test]
+    fn deep_abstraction_does_not_need_a_large_host_stack() {
+        std::thread::Builder::new()
+            .stack_size(256 * 1024)
+            .spawn(|| {
+                let mut arena = TermArena::new();
+                let root = shared_conjunction(&mut arena, 20_000);
+                let mut ctx = super::Abstractor::with_deadline(None);
+                let result = ctx
+                    .abstract_assertions(&mut arena, &[root, root])
+                    .unwrap()
+                    .unwrap();
+                assert_eq!(result[0], result[1]);
+                assert_eq!(ctx.atoms.len(), 1);
+                assert_eq!(ctx.memo.len(), 20_001);
+            })
+            .unwrap()
+            .join()
+            .unwrap();
     }
 
     /// The Boolean abstraction must consult the wall clock.
