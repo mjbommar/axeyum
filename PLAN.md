@@ -131,7 +131,9 @@ Full binding320/FP+WASM all-target Clippy PASS. Shared80 runtime
 assertions syntax PASS, prospective29609/430; no portable remainder execution
 yet. ADR6540; final FP84 rerun PASS (165.64s).
 Frozen34c validation:release44628 building; debug build/target Clippy PASS.
-Debug runtime27494 running; runtime authority
+Debug runtime v1 failed stale capability-list assertion; expected list fixed.
+Focused debug remainder80 PASS. Parity control1 baseline/1 intended death PASS.
+Corrected runtime frame pending; runtime authority
 34 files fixed at29609/430. Isolated F64 parity control53102 running. Native rem_sym width check/comments aligned
 with modular circuit; allowlist unchanged.
 

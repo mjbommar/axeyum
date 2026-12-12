@@ -2155,3 +2155,17 @@ Isolated F64 quotient-parity control53102 running via mutation_controls snapshot
 not shared source mutation. Baseline filter is one F64 regression; one isolated
 parity edit must kill exactly that test. Receipt/audit pending. Both builds,
 control and stable frame must be polled before advancing the validation checkout.
+
+### 2026-12-12 remainder runtime first failure and correction
+
+Previous turn advanced native/build/control evidence. Frozen34c debug runtime27494
+terminalFAIL at Node stage: older wasm-ir-cases exact capability population lacked
+fp_remainder. New checkFPRemainder runs before that assertion; separately executed
+it against the generated debug Node module:80checks PASS. This is focused debug
+Node evidence, not a full Node/browser/UI pass. Added missing expected node to
+existing capability test; count unchanged. Failed v1 logs retained. Release44628
+still live; do not alter stable checkout until its source verification completes.
+Debug build/targetClippy2893 terminal0. Native parity53102 terminal0: baseline1
+F64 regression green, isolated q_lsb=false kills exactly that test. Receipt exact
+edit/source/population audit still pending. Corrected runtime frame needs new
+source authority and v2 paths; no first-frame full runtime pass claimed.
