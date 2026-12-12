@@ -14,7 +14,8 @@ independent source/log/population audit PASS. Checked table construction now val
 aliases/defaults; IR/query287 tests+5doctests, native/target Clippy and wasm32
 release build PASS. One isolated row-typing control kills exactly one of seven
 tests. New apply_function wire imports typed tables and evaluates under one
-allowance; focused native build2185 live, not passed. Source-level declarations
+allowance; native build2185 and wasm32 build17145 live, not passed. Shared runtime
+cases add37 assertions (expected22124 total); syntax checked, not run. Source-level declarations
 and solver function-model projection remain next. Other domains explicitly decline.
 This IR increment has not yet received full binding/package/browser gates.
 Prior algebraic-model code6d87: native binding266/Clippy PASS; actual debug and

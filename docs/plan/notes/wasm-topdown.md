@@ -1067,3 +1067,13 @@ operation. Three native tests cover genuine linear algebraic/rational alias
 normalization, ordinary sort/arity errors and caller allowance refusal.
 Native focused build is running in session2185; no pass claim yet. Source-level
 function symbols, solver-model projection and browser validation remain pending.
+
+Function runtime coverage prepared: new shared `wasm-function-cases.mjs` adds
+37 assertions (six genuine cases times six assertions, plus capability).
+Cases include Bool, 201-bit Int, 129-bit BV, numeric real alias default elision,
+exact sqrt(2) result projection and zero-argument interpretations. Both new
+module and aggregate pass Node syntax checks. Preexecution authority is
+`/var/tmp/axeyum-wasm-function-runtime-authority-v1.json`: expected total22124,
+UI430 unchanged. This is a prospective count, not a runtime pass. Native test
+session2185 and actual wasm32 release build17145 remain live; CAS dependencies
+are compiling. Product source stays frozen for these observations.
