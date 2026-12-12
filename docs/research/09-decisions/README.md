@@ -1166,3 +1166,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [8446](adr-8446-model-declaration-order.md) | Bind model output to declarations at check time | accepted |
 | [8447](adr-8447-source-core-confirmation.md) | Confirm bounded string cores after each deletion | accepted |
 | [8448](adr-8448-arithmetic-universal-model-replay.md) | Replay arithmetic universals by exact half-line coverage | accepted |
+| [8449](adr-8449-scoped-parser-definitions.md) | Restore parser definitions at assertion boundaries | accepted |

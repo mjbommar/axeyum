@@ -417,3 +417,35 @@ fn const_array_scope_survives_aggregate_depth_above_u32() {
         }
     }
 }
+
+#[test]
+fn retracted_definitions_do_not_decide_later_queries() {
+    for binding in [
+        "(define-const p Bool false)",
+        "(define-fun p () Bool false)",
+        "(assert (! false :named p))",
+    ] {
+        for close in ["(pop 1)", "(reset-assertions)"] {
+            let src = format!("(set-logic QF_UF)(push 1){binding}{close}(assert p)(check-sat)");
+            assert!(
+                matches!(
+                    solve_smtlib_session(&src, &SolverConfig::default()),
+                    Err(axeyum_solver::SolverError::Parse(_))
+                ),
+                "{src}"
+            );
+            assert!(
+                matches!(
+                    axeyum_solver::solve_smtlib(&src, &SolverConfig::default()),
+                    Err(axeyum_solver::SolverError::Parse(_))
+                ),
+                "{src}"
+            );
+            assert_session(
+                "global definition remains active",
+                &format!("(set-option :global-declarations true){src}"),
+                &["unsat"],
+            );
+        }
+    }
+}

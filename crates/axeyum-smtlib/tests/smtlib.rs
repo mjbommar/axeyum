@@ -2762,7 +2762,7 @@ fn seq_unit_symbolic_int_adds_scoped_injective_range_guard() {
     // A script-global `:named` alias must retain the guard if it is asserted
     // after the original scoped assertion has been popped.
     let named = parse_script(
-        "(declare-fun unused () (Seq Int))\n(declare-fun x () Int)\n\
+        "(set-option :global-declarations true)(declare-fun unused () (Seq Int))\n(declare-fun x () Int)\n\
          (push 1)\n(assert (! (= (seq.unit x) (seq.unit x)) :named p))\n(pop 1)\n\
          (assert p)\n(check-sat)\n",
     )
@@ -6912,4 +6912,64 @@ fn named_registration_invalidates_macro_values_within_a_term() {
         eval(&script.arena, script.assertions[1], &Assignment::new()).unwrap(),
         Value::Bool(true)
     );
+}
+
+#[test]
+fn definitions_follow_the_assertion_level_unless_global() {
+    for (binding, use_site) in [
+        ("(define-const p Bool false)", "(assert p)"),
+        ("(define-fun p () Bool false)", "(check-sat-assuming (p))"),
+        (
+            "(define-fun p ((x Bool)) Bool (not x))",
+            "(assert (p true))",
+        ),
+        ("(assert (! false :named p))", "(assert p)"),
+        ("(assert (or true (! false :named p)))", "(get-value (p))"),
+        ("(define-sort S () Bool)", "(declare-const p S)"),
+        ("(declare-sort S 0)", "(declare-const p S)"),
+    ] {
+        for (open, close) in [
+            ("(push 1)", "(pop 1)"),
+            ("(push 4294967295)(push 1)", "(pop 1)"),
+            ("", "(reset-assertions)"),
+            ("(push 2)", "(reset-assertions)"),
+        ] {
+            for (option, global) in [
+                ("", false),
+                ("(set-option :global-declarations false)", false),
+                ("(set-option :global-declarations true)", true),
+            ] {
+                let src = format!("{option}{open}{binding}{close}{use_site}");
+                assert_eq!(parse_script(&src).is_ok(), global, "{src}");
+            }
+        }
+    }
+}
+
+#[test]
+fn local_definitions_survive_balanced_inner_scopes_and_can_be_replaced_after_pop() {
+    let script = parse_script(
+        "(push 1)(define-const p Bool false)
+         (push 4294967295)(pop 4294967295)(pop 0)(assert p)
+         (pop 1)(define-const p Bool true)(assert p)",
+    )
+    .unwrap();
+    assert_eq!(script.assertions.len(), 2);
+    for (&term, expected) in script.assertions.iter().zip([false, true]) {
+        assert_eq!(
+            eval(&script.arena, term, &Assignment::new()).unwrap(),
+            Value::Bool(expected)
+        );
+    }
+}
+
+#[test]
+fn global_declarations_is_a_boolean_start_option() {
+    for src in [
+        "(set-option :global-declarations 1)",
+        "(set-logic QF_UF)(set-option :global-declarations true)",
+        "(push 1)(set-option :global-declarations false)",
+    ] {
+        assert!(parse_script(src).is_err(), "{src}");
+    }
 }
