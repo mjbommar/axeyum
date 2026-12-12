@@ -83,7 +83,7 @@ use crate::cdclt::{CdclT, Lit as CdcltLit, Outcome};
 use crate::euf_egraph::{Encoder, EufTheory, TheoryLit, TheoryProp, TheorySolver};
 use crate::incremental::IncrementalBvSolver;
 use crate::model::Model;
-use crate::sat_bv_backend::{ABSOLUTE_CLAUSE_CEILING, estimate_blast_clauses};
+use crate::sat_bv_backend::{ABSOLUTE_CLAUSE_CEILING, estimate_new_blast_clauses};
 
 /// Maximum input DAG admitted before the recursive function abstraction.
 const MAX_INPUT_DAG_NODES: u64 = 16_384;
@@ -526,7 +526,10 @@ struct BvTheory {
     propagation_probes: usize,
     propagation_hits: usize,
     deadline: Option<Instant>,
-    encoded_roots: Vec<TermId>,
+    // Clauses survive pop in the incremental solver. Charge shared DAG nodes
+    // once over that same lifetime, independently of the active assignments.
+    encoded_terms: HashSet<TermId>,
+    estimated_clauses: u64,
     encoding_clause_cap: u64,
     last_model: Option<Model>,
     last_unknown: Option<UnknownReason>,
@@ -557,7 +560,8 @@ impl BvTheory {
             propagation_probes: 0,
             propagation_hits: 0,
             deadline,
-            encoded_roots: Vec::new(),
+            encoded_terms: HashSet::new(),
+            estimated_clauses: 0,
             encoding_clause_cap: config.cnf_clause_budget.unwrap_or(ABSOLUTE_CLAUSE_CEILING),
             last_model: None,
             last_unknown: None,
@@ -624,32 +628,31 @@ impl BvTheory {
         } else {
             self.negative[atom]
         };
-        let is_new_root = !self.encoded_roots.contains(&literal);
-        if is_new_root {
-            let mut candidate_roots = self.encoded_roots.clone();
-            candidate_roots.push(literal);
-            let estimated_clauses = estimate_blast_clauses(&self.arena, &candidate_roots);
-            if estimated_clauses > self.encoding_clause_cap {
-                self.last_model = None;
-                self.last_unknown = Some(UnknownReason {
-                    kind: UnknownKind::EncodingBudget,
-                    detail: format!(
-                        "online UFBV estimated {estimated_clauses} cumulative CNF clauses before \
+        let (additional, new_terms) = if self.encoded_terms.contains(&literal) {
+            (0, HashSet::new())
+        } else {
+            estimate_new_blast_clauses(&self.arena, &[literal], &self.encoded_terms)
+        };
+        let estimated_clauses = self.estimated_clauses.saturating_add(additional);
+        if estimated_clauses > self.encoding_clause_cap {
+            self.last_model = None;
+            self.last_unknown = Some(UnknownReason {
+                kind: UnknownKind::EncodingBudget,
+                detail: format!(
+                    "online UFBV estimated {estimated_clauses} cumulative CNF clauses before \
                          lowering, budget {} (oversized encoding refused gracefully)",
-                        self.encoding_clause_cap
-                    ),
-                });
-                return Ok(());
-            }
+                    self.encoding_clause_cap
+                ),
+            });
+            return Ok(());
         }
         match self
             .solver
             .assert_with_deadline(&self.arena, literal, self.deadline)
         {
             Ok(true) => {
-                if is_new_root {
-                    self.encoded_roots.push(literal);
-                }
+                self.encoded_terms.extend(new_terms);
+                self.estimated_clauses = estimated_clauses;
             }
             Ok(false) => {
                 self.last_model = None;
@@ -3520,6 +3523,46 @@ mod tests {
     ) -> (CheckResult, super::InterfaceRefinementStats) {
         build_and_solve_arrays_with_stats(arena, assertions, &SolverConfig::default(), None)
             .expect("bounded AUFBV refinement case should build")
+    }
+
+    #[test]
+    fn warm_bv_estimate_matches_union_and_discards_refused_nodes() {
+        let mut arena = TermArena::new();
+        let x = arena.bv_var("cost_x", 4).unwrap();
+        let y = arena.bv_var("cost_y", 4).unwrap();
+        let shared = arena.bv_add(x, y).unwrap();
+        let first = arena.eq(shared, x).unwrap();
+        let second = arena.eq(shared, y).unwrap();
+        let neg = vec![arena.not(first).unwrap(), arena.not(second).unwrap()];
+        let cost = |roots: &[axeyum_ir::TermId]| {
+            crate::sat_bv_backend::estimate_blast_clauses(&arena, roots)
+        };
+        let total = cost(&[first, second]);
+        for cap in [total - 1, total] {
+            let mut theory = BvTheory::new(
+                arena.clone(),
+                vec![first, second],
+                neg.clone(),
+                vec![false; 2],
+                &SolverConfig::default(),
+                None,
+            );
+            theory.encoding_clause_cap = cap;
+            theory.push();
+            theory.assert(0, true).unwrap();
+            theory.pop();
+            assert_eq!(theory.estimated_clauses, cost(&[first]));
+            theory.assert(1, true).unwrap();
+            if cap < total {
+                assert!(theory.last_unknown.is_some());
+                assert!(!theory.encoded_terms.contains(&second));
+                assert_eq!(theory.estimated_clauses, cost(&[first]));
+            } else {
+                assert!(theory.last_unknown.is_none());
+                assert!(theory.encoded_terms.contains(&second));
+                assert_eq!(theory.estimated_clauses, total);
+            }
+        }
     }
 
     #[test]

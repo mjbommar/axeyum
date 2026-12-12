@@ -1541,7 +1541,7 @@ pub fn check_qf_uf(arena: &mut TermArena, assertions: &[TermId]) -> CheckResult 
 }
 
 /// Deadline-aware variant of [`check_qf_uf`]: the offline lazy-DPLL(T) refinement
-/// loop and every inner [`SatBvBackend`] solve are bounded by `config.timeout`, so
+/// loop and every inner SAT solve are bounded by `config.timeout`, so
 /// the path degrades to `Unknown` under a deterministic resource bound (hard rule)
 /// instead of running unbounded. With a `config` carrying no timeout the behaviour
 /// is byte-identical to [`check_qf_uf`].
@@ -1584,20 +1584,40 @@ pub fn check_qf_uf_with_config(
         .collect();
 
     let deadline = config.timeout.and_then(|t| Instant::now().checked_add(t));
+    // Equalities are replaced with Boolean symbols. For a purely propositional
+    // skeleton, retain the CNF and learned clauses across theory conflicts.
+    // Keep the one-shot path for mixed terms that need its preprocessing.
+    let mut warm = crate::dpll_t::skeleton_is_pure_boolean(arena, &skeleton)
+        .then(crate::incremental::IncrementalBvSolver::new);
+    let mut encoded = 0;
     loop {
         if deadline.is_some_and(|d| Instant::now() >= d) {
             return CheckResult::Unknown(unknown("timeout in the QF_UF e-graph refinement loop"));
         }
-        // Hand each inner SAT solve the *remaining* time budget so it is itself
-        // bounded (mirrors uflra_online's deadline threading).
-        let inner_config = match deadline {
-            Some(d) => {
-                SolverConfig::default().with_timeout(d.saturating_duration_since(Instant::now()))
+        let result = if let Some(solver) = &mut warm {
+            for &term in &skeleton[encoded..] {
+                match solver.assert_with_deadline(arena, term, deadline) {
+                    Ok(true) => {}
+                    Ok(false) => {
+                        return CheckResult::Unknown(unknown("timeout encoding QF_UF skeleton"));
+                    }
+                    Err(_) => {
+                        return CheckResult::Unknown(unknown("could not encode QF_UF skeleton"));
+                    }
+                }
             }
-            None => SolverConfig::default(),
+            encoded = skeleton.len();
+            solver.set_timeout(deadline.map(|d| d.saturating_duration_since(Instant::now())));
+            solver.check(arena)
+        } else {
+            let inner_config = match deadline {
+                Some(d) => SolverConfig::default()
+                    .with_timeout(d.saturating_duration_since(Instant::now())),
+                None => SolverConfig::default(),
+            };
+            SatBvBackend::new().check(arena, &skeleton, &inner_config)
         };
-        let mut backend = SatBvBackend::new();
-        match backend.check(arena, &skeleton, &inner_config) {
+        match result {
             Ok(CheckResult::Unsat) => return CheckResult::Unsat,
             Ok(CheckResult::Sat(bool_model)) => {
                 let (bridge, eq_nodes) = theory_state(arena, &atoms, &bool_model);
@@ -4117,17 +4137,12 @@ mod tests {
         );
     }
 
-    /// Builds a deliberately heavy `QF_UF` instance: a pigeonhole-style UNSAT core
-    /// (`n+1` pigeons into `n` holes, encoded over `f`) AND'd with a wide
-    /// disjunctive padding that makes the boolean skeleton enumerate many
-    /// theory-inconsistent models — each forcing a blocking-clause refinement
-    /// iteration and an inner bit-blast solve. Returned `assertions` exercise the
-    /// offline lazy-DPLL(T) loop hard enough that an unbounded run is slow.
-    fn build_heavy_qf_uf(arena: &mut TermArena) -> Vec<TermId> {
+    /// Each function value must be one of the same `holes` constants. Pairwise
+    /// disequalities force the SAT loop to learn how those choices interact.
+    fn pigeonhole_qf_uf(arena: &mut TermArena, holes: usize, count: usize) -> Vec<TermId> {
         let sort = Sort::BitVec(16);
         let f = arena.declare_fun("ph_f", &[sort], sort).unwrap();
-        let holes = 9_usize;
-        let pigeons: Vec<TermId> = (0..=holes)
+        let pigeons: Vec<TermId> = (0..count)
             .map(|i| arena.bv_var(&format!("pigeon_{i}"), 16).unwrap())
             .collect();
         let mut assertions: Vec<TermId> = Vec::new();
@@ -4158,6 +4173,20 @@ mod tests {
         assertions
     }
 
+    #[test]
+    fn offline_refinement_preserves_a_tight_pigeonhole_model() {
+        let mut arena = TermArena::new();
+        let exact = pigeonhole_qf_uf(&mut arena, 4, 4);
+        let CheckResult::Sat(model) = check_qf_uf(&mut arena, &exact) else {
+            panic!("four distinct values fit in four holes");
+        };
+        assert!(super::replays(&arena, &exact, &model));
+
+        let mut arena = TermArena::new();
+        let over = pigeonhole_qf_uf(&mut arena, 4, 5);
+        assert_eq!(check_qf_uf(&mut arena, &over), CheckResult::Unsat);
+    }
+
     /// Hard rule: the offline `QF_UF` e-graph path must degrade to `Unknown` under a
     /// deterministic resource bound. A tight `config.timeout` on a heavy instance
     /// returns `Unknown` *within a small multiple of the budget* (bounded, never an
@@ -4167,7 +4196,7 @@ mod tests {
         use std::time::Duration;
 
         let mut arena = TermArena::new();
-        let assertions = build_heavy_qf_uf(&mut arena);
+        let assertions = pigeonhole_qf_uf(&mut arena, 9, 10);
 
         // Tight budget: must come back Unknown and must NOT overrun wall-clock by
         // more than a small multiple of the budget (the inner solve is itself
@@ -4192,7 +4221,7 @@ mod tests {
         // undecided" Unknown); the budget is generous relative to the
         // *slowest* environment, not the fastest.
         let mut arena2 = TermArena::new();
-        let assertions2 = build_heavy_qf_uf(&mut arena2);
+        let assertions2 = pigeonhole_qf_uf(&mut arena2, 9, 10);
         let generous = SolverConfig::default().with_timeout(Duration::from_secs(600));
         assert_eq!(
             check_qf_uf_with_config(&mut arena2, &assertions2, &generous),

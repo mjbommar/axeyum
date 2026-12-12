@@ -117,14 +117,27 @@ fn apply_word_route(
     config: &SolverConfig,
     result: CheckResult,
 ) -> CheckResult {
+    apply_word_route_at_check(script, config, result, None)
+}
+
+fn apply_word_route_at_check(
+    script: &mut Script,
+    config: &SolverConfig,
+    result: CheckResult,
+    active: Option<&[TermId]>,
+) -> CheckResult {
     let CheckResult::Unknown(reason) = result else {
         return result;
     };
     // Clone the (Copy-element) problem so the immutable borrow of `word_problem`
     // ends before the `&mut arena` search call; leaves the side channel in place
     // for the incremental path's later queries.
-    let Some((eqs, diseqs, syms, obligations, int_bounds, int_pins)) =
-        script.word_problem.as_ref().map(|wp| {
+    let Some((eqs, diseqs, syms, obligations, int_bounds, int_pins)) = active
+        .map_or_else(
+            || script.word_problem.as_ref(),
+            |terms| script.word_problem_for_check(terms),
+        )
+        .map(|wp| {
             (
                 wp.equalities.clone(),
                 wp.disequalities.clone(),
@@ -1788,6 +1801,11 @@ fn mentions_int_sort(arena: &TermArena, t: TermId) -> bool {
 }
 
 fn smtlib_single_query(script: &Script) -> Result<SmtLibSingleQuery, SolverError> {
+    if script.word_only_fallback.is_some() {
+        return Err(SolverError::Unsupported(
+            "source-only string query has no packed assertion view".to_owned(),
+        ));
+    }
     if script.check_sats > 1 {
         return Err(SolverError::Unsupported(
             "single-result SMT-LIB helper received multiple check-sat commands; use \
@@ -1936,7 +1954,7 @@ impl Drop for FrontDoorStatsGuard {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct FrontDoorStats {
-    /// Cumulative wall time inside `axeyum_smtlib::parse_script_with_string_bound_within`
+    /// Cumulative wall time inside `axeyum_smtlib::parse_session_with_string_bound_within`
     /// for the most recent front-door call on this thread, summed across
     /// every string-bound-ladder rung that ran.
     pub parse: Duration,
@@ -2595,7 +2613,7 @@ fn solve_smtlib_at_string_bound(
     // paid on this thread for this one `solve_smtlib` call.
     let parse_start = front_door_stats_collecting().then(crate::MonotonicInstant::now);
     let parse_result =
-        axeyum_smtlib::parse_script_with_string_bound_within(input, string_bound, parse_deadline);
+        axeyum_smtlib::parse_session_with_string_bound_within(input, string_bound, parse_deadline);
     if let Some(start) = parse_start {
         record_parse_time(start.elapsed());
     }
@@ -3840,9 +3858,8 @@ pub fn solve_smtlib_incremental(
     input: &str,
     config: &SolverConfig,
 ) -> Result<Vec<CheckResult>, SolverError> {
-    let mut script = parse_script(input).map_err(|error| SolverError::Parse(error.to_string()))?;
     Ok(
-        run_session(&mut script, config, SessionPolicy::VerdictsOnly)?
+        run_session_input(input, config, SessionPolicy::VerdictsOnly)?
             .into_iter()
             .map(|response| match response {
                 SmtLibResponse::CheckSat(result) => result,
@@ -4050,8 +4067,27 @@ pub fn solve_smtlib_session(
     input: &str,
     config: &SolverConfig,
 ) -> Result<Vec<SmtLibResponse>, SolverError> {
-    let mut script = parse_script(input).map_err(|error| SolverError::Parse(error.to_string()))?;
-    run_session(&mut script, config, SessionPolicy::Full)
+    run_session_input(input, config, SessionPolicy::Full)
+}
+
+fn run_session_input(
+    input: &str,
+    config: &SolverConfig,
+    policy: SessionPolicy,
+) -> Result<Vec<SmtLibResponse>, SolverError> {
+    match axeyum_smtlib::parse_session_with_string_bound_within(input, DEFAULT_STRING_BOUND, None) {
+        Ok(mut script) => run_session(&mut script, config, policy),
+        Err(error) => {
+            let queries = axeyum_smtlib::flat_string_queries_on_decline(input, &error)
+                .ok_or_else(|| SolverError::Parse(error.to_string()))?;
+            let mut responses = Vec::new();
+            for query in queries {
+                let mut script = query.map_err(|error| SolverError::Parse(error.to_string()))?;
+                responses.extend(run_session(&mut script, config, policy)?);
+            }
+            Ok(responses)
+        }
+    }
 }
 
 /// Whether `name` is shaped like an SMT-LIB logic name.
@@ -4131,14 +4167,6 @@ fn run_session(
     config: &SolverConfig,
     policy: SessionPolicy,
 ) -> Result<Vec<SmtLibResponse>, SolverError> {
-    // Source-first parse fallback (T-B.4d): fallback scripts are non-incremental
-    // by construction, so decide their one query through only the checked
-    // source-level ladder.
-    if script.word_only_fallback.is_some() {
-        return Ok(vec![SmtLibResponse::CheckSat(decide_word_only(
-            script, config,
-        )?)]);
-    }
     let gate = StringGate::from_script(script);
     let mut options = SessionOptions::default();
     // The caller's timeout is a CEILING on the script's `:timeout`, never the
@@ -4202,12 +4230,16 @@ fn run_session(
                 }
                 stack_dirty_since_check = true;
             }
+            ScriptCommand::CheckSat if script.word_only_fallback.is_some() => {
+                let result = decide_word_only(script, &effective)?;
+                responses.push(SmtLibResponse::CheckSat(result));
+            }
             ScriptCommand::CheckSat => {
                 let started = crate::MonotonicInstant::now();
                 let result = solve(&mut script.arena, &stack, &effective)?;
                 let result = gate.confirm(&mut script.arena, &stack, &effective, result)?;
                 let proof_eligible = !gate.active || matches!(result, CheckResult::Unsat);
-                let result = apply_word_route(script, &effective, result);
+                let result = apply_word_route_at_check(script, &effective, result, Some(&stack));
                 let result = session_model_preference(script, &stack, &effective, result, started);
                 last = Some(DecidedQuery {
                     result: result.clone(),

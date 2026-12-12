@@ -30,7 +30,8 @@
 use std::time::Duration;
 
 use axeyum_solver::{
-    CheckResult, SolverConfig, SolverError, solve_smtlib, solve_smtlib_incremental,
+    CheckResult, SmtLibResponse, SolverConfig, SolverError, solve_smtlib, solve_smtlib_incremental,
+    solve_smtlib_session,
 };
 
 fn config() -> SolverConfig {
@@ -46,6 +47,80 @@ fn solve_first_occurrence(assertions: &str) -> CheckResult {
     solve_smtlib(&text, &config())
         .expect("first-occurrence word fallback should parse")
         .result
+}
+
+#[test]
+fn source_only_session_retains_output_order_and_declines_flat_model() {
+    let input = format!(
+        r#"(set-logic QF_S)(echo "start")(declare-const s String)
+           (assert (= s "{}"))(check-sat)(get-model)(echo "done")"#,
+        "a".repeat(257)
+    );
+    let responses = solve_smtlib_session(&input, &config()).unwrap();
+    assert!(matches!(responses.as_slice(), [
+        SmtLibResponse::Echo(start),
+        SmtLibResponse::CheckSat(CheckResult::Sat(_)),
+        SmtLibResponse::Unsupported { command, .. },
+        SmtLibResponse::Echo(done)
+    ] if start == r#""start""# && done == r#""done""# && command == "get-model"));
+    assert!(matches!(
+        solve_smtlib_incremental(&input, &config())
+            .unwrap()
+            .as_slice(),
+        [CheckResult::Sat(_)]
+    ));
+}
+
+#[test]
+fn oversized_trailing_assertions_do_not_block_an_empty_query() {
+    let input = format!(
+        r#"(set-logic QF_S)(declare-const s String)(check-sat)
+           (assert (= s "{}"))(assert (= s "b"))(exit)"#,
+        "a".repeat(257)
+    );
+    // The all-assertions API must never silently drop the suffix.
+    assert!(axeyum_smtlib::parse_script(&input).is_err());
+    assert!(matches!(
+        solve_smtlib(&input, &config()).unwrap().result,
+        CheckResult::Sat(_)
+    ));
+    assert!(matches!(
+        solve_smtlib_incremental(&input, &config())
+            .unwrap()
+            .as_slice(),
+        [CheckResult::Sat(_)]
+    ));
+}
+
+#[test]
+fn source_string_verdict_uses_assertions_at_the_check() {
+    for width in [1, 257] {
+        let input = format!(
+            "(set-logic QF_S)(declare-const s String)(assert (= s \"{}\"))\
+             (check-sat)(assert (= s \"b\"))",
+            "a".repeat(width)
+        );
+        assert!(matches!(
+            solve_smtlib(&input, &config()).unwrap().result,
+            CheckResult::Sat(_)
+        ));
+        let results = solve_smtlib_incremental(&input, &config()).unwrap();
+        assert!(matches!(results.as_slice(), [CheckResult::Sat(_)]));
+
+        let no_check = input.replace("(check-sat)", "");
+        assert!(
+            solve_smtlib_incremental(&no_check, &config())
+                .unwrap()
+                .is_empty()
+        );
+        let two_checks = format!("{input}(check-sat)");
+        assert!(solve_smtlib(&two_checks, &config()).is_err());
+        let session = solve_smtlib_incremental(&two_checks, &config());
+        assert!(matches!(
+            session.unwrap().as_slice(),
+            [CheckResult::Sat(_), CheckResult::Unsat]
+        ));
+    }
 }
 
 /// `issue6520` verbatim — a single pure word equation `(= (str.++ "AB" b c)
@@ -255,7 +330,7 @@ fn deeply_nested_optional_fallback_declines_instead_of_aborting() {
     // word-first fallback runs; its depth budget must decline the deep nesting
     // (reproducing the original bounded error) instead of exhausting the stack.
     let mut text = format!(
-        "(set-logic QF_SLIA)(declare-const s String)\
+        "; CR terminates this comment before the nested formula\r(set-logic QF_SLIA)(declare-const s String)\
          (assert (= s \"{}\"))(assert ",
         "abcdefghijklmn".repeat(19) // 266 bytes > 256
     );

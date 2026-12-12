@@ -194,6 +194,18 @@ mod tests {
         assert!(stats.sorts_declared > 0, "{stats:?}");
     }
 
+    #[test]
+    fn word_fallback_reads_source_forms_once() {
+        let source = format!(
+            "(set-logic QF_S)(declare-const x String)(assert (= x \"{}\"))(check-sat)",
+            "a".repeat(257)
+        );
+        let _guard = IngestStatsGuard::enable();
+        let script = crate::parse_script(&source).expect("word equation fallback parses");
+        assert!(script.word_only_fallback.is_some());
+        assert_eq!(last_ingest_stats().top_level_forms, 4);
+    }
+
     /// Parsing on a thread with no active [`IngestStatsGuard`] must not move
     /// any counter. Establishes a known zero baseline first (via a
     /// throwaway guard) so this does not depend on whether `cargo test`

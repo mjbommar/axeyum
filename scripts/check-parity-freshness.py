@@ -50,7 +50,7 @@ not have to re-derive it)
   * A VOIDED entry does NOT refresh the clock.  The ledger's own rule is that
     `disagreements > 0` voids an entry regardless of its ratio; an entry that
     is not a valid measurement cannot be a recent one either.  The newest
-    NON-voided entry per logic is the as-of date, and any voided entry in the
+    non-voided 24-second board entry per logic is the as-of date, and any voided entry in the
     ledger is reported separately because it is a soundness alarm, not a
     statistic.
 
@@ -193,7 +193,10 @@ ENTRY_RE = re.compile(
 # neither an entry nor one of these is a header shape nobody anticipated, and
 # it exits 2 rather than being skipped -- silently skipping is how a parser
 # under-reports without anyone noticing.
-ANNOTATION_RE = re.compile(r"^## (?:Correction|Note|Addendum|Retraction) — ")
+ANNOTATION_RE = re.compile(
+    r"^## (?:(?:Correction|Note|Addendum|Retraction) — |Budget curve, \d{4}-\d{2}-\d{2} — )"
+)
+PROTOCOL_RE = re.compile(r"^\| protocol \| (\d+)s wall, (\d+)GiB, per-file \|$", re.MULTILINE)
 
 DISAGREEMENTS_RE = re.compile(
     r"^\| \*\*disagreements\*\* \| \*\*(?P<value>\d+)\*\* \|$", re.MULTILINE
@@ -299,6 +302,9 @@ def parse_ledger(text: str, source: str) -> list[dict]:
                 "  written by scripts/parity-run.sh has one; without it this\n"
                 "  gate cannot tell a valid measurement from a voided one."
             )
+        protocol = PROTOCOL_RE.search(body)
+        if protocol is None:
+            raise LedgerError(f"{source}:{line_no + 1}: missing or unrecognised protocol row")
         ratio = RATIO_RE.search(body)
         solved = SOLVED_RE.search(body)
         ref_solved = REFERENCE_SOLVED_RE.search(body)
@@ -310,6 +316,7 @@ def parse_ledger(text: str, source: str) -> list[dict]:
                 ),
                 "label": m.group("label") or "",
                 "disagreements": int(dis.group("value")),
+                "board_protocol": protocol.groups() == ("24", "8"),
                 "solver_commit": (
                     SOLVER_COMMIT_RE.search(body).group("value")
                     if SOLVER_COMMIT_RE.search(body)
@@ -393,17 +400,16 @@ def main() -> int:
 
     voided = [r for r in records if r["disagreements"] > 0]
 
-    # Newest NON-voided entry per logic.
+    # Only a sound run at the board time and memory limits refreshes a logic.
     asof: dict[str, dict] = {}
     for r in records:
-        if r["disagreements"] > 0:
+        if r["disagreements"] > 0 or not r["board_protocol"]:
             continue
         cur = asof.get(r["logic"])
         if cur is None or r["ts"] > cur["ts"]:
             asof[r["logic"]] = r
 
-    # Logics that appear ONLY as voided entries have no valid measurement at
-    # all.  Treat that as infinitely stale, not as absent.
+    # A logic with only voided or off-protocol entries is infinitely stale.
     never_valid = [lg for lg in logics if lg not in asof]
 
     lists_dir = Path(args.lists)
@@ -497,7 +503,7 @@ def main() -> int:
     if stale:
         print("", file=sys.stderr)
         for lg, r, age, state in stale:
-            when = "never (only voided entries)" if r is None else f"{age:.1f} days ago"
+            when = "never (no valid board entry)" if r is None else f"{age:.1f} days ago"
             print(
                 f"PARITY_FRESHNESS_ERROR|{lg} was last validly measured {when}, "
                 f"past the {max_days:g}-day budget",

@@ -12,7 +12,7 @@
 //! unconditional `solve_with_native_cdcl` call — a module doc describing a route
 //! the module had stopped taking.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -2191,8 +2191,16 @@ pub(crate) const ABSOLUTE_CLAUSE_CEILING: u64 = 64_000_000;
 /// everything else linear in `w` — then `~3×` the gate total approximates the
 /// Tseitin clause count.
 pub(crate) fn estimate_blast_clauses(arena: &TermArena, assertions: &[TermId]) -> u64 {
-    use std::collections::HashSet;
+    estimate_new_blast_clauses(arena, assertions, &HashSet::new()).0
+}
 
+/// Project the additional cost of a batch against one persistent lowering.
+/// The caller commits the returned nodes only when lowering succeeds.
+pub(crate) fn estimate_new_blast_clauses(
+    arena: &TermArena,
+    assertions: &[TermId],
+    encoded: &HashSet<TermId>,
+) -> (u64, HashSet<TermId>) {
     use axeyum_ir::{Op, TermNode};
 
     let width = |t: TermId| -> u64 {
@@ -2206,7 +2214,7 @@ pub(crate) fn estimate_blast_clauses(arena: &TermArena, assertions: &[TermId]) -
     let mut stack: Vec<TermId> = assertions.to_vec();
     let mut gates: u64 = 0;
     while let Some(t) = stack.pop() {
-        if !visited.insert(t) {
+        if encoded.contains(&t) || !visited.insert(t) {
             continue;
         }
         if let TermNode::App { op, args } = arena.node(t) {
@@ -2239,7 +2247,7 @@ pub(crate) fn estimate_blast_clauses(arena: &TermArena, assertions: &[TermId]) -
             gates = gates.saturating_add(width(t).max(1));
         }
     }
-    gates.saturating_mul(3)
+    (gates.saturating_mul(3), visited)
 }
 
 fn check_cnf_budgets(
