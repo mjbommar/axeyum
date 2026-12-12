@@ -1871,6 +1871,16 @@ fn check_array_axiom_evidence(
         return false;
     }
 
+    // Term IDs are local to the producing arena. A fresh subject may be
+    // smaller. Reject foreign indices before either route dereferences them.
+    // In-range IDs still need the premise and schema checks below.
+    if [cert.assertion, cert.lhs, cert.rhs]
+        .iter()
+        .any(|id| id.index() >= arena.len())
+    {
+        return false;
+    }
+
     // THE INDEPENDENT ROUTE. Both conditions are decided from the certificate
     // and the query alone, without asking the recognizer anything, so a
     // recognizer that matched a satisfiable query is caught here rather than
