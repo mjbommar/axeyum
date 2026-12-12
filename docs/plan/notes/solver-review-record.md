@@ -1,7 +1,7 @@
 # Solver review record
 
 Work in progress against [the full checklist](solver-review-checklist.md).
-Baseline `74c93d269`, solver through `3f8c149c3`. The inventory is a work queue.
+Baseline `74c93d269`, solver through `187afe5f0`. The inventory is a work queue.
 No whole-system ranking or held-out evaluation has taken place.
 
 ## Scope and coverage
@@ -698,3 +698,86 @@ flat evidence and uflia_induction/unguarded_int_nonneg.smt2 failed replay.
 Only 158 files passed the diagnostic. Keep the other 63 separate from
 successful labels. The full workspace all-target all-feature Clippy run
 passed with warnings denied. These checks do not establish completeness.
+
+### Integer counterexamples, checked replay and observed routes
+
+At fe71e9f5d the same 221 release blocks produced the same four verdict
+classes per path. The formerly rejected SAT now passes. The source
+assertion negates the claim that every integer is nonnegative. The fresh
+Skolem symbol held -1 while the original binder held 0. The solver now
+retains the positional witness from eliminate_top_existentials across the
+eager and lazy handoffs. It releases the temporary witness lists before
+search. For one assertion with a single direct Int existential or negated
+universal and no nested quantifier, the binder cannot also occur free.
+Other assertions could share the symbol, so that copying rule does not
+extend to conjunctions of assertions. The independent check_model path
+re-evaluates the original body against a typed witness at the correct
+polarity when enumeration declines an infinite domain. This adds one
+body traversal with DAG deduplication and evaluation on replay. A witness
+never certifies a positive universal. No kernel derivation was produced.
+
+The two forms passed on both eager and lazy configurations. Missing,
+wrong-sort and zero witnesses all fail the negative-body control. A Python
+positive universal still raises ReplayUnavailable. The local extension
+and CLI passed 68 SMT and property tests. The stub generator reported
+645 items in 27 modules. The quantifier and induction suites ran 75 tests
+and the front-door model suite ran five. Workspace Clippy passed on the
+host across all targets and features with warnings denied.
+
+The [raw blocks](../../../bench-results/solver-review-20261212/regression.jsonl.gz)
+contain 884 calls on 220 unique input digests. Build the release route_pairs
+example at fe71e9f5d and run scripts/solver-review-pairs.py. Its exit was
+one, as intended for seven unavailable flat string replays and 55 errors
+(52 parse errors and three unsupported by the single-result API). There
+were 57 flat SAT replays, 88 unchecked UNSAT results and 14 Unknowns.
+Four mutation tests cover incomplete blocks, corrupt fields, replay status
+and a stale decision hidden behind an empty summary. To validate the archive
+and regenerate the tables run scripts/solver-review-route-coverage.py with
+the archive and its containing directory as arguments.
+
+* [Route coverage](../../../bench-results/solver-review-20261212/routes.tsv)
+  includes all 45 registry names, 32 observed. Twenty more labels occurred.
+  Fourteen of those extra labels received 62 of 304 final decisions in
+  the two traced trials per path, including 36 successful flat SAT checks.
+  The 306 decided attempts include nested work. SAT, UNSAT and passed
+  count only the last credited decision. The ns column sums recorded
+  segments, including work in declined routes. It cannot isolate CPU cost.
+* [Observed transitions](../../../bench-results/solver-review-20261212/transitions.tsv)
+  count 120 distinct ordered pairs between consecutive records with
+  synthetic start and outcome nodes. Deferred records and retries mean
+  adjacency alone cannot prove call order or a useful routing change.
+* The [warm repeat](../../../bench-results/solver-review-20261212/warm.jsonl.gz)
+  ran route_pairs FILE 3000 3000 in four workers with a 120 s process
+  limit. Each ns vector contains two successive off/on/on/off blocks
+  from a fresh process. Per path subtract mean off from mean on, then
+  take the median within class. For 57 replayed SAT paths the apparent
+  first-block saving of 158,205 ns became a 552 ns cost in block two.
+  For 88 unchecked UNSAT paths the corresponding values were -126,002
+  and +3,552. These are order-sensitive diagnostics. One string input,
+  bug615.smt2, changed verdict or replay within a block. The repeat
+  retained the failure flag only. In isolation eight 3 s and eight 6 s
+  trials all returned SAT without flat evidence. Exclude that input from
+  comparisons until the variation can be reproduced and explained.
+* Never convert these timings into human preferences. Split on source
+  digest and related formula family before tuning. Keep solver decisions,
+  trusted replay, certificate acceptance and human assessments separate.
+  Score speed only between equivalent evidence classes on matched tasks.
+  Unsupported inputs and unavailable evidence carry no correctness reward.
+  This regression set has been inspected and is unsuitable as a holdout.
+
+The largest aggregate segment was q:egraph at 23.67 s across 22 declines.
+On guarded_product_factorial_bound, guarded_sum_gauss and
+unguarded_recurrence_nonneg, the first trace emitted two q:timeout entries
+and replaced e-matching with an unvisited MBQI/finder stage. All twelve
+runs exceeded 3 s. At 187afe5f0 inner ladder deadline exits carry Timeout
+instead of ResourceLimit and the outer induction boundary publishes the
+cause once. A deterministic expired-deadline test checks normalization,
+one record and no decision. This fixes reporting. It does not bound
+deadline-blind work within a matching round.
+
+The [post-fix run](../../../bench-results/solver-review-20261212/deadlines.jsonl.gz)
+at 36c60bbab matched all 221 path, digest and evidence category triples.
+Both traces per affected input credited e-matching once at the deadline,
+and the returned kind was Timeout. Those 12 calls still took 3.081 to
+4.428 s at a cooperative 3 s limit. Profile the interleaved ground check
+separately from matching before changing any round heuristic.
