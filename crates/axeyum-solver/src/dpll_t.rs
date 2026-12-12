@@ -2412,9 +2412,10 @@ mod tests {
         let ge = arena.real_ge(x, zero).unwrap();
         let order: Vec<_> = ctx.atoms.iter().map(|atom| atom.term).collect();
         assert_eq!(order, [cond, le, ge, tail]);
-        let [c, l, g, t] = [cond, le, ge, tail].map(|term| arena.var(ctx.atom_of[&term]));
-        let both = arena.and(l, g).unwrap();
-        assert_eq!(skeleton, [arena.ite(c, both, t).unwrap(), both]);
+        let [condition, lower, upper, last] =
+            [cond, le, ge, tail].map(|term| arena.var(ctx.atom_of[&term]));
+        let both = arena.and(lower, upper).unwrap();
+        assert_eq!(skeleton, [arena.ite(condition, both, last).unwrap(), both]);
     }
 
     #[test]
