@@ -1730,7 +1730,7 @@ Added fp_from_bit_vector with explicit source width and signedness, destination
 format and five static modes. Shape admission separates peak/output precision
 and reserves native packing nodes/depth before construction. Native dispatch
 requires exactly matching BV input; resource declines retain named unknowns.
-ADR5640 and guide record semantics. Added1500 structural cases plus exact signed
+ADR5640 and guide record semantics. Added300 structural cases plus exact signed
 values and invalid-width/format/resource cases. Full binding/Clippy79983 running;
 FP75 suite88760 still pending. Original-query replay and actual WASM runtime
 checks remain required; implementation is not yet validated as a whole.
