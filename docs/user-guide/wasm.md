@@ -963,3 +963,14 @@ may be needed, and independent numeric/replay limits still apply.
 Peak intermediate precision is reserved separately from the target result
 precision. Original-query replay retains typed source assignments and checks
 conversion assertions; computed results do not constitute kernel admission.
+
+### Integer bit vectors to floating point
+
+`fp_from_bit_vector` numerically converts an earlier bit-vector node. Supply its
+`width`, destination `exp` and `sig`, and optionally `signed: true` for two's
+complement input. The five `rounding` modes match `fp_convert`; nearest_even is
+the default. The result has the destination floating-point sort. Use
+`float_from_bits` when the input already holds an FP encoding.
+
+Construction requires explicit limits sufficient for the native packing circuit.
+Invalid source sorts are errors; unsupported resource ranges return unknown.

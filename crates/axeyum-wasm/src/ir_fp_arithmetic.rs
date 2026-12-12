@@ -156,6 +156,61 @@ fn raw(arena: &mut TermArena, term: TermId, exp: u32, sig: u32) -> Result<TermId
     Ok(arena.extract(exp + sig - 1, 0, term)?)
 }
 
+pub(super) fn integer_expansion(width: u32, exp: u32, sig: u32) -> Result<Expansion, Failure> {
+    let output = fp::width(exp, sig)?;
+    if width == 0 {
+        return Err(input("integer conversion requires positive source width"));
+    }
+    if width > 128 {
+        return Err(Failure::Resource("native_fp_integer_width_limit"));
+    }
+    if exp >= 63 {
+        return Err(Failure::Resource("native_fp_integer_exponent_limit"));
+    }
+    let working = width.max(exp).max(sig) + 4;
+    if working > 128 {
+        return Err(Failure::Resource("native_fp_integer_conversion_declined"));
+    }
+    Ok(Expansion {
+        peak: working.max(output),
+        allocations: 1024 + 64 * working,
+        depth: 128 + 8 * working,
+        output,
+    })
+}
+pub(super) fn from_integer_bits(
+    arena: &mut TermArena,
+    arg: TermId,
+    width: u32,
+    exp: u32,
+    sig: u32,
+    signed: bool,
+    rounding: Rounding,
+) -> Result<TermId, Failure> {
+    integer_expansion(width, exp, sig)?;
+    if arena.sort_of(arg) != Sort::BitVec(width) {
+        return Err(input(
+            "integer conversion operand differs from source bit-vector width",
+        ));
+    }
+    let fmt = axeyum_fp::FloatFormat {
+        exp_bits: exp,
+        sig_bits: sig,
+    };
+    let result = if signed {
+        axeyum_fp::from_sbv(arena, fmt, rounding.native(), arg)
+    } else {
+        axeyum_fp::from_ubv(arena, fmt, rounding.native(), arg)
+    }
+    .map_err(|error| match error {
+        IrError::Unsupported(_) | IrError::InvalidWidth(_) => {
+            Failure::Resource("native_fp_integer_conversion_declined")
+        }
+        _ => Failure::from(error),
+    })?;
+    Ok(arena.fp_from_bits(result, exp, sig)?)
+}
+
 pub(super) fn conversion_expansion(
     source: (u32, u32),
     target: (u32, u32),
@@ -216,6 +271,68 @@ mod tests {
             &json!({"op":"build","nodes":nodes,"limits":allowance()}).to_string(),
         ))
         .unwrap()
+    }
+    #[test]
+    fn integer_conversion_reservations_cover_sources_formats_and_modes() {
+        for width in [1, 8, 32, 64, 124] {
+            for (exp, sig) in [(2, 3), (5, 11), (8, 24), (11, 53), (15, 113), (62, 2)] {
+                for signed in [false, true] {
+                    for rounding in [
+                        Rounding::NearestEven,
+                        Rounding::NearestAway,
+                        Rounding::TowardZero,
+                        Rounding::TowardPositive,
+                        Rounding::TowardNegative,
+                    ] {
+                        let bounds = integer_expansion(width, exp, sig).unwrap();
+                        let mut arena = TermArena::new();
+                        let arg = arena.bv_var("x", width).unwrap();
+                        let before = arena.len();
+                        let term =
+                            from_integer_bits(&mut arena, arg, width, exp, sig, signed, rounding)
+                                .unwrap();
+                        assert_eq!(arena.sort_of(term), Sort::Float { exp, sig });
+                        assert!(arena.len() - before <= bounds.allocations as usize);
+                        assert!(
+                            axeyum_ir::TermStats::compute(&arena, &[term]).max_depth
+                                <= u64::from(bounds.depth) + 1
+                        );
+                        for index in before..arena.len() {
+                            if let Sort::BitVec(w) =
+                                arena.sort_of(arena.term_by_index(index).unwrap())
+                            {
+                                assert!(w <= bounds.peak);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    #[test]
+    fn integer_conversion_values_and_refusals_are_explicit() {
+        for (signed, bits, expected) in [
+            (false, "00000101", "01000000101000000000000000000000"),
+            (true, "11111011", "11000000101000000000000000000000"),
+        ] {
+            let result = build(json!([{"op":"bit_vector","bits":bits},
+                {"op":"fp_from_bit_vector","arg":0,"width":8,"exp":8,"sig":24,"signed":signed}]));
+            assert_eq!(result["status"], "ok", "{result}");
+            assert_eq!(result["nodes"][1]["evaluation"]["value"]["bits"], expected);
+        }
+        for (width, exp, sig, expected) in [
+            (0, 8, 24, "error"),
+            (128, 8, 24, "unknown"),
+            (8, 63, 2, "unknown"),
+            (8, 8, 1, "error"),
+        ] {
+            let result = build(json!([{"op":"bit_vector","bits":"00000101"},
+                {"op":"fp_from_bit_vector","arg":0,"width":width,"exp":exp,"sig":sig}]));
+            assert_eq!(result["status"], expected, "{result}");
+        }
+        let result = build(json!([{"op":"bit_vector","bits":"00000101"},
+            {"op":"fp_from_bit_vector","arg":0,"width":7,"exp":8,"sig":24}]));
+        assert_eq!(result["status"], "error", "{result}");
     }
     #[test]
     fn conversion_shapes_preserve_peak_and_output_precision() {
