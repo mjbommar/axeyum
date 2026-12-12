@@ -119,9 +119,10 @@ wasm-fp-arithmetic-ops-2026-12-11; update only after all frame jobs close.
 fp_from_rational maps exact decimal components to the native constant producer;
 shared pool normalization/capacity preserved. Native from_real now rounds
 promoted components without narrowing. ADR5740. Focused10 and full76/FP Clippy
-PASS. Binding305 tests PASS; all-target Clippy67773 finishing. Added67 shared
+PASS. Binding305/Clippy PASS; compiled populations and2449 source hashes audited. Added67 shared
 runtime assertions; JavaScript syntax PASS. Prospective combined29345 (29278+67),
-UI430. No rational-conversion WASM claim; isolated control/runtime remain next.
+UI430. Validation ff58de:release57652/debug44328 builds running; runtime authority
+30 files fixed before execution. No rational-conversion WASM claim; control next.
 Peak/output precision, normalization, invalid inputs and original replay tested.
 
 Frozen efede integer frame:FP75/binding303/Clippy PASS; compiled/listed/executed
