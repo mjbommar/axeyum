@@ -3137,6 +3137,27 @@ mod tests {
         (k, repeated, prop, and)
     }
 
+    #[test]
+    fn scoped_shares_skip_module_globals_and_local_binders() {
+        let (mut k, repeated, prop, _) = open_chain_fixture(8);
+        let anon = k.anon();
+        let global = k.name_str(anon, "_s0");
+        k.add_declaration(crate::Declaration::Axiom {
+            name: global,
+            uparams: Vec::new(),
+            ty: prop,
+        })
+        .unwrap();
+        let binder = k.name_str(anon, "_s1");
+        let lambda = k.lam(binder, prop, repeated, crate::BinderInfo::Default);
+        let globals = k.local_share_globals();
+        for _ in 0..2 {
+            let plan = k.scoped_share_plan(lambda, &globals, &BTreeSet::new());
+            assert!(plan.names.values().any(|name| name == "_s2"));
+            assert!(plan.names.values().all(|name| name != "_s0" && name != "_s1"));
+        }
+    }
+
     /// The saving this whole scheme exists for: a repeated **open** term is
     /// shared, and its binding sits inside the binder that binds its loose
     /// variable rather than being hoisted out of it.
