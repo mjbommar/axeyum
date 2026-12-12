@@ -459,6 +459,16 @@ fn the_finder_keeps_only_its_own_segment() {
         else {
             continue;
         };
+        // The Int binder excludes pure UF. A preceding MBQI refusal
+        // belongs to that attempt alone, even if both stages declined.
+        assert!(
+            matches!(
+                trace.attempts()[i].outcome,
+                RouteOutcome::Declined(axeyum_solver::DeclineReason::NotApplicable)
+            ),
+            "{}: {trace}",
+            path.display()
+        );
         let ms = trace.elapsed()[i].as_millis();
         let name = path
             .file_name()

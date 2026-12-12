@@ -46,6 +46,7 @@ use axeyum_ir::{
 
 use crate::backend::{CheckResult, SolverBackend, SolverConfig, SolverError};
 use crate::model::Model;
+use crate::route_trace::{Budget, DeclineReason};
 
 /// Largest per-sort carrier bound the deepening loop tries. The cvc5
 /// finite-model-find probe over the public UF parity slice tops out at
@@ -96,10 +97,10 @@ const MAX_EXPANSION_BACKOFFS: usize = 512;
 
 /// SAT-only finite model finding over a pure-UF quantified query.
 ///
-/// Returns `Ok(Some(model))` only for a model that already carries one checked
+/// Returns `Ok(Ok(model))` only for a model that already carries one checked
 /// quantified-UF certificate per quantified assertion and replays every ground
 /// assertion; callers still re-gate through [`crate::check_model`]. Returns
-/// `Ok(None)` on every decline (outside the fragment, budget/deadline
+/// `Ok(Err(reason))` on every decline (outside the fragment, budget/deadline
 /// exhausted, or no finite model found within the bounds) so the caller keeps
 /// its own verdict — this routine never turns a decline into `unsat`.
 ///
@@ -115,11 +116,14 @@ const MAX_EXPANSION_BACKOFFS: usize = 512;
 /// Propagates [`SolverError`] from the inner quantifier-free dispatcher.
 #[allow(clippy::too_many_lines, reason = "one deepening loop with its backoff")]
 pub(crate) fn find_uf_finite_model(
-    arena: &mut TermArena,
+    arena: &TermArena,
     assertions: &[TermId],
     config: &SolverConfig,
     max_solve_assertions: usize,
-) -> Result<Option<Model>, SolverError> {
+) -> Result<Result<Model, DeclineReason>, SolverError> {
+    let deadline = config
+        .timeout
+        .and_then(|timeout| Instant::now().checked_add(timeout));
     // Diagnostics only (never a behavior switch): AXEYUM_UF_FMF_DEBUG=1
     // traces the deepening loop on stderr.
     let debug = std::env::var_os("AXEYUM_UF_FMF_DEBUG").is_some();
@@ -127,11 +131,12 @@ pub(crate) fn find_uf_finite_model(
         if debug {
             eprintln!("uf_fmf: query is outside the pure-UF fragment");
         }
-        return Ok(None);
+        return Ok(Err(DeclineReason::NotApplicable));
     };
-    let deadline = config
-        .timeout
-        .and_then(|timeout| Instant::now().checked_add(timeout));
+    // Isolate expansion terms only after admission. Charge analysis and
+    // cloning to the same deadline as deepening.
+    let arena = &mut arena.clone();
+    let budget = |detail: &str| Err(DeclineReason::Budget(Budget::Other(detail.to_owned())));
 
     let floors: Vec<u32> = shape
         .sorts
@@ -173,7 +178,7 @@ pub(crate) fn find_uf_finite_model(
                 if debug {
                     eprintln!("uf_fmf: step={step} deadline exhausted during backoff");
                 }
-                return Ok(None);
+                return Ok(budget("UF finite model: deadline during backoff"));
             }
             let (estimate, tallies) = estimate_expansion(arena, assertions, &shape, &bounds);
             if estimate <= MAX_GROUND_INSTANCES as u64
@@ -201,7 +206,9 @@ pub(crate) fn find_uf_finite_model(
                 if debug {
                     eprintln!("uf_fmf: step={step} expansion budget exceeded (floor reached)");
                 }
-                return Ok(None);
+                return Ok(budget(
+                    "UF finite model: expansion refused at minimum bounds",
+                ));
             };
             bounds[target] = if estimate / 8 > MAX_GROUND_INSTANCES as u64 {
                 floors[target]
@@ -220,7 +227,7 @@ pub(crate) fn find_uf_finite_model(
             if debug {
                 eprintln!("uf_fmf: step={step} expansion budget exceeded after backoffs");
             }
-            return Ok(None);
+            return Ok(budget("UF finite model: backoff cap reached"));
         };
         solved_bounds.insert(bounds.clone());
 
@@ -229,7 +236,7 @@ pub(crate) fn find_uf_finite_model(
             if debug {
                 eprintln!("uf_fmf: step={step} deadline exhausted before the round");
             }
-            return Ok(None);
+            return Ok(budget("UF finite model: deadline before round"));
         };
         let round_start = Instant::now();
         // The expansion is pure scalar QF_BV (the function tables eliminated
@@ -248,7 +255,7 @@ pub(crate) fn find_uf_finite_model(
                     if debug {
                         eprintln!("uf_fmf: step={step} deadline exhausted before fallback");
                     }
-                    return Ok(None);
+                    return Ok(budget("UF finite model: deadline before fallback"));
                 };
                 crate::auto::check_auto(arena, &expansion.assertions, &fallback_config)?
             }
@@ -276,7 +283,7 @@ pub(crate) fn find_uf_finite_model(
                 if let Some(model) =
                     certified_source_model(arena, assertions, &shape, &expansion, &ground_model)
                 {
-                    return Ok(Some(model));
+                    return Ok(Ok(model));
                 }
                 if debug {
                     eprintln!("uf_fmf: step={step} certification declined");
@@ -287,10 +294,15 @@ pub(crate) fn find_uf_finite_model(
             CheckResult::Unsat => {}
             // The ground engine could not decide this size within budget;
             // larger sizes are strictly harder — stop.
-            CheckResult::Unknown(_) => return Ok(None),
+            CheckResult::Unknown(reason) => return Ok(Err(DeclineReason::from_unknown(&reason))),
         }
     }
-    Ok(None)
+    Ok(Err(DeclineReason::Incomplete(
+        crate::backend::UnknownReason {
+            kind: crate::backend::UnknownKind::Incomplete,
+            detail: "no certified UF model within the searched bounds".to_owned(),
+        },
+    )))
 }
 
 /// The pure-UF shape of a query admitted to finite model finding.
@@ -1326,13 +1338,13 @@ mod tests {
         let not_p_c = arena.not(p_c).unwrap();
 
         let result = find_uf_finite_model(
-            &mut arena,
+            &arena,
             &[universal, not_p_c],
             &config(),
             UF_FMF_FULL_SOLVE_ASSERTIONS,
         )
         .unwrap();
-        assert!(result.is_none());
+        assert!(matches!(result, Err(DeclineReason::Incomplete(_))));
     }
 
     /// `forall x. p(x)` alone has the one-element model with `p` true.
@@ -1348,7 +1360,7 @@ mod tests {
         let universal = arena.forall(binder, p_x).unwrap();
 
         let model = find_uf_finite_model(
-            &mut arena,
+            &arena,
             &[universal],
             &config(),
             UF_FMF_FULL_SOLVE_ASSERTIONS,
@@ -1377,14 +1389,10 @@ mod tests {
         let not_p_c = arena.not(p_c).unwrap();
         let assertions = [existential, not_p_c];
 
-        let model = find_uf_finite_model(
-            &mut arena,
-            &assertions,
-            &config(),
-            UF_FMF_FULL_SOLVE_ASSERTIONS,
-        )
-        .unwrap()
-        .expect("a two-element model exists");
+        let model =
+            find_uf_finite_model(&arena, &assertions, &config(), UF_FMF_FULL_SOLVE_ASSERTIONS)
+                .unwrap()
+                .expect("a two-element model exists");
         assert!(model.uninterpreted_cardinality(carrier).unwrap_or(0) >= 2);
         assert!(crate::check_model(&arena, &assertions, &model).unwrap());
     }
@@ -1407,7 +1415,7 @@ mod tests {
         let universal = arena.forall(outer, existential).unwrap();
 
         let model = find_uf_finite_model(
-            &mut arena,
+            &arena,
             &[universal],
             &config(),
             UF_FMF_FULL_SOLVE_ASSERTIONS,
@@ -1450,14 +1458,10 @@ mod tests {
         let agrees = arena.forall(binder, same).unwrap();
 
         let assertions = [never_c, agrees];
-        let model = find_uf_finite_model(
-            &mut arena,
-            &assertions,
-            &config(),
-            UF_FMF_FULL_SOLVE_ASSERTIONS,
-        )
-        .unwrap()
-        .expect("satisfiable with two carrier elements and p constantly false");
+        let model =
+            find_uf_finite_model(&arena, &assertions, &config(), UF_FMF_FULL_SOLVE_ASSERTIONS)
+                .unwrap()
+                .expect("satisfiable with two carrier elements and p constantly false");
         assert!(model.uninterpreted_cardinality(carrier).unwrap_or(0) >= 2);
         assert!(crate::check_model(&arena, &assertions, &model).unwrap());
     }
@@ -1491,14 +1495,10 @@ mod tests {
         let pinned = arena.eq(y, b_term).unwrap();
         assertions.push(arena.forall(binder, pinned).unwrap());
 
-        let model = find_uf_finite_model(
-            &mut arena,
-            &assertions,
-            &config(),
-            UF_FMF_FULL_SOLVE_ASSERTIONS,
-        )
-        .unwrap()
-        .expect("three wide elements and a singleton narrow carrier");
+        let model =
+            find_uf_finite_model(&arena, &assertions, &config(), UF_FMF_FULL_SOLVE_ASSERTIONS)
+                .unwrap()
+                .expect("three wide elements and a singleton narrow carrier");
         assert!(model.uninterpreted_cardinality(wide).unwrap_or(0) >= 3);
         assert_eq!(model.uninterpreted_cardinality(narrow), Some(1));
         assert!(crate::check_model(&arena, &assertions, &model).unwrap());
@@ -1520,12 +1520,12 @@ mod tests {
         let ground = arena.int_ge(n, zero).unwrap();
 
         let result = find_uf_finite_model(
-            &mut arena,
+            &arena,
             &[universal, ground],
             &config(),
             UF_FMF_FULL_SOLVE_ASSERTIONS,
         )
         .unwrap();
-        assert!(result.is_none());
+        assert!(matches!(result, Err(DeclineReason::NotApplicable)));
     }
 }

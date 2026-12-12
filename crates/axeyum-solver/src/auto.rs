@@ -2292,6 +2292,50 @@ fn run_egraph_quantified_fallback(
     }
 }
 
+/// Record a decline only for the finder that ran. Unsupported errors
+/// already have an entry from `quant_rung_or_decline`. The caller records
+/// successful replay in order with any deferred MBQI attempt.
+fn checked_uf_finder(
+    arena: &TermArena,
+    assertions: &[TermId],
+    config: &SolverConfig,
+    query: ConstructSet,
+    route: QuantRoute,
+    cap: usize,
+    started: Instant,
+) -> Result<Option<Model>, DispatchError> {
+    let stage = route.label().trim_start_matches("q:");
+    let Some(candidate) = quant_rung_or_decline(
+        route,
+        query,
+        crate::uf_fmf::find_uf_finite_model(arena, assertions, config, cap),
+    )?
+    else {
+        qtrace(stage, started, "declined");
+        return Ok(None);
+    };
+    let reason = match candidate {
+        Err(reason) => reason,
+        Ok(model) => match quant_rung_or_decline(
+            route,
+            query,
+            crate::check_model(arena, assertions, &model),
+        )? {
+            Some(true) => return Ok(Some(model)),
+            None => {
+                qtrace(stage, started, "declined");
+                return Ok(None);
+            }
+            Some(false) => DeclineReason::VerifierRejected(VerifierRejected::Backend(
+                "UF finite model failed original assertion replay".to_owned(),
+            )),
+        },
+    };
+    qtrace(stage, started, "declined");
+    route_trace::record_quant_rung_declined(route.label(), reason);
+    Ok(None)
+}
+
 // A dispatch ladder's ORDER is its meaning: each rung is tried only because the
 // ones above it declined, and the `q:` route records added for roadmap item 1.8
 // must appear at the rung that decided, not at a helper's boundary. Splitting
@@ -2381,23 +2425,15 @@ fn finish_quantified_solve(
             // bind to the original assertions, and `check_model` re-gates
             // against the ORIGINAL arena.
             if let Some(probe_config) = config_with_remaining_timeout(config, deadline)
-                && let Some(model) = quant_rung_or_decline(
-                    QuantRoute::UfFmfProbe,
+                && let Some(model) = checked_uf_finder(
+                    arena,
+                    original_assertions,
+                    &uf_fmf_probe_budget(&probe_config),
                     query,
-                    crate::uf_fmf::find_uf_finite_model(
-                        &mut arena.clone(),
-                        original_assertions,
-                        &uf_fmf_probe_budget(&probe_config),
-                        crate::uf_fmf::UF_FMF_PROBE_SOLVE_ASSERTIONS,
-                    ),
-                )?
-                .flatten()
-                && let Some(checked) = quant_rung_or_decline(
                     QuantRoute::UfFmfProbe,
-                    query,
-                    crate::check_model(arena, original_assertions, &model),
+                    crate::uf_fmf::UF_FMF_PROBE_SOLVE_ASSERTIONS,
+                    t0,
                 )?
-                && checked
             {
                 qtrace("uf-fmf-probe", t0, "sat");
                 let result = CheckResult::Sat(model);
@@ -2407,11 +2443,6 @@ fn finish_quantified_solve(
                 );
                 return Ok(result);
             }
-            qtrace("uf-fmf-probe", t0, "declined");
-            route_trace::record_quant_rung_declined(
-                route_trace::quant_rung::UF_FMF_PROBE,
-                DeclineReason::NotApplicable,
-            );
             // Effort ladder (budget-monotone dispatch, after cvc5's
             // QuantifiersEngine effort passes): the model-based refuter is a
             // few *milliseconds* when its first ground candidate already
@@ -2559,23 +2590,15 @@ fn finish_quantified_solve(
                     // must not inherit the expansion junk either.
                     if matches!(other, CheckResult::Unknown(_))
                         && let Some(fmf_config) = config_with_remaining_timeout(config, deadline)
-                        && let Some(model) = quant_rung_or_decline(
-                            QuantRoute::UfFmfFull,
+                        && let Some(model) = checked_uf_finder(
+                            arena,
+                            original_assertions,
+                            &fmf_config,
                             query,
-                            crate::uf_fmf::find_uf_finite_model(
-                                &mut arena.clone(),
-                                original_assertions,
-                                &fmf_config,
-                                crate::uf_fmf::UF_FMF_FULL_SOLVE_ASSERTIONS,
-                            ),
-                        )?
-                        .flatten()
-                        && let Some(checked) = quant_rung_or_decline(
                             QuantRoute::UfFmfFull,
-                            query,
-                            crate::check_model(arena, original_assertions, &model),
+                            crate::uf_fmf::UF_FMF_FULL_SOLVE_ASSERTIONS,
+                            t0,
                         )?
-                        && checked
                     {
                         qtrace("uf-fmf-full", t0, "sat");
                         let result = CheckResult::Sat(model);
@@ -2595,25 +2618,6 @@ fn finish_quantified_solve(
                             &result,
                         );
                         return Ok(result);
-                    }
-                    // Guarded on the same condition as the block above, because
-                    // that is the condition under which the rung actually RAN.
-                    // It used to be unguarded, so an MBQI `unsat` — which lands
-                    // in this arm and skips the finder entirely — still emitted
-                    // a `q:uf-fmf-full declined` entry for a rung that never
-                    // executed, and (before the take above) charged it MBQI's
-                    // whole wall clock. Both halves of that entry were false
-                    // (ADR-1907).
-                    if let CheckResult::Unknown(reason) = &other {
-                        qtrace("uf-fmf-full", t0, "declined");
-                        // The finder RAN (that is what this guard means), so
-                        // `NotApplicable` — "the probe said this route does not
-                        // match" — was the wrong word for it. The reason the
-                        // rung itself produced is the right one.
-                        route_trace::record_quant_rung_declined(
-                            route_trace::quant_rung::UF_FMF_FULL,
-                            DeclineReason::from_unknown(reason),
-                        );
                     }
                     // The ladder is out of rungs above ℕ-induction; record the
                     // MBQI family's own `unknown` against MBQI rather than
