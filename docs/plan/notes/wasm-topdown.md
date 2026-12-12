@@ -1430,3 +1430,19 @@ all32 tiny-format classifications and selected NaN/signed-zero IEEE equalities.
 Native binding test/Clippy job57531 running; log /var/tmp/axeyum-wasm-fp-builders-v1-native-gates.log.
 No completed gate or runtime claim for the new builder implementation. Arithmetic,
 conversions and hidden-choice min/max still require admission/replay contracts.
+
+### Both-profile parent audit; builder operand/runtime coverage, 2026-12-11
+
+Frozen8d parent debug22342 Node/22342 Chromium/430 UI PASS. Independent
+both-profile source/artifact/stage-log/package audit PASS; release package
+restored. Receipt /var/tmp/axeyum-wasm-fp-variable-both-profile-independent-audit.json.
+New builder runtime suite independently derives tiny-format classification/sign
+answers over32 encodings and IEEE comparisons over1024 operand pairs, using
+exact small integer scaling plus infinities/NaN. Adds6754 assertions (prospective
+combined29096). Syntax checks PASS; execution pending. Native tests add typed
+FP sign chaining, mixed FP/BV equality, admitted original-query replay and
+invalid-versus-unsupported format/operand cases. Native compile still running.
+Mixed comparison operands validate owning format then extract full native BV
+bits before native builder invocation; this avoids generic Eq sort mismatch
+while preserving IEEE semantics. Source edits occurred before binding compilation;
+require final-source gate reconciliation rather than assuming initial log frame.

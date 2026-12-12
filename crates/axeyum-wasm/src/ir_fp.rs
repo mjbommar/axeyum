@@ -77,6 +77,23 @@ impl Binary {
             exp_bits: exp,
             sig_bits: sig,
         };
+        let raw = |arena: &mut TermArena, term| {
+            let found = arena.sort_of(term);
+            let matches = match found {
+                Sort::BitVec(width) => width == exp + sig,
+                Sort::Float { exp: e, sig: s } => e == exp && s == sig,
+                _ => false,
+            };
+            if !matches {
+                return Err(IrError::SortMismatch {
+                    expected: "BitVec or Float matching the float format width",
+                    found,
+                });
+            }
+            arena.extract(exp + sig - 1, 0, term)
+        };
+        let lhs = raw(arena, lhs)?;
+        let rhs = raw(arena, rhs)?;
         let result = match self {
             Self::Eq => axeyum_fp::eq(arena, fmt, lhs, rhs)?,
             Self::Lt => axeyum_fp::lt(arena, fmt, lhs, rhs)?,
@@ -105,6 +122,45 @@ mod tests {
     use super::*;
     fn build(nodes: Value) -> Value {
         serde_json::from_str(&ir_json(&json!({"op":"build","nodes":nodes}).to_string())).unwrap()
+    }
+    #[test]
+    fn typed_operands_preserve_ieee_and_theory_equality_distinctions() {
+        let result = build(json!([
+            {"op":"bit_vector","bits":"00000"},
+            {"op":"float_from_bits","arg":0,"exp":2,"sig":3},
+            {"op":"bit_vector","bits":"10000"},
+            {"op":"float_from_bits","arg":2,"exp":2,"sig":3},
+            {"op":"binary","kind":"eq","lhs":1,"rhs":3},
+            {"op":"fp_binary","kind":"eq","exp":2,"sig":3,"lhs":1,"rhs":2},
+            {"op":"fp_unary","kind":"neg","exp":2,"sig":3,"arg":1},
+            {"op":"fp_unary","kind":"is_negative","exp":2,"sig":3,"arg":6}
+        ]));
+        assert_eq!(result["status"], "ok", "{result}");
+        assert_eq!(result["nodes"][4]["evaluation"]["value"]["value"], false);
+        assert_eq!(result["nodes"][5]["evaluation"]["value"]["value"], true);
+        assert_eq!(
+            result["nodes"][6]["sort"],
+            json!({"kind":"float","exp":2,"sig":3})
+        );
+        assert_eq!(result["nodes"][7]["evaluation"]["value"]["value"], true);
+        let replay: Value=serde_json::from_str(&query_json(&json!({"op":"replay","source":{
+            "nodes":[{"op":"float_variable","name":"x","exp":2,"sig":3},
+                {"op":"fp_unary","kind":"is_zero","exp":2,"sig":3,"arg":0}],
+            "assertions":[{"node":1}]},"bindings":[{"node":0,"value":{"kind":"bit_vector","bits":"10000"}}]}).to_string())).unwrap();
+        assert_eq!(replay["status"], "verified", "{replay}");
+    }
+    #[test]
+    fn builder_format_and_operand_limits_are_explicit() {
+        for (exp, sig, status) in [
+            (1, 4, "error"),
+            (2, 130, "unknown"),
+            (u32::MAX, 2, "unknown"),
+            (2, 4, "error"),
+        ] {
+            let result = build(json!([{"op":"bit_vector","bits":"00000"},
+                {"op":"fp_unary","kind":"is_nan","exp":exp,"sig":sig,"arg":0}]));
+            assert_eq!(result["status"], status, "{result}");
+        }
     }
     #[test]
     fn tiny_format_classification_and_ieee_equality_match_independent_bits() {

@@ -227,3 +227,8 @@ native validation. Sign results are stamped back to Float; predicates are Bool.
 Conservative128-node/32-depth reservations precede each builder. IEEE equality
 and theory equality remain distinct. Arithmetic and hidden-choice min/max
 require their own admission and replay contracts before exposure.
+
+IEEE comparison operands validate matching owning formats or BV widths, then
+use native full-width extraction before formula construction. This permits mixed
+FP/BV inputs without generic Eq sort mismatch and keeps FP theory equality
+separate from IEEE equality. The extraction nodes fit the conservative reserve.

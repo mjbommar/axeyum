@@ -120,13 +120,16 @@ PASS; IR/query301 tests/Clippy and wasm32 provider checks PASS. Parent release
 WASM build/target Clippy PASS after crate-only artifact clean. Earlier missing
 linker object failure retained; cause unproven. Frozen parent release22342
 Node/22342 Chromium/430 UI PASS; independent source/artifact/log/package audit
-PASS. Debug build PASS, debug runtime running. Isolated wire-width control
+PASS. Debug22342 Node/22342 Chromium/430 UI PASS; both-profile independent
+source/artifact/log/package audit PASS; release package restored. Isolated wire-width control
 kills exactly the intended test (1/1); independent exact-edit/log audit PASS.
 Current new implementation exposes native FP classification, abs/neg and IEEE
 comparisons through axeyum-fp. Formats<=128 bits; conservative128-node/32-depth
 reservation precedes each builder. Predicates Bool, sign results typed Float.
-Tiny-format exhaustive classification and NaN/zero equality tests added; full
-binding compile/test/Clippy running. No current-builder browser evidence yet.
+Tiny-format exhaustive classification, typed/mixed operands, original replay
+and format-limit tests added; full
+binding compile/test/Clippy running. New runtime cases cover32 encodings and1024 comparison pairs; syntax PASS,
+execution pending. Comparison operands validate then extract full native bits.
 Prior source functions support typed declarations/applications, supplied tables,
 model export/reimport and admitted original replay under one numeric allowance.
 Aliases share bindings; missing interpretations remain missing. Wide/algebraic
