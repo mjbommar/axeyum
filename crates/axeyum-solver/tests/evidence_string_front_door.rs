@@ -208,3 +208,30 @@ fn non_string_scripts_delegate_unchanged() {
         );
     }
 }
+
+#[test]
+fn non_string_evidence_and_fresh_replay_use_the_single_active_query() {
+    use axeyum_solver::{EvidenceCheck, produce_evidence_smtlib_with_script};
+    for (commands, expected) in [
+        ("(check-sat)(assert (not p))", "sat"),
+        ("(push 1)(assert (not p))(pop 1)(check-sat)", "sat"),
+        ("(check-sat-assuming ((not p)))", "unsat"),
+        ("(reset-assertions)(assert (not p))(check-sat)", "sat"),
+    ] {
+        let text = format!("(set-logic QF_BV)(declare-const p Bool)(assert p){commands}");
+        let produced = produce_evidence_smtlib_with_script(&text, &cfg()).unwrap();
+        assert_eq!(evidence_verdict(&produced.report.evidence), expected);
+        assert_eq!(produced.check_outcome().unwrap(), EvidenceCheck::Verified);
+        assert_eq!(
+            produced
+                .report
+                .evidence
+                .check_smtlib_outcome(&text)
+                .unwrap(),
+            EvidenceCheck::Verified
+        );
+    }
+    for commands in ["(check-sat)(check-sat)", "(pop 1)(check-sat)"] {
+        assert!(produce_evidence_smtlib_with_script(commands, &cfg()).is_err());
+    }
+}

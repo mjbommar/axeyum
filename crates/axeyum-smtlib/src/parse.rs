@@ -265,6 +265,11 @@ pub struct Script {
     /// remains a valid refutation of the complete asserted conjunction. It is never
     /// populated for incremental or macro-bearing scripts.
     pub source_string_semantic_unsat: bool,
+    /// Original commands retained by the text evidence producer only when
+    /// checking a source length refutation requires them. The bounded IR
+    /// cannot establish the identity of the unbounded premises.
+    #[doc(hidden)]
+    pub string_length_subject: Option<Box<[SExpr]>>,
     /// A bounded, deterministic SAT-only probe over the original source string
     /// expressions. It enumerates small concrete String/Int assignments derived
     /// from source literals and re-evaluates every original assertion using exact

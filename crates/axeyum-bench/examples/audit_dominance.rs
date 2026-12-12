@@ -227,27 +227,13 @@ fn evidence_kind(evidence: &Evidence) -> &'static str {
     }
 }
 
-/// Run only a *real* independent evidence check.
+/// Count only a successful recheck of a present certificate. String
+/// refutations are checked against a fresh parse of the source. The flat
+/// arena cannot repeat a string SAT replay. Other fragments use the
+/// producing arena and the single active assertion set, so success there
+/// does not establish portability to a different arena.
 ///
-/// `Evidence::check` deliberately treats `Unsat(None)` and `Unknown` as
-/// structurally well-formed (`Ok(true)`), but neither carries a certificate to
-/// recheck. The dominance audit must therefore gate on `is_certified()` before
-/// calling it. String SAT has a separate limitation: its faithful replay happened
-/// inside the text front door and cannot be repeated against the bounded/empty
-/// arena view available here.
-/// Re-derive the certificate, **in the arena that produced it**.
-///
-/// "Independently" is relative to the BASELINE run — this re-parses the file and
-/// re-runs `produce_evidence` — but the check below is handed
-/// `evidence_script.arena`, the same arena the evidence was just produced on. It
-/// is therefore an in-process re-derivation, not a re-check against a fresh
-/// parse.
-///
-/// For most certificate families that distinction does not matter, because they
-/// are self-contained: `bv2nat_bound_certificate` says outright that its check
-/// "reads only the carried Alethe commands, not the arena", and DRAT objects are
-/// the same. For a certificate that carries `TermId`s, it matters a great deal —
-/// those ids name slots in the producing arena and mean nothing in another.
+/// Term IDs refer to slots in a specific arena.
 ///
 /// Measured 2026-08-17, at this repository's expense: a quantifier certificate
 /// that stored instance ids passed this check and FAILED when
@@ -264,15 +250,17 @@ fn independently_check_evidence(
     evidence: &Evidence,
     arena: &TermArena,
     assertions: &[TermId],
-    is_string_script: bool,
+    string_input: Option<&str>,
 ) -> bool {
     if !evidence.is_certified() {
         return false;
     }
-    if is_string_script && matches!(evidence, Evidence::Sat(_)) {
-        return false;
+    if let Some(input) = string_input {
+        return matches!(
+            evidence.check_smtlib_outcome(input),
+            Ok(axeyum_solver::EvidenceCheck::Verified)
+        );
     }
-    let assertions = if is_string_script { &[] } else { assertions };
     evidence.check(arena, assertions).unwrap_or(false)
 }
 
@@ -295,6 +283,17 @@ fn record_has_decided_mismatch(record: &JsonValue) -> bool {
     let baseline = record_verdict(record, "baseline_outcome");
     let audit = record_verdict(record, "audit_outcome");
     baseline.decided() && audit.decided() && baseline != audit
+}
+
+fn parse_audit_subject(text: &str) -> Result<(axeyum_smtlib::Script, Vec<TermId>), String> {
+    let script = parse_script(text).map_err(|error| error.to_string())?;
+    let active = if script.uses_bounded_strings || script.word_only_fallback.is_some() {
+        Vec::new()
+    } else {
+        axeyum_solver::smtlib::smtlib_query_assertions(&script)
+            .map_err(|error| error.to_string())?
+    };
+    Ok((script, active))
 }
 
 fn audit_instance(
@@ -346,7 +345,7 @@ fn audit_instance(
     let config = SolverConfig::default().with_timeout(cap);
     mark_phase(progress, "parse-evidence");
     let parse_start = Instant::now();
-    let mut evidence_script = match parse_script(&text) {
+    let (mut evidence_script, assertions) = match parse_audit_subject(&text) {
         Ok(script) => script,
         Err(error) => {
             return AuditResult {
@@ -371,7 +370,7 @@ fn audit_instance(
                     "trust_steps": [],
                     "trust_holes": [],
                     "dominant_candidate": false,
-                    "error": error.to_string(),
+                    "error": error,
                 }),
                 dominant_candidate: false,
                 evidence_certified: false,
@@ -385,7 +384,6 @@ fn audit_instance(
     };
     let parse_evidence_ms = ms(parse_start.elapsed());
 
-    let assertions = evidence_script.assertions.clone();
     // A string script (bounded string/sequence encoding, or one the bounded encoder
     // declined wholesale into a word-first fallback) carries its decidable content in
     // the parser side channels, NOT in the flat arena assertions — for a word-only
@@ -447,17 +445,12 @@ fn audit_instance(
     let evidence_certified = report.evidence.is_certified();
     mark_phase(progress, "check-evidence");
     let check_start = Instant::now();
-    // A true independent check requires a certificate on every route. In particular,
-    // bare `Evidence::Unsat(None)` returns structural `Ok(true)` but has nothing to
-    // replay; v1 accidentally credited 28 non-string cases on that basis. String SAT
-    // adds a separate limitation: its faithful Seq replay happened inside the text
-    // route, while the bounded/empty arena view here cannot repeat it. Certified string
-    // UNSAT variants are self-contained and can be independently rechecked here.
+    // Require subject binding before crediting a string refutation.
     let evidence_checked = independently_check_evidence(
         &report.evidence,
         &evidence_script.arena,
         &assertions,
-        is_string_script,
+        is_string_script.then_some(text.as_str()),
     );
     let evidence_check_mode = if !evidence_certified {
         "not-applicable-uncertified"
@@ -541,10 +534,9 @@ fn audit_instance(
     } else if audit_outcome == Verdict::Unsat {
         mark_phase(progress, "parse-lean");
         let parse_lean_start = Instant::now();
-        match parse_script(&text) {
-            Ok(mut lean_script) => {
+        match parse_audit_subject(&text) {
+            Ok((mut lean_script, lean_assertions)) => {
                 parse_lean_ms = json!(ms(parse_lean_start.elapsed()));
-                let lean_assertions = lean_script.assertions.clone();
                 mark_phase(progress, "lean-reconstruction");
                 // Classify FIRST and record it, so a timeout row says which
                 // route was being attempted rather than only that one was.
@@ -1439,7 +1431,7 @@ mod tests {
         );
         assert!(!evidence.check(&arena, &[]).unwrap());
         assert!(!evidence.is_certified());
-        assert!(!independently_check_evidence(&evidence, &arena, &[], false));
+        assert!(!independently_check_evidence(&evidence, &arena, &[], None));
     }
 }
 

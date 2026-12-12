@@ -242,3 +242,51 @@ fn the_certificate_re_validates_against_an_unrelated_arena() {
         EvidenceCheck::Verified
     );
 }
+
+#[test]
+fn script_wrapper_rejects_transplanted_string_evidence_and_tampered_artifacts() {
+    let target = r#"(set-logic QF_S)(declare-const x String)(assert (= x "a"))(check-sat)"#;
+    let regex = r#"(set-logic QF_S)(declare-const x String)
+        (assert (str.in_re x (re.+ (str.to_re "ab"))))
+        (assert (str.in_re x (re.+ (str.to_re "ba"))))(check-sat)"#;
+    let clash = r#"(set-logic QF_S)(declare-const x String)
+        (assert (= x "a"))(assert (= x "b"))(check-sat)"#;
+    let length = std::fs::read_to_string(corpus_root().join(CERTIFIED[0])).unwrap();
+    for text in [regex, clash, length.as_str()] {
+        let mut sat = produce_evidence_smtlib_with_script(target, &cfg()).unwrap();
+        assert!(matches!(sat.report.evidence, Evidence::Sat(_)));
+        let mut proof = produce_evidence_smtlib_with_script(text, &cfg()).unwrap();
+        assert_eq!(proof.check_outcome().unwrap(), EvidenceCheck::Verified);
+        assert_eq!(
+            proof.report.evidence.check_smtlib_outcome(text).unwrap(),
+            EvidenceCheck::Verified
+        );
+        assert_eq!(
+            proof.report.evidence.check_smtlib_outcome(target).unwrap(),
+            EvidenceCheck::Failed
+        );
+        std::mem::swap(&mut sat.report, &mut proof.report);
+        assert_eq!(sat.check_outcome().unwrap(), EvidenceCheck::Failed);
+        std::mem::swap(&mut sat.report, &mut proof.report);
+        match &mut proof.report.evidence {
+            Evidence::UnsatWordClash(cert) => cert.disequality_driven = !cert.disequality_driven,
+            Evidence::UnsatRegexEmptiness { lean_module, .. }
+            | Evidence::UnsatStringLength {
+                lean_module: Some(lean_module),
+                ..
+            } => lean_module.clear(),
+            _ => panic!("expected a refutation carrying the artifact under test"),
+        }
+        assert_eq!(proof.check_outcome().unwrap(), EvidenceCheck::Failed);
+    }
+}
+
+#[test]
+fn future_constraints_cannot_refute_the_current_length_query() {
+    let text = std::fs::read_to_string(corpus_root().join(CERTIFIED[0])).unwrap();
+    let earlier = text
+        .replace("(check-sat)", "")
+        .replacen("(assert", "(check-sat)\n(assert", 1);
+    assert!(string_length_refutation(&axeyum_smtlib::read_all(&text).unwrap()).is_some());
+    assert!(string_length_refutation(&axeyum_smtlib::read_all(&earlier).unwrap()).is_none());
+}

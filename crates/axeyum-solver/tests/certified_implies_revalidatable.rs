@@ -40,10 +40,7 @@
 
 #![cfg(feature = "full")]
 
-use axeyum_smtlib::parse_script;
-use axeyum_solver::{
-    EvidenceCheck, SolverConfig, produce_evidence, produce_evidence_smtlib_with_script,
-};
+use axeyum_solver::{EvidenceCheck, SolverConfig, produce_evidence_smtlib_with_script};
 
 /// `(name, smtlib2)`. Each must be `unsat`; a `sat` or `unknown` query would
 /// make the invariant vacuous for that row.
@@ -287,27 +284,14 @@ fn measure() -> Vec<Row> {
     QUERIES
         .iter()
         .map(|(name, text)| {
-            // Produce on one arena...
-            let mut produced = parse_script(text).expect("query parses");
-            let assertions = produced.assertions.clone();
-            // ...except for a STRING script, whose flat arena view is the
-            // ADR-0029 bounded packed-BV encoding rather than the query. The
-            // route that ships for those is the text front door, so measuring
-            // `produce_evidence` here would grade a query nobody solves.
-            let report = if produced.uses_bounded_strings || produced.word_only_fallback.is_some() {
-                produce_evidence_smtlib_with_script(text, &config)
-                    .expect("string evidence production runs")
-                    .report
-            } else {
-                produce_evidence(&mut produced.arena, &assertions, &config)
-                    .expect("evidence production runs")
-            };
-
-            // ...and re-validate on an arena that shares nothing with it.
-            let fresh = parse_script(text).expect("query re-parses");
+            // Exercise the shipped text producer and re-parse independently.
+            // The checker must also bind source-only string premises.
+            let report = produce_evidence_smtlib_with_script(text, &config)
+                .expect("evidence production runs")
+                .report;
             let outcome = report
                 .evidence
-                .check_outcome(&fresh.arena, &fresh.assertions)
+                .check_smtlib_outcome(text)
                 .expect("the checker must not error");
 
             Row {

@@ -304,6 +304,10 @@ pub struct StringLengthRefutationCertificate {
 }
 
 impl StringLengthRefutationCertificate {
+    pub(crate) fn commands(&self) -> &[SExpr] {
+        &self.commands
+    }
+
     /// The theory lemma instances this refutation uses.
     #[must_use]
     pub fn lemmas(&self) -> &[LengthLemma] {
@@ -391,8 +395,11 @@ fn read_source(commands: &[SExpr]) -> Option<(Env, Vec<SExpr>)> {
                 note_sort(&mut env, sym.atom()?, sort);
             }
             "assert" => {
-                let [_, body] = items else { return None };
-                asserts.push(body.clone());
+                // Later assertions cannot refute an already issued check.
+                if check_sats == 0 {
+                    let [_, body] = items else { return None };
+                    asserts.push(body.clone());
+                }
             }
             "check-sat" => check_sats += 1,
             // Informational / harmless commands.

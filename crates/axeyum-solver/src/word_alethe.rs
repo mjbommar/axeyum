@@ -97,7 +97,7 @@ pub const WORD_CLASH_RULE: &str = "axeyum_word_clash";
 /// the empty clause). [`premises`](Self::premises) records the cited **original**
 /// equality-premise indices (an unsat core); [`disequality_driven`](Self::disequality_driven)
 /// says whether the contradiction needed the disequalities.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WordClashCertificate {
     /// The self-validated Alethe commands refuting the word system.
     pub commands: Vec<AletheCommand>,

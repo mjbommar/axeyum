@@ -761,7 +761,7 @@ pub enum Evidence {
     /// transferable, checkable counterpart of the bare-but-sound
     /// [`Evidence::Unsat(None)`](Evidence::Unsat) that
     /// [`produce_evidence_smtlib`] emits for the yet-uncertified string `unsat`
-    /// classes (word clash, concat/length conflict).
+    /// classes such as unsupported concatenation conflicts.
     UnsatRegexEmptiness {
         /// The deciding single-variable membership problem — the self-contained
         /// re-derivation input for [`Evidence::check`].
@@ -799,8 +799,8 @@ pub enum Evidence {
     /// multiplier is read.
     ///
     /// When `lean_module` is present the refutation is ALSO backed by a
-    /// kernel-checked Lean proof over the CONSTRUCTED integers — re-derived, not
-    /// read back, on [`Evidence::check`] (the stored string is never trusted).
+    /// kernel-checked Lean proof over the constructed integers. [`Evidence::check`]
+    /// compares the stored module against the freshly checked reconstruction.
     /// It is `None` for a certificate the reconstruction declines (a case split,
     /// or a combination too large to build), and that is not a weaker
     /// certificate: the arithmetic re-derivation is the same either way.
@@ -1353,8 +1353,9 @@ impl Evidence {
             // string is never trusted on its own. Regexes are not in the term arena, so
             // this ignores `arena`/`assertions` (they are the bounded/empty flat view).
             // A reconstruction decline is a clean `Ok(false)`, never a bad certificate.
-            Evidence::UnsatRegexEmptiness { membership, .. } => {
-                Ok(crate::reconstruct_regex_emptiness_to_lean_module(membership).is_ok())
+            Evidence::UnsatRegexEmptiness { membership, lean_module } => {
+                Ok(crate::reconstruct_regex_emptiness_to_lean_module(membership)
+                    .is_ok_and(|checked| checked == *lean_module))
             }
             // Self-checking Alethe word-clash refutation: re-run the embedded proof to
             // the empty clause (arena-free; the certificate carries its own premises and
@@ -1367,7 +1368,7 @@ impl Evidence {
             // above — the flat view of a string script is not the query.
             //
             // A carried Lean module is re-derived from the same certificate and
-            // must succeed; the stored string is never read back. A certificate
+            // must match the checked reconstruction exactly. A certificate
             // that carries none is checked by the arithmetic alone, so a decline
             // at production time cannot turn into a check failure here.
             Evidence::UnsatStringLength {
@@ -1375,8 +1376,9 @@ impl Evidence {
                 lean_module,
             } => Ok(
                 crate::string_length_cert::check_string_length_refutation(certificate)
-                    && (lean_module.is_none()
-                        || crate::reconstruct_string_length_to_lean_module(certificate).is_ok()),
+                    && lean_module.as_ref().is_none_or(|module|
+                        crate::reconstruct_string_length_to_lean_module(certificate)
+                            .is_ok_and(|checked| checked == *module)),
             ),
             // Nothing to re-validate. `check_outcome` answers these before ever
             // calling here; `false` (never `true`) is the conservative value if
@@ -4005,9 +4007,9 @@ pub struct EvidenceWithScript {
     pub report: EvidenceReport,
     /// The parsed script the report was produced from. Its
     /// [`arena`](axeyum_smtlib::Script::arena) and
-    /// [`assertions`](axeyum_smtlib::Script::assertions) are the flat view the
-    /// arena front door decided (for a non-string script, the evidence's
-    /// checking subject); the string side channels live on the same object.
+    /// commands determine the active query, including one-shot assumptions.
+    /// The raw assertion list can also include popped or later assertions.
+    /// The string side channels live on the same object.
     ///
     /// For a non-string script the arena has been *extended* by evidence
     /// production (definitions, Ackermann/array-elimination terms); the recorded
@@ -4028,24 +4030,92 @@ impl EvidenceWithScript {
     /// Independently re-validates the report against the script it was produced
     /// from, **without re-parsing** (ADR-0384).
     ///
-    /// Returns [`NoCheckReason::UnfaithfulSubject`] when the flat arena view is
-    /// not a faithful subject (a string script) and the evidence is not one of
-    /// the self-contained, arena-independent certificates
-    /// ([`Evidence::UnsatWordClash`], [`Evidence::UnsatRegexEmptiness`]) — those
-    /// carry their own premises and are re-derived regardless (ADR-0061).
+    /// The standalone string check verifies its own premises (ADR-0061).
+    /// This wrapper also binds those premises to the parsed side channels
+    /// or retained source commands. A flat witness on a string script has
+    /// no faithful checking subject here.
     ///
     /// # Errors
     ///
     /// Propagates [`Evidence::check_outcome`]'s errors.
     pub fn check_outcome(&self) -> Result<EvidenceCheck, SolverError> {
-        if !self.arena_view_faithful && !is_subject_independent_evidence(&self.report.evidence) {
+        self.report
+            .evidence
+            .check_script_subject(&self.script, self.arena_view_faithful)
+    }
+}
+
+impl Evidence {
+    /// Checks against a fresh parse of the original single-query SMT-LIB input.
+    /// Uses source premises for string refutations. A bounded string model
+    /// cannot be revalidated as a source witness through the flat arena.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`SolverError::Parse`] on parse failure or propagates the
+    /// certificate checker's error.
+    pub fn check_smtlib_outcome(&self, input: &str) -> Result<EvidenceCheck, SolverError> {
+        let mut script = axeyum_smtlib::parse_script(input)
+            .map_err(|error| SolverError::Parse(error.to_string()))?;
+        if matches!(self, Evidence::UnsatStringLength { .. }) {
+            let commands = axeyum_smtlib::read_all(input)
+                .map_err(|error| SolverError::Parse(error.to_string()))?;
+            script.string_length_subject = Some(commands.into_boxed_slice());
+        }
+        self.check_script_subject(&script, true)
+    }
+
+    fn check_script_subject(
+        &self,
+        script: &axeyum_smtlib::Script,
+        faithful: bool,
+    ) -> Result<EvidenceCheck, SolverError> {
+        let string_script = script.uses_bounded_strings || script.word_only_fallback.is_some();
+        if is_subject_independent_evidence(self) {
+            if !string_script || !string_subject_matches(script, self) {
+                return Ok(EvidenceCheck::Failed);
+            }
+        } else if string_script || !faithful {
             return Ok(EvidenceCheck::NothingToCheck(
                 NoCheckReason::UnfaithfulSubject,
             ));
         }
-        self.report
-            .evidence
-            .check_outcome(&self.script.arena, &self.script.assertions)
+        if string_script {
+            return self.check_outcome(&script.arena, &[]);
+        }
+        let active = crate::smtlib::smtlib_query_assertions(script)?;
+        self.check_outcome(&script.arena, &active)
+    }
+}
+
+/// Require an actual premise of this script. An empty intersection for
+/// any constrained variable suffices. For words, compare the canonical
+/// Alethe commands, sort and cited premise metadata before proof replay.
+fn string_subject_matches(script: &axeyum_smtlib::Script, evidence: &Evidence) -> bool {
+    match evidence {
+        Evidence::UnsatRegexEmptiness { membership, .. } => {
+            script.membership_problem.as_ref().is_some_and(|problem| {
+                problem.vars.iter().any(|var| {
+                    let source = &var.membership;
+                    source.positives == membership.positives
+                        && source.negatives == membership.negatives
+                        && source.len_lo == membership.len_lo
+                        && source.len_hi == membership.len_hi
+                })
+            })
+        }
+        Evidence::UnsatWordClash(certificate) => script.word_problem.as_ref().is_some_and(|wp| {
+            crate::word_conflict_alethe(
+                &mut script.arena.clone(),
+                &wp.equalities,
+                &wp.disequalities,
+            )
+            .is_ok_and(|expected| expected == *certificate)
+        }),
+        Evidence::UnsatStringLength { certificate, .. } => {
+            script.string_length_subject.as_deref() == Some(certificate.commands())
+        }
+        _ => false,
     }
 }
 
@@ -4088,7 +4158,7 @@ pub fn produce_evidence_smtlib_with_script(
     // keeps the full arena certificate ladder.
     let is_string_script = script.uses_bounded_strings || script.word_only_fallback.is_some();
     if !is_string_script {
-        let assertions = script.assertions.clone();
+        let assertions = crate::smtlib::smtlib_query_assertions(&script)?;
         let mut report = produce_evidence(&mut script.arena, &assertions, config)?;
         // Fpa2Bv per-query trust step (task #69). FP → BV lowering happened eagerly
         // during parsing, so `produce_evidence` (which sees only the bit-vector
@@ -4211,6 +4281,7 @@ fn string_unsat_evidence(
         // kernel-checked `False` over the constructed integers, a case split does
         // not (yet). A decline is `None`, never a weaker certificate.
         let lean_module = crate::reconstruct_string_length_to_lean_module(&certificate).ok();
+        script.string_length_subject = Some(commands.into_boxed_slice());
         return Evidence::UnsatStringLength {
             certificate,
             lean_module,

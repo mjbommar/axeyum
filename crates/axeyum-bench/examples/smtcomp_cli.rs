@@ -1597,19 +1597,16 @@ fn evidence_report_line(
     // that distinction correctly; only this caller threw it away.
     let arena = match evidence {
         Evidence::Unknown(_) => "na".to_owned(),
-        _ => match axeyum_smtlib::parse_script(input) {
-            Ok(script) => match evidence.check_outcome(&script.arena, &script.assertions) {
-                Ok(EvidenceCheck::Verified) => "ok".to_owned(),
-                // The only value that is a soundness alarm: producer and checker
-                // disagree about a certificate that was actually present.
-                Ok(EvidenceCheck::Failed) => "FAIL".to_owned(),
-                // Nothing was re-derived, and the reason is carried rather than
-                // flattened — `none:uncertified-unsat` and `none:unfaithful-subject`
-                // are different findings and neither is a failure.
-                Ok(EvidenceCheck::NothingToCheck(reason)) => format!("none:{}", reason.label()),
-                // A checker that ERRORS has not validated anything; `na`, never `ok`.
-                Err(_) => "na".to_owned(),
-            },
+        _ => match evidence.check_smtlib_outcome(input) {
+            Ok(EvidenceCheck::Verified) => "ok".to_owned(),
+            // The only value that is a soundness alarm: producer and checker
+            // disagree about a certificate that was actually present.
+            Ok(EvidenceCheck::Failed) => "FAIL".to_owned(),
+            // Nothing was re-derived, and the reason is carried rather than
+            // flattened — `none:uncertified-unsat` and `none:unfaithful-subject`
+            // are different findings and neither is a failure.
+            Ok(EvidenceCheck::NothingToCheck(reason)) => format!("none:{}", reason.label()),
+            // A checker that ERRORS has not validated anything; `na`, never `ok`.
             Err(_) => "na".to_owned(),
         },
     };
