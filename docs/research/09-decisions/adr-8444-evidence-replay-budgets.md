@@ -31,6 +31,17 @@ the resource check. Each side still builds the expected terms independently.
 This applies to the expanded representation and imposes no bit-width limit
 on clausal proofs.
 
+The integrated reconstruction sweep at `ee75bd092` also exhausted an 8 GiB
+worker on the 65-bit multiply. The lowered proof and its prefix checker
+replace multiplication with additions, bypassing the direct fold limit.
+Charge each distinct reachable width-w multiply 2w²(w−1) operand projections
+before lowering. A ripple-carry output bit i uses two inputs plus four
+per preceding carry stage. Summing over bits gives 2w² for each of w−1
+adds. Decline above 100,000 projections per query or on count overflow.
+This allows one 32-bit multiplier (63,488) and declines two distinct
+ones or a single 65-bit multiplier (540,800). This estimate excludes the
+size of projected operands and is specific to this expansion.
+
 For timed QF_BV evidence give the optional Alethe attempt half the remaining
 budget. Reserve the balance for clausal proof generation. A direct get-proof
 request has no clausal fallback and can spend the full deadline on Alethe.

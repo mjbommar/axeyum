@@ -337,14 +337,38 @@ pub(crate) fn source_prefix(
     build_with_rewrites(arena, assertions, &BTreeMap::new(), true, None)
 }
 
+// Lowering replaces a multiplier with w partial products and w-1 adds.
+// This bypasses the direct bitblast_mult guard. Each ripple-carry result
+// contains 2*w^2 operand projections across its bits, even before copying
+// the projected subtrees. Bound that work before mutating the arena.
+fn lower_for_proof(arena: &mut TermArena, assertions: &[TermId]) -> Option<Vec<TermId>> {
+    let mut remaining = 100_000_u64;
+    let mut seen = std::collections::BTreeSet::new();
+    let mut stack = assertions.to_vec();
+    while let Some(term) = stack.pop() {
+        if !seen.insert(term) {
+            continue;
+        }
+        if let TermNode::App { op, args } = arena.node(term) {
+            if *op == Op::BvMul {
+                let w = u64::from(arena.sort_of(term).bv_width()?);
+                let projections = (2 * w).checked_mul(w)?.checked_mul(w.checked_sub(1)?)?;
+                remaining = remaining.checked_sub(projections)?;
+            }
+            stack.extend(args.iter().copied());
+        }
+    }
+    assertions
+        .iter()
+        .map(|&t| axeyum_rewrite::lower_derived_bv(arena, t).ok())
+        .collect()
+}
+
 pub(crate) fn lowered_prefix(
     arena: &mut TermArena,
     assertions: &[TermId],
 ) -> Option<Vec<AletheCommand>> {
-    let lowered = assertions
-        .iter()
-        .map(|&t| axeyum_rewrite::lower_derived_bv(arena, t).ok())
-        .collect::<Option<Vec<_>>>()?;
+    let lowered = lower_for_proof(arena, assertions)?;
     source_prefix(arena, &lowered)
 }
 
@@ -534,17 +558,15 @@ pub(crate) fn prove_bit_gate_unsat_alethe(
 /// refutation certifies the original conjunction's unsatisfiability up to that
 /// rewrite); it needs `&mut TermArena` to intern the core sub-terms.
 ///
-/// Returns `None` if a lowering fails, or if the lowered conjunction is still outside
+/// Returns `None` if lowering the multipliers would exceed the 100,000
+/// operand projection budget, if lowering fails, or if the result is outside
 /// the supported fragment (e.g. shifts or division, which have no core reduction).
 #[must_use]
 pub fn prove_qf_bv_unsat_alethe_lowered(
     arena: &mut TermArena,
     assertions: &[TermId],
 ) -> Option<Vec<AletheCommand>> {
-    let lowered = assertions
-        .iter()
-        .map(|&t| axeyum_rewrite::lower_derived_bv(arena, t).ok())
-        .collect::<Option<Vec<_>>>()?;
+    let lowered = lower_for_proof(arena, assertions)?;
     prove_qf_bv_unsat_alethe(arena, &lowered)
 }
 
@@ -1674,6 +1696,30 @@ mod tests {
             Some(AletheCommand::Step { clause, rule, .. })
                 if clause.is_empty() && rule == "resolution"
         )
+    }
+
+    #[test]
+    fn lowered_multipliers_respect_the_projection_budget_before_expansion() {
+        let mut arena = TermArena::new();
+        let x = bv(&mut arena, "x", 65);
+        let y = bv(&mut arena, "y", 65);
+        let mul = arena.bv_mul(x, y).unwrap();
+        let high = arena.extract(64, 60, mul).unwrap();
+        let zero = arena.bv_const(5, 0).unwrap();
+        let eq = arena.eq(high, zero).unwrap();
+        let before = arena.len();
+        assert!(super::lowered_prefix(&mut arena, &[eq]).is_none());
+        assert!(super::prove_qf_bv_unsat_alethe_lowered(&mut arena, &[eq]).is_none());
+        assert_eq!(arena.len(), before);
+
+        let a = bv(&mut arena, "a", 32);
+        let b = bv(&mut arena, "b", 32);
+        let ab = arena.bv_mul(a, b).unwrap();
+        let ba = arena.bv_mul(b, a).unwrap();
+        let same = arena.eq(ab, ab).unwrap();
+        let both = arena.eq(ab, ba).unwrap();
+        assert!(super::lower_for_proof(&mut arena, &[both]).is_none());
+        assert!(super::lower_for_proof(&mut arena, &[same]).is_some());
     }
 
     #[test]
