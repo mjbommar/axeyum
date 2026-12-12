@@ -156,6 +156,49 @@ fn raw(arena: &mut TermArena, term: TermId, exp: u32, sig: u32) -> Result<TermId
     Ok(arena.extract(exp + sig - 1, 0, term)?)
 }
 
+pub(super) fn rational_expansion(
+    numerator: &str,
+    denominator: &str,
+    exp: u32,
+    sig: u32,
+) -> Result<Expansion, Failure> {
+    let output = fp::width(exp, sig)?;
+    if exp >= 63 {
+        return Err(Failure::Resource("native_fp_rational_exponent_limit"));
+    }
+    let components = integer_width(numerator)?.max(integer_width(denominator)?);
+    let peak = components
+        .checked_add(2 * sig + 8)
+        .ok_or(Failure::Resource("ir_width_limit"))?
+        .max(output);
+    // Includes scratch precision for normalization and exact quotient/remainder
+    // rounding. This is a conservative logical account, not a hard heap bound.
+    Ok(Expansion {
+        peak,
+        output,
+        allocations: 64,
+        depth: 8,
+    })
+}
+pub(super) fn from_rational(
+    arena: &mut TermArena,
+    numerator: &str,
+    denominator: &str,
+    exp: u32,
+    sig: u32,
+    rounding: Rounding,
+) -> Result<TermId, Failure> {
+    rational_expansion(numerator, denominator, exp, sig)?;
+    let value = real_literal_with(numerator, denominator, Rational::from_big_rational)?;
+    let fmt = axeyum_fp::FloatFormat {
+        exp_bits: exp,
+        sig_bits: sig,
+    };
+    let bits = axeyum_fp::from_real(arena, fmt, rounding.native(), value)?
+        .ok_or(Failure::Resource("native_fp_rational_conversion_declined"))?;
+    Ok(arena.fp_from_bits(bits, exp, sig)?)
+}
+
 pub(super) fn integer_expansion(width: u32, exp: u32, sig: u32) -> Result<Expansion, Failure> {
     let output = fp::width(exp, sig)?;
     if width == 0 {
@@ -271,6 +314,71 @@ mod tests {
             &json!({"op":"build","nodes":nodes,"limits":allowance()}).to_string(),
         ))
         .unwrap()
+    }
+    #[test]
+    fn rational_conversion_keeps_promoted_values_and_precision() {
+        let denominator = (BigInt::from(1_u8) << 200_u32).to_string();
+        let numerator = ((BigInt::from(1_u8) << 200_u32) + BigInt::from(1_u8)).to_string();
+        for (rounding, expected) in [
+            ("nearest_even", 0x3f80_0000_u32),
+            ("toward_positive", 0x3f80_0001),
+        ] {
+            let node = json!({"op":"fp_from_rational","numerator":numerator,"denominator":denominator,
+                "exp":8,"sig":24,"rounding":rounding});
+            let result = build(json!([node]));
+            assert_eq!(result["status"], "ok", "{result}");
+            assert_eq!(
+                result["nodes"][0]["evaluation"]["value"]["bits"],
+                format!("{expected:032b}")
+            );
+        }
+        let node = Node::FpFromRational {
+            numerator,
+            denominator,
+            exp: 8,
+            sig: 24,
+            rounding: Rounding::NearestEven,
+        };
+        let shape = node.shape(&[]).unwrap();
+        assert_eq!(shape.precision, 32);
+        assert!(shape.width > shape.precision);
+        let mut arena = TermArena::new();
+        let before = arena.len();
+        let term = node.native(&mut arena, &[]).unwrap();
+        assert!(arena.len() - before <= shape.allocations as usize);
+        assert!(axeyum_ir::TermStats::compute(&arena, &[term]).max_depth <= u64::from(shape.depth));
+    }
+    #[test]
+    fn rational_conversion_normalization_errors_and_original_replay() {
+        let result = build(json!([
+            {"op":"fp_from_rational","numerator":"1","denominator":"3","exp":8,"sig":24},
+            {"op":"fp_from_rational","numerator":"-2","denominator":"-6","exp":8,"sig":24}]));
+        assert_eq!(result["status"], "ok", "{result}");
+        assert_eq!(
+            result["nodes"][0]["evaluation"],
+            result["nodes"][1]["evaluation"]
+        );
+        for (numerator, denominator, status) in [
+            ("x", "3", "error"),
+            ("1", "0", "error"),
+            ("1", "+3", "error"),
+        ] {
+            let result = build(json!([{"op":"fp_from_rational","numerator":numerator,
+                "denominator":denominator,"exp":8,"sig":24}]));
+            assert_eq!(result["status"], status, "{result}");
+        }
+        let source = json!({"construction_limits":allowance(),"nodes":[
+            {"op":"fp_from_rational","numerator":"1","denominator":"3","exp":8,"sig":24},
+            {"op":"float_variable","name":"x","exp":8,"sig":24},
+            {"op":"binary","kind":"eq","lhs":0,"rhs":1}],"assertions":[{"node":2}]});
+        for (bits, status) in [(0x3eaa_aaab_u32, "verified"), (0_u32, "rejected")] {
+            let result:Value=serde_json::from_str(&query_json(&json!({"op":"replay","source":source,
+                "bindings":[{"node":1,"value":{"kind":"bit_vector","bits":format!("{bits:032b}")}}]}).to_string())).unwrap();
+            assert_eq!(result["status"], status, "{result}");
+            if status == "rejected" {
+                assert_eq!(result["reason"], "unsatisfied_original_term");
+            }
+        }
     }
     #[test]
     fn integer_conversion_reservations_cover_sources_formats_and_modes() {

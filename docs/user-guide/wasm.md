@@ -974,3 +974,12 @@ the default. The result has the destination floating-point sort. Use
 
 Construction requires explicit limits sufficient for the native packing circuit.
 Invalid source sorts are errors; unsupported resource ranges return unknown.
+
+### Exact rational constants to floating point
+
+`fp_from_rational` accepts decimal-string `numerator` and `denominator`,
+destination `exp` and `sig`, and optional `rounding` (nearest_even by default).
+Both small and promoted rational components are rounded exactly once. Negative
+denominators normalize normally; zero denominators are errors. Construction
+limits and the shared rational-pool capacity apply. The result has the requested
+floating-point sort. This route converts constants.

@@ -1805,3 +1805,18 @@ rejected two test literals lacking separators; corrected focused10 and all-targe
 Clippy80064 PASS. Full76/Clippy53333 running after documentation correction.
 No old wrong solver verdict is claimed. Controls, admission and WASM runtime
 are still required before the bridge is considered exposed.
+
+### Exact rational constant conversion binding added
+
+fp_from_rational accepts decimal numerator/denominator, destination format and
+five static rounding modes. It maps to the native constant producer; symbolic
+Real conversion is not claimed. Admission reserves lexical component precision
+plus2*sig+8,64 logical allocation/work units,depth8, with destination output
+precision kept distinct. The native rational literal parser normalizes through
+the shared pool and preserves pool exhaustion as unknown.
+
+Two binding regressions cover promoted rounding, peak/output precision, native
+node/depth reservation, equivalent fractions, syntax/zero errors and original
+positive/rejected replay. Full305/Clippy67773 running; native76/Clippy53333
+remains pending. ADR5740 and guide updated. WASM runtime and negative controls
+remain required.
