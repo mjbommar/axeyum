@@ -2,6 +2,8 @@
 
 **Status — open.** Inventory dated 2026-12-12 and anchored at `400fcfa53`. Every box starts open, including areas with earlier fixes. The [earlier review](solver-architecture.md) supplies leads and measurements. A passing suite, a benchmark improvement or a module name alone cannot close a review item.
 
+Review evidence and current denominators are in the [solver review record](solver-review-record.md).
+
 **Objective.** Find where Axeyum loses correct answers, time, memory and checkable evidence. Account for every implementation, including alternate, disabled, experimental, direct-only, proof-only and unsupported paths. Finish the whole-system assessment before ranking architectural changes.
 
 ## Contents
@@ -390,13 +392,13 @@ The 37 lists under `bench-results/parity-lists/` are distinct populations. Keep 
 
 ## 11. Workspace file inventory
 
-The root workspace has 27 crates and 2,351 tracked Rust files at the inventory revision. Each path below is relative to its crate. Expand a crate to see the list. Review solver implementations wherever they live. For unrelated files, record the boundary and justification. Tests, examples, fixtures and benches can contain independent implementations or witnesses. A file may contain multiple algorithms.
+The root workspace has 27 crates and 2,353 Rust files including the review diagnostics. Each path below is relative to its crate. Expand a crate to see the list. Review solver implementations wherever they live. For unrelated files, record the boundary and justification. Tests, examples, fixtures and benches can contain independent implementations or witnesses. A file may contain multiple algorithms.
 
 | Crate | src | tests | examples | benches |
 |---|---:|---:|---:|---:|
 | `axeyum-aig` | 1 | 0 | 0 | 1 |
 | `axeyum-arith` | 5 | 0 | 0 | 0 |
-| `axeyum-bench` | 5 | 2 | 38 | 0 |
+| `axeyum-bench` | 5 | 2 | 40 | 0 |
 | `axeyum-bv` | 1 | 1 | 0 | 1 |
 | `axeyum-cas` | 138 | 7 | 18 | 0 |
 | `axeyum-cnf` | 34 | 15 | 14 | 5 |
@@ -1595,7 +1597,7 @@ print(len(members), "crates,", len(actual), "Rust files accounted for")
 </details>
 
 <details>
-<summary>crates/axeyum-bench (45 files)</summary>
+<summary>crates/axeyum-bench (47 files)</summary>
 
 - [ ] `src/bin/axeyum.rs`
 - [ ] `src/bin/glaurung-ordered-trace.rs`
@@ -1624,6 +1626,7 @@ print(len(members), "crates,", len(actual), "Rust files accounted for")
 - [ ] `examples/explain_corpus.rs`
 - [ ] `examples/gate_b_sweep.rs`
 - [ ] `examples/inprocess_ab.rs`
+- [ ] `examples/input_inventory.rs`
 - [ ] `examples/intern_timing.rs`
 - [ ] `examples/measure_corpus.rs`
 - [ ] `examples/measure_graduated.rs`
@@ -1636,6 +1639,7 @@ print(len(members), "crates,", len(actual), "Rust files accounted for")
 - [ ] `examples/qfbv_sat_attribution.rs`
 - [ ] `examples/qfuf_rung_timing.rs`
 - [ ] `examples/replay_refine_profile.rs`
+- [ ] `examples/route_pairs.rs`
 - [ ] `examples/route_solo.rs`
 - [ ] `examples/scenario_pipeline_report.rs`
 - [ ] `examples/scenario_scaling.rs`

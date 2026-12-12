@@ -11,7 +11,7 @@ rg -n 'QF_LRA' docs/plan/archive/lanes/      # every archived lane that mentions
 rg -n '<lane-or-topic>' docs/plan/CATALOG.md  # find the file, then open it
 ```
 
-Counts: 801 archived lanes (191 not DONE when archived), 55 older archive files, 341 dated plan notes, 112 lane notes, 508 strand and planning documents.
+Counts: 801 archived lanes (191 not DONE when archived), 55 older archive files, 341 dated plan notes, 113 lane notes, 508 strand and planning documents.
 
 ## Lanes that were not DONE when archived
 
@@ -1284,6 +1284,7 @@ Result notes, designs, handoffs and earlier queues. Evidence for claims; never t
 |  | [`docs/plan/notes/wasm-group-conjugacy.md`](notes/wasm-group-conjugacy.md) | Conjugacy admission work |
 |  | [`docs/plan/notes/wasm-group-abelian.md`](notes/wasm-group-abelian.md) | Direct abelianness WASM extension |
 |  | [`docs/plan/notes/wasm-combined-integration.md`](notes/wasm-combined-integration.md) | Combined WASM capability integration |
+|  | [`docs/plan/notes/solver-review-record.md`](notes/solver-review-record.md) | Solver review record |
 |  | [`docs/plan/notes/reals-design.md`](notes/reals-design.md) | Notes: reals-design |
 |  | [`docs/plan/notes/creal.md`](notes/creal.md) | Notes: creal |
 |  | [`docs/plan/notes/creal-lattice.md`](notes/creal-lattice.md) | Notes: creal-lattice |

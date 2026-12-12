@@ -1,0 +1,361 @@
+# Solver review record
+
+Work in progress against [the full checklist](solver-review-checklist.md).
+Baseline `74c93d269`, solver through `e53f459e5`. The inventory is a work queue.
+No whole-system ranking or held-out evaluation has taken place.
+
+## Scope and coverage
+
+Run `python3 scripts/solver-review-inventory.py > /tmp/solver-members.tsv`
+at the root. The first column identifies the inventory. A candidate row also
+gives line numbers in `auto.rs`. The script compares exact spellings and
+multiplicity using current Rust formatting. Changes in syntax, macro expansion,
+conditional compilation, nonliteral labels and wrappers require source review.
+The independent section 11 snippet also returned 27 crates and 2,351 baseline files and 2,353 after adding both diagnostics.
+
+| Inventory | Names matched | Fully reviewed |
+|---|---:|---:|
+| DispatchRoute | 12/12 | 0/12 |
+| route | 45/45 | 0/45 |
+| Construct | 11/11 | 0/11 |
+| CheckResult | 3/3 | 0/3 |
+| UnknownKind | 7/7 | 0/7 |
+| BitLoweringMode | 3/3 | 0/3 |
+| ModelPreference | 3/3 | 0/3 |
+| RouteOutcome | 3/3 | 0/3 |
+| DeclineReason | 6/6 | 0/6 |
+| Budget | 5/5 | 0/5 |
+| VerifierRejected | 11/11 | 0/11 |
+| UnsupportedDetail | 5/5 | 0/5 |
+| command | 32/32 | 0/32 |
+| ScriptCommand | 15/15 | 0/15 |
+| Sort | 10/10 | 0/10 |
+| TermNode | 8/8 | 0/8 |
+| Op | 82/82 | 0/82 |
+| TrustId | 15/15 | 0/15 |
+| ProofFragment | 65/65 | 0/65 |
+| population | 37/37 | 0/37 |
+| crate | 27/27 | 0/27 |
+| file | 2353/2353 | 0/2353 |
+
+The 12 DispatchRoute members are included in the 45 wire labels. The remaining
+33 come from declare_routes!. Another 36 string literals appear directly in
+recording calls in auto.rs. This lower bound on extra names misses, for example,
+`aufbv-online-cdclt` exercised by the route_trace integration test.
+Dropping everything outside Route::ALL would discard real decisions.
+
+All 37 parity lists have 200 distinct paths each. Across lists there are
+7,383 distinct paths in 7,400 rows. The 17 repeats are shared by FP and
+FP-fullspan. Keep separate per-list results and group duplicates together
+before any data split. Content hashes, generator families
+and declarations require a separate check. No benchmark input was read for this count.
+
+## Dependency map
+
+Derived from `cargo metadata --format-version 1 --no-deps`. Each row points
+to internal normal dependencies. Names omit the axeyum prefix. A question
+mark denotes an optional edge. Build and development edges remain open.
+
+| Caller | Dependencies |
+|---|---|
+| aig | — |
+| arith | — |
+| bench | cnf, ir, query, rewrite, scenarios, smtlib, solver |
+| bv | aig, ir |
+| cas | arith, ir |
+| cnf | aig |
+| egraph | — |
+| evm | ir, property, solver |
+| fp | arith, ir |
+| ir | arith |
+| lean-import | lean-kernel |
+| lean-kernel | — |
+| machine | — |
+| machine-evidence | ir, machine, solver |
+| property | ir, property-macros, solver |
+| property-macros | — |
+| py | aig, bv, cas, cnf, egraph, fp, ir, lean-import, lean-kernel, machine, query, smtlib, solver |
+| query | ir |
+| rewrite | ir |
+| scenarios | ir, query |
+| search | cas, cnf |
+| smtlib | fp, ir, strings |
+| solver | aig, arith, bv, cas?, cnf, egraph?, fp?, ir, lean-kernel?, query, rewrite, smtlib?, strings? |
+| strings | ir |
+| verify | ir, property, smtlib, solver, verify-macros |
+| verify-macros | — |
+| wasm | arith, cas, cnf, fp, ir, lean-import, query, smtlib, solver |
+
+## Runtime map and evidence boundaries
+
+The following paths are in axeyum-solver/src unless qualified. The source
+map covers one full-feature native path. Other entrances and exits remain open.
+
+```text
+axeyum-bench/examples/smtcomp_cli.rs main → read_to_string → worker
+  → smtlib.rs solve_smtlib → solve_smtlib_with_model
+      → solve_smtlib_at_string_bound → typed dispatch or source recovery
+      → apply_string_bound_ladder → apply_model_preference → project outcome
+  → verdict text, optional give-up detail, route_attribution_report_lines
+typed QF dispatch → auto.rs check_auto(&mut TermArena, &[TermId], &SolverConfig)
+  → RSS guard → watchdog → outermost attribution enabled?
+      yes → check_auto_explained_parts → check_auto_explained_into
+          → absorb trace into thread-local attribution even on error
+      no  → plain dispatch and fallback
+direct check_auto_explained → RSS guard → watchdog → explained parts
+  → return (result, trace) on success, error alone on failure
+shared check_auto_with_recorder
+  → quantifier scan → feature scan → probe → wide integer refusal?
+  → term identity refutation? → CAS and other downstream routes
+```
+
+The CLI projects parse errors, solver errors and Unknown to the same stdout
+verdict. Trace mode can supply additional distinctions. Retain the original
+typed result, process exit, input hash, limits and feature set. Capture the
+arena, assertions and model where available through solve_smtlib_with_model
+for check_model before assigning SAT credit. A decided trace by itself
+establishes neither replay nor proof.
+
+## Implementation records
+
+| Mode | Contract, mechanism and cost | Evidence, risk and disposition |
+|---|---|---|
+| Direct check_auto_explained, full | Mutable arena, borrowed assertion IDs. On Linux compare process VmRSS against the limit before routing. Then install the 20 ms sampling watchdog. No limit skips both reads. The watchdog is cooperative and process-wide. | On the baseline with 1 MiB, plain declined but explained returned UNSAT for an 8-bit x with `not (= x x)`. The latter skipped admission. `ed728b291` restores MemoryLimit with a single dispatch-early-exit decline. Keep direct_explanation_respects_entry_memory_limit. Concurrent distinct budgets and targets without procfs remain open. |
+| Attributed check_auto, full | Same guard before delegation, private parts avoid a second entry check. Nested calls stay plain. Errors append dispatch-error and preserve the partial history through absorption. | Separate guard-off and guard-on controls in route_attribution. An early RSS refusal occurs before absorption. An absent route cannot establish that no resource limit fired. |
+| Probe, full | Two deadline-aware scans precede record_probe. When recording, assemble tags into a vector and join into text. BV is suppressed with Int, array, function or uninterpreted sort. Empty tags become bool. | Fragment tags lose mixed features. A scan timeout can precede the probe. Avoid inferring theory absence or eligibility from missing tags. Compare against typed features and check feature provenance on nested calls. |
+| Term identity refuter, full | After wide admission and before CAS. Only a top-level binary conjunction leaf of shape `not (= lhs rhs)` can refute. Match reflexivity or identical normal forms after constant-condition or equal-branch ITE reduction. No match continues dispatch. No model, no internal deadline poll. | `term_identity.rs` returns the first matching original conjunct and both sides. `evidence.rs::check_term_identity_evidence` runs the same matcher and compares the complete certificate. `reconstruct/direct.rs::reconstruct_term_identity_to_lean_module` assumes equality and disequality via fresh_axiom and checks False. Large terms can become opaque. Credit same-code replay separately from independent verification and axiom-free proof. |
+| RouteTrace serialization | decided_by selects the last decision. bound_by selects the longest closed segment with later ties. The open segment of a partial reading is separate. Live publication clones and absorbs the recorded prefix, potentially quadratic copying over many attempts. | Never use the largest completed segment alone for timeout attribution. DeclineReason::from_unknown maps five resource kinds to Budget::Other(detail). Preserve typed reason before this conversion. Missing, partial, rejected, invalid and unverified examples need distinct statuses. No human preference labels were collected. |
+
+### Shared conjunction experiment
+
+Before `32d782873`, the refuter materialized every leaf before looking for a
+witness. Repeated `and(t,t)` at depth d yields 2^d leaves even though the ITE
+normalizer already memoizes terms. The new stack expands each binary AND
+once across roots and visits left before right. Membership tests never set
+iteration order. Expected traversal cost is linear in roots plus reachable
+AND edges, plus memoized normalization. Space grows with distinct expanded
+nodes and the pending stack. The general term_walk collector still preserves
+multiplicity for consumers that need it.
+
+Run `cargo test -p axeyum-solver --features full --lib term_identity`.
+For the paired baseline apply only the new test to `ed728b291`. Run each
+debug test executable with filter `shared_conjunction_preserves` in five
+alternating pairs. Depth 20 exercises both no match and a first match before
+a second witness. Wall milliseconds from Python perf_counter include process
+startup. A separate five pairs used GNU time %M for peak RSS in KiB.
+
+| Pair | Old ms | New ms | Old KiB | New KiB |
+|---|---:|---:|---:|---:|
+| 1 | 78.93 | 4.38 | 17676 | 13868 |
+| 2 | 82.31 | 4.33 | 17800 | 14060 |
+| 3 | 84.16 | 3.84 | 17844 | 14212 |
+| 4 | 82.91 | 4.46 | 18076 | 14232 |
+| 5 | 85.74 | 4.69 | 18288 | 14076 |
+
+Other tests ran concurrently. Fixed order, startup and debug code limit the
+comparison. Six focused tests passed. Check release cost on unshared trees
+where hashing adds work, end-to-end dispatch and certificate mutation before
+generalizing. Reject a change in first witness or false refutation.
+
+### Trace controls
+
+Default `--lib route_trace` selected zero tests. With `--features full` the
+same filter ran 25. The integration suite initially failed because an old
+Unknown control now refutes x² + y² = 3 over integers. Squares modulo four
+are 0 or 1, so UNSAT is correct. Its diagnostic even named a different
+equation. At `6133c4625`, `cargo test -p axeyum-solver --features full
+--test route_trace` passed 14/14 including a separate wide-literal refusal,
+the unrestricted refutation and a zero-timeout budget decline. The previous
+1 ms test allowed a non-budget decline through an empty conditional check.
+
+## Quantified dispatch and attribution
+
+### Reproduction before the finder correction
+
+Native debug, one process per experiment. With the 3 s budget in
+`route_attribution`, the 221-file regression test saw
+`uflia_induction/guarded_linear_closed_form.smt2` go from Unknown to UNSAT
+with attribution on at the memory fix. A second run through `6133c4625`
+saw SAT to Unknown on `cvc5/qf_lia/cvc5__cli__regress1__arith__problem__003.smt2`.
+Neither is a SAT/UNSAT contradiction. Both fail the current invariance gate.
+Load varied during these runs.
+
+The induction script gives f(0) = 0 and f(k+1) = f(k)+2 for nonnegative k,
+then negates the guarded closed form f(n) = 2n. Base and step suffice.
+Direct solve_smtlib calls in off/on/on/off order gave these milliseconds.
+U means UNSAT and ? denotes ResourceLimit after MBQI and finite model finding.
+
+| Limit ms | Off | On | On | Off |
+|---:|---:|---:|---:|---:|
+| 3000 | 2739 U | 3799 ? | 3174 ? | 2484 U |
+| 6000 | 4077 U | 3071 U | 2946 U | 2968 U |
+| 3000 | 2572 U | 2993 U | 2365 U | 2566 U |
+
+The two timed-out traces spent 2884 and 1962 ms in full MBQI and
+never reached induction. Four traced decisions spent 1710–2060 ms there
+and 5.7–6.0 ms on induction. The order reversal and between-block variability
+preclude attributing the difference to recorder overhead alone. The 799 ms
+overrun and starvation are separate issues from a wrong logical result.
+
+| Mode | Runtime and evidence | Assessment |
+|---|---|---|
+| q:uf-fmf-probe | finish_quantified_solve after finite refusal. uf_fmf_probe_budget and UF_FMF_PROBE_SOLVE_ASSERTIONS limit pre-refutation search. | On skip, emit no attempt. Recheck SAT with check_model against original terms. A refusal must leave later MBQI available. |
+| q:uf-fmf-full | After an MBQI Unknown with time remaining. Same checked_uf_finder with UF_FMF_FULL_SOLVE_ASSERTIONS. MBQI cost is taken before the finder and reported separately. | At baseline even an expired deadline produced a phantom finder decline with the preceding MBQI message. `74e193ff8` records the actual finder reason, preserving replay failures and Unsupported separately. The Int regression rejects any inherited MBQI budget attribution. |
+| Shared find_uf_finite_model | analyze_pure_uf now precedes the private arena clone. Deepen per-sort domains, back off by cost contribution, skip repeated bound vectors, cap expansions and check the deadline. Predicate tables and nested quantifier products drive growth. SatBvBackend handles ground expansions with check_auto fallback. | Bounded UNSAT only advances the search. Require certified_source_model and original replay. A refused expansion can reflect more than a numeric cap. Detailed breakdown inside build_expansion, clone cost and certificate rejection frequencies remain open. |
+| q:nat-induction | finish_quantified_solve_or_induct uses original assertions before Skolemization. recognise requires a negated guarded Int universal. Instantiate universal hypotheses at zero for base and at fresh k and k+1 for step. Require both QF obligations UNSAT. | Dropping hypotheses weakens each obligation safely for refutation. No induction SAT result. Inspect recursive contains_quantifier on shared terms, reused subquery timeout, swallowed errors and separate proof reconstruction. Budget exhaustion before this stage cannot count as an induction failure. |
+
+Seven finder unit tests, five adversarial induction tests, six quantified
+trace tests and fourteen route trace tests passed with the finder change.
+The 2,015-test full-feature solver library pass at `6133c4625` predates it.
+The independent generated test samples 150 seeds with a 750 ms budget each.
+Its enumerator covers carrier sizes one through three. It found 116 minimum
+size one, 22 size two, zero size three and 12 without a small model.
+The absence of a small counterexample cannot certify unbounded UNSAT.
+
+### Paired diagnostic
+
+Build with `cargo build -p axeyum-bench --example route_pairs`. For each
+single-check script run `target/debug/examples/route_pairs FILE 3000 6000`.
+Each block reports four trials in off/on/on/off order with input SHA-256,
+elapsed solve and replay times in ns, verdict, reason and the timed trail
+when enabled. An error, failed or unavailable SAT replay, absent or partial
+enabled trace or changed verdict tag fails the process. An all-Unknown block
+can agree. This is a consistency check. It does not certify UNSAT, enforce
+a hard process deadline, validate per-check session behavior or establish
+a human preference. Keep raw reason text private when inputs are sensitive.
+
+On the same two files after the finder change, both blocks agreed in each
+case. All eight arithmetic SAT models replayed. All eight induction answers
+were UNSAT with proof status unchecked. The traced induction rows each
+reported both pure-UF finder stages as not applicable.
+
+| Script | Limit ms | Off ms | On ms | On ms | Off ms |
+|---|---:|---:|---:|---:|---:|
+| guarded_linear_closed_form | 3000 | 2429 | 2501 | 2498 | 2505 |
+| guarded_linear_closed_form | 6000 | 2768 | 2781 | 2790 | 2786 |
+| problem__003 | 3000 | 2036 | 2047 | 2245 | 1965 |
+| problem__003 | 6000 | 1939 | 1929 | 1956 | 1956 |
+
+The two diagnostic passes cannot establish timing invariance. The corpus
+gate with one test thread at `330a5fbb5` recorded zero mismatches over 221
+files. A separate pass found 156 with a deciding route and 52 distinct labels.
+This predates the quantified model repair below.
+
+## Quantified UF replay across consumers
+
+At `330a5fbb5` the generated test let 102 of 136 SAT models pass without
+independent interpretation. It had required all generated declarations
+even when unused. Restricting the test to the formula signature recovered
+12. All 90 remaining cases lacked a carrier size. Calling the solver's own
+`check_model` on the original assertions exposed **83 failures**.
+A failed replay does not establish a wrong satisfiability decision.
+
+| Mode | Scope, control and cost | Evidence and remaining limits |
+|---|---|---|
+| q:skolem-qf eager | solve_inner replaces existentials by witnesses. The reduced model can satisfy p(f(w)) while lacking a certificate for ∃x. p(f(x)). At `9f6e6581d` a SAT handoff with uninterpreted sorts goes through lift_ground_model. | Seed 0 also asserts p(c). Replay the exact original existential. Replacing p with constant false fails both certificate checking and the independent evaluator. |
+| q:skolem-qf lazy | With lazy_bv enabled and no residual quantifier, solve_lazy_bv_abstraction used to return before lifting. Now use the same lifting and terminal attribution. | The eager fix alone left the lazy positive control failing. Both pass after routing through the shared check. Other lazy fragments remain unverified. |
+| q:valid-universal-qf | Validity elimination can erase the only occurrence of a symbol. Complete missing values for admitted pure UF and certify the original. | Generated tautological universals exercise elimination. Per-seed attribution across all bypasses remains open. |
+| q:vacuous-universal-qf | The binder-independent residual does not retain its original quantifier. Apply the same SAT lifting before recording the terminal verdict. | A successful source check is required for the repaired fragment. Dedicated vacuity attribution and mixed theories remain open. |
+| Shared lifting | analyze_pure_uf gates the repair. For an already valid model return it unchanged. Otherwise compute per-sort canonical prefix lengths from constants, table defaults, keys and outputs using checked arithmetic. Traverse shared conjunctions once for disequality hints. Supply source certificates and replay on original terms. | Cost includes scanning the model and finite binder products under checker limits. Timeout or unsuccessful admitted lift yields Unknown. Nonadmitted shapes keep their prior handling, including the source DAG size cutoff. Audit whether failed lifts can leave a prior QF decision in the trace. |
+| SMT-LIB | pair_replay_state previously required even bound variables to have assignments. For certified UF only, occurs_free follows all paths except subtrees binding the tested symbol. The visited set is local to one symbol and assertion. | Worst case one DAG walk per missing symbol. Shared bound/free negative control and regression sweep pass. The paired seed-0 script went from four unavailable replays to four successes only after the binding fix. |
+| Python | replay_state keeps the original arena and certified UF model. The alternate reparse and relift path still declines quantified inputs. Missing replay raises ReplayUnavailable. | `python/tests/test_smt.py` passed 62 tests with the local debug extension and debug smtcomp_cli, including 28 CLI comparisons. Stub regeneration counted 645 items in 27 modules. Other binding APIs remain open. |
+
+Reproduce the differential with `cargo test -p axeyum-solver --features full
+--test quantified_uf_fmf_differential_fuzz -- --nocapture`. Seeds 0–149
+returned **136 SAT, 9 UNSAT, 5 Unknown, 0 errors** both before and after.
+All 136 now pass original check_model. The independent test evaluator
+replayed 129 directly and found seven finite completions without changing
+bindings. Those seven quantify over Bool and omit an explicit UF carrier.
+The test now rejects a missing interpretation, an operational error, an
+invalid replay and zero coverage of either decision. This is a differential
+over solve, not a claim that every seed reached the finite model finder.
+
+At `9f6e6581d` default and full solver libraries passed 103 and 2,015 tests.
+The 400 generated trace controls produced 318 SAT and 82 UNSAT with zero
+mismatches. Route attribution returned zero differences over 221 files,
+155 with a deciding route in the separate coverage run. The earlier
+deadline-dependent failures remain relevant. Quantified traces (6), SAT
+certificates (13), Skolem routing (1) and finite quantifier evidence (8)
+passed. After the binding edit the three solve_smtlib_with_model tests and
+both corpus regression tests passed. The flat corpus gate skips scoped
+scripts and parser failures and merges errors with timeout. Use the separate
+incremental gate for scoped checks.
+
+Single-thread progress_frontier passed 12/12 on the debug build with other
+processes active. BV reduction reached 36 against floor 30, LIA cuts 35
+against 26, NIA UNSAT and NRA degree both 40 against 40, string bound 40
+against 8. The tracked baseline artifacts remain unchanged. Host was a
+24-logical-CPU i9-12900K with rustc 1.97.0-nightly f53b654a8.
+
+## Tracked source census
+
+`git ls-files 'corpus/*.smt2' | target/debug/examples/input_inventory`
+read all 1,235 tracked scripts at the binding fix. The census groups files
+by the set-logic command in read_all, including names outside the admitted
+fragment. Each file had one declaration. There were 39 distinct names and
+1,117 distinct SHA-256 digests. Duplicate paths by content would overweight
+118 observations. Cluster identical digests across splits before sampling.
+
+The 1,112 typed scripts and six word-only scripts had no mismatch between
+the count of check-sat plus check-sat-assuming commands and parser_checks.
+All fourteen incremental scripts parsed with 45 checks in total. Source
+counts include commands after exit. They do not establish execution.
+117 typed parse attempts failed. Inspect the input before calling any a
+solver defect. For example, simple0-from-carsten uses the unary function
+a24 as an array value. The reader recognizes 18 distinct command keywords
+in this population, leaving 14 checklist keywords outside it.
+
+| Declared logic | Files | Typed | Word only | Parse failures |
+|---|---:|---:|---:|---:|
+| ALL | 32 | 10 | 0 | 22 |
+| BV | 59 | 59 | 0 | 0 |
+| LIA | 13 | 13 | 0 | 0 |
+| QF_ABV | 217 | 216 | 0 | 1 |
+| QF_ALIA | 6 | 6 | 0 | 0 |
+| QF_AUFBV | 53 | 52 | 0 | 1 |
+| QF_AUFLIA | 8 | 8 | 0 | 0 |
+| QF_AX | 8 | 8 | 0 | 0 |
+| QF_BV | 152 | 142 | 0 | 10 |
+| QF_BVFP | 8 | 8 | 0 | 0 |
+| QF_DT | 5 | 5 | 0 | 0 |
+| QF_FF | 30 | 24 | 0 | 6 |
+| QF_FP | 23 | 23 | 0 | 0 |
+| QF_LIA | 40 | 40 | 0 | 0 |
+| QF_LRA | 22 | 22 | 0 | 0 |
+| QF_NIA | 77 | 77 | 0 | 0 |
+| QF_NRA | 73 | 73 | 0 | 0 |
+| QF_S | 79 | 68 | 2 | 9 |
+| QF_SEQ | 6 | 6 | 0 | 0 |
+| QF_SLIA | 183 | 137 | 4 | 42 |
+| QF_UF | 31 | 30 | 0 | 1 |
+| QF_UFBV | 10 | 10 | 0 | 0 |
+| QF_UFBVFS | 1 | 1 | 0 | 0 |
+| QF_UFBVLIA | 6 | 6 | 0 | 0 |
+| QF_UFC | 3 | 0 | 0 | 3 |
+| QF_UFDTLIA | 1 | 0 | 0 | 1 |
+| QF_UFFF | 8 | 8 | 0 | 0 |
+| QF_UFLIA | 19 | 19 | 0 | 0 |
+| QF_UFLIAFS | 13 | 7 | 0 | 6 |
+| QF_UFLIRAFS | 2 | 2 | 0 | 0 |
+| QF_UFLRAFS | 1 | 1 | 0 | 0 |
+| QF_UFNIA | 5 | 5 | 0 | 0 |
+| QF_UFNIRA | 1 | 1 | 0 | 0 |
+| QF_UFNRA | 4 | 4 | 0 | 0 |
+| QF_UFNRAT | 10 | 0 | 0 | 10 |
+| QF_UFSLIA | 9 | 5 | 0 | 4 |
+| UF | 6 | 5 | 0 | 1 |
+| UFLIA | 9 | 9 | 0 | 0 |
+| UFNIA | 2 | 2 | 0 | 0 |
+
+The pinned path census found all 7,383 distinct files accessible, totaling
+1,864,065,543 bytes. For isolated typed ingestion build the release
+input_inventory example and run `python3 scripts/solver-review-inputs.py all`.
+The runner records parser outcomes, subprocess failures and timeouts separately.
+A reader retry supplies metadata only. Inputs outside the tracked and pinned
+sets, family-level leakage and official logic coverage remain open.
+No frozen proof holdout was materialized.
+
+A further 23 tracked Rust files sit outside the root crate paths. These include
+the CAS capability harness, render sources, producers and tests, generated
+squarefree names and stale-claim fixtures. They remain separate from the
+2,353-file denominator and need their own dispositions.
