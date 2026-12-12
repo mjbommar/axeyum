@@ -134,7 +134,9 @@ WASM all-target Clippy PASS. Native search found a Seq panic in optional encodin
 cost measurement; canonical sort preflight fixes it (ADR6940), focused1 PASS.
 Full solver/frontier14012 running; frontdoor/workspace gates remain required.
 Shared148 string runtime assertions syntax PASS; prospective29859/430.
-Portable strings and isolated cost-guard control pending.
+Committed cdc36734c; frozen validation debug16171 and isolated cost control
+88565 running. Source2486/runtime36 authority fixed at prospective29859/430.
+Portable execution, broader gates and control audit pending.
 
 
 Earlier scalar/function/model and FP portable frames are recorded in lane notes.

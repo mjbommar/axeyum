@@ -2333,3 +2333,18 @@ cases*3=96. Combined29859=29711+148/UI430; no portable execution yet. JS syntax
 checks PASS, exact node and binding-kind population expectations updated. Native
 string search observed successful current replay; no claim for every string
 operator/workflow. Runtime/build/control source authority remains next.
+
+### 2026-12-12 frozen string portable/control frame cdc
+
+Committed cdc36734c, verified20 files. Stable validation clean ff9027->cdc;
+selected product authority2486 files (adds ir_strings.rs and wasm-string-cases),
+runtime authority36 files, prospective29859=29711+148/UI430 fixed before execution.
+Debug build/targetClippy16171 running. Isolated cost-guard control88565 running
+from stable snapshot: baseline filter1, remove canonical sort preflight, require
+exactly encoding_cost_probe_uses_native_sort_preflight death. No result yet.
+Merge hygiene2717 running after ff; pinned recount remains separate/no-subject
+until inspected. Full solver/frontier14012 still live in active checkout, same
+native Rust source as cdc; last output kernel-construction tests exceeded60s,
+not a terminal timeout. Required frontdoor/workspace/MSRV/final gates remain.
+Release string build/runtime drivers prepared, not started yet. Stable checkout
+must remain frozen until current controls/build/runtime jobs close.
