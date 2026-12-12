@@ -4,43 +4,35 @@
 
 **WIP, 2026-12-12.** Full migration across all27 provider roles remains active.
 Active: wasm-topdown-implementation-2026-12-11. Validation checkout:
-wasm-fp-arithmetic-ops-2026-12-11; frozen e0a9 until frame jobs close.
+wasm-fp-arithmetic-ops-2026-12-11 at e0a9; measured string frame complete.
 
 Typed strings cdc/e0a9:exact code points,balanced literals,concat,length,
-variables,assignment/native-model replay. Corrected debug/release each29859
-Node/Chromium+430UI PASS. Independent2486 selected product/36runtime source,
-raw/glue/stage-log/count/package audit PASS. First debug run failed an object-key
-order assertion; returned values were correct, field comparison fixed, logs kept.
-Cost preflight baseline1/removal1 intended death and independent audit PASS.
-ADR6840/6940. Earlier sequence copy/concat controls eachkill1, audited at5459.
+variables,assignment/native-model replay. Debug/release each29859
+Node/Chromium+430UI PASS; independent2486 product/36runtime hash/package audit
+PASS. Cost preflight baseline1/removal1 intended death and independent audit
+PASS. ADR6840/6940; sequence storage controls at5459 independently audited.
 
-Native export preparation ADR7040:exact promoted decimal ingest/serialization,
-checked division fold fallback,wide floor/integrality/error paths,qualified
-empty sequences and nullary identifiers. SMT380,IR155,binding328 PASS; current
-IR/SMT/WASM all-target Clippy PASS; stronger writer round-trip5 PASS. Numeric
-admission/pool exhaustion uses ResourceLimit and reaches unknown. Wide IntToReal
-already declines Unsupported; production behavior unchanged, regression added.
-Native checkpoint0f0981645 committed; no WASM export API yet. Output/work/storage admission
-and namespace review remain required before exposure.
+Native export preparation0f0981645/761b6b2fe:exact promoted decimal ingest/
+serialization,checked division fallback,wide observations,qualified empty
+sequences,nullary identifiers and declared-function name reservation.
+SMT381,IR155,binding328 and prior IR/SMT/WASM Clippy PASS. Numeric admission
+exhaustion reaches unknown. Two focused writer guard controls eachkill1 and
+independent source/log/population audit PASS at761b6b2fe.
 
-Broad debug full solver v1/v2 hit8G cgroup OOM (journal confirmed); no final
-summary/frontier. V2 also marked one policy test FAILED before termination;
-isolated same binary/test1 PASS (10.86s),parallel failure cause unresolved.
-Serial release full solver/frontier84323 running with16G. Final ResourceLimit
-classification changed after that gate began: current-source scope needs audit
-or rerun. Required frontdoor/workspace/MSRV/final gates remain incomplete.
+ADR7140:replace inline ancestor-string memo with iterative fallible sink;
+SMT382 PASS,including8192-deep linear-token output and early sink refusal.
+Clippy v1 rejected test constant placement; corrected,v2 all-target PASS.
+No WASM export API yet. Numeric/sort/name pre-admission,whole-script output/
+work/storage limits and scope/namespace review remain required.
 
-Earlier FP-to-Real,rational/integer/FP conversions,remainder,min/max and scalar/
-function/model frames and finite test populations are recorded in lane notes.
-Merge hygiene available checks PASS; shape duplicates/kernel projection lacked
-subjects, pinned inventory has no subject. Older workspace failure and fact-ledger
-replay failures/three timeouts remain unresolved; historical gates are not current.
+Required frontdoor suites PASS:corpus2,online48,fixed-splice82,stoi13,word13.
+Full solver release serial16G2012 PASS; frontier12 PASS. Broad full solver
+began before final parser changes:current-source rerun still required. Earlier
+8G debug jobs OOM; policy test parallel failure cause unresolved (isolated pass).
+Workspace/MSRV/fact replay/final integration gates remain incomplete.
 
-Namespace regression: generated shared definitions failed to reserve declared
-function names; focused baseline1 FAILED, function-name reservation added.
-SMT package validation1877 running; isolated removal control still pending.
-
-Next: native export controls/bounds; remaining sorts,transformations/
-lifting,kernel/CAS/consumers and integration. No push/deployment/full parity or
-coverage-percent claim. Resource accounts are logical,not hard heap/time guarantees.
+Earlier FP/conversion/model finite frames and remaining audit gaps are in notes.
+No push/deployment/full parity or coverage-percent claim. Resource accounts are
+logical,not hard heap/time guarantees. Next:bounded native export,portable new
+parser validation,remaining sorts/transforms/kernel/CAS/consumers and gates.
 [Evidence](../notes/wasm-topdown.md).

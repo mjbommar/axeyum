@@ -2436,3 +2436,39 @@ exit101. Writer now reserves all reachable declared function names before
 generating definitions. Full SMT package controller1877/log
 `/var/tmp/axeyum-wasm-export-namespace-fixed-v1.log` running at this update.
 No new WASM export route; output/work/storage admission remains pending.
+
+### Native streaming export checkpoint, 2026-12-12
+
+At `761b6b2fe`, two writer controls completed terminal0(controller51291).
+`/var/tmp/axeyum-wasm-export-writer-controls-v1-receipt.json` records eight
+build/run calls. Removing promoted-Real dispatch kills only
+`writer_round_trips_promoted_rational_components_without_small_accessors`;
+removing declared-function reservation kills only
+`writer_reserves_declared_function_names_for_shared_definitions`. Each focused
+baseline1 and mutant1; mutant101,build0. Independent exact source/edit/hash/
+population/classifier audit PASS:
+`/var/tmp/axeyum-wasm-export-writer-controls-v1-independent-audit.json`.
+No current-refactor or full-package mutation claim.
+
+ADR7140 replaces inline rendered-subtree memo with direct iterative token
+emission into a fallible fmt::Write sink. Naming/planning/syntax stay native.
+Deep8192-not chain emits49156bytes with linear sink calls; limit17 refuses
+before full traversal. SMT package controller42908 terminal0:
+`/var/tmp/axeyum-wasm-export-streaming-native-v1.log`:97+16+5+5+258+1=382,
+zero failures/ignored/filtered. Clippy v1 rejected items_after_statements for
+test DEPTH; moved constant before statements, v2 controller10159 running.
+Numeric/sort/name buffers and whole-script planning still require admission.
+No new public WASM route; quantifier scope/datatype spelling review pending.
+
+Frontdoor controller97505 terminal0,log
+`/var/tmp/axeyum-wasm-export-frontdoor-gates-v1.log`:corpus_regression2,
+online_string_front_door48,qf_slia_fixed_splice82,stoi_len_abstraction13,
+word_first_fallback13 (all full;158total). Built before streaming refactor.
+Release gate84323 terminal0,log
+`/var/tmp/axeyum-wasm-export-solver-gates-v3.log`:full solver2012PASS276.76s,
+frontier12PASS174.47s. Broad solver compiled before final parser classification;
+not a final current-source full gate. Frontier-generated five tracked metrics
+were copied with hash receipt to `/var/tmp/axeyum-wasm-export-frontier-v3-retained`
+and only these known test-owned outputs restored after terminal completion.
+
+Streaming Clippy v2 controller10159 terminal0:all-target SMT -D warnings PASS.

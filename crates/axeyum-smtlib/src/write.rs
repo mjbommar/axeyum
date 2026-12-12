@@ -363,51 +363,67 @@ fn render_ref(arena: &TermArena, t: TermId, names: &HashMap<TermId, String>) -> 
         .unwrap_or_else(|| render_node(arena, t, names))
 }
 
-/// Renders `t` inline, with children as references. Iterative.
-#[allow(clippy::too_many_lines)]
+/// A pending output fragment. Child references are expanded only when visited.
+enum RenderPiece {
+    Term(TermId),
+    Text(&'static str),
+}
+
+/// Renders `root` inline, with named children emitted as references.
 fn render_node(arena: &TermArena, root: TermId, names: &HashMap<TermId, String>) -> String {
-    let mut memo: HashMap<TermId, String> = HashMap::new();
-    let mut stack: Vec<(TermId, bool)> = vec![(root, false)];
-    while let Some((t, ready)) = stack.pop() {
-        if memo.contains_key(&t) || (t != root && names.contains_key(&t)) {
+    let mut out = String::new();
+    render_node_into(arena, root, names, &mut out).expect("String formatting is infallible");
+    out
+}
+
+/// Emits directly to the sink without retaining rendered ancestor strings.
+/// The stack holds term references and fixed punctuation, never subtree text.
+#[allow(clippy::too_many_lines)]
+fn render_node_into(
+    arena: &TermArena,
+    root: TermId,
+    names: &HashMap<TermId, String>,
+    out: &mut impl std::fmt::Write,
+) -> std::fmt::Result {
+    let mut stack = vec![RenderPiece::Term(root)];
+    while let Some(piece) = stack.pop() {
+        let t = match piece {
+            RenderPiece::Term(t) => t,
+            RenderPiece::Text(text) => {
+                out.write_str(text)?;
+                continue;
+            }
+        };
+        if t != root
+            && let Some(name) = names.get(&t)
+        {
+            out.write_str(name)?;
             continue;
         }
         match arena.node(t) {
-            TermNode::BoolConst(b) => {
-                memo.insert(t, b.to_string());
-            }
-            TermNode::BvConst { width, value } => {
-                memo.insert(t, format!("(_ bv{value} {width})"));
-            }
-            TermNode::WideBvConst(w) => {
-                // MSB-first binary literal (the value exceeds u128).
-                let mut s = String::from("#b");
-                for i in (0..w.width()).rev() {
-                    s.push(if w.bit(i) { '1' } else { '0' });
+            TermNode::BoolConst(value) => write!(out, "{value}")?,
+            TermNode::BvConst { width, value } => write!(out, "(_ bv{value} {width})")?,
+            TermNode::WideBvConst(value) => {
+                out.write_str("#b")?;
+                for index in (0..value.width()).rev() {
+                    out.write_char(if value.bit(index) { '1' } else { '0' })?;
                 }
-                memo.insert(t, s);
             }
             TermNode::IntConst(value) => {
-                // SMT-LIB renders negative integers as `(- n)`.
                 if *value < 0 {
-                    memo.insert(t, format!("(- {})", value.unsigned_abs()));
+                    write!(out, "(- {})", value.unsigned_abs())?;
                 } else {
-                    memo.insert(t, value.to_string());
+                    write!(out, "{value}")?;
                 }
             }
             TermNode::WideIntConst(value) => {
-                // Same rule at arbitrary magnitude: the numeral round-trips
-                // through the parser back to the identical node.
                 if value.is_negative() {
-                    memo.insert(t, format!("(- {})", value.neg()));
+                    write!(out, "(- {})", value.neg())?;
                 } else {
-                    memo.insert(t, value.to_string());
+                    write!(out, "{value}")?;
                 }
             }
             TermNode::RealConst(value) => {
-                // Render so the literal re-parses as `Real` (never `Int`):
-                // an integer value as `n.0`, otherwise `(/ n d)`; `(- ...)` for
-                // negatives.
                 let (numerator, denominator) = if value.is_big() {
                     let exact = value.to_big_rational();
                     (exact.numer().to_string(), exact.denom().to_string())
@@ -419,118 +435,87 @@ fn render_node(arena: &TermArena, root: TermId, names: &HashMap<TermId, String>)
                 };
                 let negative = numerator.starts_with('-');
                 let unsigned = numerator.strip_prefix('-').unwrap_or(&numerator);
-                let magnitude = if denominator == "1" {
-                    format!("{unsigned}.0")
-                } else {
-                    format!("(/ {unsigned}.0 {denominator}.0)")
-                };
                 if negative {
-                    memo.insert(t, format!("(- {magnitude})"));
+                    out.write_str("(- ")?;
+                }
+                if denominator == "1" {
+                    write!(out, "{unsigned}.0")?;
                 } else {
-                    memo.insert(t, magnitude);
+                    write!(out, "(/ {unsigned}.0 {denominator}.0)")?;
+                }
+                if negative {
+                    out.write_char(')')?;
                 }
             }
-            TermNode::Symbol(s) => {
-                memo.insert(t, symbol_syntax(arena.symbol(*s).0));
-            }
+            TermNode::Symbol(symbol) => out.write_str(&symbol_syntax(arena.symbol(*symbol).0))?,
             TermNode::App { op, args } => {
-                if ready {
-                    if matches!(op, Op::SeqEmpty(_)) {
-                        memo.insert(
-                            t,
-                            format!("(as seq.empty {})", sort_str(arena, arena.sort_of(t))),
-                        );
-                        continue;
-                    }
-                    if let Op::Apply(function) = op
-                        && args.is_empty()
-                    {
-                        memo.insert(t, symbol_syntax(arena.function(*function).0));
-                        continue;
-                    }
-                    // Quantifiers render in SMT-LIB binder form:
-                    // `(forall ((x Sort)) body)`.
-                    if let Op::Forall(var) | Op::Exists(var) = op {
-                        let (name, sort) = arena.symbol(*var);
-                        let keyword = if matches!(op, Op::Forall(_)) {
-                            "forall"
-                        } else {
-                            "exists"
-                        };
-                        let body = match names.get(&args[0]) {
-                            Some(n) if args[0] != root => n.clone(),
-                            _ => memo[&args[0]].clone(),
-                        };
-                        memo.insert(
-                            t,
-                            format!(
-                                "({keyword} (({} {})) {body})",
-                                symbol_syntax(name),
-                                sort_str(arena, sort)
-                            ),
-                        );
-                        continue;
-                    }
-                    // Constant arrays render with an `(as const (Array I E))` head.
-                    if let Op::ConstArray { index } = op {
-                        let element = match arena.sort_of(t) {
-                            Sort::Array { element, .. } => element,
-                            _ => *index, // unreachable: ConstArray is array-sorted
-                        };
-                        let value = match names.get(&args[0]) {
-                            Some(n) if args[0] != root => n.clone(),
-                            _ => memo[&args[0]].clone(),
-                        };
-                        memo.insert(
-                            t,
-                            format!(
-                                "((as const (Array {} {})) {value})",
-                                array_sort_key_str(arena, *index),
-                                array_sort_key_str(arena, element)
-                            ),
-                        );
-                        continue;
-                    }
-                    if matches!(op, Op::RoundingModeFromBits) {
-                        let code = match names.get(&args[0]) {
-                            Some(n) if args[0] != root => n.clone(),
-                            _ => memo[&args[0]].clone(),
-                        };
-                        memo.insert(
-                            t,
-                            format!(
-                                "(ite (= {code} #b000) RNE (ite (= {code} #b001) RNA \
-                                 (ite (= {code} #b010) RTP (ite (= {code} #b011) RTN RTZ))))"
-                            ),
-                        );
-                        continue;
-                    }
-                    let head = match op {
-                        Op::Apply(func) => symbol_syntax(arena.function(*func).0),
-                        _ => op_str(*op),
+                if matches!(op, Op::SeqEmpty(_)) {
+                    write!(out, "(as seq.empty {})", sort_str(arena, arena.sort_of(t)))?;
+                    continue;
+                }
+                if let Op::Apply(function) = op
+                    && args.is_empty()
+                {
+                    out.write_str(&symbol_syntax(arena.function(*function).0))?;
+                    continue;
+                }
+                if let Op::Forall(var) | Op::Exists(var) = op {
+                    let (name, sort) = arena.symbol(*var);
+                    let keyword = if matches!(op, Op::Forall(_)) {
+                        "forall"
+                    } else {
+                        "exists"
                     };
-                    let mut text = format!("({head}");
-                    for a in args {
-                        text.push(' ');
-                        match names.get(a) {
-                            Some(n) if *a != root => text.push_str(n),
-                            _ => text.push_str(&memo[a]),
-                        }
-                    }
-                    text.push(')');
-                    memo.insert(t, text);
-                } else {
-                    stack.push((t, true));
-                    for &a in &**args {
-                        if !names.contains_key(&a) {
-                            stack.push((a, false));
-                        }
-                    }
+                    write!(
+                        out,
+                        "({keyword} (({} {})) ",
+                        symbol_syntax(name),
+                        sort_str(arena, sort)
+                    )?;
+                    stack.push(RenderPiece::Text(")"));
+                    stack.push(RenderPiece::Term(args[0]));
+                    continue;
+                }
+                if let Op::ConstArray { index } = op {
+                    let Sort::Array { element, .. } = arena.sort_of(t) else {
+                        unreachable!("ConstArray is array-sorted");
+                    };
+                    write!(
+                        out,
+                        "((as const (Array {} {})) ",
+                        array_sort_key_str(arena, *index),
+                        array_sort_key_str(arena, element)
+                    )?;
+                    stack.push(RenderPiece::Text(")"));
+                    stack.push(RenderPiece::Term(args[0]));
+                    continue;
+                }
+                if matches!(op, Op::RoundingModeFromBits) {
+                    out.write_str("(ite (= ")?;
+                    stack.push(RenderPiece::Text(" #b011) RTN RTZ))))"));
+                    stack.push(RenderPiece::Term(args[0]));
+                    stack.push(RenderPiece::Text(" #b010) RTP (ite (= "));
+                    stack.push(RenderPiece::Term(args[0]));
+                    stack.push(RenderPiece::Text(" #b001) RNA (ite (= "));
+                    stack.push(RenderPiece::Term(args[0]));
+                    stack.push(RenderPiece::Text(" #b000) RNE (ite (= "));
+                    stack.push(RenderPiece::Term(args[0]));
+                    continue;
+                }
+                let head = match op {
+                    Op::Apply(function) => symbol_syntax(arena.function(*function).0),
+                    _ => op_str(*op),
+                };
+                write!(out, "({head}")?;
+                stack.push(RenderPiece::Text(")"));
+                for &arg in args.iter().rev() {
+                    stack.push(RenderPiece::Term(arg));
+                    stack.push(RenderPiece::Text(" "));
                 }
             }
         }
     }
-    memo.remove(&root).expect("root rendered")
+    Ok(())
 }
 
 fn op_str(op: Op) -> String {
@@ -623,5 +608,53 @@ fn op_str(op: Op) -> String {
         Op::SeqEmpty(_) => "seq.empty".into(),
         Op::SeqUnit => "seq.unit".into(),
         Op::SeqConcat => "seq.++".into(),
+    }
+}
+
+#[cfg(test)]
+mod streaming_tests {
+    use super::*;
+
+    struct LimitedSink {
+        bytes: usize,
+        calls: usize,
+        limit: usize,
+    }
+    impl std::fmt::Write for LimitedSink {
+        fn write_str(&mut self, text: &str) -> std::fmt::Result {
+            if text.len() > self.limit.saturating_sub(self.bytes) {
+                return Err(std::fmt::Error);
+            }
+            self.bytes += text.len();
+            self.calls += 1;
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn streaming_deep_unshared_terms_emit_linear_tokens_and_stop_on_refusal() {
+        const DEPTH: usize = 8192;
+        let mut arena = TermArena::new();
+        let mut term = arena.bool_const(true);
+        for _ in 0..DEPTH {
+            term = arena.not(term).unwrap();
+        }
+        let names = HashMap::new();
+        let mut full = LimitedSink {
+            bytes: 0,
+            calls: 0,
+            limit: usize::MAX,
+        };
+        render_node_into(&arena, term, &names, &mut full).unwrap();
+        assert_eq!(full.bytes, DEPTH * 6 + 4);
+        assert!(full.calls <= DEPTH * 6 + 1, "{} sink calls", full.calls);
+        let mut refused = LimitedSink {
+            bytes: 0,
+            calls: 0,
+            limit: 17,
+        };
+        assert!(render_node_into(&arena, term, &names, &mut refused).is_err());
+        assert!(refused.bytes <= refused.limit);
+        assert!(refused.calls < 20);
     }
 }

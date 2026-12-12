@@ -1148,3 +1148,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [6840](adr-6840-typed-strings-use-native-flat-sequences-and-shared-admitted-evaluation.md) | Typed strings use native flat sequences and shared admitted evaluation | Accepted |
 | [6940](adr-6940-preprocessing-cost-probes-use-the-bit-lowerer-sort-authority.md) | Preprocessing cost probes use the bit-lowerer sort authority | Accepted |
 | [7040](adr-7040-smtlib-export-preserves-promoted-rationals-and-nullary-term-sorts.md) | SMT-LIB export preserves promoted rationals and nullary term sorts | Accepted |
+| [7140](adr-7140-smtlib-term-rendering-streams-into-a-fallible-sink.md) | SMT-LIB term rendering streams into a fallible sink | Accepted |
