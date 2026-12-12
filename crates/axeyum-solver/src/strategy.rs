@@ -30,6 +30,7 @@ use axeyum_ir::{TermArena, TermId};
 use axeyum_ir::{Value, eval};
 
 use crate::backend::{CheckResult, SolverConfig, SolverError, UnknownKind, UnknownReason};
+use crate::{MonotonicInstant as Instant, auto::config_with_remaining_timeout};
 
 /// A named solving policy; see the module-level documentation.
 ///
@@ -108,15 +109,23 @@ pub fn solve_with_strategy(
             crate::lazy_bv::check_lazy_bv_abstraction(arena, assertions, config)
         }
         Strategy::Auto => {
-            if crate::lazy_bv::has_heavy_ops(arena, assertions) {
-                crate::lazy_bv::check_lazy_bv_abstraction(arena, assertions, config)
+            let deadline = config.timeout.and_then(|t| Instant::now().checked_add(t));
+            crate::lazy_bv::validate_roots(arena, assertions)?;
+            let Some(heavy) = crate::lazy_bv::has_heavy_ops(arena, assertions, deadline) else {
+                return Ok(strategy_timeout("strategy selection"));
+            };
+            let Some(remaining) = config_with_remaining_timeout(config, deadline) else {
+                return Ok(strategy_timeout("strategy selection"));
+            };
+            if heavy {
+                crate::lazy_bv::check_lazy_bv_abstraction(arena, assertions, &remaining)
             } else {
                 // Structural bit-logic: the eager-CNF-size wall is the bottleneck,
                 // and word-level reduction is the measured lever (ADR-0037). Turn
                 // preprocessing on for this branch (idempotent if already set);
                 // it is model-sound and replay-checked, so `sat`/`unsat` are
                 // unaffected — only the encoding shrinks.
-                let preprocessed = config.clone().with_preprocess(true);
+                let preprocessed = remaining.with_preprocess(true);
                 crate::auto::solve(arena, assertions, &preprocessed)
             }
         }
@@ -125,34 +134,54 @@ pub fn solve_with_strategy(
     }
 }
 
-/// Run `strategies` in order, returning the **first that decides** (`Sat`/`Unsat`);
-/// if none decides, return an `Unknown` (or, if every strategy errored and none even
-/// returned `Unknown`, the last error). This is Z3's `or-else` tactic combinator:
-/// because every strategy is sound and a later one runs *only* when earlier ones
-/// returned `Unknown`/errored, the first decided verdict is sound and trying more
-/// never trades correctness for coverage.
-///
-/// Use [`recommended_portfolio`] to order strategies by the query's shape, or pass an
-/// explicit list. A `sat` result has already been replayed by the deciding strategy.
+fn strategy_timeout(stage: &str) -> CheckResult {
+    CheckResult::Unknown(UnknownReason {
+        kind: UnknownKind::Timeout,
+        detail: format!("{stage} deadline expired"),
+    })
+}
+
+/// Try strategies in order under one shared wall-clock budget. Only
+/// `Unknown` and unsupported fragments allow a retry. Resource counters
+/// remain local to each backend. Returns the first decision, otherwise the
+/// last unknown or, if all strategies declined, the last unsupported error.
+/// An empty list returns an incomplete result.
 ///
 /// # Errors
 ///
-/// Returns [`SolverError`] only when *every* strategy errored without any returning a
-/// verdict or `Unknown` (the last error is surfaced); an empty `strategies` list
-/// yields `Unknown`, never an error.
+/// Invalid inputs and internal failures (including replay alarms) are
+/// returned immediately. See [`recommended_portfolio`] for order selection.
 pub fn solve_with_portfolio(
     arena: &mut TermArena,
     assertions: &[TermId],
     config: &SolverConfig,
     strategies: &[Strategy],
 ) -> Result<CheckResult, SolverError> {
+    if !strategies.is_empty() && config.timeout.is_some_and(|t| t.is_zero()) {
+        crate::lazy_bv::validate_roots(arena, assertions)?;
+    }
+    run_portfolio(config, strategies, |strategy, remaining| {
+        solve_with_strategy(arena, assertions, remaining, strategy)
+    })
+}
+
+fn run_portfolio(
+    config: &SolverConfig,
+    strategies: &[Strategy],
+    mut run: impl FnMut(Strategy, &SolverConfig) -> Result<CheckResult, SolverError>,
+) -> Result<CheckResult, SolverError> {
+    let deadline = config.timeout.and_then(|t| Instant::now().checked_add(t));
     let mut last_unknown: Option<CheckResult> = None;
     let mut last_error: Option<SolverError> = None;
     for &strategy in strategies {
-        match solve_with_strategy(arena, assertions, config, strategy) {
+        let Some(remaining) = config_with_remaining_timeout(config, deadline) else {
+            return Ok(last_unknown.filter(|result| matches!(result, CheckResult::Unknown(reason) if reason.kind == UnknownKind::Timeout)).unwrap_or_else(|| strategy_timeout("strategy portfolio")));
+        };
+        match run(strategy, &remaining) {
             Ok(decided @ (CheckResult::Sat(_) | CheckResult::Unsat)) => return Ok(decided),
             Ok(unknown) => last_unknown = Some(unknown),
-            Err(error) => last_error = Some(error),
+            Err(error @ SolverError::Unsupported(_)) => last_error = Some(error),
+            Err(error) => return Err(error),
         }
     }
     last_unknown.map_or_else(
@@ -177,10 +206,10 @@ pub fn solve_with_portfolio(
 /// [`Strategy::EagerPureRust`]; an arithmetic-free *structural* query uses
 /// [`Strategy::Auto`] (eager with word-level preprocessing). Both are pure-Rust and
 /// sound; the portfolio's fallback adds power over a single [`Strategy::Auto`] pick
-/// when the first choice exhausts its budget and returns `Unknown`.
+/// when the first choice declines with time left.
 #[must_use]
 pub fn recommended_portfolio(arena: &TermArena, assertions: &[TermId]) -> Vec<Strategy> {
-    if crate::lazy_bv::has_heavy_ops(arena, assertions) {
+    if crate::lazy_bv::has_heavy_ops(arena, assertions, None) == Some(true) {
         vec![Strategy::LazyBvAbstraction, Strategy::EagerPureRust]
     } else {
         vec![Strategy::Auto]
@@ -231,4 +260,47 @@ fn replay_sat(
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod portfolio_tests {
+    use super::*;
+    use std::time::Duration;
+
+    const PAIR: &[Strategy] = &[Strategy::LazyBvAbstraction, Strategy::EagerPureRust];
+
+    #[test]
+    fn replay_alarm_cannot_be_replaced_by_another_decision() {
+        let result = run_portfolio(&SolverConfig::default(), PAIR, |strategy, _| {
+            assert_eq!(strategy, PAIR[0]);
+            Err(SolverError::Backend("failed replay".into()))
+        });
+        assert!(matches!(result, Err(SolverError::Backend(_))));
+    }
+
+    #[test]
+    fn unsupported_can_fall_through_and_a_decision_stops_search() {
+        let result = run_portfolio(&SolverConfig::default(), PAIR, |strategy, config| {
+            assert_eq!(config.timeout, None);
+            if strategy == PAIR[0] {
+                Err(SolverError::Unsupported("outside fragment".into()))
+            } else {
+                Ok(CheckResult::Unsat)
+            }
+        });
+        assert!(matches!(result, Ok(CheckResult::Unsat)));
+    }
+
+    #[test]
+    fn exhausted_budget_never_launches_a_retry() {
+        let config = SolverConfig::default().with_timeout(Duration::from_millis(10));
+        let result = run_portfolio(&config, PAIR, |strategy, remaining| {
+            assert_eq!(strategy, PAIR[0]);
+            std::thread::sleep(remaining.timeout.unwrap());
+            Ok(strategy_timeout("first arm"))
+        })
+        .unwrap();
+        assert!(matches!(result, CheckResult::Unknown(reason)
+            if reason.kind == UnknownKind::Timeout && reason.detail.starts_with("first arm")));
+    }
 }

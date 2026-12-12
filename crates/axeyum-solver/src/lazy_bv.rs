@@ -117,7 +117,7 @@ pub fn solve_lazy_bv_abstraction(
     solve_until(arena, assertions, config, deadline)
 }
 
-fn validate_roots(arena: &TermArena, assertions: &[TermId]) -> Result<(), SolverError> {
+pub(crate) fn validate_roots(arena: &TermArena, assertions: &[TermId]) -> Result<(), SolverError> {
     for &term in assertions {
         if arena.sort_of(term) != axeyum_ir::Sort::Bool {
             return Err(SolverError::NonBooleanAssertion(term));
@@ -152,7 +152,15 @@ pub(crate) fn solve_until(
     if expired(deadline) {
         return Ok(timeout(0, 0, 0));
     }
-    let (ops, source) = collect_heavy_ops(arena, assertions, config.lazy_bv_abstract_ite);
+    let Some((ops, source)) = collect_heavy_ops(
+        arena,
+        assertions,
+        config.lazy_bv_abstract_ite,
+        false,
+        deadline,
+    ) else {
+        return Ok(timeout(0, 0, 0));
+    };
     if ops.is_empty() {
         let Some(inner) = config_with_remaining_timeout(config, deadline) else {
             return Ok(timeout(0, 0, 0));
@@ -172,7 +180,10 @@ pub(crate) fn solve_until(
     let mut replacements: HashMap<TermId, TermId> = HashMap::new();
     let mut fresh_sym: HashMap<TermId, axeyum_ir::SymbolId> = HashMap::new();
     let mut hidden = HashSet::with_capacity(ops.len());
-    for &op_term in &ops {
+    for (i, &op_term) in ops.iter().enumerate() {
+        if i.is_multiple_of(256) && expired(deadline) {
+            return Ok(timeout(ops.len(), 0, 0));
+        }
         let sym = abstraction_symbol(arena, op_term, &source)?;
         hidden.insert(sym);
         let var = arena.var(sym);
@@ -186,6 +197,9 @@ pub(crate) fn solve_until(
     let mut memo: HashMap<TermId, TermId> = HashMap::new();
     let mut abstracted = Vec::with_capacity(assertions.len());
     for &assertion in assertions {
+        if abstracted.len().is_multiple_of(256) && expired(deadline) {
+            return Ok(timeout(ops.len(), 0, 0));
+        }
         abstracted.push(replace_subterms(
             arena,
             assertion,
@@ -321,8 +335,12 @@ fn is_heavy(op: Op, include_ite: bool) -> bool {
 /// …) — the signal the [`crate::Strategy::Auto`] selector uses to prefer the
 /// low-memory abstraction strategy. (`ite` is never counted here: it is the
 /// opt-in experimental extension, not an auto-selection trigger.)
-pub(crate) fn has_heavy_ops(arena: &TermArena, assertions: &[TermId]) -> bool {
-    !collect_heavy_ops(arena, assertions, false).0.is_empty()
+pub(crate) fn has_heavy_ops(
+    arena: &TermArena,
+    assertions: &[TermId],
+    deadline: Option<Instant>,
+) -> Option<bool> {
+    collect_heavy_ops(arena, assertions, false, true, deadline).map(|(ops, _)| !ops.is_empty())
 }
 
 /// Distinct heavy-op subterms in `assertions`, in deterministic first-seen order.
@@ -333,24 +351,35 @@ fn collect_heavy_ops(
     arena: &TermArena,
     assertions: &[TermId],
     include_ite: bool,
-) -> (Vec<TermId>, HashSet<TermId>) {
-    let mut seen: HashSet<TermId> = HashSet::new();
+    first_only: bool,
+    deadline: Option<Instant>,
+) -> Option<(Vec<TermId>, HashSet<TermId>)> {
+    let mut seen = HashSet::new();
     let mut ops = Vec::new();
-    let mut stack: Vec<TermId> = assertions.iter().rev().copied().collect();
-    while let Some(term) = stack.pop() {
-        if !seen.insert(term) {
-            continue;
-        }
-        if let TermNode::App { op, args } = arena.node(term) {
-            if is_heavy(*op, include_ite) && arena.sort_of(term).bv_width().is_some() {
-                ops.push(term);
+    let mut stack = Vec::new();
+    let mut visits = 0_usize;
+    for &root in assertions {
+        stack.push(root);
+        while let Some(term) = stack.pop() {
+            if visits.is_multiple_of(256) && expired(deadline) {
+                return None;
             }
-            for &arg in args.iter().rev() {
-                stack.push(arg);
+            visits += 1;
+            if !seen.insert(term) {
+                continue;
+            }
+            if let TermNode::App { op, args } = arena.node(term) {
+                if is_heavy(*op, include_ite) && arena.sort_of(term).bv_width().is_some() {
+                    ops.push(term);
+                    if first_only {
+                        return Some((ops, seen));
+                    }
+                }
+                stack.extend(args.iter().rev().copied());
             }
         }
     }
-    (ops, seen)
+    Some((ops, seen))
 }
 
 /// The operator and operands of an abstractable heavy-op term (binary for the
