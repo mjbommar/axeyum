@@ -36,7 +36,7 @@ export function checkStrings(wasm) {
       {op:'string_variable',name:'text'},{op:'string',code_points},
       {op:'binary',kind:'eq',lhs:0,rhs:1}],assertions:[{node:2}]}});
     assert(searched.status==='sat','native string search');
-    assert(equal(searched.model.bindings[0].value,{kind:'string',code_points}),'exact string model projection');
+    assert(searched.model.bindings[0].value.kind==='string'&&equal(searched.model.bindings[0].value.code_points,code_points),'exact string model projection');
     assert(searched.model_replay.status==='verified','searched string model replay');
     assert(searched.original_terms_checked===1,'original string assertion checked');
   }

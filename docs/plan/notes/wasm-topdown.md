@@ -2348,3 +2348,37 @@ native Rust source as cdc; last output kernel-construction tests exceeded60s,
 not a terminal timeout. Required frontdoor/workspace/MSRV/final gates remain.
 Release string build/runtime drivers prepared, not started yet. Stable checkout
 must remain frozen until current controls/build/runtime jobs close.
+
+### 2026-12-12 string runtime correction and next native export work
+
+Previous goal turn committed cdc and recorded49aa. Native broad14012 terminal143
+without final test summary; frontier not reached, cause not established. Retained
+solver-gates-v1.log. Restart82110 same full population then frontier, currently
+live. Debug16171/release96235 builds/targetClippy terminal0. First debug runtime
+62897 terminalFAIL at exact string model JSON-object comparison; returned native
+values were correct (empty and [0,65,55296,196607]), both SAT+verified replay.
+Native JSON sorted object keys while expected object insertion order differed.
+Changed assertion to explicit kind and exact code-point fields; still148 checks.
+Focused corrected Node module148 PASS against retained cdc debug package; full
+corrected profile runtime remains pending. Do not count failed v1 as pass.
+Cost control88565 terminal0:baseline1, remove canonical sort preflight kills exactly
+auto::tests::encoding_cost_probe_uses_native_sort_preflight. Audit pending.
+
+Native writer review before export exposure:RealConst used i128-only accessors,
+SeqEmpty lacked owning-sort qualification,nullable Apply rendered empty parens.
+ADR7040/new code addresses these. New ordinary wide test first found decimal
+parser unsupported above i128; added bounded exact decimal promotion through
+shared pool, then constant-fold division panic observed. Checked fold falls back
+to native RealDiv when it cannot represent result. Removed narrowing accessors
+from floor/integrality/error text. Native IntToReal wide legitimate Int value
+previously reached expect(); now checked ArithmeticOverflow, preserves supported
+reference range. New IR regression pending full155. Existing writer focused5
+PASS at v4,252filtered,0.07s. Earlier v1/v2/v3 failures retained:unsupported
+initial decimal,division panic,then test misclassified negative i128 boundary
+as necessarily promoted. Expanded to both2^127/2^128 signs/boundaries; tests use
+admitted exact evaluation. Another test assumed FP(4,4) declined but it succeeds;
+changed decline fixture to the explicit native exp>=63 boundary. Full SMT/IR/
+Clippy31009 running (export-full-native-v2.log), prior fullv1 failed two test
+expectations. New native work remains uncommitted, separate from string test fix.
+Native export route needs output/work/storage admission and namespace review
+before public exposure; no new WASM writer claim.

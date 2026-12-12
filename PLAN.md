@@ -132,11 +132,16 @@ Typed strings (ADR6840):exact code points,balanced literals,concat,length,
 variables,assigned/model replay. Current IR154 and binding327 PASS; IR/solver/
 WASM all-target Clippy PASS. Native search found a Seq panic in optional encoding
 cost measurement; canonical sort preflight fixes it (ADR6940), focused1 PASS.
-Full solver/frontier14012 running; frontdoor/workspace gates remain required.
+Full solver/frontier v1 terminated143 without summary; v2 82110 running.
+Frontdoor/workspace gates remain required.
 Shared148 string runtime assertions syntax PASS; prospective29859/430.
-Committed cdc36734c; frozen validation debug16171 and isolated cost control
-88565 running. Source2486/runtime36 authority fixed at prospective29859/430.
-Portable execution, broader gates and control audit pending.
+Frozen cdc debug/release builds and target Clippy PASS. First debug Node run
+failed JSON object-order assertion; exact returned model/replay verified. Fixed
+field comparison, focused148 PASS; corrected full runtime pending. Cost control
+baseline1 and one intended death PASS; independent audit pending.
+Native writer/parser preparation (ADR7040) uncommitted:wide rationals,nullary
+applications,typed empties; focused5 PASS. Full native31009 running. No export
+WASM route yet; output admission remains required.
 
 
 Earlier scalar/function/model and FP portable frames are recorded in lane notes.
