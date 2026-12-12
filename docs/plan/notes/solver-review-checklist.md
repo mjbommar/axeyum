@@ -421,7 +421,7 @@ The root workspace has 27 crates and 2,356 Rust files including the review diagn
 | `axeyum-scenarios` | 38 | 0 | 0 | 0 |
 | `axeyum-search` | 18 | 3 | 23 | 0 |
 | `axeyum-smtlib` | 10 | 4 | 4 | 1 |
-| `axeyum-solver` | 235 | 361 | 18 | 3 |
+| `axeyum-solver` | 235 | 362 | 20 | 3 |
 | `axeyum-strings` | 14 | 19 | 0 | 0 |
 | `axeyum-verify` | 30 | 59 | 1 | 0 |
 | `axeyum-verify-macros` | 2 | 0 | 0 | 0 |
@@ -452,7 +452,7 @@ print(len(members), "crates,", len(actual), "Rust files accounted for")
 ```
 
 <details>
-<summary>crates/axeyum-solver (619 files)</summary>
+<summary>crates/axeyum-solver (620 files)</summary>
 
 - [ ] `src/abduct.rs`
 - [ ] `src/abv.rs`

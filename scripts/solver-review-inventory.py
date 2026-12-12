@@ -88,3 +88,22 @@ actual = subprocess.check_output(
     ["git", "ls-files", "--cached", "--others", "--exclude-standard", "crates/*.rs"],
     text=True).splitlines()
 reconcile("file", listed, actual)
+
+# A list can match every path while its visible subtotals silently drift.
+overview = doc.split("## 11. Workspace file inventory\n", 1)[1]
+tables = re.findall(r"(?m)^\| `(axeyum-[\w-]+)` \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|$", overview)
+summaries = re.findall(r"<summary>(crates/[^ <]+) \((\d+) files?\)</summary>", overview)
+if (sorted("crates/" + row[0] for row in tables) != sorted(members)
+        or sorted(name for name, _ in summaries) != sorted(members)):
+    sys.exit("missing or duplicate file inventory subtotals")
+for name, *values in tables:
+    crate = f"crates/{name}"
+    totals = [sum(path.startswith(f"{crate}/{folder}/") for path in actual)
+              for folder in ("src", "tests", "examples", "benches")]
+    if totals != list(map(int, values)):
+        sys.exit(f"{name}: section 11 lists {values}, actual {totals}")
+for crate, total in summaries:
+    if int(total) != sum(path.startswith(crate + "/") for path in actual):
+        sys.exit(f"{crate}: stale file subtotal")
+if f"{len(members)} crates and {len(actual):,} Rust files" not in overview:
+    sys.exit("stale workspace subtotal")

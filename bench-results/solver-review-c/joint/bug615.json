@@ -1,0 +1,643 @@
+{
+  "revision": "592bc8ba5e275a79ed94f9d66d410ceda31b1a90",
+  "binary_sha256": "5dc3d85cc87498f8a828cbfa736731ea759509da040757b49eed4add05b88db1",
+  "exit": 0,
+  "rows": [
+    {
+      "attribution": false,
+      "block": 0,
+      "decider_verdict": null,
+      "flat_model_replay": "unavailable",
+      "index": 0,
+      "path": "corpus/regression/cvc5/qf_s/cvc5__cli__regress1__strings__bug615.smt2",
+      "reason": {
+        "detail": "bounded-string unsat is an encoding-bound artifact: the                                  recorded length facts force a length past the bound                                  (P2.7 A.2 bite detector)",
+        "kind": "Incomplete"
+      },
+      "replay_ns": null,
+      "sha256": "19e14266d04f538661431fc7a2fd9bb428e212022777b25aa8470bd22d6f7c28",
+      "solve_ns": 352059300,
+      "source_word_replay": null,
+      "source_word_replay_ns": null,
+      "timeout_ms": 300,
+      "trace": null,
+      "verdict": "unknown"
+    },
+    {
+      "attribution": true,
+      "block": 0,
+      "decider_verdict": null,
+      "flat_model_replay": "unavailable",
+      "index": 1,
+      "path": "corpus/regression/cvc5/qf_s/cvc5__cli__regress1__strings__bug615.smt2",
+      "reason": {
+        "detail": "bounded-string unsat is an encoding-bound artifact: the                                  recorded length facts force a length past the bound                                  (P2.7 A.2 bite detector)",
+        "kind": "Incomplete"
+      },
+      "replay_ns": null,
+      "sha256": "19e14266d04f538661431fc7a2fd9bb428e212022777b25aa8470bd22d6f7c28",
+      "solve_ns": 347985941,
+      "source_word_replay": null,
+      "source_word_replay_ns": null,
+      "timeout_ms": 300,
+      "trace": {
+        "attempts": [
+          {
+            "detail": "string_bound=12",
+            "elapsed_ns": 400306,
+            "outcome": "probe",
+            "route": "fd:parse"
+          },
+          {
+            "detail": "no source verdict",
+            "elapsed_ns": 324507336,
+            "outcome": "probe",
+            "route": "fd:source-string"
+          },
+          {
+            "detail": "fragment {bv}",
+            "elapsed_ns": 451829,
+            "outcome": "probe",
+            "route": "probe"
+          },
+          {
+            "elapsed_ns": 15348510,
+            "outcome": "declined",
+            "reason": "not-applicable",
+            "route": "dl-online"
+          },
+          {
+            "detail": "residual Unsat only, source decision unavailable",
+            "elapsed_ns": 2071080,
+            "outcome": "probe",
+            "route": "qf-bv"
+          },
+          {
+            "detail": "fragment {int}",
+            "elapsed_ns": 4871,
+            "outcome": "probe",
+            "route": "probe"
+          },
+          {
+            "detail": "no integer equation normalized to a refutable k\u00b7m = c",
+            "elapsed_ns": 12270,
+            "kind": "incomplete",
+            "outcome": "declined",
+            "reason": "incomplete",
+            "route": "cas-int-units"
+          },
+          {
+            "detail": "residual Sat only, source decision unavailable",
+            "elapsed_ns": 171883,
+            "outcome": "probe",
+            "route": "dl-online"
+          },
+          {
+            "detail": "fragment {int}",
+            "elapsed_ns": 2955,
+            "outcome": "probe",
+            "route": "probe"
+          },
+          {
+            "detail": "no integer equation normalized to a refutable k\u00b7m = c",
+            "elapsed_ns": 3634,
+            "kind": "incomplete",
+            "outcome": "declined",
+            "reason": "incomplete",
+            "route": "cas-int-units"
+          },
+          {
+            "detail": "residual Sat only, source decision unavailable",
+            "elapsed_ns": 102084,
+            "outcome": "probe",
+            "route": "dl-online"
+          },
+          {
+            "detail": "fragment {int}",
+            "elapsed_ns": 24836,
+            "outcome": "probe",
+            "route": "probe"
+          },
+          {
+            "detail": "no integer equation normalized to a refutable k\u00b7m = c",
+            "elapsed_ns": 4545,
+            "kind": "incomplete",
+            "outcome": "declined",
+            "reason": "incomplete",
+            "route": "cas-int-units"
+          },
+          {
+            "elapsed_ns": 532331,
+            "outcome": "declined",
+            "reason": "not-applicable",
+            "route": "dl-online"
+          },
+          {
+            "detail": "QF_LIA: assertion is not a conjunctive linear integer constraint",
+            "elapsed_ns": 598875,
+            "name": "backend",
+            "outcome": "declined",
+            "reason": "unsupported",
+            "route": "lia-simplex"
+          },
+          {
+            "detail": "lazy arithmetic: assertion is not Boolean structure over linear-arithmetic atoms",
+            "elapsed_ns": 25563,
+            "name": "backend",
+            "outcome": "declined",
+            "reason": "unsupported",
+            "route": "lia-dpll"
+          },
+          {
+            "elapsed_ns": 1556,
+            "outcome": "declined",
+            "reason": "not-applicable",
+            "route": "nia-square"
+          },
+          {
+            "elapsed_ns": 525631,
+            "outcome": "declined",
+            "reason": "not-applicable",
+            "route": "int-real-relax"
+          },
+          {
+            "elapsed_ns": 34157,
+            "outcome": "declined",
+            "reason": "not-applicable",
+            "route": "nia-linearize"
+          },
+          {
+            "elapsed_ns": 15119,
+            "outcome": "declined",
+            "reason": "not-applicable",
+            "route": "nia-bounded-blast"
+          },
+          {
+            "detail": "residual Sat only, source decision unavailable",
+            "elapsed_ns": 2507317,
+            "outcome": "probe",
+            "route": "int-blast-ladder"
+          },
+          {
+            "detail": "fragment {int}",
+            "elapsed_ns": 27031,
+            "outcome": "probe",
+            "route": "probe"
+          },
+          {
+            "detail": "no integer equation normalized to a refutable k\u00b7m = c",
+            "elapsed_ns": 8621,
+            "kind": "incomplete",
+            "outcome": "declined",
+            "reason": "incomplete",
+            "route": "cas-int-units"
+          },
+          {
+            "detail": "residual Unsat only, source decision unavailable",
+            "elapsed_ns": 23400,
+            "outcome": "probe",
+            "route": "int-box-eval"
+          },
+          {
+            "detail": "bounded-string unsat is an encoding-bound artifact: the                                  recorded length facts force a length past the bound                                  (P2.7 A.2 bite detector)",
+            "elapsed_ns": 2544,
+            "kind": "incomplete",
+            "outcome": "declined",
+            "reason": "incomplete",
+            "route": "fd:string-gate"
+          },
+          {
+            "detail": "no source verdict",
+            "elapsed_ns": 61573,
+            "outcome": "probe",
+            "route": "fd:source-string-sat-probe"
+          }
+        ],
+        "features": "BvOrFloat",
+        "partial": false,
+        "schema_version": 3
+      },
+      "verdict": "unknown"
+    },
+    {
+      "attribution": true,
+      "block": 0,
+      "decider_verdict": null,
+      "flat_model_replay": "unavailable",
+      "index": 2,
+      "path": "corpus/regression/cvc5/qf_s/cvc5__cli__regress1__strings__bug615.smt2",
+      "reason": {
+        "detail": "bounded-string unsat is an encoding-bound artifact: the                                  recorded length facts force a length past the bound                                  (P2.7 A.2 bite detector)",
+        "kind": "Incomplete"
+      },
+      "replay_ns": null,
+      "sha256": "19e14266d04f538661431fc7a2fd9bb428e212022777b25aa8470bd22d6f7c28",
+      "solve_ns": 324844112,
+      "source_word_replay": null,
+      "source_word_replay_ns": null,
+      "timeout_ms": 300,
+      "trace": {
+        "attempts": [
+          {
+            "detail": "string_bound=12",
+            "elapsed_ns": 395980,
+            "outcome": "probe",
+            "route": "fd:parse"
+          },
+          {
+            "detail": "no source verdict",
+            "elapsed_ns": 301156420,
+            "outcome": "probe",
+            "route": "fd:source-string"
+          },
+          {
+            "detail": "fragment {bv}",
+            "elapsed_ns": 453908,
+            "outcome": "probe",
+            "route": "probe"
+          },
+          {
+            "elapsed_ns": 15440152,
+            "outcome": "declined",
+            "reason": "not-applicable",
+            "route": "dl-online"
+          },
+          {
+            "detail": "residual Unsat only, source decision unavailable",
+            "elapsed_ns": 2168268,
+            "outcome": "probe",
+            "route": "qf-bv"
+          },
+          {
+            "detail": "fragment {int}",
+            "elapsed_ns": 4883,
+            "outcome": "probe",
+            "route": "probe"
+          },
+          {
+            "detail": "no integer equation normalized to a refutable k\u00b7m = c",
+            "elapsed_ns": 12474,
+            "kind": "incomplete",
+            "outcome": "declined",
+            "reason": "incomplete",
+            "route": "cas-int-units"
+          },
+          {
+            "detail": "residual Sat only, source decision unavailable",
+            "elapsed_ns": 182568,
+            "outcome": "probe",
+            "route": "dl-online"
+          },
+          {
+            "detail": "fragment {int}",
+            "elapsed_ns": 3163,
+            "outcome": "probe",
+            "route": "probe"
+          },
+          {
+            "detail": "no integer equation normalized to a refutable k\u00b7m = c",
+            "elapsed_ns": 4093,
+            "kind": "incomplete",
+            "outcome": "declined",
+            "reason": "incomplete",
+            "route": "cas-int-units"
+          },
+          {
+            "detail": "residual Sat only, source decision unavailable",
+            "elapsed_ns": 107358,
+            "outcome": "probe",
+            "route": "dl-online"
+          },
+          {
+            "detail": "fragment {int}",
+            "elapsed_ns": 24912,
+            "outcome": "probe",
+            "route": "probe"
+          },
+          {
+            "detail": "no integer equation normalized to a refutable k\u00b7m = c",
+            "elapsed_ns": 4637,
+            "kind": "incomplete",
+            "outcome": "declined",
+            "reason": "incomplete",
+            "route": "cas-int-units"
+          },
+          {
+            "elapsed_ns": 537933,
+            "outcome": "declined",
+            "reason": "not-applicable",
+            "route": "dl-online"
+          },
+          {
+            "detail": "QF_LIA: assertion is not a conjunctive linear integer constraint",
+            "elapsed_ns": 568435,
+            "name": "backend",
+            "outcome": "declined",
+            "reason": "unsupported",
+            "route": "lia-simplex"
+          },
+          {
+            "detail": "lazy arithmetic: assertion is not Boolean structure over linear-arithmetic atoms",
+            "elapsed_ns": 25687,
+            "name": "backend",
+            "outcome": "declined",
+            "reason": "unsupported",
+            "route": "lia-dpll"
+          },
+          {
+            "elapsed_ns": 1643,
+            "outcome": "declined",
+            "reason": "not-applicable",
+            "route": "nia-square"
+          },
+          {
+            "elapsed_ns": 510174,
+            "outcome": "declined",
+            "reason": "not-applicable",
+            "route": "int-real-relax"
+          },
+          {
+            "elapsed_ns": 34833,
+            "outcome": "declined",
+            "reason": "not-applicable",
+            "route": "nia-linearize"
+          },
+          {
+            "elapsed_ns": 15622,
+            "outcome": "declined",
+            "reason": "not-applicable",
+            "route": "nia-bounded-blast"
+          },
+          {
+            "detail": "residual Sat only, source decision unavailable",
+            "elapsed_ns": 2527713,
+            "outcome": "probe",
+            "route": "int-blast-ladder"
+          },
+          {
+            "detail": "fragment {int}",
+            "elapsed_ns": 27726,
+            "outcome": "probe",
+            "route": "probe"
+          },
+          {
+            "detail": "no integer equation normalized to a refutable k\u00b7m = c",
+            "elapsed_ns": 10302,
+            "kind": "incomplete",
+            "outcome": "declined",
+            "reason": "incomplete",
+            "route": "cas-int-units"
+          },
+          {
+            "detail": "residual Unsat only, source decision unavailable",
+            "elapsed_ns": 24933,
+            "outcome": "probe",
+            "route": "int-box-eval"
+          },
+          {
+            "detail": "bounded-string unsat is an encoding-bound artifact: the                                  recorded length facts force a length past the bound                                  (P2.7 A.2 bite detector)",
+            "elapsed_ns": 2670,
+            "kind": "incomplete",
+            "outcome": "declined",
+            "reason": "incomplete",
+            "route": "fd:string-gate"
+          },
+          {
+            "detail": "no source verdict",
+            "elapsed_ns": 62928,
+            "outcome": "probe",
+            "route": "fd:source-string-sat-probe"
+          }
+        ],
+        "features": "BvOrFloat",
+        "partial": false,
+        "schema_version": 3
+      },
+      "verdict": "unknown"
+    },
+    {
+      "attribution": false,
+      "block": 0,
+      "decider_verdict": null,
+      "flat_model_replay": "unavailable",
+      "index": 3,
+      "path": "corpus/regression/cvc5/qf_s/cvc5__cli__regress1__strings__bug615.smt2",
+      "reason": {
+        "detail": "bounded-string unsat is an encoding-bound artifact: the                                  recorded length facts force a length past the bound                                  (P2.7 A.2 bite detector)",
+        "kind": "Incomplete"
+      },
+      "replay_ns": null,
+      "sha256": "19e14266d04f538661431fc7a2fd9bb428e212022777b25aa8470bd22d6f7c28",
+      "solve_ns": 332037881,
+      "source_word_replay": null,
+      "source_word_replay_ns": null,
+      "timeout_ms": 300,
+      "trace": null,
+      "verdict": "unknown"
+    },
+    {
+      "attribution": false,
+      "block": 1,
+      "decider_verdict": null,
+      "flat_model_replay": "unavailable",
+      "index": 0,
+      "path": "corpus/regression/cvc5/qf_s/cvc5__cli__regress1__strings__bug615.smt2",
+      "reason": null,
+      "replay_ns": null,
+      "sha256": "19e14266d04f538661431fc7a2fd9bb428e212022777b25aa8470bd22d6f7c28",
+      "solve_ns": 1846611183,
+      "source_word_replay": "passed",
+      "source_word_replay_ns": 80858,
+      "timeout_ms": 3000,
+      "trace": null,
+      "verdict": "sat"
+    },
+    {
+      "attribution": true,
+      "block": 1,
+      "decider_verdict": "sat",
+      "flat_model_replay": "unavailable",
+      "index": 1,
+      "path": "corpus/regression/cvc5/qf_s/cvc5__cli__regress1__strings__bug615.smt2",
+      "reason": null,
+      "replay_ns": null,
+      "sha256": "19e14266d04f538661431fc7a2fd9bb428e212022777b25aa8470bd22d6f7c28",
+      "solve_ns": 1848596610,
+      "source_word_replay": "passed",
+      "source_word_replay_ns": 78901,
+      "timeout_ms": 3000,
+      "trace": {
+        "attempts": [
+          {
+            "detail": "string_bound=12",
+            "elapsed_ns": 434731,
+            "outcome": "probe",
+            "route": "fd:parse"
+          },
+          {
+            "elapsed_ns": 1848159129,
+            "outcome": "decided",
+            "route": "fd:source-string",
+            "verdict": "sat"
+          }
+        ],
+        "partial": false,
+        "schema_version": 3
+      },
+      "verdict": "sat"
+    },
+    {
+      "attribution": true,
+      "block": 1,
+      "decider_verdict": "sat",
+      "flat_model_replay": "unavailable",
+      "index": 2,
+      "path": "corpus/regression/cvc5/qf_s/cvc5__cli__regress1__strings__bug615.smt2",
+      "reason": null,
+      "replay_ns": null,
+      "sha256": "19e14266d04f538661431fc7a2fd9bb428e212022777b25aa8470bd22d6f7c28",
+      "solve_ns": 1907632387,
+      "source_word_replay": "passed",
+      "source_word_replay_ns": 83497,
+      "timeout_ms": 3000,
+      "trace": {
+        "attempts": [
+          {
+            "detail": "string_bound=12",
+            "elapsed_ns": 395367,
+            "outcome": "probe",
+            "route": "fd:parse"
+          },
+          {
+            "elapsed_ns": 1907234449,
+            "outcome": "decided",
+            "route": "fd:source-string",
+            "verdict": "sat"
+          }
+        ],
+        "partial": false,
+        "schema_version": 3
+      },
+      "verdict": "sat"
+    },
+    {
+      "attribution": false,
+      "block": 1,
+      "decider_verdict": null,
+      "flat_model_replay": "unavailable",
+      "index": 3,
+      "path": "corpus/regression/cvc5/qf_s/cvc5__cli__regress1__strings__bug615.smt2",
+      "reason": null,
+      "replay_ns": null,
+      "sha256": "19e14266d04f538661431fc7a2fd9bb428e212022777b25aa8470bd22d6f7c28",
+      "solve_ns": 1879454236,
+      "source_word_replay": "passed",
+      "source_word_replay_ns": 82281,
+      "timeout_ms": 3000,
+      "trace": null,
+      "verdict": "sat"
+    },
+    {
+      "attribution": false,
+      "block": 2,
+      "decider_verdict": null,
+      "flat_model_replay": "unavailable",
+      "index": 0,
+      "path": "corpus/regression/cvc5/qf_s/cvc5__cli__regress1__strings__bug615.smt2",
+      "reason": null,
+      "replay_ns": null,
+      "sha256": "19e14266d04f538661431fc7a2fd9bb428e212022777b25aa8470bd22d6f7c28",
+      "solve_ns": 2112177296,
+      "source_word_replay": "passed",
+      "source_word_replay_ns": 84881,
+      "timeout_ms": 8000,
+      "trace": null,
+      "verdict": "sat"
+    },
+    {
+      "attribution": true,
+      "block": 2,
+      "decider_verdict": "sat",
+      "flat_model_replay": "unavailable",
+      "index": 1,
+      "path": "corpus/regression/cvc5/qf_s/cvc5__cli__regress1__strings__bug615.smt2",
+      "reason": null,
+      "replay_ns": null,
+      "sha256": "19e14266d04f538661431fc7a2fd9bb428e212022777b25aa8470bd22d6f7c28",
+      "solve_ns": 1963867456,
+      "source_word_replay": "passed",
+      "source_word_replay_ns": 86050,
+      "timeout_ms": 8000,
+      "trace": {
+        "attempts": [
+          {
+            "detail": "string_bound=12",
+            "elapsed_ns": 442477,
+            "outcome": "probe",
+            "route": "fd:parse"
+          },
+          {
+            "elapsed_ns": 1963421925,
+            "outcome": "decided",
+            "route": "fd:source-string",
+            "verdict": "sat"
+          }
+        ],
+        "partial": false,
+        "schema_version": 3
+      },
+      "verdict": "sat"
+    },
+    {
+      "attribution": true,
+      "block": 2,
+      "decider_verdict": "sat",
+      "flat_model_replay": "unavailable",
+      "index": 2,
+      "path": "corpus/regression/cvc5/qf_s/cvc5__cli__regress1__strings__bug615.smt2",
+      "reason": null,
+      "replay_ns": null,
+      "sha256": "19e14266d04f538661431fc7a2fd9bb428e212022777b25aa8470bd22d6f7c28",
+      "solve_ns": 1864138330,
+      "source_word_replay": "passed",
+      "source_word_replay_ns": 82777,
+      "timeout_ms": 8000,
+      "trace": {
+        "attempts": [
+          {
+            "detail": "string_bound=12",
+            "elapsed_ns": 459451,
+            "outcome": "probe",
+            "route": "fd:parse"
+          },
+          {
+            "elapsed_ns": 1863676412,
+            "outcome": "decided",
+            "route": "fd:source-string",
+            "verdict": "sat"
+          }
+        ],
+        "partial": false,
+        "schema_version": 3
+      },
+      "verdict": "sat"
+    },
+    {
+      "attribution": false,
+      "block": 2,
+      "decider_verdict": null,
+      "flat_model_replay": "unavailable",
+      "index": 3,
+      "path": "corpus/regression/cvc5/qf_s/cvc5__cli__regress1__strings__bug615.smt2",
+      "reason": null,
+      "replay_ns": null,
+      "sha256": "19e14266d04f538661431fc7a2fd9bb428e212022777b25aa8470bd22d6f7c28",
+      "solve_ns": 1946877436,
+      "source_word_replay": "passed",
+      "source_word_replay_ns": 85326,
+      "timeout_ms": 8000,
+      "trace": null,
+      "verdict": "sat"
+    }
+  ]
+}

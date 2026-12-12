@@ -1,7 +1,7 @@
 # Solver review record
 
 Work in progress against [the full checklist](solver-review-checklist.md).
-Baseline `74c93d269`, solver through `20c0cbec1`. The [C review](solver-review-c.md) adds fresh evidence through `a7082e65e`
+Baseline `74c93d269`, solver through `20c0cbec1`. The [C review](solver-review-c.md) adds fresh evidence through `592bc8ba5`
 and kernel counts at `040cf91ff`. The inventory is a work queue.
 No whole-system ranking or held-out evaluation has taken place.
 
@@ -1612,3 +1612,22 @@ again exited 1 with the same 221 categories, 55 errors and seven
 unavailable pairs. [All ten sweeps](../../../bench-results/solver-review-20261212/feedback-ten.json)
 cover 8,840 calls with unchanged counts of 56 always-replayed and 52
 unflagged SAT digests. No training rows were approved.
+
+## Combined evidence through 592bc8ba5
+
+The [evidence lane](solver-review-c.md) measured 73/88 checked UNSAT
+reports with a 3 s solver parameter and two further checks in offline mode.
+The 19 exports and 33 direct clausal proofs overlap those sources. Four
+induction claims have checked subgoals only. Of 59 emitted modules, 45 were
+structural and 14 theory-bearing. Neither category adds a library fact here.
+
+[Finite review](solver-review-a.md) through `c1c1deb4a` and
+[session review](solver-review-b.md) through `971c13dcc` are included.
+The 221-path comparison has three unstable runs on bug615 and one complete
+three-lane run losing its SAT answer to Unknown. No opposite decisions
+were found. Do not rank policy changes on this comparison. All 18 quantified
+labels occurred after adding eight targeted controls, five of which exposed
+and then verified a source replay fix. The full implementation review stays
+open. Outside the tracked corpus another 443 tracked SMT-LIB inputs have
+431 distinct hashes and six parser refusals. File reconciliation now checks
+the visible folder totals as well as the path lists.

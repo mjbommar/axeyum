@@ -1,0 +1,16 @@
+family	paths	verified	unfaithful	bare	unknown	export	direct
+qf_abv	11	8	0	3	0	2	0
+qf_bv	33	33	0	0	0	9	33
+qf_dt	1	1	0	0	0	0	0
+qf_fp	3	3	0	0	0	0	0
+qf_lia	6	6	0	0	0	3	0
+qf_lra	5	5	0	0	0	2	0
+qf_nia	2	2	0	0	0	0	0
+qf_nra	1	1	0	0	0	0	0
+qf_s	4	3	1	0	0	0	0
+qf_slia	10	4	6	0	0	0	0
+qf_uf	6	6	0	0	0	2	0
+qf_uflia	1	1	0	0	0	1	0
+seq	1	0	1	0	0	0	0
+uflia_induction	4	0	0	4	0	0	0
+total	88	73	8	7	0	19	33

@@ -1,0 +1,240 @@
+{
+  "commands_by_declarations": {
+    "[\"ABV\"]": {
+      "assert": 5,
+      "check-sat": 4,
+      "declare-fun": 16,
+      "set-logic": 4
+    },
+    "[\"ALIA\"]": {
+      "assert": 23,
+      "check-sat": 16,
+      "declare-fun": 57,
+      "set-logic": 16
+    },
+    "[\"ALL\"]": {
+      "assert": 2,
+      "check-sat": 2,
+      "declare-datatype": 1,
+      "define-fun-rec": 1,
+      "pop": 2,
+      "push": 2,
+      "set-logic": 1
+    },
+    "[\"AUFDTLIRA\"]": {
+      "assert": 12,
+      "check-sat": 6,
+      "declare-const": 8,
+      "declare-datatypes": 8,
+      "declare-fun": 5,
+      "set-logic": 6
+    },
+    "[\"AUFLIA\"]": {
+      "assert": 1,
+      "check-sat": 1,
+      "declare-fun": 2,
+      "set-logic": 1
+    },
+    "[\"AUFLIRA\"]": {
+      "assert": 16,
+      "check-sat": 12,
+      "declare-fun": 35,
+      "define-sort": 1,
+      "set-logic": 12
+    },
+    "[\"BV\"]": {
+      "assert": 1,
+      "check-sat": 1,
+      "set-logic": 1
+    },
+    "[\"LIA\"]": {
+      "assert": 4,
+      "check-sat": 3,
+      "declare-const": 2,
+      "set-logic": 3
+    },
+    "[\"LRA\"]": {
+      "assert": 3,
+      "check-sat": 3,
+      "declare-const": 1,
+      "set-logic": 3
+    },
+    "[\"NRA\"]": {
+      "assert": 1,
+      "check-sat": 1,
+      "set-logic": 1
+    },
+    "[\"QF_ABVFP\"]": {
+      "assert": 7,
+      "check-sat": 1,
+      "declare-fun": 3,
+      "exit": 1,
+      "set-info": 5,
+      "set-logic": 1
+    },
+    "[\"QF_ALIA\"]": {
+      "assert": 2,
+      "check-sat": 1,
+      "declare-fun": 2,
+      "set-logic": 1
+    },
+    "[\"QF_BV\"]": {
+      "assert": 40,
+      "check-sat": 31,
+      "declare-const": 9,
+      "declare-fun": 12,
+      "exit": 3,
+      "set-info": 18,
+      "set-logic": 31
+    },
+    "[\"QF_BVFP\"]": {
+      "assert": 7,
+      "check-sat": 1,
+      "declare-fun": 3,
+      "exit": 1,
+      "set-info": 5,
+      "set-logic": 1
+    },
+    "[\"QF_FP\"]": {
+      "assert": 9,
+      "check-sat": 9,
+      "declare-const": 13,
+      "set-logic": 9
+    },
+    "[\"QF_LIA\"]": {
+      "assert": 871,
+      "check-sat": 50,
+      "declare-const": 337,
+      "declare-fun": 134,
+      "define-fun": 181,
+      "exit": 2,
+      "get-unsat-core": 2,
+      "set-info": 2,
+      "set-logic": 50,
+      "set-option": 2
+    },
+    "[\"QF_LRA\"]": {
+      "assert": 506,
+      "check-sat": 198,
+      "declare-const": 249,
+      "declare-fun": 23,
+      "exit": 1,
+      "get-unsat-core": 1,
+      "set-logic": 198,
+      "set-option": 1
+    },
+    "[\"QF_NIA\"]": {
+      "assert": 2,
+      "check-sat": 2,
+      "declare-fun": 2,
+      "set-logic": 2
+    },
+    "[\"QF_NRA\"]": {
+      "assert": 3,
+      "check-sat": 2,
+      "declare-fun": 3,
+      "set-info": 2,
+      "set-logic": 2
+    },
+    "[\"QF_UF\"]": {
+      "assert": 124,
+      "check-sat": 43,
+      "declare-const": 59,
+      "declare-fun": 125,
+      "declare-sort": 49,
+      "define-fun": 8,
+      "set-info": 3,
+      "set-logic": 43
+    },
+    "[\"QF_UFLIA\"]": {
+      "assert": 829,
+      "check-sat": 48,
+      "declare-fun": 17359,
+      "declare-sort": 697,
+      "set-info": 192,
+      "set-logic": 48
+    },
+    "[\"UF\"]": {
+      "assert": 2,
+      "check-sat": 2,
+      "declare-fun": 2,
+      "declare-sort": 2,
+      "set-logic": 2
+    },
+    "[\"UFLIA\"]": {
+      "assert": 10,
+      "check-sat": 6,
+      "declare-const": 7,
+      "declare-fun": 6,
+      "set-logic": 6
+    },
+    "[]": {
+      "check-sat": 1,
+      "declare-fun": 1,
+      "declare-sort": 1
+    }
+  },
+  "corpus_unique": 1117,
+  "counts": {
+    "syntax": 3,
+    "typed": 437,
+    "unsupported": 3
+  },
+  "coverage": true,
+  "duplicates": {
+    "15f780bda30ca9d438ad773f30049f5bfc750f40033894298b2261eb7e96a1eb": [
+      "scripts/smtcomp_repro/fixtures/e2/non-incremental/QF_BV/e2/case-b.smt2",
+      "scripts/smtcomp_repro/fixtures/e2/non-incremental/QF_BV/e2/case-d.smt2",
+      "scripts/smtcomp_repro/fixtures/e3/non-incremental/QF_BV/e3/case-b.smt2",
+      "scripts/smtcomp_repro/fixtures/e3/non-incremental/QF_BV/e3/case-d.smt2",
+      "scripts/smtcomp_repro/fixtures/e3/non-incremental/QF_BV/e3/case-f.smt2"
+    ],
+    "28950cb9cc48183f68c5d7ca08f8777fc0b280dcbbfd183429afa0a71464a591": [
+      "scripts/smtcomp_repro/fixtures/official_selection/non-incremental/QF_BV/2024-old/old-never-run.smt2",
+      "scripts/smtcomp_repro/fixtures/official_selection/non-incremental/QF_BV/2025-new/new-incoherent.smt2"
+    ],
+    "48b8b353a2ee401e24df1a5ca8695ad246ffb08f57bb6f4ebb72b87ff77c7374": [
+      "scripts/smtcomp_repro/fixtures/official_selection/non-incremental/QF_BV/2024-old/old-removed.smt2",
+      "scripts/smtcomp_repro/fixtures/official_selection/non-incremental/QF_BV/2025-new/nested/new-fast.smt2",
+      "scripts/smtcomp_repro/fixtures/official_selection/non-incremental/QF_BV/2025-new/new-boundary.smt2",
+      "scripts/smtcomp_repro/fixtures/official_selection/non-incremental/QF_BV/2025-new/new-slow.smt2"
+    ],
+    "d87d273ee819d0b0c8c70fca3fa5bbcd54b99c3892bb8176e234decf69a6b6d2": [
+      "scripts/smtcomp_repro/fixtures/e2/non-incremental/QF_BV/e2/case-a.smt2",
+      "scripts/smtcomp_repro/fixtures/e2/non-incremental/QF_BV/e2/case-c.smt2",
+      "scripts/smtcomp_repro/fixtures/e3/non-incremental/QF_BV/e3/case-c.smt2",
+      "scripts/smtcomp_repro/fixtures/e3/non-incremental/QF_BV/e3/case-e.smt2"
+    ],
+    "f26e2009168f84ba8f5398e80baa73c0fd6155c21e289d9d40981e5b5fc2aab7": [
+      "scripts/smtcomp_repro/fixtures/e2/non-incremental/QF_BV/e2/kill-after-start.smt2",
+      "scripts/smtcomp_repro/fixtures/e3/non-incremental/QF_BV/e3/case-a-kill.smt2"
+    ]
+  },
+  "extra_hashes_in_corpus": 0,
+  "paths": 443,
+  "populations": {
+    "artifacts": {
+      "typed": 275
+    },
+    "bench-results": {
+      "syntax": 3,
+      "typed": 106,
+      "unsupported": 2
+    },
+    "docs": {
+      "typed": 35,
+      "unsupported": 1
+    },
+    "scripts": {
+      "typed": 21
+    }
+  },
+  "revision_binary_jobs_timeout": [
+    "592bc8ba5e275a79ed94f9d66d410ceda31b1a90",
+    "b844320a97191f1f44b5bd5f8bfff4cb97eb684529b942d116a448e5f4ee1dbe",
+    2,
+    12
+  ],
+  "unique_sha256": 431,
+  "worker_failures": []
+}

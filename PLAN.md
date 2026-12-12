@@ -124,6 +124,8 @@ measured after it are **not ledger entries** and are listed separately:
 | 2026-12-12 | `62a93a5cb`, `d66540f51` | Replay active string assertions on the returned words and distinguish source coverage from flat coverage in the benchmark and audit. |
 | 2026-12-12 | `f5af35925`, `32bfcbae0`, `207c4f73e`, `e1b02b30c` | Reject foreign array indices and stabilize DL, LIA and LRA replay on fresh arenas. |
 | 2026-12-12 | `64e5bb3ea`, `0c092ef21`, `a7082e65e` | Bound expanded multiplier folds and timed BV proof work, then repeat the 88-source sweep under process limits. |
+| 2026-12-12 | `ee75bd092`, `c5b683572`, `dd7c98191` | Reconcile the finite review suite and guard lowered multipliers before building projected proof terms. |
+| 2026-12-12 | `bd221d038`, `592bc8ba5` | Check arithmetic universals on original assignments and combine the declaration, core and evidence changes. |
 | 2026-11-09 | `d0db9a442` | Real-statute rules-as-code: § 1030 lift, provision-keyed rule IR, CFAA pack with 8 checked obligations. |
 
 Rows come from active lane files; with none active the table is empty. The
@@ -144,7 +146,7 @@ unblocked item. Tracks may run in parallel, one lane per item.
 
 **Solver review B (`WIP`, solver-sessions, 2026-12-12).** See [lane B evidence](docs/plan/notes/solver-review-b.md). All seven previously unpaired string SAT paths pass source replay in two release runs. The 57 flat passes remain separate. All seven altered assignments failed. Python retains 151 paired replays and gains 24 on 400 pinned paths. Word recovery rejects all 288 negative command trials and preserves 252 controls. Model output now excludes later constants. Bounded string core checks reject the former invalid singleton. Production session matches 62/106 prototype response categories. Investigate declaration lifetime after pop, 47 missing SAT replays, timeout-sensitive instance06141 and scoped commands. The 55 errors and unchecked UNSAT remain open.
 
-**Solver review C (`WIP`, solver-evidence, 2026-12-12).** The [evidence review](docs/plan/notes/solver-review-c.md) verifies 73/88 previously unchecked UNSAT paths with timed production and two more offline. Eight lack a faithful subject, one array remains bare and four induction claims have only residual checks. Keep export, replay and kernel admission separate. Reconcile joint measurements after integration.
+**Solver review C (`WIP`, solver-evidence, 2026-12-12).** The [evidence review](docs/plan/notes/solver-review-c.md) verifies 73/88 previously unchecked UNSAT paths with timed production and two more offline. Eight lack a faithful subject, one array remains bare and four induction claims have only residual checks. Keep export, replay and kernel admission separate. All 18 quantified labels occurred across regression and focused runs. The combined run still has unstable bug615, 55 errors and an untimed BV module timeout.
 
 **Rules-as-code (`WIP`, rules-as-code, 2026-11-09).** 18 U.S.C. § 1030 is lifted
 from GovInfo (`scripts/uscode_lift.py`: 104 provisions, 49 resolved reference
