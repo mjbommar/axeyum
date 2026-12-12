@@ -14446,6 +14446,8 @@ impl Features {
             has_nested_array: false,
             has_wide_int: false,
         };
+        let mut nested_sorts = BTreeSet::new();
+        let mut components = Vec::new();
         let mut seen = BTreeSet::new();
         let mut stack = assertions.to_vec();
         while let Some(term) = stack.pop() {
@@ -14455,7 +14457,16 @@ impl Features {
             if !seen.insert(term) {
                 continue;
             }
-            features.note_sort(arena, arena.sort_of(term));
+            features.note_sort(arena.sort_of(term), &mut components);
+            while let Some(key) = components.pop() {
+                if past_deadline(deadline) {
+                    return None;
+                }
+                if matches!(key, ArraySortKey::Array(id) if !nested_sorts.insert(id)) {
+                    continue;
+                }
+                features.note_sort(arena.array_key_sort(key), &mut components);
+            }
             if matches!(arena.node(term), TermNode::WideIntConst(_)) {
                 features.has_wide_int = true;
             }
@@ -14532,14 +14543,10 @@ impl Features {
 
     /// Records the theory flags a sort contributes.
     ///
-    /// Takes the arena because a nested array component is an interned id: the
-    /// recursion at the bottom of the `Array` arm has to go THROUGH
-    /// `TermArena::array_key_sort`, or a `Real` leaf under a nesting level is
-    /// never seen and `has_real`/`has_non_bv_array` under-report. ADR-1955
-    /// named this site as the one place where the conservative `None` default
-    /// is NOT the right answer, because under-reporting mis-ROUTES a query
-    /// rather than declining it.
-    fn note_sort(&mut self, arena: &TermArena, sort: Sort) {
+    /// Defer components to the scan worklist. Interned nested sorts form
+    /// a DAG, so expanding both paths recursively can take exponential time
+    /// before the admission check even gets to decline the query.
+    fn note_sort(&mut self, sort: Sort, components: &mut Vec<ArraySortKey>) {
         match sort {
             Sort::Real => self.has_real = true,
             Sort::Int => {
@@ -14564,8 +14571,7 @@ impl Features {
                 if index.is_nested_array() || element.is_nested_array() {
                     self.has_nested_array = true;
                 }
-                self.note_sort(arena, arena.array_key_sort(index));
-                self.note_sort(arena, arena.array_key_sort(element));
+                components.extend([element, index]);
             }
             Sort::Datatype(_) => self.has_datatype = true,
             Sort::Uninterpreted(_) => self.has_uninterpreted_sort = true,
@@ -17531,6 +17537,91 @@ mod tests {
         }
         assert!(!value.fits_i128(), "the fixture must be outside i128");
         value
+    }
+
+    #[test]
+    fn feature_scan_classifies_actual_terms_and_shared_nested_sorts() {
+        use ArraySortKey as Key;
+        use Construct as Class;
+        fn check(arena: &TermArena, root: TermId, expected: &[Construct]) {
+            let features = Features::scan_within(arena, &[root], None).unwrap();
+            let classes = expected
+                .iter()
+                .fold(ConstructSet::EMPTY, |set, &class| set.with(class));
+            assert_eq!(features.constructs(), classes, "{:?}", arena.node(root));
+        }
+        let mut arena = TermArena::new();
+        let boolean = arena.bool_const(true);
+        check(&arena, boolean, &[]);
+        let wide = arena.int_const_big(wide_pow2(256));
+        check(&arena, wide, &[Class::Int, Class::WideInt]);
+        let datatype = arena.declare_datatype("Color");
+        let red = arena.add_constructor(datatype, "Red", &[]);
+        let value = arena.construct(red, &[]).unwrap();
+        check(&arena, value, &[Class::Datatype]);
+        let carrier = Sort::Uninterpreted(arena.declare_uninterpreted_sort("U"));
+        let elem = arena.declare("elem", carrier).unwrap();
+        let arg = arena.var(elem);
+        let predicate = arena.declare_fun("p", &[carrier], Sort::Bool).unwrap();
+        let atom = arena.apply(predicate, &[arg]).unwrap();
+        check(&arena, atom, &[Class::Function, Class::UninterpretedSort]);
+        for (i, sort) in [
+            Sort::BitVec(2),
+            Sort::RoundingMode,
+            Sort::Float { exp: 8, sig: 24 },
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let symbol = arena.declare(&format!("scalar{i}"), sort).unwrap();
+            let term = arena.var(symbol);
+            check(&arena, term, &[Class::BvOrFloat]);
+        }
+        let arrays = [
+            (
+                Key::BitVec(2),
+                Key::BitVec(4),
+                vec![Class::Array, Class::BvOrFloat],
+            ),
+            (Key::Bool, Key::Bool, vec![Class::Array, Class::NonBvArray]),
+            (
+                Key::Int,
+                Key::Real,
+                vec![
+                    Class::Array,
+                    Class::NonBvArray,
+                    Class::NonBoolBvArray,
+                    Class::Int,
+                    Class::Real,
+                ],
+            ),
+        ];
+        for (i, (index, element, classes)) in arrays.into_iter().enumerate() {
+            let symbol = arena
+                .declare(&format!("a{i}"), Sort::Array { index, element })
+                .unwrap();
+            let term = arena.var(symbol);
+            check(&arena, term, &classes);
+        }
+        // 65 distinct array sorts but 2^64 paths to the real leaf.
+        let mut key = Key::Array(arena.intern_array_sort(Key::Bool, Key::Real));
+        for _ in 0..64 {
+            key = Key::Array(arena.intern_array_sort(key, key));
+        }
+        let nested = arena.declare("nested", arena.array_key_sort(key)).unwrap();
+        let term = arena.var(nested);
+        check(
+            &arena,
+            term,
+            &[
+                Class::Array,
+                Class::NonBvArray,
+                Class::NonBoolBvArray,
+                Class::NestedArray,
+                Class::Real,
+            ],
+        );
+        assert!(Features::scan_within(&arena, &[term], Some(Instant::now())).is_none());
     }
 
     /// The admission check fires on a wide literal and NOT on anything else.
