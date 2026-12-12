@@ -1774,3 +1774,21 @@ terminal0 with52 assertions and hash-checked source/artifact. Full debug51721
 started before release runtime, backing up/restoring the previously measured
 conversion release package. Package mutation controllers use an outer flock;
 integer release runtime must take the same lock. Release build63124 remains live.
+
+### Integer conversion full portable validation complete
+
+Release63124 terminal0:actual release WASM build and target Clippy PASS. Debug
+51721 terminal0:29278 Node/29278 Chromium/430 UI, restoring the earlier conversion
+release package. Integer release87208 then ran under the same package lock and
+terminal0:29278 Node/29278 Chromium/430 UI, leaving the measured integer release
+package installed locally. Independent combined audit verifies2449 product and29
+runtime/UI sources, exact source frame efede9554, both raw/glue artifact hashes,
+all stage log hashes/exits and exact counts; current package matches measured
+integer release. Receipt:
+/var/tmp/axeyum-wasm-fp-integer-both-profile-independent-audit.json.
+
+Next bridge review located native shared internal functions for FP-to-BV and
+FP-to-Real exceptional cases in smtlib parse.rs:8354/8375. Typed exposure must
+preserve semantic congruence and interpretation replay. No bridge API or
+exceptional-case behavior was changed by this review. Full27-role migration
+and final-source broad gates remain open; no deployment or parity claim.

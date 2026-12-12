@@ -122,10 +122,11 @@ reserves destination exponent headroom and declines exponent63+. Focused9 and
 FP Clippy/full75 PASS; compiled/listed/executed75 population audited. Binding303/Clippy PASS; compiled/listed/executed population and2449 product
 source hashes independently audited. Shared runtime52
 prospective checks added, syntax PASS; combined prospective29278. No integer
-conversion full-runtime claim yet. Validation ff efede:debug build/Clippy and
-focused52 PASS; full debug runtime51721 live. Release build63124 live. Focused9
-baseline, each isolated guard edit kills1 intended test; independent audit PASS.
-Runtime authority29 files/29278 fixed before execution.
+conversion parity claim. Frozen efede:both builds/target Clippy PASS; focused52
+and both profiles29278 Node/Chromium plus430 UI PASS. Independent2449 product/
+29 runtime source/artifact/stage-log audit PASS; package matches measured integer
+release. Focused9 baseline, each isolated guard edit kills1 intended test;
+independent exact-edit/log/population audit PASS.
 
 Frozen be61 conversion frame:FP73/binding300 and Clippy PASS; compiled populations
 audited. Focused7 baseline; each of2 isolated guard edits kills1 intended test;
@@ -144,7 +145,7 @@ solver2010 pass/1 timeout-budget failure. Later frontdoor/frontier/ledger stages
 not run. Main ledger replay failed; three timeouts unresolved. Historical gates
 do not validate current code. Final-source aggregate gates remain incomplete.
 
-Next: finish integer conversion runtime/controls; remaining FP, sorts,
+Next: remaining FP (remainder, Real/reverse conversions, completion semantics), sorts,
 rewrites/lifting, kernel/CAS/consumers and integration. No push/deployment/full
 parity/coverage-percent claim. Resource accounts are logical, not hard heap/time
 guarantees. [Evidence](docs/plan/notes/wasm-topdown.md).
