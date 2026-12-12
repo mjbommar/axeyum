@@ -1316,3 +1316,13 @@ restores the measured release package. Authority:
 User guide now documents direct functions declarations/application inspection and
 query replay for interpretation evaluation. Independent artifacts/population audit
 for this newest direct-build frame remains required.
+
+Direct-build debug runner88453 completed0:22333 Node/22333 Chromium and430 fresh
+UI PASS, release package restored. Combined independent audit rechecked both
+profiles'2446 product hashes, runtime sources, raw artifacts, all stage/log hashes
+and release package identity. Native281 retained binary/listing reconciles with
+281 distinct passing names. Audit:
+`/var/tmp/axeyum-wasm-ir-function-combined-v1-audit.json`.
+This validates the direct IR construction/scalar query workflows at the current
+product hash, with finite cases only. Broader native/WASM/provider integration
+and remaining sorts/families remain unfinished; nothing deployed.
