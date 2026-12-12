@@ -682,3 +682,52 @@ after a definite check. The regression mutates a proxy, the underlying
 word and its element width separately. Replay uses shared lowering and
 matching semantics. Record it separately from independent proof checking.
 These are development inputs with no human preference labels.
+
+## Word search deadlines and leaf replay
+
+**Scope and route.** Compare `f630357b7` with `d68ac35c8` on the pinned
+200 QF_S and 200 QF_SLIA paths. The [raw observations and drivers](../../../bench-results/solver-review-20261212/b/word-leaf.json.gz)
+include all 400 path and digest pairs, 48 Rust probes and eight repeats.
+Both builds used locked release wheels, default solver settings and no
+randomization. Use the embedded Python worker with the two unpacked
+wheels in `before/installed` and `final/installed`. Save its JSONL as
+`/tmp/b-lcmp.jsonl` and copy to `/tmp/b-mcmp.jsonl` for the probe selector.
+Compile the Rust probe per revision and install it at `/tmp/b-deadline`
+for each run. Keep the two probe outputs separate.
+
+**Cost and stopping.** Sampling the online string route found repeated
+normalization in word search. The arrangement leaf now expands each output
+root once, retains its cells and replays each proposed assignment against
+the original equalities and disequalities. Child expansions remain path
+dependent. [ADR-8453](../../research/09-decisions/adr-8453-word-leaf-replay.md)
+describes the temporary memory cost. Peak memory and the separate effect
+of each change remain unmeasured.
+
+At a one-second limit both `slog_stranger_3947_sink` and
+`slog_stranger_5060_sink` exceeded the 16-second Rust watchdog with tracing
+on and off. All four now return incomplete unknown in 1.07–1.19 seconds.
+Across 1, 100, 1,000 and 3,000 ms the watchdog count fell from 10/24 to
+0/24. Budget enforcement remains cooperative. The front door reports a
+bounded encoding limitation on those unknowns. Keep wall overruns separate
+from reported reasons. The third probe, `instance06141`, still returned
+parse errors at low budgets and took over 1.7 seconds for SAT at one second.
+
+**Paired outcomes.** Five workers alternated build order with a one-second
+solver budget and eight-second watchdog. Both wheels returned 146 UNSAT
+and six parse errors. SAT rose from 224 to 225, unknown from 22 to 23 and
+worker timeouts fell from two to zero. The 392 common returned results took
+81.08 vs 72.12 summed solve seconds with medians 15.04 vs 14.05 ms.
+Shared host load and budget censoring limit interpretation. No common
+model digest changed. Both wheels passed the same 206 explicit SAT replays.
+
+**Controls and learning eligibility.** The sole unknown to SAT change,
+`regex-lengths-00276-1`, returned the identical 281-character word on
+all eight alternating repeats across both builds at one and three seconds.
+The 275 initial ones satisfy the first star, optional groups take epsilon,
+and `444`, `bb` and `g` satisfy the required groups. The length exceeds
+276. A sufficient witness check rejects a bad suffix and a short word.
+Python replay remains unavailable for that result. Count no robust solve
+gain, checked UNSAT, preference or training approval. The strings crate
+passed 175 tests, including an expired leaf and rejection of early candidates.
+Python passed 76 tests, all 42 scope controls passed and all 96 command
+observations were stable. The session prototype still has 42 category gaps.
