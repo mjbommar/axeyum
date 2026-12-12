@@ -313,6 +313,18 @@ pub fn first_unsupported_op(arena: &TermArena, roots: &[TermId]) -> Option<(Term
     None
 }
 
+// Public callers can bypass solver preflight. Validate in each existing
+// traversal, before width arithmetic or materialization, without another DAG walk.
+fn check_lowerable_sort(sort: Sort) -> Result<(), BitLowerError> {
+    match sort {
+        Sort::Bool | Sort::BitVec(_) | Sort::RoundingMode | Sort::Float { .. } => Ok(()),
+        found => Err(BitLowerError::Ir(IrError::SortMismatch {
+            expected: "Bool, bit-vector, rounding mode or floating point",
+            found,
+        })),
+    }
+}
+
 /// Returns the first subterm whose sort the bit-blaster cannot represent
 /// directly — an integer (ADR-0014) or an array (ADR-0010). Such terms must be
 /// eliminated or otherwise handled before bit lowering; this preflight lets
@@ -325,12 +337,9 @@ pub fn first_unsupported_sort(arena: &TermArena, roots: &[TermId]) -> Option<(Te
         if !seen.insert(term) {
             continue;
         }
-        match arena.sort_of(term) {
-            // Floating-point lowers structurally to BitVec(exp+sig) (ADR-0026),
-            // and the five-element rounding-mode carrier lowers to its
-            // canonical three-bit code.
-            Sort::Bool | Sort::BitVec(_) | Sort::RoundingMode | Sort::Float { .. } => {}
-            other => return Some((term, other)),
+        let sort = arena.sort_of(term);
+        if check_lowerable_sort(sort).is_err() {
+            return Some((term, sort));
         }
         if let TermNode::App { args, .. } = arena.node(term) {
             stack.extend(args.iter().rev().copied());
@@ -1885,6 +1894,9 @@ impl<'a> LoweringBuilder<'a> {
                 }
                 continue;
             }
+            if !children_ready {
+                check_lowerable_sort(self.arena.sort_of(term))?;
+            }
             match self.arena.node(term) {
                 TermNode::BoolConst(value) => {
                     self.record(term, vec![const_lit(*value)])?;
@@ -3301,6 +3313,7 @@ impl DemandAdmissionScreen {
                 continue;
             }
             reachable[term.index()] = true;
+            check_lowerable_sort(arena.sort_of(term))?;
             if let TermNode::App { args, .. } = arena.node(term) {
                 for &arg in args {
                     debug_assert!(arg.index() < term.index(), "term arena must be topological");
@@ -3743,6 +3756,7 @@ impl DenseBitDemand {
                 continue;
             }
             reachable_terms[term.index()] = true;
+            check_lowerable_sort(arena.sort_of(term))?;
             stats.term_bits_available = stats
                 .term_bits_available
                 .saturating_add(usize_to_u64_saturating(sort_width(arena.sort_of(term))));
@@ -4640,6 +4654,36 @@ mod tests {
             lowering.evaluate_roots(&assignment).unwrap(),
             vec![Value::Bool(true), Value::Bool(true)]
         );
+    }
+
+    #[test]
+    fn direct_lowering_rejects_an_integer_leaf_without_losing_incremental_state() {
+        let mut arena = TermArena::new();
+        let x = arena.int_var("x").unwrap();
+        let one = arena.int_const(1);
+        let eq = arena.eq(x, one).unwrap();
+        let valid = arena.bv_var("y", 8).unwrap();
+        let mut warm = IncrementalLowering::new();
+        let first = warm.lower(&arena, valid).unwrap();
+        for root in [x, one, eq] {
+            let roots = [root];
+            for result in [
+                lower_terms(&arena, &roots).map(drop),
+                lower_terms_profiled(&arena, &roots).map(drop),
+                lower_terms_demanded(&arena, &roots).map(drop),
+                lower_terms_range_demanded(&arena, &roots, RangeDemandPolicy::default()).map(drop),
+                warm.lower(&arena, root).map(drop),
+            ] {
+                assert!(matches!(
+                    result,
+                    Err(BitLowerError::Ir(IrError::SortMismatch {
+                        found: Sort::Int,
+                        ..
+                    }))
+                ));
+            }
+            assert_eq!(warm.lower(&arena, valid).unwrap(), first);
+        }
     }
 
     #[test]
