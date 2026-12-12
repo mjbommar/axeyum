@@ -2678,3 +2678,26 @@ fn oversized_cost_comparison_does_not_starve_a_reduced_witness() {
         .expect("oversized encoding is a classified result");
     assert!(matches!(result.result, CheckResult::Sat(_)), "{result:?}");
 }
+
+#[test]
+fn bounded_string_optimization_cannot_certify_infeasibility_or_optimality() {
+    use axeyum_solver::{OptOutcome, UnknownKind, optimize_smtlib, optimize_smtlib_lexicographic};
+    // Thirty leading zeroes followed by 1000000001 satisfy the first query.
+    for script in [
+        "(declare-const s String)(declare-const n Int)(assert (= n (str.to_int s)))
+         (assert (> n 1000000000))(assert (= (str.len s) 40))(maximize n)(minimize n)(check-sat)",
+        "(declare-const s String)(declare-const x (_ BitVec 8))
+         (maximize (str.len s))(minimize x)(check-sat)",
+    ] {
+        let boxed = optimize_smtlib(script, &config()).unwrap();
+        let lex = optimize_smtlib_lexicographic(script, &config()).unwrap();
+        assert_eq!(boxed.len(), 2);
+        assert_eq!(lex.len(), 1);
+        for result in boxed.iter().chain(&lex) {
+            assert!(
+                matches!(result, OptOutcome::Unknown(r) if r.kind == UnknownKind::Incomplete),
+                "{result:?}"
+            );
+        }
+    }
+}

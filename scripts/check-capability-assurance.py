@@ -24,14 +24,10 @@ The distinction this makes, which the prose blurs:
                              one is the overstatement this strand exists to
                              remove.
 
-# This is a heuristic over prose, and that is the point
+  argument-only              mathematical justification without an artifact checker.
 
-It classifies by scanning `evidence` for named checkers, so it can be fooled by
-wording. It reports an `unclassified` bucket rather than sorting the remainder
-into whichever tier looks good. The need for a heuristic at all IS the strand's
-item A ("re-derive the table from the code rather than maintaining it by hand")
-and item C ("make 'decided, not certified' an explicit status"): the day this
-field is machine-readable, this script gets simpler and stops guessing.
+The declared CheckedBy field determines the tier. The prose heuristic checks
+for unsupported external claims. Missing or unknown declarations fail the gate.
 """
 
 from __future__ import annotations
@@ -256,7 +252,7 @@ def main(argv: list[str]) -> int:
         print(f"  areas: {len(areas)}   assurance: " +
               ", ".join(f"{k} {v}" for k, v in sorted(assurance.items())))
         for k in ("external-artifact-checker", "self-checker",
-                  "differential-only", "unclassified"):
+                  "differential-only", "argument-only", "unclassified"):
             print(f"    {tiers[k]:4d}  {k}")
         if tiers["unclassified"]:
             print("  unclassified areas: " + ", ".join(sorted(
@@ -294,11 +290,18 @@ def main(argv: list[str]) -> int:
     print(f"CAPABILITY_ASSURANCE|entries={len(recs)}|areas={len(areas)}|"
           f"external={external}|self={tiers['self-checker']}|"
           f"differential={tiers['differential-only']}|"
+          f"argument={tiers['argument-only']}|"
           f"unclassified={tiers['unclassified']}|"
           f"logics_external={len(covered)}|logics_total={len(areas)}")
 
     undeclared = [r["area"] for r in recs if "checked_by" not in r]
     failures = list(overstated(recs))
+    # A single skipped self-checked row can leave both floors green.
+    literals = len(re.findall(r"(?m)^[ \t]*Capability\s*\{", text))
+    if literals != len(recs):
+        failures.append(f"parsed {len(recs)} of {literals} capability literals")
+    if tiers["unclassified"]:
+        failures.append(f"{tiers['unclassified']} unclassified capability rows")
     if undeclared:
         failures.append(
             f"{len(undeclared)} capability rows do not declare `checked_by` "

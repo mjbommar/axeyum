@@ -8,7 +8,10 @@ which is the conflation this whole measurement exists to prevent.
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
+from unittest.mock import patch
 import pathlib
 import unittest
 
@@ -56,8 +59,27 @@ class EachGuardCanFail(unittest.TestCase):
         finally:
             CA.TABLE = original
 
+    def test_unknown_checker_and_single_lost_row_each_fail(self) -> None:
+        text = CA.TABLE.read_text(encoding="utf-8")
+        for old, new, reason in (
+            ("checked_by: CheckedBy::SelfChecker", "checked_by: CheckedBy::Unexpected", "unclassified"),
+            ('area: "QF_BV"', 'zone: "QF_BV"', "capability literals"),
+        ):
+            mutated = text.replace(old, new, 1)
+            self.assertNotEqual(text, mutated)
+            err = io.StringIO()
+            with patch.object(CA, "TABLE") as table, contextlib.redirect_stderr(err):
+                table.read_text.return_value = mutated
+                self.assertEqual(CA.main(["--quiet"]), 1)
+            self.assertIn(reason, err.getvalue())
+
     def test_the_committed_table_passes(self) -> None:
-        self.assertEqual(CA.main(["--quiet"]), 0)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(CA.main(["--quiet"]), 0)
+        fields = dict(pair.split("=") for pair in out.getvalue().strip().split("|")[1:])
+        self.assertEqual(int(fields["entries"]), sum(int(fields[k]) for k in
+                         ("external", "self", "differential", "argument", "unclassified")))
 
 
 class TheTableItselfIsParsed(unittest.TestCase):

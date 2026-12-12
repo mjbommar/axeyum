@@ -2763,10 +2763,11 @@ fn solve_smtlib_at_string_bound(
     // `solve` -> `check_auto` records its own per-route entries (ADR-1760), so
     // the dispatch is attributed at route granularity, not as one opaque stage.
     let result = solve(&mut script.arena, &query.assertions, config)?;
-    let undecided = front_door_undecided(&result);
+    // Unlike a second chance, the gate can withdraw a bounded refutation.
+    let validate = gate.active && !matches!(result, CheckResult::Sat(_));
     let result = record_front_door_stage(
         front_door_stage::STRING_GATE,
-        undecided,
+        validate,
         gate.confirm(&mut script.arena, &query.assertions, config, result)?,
     );
     let undecided = front_door_undecided(&result);
@@ -3167,7 +3168,9 @@ fn apply_bounded_completeness_unsat(input: &str, result: CheckResult) -> CheckRe
 /// optimizer — and each `Optimal` value is anchored by the underlying optimizer's
 /// model checks (ADR-0020 / the optimize module). Each objective receives the
 /// caller's configuration, including its cooperative timeout. Parsing is outside
-/// that per-objective search budget.
+/// that per-objective search budget. For scripts using the bounded string or
+/// sequence encoding, supported objectives return incomplete unknown. A finite
+/// window alone cannot justify a source optimum or prove infeasibility.
 ///
 /// # Errors
 ///
@@ -3185,6 +3188,7 @@ pub fn optimize_smtlib(input: &str, config: &SolverConfig) -> Result<Vec<OptOutc
             &query.assertions,
             objective,
             is_max,
+            script.uses_bounded_strings,
             config,
         )?);
     }
@@ -3215,7 +3219,14 @@ pub fn optimize_smtlib_lexicographic(
     let mut assertions = query.assertions;
     let mut outcomes = Vec::with_capacity(objectives.len());
     for (objective, is_max) in objectives {
-        let outcome = optimize_one(&mut script.arena, &assertions, objective, is_max, config)?;
+        let outcome = optimize_one(
+            &mut script.arena,
+            &assertions,
+            objective,
+            is_max,
+            script.uses_bounded_strings,
+            config,
+        )?;
         // Pin this objective at its optimum for the lower-priority ones.
         if let OptOutcome::Optimal(value) = outcome {
             let pin = match script.arena.sort_of(objective) {
@@ -3259,9 +3270,18 @@ fn optimize_one(
     assertions: &[axeyum_ir::TermId],
     objective: axeyum_ir::TermId,
     is_max: bool,
+    bounded_strings: bool,
     config: &SolverConfig,
 ) -> Result<OptOutcome, SolverError> {
     match (arena.sort_of(objective), is_max) {
+        // Neither infeasibility nor optimality within a finite encoding
+        // certifies the same claim over all source lengths.
+        (Sort::Int | Sort::BitVec(_), _) if bounded_strings => {
+            Ok(OptOutcome::Unknown(UnknownReason {
+                kind: UnknownKind::Incomplete,
+                detail: "bounded string encoding cannot certify a source optimum".into(),
+            }))
+        }
         (Sort::Int, true) => maximize_lia_with_config(arena, assertions, objective, config),
         (Sort::Int, false) => minimize_lia_with_config(arena, assertions, objective, config),
         (Sort::BitVec(_), true) => maximize_bv_with_config(arena, assertions, objective, config),
@@ -4227,7 +4247,7 @@ fn is_smtlib_logic_name(name: &str) -> bool {
         &["T"],
         &["FS"],
     ];
-    if name == "ALL" || name == "HORN" {
+    if matches!(name, "ALL" | "HORN" | "QF_EIA") {
         return true;
     }
     let rest = name.strip_prefix("QF_").unwrap_or(name);

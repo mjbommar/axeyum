@@ -29,7 +29,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use axeyum_solver::{
-    CheckResult, RouteAttributionGuard, RouteOutcome, RouteTrace, SolverConfig,
+    CheckResult, RouteAttributionGuard, RouteOutcome, RouteTrace, SolverConfig, Verdict,
     last_route_attribution, solve_smtlib,
 };
 
@@ -340,18 +340,15 @@ fn decided_by_agrees_with_the_returned_verdict() {
         };
         checked += 1;
         let (_, attributed, trace) = solve_both(&text);
-        // The one inconsistency worth failing on: the file was DECIDED but no
-        // route in the trail claimed the decision, which means the instrument
-        // has a hole where a verdict came from.
-        //
-        // The converse — an `unknown` whose trail does contain a decide — is
-        // deliberately NOT a failure. It is the legitimate shape of a query
-        // where an inner round decided a sub-problem and a later stage then
-        // declined the file as a whole (measured on the UFLIA re-dispatch case
-        // in `nested_dispatch_does_not_flood_the_attribution`).
-        if matches!(attributed, "sat" | "unsat") && trace.decided_by().is_none() {
+        let credited = trace.decided_by().map(|(_, a, _)| match a.outcome {
+            RouteOutcome::Decided(Verdict::Sat) => "sat",
+            RouteOutcome::Decided(Verdict::Unsat) => "unsat",
+            _ => unreachable!("decided_by returns a decision"),
+        });
+        let expected = matches!(attributed, "sat" | "unsat").then_some(attributed);
+        if credited != expected {
             disagreements.push(format!(
-                "{}: verdict={attributed} but no deciding route",
+                "{}: verdict={attributed}, credited={credited:?}",
                 path.display()
             ));
         }
@@ -359,7 +356,7 @@ fn decided_by_agrees_with_the_returned_verdict() {
     assert!(checked >= 100, "only {checked} files examined");
     assert!(
         disagreements.is_empty(),
-        "{} file(s) were decided with no route claiming the decision:\n{}",
+        "{} file(s) had inconsistent decision attribution:\n{}",
         disagreements.len(),
         disagreements.join("\n")
     );
@@ -508,5 +505,25 @@ fn a_declining_route_still_gets_a_row_so_its_time_is_not_charged_to_its_successo
     assert!(
         matches!(attempt.outcome, RouteOutcome::Declined(_)),
         "a route that did not refute must be recorded as declining, got {attempt}"
+    );
+}
+
+#[test]
+fn bounded_string_retries_do_not_credit_intermediate_decisions() {
+    let _guard = RouteAttributionGuard::enable();
+    let input = "(declare-const s String)(declare-const n Int)(assert (= n (str.to_int s)))
+                 (assert (> n 1000000000))(assert (= (str.len s) 40))(check-sat)";
+    let result = solve_smtlib(input, &SolverConfig::default()).unwrap();
+    assert!(matches!(result.result, CheckResult::Unknown(_)));
+    let trace = last_route_attribution();
+    assert!(trace.decided_by().is_none());
+    assert!(trace.attempts().iter().any(
+        |a| matches!(&a.outcome, RouteOutcome::Probe(detail) if detail.starts_with("residual "))
+    ));
+    assert!(
+        !trace
+            .attempts()
+            .iter()
+            .any(|a| matches!(a.outcome, RouteOutcome::Decided(_)))
     );
 }

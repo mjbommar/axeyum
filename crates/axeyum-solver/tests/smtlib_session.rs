@@ -520,6 +520,7 @@ fn the_logic_shape_rule_accepts_standard_names_and_rejects_non_logics() {
         "HELLO",
         "SMT",
         "QF_ABCDEF",
+        "QF_UFEIA",
     ];
     const STANDARD: &[&str] = &[
         "ALL",
@@ -535,6 +536,7 @@ fn the_logic_shape_rule_accepts_standard_names_and_rejects_non_logics() {
         "QF_AUFBV",
         "QF_AUFLIA",
         "QF_AX",
+        "QF_EIA",
         "QF_BV",
         "QF_IDL",
         "QF_LIA",
