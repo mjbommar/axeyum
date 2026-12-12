@@ -122,20 +122,19 @@ Applications need both supplied interpretations and complete arguments; nullary
 applications are not implicitly closed. Dropped original assertions remain checked.
 Defaults, keys/results and borrowed scalar formatting share numeric admission;
 model counts/precision are cumulative. Public scalar-default copy is admitted.
-Prior binding277/scalar9/all-target Clippy PASS. Added two explicit full-value
-projection/replay tests (wide Int and genuine root); native v6 run67299 pending. Tuple Clippy refusal and one missed test destructure were corrected;
-failed logs retained. Portable28886 remains live on an earlier source frame;
-final-source verification and source-function runtime execution remain required.
+Native binding279/scalar9/all-target Clippy PASS. Full-value wide Int/root
+projection/replay tests PASS. Retained binary population/source audit PASS. Tuple Clippy refusal and one missed test destructure were corrected;
+failed logs retained. Initial portable28886 PASS on a changing source frame; final-source runner81920
+now rebuilds owned binding outputs. Current source runtime remains pending.
 Prepared104 shared assertions (expected22228 total) are syntax checked, not run.
-Native test population/artifact audit for this source increment remains pending.
+Signature guard control kills exactly1/9 tests; independent audit PASS.
 Frozen algebraic-model-wire product267e7a21e: native269/scalar8/Clippy PASS;
 actual debug/release WASM builds and target Clippy PASS. Each profile22124 Node,
 22124 Chromium and430UI PASS. Independent source/artifact/log audits PASS;
 measured release package restored after debug UI and independently checked.
 Those runtime results predate current source-function changes. Nothing deployed.
 Boundary precision control kills exactly1/8 tests with exact edit/log/population
-audit PASS; constructor row-typing control kills exactly1/7. Source-function
-controls remain pending. Limits are logical allowances, not hard heap/time caps;
+audit PASS; constructor row-typing control kills exactly1/7. Further source-function controls remain pending. Limits are logical allowances, not hard heap/time caps;
 finite tests are not universal soundness proofs or kernel theorem admission.
 Frozen aac broad frame:2011 full release solver tests/workspace build PASS;
 kernel809272 remains live. This older frame does not validate current changes.

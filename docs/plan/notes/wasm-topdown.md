@@ -1232,3 +1232,22 @@ algebraic interpretations. Native v6 run67299 is pending. The existing encoded
 Bool native-search/model replay test remains separate evidence.
 Portable28886 is still live; final-source verification and runtime22228 remain
 pending. Production bodies are unchanged by these two new cfg(test) cases.
+
+Full-value increment verified: native v6 completed0 with279passed/0failed/
+0ignored and all-target Clippy PASS. Retained native test binary, independently
+reconciled279 distinct passing names against its listed population, and checked
+all2446 product hashes. Audit:
+`/var/tmp/axeyum-wasm-source-functions-v6-native-audit.json`.
+Signature control v1 was cancelled because its short anchor matched both import
+and export checks; no validation claim. V2 uses the unique import error context:
+9 baseline pass; disabling the guard yields8pass/one intended failure. Independent
+single-edit/source/log/population audit PASS:
+`/var/tmp/axeyum-wasm-source-signature-controls-independent-v2-audit.json`.
+Initial portable28886 completed0 (release build16m17s, Clippy2m33s), but source
+changed during that frame. Final-source runner81920 waits for its observed
+process to exit, retains the initial artifact, cleans only owned binding outputs
+and rebuilds/checks under the2446-file v2 source snapshot. It is now building;
+no final-source portable pass yet. Runtime runner is prepared at
+`/var/tmp/axeyum-wasm-source-function-runtime-release-v1.py`, expected22228/430UI.
+Old broad kernel809272 remains live and advanced from intspace to rat geometry
+bridge tests; whole-workspace completion still unproven.
