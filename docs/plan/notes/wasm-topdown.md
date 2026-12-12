@@ -2578,3 +2578,30 @@ ALL consumer requirement,limits and serialization assurance.
 Final current-source Clippy v3 controller83377 terminal0:SMT/WASM all-target
 -D warnings PASS16.91s. Shared JS module includes serialized-response refusal
 with escaped source names; node syntax checks PASS. Portable runs still pending.
+
+### Portable export frame v1 and catalog correction, 2026-12-12
+
+Validation tree fast-forwarded e0a9->e81a1d04c. Merge hygiene terminal0:
+`/var/tmp/axeyum-wasm-export-merge-hygiene-v1.log`,available checks PASS;
+shape duplicate binary absent and kernel projection not answerable. Pinned
+recount exit2,no pinned array subject (not a pass). Preexecution authority
+`/var/tmp/axeyum-wasm-export-runtime-v1-authority.json` pins37runtime files and
+prospective29924=29859+65,UI430. Selected product authority pins2491files,
+including .cargo config; aggregate algorithm stated in JSON.
+
+Debug build91509 terminal0 plus target Clippy,logs
+`/var/tmp/axeyum-wasm-export-debug-build-v1.log`. Release18631 still running.
+Debug runtime39072 terminal1 at Node:old `wasm-query-cases.mjs` exact method
+catalog expected4 whereas implementation advertises5. This is a stale fixture,
+not an observed native export semantic defect. Source/retained raw/glue/stage
+logs kept under export-runtime-debug-v1. No Chromium/UI stage ran; prior local
+strings release package not replaced. Focused actual debug Node invocation
+`/var/tmp/axeyum-wasm-export-focused-node-v1.mjs` terminal0:65PASS,log sameprefix.
+Correct exact catalog by appending export_smtlib; do not weaken equality. This
+is the only product/test change for prospective v2; expected count unchanged.
+
+Six isolated wire/canonical controls74479 launched from frozen validation e81:
+namespace identities(2),variable aliases,digest equality,response byte sink and
+ceilings. Snapshots only;record three relevant source hashes per build/run.
+Root stays frozen until control completion. V2 build/runtime frame follows;
+no whole-profile portable pass or deployment claim.

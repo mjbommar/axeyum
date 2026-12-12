@@ -115,7 +115,7 @@ unblocked item. Tracks may run in parallel, one lane per item.
 **WIP, 2026-12-12.** Full migration across all27 provider roles remains active.
 Active implementation:wasm-smtlib-export-2026-12-12(branch agent/wasm/smtlib-export-2026-12-12).
 Frozen gate source:wasm-topdown-implementation-2026-12-11 atcf60f7a62.
-Portable validation:wasm-fp-arithmetic-ops-2026-12-11 ate0a9,string frame done.
+Portable validation:wasm-fp-arithmetic-ops-2026-12-11 ate81a1d04c,frozen.
 
 ADR7440:new query_json export_smtlib exports complete original typed query,
 assertions+assumptions,digest/roles and canonical symbol/function/sort mappings.
@@ -126,8 +126,12 @@ Native SMT389 and binding332 PASS. Native16 Boolean interpretations preserve
 model semantics. Binding v1 330pass/1fail assumed parser assertion count1 for
 Seq declaration; parser adds canonical well-formedness fact. Test now verifies
 source syntax count1 and exact packed assertion count2; v2 all332PASS.
-Clippy v2/v3 all-target PASS. Shared Node/
-Chromium export module added and syntax checked; portable execution pending.
+Clippy v2/v3 all-target PASS. Shared export module65 focused Node checks PASS on actual debug artifact.
+Portable debug build+target Clippy PASS. Full debug v1 Node FAILED at older
+4-method catalog expectation;exact 5-method expectation fixed in active tree,
+count unchanged. V2 frame pending;release build18631 and wire controls74479 live.
+Preexecution2491 selected product/37runtime hashes,expected29924+430UI per profile.
+Merge hygiene available checks PASS;kernel checks skipped/unanswerable,pins no subject.
 
 Native admission cf60:SMT387,Clippy,binding328 PASS. Ten isolated guard controls
 42153 terminal0,26build/run logs; each focused mutant kills1. Independent exact
