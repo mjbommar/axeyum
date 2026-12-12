@@ -1777,3 +1777,14 @@ report took 1.71 and 3.60 s and returned uncertified UNSAT. The evidence
 fallback can repeat quantified search with the original timeout.
 These measurements make decision and report production separate
 resource targets. They contain no new proof coverage or preference labels.
+
+The quantified retry now uses the time remaining on the original
+evidence deadline. A release comparison on `guarded_parity_range`
+tested baseline `a9534e8ed` and candidate `a54700c1a` in baseline,
+candidate, candidate, baseline order at each setting. All four runs at
+250 ms returned unknown in about 252–253 ms. At 1,000 ms the reports
+fell from about 1.707 s to 1.001 s. At 3,000 ms they fell from about
+3.605 s to 3.001 s. All eight decided reports still returned
+uncertified UNSAT. This comparison concerns the quantified retry on
+one input. The separate Lean reconstruction costs remain.
+See the [raw pairs](../../../bench-results/solver-review-c/joint/stack-abc-evidence/induction-budget-abis.tsv).

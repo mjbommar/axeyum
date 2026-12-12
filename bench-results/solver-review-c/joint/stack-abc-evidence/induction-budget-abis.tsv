@@ -1,0 +1,13 @@
+build	budget_ms	mode	path	elapsed_ns	result
+baseline	250	report	corpus/regression/uflia_induction/guarded_parity_range.smt2	252331902	unknown
+candidate	250	report	corpus/regression/uflia_induction/guarded_parity_range.smt2	253110112	unknown
+candidate	250	report	corpus/regression/uflia_induction/guarded_parity_range.smt2	252955621	unknown
+baseline	250	report	corpus/regression/uflia_induction/guarded_parity_range.smt2	252088734	unknown
+baseline	1000	report	corpus/regression/uflia_induction/guarded_parity_range.smt2	1707908988	unsat-uncertified
+candidate	1000	report	corpus/regression/uflia_induction/guarded_parity_range.smt2	1001084764	unsat-uncertified
+candidate	1000	report	corpus/regression/uflia_induction/guarded_parity_range.smt2	1001364464	unsat-uncertified
+baseline	1000	report	corpus/regression/uflia_induction/guarded_parity_range.smt2	1706379097	unsat-uncertified
+baseline	3000	report	corpus/regression/uflia_induction/guarded_parity_range.smt2	3606233070	unsat-uncertified
+candidate	3000	report	corpus/regression/uflia_induction/guarded_parity_range.smt2	3001399981	unsat-uncertified
+candidate	3000	report	corpus/regression/uflia_induction/guarded_parity_range.smt2	3001360529	unsat-uncertified
+baseline	3000	report	corpus/regression/uflia_induction/guarded_parity_range.smt2	3604721539	unsat-uncertified
