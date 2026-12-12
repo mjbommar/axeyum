@@ -167,6 +167,29 @@ impl<'a> Admission<'a> {
         }
         Ok(Value::Seq(output))
     }
+    fn sequence_equality(&mut self, left: &[Value], right: &[Value]) -> Result<(), IrError> {
+        let mut work = 1_u64;
+        let mut bytes = 128_u64;
+        if left.len() == right.len() {
+            for (left, right) in left.iter().zip(right) {
+                let span = value_bits(left)?
+                    .checked_add(value_bits(right)?)
+                    .ok_or_else(|| limit(Limit::Work))?;
+                work = work
+                    .checked_add(span.checked_mul(span).ok_or_else(|| limit(Limit::Work))?)
+                    .ok_or_else(|| limit(Limit::Work))?;
+                bytes = bytes
+                    .checked_add(
+                        span.checked_div(8)
+                            .and_then(|n| n.checked_add(128))
+                            .and_then(|n| n.checked_mul(8))
+                            .ok_or_else(|| limit(Limit::Storage))?,
+                    )
+                    .ok_or_else(|| limit(Limit::Storage))?;
+            }
+        }
+        self.charge(work, bytes, 1)
+    }
     pub(super) fn division_lookup(&mut self, assignment: &Assignment) -> Result<(), IrError> {
         if !self.bounded_mode() {
             return Ok(());
@@ -214,6 +237,12 @@ impl<'a> Admission<'a> {
         if matches!(op, Op::FpFromBits { .. } | Op::RoundingModeFromBits) {
             return self.canonical_copy(&values[0], sort).map(Some);
         }
+        if matches!(op, Op::Eq)
+            && let [Value::Seq(left), Value::Seq(right)] = values
+        {
+            self.sequence_equality(left, right)?;
+            return Ok(None);
+        }
         if matches!(op, Op::Ite) {
             let selected = if values[0].as_bool().expect("typed ITE condition") {
                 &values[1]
@@ -247,7 +276,14 @@ impl<'a> Admission<'a> {
                 Some(exponent) if exponent < 0 => 0,
                 _ => bits,
             },
-            Sort::Int | Sort::Real | Sort::Seq(_) => bits,
+            Sort::Seq(_) => 0,
+            Sort::Int if matches!(op, Op::SeqLen) => match &values[0] {
+                Value::Seq(elements) => {
+                    u64::from(usize::BITS - elements.len().leading_zeros()).max(1)
+                }
+                _ => bits,
+            },
+            Sort::Int | Sort::Real => bits,
             _ => return Err(IrError::Unsupported("unadmitted scalar result sort")),
         };
         let span = bits.checked_add(output).ok_or_else(|| limit(Limit::Work))?;
@@ -531,6 +567,47 @@ mod tests {
             crate::eval_scalar_admitted(&arena, term, &assignment, &mut denied),
             Err(IrError::AdmissionLimited(Limit::Storage))
         ));
+    }
+
+    #[test]
+    fn admitted_sequence_payload_is_not_a_numeric_component_and_memo_hits_admit_copying() {
+        let mut arena = TermArena::new();
+        let symbol = arena.declare("long_text", Sort::string()).unwrap();
+        let variable = arena.var(symbol);
+        let joined = arena.seq_concat(variable, variable).unwrap();
+        let length = arena.seq_len(joined).unwrap();
+        let equal = arena.eq(joined, joined).unwrap();
+        let mut assignment = Assignment::new();
+        assignment.set(
+            symbol,
+            Value::Seq(vec![
+                Value::Bv {
+                    width: 18,
+                    value: 65
+                };
+                1024
+            ]),
+        );
+        let mut memo = std::collections::HashMap::new();
+        let mut budget = Budget::new(Limits::default());
+        for root in [joined, length, equal] {
+            let expected = crate::eval(&arena, root, &assignment).unwrap();
+            let actual =
+                crate::eval_with_memo_admitted(&arena, root, &assignment, &mut memo, &mut budget)
+                    .unwrap();
+            assert_eq!(actual, expected);
+        }
+        assert_eq!(memo.get(&length), Some(&Value::Int(2048)));
+        let before = memo.len();
+        let mut denied = Budget::new(Limits {
+            work: 0,
+            ..Limits::default()
+        });
+        assert!(matches!(
+            crate::eval_with_memo_admitted(&arena, joined, &assignment, &mut memo, &mut denied),
+            Err(IrError::AdmissionLimited(Limit::Work))
+        ));
+        assert_eq!(memo.len(), before);
     }
 
     #[test]

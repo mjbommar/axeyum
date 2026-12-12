@@ -121,30 +121,24 @@ Node/Chromium and430 UI PASS; independent2449 product/33 runtime source,
 artifact, stage-log and local release package consistency audit PASS. Controls
 completed; independent control audit pending. ADR6140/6240.
 
-Native remainder2657da48e:full84 FP/Clippy PASS. Bounded residues replace large
-exponent alignment and symbolic exponent-span loops. Focused tests cover exact
-values, tiny exhaustive pairs, deterministic integer-reference pairs and host
-comparisons; ADR6340/6440. Typed fp_remainder now added with native F16/F32/F64
-format boundary and explicit width/node/depth admission; structural tests PASS.
-Focused3 PASS including original query replay and construction-limit declines.
-Full binding320/FP+WASM Clippy PASS; ADR6540. Corrected cf70 remainder:
-both29609 Node/Chromium and430 UI PASS. Independent2483 selected product/34
-runtime source/artifact/log/package audit PASS. Parity control and independent
-exact-edit/population audit PASS. Native min/max explicit signs full86/focused2/Clippy PASS; ADR6640. Typed
-fp_select committed9027:full binding323/FP+WASM Clippy PASS, projection/replay
-covered. Frozen9027 debug build/targetClippy PASS; debug runtime14696 running,
-release building;35-file authority prospective29711/430. No portable select pass.
-Flat-sequence admitted evaluator foundation added, ADR6740:copy/concat reserves
-slots and per-element copies before growth. Earlier153 IR tests/Clippy PASS;
-enriched6-family full153/Clippy PASS (9.26s);
-typed strings and model projection remain next.
+Remainder cf70 both29609 Node/Chromium+430 UI and independent source/artifact
+audit PASS; native FP84/binding320/Clippy and parity control PASS. ADR6340/6440/6540.
+
+Min/max9027 both29711 Node/Chromium+430 UI PASS; independent2484 selected
+product/35 runtime/artifact/log/package audit PASS. Native FP86/binding323/Clippy
+PASS. Sequence5459 full153 IR/Clippy PASS; two removed reservations eachkill1,
+independent exact-edit/population audit PASS.
+Typed strings (ADR6840):exact code points,balanced literals,concat,length,
+variables,assigned/model replay. Current IR154 and binding327 PASS; IR/solver/
+WASM all-target Clippy PASS. Native search found a Seq panic in optional encoding
+cost measurement; canonical sort preflight fixes it (ADR6940), focused1 PASS.
+Full solver/frontier14012 running; frontdoor/workspace gates remain required.
+Shared148 string runtime assertions syntax PASS; prospective29859/430.
+Portable strings and isolated cost-guard control pending.
 
 
-Previous543b completion frame passed native/portable gates and audits; records
-and ADR5940/6040 are in lane notes.
-
-Earlier named/rational/integer/conversion/arithmetic/scalar frames and evidence
-are recorded in lane notes. Finite tests do not establish universal coverage.
+Earlier scalar/function/model and FP portable frames are recorded in lane notes.
+Finite tests do not establish universal coverage.
 
 Merge hygiene available checks PASS; shape-duplicates/kernel projection
 unavailable, pinned inventory has no subject. Frozen aac full solver2011 PASS,
@@ -153,7 +147,7 @@ failure. Later frontdoor/frontier/ledger stages not run. Main ledger replay
 failed; three timeouts unresolved. Historical gates do not validate current code.
 Final-source aggregate gates remain incomplete.
 
-Next: FP-to-Real bridge/controls; remaining FP/remainder, sorts, rewrites/lifting,
+Next: strings portable/solver gates; remaining sorts, rewrites/lifting,
 kernel/CAS/consumers and integration. No push/deployment/full parity/coverage-
 percent claim. Resource accounts are logical, not hard heap/time guarantees.
 [Evidence](docs/plan/notes/wasm-topdown.md).

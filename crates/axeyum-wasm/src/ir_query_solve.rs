@@ -56,6 +56,13 @@ impl Options {
 }
 fn reserve(value: &NativeValue, total: &mut u64) -> Result<(), Failure> {
     let bits = match value {
+        NativeValue::Seq(elements) => {
+            if elements.len() > strings::MAX_ELEMENTS as usize {
+                return Err(Failure::Resource("ir_string_length_limit"));
+            }
+            18 * u64::try_from(elements.len())
+                .map_err(|_| Failure::Resource("query_model_storage_limit"))?
+        }
         NativeValue::Bool(_) => 1,
         NativeValue::Bv { width, .. } => u64::from(*width),
         NativeValue::WideBv(value) => u64::from(value.width()),
@@ -68,7 +75,7 @@ fn reserve(value: &NativeValue, total: &mut u64) -> Result<(), Failure> {
         NativeValue::RealAlgebraic(value) => return algebraic::reserve(value, total),
         _ => return Err(Failure::Resource("query_model_sort_not_projected")),
     };
-    if bits > u64::from(MAX_WIDTH) {
+    if !matches!(value, NativeValue::Seq(_)) && bits > u64::from(MAX_WIDTH) {
         return Err(Failure::Resource("query_model_precision_limit"));
     }
     *total = total.saturating_add(bits);
@@ -97,6 +104,9 @@ pub(super) fn literal(
     }
     let refused = |_| Failure::Resource("query_model_projection_admission_limit");
     Ok(match value {
+        value @ NativeValue::Seq(_) => Literal::String {
+            code_points: strings::points(value)?,
+        },
         NativeValue::Bool(value) => {
             allowance.admit_boundary(1, 128, 1).map_err(refused)?;
             Literal::Bool { value: *value }
@@ -378,6 +388,11 @@ mod tests {
         let wide_bits = format!("1{}", "0".repeat(128));
         let mut fixtures = fixtures.to_vec();
         fixtures.push((
+            json!({"op":"string_variable","name":"text"}),
+            json!({"op":"string","code_points":[0,65,55296,196607]}),
+            json!({"kind":"string","code_points":[0,65,55296,196607]}),
+        ));
+        fixtures.push((
             json!({"op":"bit_vector_variable","name":"wide","width":129}),
             json!({"op":"bit_vector","bits":wide_bits}),
             json!({"kind":"bit_vector","bits":wide_bits}),
@@ -617,6 +632,68 @@ mod tests {
 #[cfg(test)]
 mod function_model_tests {
     use super::*;
+    #[test]
+    fn string_models_project_and_replay_exact_code_points_including_empty() {
+        for code_points in [vec![], vec![0_u32, 65, 0xd800, 0x0002_ffff]] {
+            let source: Source = serde_json::from_value(json!({
+                "construction_limits":ConstructionLimits::capabilities()["ceilings"],"nodes":[
+                {"op":"string_variable","name":"text"},{"op":"string","code_points":code_points},
+                {"op":"binary","kind":"eq","lhs":0,"rhs":1}],"assertions":[{"node":2}]}))
+            .unwrap();
+            let digest = crate::byte_digest(&serde_json::to_vec(&source).unwrap());
+            let shapes =
+                admit_with_limits(&source.nodes, &[], source.construction_limits.unwrap()).unwrap();
+            let mut arena = TermArena::new();
+            let mut terms = Vec::new();
+            for node in source.nodes.iter().cloned() {
+                terms.push(node.native(&mut arena, &terms).unwrap());
+            }
+            let symbol = arena.find_symbol("text").unwrap();
+            let mut model = Model::new();
+            model.set(
+                symbol,
+                NativeValue::Seq(
+                    code_points
+                        .iter()
+                        .map(|point| NativeValue::Bv {
+                            width: 18,
+                            value: u128::from(*point),
+                        })
+                        .collect(),
+                ),
+            );
+            let dag = OwnedDag {
+                arena,
+                terms,
+                shapes,
+            };
+            let mut budget = axeyum_ir::poly_big::admitted::Budget::new(Default::default());
+            let ProjectedModel {
+                bindings,
+                divisions,
+                functions,
+                wire,
+            } = projection(&source, &dag, &model, &mut budget).unwrap();
+            assert_eq!(
+                wire["bindings"][0]["value"],
+                json!({"kind":"string","code_points":code_points})
+            );
+            let result = execute_in(
+                source,
+                Policy::Full,
+                Some(bindings),
+                divisions,
+                Some(digest.clone()),
+                None,
+                functions,
+                &mut budget,
+            )
+            .unwrap();
+            assert_eq!(result["status"], "verified", "{result}");
+            assert_eq!(result["source_sha256"], digest);
+        }
+    }
+
     #[test]
     fn nullary_fp_selection_models_project_and_replay() {
         let mut source: Source = serde_json::from_value(json!({

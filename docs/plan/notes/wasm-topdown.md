@@ -2265,3 +2265,71 @@ model projection remain required. No new string browser API claimed.
 Final enriched sequence source full153 IR tests PASS,0failed/ignored/filtered,
 9.26s; all-targetIRClippy PASS,51823 terminal0. These native IR gates do not
 validate workspace consumers or yet-unimplemented typed string codecs.
+
+### 2026-12-12 typed string boundary WIP
+
+Previous turn committed5459ff2f0 native sequence admission (verified7files).
+Min/max9027 both portable profiles29711Node/Chromium+430UI now PASS; independent
+2484 selected product/35 runtime file, raw/glue/log/count/package audit PASS.
+Sequence storage1132 baseline1 and2 isolated removed guards eachkill1 intended
+test; independent exact-edit/source/log/population audit PASS at5459.
+
+ADR6840: typed String(code_points),StringVariable,StringConcat,StringLength,
+exact0..=0x2ffff codec including surrogates; native Seq(BV18), balanced literal
+construction, separate sequence-length/retained-payload shape fields,4k materialized
+length admission and assigned-shape recomputation. Generic ITE carries max string
+length; Eq/ITE retain native sort checking. Query literal/matching/variable lookup
+and model projection include strings; functions remain scalar-only in this slice.
+String-bearing direct builds use native admitted shared memo. Added public native
+eval_with_memo_admitted with arena/assignment/budget contract; scalar entry delegates.
+Sequence output vectors have no numeric component precision; lengths use integer
+length bits, equality sums per-element comparison work. Native test covers1024
+assigned chars/doubling,shared memo and zero-work cache-hit decline. Full154 IR
+and Clippy99338 PASS (9.10s).
+
+Initial binding compile50135 found missing leaf reference arms; corrected String/
+StringVariable references. First v2/v3 builds compiling dependencies/solver; v3
+21460 focused3 includes exact NUL/surrogate/non-BMP/alphabet points,balanced native
+structure/evaluation through4096points,assigned replay and materialized doubling
+admission. No focused result yet. Full binding/IR+WASM Clippy67767 queued before
+projection test was added. Projection4137 now queued for exact and empty string
+models replay/digest; need newer full population after it. Existing exact node
+capability expectation updated; JS syntax PASS. User guide appended; no string
+runtime module or portable pass yet. Product edits and ADR uncommitted.
+
+### 2026-12-12 string search exposed native preprocessing cost-probe panic
+
+Focused strings21460 PASS:3tests,324filtered,0.26s. Literal structure/evaluation
+includes4096points. Projection4137 PASS:1test,326filtered,0.35s, exact and empty
+models replay original digest. First full327 run325pass/2fail: advertised binding
+population fixtures omitted string. Added real fixtures, preserving full expected
+population checks; v2 full326pass/1fail now reaches native string search panic.
+Backtrace25830 identifies auto::reduction_shrinks_encoding -> lower_terms ->
+lower_symbol Seq unreachable. No wrong SAT/UNSAT verdict observed.
+
+ADR6940 adds canonical axeyum_bv::first_unsupported_sort preflight to the optional
+cost probe's existing feature/deadline screen, on both original/reduced terms.
+Native regression covers Seq both directions plus actual supported Boolean
+positive/negative cost comparisons. Native solver focused71921 compiling;
+updated binding full327/IR+solver+WASM Clippy38337 started, log
+strings-full-native-v3.log. All solver/full, frontier/workspace gates required
+for dispatch edit remain outstanding. Old v1/v2 failures retained.
+Updated JS advertised binding-kind expectation to include string; syntax PASS.
+No shared string runtime module yet. Product edits/ADRs6840+6940 uncommitted.
+
+### 2026-12-12 string native checkpoint ready
+
+Corrected full binding327 PASS,0failed/ignored/filtered,6.31s; IR/solver/WASM
+all-target Clippy full features PASS,37950 terminal0. Includes strengthened
+assigned4096+tail overflow and4097literal refusal cases. Native IR154/Clippy
+PASS remains current. Cost probe71921 focused1 PASS,2011filtered,0.22s.
+Full solver/full then progress_frontier controller14012 live; source Rust frozen
+since it started. Required string frontdoor/workspace gates still outstanding.
+
+Added checkStrings shared runtime module, prospective148 assertions:3capability,
+5exact cases*4=20,balanced1000literal3,3assignment states*2=6,2search models*4=8,
+literal/codec bounds4,doubling2,reduced accounts4,ITE2,32reference concat/length
+cases*3=96. Combined29859=29711+148/UI430; no portable execution yet. JS syntax
+checks PASS, exact node and binding-kind population expectations updated. Native
+string search observed successful current replay; no claim for every string
+operator/workflow. Runtime/build/control source authority remains next.

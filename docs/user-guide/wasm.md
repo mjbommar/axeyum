@@ -1027,3 +1027,18 @@ as nullary completion functions. Supply their interpretations through the same
 named-function model interface used by FP conversions; changing an interpretation
 changes replayed zero signs. The adapter delegates ordering and NaN handling to
 native min/max. Portable validation of this addition is pending.
+
+Typed strings use `{"op":"string","code_points":[65,0,55296]}` and
+`{"op":"string_variable","name":"s"}`. Code points are exact integers from
+0 through 196607, matching the native SMT alphabet, including surrogate values.
+Use `string_concat` with `lhs`/`rhs` and `string_length` with `arg`; equality and
+conditional selection use the generic typed nodes. Query assignments and model
+values use `{"kind":"string","code_points":[...]}`. No Unicode normalization
+or host string conversion occurs.
+
+Construction and assigned values are admitted before use. Materialized strings
+are limited to 4096 elements, with cumulative construction/evaluation limits
+also applying. An unassigned symbol's mathematical domain is unrestricted;
+resource declines do not assert a length bound. Balanced literal construction
+keeps native DAG depth logarithmic. String-bearing direct builds share one native
+admitted evaluation memo. Portable validation of these new nodes is pending.

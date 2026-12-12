@@ -78,7 +78,8 @@ pub use bits::{
 };
 pub use error::IrError;
 pub use eval::{
-    Assignment, DtSelectWitness, eval, eval_scalar_admitted, eval_with_memo, well_founded_default,
+    Assignment, DtSelectWitness, eval, eval_scalar_admitted, eval_with_memo,
+    eval_with_memo_admitted, well_founded_default,
 };
 pub use fast_map::{FastMap, FastSet};
 pub use fmt::render;

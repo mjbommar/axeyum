@@ -394,11 +394,32 @@ pub fn eval_scalar_admitted(
     budget: &mut crate::poly_big::admitted::Budget,
 ) -> Result<Value, IrError> {
     let mut memo: FastMap<TermId, Value> = FastMap::default();
+    eval_with_memo_admitted(arena, term, assignment, &mut memo, budget)
+}
+
+/// Evaluate supported scalar/flat-sequence terms with caller-owned memo storage.
+/// The memo must belong to this arena and assignment. Invalidate every dependent
+/// entry before changing an assignment, as for [`eval_with_memo`]. Keep one
+/// cumulative budget while populating and reusing the memo; cache hits still
+/// admit result copying. A declined call may retain valid intermediate entries.
+///
+/// # Errors
+/// Returns native evaluation errors or admission exhaustion before growth.
+///
+/// # Panics
+/// Term and memo handles must belong to the arena.
+pub fn eval_with_memo_admitted<S: std::hash::BuildHasher>(
+    arena: &TermArena,
+    term: TermId,
+    assignment: &Assignment,
+    memo: &mut HashMap<TermId, Value, S>,
+    budget: &mut crate::poly_big::admitted::Budget,
+) -> Result<Value, IrError> {
     eval_in(
         arena,
         term,
         assignment,
-        &mut memo,
+        memo,
         &mut Admission::bounded(budget),
     )
 }

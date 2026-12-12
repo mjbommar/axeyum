@@ -242,6 +242,19 @@ fn parse(value: &Literal, budget: &mut Budget) -> Result<NativeValue, Failure> {
                 NativeValue::WideBv(value)
             }
         }
+        Literal::String { code_points } => {
+            strings::validate(code_points)?;
+            charge(code_points.len(), budget)?;
+            NativeValue::Seq(
+                code_points
+                    .iter()
+                    .map(|point| NativeValue::Bv {
+                        width: 18,
+                        value: u128::from(*point),
+                    })
+                    .collect(),
+            )
+        }
         Literal::AlgebraicReal { .. } => return Err(input("algebraic import invariant")),
     })
 }

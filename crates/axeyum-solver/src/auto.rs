@@ -4797,6 +4797,9 @@ fn reduction_shrinks_encoding(
                 && !f.has_function
                 && !f.has_uninterpreted_sort
                 && !f.has_array
+                // Use the lowerer's sort authority too: theory flags alone do
+                // not cover sequence sorts produced by typed/native consumers.
+                && axeyum_bv::first_unsupported_sort(arena, terms).is_none()
         })
     };
     if !bit_blastable(original) || !bit_blastable(reduced) {
@@ -14597,6 +14600,42 @@ mod tests {
 
     use super::route_ownership::constructs;
     use super::*;
+
+    #[test]
+    fn encoding_cost_probe_uses_native_sort_preflight() {
+        let mut arena = TermArena::new();
+        let symbol = arena.declare("text", Sort::string()).unwrap();
+        let text = arena.var(symbol);
+        let empty = arena.seq_empty(axeyum_ir::ArraySortKey::BitVec(18));
+        let sequence_goal = arena.eq(text, empty).unwrap();
+        let truth = arena.bool_const(true);
+        assert!(reduction_shrinks_encoding(
+            &mut arena,
+            &[sequence_goal],
+            &[truth],
+            None
+        ));
+        assert!(reduction_shrinks_encoding(
+            &mut arena,
+            &[truth],
+            &[sequence_goal],
+            None
+        ));
+        // A supported query still performs a real cost comparison.
+        let boolean = arena.bool_var("p").unwrap();
+        assert!(!reduction_shrinks_encoding(
+            &mut arena,
+            &[truth],
+            &[boolean],
+            None
+        ));
+        assert!(reduction_shrinks_encoding(
+            &mut arena,
+            &[boolean],
+            &[truth],
+            None
+        ));
+    }
 
     // -----------------------------------------------------------------------
     // ADR-2114: `prove_unsat_by_mbqi_reporting`'s loop-entry flag.
