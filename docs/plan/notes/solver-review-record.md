@@ -1795,3 +1795,34 @@ source rejection status and proof export status. The validation
 summary still reports 73 verified, eight unfaithful and seven bare
 UNSAT results, with 19 exports. The 33 clausal controls in that
 summary are the previous exact-subject run.
+
+## Cargo build surfaces at 8fc6e5f4e
+
+The [reproducible Cargo census](../../../bench-results/solver-review-c/joint/build-surfaces.json.gz)
+lists 27 workspace crates and 923 targets. These include 603 tests,
+260 examples, 18 benches, 16 binaries and 26 library or procedural
+macro targets. The target records carry source paths and required
+features. Rebuild with `python3 scripts/solver-review-build-surfaces.py`
+from the repository root. The file inventory still reconciles 2,356
+Rust paths. Targets and source files are distinct populations.
+
+The five standalone manifests are the CAS capability harness, the
+renderer and three MIR fixtures. The CAS harness links the workspace
+solver with `full`. The renderer is a separate package. The MIR
+contract fixture links `axeyum-verify`. The other MIR fixtures supply
+compiler-lowering inputs. Root workspace build results cannot be
+applied to any of these five as standalone package results.
+
+| Locked dependency graph | Normal and build packages |
+|---|---:|
+| Native solver default | 18 |
+| Native solver with only `full` | 44 |
+| Native solver all features | 161 |
+| Python binding package default | 56 |
+| Wasm binding package default on wasm32 | 55 |
+
+Z3 0.20.0, z3-sys 0.11.0 and cc 1.2.63 occur in the all-features graph.
+They are absent from the other four graphs above. The census records
+Cargo resolution for these exact feature and target selections. It
+does not measure compile cost, activate required features for every
+target, or establish runtime coverage.
