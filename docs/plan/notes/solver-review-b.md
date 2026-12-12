@@ -855,3 +855,23 @@ web module on loopback in headless Chromium. Each runtime passed
 The [build digests and results](../../../bench-results/solver-review-20261212/b/wasm-scope.txt)
 record the browser and Node versions. This covers the actual Wasm
 binding and its JSON responses on those two runtimes.
+
+### Structured unknown reasons across bindings
+
+The [Wasm replay](../../../bench-results/solver-review-20261212/b/wasm-unknown-reasons.txt)
+of `552b5b85c` passed 30,406 checks each in Node and Chromium.
+Real Wasm executions exercised the timeout and incomplete reason fields.
+The host binding tests serialized all seven kinds. The strict trace
+reader tests verify their spelling against the Rust source.
+A synthetic serialization check establishes vocabulary, while the
+real runtime cases establish production behavior for two kinds.
+
+Python SMT-LIB direct and session queries now retain the same wire
+kind and raw diagnostic text. Decided results have no reason.
+The existing Python detail strings and response kinds are preserved.
+These fields expose observed solver classifications. They do not
+convert a refusal or incomplete result into a training signal.
+
+The release Python build passed 78 tests, including a real zero-budget
+query through both interfaces and controls for SAT and command error.
+The stub generator and imported-extension signature check also passed.

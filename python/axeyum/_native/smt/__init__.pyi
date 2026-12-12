@@ -59,6 +59,16 @@ class Outcome:
         The classified `unknown` reason, rendered; empty for a decided query.
         """
     @property
+    def reason_kind(self) -> typing.Optional[builtins.str]:
+        r"""
+        Stable solver reason kind for an unknown result, otherwise `None`.
+        """
+    @property
+    def reason_detail(self) -> typing.Optional[builtins.str]:
+        r"""
+        Diagnostic text for an unknown result, otherwise `None`.
+        """
+    @property
     def model(self) -> dict:
         r"""
         The satisfying assignment, `{declared name: value}`, in declaration
@@ -119,6 +129,16 @@ class Response:
     def status(self) -> typing.Optional[builtins.str]:
         r"""
         The verdict, for a `"check-sat"` response.
+        """
+    @property
+    def reason_kind(self) -> typing.Optional[builtins.str]:
+        r"""
+        Stable solver reason kind for an unknown result, otherwise `None`.
+        """
+    @property
+    def reason_detail(self) -> typing.Optional[builtins.str]:
+        r"""
+        Diagnostic text for an unknown result, otherwise `None`.
         """
     @property
     def text(self) -> typing.Optional[builtins.str]:

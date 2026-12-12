@@ -29,8 +29,8 @@ use axeyum_solver::smtlib::{
     solve_smtlib_with_model,
 };
 use axeyum_solver::{
-    BitLoweringMode, CheckResult, Model, SmtLibResponse, SolverConfig, SolverError, check_model,
-    solve_smtlib_session,
+    BitLoweringMode, CheckResult, Model, SmtLibResponse, SolverConfig, SolverError, UnknownReason,
+    check_model, solve_smtlib_session,
 };
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList, PyModule};
@@ -154,6 +154,7 @@ pub struct Outcome {
     logic: Option<String>,
     expected_status: Option<String>,
     detail: String,
+    reason: Option<UnknownReason>,
     model: Py<PyDict>,
     replay: Option<ReplayState>,
     replay_unavailable: Option<String>,
@@ -188,6 +189,18 @@ impl Outcome {
     #[getter]
     fn detail(&self) -> &str {
         &self.detail
+    }
+
+    /// Stable solver reason kind for an unknown result, otherwise `None`.
+    #[getter]
+    fn reason_kind(&self) -> Option<&'static str> {
+        self.reason.as_ref().map(|reason| reason.kind.wire_name())
+    }
+
+    /// Diagnostic text for an unknown result, otherwise `None`.
+    #[getter]
+    fn reason_detail(&self) -> Option<&str> {
+        self.reason.as_ref().map(|reason| reason.detail.as_str())
     }
 
     /// The satisfying assignment, `{declared name: value}`, in declaration
@@ -325,6 +338,7 @@ fn solve(
         logic,
         expected_status,
         detail,
+        reason,
         replay,
         replay_unavailable,
         named,
@@ -335,6 +349,7 @@ fn solve(
         logic,
         expected_status,
         detail,
+        reason,
         model: model_dict(py, &named)?.unbind(),
         replay,
         replay_unavailable,
@@ -450,6 +465,7 @@ fn least_witness(
         logic,
         expected_status,
         detail,
+        reason,
         replay,
         replay_unavailable,
         named,
@@ -461,6 +477,7 @@ fn least_witness(
             logic,
             expected_status,
             detail,
+            reason,
             model: model_dict(py, &named)?.unbind(),
             replay,
             replay_unavailable,
@@ -479,6 +496,7 @@ struct Finished {
     logic: Option<String>,
     expected_status: Option<String>,
     detail: String,
+    reason: Option<UnknownReason>,
     replay: Option<ReplayState>,
     replay_unavailable: Option<String>,
     named: Vec<(String, Value)>,
@@ -486,11 +504,14 @@ struct Finished {
 
 /// Turns one [`SmtLibSolved`] into the parts an [`Outcome`] is built from.
 fn finish(mut solved: SmtLibSolved) -> Finished {
-    let (status, detail) = match &solved.outcome.result {
-        CheckResult::Sat(_) => ("sat", String::new()),
-        CheckResult::Unsat => ("unsat", String::new()),
-        CheckResult::Unknown(reason) => ("unknown", format!("{reason:?}")),
+    let status = verdict_name(&solved.outcome.result);
+    let reason = match &solved.outcome.result {
+        CheckResult::Unknown(reason) => Some(reason.clone()),
+        _ => None,
     };
+    let detail = reason
+        .as_ref()
+        .map_or_else(String::new, |reason| format!("{reason:?}"));
     let logic = solved.outcome.logic.take();
     let expected_status = solved.outcome.expected_status.take();
     let (replay, replay_unavailable, named) = if status == "sat" {
@@ -527,6 +548,7 @@ fn finish(mut solved: SmtLibSolved) -> Finished {
         logic,
         expected_status,
         detail,
+        reason,
         replay,
         replay_unavailable,
         named,
@@ -855,6 +877,7 @@ pub struct Response {
     status: Option<&'static str>,
     values: Option<Py<PyList>>,
     command: Option<String>,
+    reason: Option<UnknownReason>,
 }
 
 #[cfg_attr(feature = "stub-gen", pyo3_stub_gen::derive::gen_stub_pymethods)]
@@ -871,6 +894,18 @@ impl Response {
     #[getter]
     fn status(&self) -> Option<&'static str> {
         self.status
+    }
+
+    /// Stable solver reason kind for an unknown result, otherwise `None`.
+    #[getter]
+    fn reason_kind(&self) -> Option<&'static str> {
+        self.reason.as_ref().map(|reason| reason.kind.wire_name())
+    }
+
+    /// Diagnostic text for an unknown result, otherwise `None`.
+    #[getter]
+    fn reason_detail(&self) -> Option<&str> {
+        self.reason.as_ref().map(|reason| reason.detail.as_str())
     }
 
     /// The response payload as text, when it has one.
@@ -939,6 +974,10 @@ fn session(py: Python<'_>, script: &str, timeout_ms: u64) -> PyResult<Vec<Respon
                     status: Some(verdict_name(&result)),
                     values: None,
                     command: None,
+                    reason: match result {
+                        CheckResult::Unknown(reason) => Some(reason),
+                        _ => None,
+                    },
                 },
                 SmtLibResponse::Model(text) => Response {
                     kind: "model",
@@ -946,6 +985,7 @@ fn session(py: Python<'_>, script: &str, timeout_ms: u64) -> PyResult<Vec<Respon
                     status: None,
                     values: None,
                     command: None,
+                    reason: None,
                 },
                 SmtLibResponse::Values(pairs) => Response {
                     kind: "values",
@@ -953,6 +993,7 @@ fn session(py: Python<'_>, script: &str, timeout_ms: u64) -> PyResult<Vec<Respon
                     status: None,
                     values: Some(PyList::new(py, pairs)?.unbind()),
                     command: None,
+                    reason: None,
                 },
                 SmtLibResponse::UnsatCore(names) => Response {
                     kind: "unsat-core",
@@ -960,6 +1001,7 @@ fn session(py: Python<'_>, script: &str, timeout_ms: u64) -> PyResult<Vec<Respon
                     status: None,
                     values: Some(PyList::new(py, names)?.unbind()),
                     command: None,
+                    reason: None,
                 },
                 SmtLibResponse::Proof(text) => Response {
                     kind: "proof",
@@ -967,6 +1009,7 @@ fn session(py: Python<'_>, script: &str, timeout_ms: u64) -> PyResult<Vec<Respon
                     status: None,
                     values: None,
                     command: None,
+                    reason: None,
                 },
                 SmtLibResponse::Echo(text) => Response {
                     kind: "echo",
@@ -974,6 +1017,7 @@ fn session(py: Python<'_>, script: &str, timeout_ms: u64) -> PyResult<Vec<Respon
                     status: None,
                     values: None,
                     command: None,
+                    reason: None,
                 },
                 SmtLibResponse::Assertions(texts) => Response {
                     kind: "assertions",
@@ -981,6 +1025,7 @@ fn session(py: Python<'_>, script: &str, timeout_ms: u64) -> PyResult<Vec<Respon
                     status: None,
                     values: Some(PyList::new(py, texts)?.unbind()),
                     command: None,
+                    reason: None,
                 },
                 SmtLibResponse::Unsupported { command, detail } => Response {
                     kind: "unsupported",
@@ -988,6 +1033,7 @@ fn session(py: Python<'_>, script: &str, timeout_ms: u64) -> PyResult<Vec<Respon
                     status: None,
                     values: None,
                     command: Some(command),
+                    reason: None,
                 },
                 SmtLibResponse::Error { command, message } => Response {
                     kind: "error",
@@ -995,6 +1041,7 @@ fn session(py: Python<'_>, script: &str, timeout_ms: u64) -> PyResult<Vec<Respon
                     status: None,
                     values: None,
                     command: Some(command),
+                    reason: None,
                 },
                 SmtLibResponse::Success => Response {
                     kind: "success",
@@ -1002,6 +1049,7 @@ fn session(py: Python<'_>, script: &str, timeout_ms: u64) -> PyResult<Vec<Respon
                     status: None,
                     values: None,
                     command: None,
+                    reason: None,
                 },
             })
         })

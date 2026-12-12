@@ -749,3 +749,23 @@ def test_wide_packed_string_model_and_replay_agree() -> None:
     assert outcome.status == "sat"
     assert outcome.model["x"] == word
     assert outcome.replay()
+
+
+def test_text_and_session_unknown_keep_structured_solver_reason() -> None:
+    source = "(declare-const x Int)(assert (> x 0))(check-sat)"
+    direct = smt.solve(source, timeout_ms=0)
+    [session] = smt.session(source, timeout_ms=0)
+    assert direct.status == session.status == "unknown"
+    assert direct.reason_kind == session.reason_kind == "timeout"
+    assert direct.reason_detail
+    assert session.reason_detail
+    assert session.text is None
+    for decided in (smt.solve("(check-sat)"), smt.session("(check-sat)")[0]):
+        assert decided.status == "sat"
+        assert decided.reason_kind is None
+        assert decided.reason_detail is None
+
+    [command_error] = smt.session("(get-model)")
+    assert command_error.kind == "error"
+    assert command_error.reason_kind is None
+    assert command_error.reason_detail is None
