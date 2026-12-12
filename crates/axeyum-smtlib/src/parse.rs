@@ -22359,15 +22359,12 @@ fn apply_parameterized(
                     "(_ to_fp …) bit reinterpret expects exactly one bit-vector operand".to_owned(),
                 ));
             }
-            match arena.sort_of(args[0]) {
-                Sort::BitVec(bw) if bw == eb + sb => arena.fp_from_bits(args[0], eb, sb)?,
-                s => {
-                    return Err(SmtError::Syntax(format!(
-                        "(_ to_fp {eb} {sb}) bit reinterpret expects a BitVec({}), got {s:?}",
-                        eb + sb
-                    )));
-                }
+            if !matches!(arena.sort_of(args[0]), Sort::BitVec(_)) {
+                return Err(SmtError::Syntax(
+                    "(_ to_fp …) bit reinterpret expects a bit-vector operand".to_owned(),
+                ));
             }
+            arena.fp_from_bits(args[0], eb, sb)?
         }
         // Datatype tester `((_ is C) x)` → is `x` built by constructor `C`?
         "is" => {

@@ -116,6 +116,7 @@ measured after it are **not ledger entries** and are listed separately:
 | 2026-12-12 | `5330aae0e`, `4628ddfa9` | Check source decision attribution, reconcile memberships and expose duplicate hashes for data splitting. |
 | 2026-12-12 | `9f6e6581d`, `e53f459e5` | Lift pure UF models after quantified reductions and preserve certified replay across SMT-LIB and Python. |
 | 2026-12-12 | `ed728b291`, `32d782873`, `74e193ff8` | Enforce direct explained resource limits, search shared conjunctions once and report actual finite finder attempts. |
+| 2026-12-12 | SMT-LIB float reinterpretation | Reuse checked IR validation at the textual cast entry point and run the parser integration suite. |
 | 2026-12-12 | Floating-point format admission | Reject malformed IR sort widths consistently across builders and validate valid boundary formats. |
 | 2026-12-12 | `3fbdfbbb9`, `c304e8f42`, `6811b822b`, `beacdcd42` | Reject overflowing DIMACS numbers, compare native BV routes with source controls, preserve symbol namespaces in query keys and honor caller limits across XOR fallback. |
 | 2026-12-12 | `5c6f9ee1d`, `53a6a0c5c`, `17d0f8061`, `d353b1c94` | Check objective rays and remaining budgets, cardinality sorts and MaxSAT witnesses. Require original Horn clauses for multi-predicate refutations. |

@@ -546,3 +546,9 @@ a float as an array component. The constant-array constructor
 now validates its supplied index sort as well. The regression uses
 minimum, standard single-precision and maximum-width controls.
 See [ADR-8456](../../research/09-decisions/adr-8456-validate-floating-sort-widths.md).
+
+The SMT-LIB indexed `to_fp` reinterpretation also added the two widths
+before entering the IR. It now leaves width validation to the same cast
+builder while still requiring a bit-vector operand. The parser controls
+reject overflowing widths, invalid components and a mismatched operand,
+and evaluate the minimum-width control to true.
