@@ -1,7 +1,7 @@
 # Solver review record
 
 Work in progress against [the full checklist](solver-review-checklist.md).
-Baseline `74c93d269`, solver through `590e037d4`. The inventory is a work queue.
+Baseline `74c93d269`, solver through `00fb4e49b`. The inventory is a work queue.
 No whole-system ranking or held-out evaluation has taken place.
 
 ## Scope and coverage
@@ -1041,3 +1041,64 @@ bug615 was Unknown. Across runs three quantified cases change unknown
 kind. Exact SHA-256 cannot isolate semantically related families. No
 holdout, human preferences, independent proof corpus or causal routing
 improvement is established here.
+
+## Lazy bit-vectors, local search and benchmark failures
+
+Reviewed changes from `dd1eb45b6` through `5d06c2eac` and `00fb4e49b`
+with the solver's full feature. See the [three release runs](../../../bench-results/solver-review-20261212/lazy.json).
+The fixture and executable digests belong to the local build. Obtain a new
+block with the following command and repeat the release executable twice.
+
+```sh
+cargo test -p axeyum-solver --features full --release --test lazy_bv_dispatch --test lazy_bv_curated_measure --test pbls -- --include-ignored --nocapture --test-threads=1
+```
+
+| Entrance | Execution and evidence | Decision and regression control |
+|---|---|---|
+| `auto::solve_inner` with lazy enabled | After quantifier processing the QF residual enters `lazy_bv::solve_until` with the outer deadline. The eager calls clear the flag. Quantified handoff retains its lifting obligation. | Preserve opt-in dispatch. The inner route alone does not establish the source verdict. |
+| Mutable `solve_lazy_bv_abstraction` and result-only wrapper | Abstract BV multiply, signed and unsigned divide and remainder, signed mod and optional BV ITE. One fresh variable per distinct operation. A relaxed UNSAT implies UNSAT, with no independent proof here. SAT requires original evaluation. | The old ordinal collided across widths on arena reuse. A user named `!lazy_op_0` lost its assignment after successful internal replay. Both failed independently on the parent. Require the mixed-width, prefix and hidden-operand controls in `lazy_bv_dispatch`. |
+| Read-only entry and `LazyBvBackend` | A disposable arena clone preserves input IDs. The timeout includes clone cost. Remove exactly the fresh IDs disjoint from the input DAG in place, preserving other model components. Record operation counts, rounds, input count and elapsed check time. | Reject non-Boolean input and clear prior statistics. The zero-budget test confirms a timeout before search. The clone and individual evaluation calls remain non-preemptible. |
+| `pbls::solve_local_search` | Seeded assignment search on supported Boolean, small BV and integer terms. Up to 25 tries of 200 + 40 × (variables + assertions) flips. SAT requires all assertions true. No refutations. Unsupported evaluation or exhausted flips yield incomplete. | Clock expiration now reports timeout. The ignored 150-case width-four comparison against Axeyum eager search ran with seed `0x7AB1_C0DE_2468_1357` and checked local SAT models. |
+| `PblsBackend` | Discards the preceding stats before a check, records input count, duration, flips and restarts. | Probe backend regression checks timeout followed by invalid input. No inference about progress from stale counters. |
+| Bench incremental batch and raw profiling | Both construct a cold incremental solver. Batch preprocesses the assertion set. Raw disables preprocessing and asserts in order. | `incremental_stats_are_scoped_to_one_check` checks rejection following a successful solve on both adapters. |
+| Bench `CheckAutoBackend` | Isolates unwind on a disposable clone. A caught panic becomes a backend error counted as solver-error. Ordinary declines stay unsupported. Process aborts still require external isolation. | Controlled unwind and unsupported controls passed. All 49 bench binary tests passed after replacing an obsolete adapter-seed expectation with the native CDCL identity, deterministic policy and Luby default from ADR-1703. |
+
+For H heavy nodes, the loop has at most H+1 eager calls. Refinement adds
+at least one definition on every spurious round or reports a solver error.
+Exact definitions and the substitution memo now survive across rounds within
+one check. A single reusable assertion vector retains traversal order.
+Scanning the operations still costs O(H) per round and eager search repeats.
+In the shared rewriter, a 20,000-level doubled DAG aborted the previous
+recursive substitution on a 256 KiB stack. The iterative traversal keeps one
+frame per active ancestor and one buffer for pending arguments. Each distinct
+visited node is memoized for the fixed substitution. Expected traversal cost
+is linear in visited nodes and edges plus builder costs. Swapped replacements
+remain simultaneous. All 214 rewrite tests including doctests passed.
+
+| Input | Eager ms, three runs | Lazy ms, three runs | Observed evidence |
+|---|---|---|---|
+| mulhs08 | 4030 / 4020 / 4019 | 3956 / 4024 / 4010 | Eager timed out three times. Lazy returned unchecked UNSAT once and timed out twice after refining five operations. |
+| calypto problem 9 | 384 / 866 / 395 | 13 / 26 / 14 | All six SAT models replayed. Two refinements. |
+| stp 22930 | 4009 / 4071 / 4014 | 4029 / 4030 / 4019 | Six timeouts. |
+| Composition | 7 / 10 / 7 | 6 / 6 / 6 | Six SAT replays. No heavy operations. |
+| MobileDevice | 148 / 152 / 153 | 150 / 154 / 152 | Six SAT replays. No heavy operations. |
+
+Fixed eager-first order, concurrent compilation and a four-second cooperative
+limit make these diagnostics unsuitable for rewards. Across the five files
+there were 18 replayed SAT observations, one unchecked UNSAT and 11 timeouts.
+The synthetic independent contradiction also required zero refinements in
+all three runs. The previous harness printed a historical eager label and
+could pass with missing fixtures. A missing file or failed parse now fails
+the requested measurement. Retain both strategies pending a counterbalanced
+comparison with resource and proof checks. Reopen on any replay rejection,
+conflicting verdict or repeated timeout amplification.
+
+At `00fb4e49b`, the locked release solver library with `full` passed
+2,030 tests including reconstruction (five test threads). The local Wasm
+procedure above passed 30,392 runtime checks each in Node and Chromium
+and 430 browser UI checks for each build. Node and browser glue referenced
+identical Wasm bytes within each mode. SHA-256 for the bound Wasm was
+`be109ed2f0416188ce50c78765056466dc0b1f93f0fe57bdf6d37b924736ff95`
+in debug and
+`6c2a1959a01833dfa0fea123158fe5f459846e361ed964d1e2e051ce07cd99db`
+in release. This does not verify a deployed bundle or native parity.
