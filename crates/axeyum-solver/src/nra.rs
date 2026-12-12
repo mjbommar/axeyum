@@ -29,7 +29,7 @@
 //!
 //! Sound in both directions; incomplete. `unknown` is first-class, never wrong.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use axeyum_ir::{
     Assignment, IrError, Op, Rational, Sort, TermArena, TermId, TermNode, Value, eval,
@@ -362,8 +362,12 @@ fn check_with_nra_impl(
     // Cheap, sound sat-witness probe before the heavy relaxation (replay-gated —
     // never a wrong `sat`; see [`sat_witness_probe`]). Closes the unbounded-free-
     // variable `sat` class the branch-and-bound cannot converge on (`issue9164-2`).
-    if let Some(sat @ CheckResult::Sat(_)) = sat_witness_probe(arena, &original) {
+    if let Some(sat @ CheckResult::Sat(_)) = sat_witness_probe(arena, &original, deadline) {
         return Ok(sat);
+    }
+
+    if past_deadline(deadline) {
+        return Ok(timed_out());
     }
 
     // Boolean structure over nonlinear atoms (the flat-conjunction CAD above
@@ -1154,32 +1158,32 @@ fn attach_div_zero_witness(
 
 /// The distinct free `Real`-sorted symbols referenced anywhere in `assertions`,
 /// in ascending [`SymbolId`] order (deterministic — declaration order).
-fn free_real_symbols(arena: &TermArena, assertions: &[TermId]) -> Vec<axeyum_ir::SymbolId> {
-    let mut real_sorts = BTreeSet::new();
-    for (sym, _name, sort) in arena.symbols() {
-        if sort == Sort::Real {
-            real_sorts.insert(sym);
-        }
-    }
+fn free_real_symbols(
+    arena: &TermArena,
+    assertions: &[TermId],
+    deadline: Option<Instant>,
+) -> Option<Vec<axeyum_ir::SymbolId>> {
     let mut found: BTreeSet<axeyum_ir::SymbolId> = BTreeSet::new();
     let mut visited = BTreeSet::new();
     let mut stack: Vec<TermId> = assertions.to_vec();
     while let Some(t) = stack.pop() {
+        if visited.len().is_multiple_of(256) && past_deadline(deadline) {
+            return None;
+        }
         if !visited.insert(t) {
             continue;
         }
         match arena.node(t) {
-            TermNode::Symbol(s) if real_sorts.contains(s) => {
+            TermNode::Symbol(s) if arena.symbol(*s).1 == Sort::Real => {
                 found.insert(*s);
             }
             TermNode::App { args, .. } => {
-                let args = args.clone();
-                stack.extend(args);
+                stack.extend(args.iter().copied());
             }
             _ => {}
         }
     }
-    found.into_iter().collect()
+    Some(found.into_iter().collect())
 }
 
 /// Bounded, sound sat-witness probe: try a small fixed grid of rational
@@ -1203,7 +1207,11 @@ fn free_real_symbols(arena: &TermArena, assertions: &[TermId]) -> Vec<axeyum_ir:
 /// `c=1,s=0` per pair). Every accepted candidate still replays every original
 /// assertion, so the coordinate search can only turn `unknown → sat`, never a
 /// wrong verdict.
-fn sat_witness_probe(arena: &TermArena, assertions: &[TermId]) -> Option<CheckResult> {
+fn sat_witness_probe(
+    arena: &TermArena,
+    assertions: &[TermId],
+    deadline: Option<Instant>,
+) -> Option<CheckResult> {
     const MAX_PROBE_VARS: usize = 4;
     // Small symmetric grid of low-denominator rationals: integers `0, ±1, ±2, ±3`
     // and unit fractions `±1/2, ±1/3, ±1/4`. Denser than a bare `{0, ±1, ±2, ±1/2}`
@@ -1228,7 +1236,7 @@ fn sat_witness_probe(arena: &TermArena, assertions: &[TermId]) -> Option<CheckRe
         Rational::new(1, 4),
         Rational::new(-1, 4),
     ];
-    let vars = free_real_symbols(arena, assertions);
+    let vars = free_real_symbols(arena, assertions, deadline)?;
     if vars.is_empty() {
         return None; // pure-constant shapes are handled by the poly/linear paths
     }
@@ -1248,6 +1256,9 @@ fn sat_witness_probe(arena: &TermArena, assertions: &[TermId]) -> Option<CheckRe
     };
     // Uniform candidates (all vars = v): cheap for any variable count.
     for v in &grid {
+        if past_deadline(deadline) {
+            return None;
+        }
         let mut assign = Assignment::new();
         for &s in &vars {
             assign.set(s, Value::Real(*v));
@@ -1260,6 +1271,9 @@ fn sat_witness_probe(arena: &TermArena, assertions: &[TermId]) -> Option<CheckRe
     if vars.len() <= MAX_PROBE_VARS {
         let total = grid.len().checked_pow(u32::try_from(vars.len()).ok()?)?;
         for idx in 0..total {
+            if past_deadline(deadline) {
+                return None;
+            }
             let mut assign = Assignment::new();
             let mut k = idx;
             for &s in &vars {
@@ -1279,7 +1293,42 @@ fn sat_witness_probe(arena: &TermArena, assertions: &[TermId]) -> Option<CheckRe
     // reaches *decoupled* witnesses (e.g. two independent circles `s²=1−c²` solved
     // by `c=1,s=0` per pair) that neither the uniform grid nor a tractable product
     // finds. Still replay-gated — a miss falls through, never a wrong `sat`.
-    coordinate_witness_probe(arena, assertions, &vars, &grid)
+    coordinate_witness_probe(arena, assertions, &vars, &grid, deadline)
+}
+
+/// Each trial changes just one variable. Unaffected conjuncts contribute
+/// the same score to all choices. Preserve occurrence weights on a shared
+/// conjunction DAG without expanding it into an exponential tree.
+fn coordinate_terms(
+    arena: &TermArena,
+    assertions: &[TermId],
+    deadline: Option<Instant>,
+) -> Option<BTreeMap<axeyum_ir::SymbolId, Vec<(TermId, usize)>>> {
+    let mut pending = BTreeMap::<TermId, usize>::new();
+    for &term in assertions {
+        *pending.entry(term).or_default() += 1;
+    }
+    let mut by_symbol = BTreeMap::<_, Vec<_>>::new();
+    // Terms are interned after their children. All parents have contributed
+    // by the time we pop a term. Decline if a score cannot fit in usize.
+    let mut total = 0usize;
+    while let Some((term, weight)) = pending.pop_last() {
+        if past_deadline(deadline) {
+            return None;
+        }
+        if let TermNode::App { op: Op::BoolAnd, args } = arena.node(term) {
+            for &child in args {
+                let count = pending.entry(child).or_default();
+                *count = count.checked_add(weight)?;
+            }
+        } else {
+            total = total.checked_add(weight)?;
+            for sym in free_real_symbols(arena, &[term], deadline)? {
+                by_symbol.entry(sym).or_default().push((term, weight));
+            }
+        }
+    }
+    Some(by_symbol)
 }
 
 /// Bounded per-variable coordinate sat-witness search for `> MAX_PROBE_VARS` free
@@ -1302,35 +1351,25 @@ fn coordinate_witness_probe(
     assertions: &[TermId],
     vars: &[axeyum_ir::SymbolId],
     grid: &[Rational],
+    deadline: Option<Instant>,
 ) -> Option<CheckResult> {
     const MAX_COORD_VARS: usize = 64; // cost guard: decline unbounded variable counts
     const MAX_COORD_ROUNDS: usize = 4; // hard iteration cap per starting base
     if vars.len() > MAX_COORD_VARS {
         return None;
     }
-    // Flatten the top-level `and` structure into atomic conjuncts to score partial
-    // progress (the whole-formula replay is all-or-nothing, so coordinate descent
-    // needs per-conjunct credit to make progress).
-    let mut conjuncts: Vec<TermId> = Vec::new();
-    let mut stack: Vec<TermId> = assertions.iter().rev().copied().collect();
-    while let Some(t) = stack.pop() {
-        match arena.node(t) {
-            TermNode::App {
-                op: Op::BoolAnd,
-                args,
-            } => {
-                for &a in args.iter().rev() {
-                    stack.push(a);
-                }
+    let by_symbol = coordinate_terms(arena, assertions, deadline)?;
+    let score = |assign: &Assignment, terms: &[(TermId, usize)]| -> Option<usize> {
+        let mut count = 0;
+        for (i, &(term, weight)) in terms.iter().enumerate() {
+            if i.is_multiple_of(64) && past_deadline(deadline) {
+                return None;
             }
-            _ => conjuncts.push(t),
+            if matches!(eval(arena, term, assign), Ok(Value::Bool(true))) {
+                count += weight;
+            }
         }
-    }
-    let score = |assign: &Assignment| -> usize {
-        conjuncts
-            .iter()
-            .filter(|&&c| matches!(eval(arena, c, assign), Ok(Value::Bool(true))))
-            .count()
+        Some(count)
     };
     let replays = |assign: &Assignment| -> bool {
         assertions
@@ -1360,10 +1399,15 @@ fn coordinate_witness_probe(
                     Some(Value::Real(r)) => r,
                     _ => *base,
                 };
-                let mut best_score = score(&assign);
+                let terms = by_symbol.get(&s)?;
+                let initial = best_val;
+                let mut best_score = score(&assign, terms)?;
                 for g in grid {
+                    if *g == initial {
+                        continue;
+                    }
                     assign.set(s, Value::Real(*g));
-                    let sc = score(&assign);
+                    let sc = score(&assign, terms)?;
                     if sc > best_score {
                         best_score = sc;
                         best_val = *g;
@@ -2070,5 +2114,34 @@ pub(crate) fn is_numeric_real_constant(arena: &TermArena, term: TermId) -> bool 
             is_numeric_real_constant(arena, args[0])
         }
         _ => false,
+    }
+}
+
+
+#[cfg(test)]
+mod witness_tests {
+    use super::*;
+
+    #[test]
+    fn shared_conjuncts_keep_their_score_and_only_touch_dependent_coordinates() {
+        let mut arena = TermArena::new();
+        let x = arena.declare("x", Sort::Real).unwrap();
+        let y = arena.declare("y", Sort::Real).unwrap();
+        let a = arena.var(x);
+        let b = arena.var(y);
+        let zero = arena.real_const(Rational::integer(0));
+        let pos = arena.real_gt(a, zero).unwrap();
+        let neg = arena.real_lt(b, zero).unwrap();
+        let mut shared = pos;
+        for _ in 0..28 {
+            shared = arena.and(shared, shared).unwrap();
+        }
+        let roots = [shared, pos, neg];
+        let terms = coordinate_terms(&arena, &roots, None).unwrap();
+        assert_eq!(terms[&x], [(pos, (1 << 28) + 1)]);
+        assert_eq!(terms[&y], [(neg, 1)]);
+        assert!(coordinate_terms(&arena, &roots, Some(Instant::now())).is_none());
+        assert!(sat_witness_probe(&arena, &[pos], Some(Instant::now())).is_none());
+        assert!(matches!(sat_witness_probe(&arena, &[pos], None), Some(CheckResult::Sat(_))));
     }
 }

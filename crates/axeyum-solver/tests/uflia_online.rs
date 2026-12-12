@@ -284,17 +284,29 @@ fn opaque_app_interface_overflow_declines_without_enumerative_fallback() {
         assertion = arena.or(assertion, eq).unwrap();
     }
 
-    let config = SolverConfig::default().with_timeout(Duration::from_millis(100));
+    use axeyum_solver::{
+        UfliaInterfaceCountersGuard, UfliaInterfacePolicy, UfliaInterfacePolicyGuard,
+        last_uflia_interface_counters,
+    };
+    // ADR-1801 permits truncation by default. Exercise the refusing policy
+    // explicitly so the test reaches the build guard it promises to check.
+    let config = SolverConfig::default().with_timeout(Duration::from_secs(2));
+    let _policy = UfliaInterfacePolicyGuard::set(UfliaInterfacePolicy::All);
+    let _counters = UfliaInterfaceCountersGuard::enable();
     let online = check_qf_uflia_online(&mut arena, &[assertion], &config).unwrap();
+    let counts = last_uflia_interface_counters();
+    assert_eq!(counts.pair_cap_declines, 1);
+    assert_eq!(counts.combined_build_declines, 1);
+    assert_eq!(counts.leaves, 0);
     assert!(
         matches!(
             &online,
             CheckResult::Unknown(reason)
-                if reason
-                    .detail
-                    .contains("opaque-app online UFLIA incremental combined state could not be built safely")
+                if reason.kind == UnknownKind::Incomplete
+                    && reason.detail.contains("too many interface pairs")
+                    && reason.detail.contains("MAX_INTERFACE_PAIRS")
         ),
-        "opaque-app layouts that exceed the incremental interface split should not restart the unsafe enumerative fallback, got {online:?}"
+        "expected interface refusal without enumerative fallback, got {online:?}"
     );
 }
 

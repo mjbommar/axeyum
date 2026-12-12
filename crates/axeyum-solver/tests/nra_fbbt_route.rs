@@ -263,21 +263,33 @@ fn an_unbounded_neighbour_produces_no_refutation() {
 /// offered — and this is the fast reproduction of that question.
 #[test]
 fn the_fuzz_seed_class_shape_reaches_the_derived_bound_route() {
+    // The earlier quartic now closes upstream. It still needs a checked
+    // model (x0 = 2), but cannot demonstrate that FBBT was consulted.
+    check_seed_chain(4, 3);
     let before = axeyum_solver::nra_derived_bound_coverage();
+    // (x0, x1, x2) = (7, 5, 4) satisfies the quadratic and both links.
+    check_seed_chain(2, 100);
+    let after = axeyum_solver::nra_derived_bound_coverage();
+    assert!(
+        after.components_offered > before.components_offered,
+        "the fuzz's seed shape never reached the derived-bound route: {before:?} -> {after:?}"
+    );
+}
 
+fn check_seed_chain(degree: usize, constant: i128) {
     let mut a = TermArena::new();
     let x0 = real(&mut a, "c0");
     let x1 = real(&mut a, "c1");
     let x2 = real(&mut a, "c2");
 
-    // 2·x0⁴ + x0 − 3 > 0, nonlinear content in x0 alone.
+    // 2·x0^degree + x0 − constant > 0, nonlinear content in x0 alone.
     let mut p = a.real_const(Rational::integer(2));
-    for _ in 0..4 {
+    for _ in 0..degree {
         p = a.real_mul(p, x0).unwrap();
     }
     let p = a.real_add(p, x0).unwrap();
-    let three = a.real_const(Rational::integer(-3));
-    let p = a.real_add(p, three).unwrap();
+    let offset = a.real_const(Rational::integer(-constant));
+    let p = a.real_add(p, offset).unwrap();
     let zero = a.real_const(Rational::zero());
     let nl = a.real_gt(p, zero).unwrap();
 
@@ -297,14 +309,8 @@ fn the_fuzz_seed_class_shape_reaches_the_derived_bound_route() {
     }
 
     let r = axeyum_solver::solve(&mut a, &asserts, &SolverConfig::default()).unwrap();
-    assert!(
-        !matches!(r, CheckResult::Unsat),
-        "x0 = 2 satisfies this; got {r:?}"
-    );
-
-    let after = axeyum_solver::nra_derived_bound_coverage();
-    assert!(
-        after.components_offered > before.components_offered,
-        "the fuzz's seed shape never reached the derived-bound route: {before:?} -> {after:?}"
-    );
+    let CheckResult::Sat(model) = r else {
+        panic!("expected a model at degree {degree}, constant {constant}, got {r:?}");
+    };
+    assert!(axeyum_solver::check_model(&a, &asserts, &model).unwrap());
 }
