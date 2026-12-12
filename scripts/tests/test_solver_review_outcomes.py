@@ -13,21 +13,31 @@ declines = review["pairs"]["DECLINES"]
 class Outcomes(unittest.TestCase):
     def test_renderer_matches_reader(self):
         source = (root / "crates/axeyum-solver/src/route_trace.rs").read_text()
+        backend = (root / "crates/axeyum-solver/src/backend.rs").read_text()
         for reason, group in review["payloads"].items():
             body = source.split(f"impl {group} {{", 1)[1].split("\n}", 1)[0]
             names = set()
             for variant, value in re.findall(
-                    rf'{group}::(\w+)(?:\(_\))? => (?:\{{\s*)?("[a-z-]+"|unknown_kind_str\(UnknownKind::\w+\))',
+                    rf'{group}::(\w+)(?:\(_\))? => (?:\{{\s*)?("[a-z-]+"|UnknownKind::\w+\.wire_name\(\))',
                     body):
                 if value.startswith('"'):
                     name = value.strip('"')
                 else:
-                    self.assertEqual(value, f"unknown_kind_str(UnknownKind::{variant})")
+                    self.assertEqual(value, f"UnknownKind::{variant}.wire_name()")
                     name = review["wire"](variant)
-                    self.assertIn(f'UnknownKind::{variant} => "{name}"', source)
+                    self.assertIn(f'Self::{variant} => "{name}"', backend)
                 self.assertEqual(review["wire"](variant), name)
                 names.add(name)
             self.assertEqual(names, declines[reason])
+
+    def test_unknown_kinds_match_strict_reader(self):
+        source = (root / "crates/axeyum-solver/src/backend.rs").read_text()
+        body = source.split("impl UnknownKind {", 1)[1].split("\n}", 1)[0]
+        pairs = re.findall(r'Self::(\w+) => "([a-z-]+)"', body)
+        self.assertEqual({variant for variant, _ in pairs}, review["pairs"]["KINDS"])
+        self.assertEqual({wire for _, wire in pairs}, review["pairs"]["WIRE_KINDS"])
+        for variant, wire in pairs:
+            self.assertEqual(review["wire"](variant), wire)
 
     def test_decline_mutations(self):
         for reason, names in declines.items():

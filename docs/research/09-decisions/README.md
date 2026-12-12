@@ -1176,3 +1176,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [8456](adr-8456-validate-floating-sort-widths.md) | Validate floating-point widths before building terms | accepted |
 | [8457](adr-8457-decode-wide-packed-model-strings.md) | Decode wide packed string model values | accepted |
 | [8458](adr-8458-complete-unused-function-models.md) | Complete unused function interpretations in model output | accepted |
+| [8459](adr-8459-structured-wasm-unknown-reasons.md) | Expose structured unknown reasons in WebAssembly | accepted |

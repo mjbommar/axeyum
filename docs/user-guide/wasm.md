@@ -31,11 +31,14 @@ deadlines and deterministic node limits.
 `solve_smtlib_json` accepts one query and preserves the original status,
 logic, expected and detail fields. `solve_smtlib_session_json` accepts multiple
 queries and returns `{"status":"ok","responses":[...]}` in command order.
+An `unknown` solve, session verdict or optimization objective also
+includes a `reason` object with a stable kebab-case `kind` and diagnostic
+`detail`. Existing top-level detail remains available.
 Responses have a `kind` field:
 
 | Kind | Payload |
 |---|---|
-| `check-sat` | `status` (`sat`, `unsat`, `unknown`) and `detail` |
+| `check-sat` | `status` (`sat`, `unsat`, `unknown`), `detail` and `reason` for unknown |
 | `model`, `proof`, `echo` | `text` |
 | `values` | `values`: ordered `[term, value]` string pairs |
 | `unsat-core` | `labels` |

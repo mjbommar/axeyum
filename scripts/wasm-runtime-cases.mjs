@@ -227,6 +227,8 @@ export function checkRuntime(wasm) {
   ]) solve(label, script, expected);
   const zero = JSON.parse(wasm.solve_smtlib_json('(declare-const x Int) (assert (> x 0)) (check-sat)', 0));
   equal(zero.status, 'unknown', 'zero budget');
+  equal(zero.reason.kind, 'timeout', 'zero budget structured reason');
+  equal(typeof zero.reason.detail, 'string', 'zero budget reason detail');
   const session = JSON.parse(wasm.solve_smtlib_session_json(`
     (set-option :global-declarations true)
     (declare-const x Int) (assert (= x 42)) (check-sat) (get-value (x))
@@ -295,6 +297,7 @@ export function checkRuntime(wasm) {
     for (const item of limited.objectives) {
       equal(item.status, 'unknown', 'finite window cannot certify infeasibility');
       equal(item.detail.includes('Incomplete'), true, 'bounded objective reason');
+      equal(item.reason.kind, 'incomplete', 'bounded objective structured reason');
     }
   }
   const objectives = `(declare-const x Int) (declare-const y Int)

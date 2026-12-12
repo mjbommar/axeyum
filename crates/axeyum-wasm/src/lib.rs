@@ -23,7 +23,7 @@ pub use lean::check_lean_export_json;
 use std::time::Duration;
 
 use axeyum_solver::{
-    CheckResult, OptOutcome, SmtLibResponse, SolverConfig, optimize_smtlib,
+    CheckResult, OptOutcome, SmtLibResponse, SolverConfig, UnknownReason, optimize_smtlib,
     optimize_smtlib_lexicographic, solve_smtlib, solve_smtlib_session,
 };
 use serde_json::{Value, json};
@@ -54,13 +54,19 @@ fn config(timeout_ms: u32) -> SolverConfig {
     SolverConfig::new().with_timeout(Duration::from_millis(u64::from(timeout_ms)))
 }
 
+fn unknown_response(reason: &UnknownReason) -> Value {
+    json!({
+        "status": "unknown",
+        "detail": format!("{reason:?}"),
+        "reason": { "kind": reason.kind.wire_name(), "detail": reason.detail },
+    })
+}
+
 fn verdict(result: &CheckResult) -> Value {
     match result {
         CheckResult::Sat(_) => json!({"status": "sat", "detail": ""}),
         CheckResult::Unsat => json!({"status": "unsat", "detail": ""}),
-        CheckResult::Unknown(reason) => {
-            json!({"status": "unknown", "detail": format!("{reason:?}")})
-        }
+        CheckResult::Unknown(reason) => unknown_response(reason),
     }
 }
 
@@ -137,9 +143,7 @@ fn optimization_response(outcome: &OptOutcome) -> Value {
         OptOutcome::Optimal(value) => json!({"status": "optimal", "value": value.to_string()}),
         OptOutcome::Unbounded => json!({"status": "unbounded"}),
         OptOutcome::Infeasible => json!({"status": "infeasible"}),
-        OptOutcome::Unknown(reason) => {
-            json!({"status": "unknown", "detail": format!("{reason:?}")})
-        }
+        OptOutcome::Unknown(reason) => unknown_response(reason),
     }
 }
 
@@ -171,6 +175,31 @@ fn session_response(response: &SmtLibResponse) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn unknown_reason_fields_are_stable_for_each_solver_kind() {
+        use axeyum_solver::UnknownKind;
+        for (kind, wire) in [
+            (UnknownKind::Timeout, "timeout"),
+            (UnknownKind::ResourceLimit, "resource-limit"),
+            (UnknownKind::MemoryLimit, "memory-limit"),
+            (UnknownKind::NodeBudget, "node-budget"),
+            (UnknownKind::EncodingBudget, "encoding-budget"),
+            (UnknownKind::Incomplete, "incomplete"),
+            (UnknownKind::Other, "other"),
+        ] {
+            let reason = UnknownReason::new(kind, "diagnostic");
+            let checked = verdict(&CheckResult::Unknown(reason.clone()));
+            let optimized = optimization_response(&OptOutcome::Unknown(reason));
+            assert_eq!(checked, optimized);
+            assert_eq!(checked["status"], "unknown");
+            assert_eq!(
+                checked["reason"],
+                json!({"kind":wire,"detail":"diagnostic"})
+            );
+            assert!(checked["detail"].as_str().unwrap().contains("diagnostic"));
+        }
+    }
 
     #[test]
     fn promoted_decimal_front_door_preserves_verdicts_or_explicit_unknown() {

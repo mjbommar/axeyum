@@ -340,11 +340,11 @@ impl Budget {
             Budget::NiaRefinementRoundCapReached => "nia-refinement-round-cap-reached",
             Budget::SquareCoefficientGuardExceeded => "square-coefficient-guard-exceeded",
             Budget::IntBoxEnumerationCapExceeded => "int-box-enumeration-cap-exceeded",
-            Budget::Timeout(_) => unknown_kind_str(UnknownKind::Timeout),
-            Budget::ResourceLimit(_) => unknown_kind_str(UnknownKind::ResourceLimit),
-            Budget::MemoryLimit(_) => unknown_kind_str(UnknownKind::MemoryLimit),
-            Budget::NodeBudget(_) => unknown_kind_str(UnknownKind::NodeBudget),
-            Budget::EncodingBudget(_) => unknown_kind_str(UnknownKind::EncodingBudget),
+            Budget::Timeout(_) => UnknownKind::Timeout.wire_name(),
+            Budget::ResourceLimit(_) => UnknownKind::ResourceLimit.wire_name(),
+            Budget::MemoryLimit(_) => UnknownKind::MemoryLimit.wire_name(),
+            Budget::NodeBudget(_) => UnknownKind::NodeBudget.wire_name(),
+            Budget::EncodingBudget(_) => UnknownKind::EncodingBudget.wire_name(),
             Budget::Other(_) => "other",
         }
     }
@@ -1228,21 +1228,6 @@ pub fn push_json_string(out: &mut String, value: &str) {
 
 /// The stable wire name of an [`UnknownKind`].
 ///
-/// [`UnknownKind`] is `#[non_exhaustive]`, so the wildcard arm is required; an
-/// unrecognised kind renders as `"other"` rather than failing, because this is
-/// telemetry and must never be able to abort a solve.
-fn unknown_kind_str(kind: UnknownKind) -> &'static str {
-    match kind {
-        UnknownKind::Timeout => "timeout",
-        UnknownKind::ResourceLimit => "resource-limit",
-        UnknownKind::MemoryLimit => "memory-limit",
-        UnknownKind::NodeBudget => "node-budget",
-        UnknownKind::EncodingBudget => "encoding-budget",
-        UnknownKind::Incomplete => "incomplete",
-        _ => "other",
-    }
-}
-
 impl RouteTrace {
     /// Renders the trace as a single-line, deterministic JSON object.
     ///
@@ -1391,7 +1376,7 @@ impl RouteTrace {
                         DeclineReason::Incomplete(unknown) => {
                             push_json_string(&mut out, "incomplete");
                             out.push_str(",\"kind\":");
-                            push_json_string(&mut out, unknown_kind_str(unknown.kind));
+                            push_json_string(&mut out, unknown.kind.wire_name());
                             out.push_str(",\"detail\":");
                             push_json_string(&mut out, &unknown.detail);
                         }
@@ -2198,7 +2183,7 @@ mod json_tests {
             (UnknownKind::Incomplete, "incomplete"),
             (UnknownKind::Other, "other"),
         ] {
-            assert_eq!(unknown_kind_str(kind), wire);
+            assert_eq!(kind.wire_name(), wire);
         }
     }
 

@@ -86,6 +86,22 @@ pub enum UnknownKind {
     Other,
 }
 
+impl UnknownKind {
+    /// Stable machine-readable reason used in telemetry and bindings.
+    #[must_use]
+    pub const fn wire_name(self) -> &'static str {
+        match self {
+            Self::Timeout => "timeout",
+            Self::ResourceLimit => "resource-limit",
+            Self::MemoryLimit => "memory-limit",
+            Self::NodeBudget => "node-budget",
+            Self::EncodingBudget => "encoding-budget",
+            Self::Incomplete => "incomplete",
+            Self::Other => "other",
+        }
+    }
+}
+
 // `SolverError` now lives in the leaf module `crate::error` and is re-exported
 // here, so every existing `use crate::backend::SolverError` keeps working. It
 // moved to break `backend -> model -> quant_sat_certificates -> proof -> backend`:
