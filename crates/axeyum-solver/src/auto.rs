@@ -2292,6 +2292,21 @@ fn run_egraph_quantified_fallback(
     }
 }
 
+fn lift_quantified_handoff(
+    arena: &TermArena,
+    original: &[TermId],
+    result: CheckResult,
+    query: ConstructSet,
+    deadline: Option<Instant>,
+) -> CheckResult {
+    match result {
+        CheckResult::Sat(model) if query.contains(Construct::UninterpretedSort) => {
+            crate::uf_fmf::lift_ground_model(arena, original, model, deadline)
+        }
+        other => other,
+    }
+}
+
 /// Record a decline only for the finder that ran. Unsupported errors
 /// already have an entry from `quant_rung_or_decline`. The caller records
 /// successful replay in order with any deferred MBQI attempt.
@@ -2853,11 +2868,16 @@ fn solve_inner(
     // and it is a safe no-op (just the heavy-op scan) when none are present.
     if config.lazy_bv && !has_quantifier(arena, assertions) {
         let inner = config.clone().with_lazy_bv(false);
-        return Ok(
-            crate::lazy_bv::solve_lazy_bv_abstraction(arena, assertions, &inner)
-                .map_err(DispatchError::ladder)?
-                .result,
-        );
+        let result = crate::lazy_bv::solve_lazy_bv_abstraction(arena, assertions, &inner)
+            .map_err(DispatchError::ladder)?
+            .result;
+        if is_quantified {
+            let lifted =
+                lift_quantified_handoff(arena, &original_assertions, result, query, deadline);
+            route_trace::record_quant_rung_result(route_trace::quant_rung::SKOLEM_QF, &lifted);
+            return Ok(lifted);
+        }
+        return Ok(result);
     }
 
     if !has_quantifier(arena, assertions) {
@@ -2891,6 +2911,11 @@ fn solve_inner(
             .map_err(|e| DispatchError::at_quant(QuantRoute::SkolemQf, e))?;
         let certified =
             certify_skolemized_negated_universals(arena, &original_assertions, result, &remaining);
+        let certified = if is_quantified {
+            lift_quantified_handoff(arena, &original_assertions, certified, query, deadline)
+        } else {
+            certified
+        };
         if is_quantified {
             route_trace::record_quant_rung_result(route_trace::quant_rung::SKOLEM_QF, &certified);
         }
@@ -2976,6 +3001,7 @@ fn solve_inner(
         // The quantifier-free ladder's terminal answer; see `q:skolem-qf` above.
         let result = check_auto(arena, assertions, &remaining)
             .map_err(|e| DispatchError::at_quant(QuantRoute::ValidUniversalQf, e))?;
+        let result = lift_quantified_handoff(arena, &original_assertions, result, query, deadline);
         route_trace::record_quant_rung_result(route_trace::quant_rung::VALID_UNIVERSAL_QF, &result);
         // Same hand-off shape as `q:skolem-qf` above; see the note there.
         return Ok(
@@ -3026,6 +3052,7 @@ fn solve_inner(
         // The quantifier-free ladder's terminal answer; see `q:skolem-qf` above.
         let result = check_auto(arena, assertions, &remaining)
             .map_err(|e| DispatchError::at_quant(QuantRoute::VacuousUniversalQf, e))?;
+        let result = lift_quantified_handoff(arena, &original_assertions, result, query, deadline);
         route_trace::record_quant_rung_result(
             route_trace::quant_rung::VACUOUS_UNIVERSAL_QF,
             &result,

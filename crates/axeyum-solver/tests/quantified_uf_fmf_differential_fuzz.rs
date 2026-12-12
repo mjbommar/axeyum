@@ -445,6 +445,49 @@ fn mirror_formula(
     }
 }
 
+/// Only the original formula determines which interpretations replay needs.
+/// Inspect both branches even when evaluation would short circuit.
+#[derive(Default)]
+struct Signature {
+    constants: [bool; 2],
+    function: bool,
+    predicate: bool,
+}
+
+impl Signature {
+    fn term(&mut self, term: &T) {
+        match term {
+            T::Const(i) => self.constants[*i] = true,
+            T::Bound(_) => {}
+            T::App(child) => {
+                self.function = true;
+                self.term(child);
+            }
+        }
+    }
+
+    fn formula(&mut self, formula: &F) {
+        match formula {
+            F::EqT(left, right) => {
+                self.term(left);
+                self.term(right);
+            }
+            F::Pred(term) => {
+                self.predicate = true;
+                self.term(term);
+            }
+            F::BoolVar(_) => {}
+            F::Not(body) | F::Forall(_, body) | F::Exists(_, body) | F::ForallBool(_, body) => {
+                self.formula(body);
+            }
+            F::And(left, right) | F::Or(left, right) | F::Implies(left, right) => {
+                self.formula(left);
+                self.formula(right);
+            }
+        }
+    }
+}
+
 /// Re-evaluates a returned `Sat` model with the test's own evaluator: builds
 /// a [`Structure`] from the recorded cardinality and the model's tables and
 /// checks every formula. `None` when the model does not carry the pieces this
@@ -454,7 +497,14 @@ fn model_satisfies(
     model: &axeyum_solver::Model,
     formulas: &[F],
 ) -> Option<bool> {
+    let mut used = Signature::default();
+    for formula in formulas {
+        used.formula(formula);
+    }
     let cardinality = model.uninterpreted_cardinality(instance.sort_id)? as usize;
+    if cardinality == 0 {
+        return Some(false);
+    }
     let token = |value: Value| -> Option<usize> {
         match value {
             Value::Uninterpreted { sort, value } if sort == instance.sort_id => {
@@ -465,13 +515,16 @@ fn model_satisfies(
     };
     let mut constants = [0usize; 2];
     for (index, symbol) in instance.constants.into_iter().enumerate() {
+        if !used.constants[index] {
+            continue;
+        }
         constants[index] = token(model.get(symbol)?)?;
         if constants[index] >= cardinality {
             return Some(false);
         }
     }
-    let function_interp = model.function(instance.function)?;
-    let predicate_interp = model.function(instance.predicate)?;
+    let function_interp = model.function(instance.function);
+    let predicate_interp = model.function(instance.predicate);
     let mut function = Vec::with_capacity(cardinality);
     let mut predicate = Vec::with_capacity(cardinality);
     for value in 0..cardinality {
@@ -479,14 +532,18 @@ fn model_satisfies(
             sort: instance.sort_id,
             value: value as u128,
         };
-        let output = token(function_interp.apply_value(std::slice::from_ref(&input)))?;
-        if output >= cardinality {
-            return Some(false);
+        if used.function {
+            let output = token(function_interp?.apply_value(std::slice::from_ref(&input)))?;
+            if output >= cardinality {
+                return Some(false);
+            }
+            function.push(output);
         }
-        function.push(output);
-        match predicate_interp.apply_value(&[input]) {
-            Value::Bool(holds) => predicate.push(holds),
-            _ => return None,
+        if used.predicate {
+            match predicate_interp?.apply_value(&[input]) {
+                Value::Bool(holds) => predicate.push(holds),
+                _ => return None,
+            }
         }
     }
     let structure = Structure {
@@ -505,14 +562,24 @@ fn model_satisfies(
     }))
 }
 
-fn run_instance(formulas: &[F], seed: u64) {
+#[derive(Debug, PartialEq, Eq)]
+enum Observation {
+    Replayed,
+    Completed,
+    MissingInterpretation,
+    Unsat,
+    Unknown,
+    Error,
+}
+
+fn run_instance(formulas: &[F], seed: u64) -> Observation {
     let mut instance = build_instance(formulas);
     let has_small_model = brute_force_has_small_model(formulas);
     let config = SolverConfig::new().with_timeout(AXEYUM_TIMEOUT);
     let assertions = instance.assertions.clone();
-    // An operational error is not a wrong verdict; skip.
+    // Preserve operational failures separately from undecided queries.
     let Ok(verdict) = solve(&mut instance.arena, &assertions, &config) else {
-        return;
+        return Observation::Error;
     };
     match verdict {
         CheckResult::Unsat => {
@@ -521,8 +588,16 @@ fn run_instance(formulas: &[F], seed: u64) {
                 "seed {seed}: WRONG UNSAT — brute force found a model of size <= \
                  {MAX_BRUTE_SIZE} for {formulas:?}"
             );
+            Observation::Unsat
         }
         CheckResult::Sat(model) => {
+            assert!(
+                matches!(
+                    axeyum_solver::check_model(&instance.arena, &assertions, &model),
+                    Ok(true)
+                ),
+                "original model replay failed for seed {seed}: {formulas:?}"
+            );
             if let Some(cardinality) = model.uninterpreted_cardinality(instance.sort_id)
                 && cardinality as usize <= MAX_BRUTE_SIZE
             {
@@ -538,9 +613,29 @@ fn run_instance(formulas: &[F], seed: u64) {
                     "seed {seed}: UNSOUND MODEL — the returned model does not satisfy the \
                      assertions under the test evaluator for {formulas:?}"
                 );
+                Observation::Replayed
+            } else {
+                // Some routes supply interpretations without a carrier size.
+                // Try explicit finite completions without changing any binding.
+                // Success witnesses SAT independently, but is not replay of a
+                // declared domain. A failed guess says nothing about soundness.
+                if model.uninterpreted_cardinality(instance.sort_id).is_none() {
+                    let mut completed = model.clone();
+                    for size in 1..=8_u32 {
+                        completed.set_uninterpreted_cardinality(instance.sort_id, size);
+                        if model_satisfies(&instance, &completed, formulas) == Some(true) {
+                            assert!(
+                                size as usize > MAX_BRUTE_SIZE || has_small_model,
+                                "completion disagrees at seed {seed}"
+                            );
+                            return Observation::Completed;
+                        }
+                    }
+                }
+                Observation::MissingInterpretation
             }
         }
-        CheckResult::Unknown(_) => {}
+        CheckResult::Unknown(_) => Observation::Unknown,
     }
 }
 
@@ -591,10 +686,32 @@ fn gen_instance(seed: u64) -> (Vec<F>, bool) {
 
 #[test]
 fn quantified_pure_uf_matches_brute_force_reference() {
+    let mut observations = Vec::new();
     for seed in 0..INSTANCES {
         let (formulas, _) = gen_instance(seed);
-        run_instance(&formulas, seed);
+        observations.push(run_instance(&formulas, seed));
     }
+    let count = |kind: &Observation| observations.iter().filter(|&o| o == kind).count();
+    for kind in [
+        Observation::Replayed,
+        Observation::Completed,
+        Observation::MissingInterpretation,
+        Observation::Unsat,
+        Observation::Unknown,
+        Observation::Error,
+    ] {
+        eprintln!("{kind:?}: {}", count(&kind));
+    }
+    assert_eq!(count(&Observation::Error), 0);
+    assert_eq!(count(&Observation::MissingInterpretation), 0);
+    assert!(
+        count(&Observation::Replayed) > 0,
+        "no SAT model independently evaluated"
+    );
+    assert!(
+        count(&Observation::Unsat) > 0,
+        "no UNSAT decision checked for small countermodels"
+    );
 }
 
 /// Does the tree contain a quantifier whose body is NOT a single atom?
@@ -750,4 +867,51 @@ fn degenerate_shapes_are_decided_soundly() {
         )),
     )];
     run_instance(&bool_binder, u64::MAX - 4);
+}
+
+#[test]
+fn skolemized_model_replays_original_existential_with_both_bv_strategies() {
+    // Seed 0 reduced to p(f(skolem)) and p(c), then lost the certificate.
+    let formulas = [
+        F::Exists(0, Box::new(F::Pred(T::App(Box::new(T::Bound(0)))))),
+        F::Pred(T::Const(1)),
+    ];
+    for lazy in [false, true] {
+        let mut instance = build_instance(&formulas);
+        let config = SolverConfig::new().with_lazy_bv(lazy);
+        let result = solve(&mut instance.arena, &instance.assertions, &config).unwrap();
+        let CheckResult::Sat(mut model) = result else {
+            panic!("expected SAT with lazy_bv={lazy}: {result:?}");
+        };
+        let replay = |model: &axeyum_solver::Model| {
+            axeyum_solver::check_model(&instance.arena, &instance.assertions, model)
+        };
+        assert!(replay(&model).unwrap(), "lazy_bv={lazy}");
+        assert_eq!(model_satisfies(&instance, &model, &formulas), Some(true));
+        let existential = instance.assertions[0];
+        let cert = model
+            .quantified_uf_model_sat_certificate(existential)
+            .unwrap()
+            .clone();
+        assert!(axeyum_solver::check_quantified_uf_model_sat(
+            &instance.arena,
+            existential,
+            &model,
+            &cert
+        ));
+        let bad = axeyum_ir::FuncValue::constant(
+            vec![Sort::Uninterpreted(instance.sort_id)],
+            Sort::Bool,
+            0,
+        );
+        model.set_function(instance.predicate, bad);
+        assert!(!axeyum_solver::check_quantified_uf_model_sat(
+            &instance.arena,
+            existential,
+            &model,
+            &cert
+        ));
+        assert!(!replay(&model).unwrap());
+        assert_eq!(model_satisfies(&instance, &model, &formulas), Some(false));
+    }
 }

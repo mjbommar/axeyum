@@ -428,8 +428,21 @@ fn analyze_pure_uf(arena: &TermArena, assertions: &[TermId]) -> Option<PureUfSha
     }
 
     let mut diseq_sorts = BTreeSet::new();
-    for &assertion in assertions {
-        collect_ground_diseq_sorts(arena, assertion, &mut diseq_sorts);
+    seen.clear();
+    stack.extend(assertions);
+    while let Some(term) = stack.pop() {
+        if !seen.insert(term) {
+            continue;
+        }
+        if let TermNode::App {
+            op: Op::BoolAnd,
+            args,
+        } = arena.node(term)
+        {
+            stack.extend(args.iter().copied());
+        } else {
+            collect_ground_diseq_sorts(arena, term, &mut diseq_sorts);
+        }
     }
 
     Some(PureUfShape {
@@ -446,31 +459,19 @@ fn analyze_pure_uf(arena: &TermArena, assertions: &[TermId]) -> Option<PureUfSha
 /// the query is satisfiable at all; starting there merely skips a useless
 /// size-1 round).
 fn collect_ground_diseq_sorts(arena: &TermArena, term: TermId, out: &mut BTreeSet<SortId>) {
-    match arena.node(term) {
-        TermNode::App {
-            op: Op::BoolAnd,
-            args,
-        } => {
-            for &arg in &**args {
-                collect_ground_diseq_sorts(arena, arg, out);
-            }
-        }
-        TermNode::App {
-            op: Op::BoolNot,
-            args,
-        } => {
-            if let [inner] = &**args
-                && let TermNode::App {
-                    op: Op::Eq,
-                    args: operands,
-                } = arena.node(*inner)
-                && let [left, _] = &**operands
-                && let Sort::Uninterpreted(sort) = arena.sort_of(*left)
-            {
-                out.insert(sort);
-            }
-        }
-        _ => {}
+    if let TermNode::App {
+        op: Op::BoolNot,
+        args,
+    } = arena.node(term)
+        && let [inner] = &**args
+        && let TermNode::App {
+            op: Op::Eq,
+            args: operands,
+        } = arena.node(*inner)
+        && let [left, _] = &**operands
+        && let Sort::Uninterpreted(sort) = arena.sort_of(*left)
+    {
+        out.insert(sort);
     }
 }
 
@@ -1293,6 +1294,96 @@ fn certified_source_model(
         model.set_uninterpreted_cardinality(sort, cardinality);
     }
 
+    certify_source(arena, assertions, model)
+}
+
+/// Lift a reduced ground interpretation back to the original quantified UF
+/// problem. A skipped assertion may be the only use of a function or symbol.
+/// Its default is speculative until exhaustive source certification succeeds.
+pub(crate) fn lift_ground_model(
+    arena: &TermArena,
+    assertions: &[TermId],
+    mut model: Model,
+    deadline: Option<Instant>,
+) -> CheckResult {
+    let Some(shape) = analyze_pure_uf(arena, assertions) else {
+        return CheckResult::Sat(model);
+    };
+    if matches!(crate::check_model(arena, assertions, &model), Ok(true)) {
+        return CheckResult::Sat(model);
+    }
+    for (symbol, sort) in shape.free_symbols {
+        if model.get(symbol).is_none() {
+            model.set(symbol, Value::Uninterpreted { sort, value: 0 });
+        }
+    }
+    for symbol in shape.bool_symbols {
+        if model.get(symbol).is_none() {
+            model.set(symbol, Value::Bool(false));
+        }
+    }
+    for function in shape.functions {
+        if model.function(function).is_none() {
+            let (_, params, result) = arena.function(function);
+            model.set_function(function, FuncValue::constant(params.to_vec(), result, 0));
+        }
+    }
+    // Use the smallest canonical prefix covering every token, per sort.
+    // Replaying a QF model requires no expansion or domain search.
+    if deadline.is_some_and(|end| Instant::now() >= end) {
+        return CheckResult::Unknown(crate::backend::UnknownReason {
+            kind: crate::backend::UnknownKind::Timeout,
+            detail: "quantified UF model lifting timed out".into(),
+        });
+    }
+    if let Some(sizes) = carrier_sizes(&model, &shape.sorts) {
+        for (sort, size) in sizes {
+            model.set_uninterpreted_cardinality(sort, size);
+        }
+        if let Some(candidate) = certify_source(arena, assertions, model)
+            && matches!(crate::check_model(arena, assertions, &candidate), Ok(true))
+        {
+            return CheckResult::Sat(candidate);
+        }
+    }
+    CheckResult::Unknown(crate::backend::UnknownReason {
+        kind: crate::backend::UnknownKind::Incomplete,
+        detail: "ground UF model failed quantified source replay".into(),
+    })
+}
+
+fn carrier_sizes(model: &Model, sorts: &BTreeSet<SortId>) -> Option<BTreeMap<SortId, u32>> {
+    let mut sizes: BTreeMap<_, _> = sorts.iter().map(|&sort| (sort, 1)).collect();
+    let mut include = |sort, token: u128| {
+        if let Sort::Uninterpreted(id) = sort
+            && let Some(size) = sizes.get_mut(&id)
+        {
+            *size = (*size).max(u32::try_from(token).ok()?.checked_add(1)?);
+        }
+        Some(())
+    };
+    for (_, value) in model.iter() {
+        if let Value::Uninterpreted { sort, value } = value {
+            include(Sort::Uninterpreted(sort), value)?;
+        }
+    }
+    for (_, table) in model.functions() {
+        // Only scalar Bool and uninterpreted sorts passed admission.
+        if table.uses_value_storage() {
+            return None;
+        }
+        include(table.result(), table.default_result())?;
+        for (args, value) in table.entries() {
+            for (&sort, &token) in table.params().iter().zip(args) {
+                include(sort, token)?;
+            }
+            include(table.result(), value)?;
+        }
+    }
+    Some(sizes)
+}
+
+fn certify_source(arena: &TermArena, assertions: &[TermId], mut model: Model) -> Option<Model> {
     // Independent acceptance: certificates for quantified assertions (checked
     // exhaustively over the declared carriers, failing closed), evaluator
     // replay for ground assertions.
