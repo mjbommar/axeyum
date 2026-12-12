@@ -116,6 +116,10 @@ measured after it are **not ledger entries** and are listed separately:
 | 2026-12-12 | `5330aae0e`, `4628ddfa9` | Check source decision attribution, reconcile memberships and expose duplicate hashes for data splitting. |
 | 2026-12-12 | `9f6e6581d`, `e53f459e5` | Lift pure UF models after quantified reductions and preserve certified replay across SMT-LIB and Python. |
 | 2026-12-12 | `ed728b291`, `32d782873`, `74e193ff8` | Enforce direct explained resource limits, search shared conjunctions once and report actual finite finder attempts. |
+| 2026-12-12 | Nested array scaling | Measure insertion and typed admission through depth 16,384 and verify the shared solver feature scan. |
+| 2026-12-12 | Nested array sort admission | Cache component validity and reject malformed nested IDs through declarations and UF signatures. |
+| 2026-12-12 | SMT-LIB float reinterpretation | Reuse checked IR validation at the textual cast entry point and run the parser integration suite. |
+| 2026-12-12 | Floating-point format admission | Reject malformed IR sort widths consistently across builders and validate valid boundary formats. |
 | 2026-12-12 | `3fbdfbbb9`, `c304e8f42`, `6811b822b`, `beacdcd42` | Reject overflowing DIMACS numbers, compare native BV routes with source controls, preserve symbol namespaces in query keys and honor caller limits across XOR fallback. |
 | 2026-12-12 | `5c6f9ee1d`, `53a6a0c5c`, `17d0f8061`, `d353b1c94` | Check objective rays and remaining budgets, cardinality sorts and MaxSAT witnesses. Require original Horn clauses for multi-predicate refutations. |
 | 2026-12-12 | `49b88464b`, `10da56954`, `837a50d60` | Check interpolant syntax, scan shared sort components once and replay offline cover proofs even for rows marked passed. |
@@ -139,6 +143,7 @@ measured after it are **not ledger entries** and are listed separately:
 | 2026-12-12 | `ebc27f46a` | Validate the full command sequence and declaration order on word recovery. Record 621 paired parses and 3320 timed fallback parses. |
 | 2026-12-12 | `6691ee697` | Keep Python replay tied to the first SAT assignment and check Boolean membership definitions. |
 | 2026-12-12 | `62a93a5cb`, `d66540f51` | Replay active string assertions on the returned words and distinguish source coverage from flat coverage in the benchmark and audit. |
+| 2026-12-12 | Evidence retry coverage | Verify all 88 report subjects after sharing the deadline, with identical proof coverage. |
 | 2026-12-12 | Release retry comparison | Verify matched induction outcomes and measure deadline reuse at 250, 1,000 and 3,000 ms. |
 | 2026-12-12 | Quantified evidence retry budget | Use the original evidence deadline and confirm an expired retry cannot extend the arena. |
 | 2026-12-12 | Evidence budget comparison | Rerun five production overruns at three solver settings and separate direct verdict latency from evidence production. |

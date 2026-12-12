@@ -7,6 +7,13 @@ use crate::fast_map::FastMap;
 use crate::sort::{ArraySortId, ArraySortKey, MAX_BV_WIDTH, Sort, SortId, mask};
 use crate::term::{ConstructorId, DatatypeId, FuncId, Op, SymbolId, TermId, TermNode};
 
+#[derive(Debug, Clone)]
+struct InternedArraySort {
+    index: ArraySortKey,
+    element: ArraySortKey,
+    valid: bool,
+}
+
 /// Append-only arena owning symbols and hash-consed terms.
 ///
 /// Structurally equal terms intern to the same [`TermId`]; IDs are assigned
@@ -68,7 +75,9 @@ pub struct TermArena {
     /// resolves here to the `(index, element)` pair of the inner array. A
     /// `Vec` plus a lookup map rather than a set, because the id is a dense
     /// index and iteration order is a public promise.
-    array_sorts: Vec<(ArraySortKey, ArraySortKey)>,
+    // Cache component validity at insertion so admission over a shared nested
+    // sort remains constant time.
+    array_sorts: Vec<InternedArraySort>,
     array_sort_lookup: FastMap<(ArraySortKey, ArraySortKey), ArraySortId>,
 }
 
@@ -339,7 +348,7 @@ impl TermArena {
     ///
     /// Panics on arena corruption (symbol count exceeding `u32`).
     pub fn declare(&mut self, name: &str, sort: Sort) -> Result<SymbolId, IrError> {
-        check_sort(sort)?;
+        check_sort(self, sort)?;
         if let Some(&existing) = self.symbol_lookup.get(name) {
             let (_, existing_sort) = self.symbols[existing.index()];
             if existing_sort == sort {
@@ -396,7 +405,7 @@ impl TermArena {
     ///
     /// Panics on arena corruption (symbol count exceeding `u32`).
     pub fn declare_internal(&mut self, name: &str, sort: Sort) -> Result<SymbolId, IrError> {
-        check_sort(sort)?;
+        check_sort(self, sort)?;
         if let Some(&existing) = self.internal_lookup.get(name) {
             let (_, existing_sort) = self.symbols[existing.index()];
             if existing_sort == sort {
@@ -516,7 +525,7 @@ impl TermArena {
             // A floating-point value shares the bit-vector representation
             // (ADR-0026), so bit-vector operations accept it as its `exp + sig`
             // bits (this is how the FP formula builders operate on FP terms).
-            Sort::Float { exp, sig } => Ok(exp + sig),
+            Sort::Float { exp, sig } => check_float_width(exp, sig),
             found @ (Sort::Bool
             | Sort::Array { .. }
             | Sort::Int
@@ -576,7 +585,9 @@ impl TermArena {
     ///
     /// Interning is by value, so the same components always give the same id
     /// and [`ArraySortKey`] keeps `Eq + Hash` over structural identity — which
-    /// the hash-consing key [`TermNode`] requires.
+    /// the hash-consing key [`TermNode`] requires. Malformed components remain
+    /// representable here for structural inspection. Typed builders reject
+    /// an ID whose components fail sort validation.
     ///
     /// # Panics
     ///
@@ -587,7 +598,12 @@ impl TermArena {
         }
         let id =
             ArraySortId(u32::try_from(self.array_sorts.len()).expect("array sort count fits u32"));
-        self.array_sorts.push((index, element));
+        let valid = check_array_key(self, index).is_ok() && check_array_key(self, element).is_ok();
+        self.array_sorts.push(InternedArraySort {
+            index,
+            element,
+            valid,
+        });
         self.array_sort_lookup.insert((index, element), id);
         id
     }
@@ -600,13 +616,14 @@ impl TermArena {
     /// sequence sort, which is still flat-only.
     pub fn array_sort_key(&mut self, sort: Sort) -> Option<ArraySortKey> {
         if let Sort::Array { index, element } = sort {
-            // Validate here, so `check_array_key` may treat every interned id
-            // as already checked (it has no arena to recurse with).
-            check_array_key(index).ok()?;
-            check_array_key(element).ok()?;
+            // The checked conversion refuses malformed component keys.
+            check_array_key(self, index).ok()?;
+            check_array_key(self, element).ok()?;
             return Some(ArraySortKey::Array(self.intern_array_sort(index, element)));
         }
-        ArraySortKey::from_sort(sort)
+        let key = ArraySortKey::from_sort(sort)?;
+        check_array_key(self, key).ok()?;
+        Some(key)
     }
 
     /// The `(index, element)` components of an interned array sort.
@@ -615,7 +632,8 @@ impl TermArena {
     ///
     /// Panics if `id` does not belong to this arena.
     pub fn array_sort_components(&self, id: ArraySortId) -> (ArraySortKey, ArraySortKey) {
-        self.array_sorts[id.index()]
+        let entry = &self.array_sorts[id.index()];
+        (entry.index, entry.element)
     }
 
     /// Expands an array component key into its ordinary sort, following a
@@ -1640,6 +1658,7 @@ impl TermArena {
             expected: "non-array array index sort",
             found: index,
         })?;
+        check_array_key(self, index)?;
         let element_sort = self.sort_of(value);
         let element = ArraySortKey::from_sort(element_sort).ok_or(IrError::SortMismatch {
             expected: "non-array array element sort",
@@ -1690,9 +1709,9 @@ impl TermArena {
     /// Returns [`IrError::InvalidWidth`] for a bad width, or
     /// [`IrError::SortMismatch`] unless the operand is `exp + sig` bits wide.
     pub fn fp_from_bits(&mut self, x: TermId, exp: u32, sig: u32) -> Result<TermId, IrError> {
-        check_width(exp + sig)?;
+        let width = check_float_width(exp, sig)?;
         let w = self.expect_bv(x)?;
-        if w != exp + sig {
+        if w != width {
             return Err(IrError::SortMismatch {
                 expected: "BitVec matching the float format width",
                 found: self.sort_of(x),
@@ -1828,9 +1847,9 @@ impl TermArena {
         result: Sort,
     ) -> Result<FuncId, IrError> {
         for &sort in params {
-            check_uf_param_sort(sort)?;
+            check_uf_sort(self, sort)?;
         }
-        check_uf_result_sort(result)?;
+        check_uf_sort(self, result)?;
         if let Some(&existing) = self.function_lookup.get(name) {
             let decl = &self.functions[existing.index()];
             if decl.params == params && decl.result == result {
@@ -1869,9 +1888,9 @@ impl TermArena {
         result: Sort,
     ) -> Result<FuncId, IrError> {
         for &sort in params {
-            check_uf_param_sort(sort)?;
+            check_uf_sort(self, sort)?;
         }
-        check_uf_result_sort(result)?;
+        check_uf_sort(self, result)?;
         if let Some(&existing) = self.internal_function_lookup.get(name) {
             let decl = &self.functions[existing.index()];
             if decl.params == params && decl.result == result {
@@ -2378,33 +2397,49 @@ fn check_width(width: u32) -> Result<(), IrError> {
     Ok(())
 }
 
-fn check_array_key(sort: ArraySortKey) -> Result<(), IrError> {
+fn check_float_width(exp: u32, sig: u32) -> Result<u32, IrError> {
+    if exp < 2 || sig < 2 {
+        return Err(IrError::SortMismatch {
+            expected: "Float with exponent and significand widths of at least two",
+            found: Sort::Float { exp, sig },
+        });
+    }
+    let width = exp.saturating_add(sig);
+    check_width(width)?;
+    Ok(width)
+}
+
+fn check_array_key(arena: &TermArena, sort: ArraySortKey) -> Result<(), IrError> {
     match sort {
         ArraySortKey::BitVec(w) => check_width(w),
-        ArraySortKey::Float { exp, sig } => check_width(exp + sig),
+        ArraySortKey::Float { exp, sig } => check_float_width(exp, sig).map(|_| ()),
         ArraySortKey::Bool
         | ArraySortKey::Int
         | ArraySortKey::Real
         | ArraySortKey::RoundingMode
         | ArraySortKey::Datatype(_)
-        | ArraySortKey::Uninterpreted(_)
-        // A nested component's own components were validated by
-        // [`TermArena::array_sort_key`], the ONLY producer of an
-        // `ArraySortId`, which refuses to intern an invalid pair. So by
-        // induction every `ArraySortKey::Array` reaching here is already
-        // checked, and re-checking would need the arena this free function does
-        // not have.
-        | ArraySortKey::Array(_) => Ok(()),
+        | ArraySortKey::Uninterpreted(_) => Ok(()),
+        ArraySortKey::Array(id) => match arena.array_sorts.get(id.index()) {
+            Some(entry) if entry.valid => Ok(()),
+            Some(entry) => Err(IrError::SortMismatch {
+                expected: "well-formed nested array sort",
+                found: Sort::Array {
+                    index: entry.index,
+                    element: entry.element,
+                },
+            }),
+            None => Err(IrError::Unsupported("unregistered nested array sort")),
+        },
     }
 }
 
-fn check_sort(sort: Sort) -> Result<(), IrError> {
+fn check_sort(arena: &TermArena, sort: Sort) -> Result<(), IrError> {
     match sort {
         Sort::BitVec(w) => check_width(w),
-        Sort::Float { exp, sig } => check_width(exp + sig),
+        Sort::Float { exp, sig } => check_float_width(exp, sig).map(|_| ()),
         Sort::Array { index, element } => {
-            check_array_key(index)?;
-            check_array_key(element)
+            check_array_key(arena, index)?;
+            check_array_key(arena, element)
         }
         Sort::Bool
         | Sort::Int
@@ -2414,7 +2449,7 @@ fn check_sort(sort: Sort) -> Result<(), IrError> {
         | Sort::Uninterpreted(_) => Ok(()),
         // Deferred (P2.7): validate the element key like an array component; no
         // sequence capability is added by this slice.
-        Sort::Seq(element) => check_array_key(element),
+        Sort::Seq(element) => check_array_key(arena, element),
     }
 }
 
@@ -2426,7 +2461,7 @@ fn check_scalar_width(sort: Sort) -> Result<(), IrError> {
         Sort::Bool | Sort::RoundingMode => Ok(()),
         Sort::BitVec(w) => check_width(w),
         // A floating-point sort is a finite scalar of `exp + sig` bits.
-        Sort::Float { exp, sig } => check_width(exp + sig),
+        Sort::Float { exp, sig } => check_float_width(exp, sig).map(|_| ()),
         found @ (Sort::Array { .. }
         | Sort::Int
         | Sort::Real
@@ -2439,7 +2474,7 @@ fn check_scalar_width(sort: Sort) -> Result<(), IrError> {
     }
 }
 
-/// Sort admissibility for an uninterpreted-function parameter. Wider than
+/// Sort admissibility for an uninterpreted-function parameter or result. Wider than
 /// [`check_scalar_width`]: in addition to the finite scalars (`Bool`/`BitVec`/
 /// `Float`) it admits arithmetic sorts, declared carrier sorts, first-class
 /// array sorts, and datatype sorts. Mixed AUFLIA uses array-valued arguments;
@@ -2453,34 +2488,13 @@ fn check_scalar_width(sort: Sort) -> Result<(), IrError> {
 /// `axeyum_solver::datatype_native`, which fails closed with
 /// `SolverError::Unsupported` for every datatype shape outside its fragment.
 /// Sequence sorts stay rejected here: no lane has measured them.
-fn check_uf_param_sort(sort: Sort) -> Result<(), IrError> {
-    match sort {
-        Sort::Int
-        | Sort::Real
-        | Sort::Uninterpreted(_)
-        | Sort::Array { .. }
-        | Sort::Datatype(_) => Ok(()),
-        Sort::Bool | Sort::BitVec(_) | Sort::RoundingMode | Sort::Float { .. } => {
-            check_scalar_width(sort)
-        }
-        found @ Sort::Seq(_) => Err(IrError::SortMismatch {
-            expected: "Bool, BitVec, Float, Int, Real, array, datatype, or uninterpreted sort",
-            found,
-        }),
-    }
-}
-
-/// Sort admissibility for an uninterpreted-function result. First-class arrays
-/// use the same flat component validation as array symbols; datatype results
-/// are admitted as of ADR-1920 (see [`check_uf_param_sort`] for why the
-/// capability gate belongs downstream). Sequence results remain gated.
-fn check_uf_result_sort(sort: Sort) -> Result<(), IrError> {
+fn check_uf_sort(arena: &TermArena, sort: Sort) -> Result<(), IrError> {
     match sort {
         Sort::Int | Sort::Real | Sort::Uninterpreted(_) | Sort::Datatype(_) => Ok(()),
         Sort::Bool | Sort::BitVec(_) | Sort::RoundingMode | Sort::Float { .. } => {
             check_scalar_width(sort)
         }
-        Sort::Array { .. } => check_sort(sort),
+        Sort::Array { .. } => check_sort(arena, sort),
         found @ Sort::Seq(_) => Err(IrError::SortMismatch {
             expected: "Bool, BitVec, Float, Int, Real, array, datatype, or uninterpreted sort",
             found,

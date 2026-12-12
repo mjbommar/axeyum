@@ -7052,6 +7052,23 @@ fn fallback_replay_names_require_a_complete_membership_query() {
 }
 
 #[test]
+fn float_bit_reinterpret_rejects_overflow_and_invalid_components() {
+    for (exp, sig) in [(u32::MAX, 4), (1, 2), (2, 1), (2, 2)] {
+        let source = format!(
+            "(assert (= ((_ to_fp {exp} {sig}) #b000) ((_ to_fp {exp} {sig}) #b000)) (check-sat)"
+        );
+        assert!(parse_script(&source).is_err(), "{source}");
+    }
+    let script =
+        parse_script("(assert (= ((_ to_fp 2 2) #b0000) ((_ to_fp 2 2) #b0000))) (check-sat)")
+            .unwrap();
+    assert_eq!(
+        eval(&script.arena, script.assertions[0], &Assignment::new()).unwrap(),
+        Value::Bool(true)
+    );
+}
+
+#[test]
 fn scoped_sort_names_retire_with_their_datatype_operators() {
     for close in ["(pop 1)", "(reset-assertions)"] {
         for (declaration, invalid) in [

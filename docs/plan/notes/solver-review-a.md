@@ -534,3 +534,46 @@ and sort validation in `axeyum-ir/src/arena.rs`. Compare debug and release
 behavior at the u32 boundary and check component minima against the value
 constructors. This concern is unverified and has no fix in this checkpoint.
 Lane C owns the combined inventory and integration.
+
+### Floating-point width admission in the typed IR
+
+The pause-point lead reproduced in debug. Casting a three-bit operand
+with exponent `u32::MAX` and significand 4 panicked on addition. The
+same arithmetic can wrap to three in release. A shared validator now
+rejects overflow, components below two, and sums above 65,536 bits
+before building a cast, declaring a symbol or UF signature, or using
+a float as an array component. The constant-array constructor
+now validates its supplied index sort as well. The regression uses
+minimum, standard single-precision and maximum-width controls.
+See [ADR-8456](../../research/09-decisions/adr-8456-validate-floating-sort-widths.md).
+
+The SMT-LIB indexed `to_fp` reinterpretation also added the two widths
+before entering the IR. It now leaves width validation to the same cast
+builder while still requiring a bit-vector operand. The parser controls
+reject overflowing widths, invalid components and a mismatched operand,
+and evaluate the minimum-width control to true.
+
+Raw nested-array interning could also hide an invalid float behind a
+structural ID. Interned sorts now record component validity once.
+Typed admission rejects malformed inner formats and out-of-bounds
+nested IDs, including in UF parameters and results. The valid nested
+single-precision control still passes. Arena-local ID semantics are
+unchanged.
+
+The [release microbenchmark](../../../bench-results/solver-review-20261212/a/nested-admission.rs)
+interned nested sorts with both edges sharing the prior node. It then
+repeated 100,000 typed declarations of one name with that sort. Runs
+used CPU 23 in baseline, candidate, candidate, baseline process order.
+At depths 1, 64, 1,024 and 16,384, declaration medians were 1.42–1.45 ms
+on baseline `4c4cb9888` and 1.53–1.61 ms on candidate `995b55a12`.
+The roughly 0.1–0.17 ms difference applies to this hot loop. The
+measured admission time did not grow with depth. At depth 16,384,
+interning medians were 1.14 ms and 1.12 ms. Host load limits any speed
+claim. The [80 observations](../../../bench-results/solver-review-20261212/a/nested-admission.tsv)
+record separate intern and declaration spans. Compile the driver with
+`rustc --edition 2024 -O -L dependency=target/release/deps
+--extern axeyum_ir=target/release/libaxeyum_ir.rlib nested-admission.rs`
+against each locked release build of `axeyum-ir`.
+
+The combined branch also passed the existing feature scan test with
+65 distinct shared array sorts and its expired-deadline control.

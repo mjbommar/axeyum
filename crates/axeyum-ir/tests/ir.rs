@@ -2176,3 +2176,66 @@ fn unbound_user_declarations_keep_their_terms_and_ids() {
     assert_eq!(arena.var(symbol), term);
     assert_eq!(arena.apply(function, &[term]).unwrap(), call);
 }
+
+#[test]
+fn float_sort_width_validation_is_consistent_across_builders() {
+    let mut arena = TermArena::new();
+    let bits = arena.bv_const(3, 0).unwrap();
+    let value = arena.bool_const(false);
+    for (exp, sig) in [(u32::MAX, 4), (1, 2), (2, 1), (65_535, 2)] {
+        let sort = Sort::Float { exp, sig };
+        assert!(arena.fp_from_bits(bits, exp, sig).is_err());
+        assert!(arena.declare("x", sort).is_err());
+        assert!(arena.declare_fun("f", &[sort], Sort::Bool).is_err());
+        assert!(arena.declare_fun("f", &[Sort::Bool], sort).is_err());
+        assert!(arena.array_var_with_sorts("a", sort, Sort::Bool).is_err());
+        assert!(arena.const_array_with_index_sort(sort, value).is_err());
+    }
+    for (exp, sig) in [(2, 2), (8, 24), (65_534, 2)] {
+        let sort = Sort::Float { exp, sig };
+        let symbol = arena.declare("valid", sort).unwrap();
+        assert_eq!(arena.symbol(symbol).1, sort);
+        assert!(arena.unbind_symbol(symbol));
+        let bits = arena.bv_const(exp + sig, 0).unwrap();
+        let cast = arena.fp_from_bits(bits, exp, sig).unwrap();
+        assert_eq!(arena.sort_of(cast), sort);
+    }
+}
+
+#[test]
+fn nested_array_ids_do_not_hide_malformed_float_sorts() {
+    let mut arena = TermArena::new();
+    let malformed = ArraySortKey::Float {
+        exp: u32::MAX,
+        sig: 4,
+    };
+    assert!(
+        arena
+            .array_sort_key(Sort::Float {
+                exp: u32::MAX,
+                sig: 4
+            })
+            .is_none()
+    );
+    let invalid = arena.intern_array_sort(ArraySortKey::Bool, malformed);
+    let nested = arena.intern_array_sort(ArraySortKey::Array(invalid), ArraySortKey::Bool);
+    for id in [invalid, nested] {
+        let sort = Sort::Array {
+            index: ArraySortKey::Bool,
+            element: ArraySortKey::Array(id),
+        };
+        assert!(arena.array_sort_key(sort).is_none());
+        assert!(arena.declare("bad", sort).is_err());
+        assert!(arena.declare_fun("bad", &[Sort::Bool], sort).is_err());
+        assert!(arena.declare_fun("bad", &[sort], Sort::Bool).is_err());
+    }
+    let inner =
+        arena.intern_array_sort(ArraySortKey::Bool, ArraySortKey::Float { exp: 8, sig: 24 });
+    let valid = Sort::Array {
+        index: ArraySortKey::Bool,
+        element: ArraySortKey::Array(inner),
+    };
+    assert!(arena.array_sort_key(valid).is_some());
+    assert!(arena.declare("good", valid).is_ok());
+    assert!(TermArena::new().declare("missing", valid).is_err());
+}
