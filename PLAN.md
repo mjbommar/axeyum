@@ -126,7 +126,8 @@ release build PASS. One isolated row-typing control kills exactly one of seven
 tests. New apply_function wire imports typed tables and evaluates under one
 allowance; native2185 failed private budget access; public admit_boundary added.
 Native focused3/full binding269/scalar-function8 PASS. All-target native Clippy PASS; native269 population independently
-reconciled with retained binary. Corrected wasm32 build50693 live. Old wasm32 build17145 failed stale metadata. Shared runtime
+reconciled with retained binary. Boundary precision control: exactly1/8
+tests fails; independent audit PASS. wasm32 build50693/target Clippy49737 live. Old wasm32 build17145 failed stale metadata. Shared runtime
 cases add37 assertions (expected22124 total); syntax checked, not run. Source-level declarations
 and solver function-model projection remain next. Other domains explicitly decline.
 This IR increment has not yet received full binding/package/browser gates.
@@ -135,10 +136,8 @@ release wasm32 binding builds/Clippy PASS. Each profile:22087 Node checks,
 22087 Chromium checks and430UI PASS. Release artifact/bindings are byte-identical
 after test-only corrections; evidence transfer audited. Debug UI restores the
 measured release package. Three isolated model-resource guards each kill one
-intended test among two; combined independent audit PASS. Initial compile and
-stale-fixture failures retained. These metrics predate the current IR increment.
-All limits are cumulative logical allowances, not hard heap/time guarantees;
-finite tests are not a universal soundness proof or kernel theorem admission.
+intended test among two; combined independent audit PASS. Failures retained; these metrics predate current IR changes.
+Limits are logical, not hard heap/time bounds; finite tests are not proofs.
 Frozen aac broad frame:2011 full release solver tests and workspace build PASS;
 workspace kernel process809272 remains live. This older frame does not validate
 current IR changes. Whole workspace/frontdoor/frontier/repaired-predicate/ledger

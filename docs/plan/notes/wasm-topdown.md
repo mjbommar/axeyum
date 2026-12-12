@@ -1112,3 +1112,12 @@ model.functions yields interpretations. Structured integration must add typed
 source declarations/application references, dependency completeness and numeric
 function projection before it can claim full solver-model replay. Existing
 standalone apply_function does not meet those remaining obligations.
+
+Public boundary precision control completed0: baseline8pass; ignoring the
+component-bit argument produces7pass and exactly the intended boundary-budget
+regression failure. An independent audit recomputed both source hashes from the
+single edit, checked all four command/log hashes/exits and distinct test names:
+`/var/tmp/axeyum-wasm-boundary-admission-controls-independent-v1-audit.json`.
+Source remains unchanged. Target Clippy49737 is queued behind release build50693
+using Cargo's target-directory lock; neither is restarted. Runtime is still
+pending that successful build. Old kernel809272 remains live (3h28 last poll).
