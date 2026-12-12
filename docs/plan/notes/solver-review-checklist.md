@@ -395,7 +395,7 @@ The 37 lists under `bench-results/parity-lists/` are distinct populations. Keep 
 
 ## 11. Workspace file inventory
 
-The root workspace has 27 crates and 2,353 Rust files including the review diagnostics. Each path below is relative to its crate. Expand a crate to see the list. Review solver implementations wherever they live. For unrelated files, record the boundary and justification. Tests, examples, fixtures and benches can contain independent implementations or witnesses. A file may contain multiple algorithms.
+The root workspace has 27 crates and 2,354 Rust files including the review diagnostics. Each path below is relative to its crate. Expand a crate to see the list. Review solver implementations wherever they live. For unrelated files, record the boundary and justification. Tests, examples, fixtures and benches can contain independent implementations or witnesses. A file may contain multiple algorithms.
 
 | Crate | src | tests | examples | benches |
 |---|---:|---:|---:|---:|
@@ -452,7 +452,7 @@ print(len(members), "crates,", len(actual), "Rust files accounted for")
 ```
 
 <details>
-<summary>crates/axeyum-solver (617 files)</summary>
+<summary>crates/axeyum-solver (618 files)</summary>
 
 - [ ] `src/abduct.rs`
 - [ ] `src/abv.rs`
@@ -1066,6 +1066,7 @@ print(len(members), "crates,", len(actual), "Rust files accounted for")
 - [ ] `examples/reconstruct_differential_probe.rs`
 - [ ] `examples/reconstruct_lean_certificate.rs`
 - [ ] `examples/replay_pairing_census.rs`
+- [ ] `examples/review_evidence.rs`
 - [ ] `examples/ring_interface_pin.rs`
 - [ ] `examples/rules_check.rs`
 - [ ] `examples/shared_prelude_module.rs`
