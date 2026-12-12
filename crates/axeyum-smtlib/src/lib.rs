@@ -49,7 +49,7 @@ pub use parse::{
 };
 pub use regex_membership::{MemberConcatDefinition, MemberVar, MembershipProblem};
 pub use sexpr::{SExpr, read_all};
-pub use write::{sort_text, write_script};
+pub use write::{sort_text, write_script, write_script_into};
 
 use axeyum_ir::IrError;
 

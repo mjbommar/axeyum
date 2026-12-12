@@ -132,14 +132,18 @@ independent source/log/population audit PASS at761b6b2fe.
 ADR7140:replace inline ancestor-string memo with iterative fallible sink;
 SMT382 PASS,including8192-deep linear-token output and early sink refusal.
 Clippy v1 rejected test constant placement; corrected,v2 all-target PASS.
-No WASM export API yet. Numeric/sort/name pre-admission,whole-script output/
-work/storage limits and scope/namespace review remain required.
+ADR7240:whole-script fallible native sink,including preamble/parameter lists,
+shared definitions and assertions. Every-byte-boundary refusal regression;
+SMT383 and all-target Clippy PASS. No WASM export API yet. Numeric/sort/name
+pre-admission,planning/work/storage limits and scope/namespace review remain.
 
 Required frontdoor suites PASS:corpus2,online48,fixed-splice82,stoi13,word13.
 Full solver release serial16G2012 PASS; frontier12 PASS. Broad full solver
 began before final parser changes:current-source rerun still required. Earlier
 8G debug jobs OOM; policy test parallel failure cause unresolved (isolated pass).
-Workspace/MSRV/fact replay/final integration gates remain incomplete.
+Current-source full solver then workspace release driver20358 running at a11f
+source frame; newer whole-script sink not covered. MSRV/fact replay/final
+integration remain incomplete.
 
 Earlier FP/conversion/model finite frames and remaining audit gaps are in notes.
 No push/deployment/full parity or coverage-percent claim. Resource accounts are

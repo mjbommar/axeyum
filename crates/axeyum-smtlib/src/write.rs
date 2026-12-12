@@ -6,7 +6,6 @@
 //! so ascending `TermId` order is a valid emission order.
 
 use std::collections::{HashMap, HashSet};
-use std::fmt::Write as _;
 
 use axeyum_ir::{ArraySortKey, FuncId, Op, Sort, SortId, TermArena, TermId, TermNode};
 
@@ -17,6 +16,30 @@ use axeyum_ir::{ArraySortKey, FuncId, Op, Sort, SortId, TermArena, TermId, TermN
 ///
 /// Panics if any assertion does not belong to `arena`.
 pub fn write_script(arena: &TermArena, assertions: &[TermId]) -> String {
+    let mut out = String::new();
+    write_script_into(arena, assertions, &mut out).expect("String formatting is infallible");
+    out
+}
+
+/// Writes a complete SMT-LIB script into a caller-owned, fallible output sink.
+///
+/// A sink can refuse writes before appending bytes. This bounds emitted output,
+/// not planning storage, numeric formatting, sort formatting or total work.
+/// Callers accepting untrusted arenas need separate admission for those costs.
+///
+/// # Errors
+///
+/// Returns the first sink error immediately. On error, the sink can contain a
+/// partial script; callers must not report it as a successful export.
+///
+/// # Panics
+///
+/// Panics if any assertion does not belong to `arena`.
+pub fn write_script_into(
+    arena: &TermArena,
+    assertions: &[TermId],
+    out: &mut impl std::fmt::Write,
+) -> std::fmt::Result {
     // Count uses to find shared interior nodes (iterative).
     let mut uses: HashMap<TermId, u32> = HashMap::new();
     let mut stack: Vec<TermId> = assertions.to_vec();
@@ -70,7 +93,7 @@ pub fn write_script(arena: &TermArena, assertions: &[TermId]) -> String {
             .map(|&function| arena.function(function).0.to_owned()),
     );
 
-    let mut out = write_preamble(arena, &symbols, &functions, uninterpreted_sorts);
+    write_preamble(arena, &symbols, &functions, uninterpreted_sorts, out)?;
 
     // Emit shared App nodes as defs in ascending id order (children first).
     let mut names: HashMap<TermId, String> = HashMap::new();
@@ -82,20 +105,26 @@ pub fn write_script(arena: &TermArena, assertions: &[TermId]) -> String {
         if shared_app {
             let name = fresh_def_name(t, &mut used_names);
             let escaped_name = symbol_syntax(&name);
-            let body = render_node(arena, t, &names);
-            let _ = writeln!(
+            write!(
                 out,
-                "(define-fun {escaped_name} () {} {body})",
+                "(define-fun {escaped_name} () {} ",
                 sort_str(arena, arena.sort_of(t))
-            );
+            )?;
+            render_node_into(arena, t, &names, out)?;
+            out.write_str(")\n")?;
             names.insert(t, escaped_name);
         }
     }
     for &t in assertions {
-        let _ = writeln!(out, "(assert {})", render_ref(arena, t, &names));
+        out.write_str("(assert ")?;
+        if let Some(name) = names.get(&t) {
+            out.write_str(name)?;
+        } else {
+            render_node_into(arena, t, &names, out)?;
+        }
+        out.write_str(")\n")?;
     }
-    out.push_str("(check-sat)\n");
-    out
+    out.write_str("(check-sat)\n")
 }
 
 fn write_preamble(
@@ -103,7 +132,8 @@ fn write_preamble(
     symbols: &[(String, Sort)],
     functions: &[FuncId],
     uninterpreted_sorts: HashSet<SortId>,
-) -> String {
+    out: &mut impl std::fmt::Write,
+) -> std::fmt::Result {
     // Assemble the quantifier-free logic name from the features present:
     // `QF_` + `A` (arrays) + `UF` (functions/sorts) + arithmetic core.
     let mut has_arrays = false;
@@ -156,39 +186,36 @@ fn write_preamble(
             if has_uf { "UF" } else { "" },
         )
     };
-    let mut out = format!("(set-logic {logic})\n");
+    writeln!(out, "(set-logic {logic})")?;
     let mut sort_ids: Vec<SortId> = uninterpreted_sorts.into_iter().collect();
     sort_ids.sort();
     for id in sort_ids {
-        let _ = writeln!(
+        writeln!(
             out,
             "(declare-sort {} 0)",
             symbol_syntax(arena.uninterpreted_sort_name(id))
-        );
+        )?;
     }
     for (name, sort) in symbols {
-        let _ = writeln!(
+        writeln!(
             out,
             "(declare-const {} {})",
             symbol_syntax(name),
             sort_str(arena, *sort)
-        );
+        )?;
     }
     for &func in functions {
         let (name, params, result) = arena.function(func);
-        let params_str = params
-            .iter()
-            .map(|&s| sort_str(arena, s))
-            .collect::<Vec<_>>()
-            .join(" ");
-        let _ = writeln!(
-            out,
-            "(declare-fun {} ({params_str}) {})",
-            symbol_syntax(name),
-            sort_str(arena, result)
-        );
+        write!(out, "(declare-fun {} (", symbol_syntax(name))?;
+        for (index, &sort) in params.iter().enumerate() {
+            if index > 0 {
+                out.write_char(' ')?;
+            }
+            out.write_str(&sort_str(arena, sort))?;
+        }
+        writeln!(out, ") {})", sort_str(arena, result))?;
     }
-    out
+    Ok(())
 }
 
 fn update_logic_sort_features(
@@ -355,25 +382,10 @@ fn array_sort_key_str(arena: &TermArena, sort: ArraySortKey) -> String {
     }
 }
 
-/// Renders a reference to `t`: its def name if named, else inline.
-fn render_ref(arena: &TermArena, t: TermId, names: &HashMap<TermId, String>) -> String {
-    names
-        .get(&t)
-        .cloned()
-        .unwrap_or_else(|| render_node(arena, t, names))
-}
-
 /// A pending output fragment. Child references are expanded only when visited.
 enum RenderPiece {
     Term(TermId),
     Text(&'static str),
-}
-
-/// Renders `root` inline, with named children emitted as references.
-fn render_node(arena: &TermArena, root: TermId, names: &HashMap<TermId, String>) -> String {
-    let mut out = String::new();
-    render_node_into(arena, root, names, &mut out).expect("String formatting is infallible");
-    out
 }
 
 /// Emits directly to the sink without retaining rendered ancestor strings.
@@ -628,6 +640,41 @@ mod streaming_tests {
             self.bytes += text.len();
             self.calls += 1;
             Ok(())
+        }
+    }
+
+    #[test]
+    fn complete_script_propagates_output_refusal_at_every_byte_boundary() {
+        let source = crate::parse_script(
+            "(declare-sort U 0) (declare-const u U) \
+             (declare-const x (_ BitVec 8)) \
+             (declare-const a (Array (_ BitVec 8) (_ BitVec 8))) \
+             (declare-fun f ((_ BitVec 8)) (_ BitVec 8)) \
+             (declare-fun g (U) Bool) \
+             (assert (= (f (bvadd x #x01)) (select a (bvadd x #x01)))) \
+             (assert (g u)) (check-sat)",
+        )
+        .unwrap();
+        let expected = write_script(&source.arena, &source.assertions);
+        assert!(expected.contains("(declare-sort U 0)"));
+        assert!(expected.contains("(define-fun axy.t"));
+        let mut streamed = String::new();
+        write_script_into(&source.arena, &source.assertions, &mut streamed).unwrap();
+        assert_eq!(streamed, expected);
+        let parsed = crate::parse_script(&streamed).unwrap();
+        assert_eq!(parsed.assertions.len(), 2);
+        for limit in 0..=expected.len() + 1 {
+            let mut sink = LimitedSink {
+                bytes: 0,
+                calls: 0,
+                limit,
+            };
+            let result = write_script_into(&source.arena, &source.assertions, &mut sink);
+            assert_eq!(result.is_ok(), limit >= expected.len(), "limit={limit}");
+            assert!(sink.bytes <= limit);
+            if result.is_ok() {
+                assert_eq!(sink.bytes, expected.len());
+            }
         }
     }
 

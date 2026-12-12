@@ -2472,3 +2472,25 @@ were copied with hash receipt to `/var/tmp/axeyum-wasm-export-frontier-v3-retain
 and only these known test-owned outputs restored after terminal completion.
 
 Streaming Clippy v2 controller10159 terminal0:all-target SMT -D warnings PASS.
+
+### Whole-script sink, 2026-12-12
+
+ADR7240 adds native `write_script_into` with caller-owned fmt::Write. All
+preamble/declaration/parameter/shared-definition/assertion/check-sat writes
+propagate refusal; the existing String API wraps it. Removes whole-preamble,
+parameter-list and body temporary output Strings. Sort/name/numeric local
+buffers and arena planning are still independently unbounded by this sink.
+No WASM API or full resource guarantee follows.
+
+Every-byte-boundary regression uses declared U,constants,functions,array
+selection,shared BV addition and two assertions. Accepts exactly full length
+or greater; all shorter allowances return error without exceeding allowance.
+Full output reparses. Controller53325 terminal0,log
+`/var/tmp/axeyum-wasm-export-script-sink-native-v1.log`:98+16+5+5+258+1=383
+PASS,zero failed/ignored/filtered. Initial compile warned about now-unused
+fmt::Write import; removed. All-target Clippy -D warnings controller56824
+terminal0,log `/var/tmp/axeyum-wasm-export-script-sink-clippy-v1.log` PASS.
+
+Broad gate driver20358 was started at a11f10658:serial release full solver16G
+then workspace release lib. That source frame predates whole-script sink;
+source applicability must remain explicit.
