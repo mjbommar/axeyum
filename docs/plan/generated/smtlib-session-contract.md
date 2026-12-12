@@ -34,13 +34,13 @@ This is an executable planning model for command ordering, modes, options, decla
 
 | Finding | Current source fact | Consequence |
 |---|---|---|
-| `F1-narrow-command-ir` | `crates/axeyum-smtlib/src/parse.rs`: ScriptCommand records assertion-stack operations and get-assertions, not the complete protocol stream. | Output/lifecycle commands cannot be associated with their exact state or preceding query. |
-| `F2-final-global-option-maps` | `crates/axeyum-smtlib/src/parse.rs`: Option updates collapse into one final map while get-option requests live in a separate list. | A request can observe a later value instead of the value at its command point. |
-| `F3-output-noops` | `crates/axeyum-smtlib/src/parse.rs`: Several standard output commands are syntax-only no-ops. | Parser acceptance currently overstates executable command conformance. |
-| `F4-full-reset-rejected` | `crates/axeyum-smtlib/src/parse.rs`: Full reset is rejected because every parsed term shares one arena. | Production reset requires a fresh arena/session epoch, not clearing vectors in place. |
-| `F5-declarations-always-global` | `crates/axeyum-smtlib/src/parse.rs`: Declarations stay global across push/pop regardless of the standard global-declarations default. | The current incremental helper is assertion-stack equivalent, not protocol/signature equivalent. |
-| `F6-pop-underflow-silent` | `crates/axeyum-solver/src/smtlib.rs`: Pop consumes only available scopes and silently ignores underflow. | A malformed command changes neither output nor error state as SMT-LIB requires; the runner needs transactional validation. |
-| `F7-session-types-absent` | `crates/axeyum-solver/src/smtlib.rs`: No public session state or typed response contract exists. | The new boundary can be designed without preserving an accidental public session ABI. |
+| `F1-partial-command-stream` | `crates/axeyum-smtlib/src/parse.rs`: ScriptCommand tracks checks, stack operations and several output requests. Declarations and exit lack their own events. | Command positions cannot represent every success acknowledgement or termination. |
+| `F2-final-global-option-maps` | `crates/axeyum-smtlib/src/parse.rs`: The session sees option assignments in order. The typed option accessor still uses a final map and separate request list. | Typed requests can observe a later assignment. The session reports unsupported for get-option. |
+| `F3-unanswered-output` | `crates/axeyum-smtlib/src/parse.rs`: Some output requests are recorded as UnansweredOutput. | The session reports unsupported for those commands. Count these separately from answered requests. |
+| `F4-full-reset-rejected` | `crates/axeyum-smtlib/src/parse.rs`: One shared arena prevents a full reset during batch parsing. | An implementation of reset needs fresh identifiers and isolation from previous models. |
+| `F5-declarations-always-global` | `crates/axeyum-smtlib/src/parse.rs`: Declarations survive pop and reset-assertions in the shared arena. | A later assertion can reference a name whose frame has been popped. |
+| `F6-pop-underflow-error` | `crates/axeyum-solver/src/smtlib.rs`: The full session reports an error on pop underflow. The verdict-only helper returns a parse error. | Check that rejected pops preserve the current assertions and last result. |
+| `F7-batch-responses` | `crates/axeyum-solver/src/smtlib.rs`: The batch session returns typed responses and retains the preceding check internally. | The public response sequence lacks explicit query identifiers and one event per command. |
 | `F8-unknown-has-no-model` | `crates/axeyum-solver/src/backend.rs`: CheckResult carries a model only for Sat, while SMT-LIB places both sat and unknown in its sat query mode. | The session needs an explicit deterministic model-inspection policy for unknown; mode legality alone cannot manufacture a replayed model. |
 
 ## Transcript fixtures

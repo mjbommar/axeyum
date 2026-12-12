@@ -141,6 +141,12 @@ pub struct Script {
     /// Dense membership registry parallel to the arena's function IDs; see
     /// `model_symbol_seen`.
     model_function_seen: Vec<bool>,
+    // (next command, constants before, functions before). Only declarations
+    // following a check need an entry. One entry covers adjacent declarations.
+    declaration_changes: Vec<(usize, usize, usize)>,
+    // Only constants introduced after a check need filtering from previous
+    // backend models. Store declaration ordinals once, not once per query.
+    late_constants: BTreeMap<SymbolId, usize>,
     /// Number of `check-sat` commands seen.
     pub check_sats: u32,
     /// Per-assertion `:named` label (parallel to [`Script::assertions`]; `None`
@@ -487,6 +493,43 @@ impl FpUsage {
 }
 
 impl Script {
+    /// User constants and functions visible at a command index. Index zero
+    /// selects the first query's signature, or all declarations without a
+    /// check. Raw registries still describe the entire parsed batch.
+    #[must_use]
+    pub fn model_declarations_at(&self, index: usize) -> (&[SymbolId], &[FuncId]) {
+        let next = self
+            .declaration_changes
+            .partition_point(|&(at, _, _)| at <= index);
+        match self.declaration_changes.get(next) {
+            Some(&(_, constants, functions)) => (
+                &self.model_symbols[..constants],
+                &self.model_functions[..functions],
+            ),
+            None => (&self.model_symbols, &self.model_functions),
+        }
+    }
+
+    /// A predicate for removing future declarations from backend assignments.
+    /// Retain internal symbols needed by model checking and reconstruction.
+    pub fn model_symbol_filter_at(&self, index: usize) -> impl Fn(SymbolId) -> bool + '_ {
+        let count = self.model_declarations_at(index).0.len();
+        move |symbol| {
+            self.late_constants
+                .get(&symbol)
+                .is_none_or(|&rank| rank < count)
+        }
+    }
+
+    /// Whether a declaration or definition after a check invalidates that
+    /// result immediately before the command at this index.
+    #[must_use]
+    pub fn declaration_change_at(&self, index: usize) -> bool {
+        self.declaration_changes
+            .binary_search_by_key(&index, |entry| entry.0)
+            .is_ok()
+    }
+
     /// Word equations for the current plain check. A multi-query summary
     /// describes the complete conjunction, including any later assertions.
     #[must_use]
@@ -1120,6 +1163,10 @@ fn parse_script_bounded_inner(
             })
             .unwrap_or(script.commands.len());
         script.commands.insert(at, ScriptCommand::Assert(cong));
+        // Inserted before the first check, hence before every saved boundary.
+        for (position, _, _) in &mut script.declaration_changes {
+            *position += 1;
+        }
     }
     // Parser-side word-equation dual build (ADR-0053, T-B.4b). A minimal,
     // all-or-nothing side channel: only populated for the pure word-equation
@@ -6725,6 +6772,29 @@ fn parse_command<'a>(
         .first()
         .and_then(SExpr::atom)
         .ok_or_else(|| SmtError::Syntax("empty command".to_owned()))?;
+    if script.check_sats != 0
+        && matches!(
+            head,
+            "declare-fun"
+                | "declare-const"
+                | "declare-sort"
+                | "declare-datatype"
+                | "declare-datatypes"
+                | "define-fun"
+                | "define-const"
+                | "define-sort"
+        )
+        && script
+            .declaration_changes
+            .last()
+            .is_none_or(|entry| entry.0 != script.commands.len())
+    {
+        script.declaration_changes.push((
+            script.commands.len(),
+            script.model_symbols.len(),
+            script.model_functions.len(),
+        ));
+    }
     match head {
         "set-logic" | "set-info" | "set-option" | "echo" => {
             parse_metadata_command(script, items, head)?;
@@ -7269,6 +7339,11 @@ fn record_model_symbol(script: &mut Script, symbol: SymbolId) {
     }
     if !script.model_symbol_seen[index] {
         script.model_symbol_seen[index] = true;
+        if script.check_sats != 0 {
+            script
+                .late_constants
+                .insert(symbol, script.model_symbols.len());
+        }
         script.model_symbols.push(symbol);
     }
 }

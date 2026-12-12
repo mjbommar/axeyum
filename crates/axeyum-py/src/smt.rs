@@ -606,16 +606,17 @@ fn word_replay_state(
     Ok((ReplayState::Words { problem, bindings }, named))
 }
 
-/// Gives every symbol the model left unconstrained the solver's own
+/// Gives each visible unconstrained symbol the solver's own
 /// well-founded default, so `check_model` sees a total assignment.
 ///
 /// A symbol with no well-founded default is left unassigned and `check_model`
 /// reports it, rather than this code inventing a value.
 fn complete_with_defaults(script: &Script, model: &mut Model) {
+    let visible = script.model_symbol_filter_at(0);
     let unassigned: Vec<(SymbolId, Sort)> = script
         .arena
         .symbols()
-        .filter(|(symbol, _, _)| model.get_ref(*symbol).is_none())
+        .filter(|(symbol, _, _)| visible(*symbol) && model.get_ref(*symbol).is_none())
         .map(|(symbol, _, sort)| (symbol, sort))
         .collect();
     for (symbol, sort) in unassigned {
@@ -643,7 +644,8 @@ fn source_route_model(script: &Script, result: &CheckResult) -> Vec<(String, Val
         return Vec::new();
     };
     script
-        .model_symbols
+        .model_declarations_at(0)
+        .0
         .iter()
         .filter_map(|&symbol| {
             let (name, _sort) = script.arena.symbol(symbol);
@@ -761,7 +763,8 @@ fn contains_quantifier(arena: &TermArena, term: TermId) -> bool {
 /// helper, and inventing a value here would be a claim the solver did not make.
 fn named_constants(script: &Script, model: &Model) -> Vec<(String, Value)> {
     script
-        .model_symbols
+        .model_declarations_at(0)
+        .0
         .iter()
         .filter_map(|&symbol| {
             let value = model.get(symbol)?;

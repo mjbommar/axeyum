@@ -703,3 +703,15 @@ def test_word_replay_preserves_boolean_constraints() -> None:
     assert outcome.status == "sat"
     assert outcome.model == {"T": True, "x": "foo"}
     assert outcome.replay() is True
+
+
+@pytest.mark.parametrize("preference", ["any", "zero", "least-unsigned"])
+def test_model_does_not_include_declarations_after_check(preference: str) -> None:
+    outcome = smt.solve(
+        "(declare-const p Bool)(assert p)(check-sat)(declare-const later Bool)",
+        model_preference=preference,
+        timeout_ms=TIMEOUT_MS,
+    )
+    assert outcome.status == "sat"
+    assert outcome.model == {"p": True}
+    assert outcome.replay() is True

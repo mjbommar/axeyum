@@ -2212,6 +2212,7 @@ pub fn solve_smtlib_with_model(
     // both. Over every declared constant, because the config has no way to
     // name a subset; `solve_smtlib_least_witness` is the entry that takes one.
     apply_model_preference(&mut solved, config, deadline, started);
+    restrict_single_query_model(&mut solved);
     Ok(solved)
 }
 
@@ -2247,7 +2248,7 @@ fn apply_model_preference(
             {
                 return;
             }
-            let symbols = preference_symbols(&solved.script);
+            let symbols = preference_symbols(&solved.script, 0);
             let Some(mut model) = solved.model.clone() else {
                 return;
             };
@@ -2262,17 +2263,48 @@ fn apply_model_preference(
             solved.model = Some(model);
         }
         ModelPreference::LeastUnsigned => {
-            let symbols = default_least_witness_symbols(&solved.script);
+            let symbols = default_least_witness_symbols(&solved.script, 0);
             apply_least_witness(solved, &symbols, config, deadline, started);
         }
     }
 }
 
+// A backend may complete every symbol in the arena. Keep internal replay
+// bindings and all nonsymbol components. Remove only later user constants.
+fn restrict_query_model(
+    script: &Script,
+    index: usize,
+    result: &mut CheckResult,
+    flat: Option<&mut Model>,
+) {
+    let CheckResult::Sat(model) = result else {
+        return;
+    };
+    if script.model_declarations_at(index).0.len() == script.model_symbols.len() {
+        return;
+    }
+    let visible = script.model_symbol_filter_at(index);
+    model.retain_symbols(&visible);
+    if let Some(flat) = flat {
+        flat.retain_symbols(visible);
+    }
+}
+
+fn restrict_single_query_model(solved: &mut SmtLibSolved) {
+    restrict_query_model(
+        &solved.script,
+        0,
+        &mut solved.outcome.result,
+        solved.model.as_mut(),
+    );
+}
+
 /// The symbols a preference may rewrite: every declared `Bool` or bit-vector
 /// constant of width `<= 128` that is not a packed `String`.
-fn preference_symbols(script: &Script) -> Vec<SymbolId> {
+fn preference_symbols(script: &Script, index: usize) -> Vec<SymbolId> {
     script
-        .model_symbols
+        .model_declarations_at(index)
+        .0
         .iter()
         .copied()
         .filter(|&s| matches!(script.arena.symbol(s).1, Sort::Bool | Sort::BitVec(1..=128)))
@@ -2448,14 +2480,15 @@ pub fn solve_smtlib_least_witness(
     let started = crate::MonotonicInstant::now();
     let mut solved = solve_smtlib_with_model(input, &inner)?;
     let chosen: Vec<SymbolId> = if symbols.is_empty() {
-        default_least_witness_symbols(&solved.script)
+        default_least_witness_symbols(&solved.script, 0)
     } else {
-        default_least_witness_symbols(&solved.script)
+        default_least_witness_symbols(&solved.script, 0)
             .into_iter()
             .filter(|&s| symbols.contains(&solved.script.arena.symbol(s).0))
             .collect()
     };
     let bound = apply_least_witness(&mut solved, &chosen, config, deadline, started);
+    restrict_single_query_model(&mut solved);
     Ok(LeastWitness { solved, bound })
 }
 
@@ -2463,9 +2496,10 @@ pub fn solve_smtlib_least_witness(
 /// constant of a bit-vector sort of width `<= 128` that is not a packed
 /// `String` (ADR-0029 stores those as bit-vectors, and a string's "magnitude"
 /// is not a thing a reader checks by hand).
-fn default_least_witness_symbols(script: &Script) -> Vec<SymbolId> {
+fn default_least_witness_symbols(script: &Script, index: usize) -> Vec<SymbolId> {
     script
-        .model_symbols
+        .model_declarations_at(index)
+        .0
         .iter()
         .copied()
         .filter(|&s| matches!(script.arena.symbol(s).1, Sort::BitVec(w) if w <= 128))
@@ -2493,6 +2527,7 @@ fn apply_least_witness(
     let assertions = solved.assertions.clone();
     if let Some((model, bound)) = least_witness_ladder(
         &mut solved.script,
+        0,
         &assertions,
         symbols,
         config,
@@ -2510,7 +2545,7 @@ fn apply_least_witness(
         return None;
     }
     if let Some(mut model) = solved.model.clone() {
-        let shrinkable = preference_symbols(&solved.script);
+        let shrinkable = preference_symbols(&solved.script, 0);
         shrink_model_toward_zero(
             &solved.script.arena,
             &assertions,
@@ -2531,6 +2566,7 @@ fn apply_least_witness(
 /// `(set-option :model-preference least-unsigned)`.
 fn least_witness_ladder(
     script: &mut Script,
+    index: usize,
     assertions: &[TermId],
     symbols: &[SymbolId],
     config: &SolverConfig,
@@ -2613,7 +2649,7 @@ fn least_witness_ladder(
                 // extended stack, so a bit it clears cannot push a symbol
                 // past the magnitude the rung promised (`-1` stays `-1`
                 // rather than becoming the unsigned-smaller `INT_MIN`).
-                let shrinkable = preference_symbols(script);
+                let shrinkable = preference_symbols(script, index);
                 shrink_model_toward_zero(
                     &script.arena,
                     &extended,
@@ -3439,6 +3475,41 @@ fn optimize_one(
     }
 }
 
+// The typed helpers return a single answer, so reject a batch containing
+// any stale request of the requested kind. The session reports each one.
+fn validate_query_requests(script: &Script, requested: &str) -> Result<(), SolverError> {
+    if script.check_sats != 1 {
+        return Ok(());
+    }
+    let mut dirty = true;
+    for (index, command) in script.commands.iter().enumerate() {
+        dirty |= script.declaration_change_at(index);
+        match command {
+            ScriptCommand::CheckSat | ScriptCommand::CheckSatAssuming(_) => dirty = false,
+            ScriptCommand::Assert(_)
+            | ScriptCommand::ResetAssertions
+            | ScriptCommand::Push(_)
+            | ScriptCommand::Pop(_) => dirty = true,
+            _ if dirty => {
+                let keyword = match command {
+                    ScriptCommand::GetValue(_) => "get-value",
+                    ScriptCommand::GetModel => "get-model",
+                    ScriptCommand::GetUnsatCore => "get-unsat-core",
+                    ScriptCommand::GetProof => "get-proof",
+                    _ => continue,
+                };
+                if keyword == requested {
+                    return Err(SolverError::Unsupported(format!(
+                        "{keyword} without a current check"
+                    )));
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
 /// Evaluates the `(get-value (t …))` terms of an SMT-LIB script against a `sat`
 /// model. The conjunction of all assertions is decided; on `sat` each requested
 /// term is evaluated through the ground evaluator under the model, returning the
@@ -3459,6 +3530,7 @@ pub fn solve_smtlib_get_value(
 ) -> Result<Option<Vec<axeyum_ir::Value>>, SolverError> {
     let mut script = parse_script(input).map_err(|error| SolverError::Parse(error.to_string()))?;
     let query = smtlib_single_query(&script)?;
+    validate_query_requests(&script, "get-value")?;
     if script.get_value_terms.is_empty() {
         return Ok(None);
     }
@@ -3867,6 +3939,7 @@ pub fn solve_smtlib_get_model(
     config: &SolverConfig,
 ) -> Result<Option<SmtLibModel>, SolverError> {
     let mut script = parse_script(input).map_err(|error| SolverError::Parse(error.to_string()))?;
+    validate_query_requests(&script, "get-model")?;
     if !script.get_model {
         return Ok(None);
     }
@@ -3905,7 +3978,8 @@ fn solve_parsed_smtlib_model(
     };
 
     let constants = script
-        .model_symbols
+        .model_declarations_at(0)
+        .0
         .iter()
         .map(|&symbol| {
             let (name, sort) = script.arena.symbol(symbol);
@@ -3928,7 +4002,8 @@ fn solve_parsed_smtlib_model(
         })
         .collect::<Result<Vec<_>, SolverError>>()?;
     let functions = script
-        .model_functions
+        .model_declarations_at(0)
+        .1
         .iter()
         .filter_map(|&func| {
             model.function(func).map(|value| {
@@ -3943,14 +4018,76 @@ fn solve_parsed_smtlib_model(
     }))
 }
 
+// An unbounded refutation of the complete conjunction does not transfer to
+// a subset selected by the packed solver. Admit each deletion only if the
+// unbounded relaxation refutes the remaining assertions on its own.
+fn smtlib_core(
+    arena: &mut TermArena,
+    assertions: &[TermId],
+    gate: &StringGate,
+    config: &SolverConfig,
+) -> Result<Option<Vec<usize>>, SolverError> {
+    if !gate.active {
+        return unsat_core(arena, assertions, config);
+    }
+    let deadline = config
+        .timeout
+        .and_then(|t| crate::MonotonicInstant::now().checked_add(t));
+    let expired = || axeyum_ir::stop::stop_requested() || axeyum_ir::stop::past_deadline(deadline);
+    let mut refuted = |trial: &[TermId]| -> Result<bool, SolverError> {
+        if trial.is_empty() || expired() {
+            return Ok(false);
+        }
+        let mut remaining = config.clone();
+        if let Some(at) = deadline {
+            remaining.timeout = Some(at.saturating_duration_since(crate::MonotonicInstant::now()));
+        }
+        // An unknown seed asks only for a proof from the unbounded
+        // abstraction, without asserting a packed verdict or running the
+        // bound-bite detector. Never treat a decline as a refutation.
+        let seed = CheckResult::Unknown(UnknownReason::new(
+            UnknownKind::Incomplete,
+            "unconfirmed string core",
+        ));
+        let result = gate.confirm(arena, trial, &remaining, seed)?;
+        Ok(matches!(result, CheckResult::Unsat) && !expired())
+    };
+    if !refuted(assertions)? {
+        return Ok(None);
+    }
+    let mut core: Vec<usize> = (0..assertions.len()).collect();
+    let mut trial = Vec::with_capacity(core.len());
+    let mut index = 0;
+    while index < core.len() && core.len() > 1 {
+        if expired() {
+            return Ok(None);
+        }
+        trial.clear();
+        trial.extend(
+            core.iter()
+                .filter(|&&i| i != core[index])
+                .map(|&i| assertions[i]),
+        );
+        if refuted(&trial)? {
+            core.remove(index);
+        } else {
+            index += 1;
+        }
+    }
+    trial.clear();
+    trial.extend(core.iter().map(|&i| assertions[i]));
+    Ok(refuted(&trial)?.then_some(core))
+}
+
 /// Extracts an **unsat core** from an SMT-LIB script (`get-unsat-core`): the
-/// conjunction of all its assertions is decided, and if it is `unsat`, a minimal
+/// conjunction of all its assertions is decided, and if it is `unsat`, a deletion-reduced
 /// unsatisfiable subset is returned, reported as the assertions' `:named` labels
 /// where present (and `assertion #i` otherwise, in script order). Returns
 /// `Ok(None)` when the script is `sat`/`unknown` (no core exists).
 ///
-/// The core is the deletion-minimized subset from [`crate::unsat_core`], so every
-/// returned name is genuinely needed for unsatisfiability.
+/// A deletion requires confirmed unsatisfiability of the subset. Incomplete
+/// checks can leave extra names. For bounded strings, an unconfirmed core
+/// returns `Ok(None)` even if the packed formula alone is unsatisfiable.
 ///
 /// # Errors
 ///
@@ -3961,20 +4098,10 @@ pub fn solve_smtlib_unsat_core(
     config: &SolverConfig,
 ) -> Result<Option<Vec<String>>, SolverError> {
     let mut script = parse_script(input).map_err(|error| SolverError::Parse(error.to_string()))?;
+    validate_query_requests(&script, "get-unsat-core")?;
     let query = smtlib_single_query(&script)?;
-    // Bounded-string gate (P2.7 A.2): a core is only meaningful for a
-    // bound-independent `unsat`, so confirm the verdict first.
     let gate = StringGate::from_script(&script);
-    if gate.active {
-        let result = solve(&mut script.arena, &query.assertions, config)?;
-        if !matches!(
-            gate.confirm(&mut script.arena, &query.assertions, config, result)?,
-            CheckResult::Unsat
-        ) {
-            return Ok(None);
-        }
-    }
-    let Some(core) = unsat_core(&mut script.arena, &query.assertions, config)? else {
+    let Some(core) = smtlib_core(&mut script.arena, &query.assertions, &gate, config)? else {
         return Ok(None);
     };
     let names = core
@@ -4014,7 +4141,8 @@ pub fn solve_smtlib_unsat_core(
 /// a hole — so it is tried LAST, after the Carcara-valid routes.
 ///
 /// Returns `Ok(None)` when no Alethe proof is available — the script is
-/// `sat`/`unknown`, or its `unsat` is outside all supported fragments (e.g. `QF_BV`
+/// `sat`/`unknown`, the check used nonempty assumptions, or the refutation
+/// is outside all supported fragments (e.g. `QF_BV`
 /// with shifts/division/remainder, or a theory with no Alethe emitter yet).
 ///
 /// # Errors
@@ -4032,7 +4160,11 @@ pub fn solve_smtlib_get_proof(
         .timeout
         .and_then(|budget| Instant::now().checked_add(budget));
     let mut script = parse_script(input).map_err(|error| SolverError::Parse(error.to_string()))?;
+    validate_query_requests(&script, "get-proof")?;
     let query = smtlib_single_query(&script)?;
+    if script.commands.iter().any(nonempty_assumptions) {
+        return Ok(None);
+    }
     // Bounded-string gate (P2.7 A.2): a proof of the *lowered* (bounded) query
     // is not a proof for the script unless the `unsat` is bound-independent —
     // confirm before emitting (e.g. a bit-blast refutation of `len(s) = 9`
@@ -4168,8 +4300,8 @@ pub enum SmtLibResponse {
     /// reason as [`SmtLibResponse::Model`]; the typed form is
     /// [`solve_smtlib_get_value`].
     Values(Vec<(String, String)>),
-    /// `(get-unsat-core)` after an `unsat`: the `:named` labels of a minimized
-    /// unsatisfiable subset (`assertion #i` for an unnamed assertion).
+    /// `(get-unsat-core)` after an `unsat`: the `:named` labels of a core.
+    /// Unnamed assertions and assumptions remain implicit in the context.
     UnsatCore(Vec<String>),
     /// `(get-proof)` after an `unsat`: a textual Alethe proof, re-checked by the
     /// in-tree checker before it is returned (same emitters and same
@@ -4462,7 +4594,8 @@ fn run_session(
     // `&mut script` (arena + word-problem side channel) without holding a borrow
     // of `script.commands` across the loop body.
     let commands = script.commands.clone();
-    for command in &commands {
+    for (index, command) in commands.iter().enumerate() {
+        stack_dirty_since_check |= script.declaration_change_at(index);
         match command {
             ScriptCommand::Assert(t) => {
                 stack.push(*t);
@@ -4506,8 +4639,11 @@ fn run_session(
                 let result = gate.confirm(&mut script.arena, &stack, &effective, result)?;
                 let proof_eligible = !gate.active || matches!(result, CheckResult::Unsat);
                 let result = apply_word_route_at_check(script, &effective, result, Some(&stack));
-                let result = session_model_preference(script, &stack, &effective, result, started);
+                let mut result =
+                    session_model_preference(script, index, &stack, &effective, result, started);
+                restrict_query_model(script, index, &mut result, None);
                 last = Some(DecidedQuery {
+                    index,
                     result: result.clone(),
                     assertions: stack.clone(),
                     assertion_names: names.clone(),
@@ -4529,10 +4665,13 @@ fn run_session(
                 // uses `check-sat-assuming` (see `build_word_problem`), so this is
                 // a plain pass-through here; kept uniform with the other queries.
                 let result = apply_word_route(script, &effective, result);
-                let result = session_model_preference(script, &with, &effective, result, started);
+                let mut result =
+                    session_model_preference(script, index, &with, &effective, result, started);
+                restrict_query_model(script, index, &mut result, None);
                 let mut with_names = names.clone();
                 with_names.resize(with.len(), None);
                 last = Some(DecidedQuery {
+                    index,
                     result: result.clone(),
                     assertions: with,
                     assertion_names: with_names,
@@ -4618,6 +4757,7 @@ fn run_session(
                 if full {
                     responses.push(answer_get_unsat_core(
                         script,
+                        &gate,
                         &options,
                         &effective,
                         last.as_ref(),
@@ -4728,6 +4868,7 @@ fn apply_set_option(
 /// assertions the `check-sat` decided.
 fn session_model_preference(
     script: &mut Script,
+    index: usize,
     assertions: &[TermId],
     config: &SolverConfig,
     result: CheckResult,
@@ -4745,7 +4886,7 @@ fn session_model_preference(
     match config.model_preference {
         ModelPreference::Any => CheckResult::Sat(model),
         ModelPreference::PreferZero => {
-            let symbols = preference_symbols(script);
+            let symbols = preference_symbols(script, index);
             shrink_model_toward_zero(
                 &script.arena,
                 assertions,
@@ -4756,13 +4897,13 @@ fn session_model_preference(
             CheckResult::Sat(model)
         }
         ModelPreference::LeastUnsigned => {
-            let symbols = default_least_witness_symbols(script);
-            if let Some((bounded, _bound)) =
-                least_witness_ladder(script, assertions, &symbols, config, deadline, started)
-            {
+            let symbols = default_least_witness_symbols(script, index);
+            if let Some((bounded, _bound)) = least_witness_ladder(
+                script, index, assertions, &symbols, config, deadline, started,
+            ) {
                 return CheckResult::Sat(bounded);
             }
-            let shrinkable = preference_symbols(script);
+            let shrinkable = preference_symbols(script, index);
             shrink_model_toward_zero(
                 &script.arena,
                 assertions,
@@ -4778,6 +4919,7 @@ fn session_model_preference(
 /// The `check-sat` a model/core/proof query answers about: its verdict, the
 /// exact assertion set it decided, and those assertions' `:named` labels.
 struct DecidedQuery {
+    index: usize,
     result: CheckResult,
     assertions: Vec<TermId>,
     assertion_names: Vec<Option<String>>,
@@ -4826,7 +4968,7 @@ fn last_query<'a>(
         Some(_) if dirty => Err(SmtLibResponse::Error {
             command: command.to_owned(),
             message: format!(
-                "the assertion stack changed since the last check-sat; `{command}` would answer \
+                "the assertion stack or declarations changed since the last check-sat; `{command}` would answer \
                  about a query that was never decided"
             ),
         }),
@@ -4870,7 +5012,7 @@ fn answer_get_model(
         detail,
     };
     let mut out = String::from("(\n");
-    for &symbol in &script.model_symbols {
+    for &symbol in script.model_declarations_at(query.index).0 {
         let (name, sort) = script.arena.symbol(symbol);
         let Some(value) = model
             .get(symbol)
@@ -4896,7 +5038,7 @@ fn answer_get_model(
         };
         let _ = writeln!(out, "  (define-fun {name} () {sort_text} {text})");
     }
-    for &func in &script.model_functions {
+    for &func in script.model_declarations_at(query.index).1 {
         let Some(value) = model.function(func) else {
             continue;
         };
@@ -5320,6 +5462,7 @@ fn smtlib_function_text(
 
 fn answer_get_unsat_core(
     script: &mut Script,
+    gate: &StringGate,
     options: &SessionOptions,
     config: &SolverConfig,
     last: Option<&DecidedQuery>,
@@ -5343,25 +5486,23 @@ fn answer_get_unsat_core(
         });
     }
     let (assertions, assertion_names) = (&query.assertions, &query.assertion_names);
-    // The bounded-string gate already ran on this query inside the walk: the
-    // retained verdict is `Unsat` only if `StringGate::confirm` kept it, so the
-    // refutation is bound-independent and a core of it is meaningful.
-    let Some(core) = unsat_core(&mut script.arena, assertions, config)? else {
+    let Some(core) = smtlib_core(&mut script.arena, assertions, gate, config)? else {
         return Ok(SmtLibResponse::Unsupported {
             command: "get-unsat-core".to_owned(),
             detail: "the refutation route does not expose a core for this query".to_owned(),
         });
     };
+    // Unnamed assertions and one-shot assumptions remain part of the
+    // context. Only source labels belong in a session's core response.
     let labels = core
         .into_iter()
-        .map(|i| {
-            assertion_names
-                .get(i)
-                .and_then(Clone::clone)
-                .unwrap_or_else(|| format!("assertion #{i}"))
-        })
+        .filter_map(|i| assertion_names[i].clone())
         .collect();
     Ok(SmtLibResponse::UnsatCore(labels))
+}
+
+fn nonempty_assumptions(command: &ScriptCommand) -> bool {
+    matches!(command, ScriptCommand::CheckSatAssuming(terms) if !terms.is_empty())
 }
 
 fn answer_get_proof(
@@ -5384,6 +5525,12 @@ fn answer_get_proof(
         return SmtLibResponse::Error {
             command: "get-proof".to_owned(),
             message: "no proof is available (the last check-sat was not unsat)".to_owned(),
+        };
+    }
+    if nonempty_assumptions(&script.commands[query.index]) {
+        return SmtLibResponse::Error {
+            command: "get-proof".to_owned(),
+            message: "get-proof requires a check without assumptions".to_owned(),
         };
     }
     if !query.proof_eligible {
@@ -5471,6 +5618,7 @@ mod solve_smtlib_with_model_tests {
                 let before = solved.script.arena.len();
                 let CheckResult::Sat(after) = super::session_model_preference(
                     &mut solved.script,
+                    0,
                     &solved.assertions,
                     &config,
                     CheckResult::Sat(model.clone()),
