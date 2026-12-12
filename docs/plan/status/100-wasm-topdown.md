@@ -6,31 +6,26 @@
 Active: wasm-topdown-implementation-2026-12-11. Stable validation checkout:
 wasm-fp-arithmetic-ops-2026-12-11; update only after all frame jobs close.
 
-Native FP-to-BV now reserves source exponent headroom with checked arithmetic,
-preserves source63 and declines64+. Focused12/FP Clippy PASS; full78 suite24168
-PASS. ADR5940. fp_to_bit_vector and automatic shared completion registration
-implemented;313 binding/Clippy PASS, including valid-width resource fixtures.
-ADR6040. Shared80 runtime assertions added; syntax PASS, prospective29447
-(29367+80),UI430. Validation ff543b:release85464/debug60940 builds running;
-authority32 runtime files fixed. Isolated native controls84195 and binding
-controls2249 running. Keys/digest/model replay covered; no portable pass yet.
+Native FP-to-Real now reduces dyadic factors before fraction-range checks and
+masks zero/exceptional/unused scaling arithmetic for the strict evaluator.
+Focused15/FP Clippy PASS; full81 suite running. ADR6140. No new typed FP-to-Real
+node yet; checked numeric declines remain unknown.
 
-Frozen08d named-model frame:308 binding tests/Clippy PASS; compiled/listed/
-executed population and2449 source hashes audited. Function signatures derive
-from native declarations; named bindings require exclusive selectors, native
-signature checking and alias deduplication. Lookup work admitted before search.
-ADR5840. Focused22 and actual WASM builds/target Clippy PASS. Both profiles29367
-Node/Chromium plus430 UI PASS; independent2449 product/31 runtime source/raw/
-glue/stage-log/count audit PASS; local package matches measured named release.
-Isolated selector/lookup controls95216 PASS:baseline8, each guard edit kills1
-intended test; independent edit/log/population audit PASS. All frame jobs terminal.
+Frozen543b FP-to-BV/completion frame:FP78/binding313/Clippy PASS; compiled/listed/
+executed populations and2449 source hashes audited. Automatic sorted/deduplicated
+completion functions, discovery, model import/projection and original digest
+replay covered. Actual debug/release builds/target Clippy PASS. Focused80 and
+both profiles29447 Node/Chromium plus430 UI PASS; independent2449 product/32
+runtime source/raw/glue/stage-log/count audit PASS. Local package matches measured
+completion release. Native controls12 baseline and binding controls17 baseline:
+each of4 isolated edits kills1 intended regression; exact edit/log/population
+audits PASS. All frame drivers terminal. ADR5940/6040.
 
-Earlier rational58de:FP76/binding305; both profiles29345/430 plus audits PASS;
-promoted rational rounding control10 baseline/1 death audited. Integer efede:
-FP75/binding303; profiles29278/430 plus audits PASS. Conversion be61:FP73/
-binding300; profiles29226/430 plus audits PASS. Earlier arithmetic/construction/
-scalar/function/model frames are recorded in lane notes. Finite tests do not
-prove IEEE encodings or universal coverage.
+Earlier named08d:binding308, profiles29367/430 plus audits and focused controls
+PASS. Rational58de:FP76/binding305, profiles29345/430 plus audits PASS. Integer
+efede:FP75/binding303, profiles29278/430 plus audits PASS. Earlier conversion/
+arithmetic/construction/scalar/function/model frames in lane notes. Finite tests
+do not prove IEEE encodings or universal coverage.
 
 Merge hygiene available checks PASS; shape-duplicates/kernel projection
 unavailable, pinned inventory has no subject. Frozen aac full solver2011 PASS,
@@ -39,7 +34,7 @@ failure. Later frontdoor/frontier/ledger stages not run. Main ledger replay
 failed; three timeouts unresolved. Historical gates do not validate current code.
 Final-source aggregate gates remain incomplete.
 
-Next: completion runtime/controls; remaining FP/Real bridges/remainder,
-sorts, rewrites/lifting, kernel/CAS/consumers and integration. No push/deployment/
-full parity/coverage-percent claim. Resource accounts are logical, not hard
-heap/time guarantees. [Evidence](../notes/wasm-topdown.md).
+Next: FP-to-Real bridge/controls; remaining FP/remainder, sorts, rewrites/lifting,
+kernel/CAS/consumers and integration. No push/deployment/full parity/coverage-
+percent claim. Resource accounts are logical, not hard heap/time guarantees.
+[Evidence](../notes/wasm-topdown.md).

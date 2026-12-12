@@ -98,6 +98,113 @@ mod fp_p0_regressions {
         ));
     }
     #[test]
+    fn fp_real_constants_reduce_dyadics_before_range_checks() {
+        for (fmt, power) in [
+            (FloatFormat::F16, 10),
+            (FloatFormat::F32, 126),
+            (FloatFormat::F64, 126),
+            (FloatFormat::F128, 15),
+            (
+                FloatFormat {
+                    exp_bits: 62,
+                    sig_bits: 3,
+                },
+                15,
+            ),
+        ] {
+            let bias = (1_u128 << (fmt.exp_bits - 1)) - 1;
+            let magnitude = (bias - power) << (fmt.sig_bits - 1);
+            for negative in [false, true] {
+                let mut arena = TermArena::new();
+                let encoding = magnitude
+                    | if negative {
+                        1_u128 << (fmt.width() - 1)
+                    } else {
+                        0
+                    };
+                let value = arena.bv_const(fmt.width(), encoding).unwrap();
+                let converted = to_real(&mut arena, fmt, value).unwrap().unwrap();
+                assert_eq!(
+                    eval(&arena, converted, &Assignment::new()).unwrap(),
+                    Value::Real(Rational::new(
+                        if negative { -1 } else { 1 },
+                        1_i128 << power
+                    ))
+                );
+            }
+        }
+    }
+    #[test]
+    fn fp_real_symbolic_reduction_and_inactive_branches_preserve_exact_values() {
+        for (fmt, power) in [
+            (FloatFormat::F16, 10),
+            (FloatFormat::F32, 126),
+            (FloatFormat::F64, 126),
+            (FloatFormat::F128, 15),
+            (
+                FloatFormat {
+                    exp_bits: 62,
+                    sig_bits: 3,
+                },
+                15,
+            ),
+        ] {
+            let mut arena = TermArena::new();
+            let x = arena.bv_var("x", fmt.width()).unwrap();
+            let symbol = arena.find_symbol("x").unwrap();
+            let fallback = arena.real_const(Rational::integer(7));
+            let converted = to_real_sym(&mut arena, fmt, x, fallback).unwrap();
+            let bias = (1_u128 << (fmt.exp_bits - 1)) - 1;
+            let one = bias << (fmt.sig_bits - 1);
+            let half = one | (1_u128 << (fmt.sig_bits - 2));
+            let sign = 1_u128 << (fmt.width() - 1);
+            let infinity = ((1_u128 << fmt.exp_bits) - 1) << (fmt.sig_bits - 1);
+            let nan = infinity | (1_u128 << (fmt.sig_bits - 2));
+            let small = (bias - power) << (fmt.sig_bits - 1);
+            for (bits, expected) in [
+                (0, Rational::integer(0)),
+                (sign, Rational::integer(0)),
+                (one, Rational::integer(1)),
+                (half, Rational::new(3, 2)),
+                (half | sign, Rational::new(-3, 2)),
+                (small, Rational::new(1, 1_i128 << power)),
+                (small | sign, Rational::new(-1, 1_i128 << power)),
+                (infinity, Rational::integer(7)),
+                (infinity | sign, Rational::integer(7)),
+                (nan, Rational::integer(7)),
+                (nan | sign, Rational::integer(7)),
+            ] {
+                let mut assignment = Assignment::new();
+                assignment.set(
+                    symbol,
+                    Value::Bv {
+                        width: fmt.width(),
+                        value: bits,
+                    },
+                );
+                assert_eq!(
+                    eval(&arena, converted, &assignment).unwrap(),
+                    Value::Real(expected),
+                    "{fmt:?} {bits:x}"
+                );
+            }
+        }
+    }
+    #[test]
+    fn fp_real_conversion_declines_unsupported_format_metadata() {
+        for (exp_bits, sig_bits) in [(64, 3), (2, 127), (1, 4), (8, 1)] {
+            let fmt = FloatFormat { exp_bits, sig_bits };
+            let mut arena = TermArena::new();
+            let value = arena.bv_const(fmt.width(), 0).unwrap();
+            let fallback = arena.real_const(Rational::integer(7));
+            assert!(to_real(&mut arena, fmt, value).unwrap().is_none());
+            assert!(matches!(
+                to_real_sym(&mut arena, fmt, value, fallback),
+                Err(IrError::Unsupported(_))
+            ));
+        }
+    }
+    #[test]
     fn fp_integer_conversion_reserves_source_exponent_headroom() {
         for exp_bits in [10, 15, 63] {
             let fmt = FloatFormat {
@@ -3621,6 +3728,18 @@ pub fn to_real(
     fmt: FloatFormat,
     x: TermId,
 ) -> Result<Option<TermId>, IrError> {
+    if fmt.exp_bits <= 1
+        || fmt.exp_bits > 63
+        || fmt.sig_bits <= 1
+        || fmt.sig_bits > 127
+        || !fmt.is_ieee()
+        || fmt
+            .exp_bits
+            .checked_add(fmt.sig_bits)
+            .is_none_or(|width| width > 128)
+    {
+        return Ok(None);
+    }
     let Some(bits) = const_bits(arena, x) else {
         return Ok(None);
     };
@@ -3647,7 +3766,12 @@ pub fn to_real(
             field - exp_bias - (sb_i - 1),
         ) // normal
     };
-    let Ok(m) = i128::try_from(mag) else {
+    // Cancel dyadic factors before checking the reference fraction range.
+    let stripped = mag.trailing_zeros();
+    let Some(exp) = exp.checked_add(i64::from(stripped)) else {
+        return Ok(None);
+    };
+    let Ok(m) = i128::try_from(mag >> stripped) else {
         return Ok(None);
     };
     let Some((num, den)) = scale_to_fraction(m, exp) else {
@@ -3667,6 +3791,18 @@ pub fn to_real_sym(
     x: TermId,
     exceptional: TermId,
 ) -> Result<TermId, IrError> {
+    let (eb, sb) = (fmt.exp_bits, fmt.sig_bits);
+    if !fmt.is_ieee()
+        || eb <= 1
+        || eb >= 63
+        || sb <= 1
+        || sb > 127
+        || eb.checked_add(sb).is_none_or(|width| width > 128)
+    {
+        return Err(IrError::Unsupported(
+            "symbolic fp.to_real format exceeds the exact Int/Real bridge",
+        ));
+    }
     fmt.check(arena, x)?;
     if arena.sort_of(exceptional) != Sort::Real {
         return Err(IrError::SortMismatch {
@@ -3674,44 +3810,65 @@ pub fn to_real_sym(
             found: arena.sort_of(exceptional),
         });
     }
-    let (eb, sb) = (fmt.exp_bits, fmt.sig_bits);
-    if !fmt.is_ieee() || eb >= 63 || sb <= 1 || sb > 127 {
-        return Err(IrError::Unsupported(
-            "symbolic fp.to_real format exceeds the exact Int/Real bridge",
-        ));
-    }
     let fraction_width = sb - 1;
     let exp_bits = fmt.exponent(arena, x)?;
     let trailing_bits = fmt.trailing_sig(arena, x)?;
     let exp_int = arena.bv2nat(exp_bits)?;
-    let trailing_int = arena.bv2nat(trailing_bits)?;
     let zero_exp = arena.bv_const(eb, 0)?;
     let subnormal = arena.eq(exp_bits, zero_exp)?;
-    let hidden = arena.int_const(1i128 << fraction_width);
-    let normal_sig = arena.int_add(trailing_int, hidden)?;
-    let significand = arena.ite(subnormal, trailing_int, normal_sig)?;
+    let trailing = arena.zero_ext(1, trailing_bits)?;
+    let hidden = arena.bv_const(sb, 1_u128 << fraction_width)?;
+    let normal_sig = arena.bv_or(trailing, hidden)?;
+    let mut reduced = arena.ite(subnormal, trailing, normal_sig)?;
+    let zero_sig = arena.bv_const(sb, 0)?;
+    let one_sig = arena.bv_const(sb, 1)?;
+    let zero_bit = arena.bv_const(1, 0)?;
+    let zero_int = arena.int_const(0);
+    let one_int = arena.int_const(1);
+    let mut stripped = zero_int;
+    for _ in 0..sb {
+        let lsb = arena.extract(0, 0, reduced)?;
+        let even = arena.eq(lsb, zero_bit)?;
+        let zero = arena.eq(reduced, zero_sig)?;
+        let nonzero = arena.not(zero)?;
+        let active = arena.and(even, nonzero)?;
+        let shifted = arena.bv_lshr(reduced, one_sig)?;
+        reduced = arena.ite(active, shifted, reduced)?;
+        let next = arena.int_add(stripped, one_int)?;
+        stripped = arena.ite(active, next, stripped)?;
+    }
+    let significand = arena.bv2nat(reduced)?;
 
     let bias = (1i128 << (eb - 1)) - 1;
     let normal_offset = arena.int_const(bias + i128::from(fraction_width));
     let normal_exp = arena.int_sub(exp_int, normal_offset)?;
     let subnormal_exp = arena.int_const(1 - bias - i128::from(fraction_width));
     let exponent = arena.ite(subnormal, subnormal_exp, normal_exp)?;
-    let zero_int = arena.int_const(0);
+    let exponent = arena.int_add(exponent, stripped)?;
+    let nan = is_nan(arena, fmt, x)?;
+    let infinite = is_infinite(arena, fmt, x)?;
+    let exceptional_case = arena.or(nan, infinite)?;
+    let zero = is_zero(arena, fmt, x)?;
+    let inactive = arena.or(exceptional_case, zero)?;
+    let active = arena.not(inactive)?;
+    // The strict evaluator visits both branches: keep inactive arithmetic safe.
+    let exponent = arena.ite(active, exponent, zero_int)?;
+    let significand = arena.ite(active, significand, zero_int)?;
     let exponent_negative = arena.int_lt(exponent, zero_int)?;
     let neg_exponent = arena.int_neg(exponent)?;
     let abs_exponent = arena.ite(exponent_negative, neg_exponent, exponent)?;
     let scale_int = arena.int_pow2(abs_exponent)?;
     let sig_real = arena.int_to_real(significand)?;
     let scale_real = arena.int_to_real(scale_int)?;
-    let scaled_down = arena.real_div(sig_real, scale_real)?;
-    let scaled_up = arena.real_mul(sig_real, scale_real)?;
+    let one_real = arena.real_const(Rational::integer(1));
+    let divisor = arena.ite(exponent_negative, scale_real, one_real)?;
+    let multiplier = arena.ite(exponent_negative, one_real, scale_real)?;
+    let scaled_down = arena.real_div(sig_real, divisor)?;
+    let scaled_up = arena.real_mul(sig_real, multiplier)?;
     let magnitude = arena.ite(exponent_negative, scaled_down, scaled_up)?;
     let negative = sign_set(arena, fmt, x)?;
     let negated = arena.real_neg(magnitude)?;
     let finite_value = arena.ite(negative, negated, magnitude)?;
-    let nan = is_nan(arena, fmt, x)?;
-    let infinite = is_infinite(arena, fmt, x)?;
-    let exceptional_case = arena.or(nan, infinite)?;
     arena.ite(exceptional_case, exceptional, finite_value)
 }
 

@@ -1138,3 +1138,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [5840](adr-5840-function-model-targets-have-names-and-native-signatures.md) | Function model targets have names and native signatures | accepted |
 | [5940](adr-5940-fp-to-integer-reserves-source-exponent-headroom.md) | FP-to-integer reserves source exponent headroom | accepted |
 | [6040](adr-6040-typed-fp-integer-conversions-share-replayable-completions.md) | Typed FP integer conversions share replayable completions | accepted |
+| [6140](adr-6140-fp-real-bridges-reduce-dyadics-and-mask-inactive-arithmetic.md) | FP Real bridges reduce dyadics and mask inactive arithmetic | accepted |

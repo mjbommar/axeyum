@@ -1981,3 +1981,23 @@ preexecution authority32 runtime/UI files,29447 prospective assertions,UI430.
 Isolated native source-exponent controls84195 and completion key/resource
 controls2249 started. Keep validation sources frozen while these run. Merge
 hygiene14936 running. No actual completion-route WASM pass claimed.
+
+### Completion portable frame complete; FP Real native normalization
+
+Debug72388 and release12369 terminal0:each29447 Node/29447 Chromium/430 UI.
+Release85464 build/target Clippy terminal0. Both-profile independent audit PASS:
+2449 product/32 runtime sources at543b05450, raw/glue hashes, stage logs/exits/
+counts, current package matches measured completion release. Native controls84195
+(12 baseline) and binding controls2249 (17 baseline) terminal0; all4 isolated
+edits kill exactly1 intended test each. Independent exact-edit/log/population
+audits PASS. Receipt prefixes /var/tmp/axeyum-wasm-fp-completion and fp-to-integer.
+All frozen frame drivers are terminal.
+
+Native to_real reduces significand trailing zeros before checked fraction
+conversion. to_real_sym performs bounded BV reduction, masks zero/exceptional
+scaling inputs, and sends unit factors to unused multiply/divide branches.
+Three new tests cover five formats (incl exponent62), signed zeros/fractions/
+reduced powers/NaN/infinity and unsupported metadata. First focused15 PASS,
+Clippy rejected a test naming similarity; corrected and extended focused15 plus
+all-target Clippy44435 PASS. Full81 suite started. ADR6140 records the exact
+contract; no new typed FP-to-Real route or universal native range claim.
