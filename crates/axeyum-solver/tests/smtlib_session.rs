@@ -954,3 +954,190 @@ fn bulk_scopes_cross_runs_and_reset_together() {
          if command == "pop"
     ));
 }
+
+#[test]
+fn declarations_are_visible_only_to_subsequent_checks() {
+    for check in ["(check-sat)", "(check-sat-assuming (p))"] {
+        for preference in ["any", "zero", "least-unsigned"] {
+            let text = format!(
+                "(set-option :model-preference {preference})(declare-const p Bool)(assert p)
+                {check}(get-model)(declare-const q Bool)(get-model)(get-value (q))
+                (assert q)(check-sat)(get-model)(get-value (q))"
+            );
+            let replies = session(&text);
+            let [
+                SmtLibResponse::CheckSat(CheckResult::Sat(first)),
+                SmtLibResponse::Model(early),
+                SmtLibResponse::Error { command: model, .. },
+                SmtLibResponse::Error { command: value, .. },
+                SmtLibResponse::CheckSat(CheckResult::Sat(_)),
+                SmtLibResponse::Model(late),
+                SmtLibResponse::Values(values),
+            ] = replies.as_slice()
+            else {
+                panic!("{text}: {replies:?}");
+            };
+            assert_eq!(first.len(), 1);
+            assert!(early.contains("define-fun p"));
+            assert!(!early.contains("define-fun q"));
+            assert_eq!(model, "get-model");
+            assert_eq!(value, "get-value");
+            assert!(late.contains("define-fun q () Bool true"));
+            assert_eq!(values, &[("q".to_owned(), "true".to_owned())]);
+        }
+    }
+}
+
+#[test]
+fn single_query_models_exclude_the_suffix_and_refuse_stale_requests() {
+    use axeyum_solver::{
+        solve_smtlib_get_model, solve_smtlib_get_value, solve_smtlib_model, solve_smtlib_with_model,
+    };
+    let config = SolverConfig::new();
+    let input = "(declare-const p Bool)(assert p)(check-sat)(get-model)(declare-fun q () Bool)";
+    let solved = solve_smtlib_with_model(input, &config).unwrap();
+    let late = solved.script.arena.find_symbol("q").unwrap();
+    assert!(solved.model.unwrap().get(late).is_none());
+    let CheckResult::Sat(model) = solved.outcome.result else {
+        panic!()
+    };
+    assert!(model.get(late).is_none());
+    for result in [
+        solve_smtlib_get_model(input, &config),
+        solve_smtlib_model(input, &config),
+    ] {
+        let m = result.unwrap().unwrap();
+        assert_eq!(m.constants.len(), 1);
+        assert_eq!(m.constants[0].0, "p");
+    }
+    let stale = format!("{input}(get-model)(get-value (q))");
+    assert!(solve_smtlib_get_model(&stale, &config).is_err());
+    assert!(solve_smtlib_get_value(&stale, &config).is_err());
+}
+
+#[test]
+fn definitions_invalidate_results_even_without_new_model_constants() {
+    for definition in [
+        "(declare-fun f (Bool) Bool)",
+        "(define-const q Bool true)",
+        "(define-sort B () Bool)",
+        "(declare-sort S 0)",
+    ] {
+        let responses = session(&format!(
+            "(set-option :produce-unsat-cores true)(set-option :produce-proofs true)
+             (assert false)(check-sat){definition}(get-unsat-core)(get-proof)(check-sat)"
+        ));
+        assert!(
+            matches!(
+                responses.as_slice(),
+                [
+                    SmtLibResponse::CheckSat(CheckResult::Unsat),
+                    SmtLibResponse::Error { command: core, .. },
+                    SmtLibResponse::Error { command: proof, .. },
+                    SmtLibResponse::CheckSat(CheckResult::Unsat),
+                ] if core == "get-unsat-core" && proof == "get-proof"
+            ),
+            "{definition}: {responses:?}"
+        );
+    }
+}
+
+#[test]
+fn string_core_must_survive_without_the_packed_length_limit() {
+    use axeyum_solver::{solve_smtlib_unsat_core, solve_smtlib_with_model};
+    let config = SolverConfig::new();
+    let header =
+        "(set-option :produce-unsat-cores true)(set-logic QF_SLIA)(declare-const s String)";
+    let big = "(assert (! (> (str.len s) 100) :named big))";
+    let a = r#"(assert (! (= s "a") :named a))"#;
+    let b = r#"(assert (! (= s "bb") :named b))"#;
+    let witness = format!(
+        r#"{header}{big}(assert (= s "{}"))(check-sat)"#,
+        "x".repeat(101)
+    );
+    let solved = solve_smtlib_with_model(&witness, &config).unwrap();
+    assert!(matches!(solved.outcome.result, CheckResult::Sat(_)));
+    assert!(
+        axeyum_solver::check_model(
+            &solved.script.arena,
+            &solved.assertions,
+            solved.model.as_ref().unwrap()
+        )
+        .unwrap()
+    );
+    for body in [format!("{a}{b}{big}"), format!("{big}{a}{b}")] {
+        let input = format!("{header}{body}(check-sat)(get-unsat-core)");
+        let replies = session(&input);
+        let [
+            SmtLibResponse::CheckSat(CheckResult::Unsat),
+            SmtLibResponse::UnsatCore(core),
+        ] = replies.as_slice()
+        else {
+            panic!("{replies:?}");
+        };
+        let direct = solve_smtlib_unsat_core(&input, &config).unwrap().unwrap();
+        for names in [core, &direct] {
+            let selected = [("a", a), ("b", b), ("big", big)]
+                .into_iter()
+                .filter(|(name, _)| names.iter().any(|n| n == name))
+                .map(|(_, formula)| formula)
+                .collect::<String>();
+            assert!(
+                matches!(
+                    session(&format!("{header}{selected}(check-sat)")).as_slice(),
+                    [SmtLibResponse::CheckSat(CheckResult::Unsat)]
+                ),
+                "{names:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn assumption_proof_refusal_expires_at_the_next_plain_or_empty_check() {
+    use axeyum_solver::solve_smtlib_get_proof;
+    let header = "(set-option :produce-proofs true)(set-option :produce-unsat-cores true)
+        (set-logic QF_LIA)(declare-const x Int)(assert (! (> x 5) :named lower))";
+    let query = format!("{header}(check-sat-assuming ((< x 3)))(get-proof)");
+    for check in ["(check-sat)", "(check-sat-assuming ())"] {
+        let input = format!("{query}(get-unsat-core)(check-sat)(assert (< x 3)){check}(get-proof)");
+        let replies = session(&input);
+        assert!(
+            matches!(replies.as_slice(), [
+            SmtLibResponse::CheckSat(CheckResult::Unsat),
+            SmtLibResponse::Error { command, .. },
+            SmtLibResponse::UnsatCore(names),
+            SmtLibResponse::CheckSat(CheckResult::Sat(_)),
+            SmtLibResponse::CheckSat(CheckResult::Unsat),
+            SmtLibResponse::Proof(_)
+        ] if command == "get-proof" && names == &["lower"]),
+            "{replies:?}"
+        );
+    }
+    assert!(
+        solve_smtlib_get_proof(&query, &SolverConfig::new())
+            .unwrap()
+            .is_none()
+    );
+}
+
+#[test]
+fn typed_evidence_requests_refuse_stale_checks_and_expired_string_budgets() {
+    use axeyum_solver::{solve_smtlib_get_proof, solve_smtlib_unsat_core};
+    let config = SolverConfig::new();
+    for change in ["(push 1)", "(declare-const q Bool)", "(reset-assertions)"] {
+        let text = format!("(assert false)(check-sat){change}(get-proof)(get-unsat-core)");
+        assert!(solve_smtlib_get_proof(&text, &config).is_err());
+        assert!(solve_smtlib_unsat_core(&text, &config).is_err());
+    }
+    let timed = config.with_timeout(std::time::Duration::ZERO);
+    let input = "(set-logic QF_SLIA)(declare-const s String)
+        (assert (! (= (str.len s) 1) :named a))
+        (assert (! (= (str.len s) 2) :named b))(check-sat)(get-unsat-core)";
+    assert!(solve_smtlib_unsat_core(input, &timed).unwrap().is_none());
+    assert!(
+        solve_smtlib_unsat_core(input, &SolverConfig::new())
+            .unwrap()
+            .is_some()
+    );
+}

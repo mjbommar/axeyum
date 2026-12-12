@@ -102,53 +102,53 @@
   ],
   "implementation_findings": [
     {
-      "id": "F1-narrow-command-ir",
+      "id": "F1-partial-command-stream",
       "path": "crates/axeyum-smtlib/src/parse.rs",
-      "contains": ["pub enum ScriptCommand {", "GetAssertions,"],
-      "fact": "ScriptCommand records assertion-stack operations and get-assertions, not the complete protocol stream.",
-      "consequence": "Output/lifecycle commands cannot be associated with their exact state or preceding query."
+      "contains": ["pub enum ScriptCommand {", "GetAssertions,", "ScriptCommand::GetModel", "ScriptCommand::CheckSatAssuming"],
+      "fact": "ScriptCommand tracks checks, stack operations and several output requests. Declarations and exit lack their own events.",
+      "consequence": "Command positions cannot represent every success acknowledgement or termination."
     },
     {
       "id": "F2-final-global-option-maps",
       "path": "crates/axeyum-smtlib/src/parse.rs",
-      "contains": ["pub options: BTreeMap<String, String>", "pub get_option_keys: Vec<String>"],
-      "fact": "Option updates collapse into one final map while get-option requests live in a separate list.",
-      "consequence": "A request can observe a later value instead of the value at its command point."
+      "contains": ["pub options: BTreeMap<String, String>", "pub get_option_keys: Vec<String>", "ScriptCommand::SetOption {"],
+      "fact": "The session sees option assignments in order. The typed option accessor still uses a final map and separate request list.",
+      "consequence": "Typed requests can observe a later assignment. The session reports unsupported for get-option."
     },
     {
-      "id": "F3-output-noops",
+      "id": "F3-unanswered-output",
       "path": "crates/axeyum-smtlib/src/parse.rs",
-      "contains": ["Output/query commands: accepted as no-ops at parse time", "\"get-unsat-assumptions\"", "\"get-objectives\""],
-      "fact": "Several standard output commands are syntax-only no-ops.",
-      "consequence": "Parser acceptance currently overstates executable command conformance."
+      "contains": ["ScriptCommand::UnansweredOutput", "\"get-unsat-assumptions\"", "\"get-objectives\""],
+      "fact": "Some output requests are recorded as UnansweredOutput.",
+      "consequence": "The session reports unsupported for those commands. Count these separately from answered requests."
     },
     {
       "id": "F4-full-reset-rejected",
       "path": "crates/axeyum-smtlib/src/parse.rs",
       "contains": ["reset (full reset of declarations + assertions)", "single shared arena"],
-      "fact": "Full reset is rejected because every parsed term shares one arena.",
-      "consequence": "Production reset requires a fresh arena/session epoch, not clearing vectors in place."
+      "fact": "One shared arena prevents a full reset during batch parsing.",
+      "consequence": "An implementation of reset needs fresh identifiers and isolation from previous models."
     },
     {
       "id": "F5-declarations-always-global",
       "path": "crates/axeyum-smtlib/src/parse.rs",
-      "contains": ["declarations", "mutate the shared arena directly (and stay global)"],
-      "fact": "Declarations stay global across push/pop regardless of the standard global-declarations default.",
-      "consequence": "The current incremental helper is assertion-stack equivalent, not protocol/signature equivalent."
+      "contains": ["fn record_model_symbol", "script.model_symbols.push(symbol)", "script.arena.declare(name, sort)"],
+      "fact": "Declarations survive pop and reset-assertions in the shared arena.",
+      "consequence": "A later assertion can reference a name whose frame has been popped."
     },
     {
-      "id": "F6-pop-underflow-silent",
+      "id": "F6-pop-underflow-error",
       "path": "crates/axeyum-solver/src/smtlib.rs",
-      "contains": ["if let Some(depth) = scopes.pop()", "stack.truncate(depth)"],
-      "fact": "Pop consumes only available scopes and silently ignores underflow.",
-      "consequence": "A malformed command changes neither output nor error state as SMT-LIB requires; the runner needs transactional validation."
+      "contains": ["match scopes.pop(*n)", "Err(message) if full", "command: \"pop\".into()", "stack.truncate(depth)"],
+      "fact": "The full session reports an error on pop underflow. The verdict-only helper returns a parse error.",
+      "consequence": "Check that rejected pops preserve the current assertions and last result."
     },
     {
-      "id": "F7-session-types-absent",
+      "id": "F7-batch-responses",
       "path": "crates/axeyum-solver/src/smtlib.rs",
-      "excludes": ["pub struct SmtLibSession", "pub enum SessionResponse"],
-      "fact": "No public session state or typed response contract exists.",
-      "consequence": "The new boundary can be designed without preserving an accidental public session ABI."
+      "contains": ["pub enum SmtLibResponse {", "pub fn solve_smtlib_session(", "struct DecidedQuery {"],
+      "fact": "The batch session returns typed responses and retains the preceding check internally.",
+      "consequence": "The public response sequence lacks explicit query identifiers and one event per command."
     },
     {
       "id": "F8-unknown-has-no-model",
