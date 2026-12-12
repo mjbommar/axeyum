@@ -1251,3 +1251,22 @@ no final-source portable pass yet. Runtime runner is prepared at
 `/var/tmp/axeyum-wasm-source-function-runtime-release-v1.py`, expected22228/430UI.
 Old broad kernel809272 remains live and advanced from intspace to rat geometry
 bridge tests; whole-workspace completion still unproven.
+
+Final-source portable v2 runner completed0: own binding outputs cleaned after
+initial frame, fresh release build/target Clippy PASS,2446 product hashes stable.
+Actual release runtime v1:22228 Node,22228 Chromium,430UI PASS; independent
+artifact/source/log/local-package audit and retained runtime sources PASS.
+Further read-only actual-WASM checks found SAT plus verified original function
+model replay for integer, rational Real and129-bit BV signatures. Promoted these
+three families across three policies into63 shared assertions. Source-function
+population is now167, combined22291. Actual release runtime v2 completed0:
+22291 Node/22291 Chromium PASS. UI430 was NOT rerun: generated artifacts,
+installed package and UI sources are byte-identical to v1; transfer was explicitly
+independently audited. Receipts/audits:
+`/var/tmp/axeyum-wasm-source-function-runtime-release-v{1,2}-receipt.json`,
+`/var/tmp/axeyum-wasm-source-function-runtime-release-v2-independent-audit.json`.
+Current native IR/query broad suite completed0:289 unit/integration tests plus
+5doctests (294 total),14 nonempty suites. Debug build/Clippy62005 remains live;
+prepared debug runner uses167 source assertions and restores measured release
+package in finally. Current-source debug runtime and final broad integration
+remain pending. These finite cases are not universal soundness or parity claims.

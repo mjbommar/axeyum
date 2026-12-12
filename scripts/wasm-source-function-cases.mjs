@@ -14,7 +14,12 @@ const supplied = [
   {sort:{kind:'bit_vector',width:129},a:{kind:'bit_vector',bits:high},b:{kind:'bit_vector',bits:next},zero:{kind:'bit_vector',bits:'0'.repeat(129)},nodes:[{op:'bit_vector',bits:high},{op:'apply',function:0,arguments:[0]},{op:'bit_vector',bits:next},{op:'binary',kind:'eq',lhs:1,rhs:2}],target:3},
   {sort:{kind:'real'},a:real(2),b:root,zero:real(0),nodes:[{op:'real',numerator:'2',denominator:'1'},{op:'apply',function:0,arguments:[0]},{op:'binary',kind:'real_mul',lhs:1,rhs:1},{op:'real',numerator:'2',denominator:'1'},{op:'binary',kind:'eq',lhs:2,rhs:3}],target:4},
 ];
-export const expectedSourceFunctionChecks = 3*17 + 3 + 1 + 1 + 1 + 2 + supplied.length*3*5;
+const nativeModels = [
+  {sort:{kind:'integer'},a:{op:'integer',value:'2'},b:{op:'integer',value:'3'}},
+  {sort:{kind:'real'},a:{op:'real',numerator:'2',denominator:'1'},b:{op:'real',numerator:'3',denominator:'1'}},
+  {sort:{kind:'bit_vector',width:129},a:{op:'bit_vector',bits:high},b:{op:'bit_vector',bits:next}},
+];
+export const expectedSourceFunctionChecks = 3*17 + 3 + 1 + 1 + 1 + 2 + supplied.length*3*5 + nativeModels.length*3*7;
 export function checkSourceFunctions(wasm) {
   let checks=0;
   const canonical=value=>Array.isArray(value)?value.map(canonical):value!==null&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(key=>[key,canonical(value[key])])):value;
@@ -65,6 +70,18 @@ export function checkSourceFunctions(wasm) {
     equal(result.kernel_admitted,false,'numeric function replay is computed');
     equal(result.source_sha256.length,64,'numeric source identity');
     equal(result.deferred_algebraic_nodes>0,true,'native dynamic numeric admission');
+  }
+  for(const item of nativeModels)for(const plan of plans(3)) {
+    const original={functions:[{name:'m',params:[item.sort],result:item.sort}],nodes:[item.a,{op:'apply',function:0,arguments:[0]},item.b,{op:'binary',kind:'eq',lhs:1,rhs:2}],assertions:[{node:3}]};
+    const searched=call({op:'solve',source:original,plan});
+    equal(searched.status,'sat','native full-value function search');
+    equal(searched.model_replay?.status,'verified','native full-value model original replay');
+    equal(searched.model?.functions.length,1,'native full-value model exported');
+    equal(searched.model.functions[0].interpretation.params,[item.sort],'native function parameter signature');
+    equal(searched.model.functions[0].interpretation.result,item.sort,'native function result signature');
+    const replay=call({op:'replay',source:original,plan,bindings:searched.model.bindings,functions:searched.model.functions,real_div_zero:searched.model.real_div_zero,expected_source_sha256:searched.source_sha256});
+    equal(replay.status,'verified','native full-value model serialized reimport');
+    equal(replay.source_sha256,searched.source_sha256,'full-value model source association');
   }
   return checks;
 }
