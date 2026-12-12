@@ -500,7 +500,7 @@ fn two_predicate_acyclic_unsafe_is_unsat() {
 
     let outcome = solve_horn(&mut arena, &system, &SolverConfig::default()).unwrap();
     match outcome {
-        HornOutcome::Unsat { .. } => {}
+        HornOutcome::Unsat { steps } => assert_eq!(steps, 4, "three increments and one transfer"),
         HornOutcome::Sat(_) => panic!("x=3 is reachable through Q; a Sat would be a soundness bug"),
         HornOutcome::Unknown { .. } => {
             panic!("the query is reachable; expected Unsat, not a decline")
@@ -1329,5 +1329,54 @@ fn no_query_clause_is_trivially_safe() {
         HornOutcome::Sat(model) => recheck_model(&mut arena, &system, &model),
         HornOutcome::Unknown { .. } => {}
         HornOutcome::Unsat { .. } => panic!("no query clause ⇒ nothing unsafe; Unsat is a bug"),
+    }
+}
+
+#[test]
+fn invariant_overapproximation_is_not_a_reachable_predecessor() {
+    let mut arena = TermArena::new();
+    let p = arena.declare_fun("P", &[Sort::Real], Sort::Bool).unwrap();
+    let q = arena.declare_fun("Q", &[Sort::Real], Sort::Bool).unwrap();
+    let sx = arena.declare("x", Sort::Real).unwrap();
+    let sy = arena.declare("y", Sort::Real).unwrap();
+    let x = arena.var(sx);
+    let y = arena.var(sy);
+    let px = arena.apply(p, &[x]).unwrap();
+    let py = arena.apply(p, &[y]).unwrap();
+    let qx = arena.apply(q, &[x]).unwrap();
+    let zero = arena.real_ratio(0, 1);
+    let one = arena.real_ratio(1, 1);
+    // P = Q = {0} satisfies all clauses. True is inductive for P alone,
+    // but using it to derive Q(1) would refute a satisfiable system.
+    let system = HornSystem {
+        predicates: vec![p, q],
+        clauses: vec![
+            HornClause {
+                body: vec![],
+                constraint: arena.eq(x, zero).unwrap(),
+                head: Some(px),
+            },
+            HornClause {
+                body: vec![px],
+                constraint: arena.eq(x, y).unwrap(),
+                head: Some(py),
+            },
+            HornClause {
+                body: vec![px],
+                constraint: arena.bool_const(true),
+                head: Some(qx),
+            },
+            HornClause {
+                body: vec![qx],
+                constraint: arena.eq(x, one).unwrap(),
+                head: None,
+            },
+        ],
+    };
+    let outcome = solve_horn(&mut arena, &system, &SolverConfig::default()).unwrap();
+    match outcome {
+        HornOutcome::Sat(model) => recheck_model(&mut arena, &system, &model),
+        HornOutcome::Unknown { .. } => (),
+        HornOutcome::Unsat { .. } => panic!("spurious reachability: {outcome:?}"),
     }
 }
