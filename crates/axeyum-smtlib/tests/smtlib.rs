@@ -7122,3 +7122,22 @@ fn scoped_sort_names_retire_with_their_datatype_operators() {
         }
     }
 }
+
+#[test]
+fn packed_string_decoder_rejects_padding_in_both_representations() {
+    use axeyum_smtlib::{decode_packed_string, decode_packed_string_value};
+    // Maximum length 12 uses four length bits and 96 content bits.
+    let value = (u128::from(b'a') << 4) | 1;
+    assert_eq!(decode_packed_string(100, value), Some(vec![b'a']));
+    assert_eq!(decode_packed_string(100, value | (1 << 12)), None);
+    // Maximum length 32 uses six length bits and 256 content bits.
+    let mut bits = vec![false; 262];
+    bits[0] = true;
+    for i in 0..8 {
+        bits[6 + i] = ((b'a' >> i) & 1) != 0;
+    }
+    let wide = |bits: &[bool]| Value::WideBv(axeyum_ir::WideUint::from_lsb_bits(bits));
+    assert_eq!(decode_packed_string_value(&wide(&bits)), Some(vec![b'a']));
+    bits[14] = true;
+    assert_eq!(decode_packed_string_value(&wide(&bits)), None);
+}

@@ -19,7 +19,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use axeyum_ir::{Sort, SymbolId, TermArena, TermId, Value};
 use axeyum_smtlib::{
-    Script, ScriptCommand, SmtError, SourceStringSatProblem, decode_packed_string,
+    Script, ScriptCommand, SmtError, SourceStringSatProblem, decode_packed_string_value,
     parse_script_within,
 };
 use axeyum_solver::smtlib::{
@@ -808,13 +808,10 @@ fn named_constants(script: &Script, model: &Model) -> Vec<(String, Value)> {
 /// A packing the decoder rejects is left as the raw bit-vector for the same
 /// reason.
 fn render_declared_string(script: &Script, symbol: SymbolId, value: Value) -> Value {
-    let Value::Bv { width, value: bits } = value else {
-        return value;
-    };
     if !script.declared_strings.iter().any(|&(s, _)| s == symbol) {
-        return Value::Bv { width, value: bits };
+        return value;
     }
-    match decode_packed_string(width, bits) {
+    match decode_packed_string_value(&value) {
         Some(bytes) => Value::Seq(
             bytes
                 .iter()
@@ -824,7 +821,7 @@ fn render_declared_string(script: &Script, symbol: SymbolId, value: Value) -> Va
                 })
                 .collect(),
         ),
-        None => Value::Bv { width, value: bits },
+        None => value,
     }
 }
 

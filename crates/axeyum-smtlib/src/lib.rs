@@ -44,8 +44,8 @@ pub use ingest_stats::{IngestStats, IngestStatsGuard, last_ingest_stats};
 pub use parse::{
     FpUsage, IntBound, IntBoundKind, Script, ScriptCommand, SourceStringSatProblem,
     SourceStringWitness, WordObligation, WordProblem, decode_packed_string,
-    flat_string_queries_on_decline, packed_string_max_len, parse_script,
-    parse_script_with_distinct_lever, parse_script_with_string_bound,
+    decode_packed_string_value, flat_string_queries_on_decline, packed_string_max_len,
+    parse_script, parse_script_with_distinct_lever, parse_script_with_string_bound,
     parse_script_with_string_bound_within, parse_script_within,
     parse_session_with_string_bound_within,
 };

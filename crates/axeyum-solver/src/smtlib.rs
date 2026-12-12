@@ -3640,15 +3640,12 @@ fn bind_readable_string_values(script: &Script, result: CheckResult) -> CheckRes
 /// [`Script::declared_strings`] lists, and leave a malformed packing as its raw
 /// bit-vector rather than guessing at it.
 fn render_string_value_for(script: &Script, symbol: SymbolId, value: Value) -> Value {
-    let Value::Bv { width, value: bits } = value else {
-        return value;
-    };
     if !script.declared_strings.iter().any(|&(s, _)| s == symbol) {
-        return Value::Bv { width, value: bits };
+        return value;
     }
-    match axeyum_smtlib::decode_packed_string(width, bits) {
-        Some(bytes) => seq_value(&bytes.iter().map(|&b| u32::from(b)).collect::<Vec<_>>()),
-        None => Value::Bv { width, value: bits },
+    match axeyum_smtlib::decode_packed_string_value(&value) {
+        Some(bytes) => seq_value(&bytes.into_iter().map(u32::from).collect::<Vec<_>>()),
+        None => value,
     }
 }
 
@@ -3673,20 +3670,10 @@ fn render_string_value_for(script: &Script, symbol: SymbolId, value: Value) -> V
 /// The rendered shape matches [`seq_value`], so the packed route and the
 /// bounded-source witness route hand a consumer the same thing.
 fn render_string_value(script: &Script, term: TermId, value: Value) -> Value {
-    let Value::Bv { width, value: bits } = value else {
+    let TermNode::Symbol(symbol) = script.arena.node(term) else {
         return value;
     };
-    let TermNode::Symbol(symbol) = script.arena.node(term) else {
-        return Value::Bv { width, value: bits };
-    };
-    let symbol = *symbol;
-    if !script.declared_strings.iter().any(|&(s, _)| s == symbol) {
-        return Value::Bv { width, value: bits };
-    }
-    match axeyum_smtlib::decode_packed_string(width, bits) {
-        Some(bytes) => seq_value(&bytes.iter().map(|&b| u32::from(b)).collect::<Vec<_>>()),
-        None => Value::Bv { width, value: bits },
-    }
+    render_string_value_for(script, *symbol, value)
 }
 
 /// Evaluates active top-level `:named` assertions for an SMT-LIB
@@ -5170,6 +5157,10 @@ fn is_declared_string_term(script: &Script, term: TermId) -> bool {
 /// contract: this function never invents a placeholder.
 fn smtlib_value_text(arena: &TermArena, value: &Value, as_string: bool) -> Result<String, String> {
     match value {
+        Value::Seq(elements) if as_string => smtlib_string_literal(elements),
+        other if as_string => Err(format!(
+            "a declared `String` whose model value did not decode as a string: {other:?}"
+        )),
         Value::Bool(b) => Ok(b.to_string()),
         Value::Int(n) => Ok(smtlib_int_text(*n)),
         Value::WideInt(n) => Ok(if n.is_negative() {
@@ -5189,6 +5180,7 @@ fn smtlib_value_text(arena: &TermArena, value: &Value, as_string: bool) -> Resul
                 ))
             }
         }
+        Value::Seq(_) => Err("a sequence value has no SMT-LIB spelling here".to_owned()),
         Value::Bv { width, value } => {
             let mut text = String::from("#b");
             for i in (0..*width).rev() {
@@ -5203,23 +5195,6 @@ fn smtlib_value_text(arena: &TermArena, value: &Value, as_string: bool) -> Resul
             }
             Ok(text)
         }
-        Value::Seq(elements) if as_string => smtlib_string_literal(elements),
-        Value::Seq(_) => Err("a sequence value has no SMT-LIB spelling here".to_owned()),
-        // A declared `String` whose packing the decoder rejected as malformed
-        // arrives here still `Bv`-shaped. Rendering it as `#b…` would print a
-        // bit-vector for a variable the user declared `String` — the guess this
-        // whole function refuses to make — so it is a refusal, not a fallback.
-        //
-        // THIS ARM IS NOT COVERED BY A TEST, and deleting it kills nothing.
-        // Recorded rather than left implied: no input reaching it was found.
-        // Searched 2026-08-21 over unconstrained, length-pinned, `str.contains`,
-        // `str.++`, `str.in_re` and concatenation-equation shapes — every model
-        // value of a declared `String` decoded. It is kept because it fails
-        // CLOSED (a refusal, never a wrong value), which is the only kind of
-        // untested guard worth keeping.
-        other if as_string => Err(format!(
-            "a declared `String` whose model value did not decode as a string: {other:?}"
-        )),
         // `(store … ((as const (Array I E)) default) …)`, the spelling Z3 4.13.3
         // prints. Refusing arrays cost more than every other refusal combined —
         // 58 of 66 declined `(get-model)`s in a 400-file census, 2026-08-21.

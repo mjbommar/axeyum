@@ -1174,3 +1174,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [8454](adr-8454-declaration-identity-and-lifetime.md) | Preserve declaration identity across scope exit | proposed |
 | [8455](adr-8455-share-evidence-retry-budget.md) | Share the remaining budget with quantified proof search | accepted |
 | [8456](adr-8456-validate-floating-sort-widths.md) | Validate floating-point widths before building terms | accepted |
+| [8457](adr-8457-decode-wide-packed-model-strings.md) | Decode wide packed string model values | accepted |
