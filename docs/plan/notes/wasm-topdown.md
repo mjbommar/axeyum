@@ -1494,3 +1494,14 @@ explicit depth200 versus default128, original replay, zero-account refusals
 and all four hard ceilings. Native gate13565 running; private cache and log
 /var/tmp/axeyum-wasm-construction-limits-v1-native-gates.log. No arithmetic
 operation or completed gate claim for this policy.
+
+### Construction policy runtime populations, 2026-12-11
+
+Added21 runtime assertions: default versus explicit depth, direct evaluated
+result, original replay, four zero-account refusals/reasons, four hard ceilings,
+explicit source-policy digest participation and joint source/binding reservation.
+New suite integrated into the actual-WASM aggregator; JS syntax checks PASS.
+Prospective29117 total =29096+21; no execution claim for these assertions.
+Native policy gate13565 reached binding compilation, still live. Frozen parent
+FP builder target Clippy13405 completed PASS; debug build78402 running. Parent
+release29096 runtime evidence remains separate from this policy change.

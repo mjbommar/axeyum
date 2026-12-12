@@ -118,12 +118,14 @@ New shared ConstructionLimits policy for direct build/query sources preserves
 existing defaults and admits explicit larger accounts within hard ceilings.
 Source/binding preflight, assigned shapes and original replay share policy.
 ADR5340 records the contract. Two tests added; native gate13565 running.
-Numeric/output/search/scope/traversal limits remain independent. No arithmetic
+21 runtime policy assertions added (prospective29117 total); syntax PASS,
+execution pending. Numeric/output/search/scope/traversal limits remain
+independent. No arithmetic
 operation or completed gate claim for this policy.
 Frozen3b28 FP builder frame:290 native tests/all-target Clippy PASS; independent
 compiled test population reconciliation PASS. Release29096 Node/29096 Chromium/
 430 UI PASS; independent2447 product/25 runtime source, artifact/log/completed
-build-phase/package audit PASS. Target Clippy13405 still live. Debug pending.
+build-phase/package audit PASS. Target Clippy PASS. Debug build78402 running.
 Native width guard control kills exactly1 focused test; independent exact-edit/
 log audit PASS. FP classification/sign/IEEE comparison reuse native<=128-bit
 builders;128-node/32-depth reservations precede expansion. Comparison operands
