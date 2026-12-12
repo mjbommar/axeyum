@@ -1135,3 +1135,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [5540](adr-5540-wasm-fp-format-conversion-preserves-exponent-headroom.md) | WASM FP format conversion preserves exponent headroom | accepted |
 | [5640](adr-5640-wasm-integer-bit-vectors-convert-to-floating-point.md) | WASM integer bit vectors convert to floating point | accepted |
 | [5740](adr-5740-real-to-fp-keeps-promoted-rationals-exact.md) | Real-to-FP keeps promoted rationals exact | accepted |
+| [5840](adr-5840-function-model-targets-have-names-and-native-signatures.md) | Function model targets have names and native signatures | accepted |

@@ -983,3 +983,12 @@ Both small and promoted rational components are rounded exactly once. Negative
 denominators normalize normally; zero denominators are errors. Construction
 limits and the shared rational-pool capacity apply. The result has the requested
 floating-point sort. This route converts constants.
+
+### Function interpretation targets
+
+Typed build and query results include `function_signatures`, listing each
+binding index, name, parameter sorts and result sort from the native arena.
+When supplying a query interpretation, use either `function: 0` or
+`function_name: "f"`. Supply exactly one selector. Both forms receive the same
+signature checks, and two selectors resolving to the same native function cannot
+supply duplicate interpretations. Exported models retain index-based bindings.

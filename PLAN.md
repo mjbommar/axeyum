@@ -144,8 +144,10 @@ failure. Later frontdoor/frontier/ledger stages not run. Main ledger replay
 failed; three timeouts unresolved. Historical gates do not validate current code.
 Final-source aggregate gates remain incomplete.
 
-Next: shared completion-function discovery/import/replay for remaining FP
-conversions; remainder and remaining FP,
+Next: shared completion model interface. Native function signatures and named
+interpretation targets implemented;307/Clippy PASS. Added lookup admission
+regression; updated308/Clippy77836 running. ADR5840.
+Completion registration and exceptional FP routes still pending; remainder and remaining FP,
 sorts, rewrites/lifting, kernel/CAS/consumers and integration. No push/deployment/
 full parity/coverage-percent claim. Resource accounts are logical, not hard
 heap/time guarantees. [Evidence](docs/plan/notes/wasm-topdown.md).

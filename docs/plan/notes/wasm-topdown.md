@@ -1870,3 +1870,19 @@ functions. Direct exposure must add deterministic completion discovery and
 interpretation import/replay rather than independent fresh values per occurrence.
 No completion API behavior changed in this frame. Full27-role migration and
 final-source broad gates remain open.
+
+### Named function model target foundation
+
+Added native-derived function_signatures to typed build and query results.
+Interpretation import accepts exactly one index or function_name, resolves names
+only within request declarations, checks native signatures and deduplicates by
+FuncId across selector forms. Projected models retain index serialization.
+Two new regressions cover construction/planning discovery, positive/rejected
+original replay, invalid selectors and duplicate aliases. Full307/Clippy4761
+running. ADR5840 records this plumbing increment; shared completion registration
+and exceptional FP operation exposure are not implemented yet.
+
+Named-function first full native run4761 terminal0:307 tests/Clippy PASS. Added
+explicit name-search work admission and a budget regression where indexed
+import fits and named lookup declines before search. Updated308/Clippy77836
+running. Isolated guard controls and actual WASM runtime remain required.

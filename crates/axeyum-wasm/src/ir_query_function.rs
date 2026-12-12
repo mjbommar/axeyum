@@ -190,7 +190,10 @@ fn apply_in(
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Binding {
-    function: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    function: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    function_name: Option<String>,
     interpretation: Interpretation,
 }
 fn import_in(
@@ -263,9 +266,31 @@ pub(super) fn import_bindings(
     let mut imported: Vec<(axeyum_ir::FuncId, axeyum_ir::FuncValue)> =
         Vec::with_capacity(bindings.len());
     for binding in bindings {
-        let id = *declarations
-            .get(binding.function)
-            .ok_or_else(|| input("function binding target outside source declarations"))?;
+        let id = match (binding.function, binding.function_name.as_deref()) {
+            (Some(index), None) => *declarations
+                .get(index)
+                .ok_or_else(|| input("function binding target outside source declarations"))?,
+            (None, Some(target)) => {
+                name(target)?;
+                charge(target.len(), budget)?;
+                budget
+                    .admit_boundary(
+                        (declarations.len() as u64)
+                            .saturating_mul(target.len() as u64)
+                            .saturating_add(1),
+                        0,
+                        0,
+                    )
+                    .map_err(import_error)?;
+                *declarations
+                    .iter()
+                    .find(|id| arena.function(**id).0 == target)
+                    .ok_or_else(|| {
+                        input("named function binding target outside source declarations")
+                    })?
+            }
+            _ => return Err(input("function binding requires exactly one index or name")),
+        };
         if imported.iter().any(|(existing, _)| *existing == id) {
             return Err(input("duplicate interpretation for a native function"));
         }
@@ -279,6 +304,19 @@ pub(super) fn import_bindings(
         imported.push((id, value));
     }
     Ok(imported)
+}
+
+/// Describe wire binding targets from validated native declarations.
+pub(in crate::ir) fn descriptions(
+    ids: &[axeyum_ir::FuncId],
+    arena: &TermArena,
+) -> Result<Value, Failure> {
+    let rows = ids.iter().enumerate().map(|(index, id)| {
+        let (name, params, result) = arena.function(*id);
+        Ok(json!({"function":index,"name":name,"params":params.iter().copied().map(sort_json).collect::<Result<Vec<_>,_>>()?,
+            "result":sort_json(result)?}))
+    }).collect::<Result<Vec<Value>, Failure>>()?;
+    Ok(json!(rows))
 }
 
 fn wire_slots(count: &mut usize, additional: usize, budget: &mut Budget) -> Result<(), Failure> {
@@ -406,7 +444,8 @@ pub(super) fn project(
             }
         }
         projected.push(Binding {
-            function: index,
+            function: Some(index),
+            function_name: None,
             interpretation: Interpretation {
                 params: declaration.params.clone(),
                 result: declaration.result.clone(),
@@ -421,6 +460,106 @@ pub(super) fn project(
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn named_function_source() -> Value {
+        json!({"functions":[{"name":"f","params":[{"kind":"bool"}],"result":{"kind":"bool"}}],
+            "nodes":[{"op":"bool_variable","name":"p"},{"op":"apply","function":0,"arguments":[0]}],
+            "assertions":[{"node":1}]})
+    }
+    #[test]
+    fn native_signatures_and_named_interpretations_replay_original_terms() {
+        let source = named_function_source();
+        let call = |request: Value| -> Value {
+            serde_json::from_str(&crate::ir::query_json(&request.to_string())).unwrap()
+        };
+        let plan = call(json!({"op":"plan","source":source}));
+        assert_eq!(plan["status"], "ok", "{plan}");
+        assert_eq!(
+            plan["function_signatures"],
+            json!([{"function":0,"name":"f","params":[{"kind":"bool"}],"result":{"kind":"bool"}}])
+        );
+        let build: Value = serde_json::from_str(&crate::ir::ir_json(
+            &json!({"op":"build",
+            "nodes":source["nodes"],"functions":source["functions"]})
+            .to_string(),
+        ))
+        .unwrap();
+        assert_eq!(build["function_signatures"], plan["function_signatures"]);
+        for (value, status) in [(true, "verified"), (false, "rejected")] {
+            let replay = call(
+                json!({"op":"replay","source":source,"bindings":[{"node":0,"value":{"kind":"bool","value":true}}],
+                "functions":[{"function_name":"f","interpretation":{"params":[{"kind":"bool"}],"result":{"kind":"bool"},"default":{"kind":"bool","value":value}}}]}),
+            );
+            assert_eq!(replay["status"], status, "{replay}");
+            if status == "verified" {
+                assert_eq!(replay["original_terms_checked"], 1);
+            } else {
+                assert_eq!(replay["reason"], "unsatisfied_original_term");
+            }
+        }
+    }
+    #[test]
+    fn named_function_lookup_is_admitted_before_search() {
+        let mut arena = TermArena::new();
+        let ids = (0..128)
+            .map(|index| {
+                arena
+                    .declare_fun(
+                        &format!("{}-{index}", "f".repeat(120)),
+                        &[Sort::Bool],
+                        Sort::Bool,
+                    )
+                    .unwrap()
+            })
+            .collect::<Vec<_>>();
+        let interpretation = json!({"params":[{"kind":"bool"}],"result":{"kind":"bool"},"default":{"kind":"bool","value":true}});
+        let indexed: Binding =
+            serde_json::from_value(json!({"function":127,"interpretation":interpretation}))
+                .unwrap();
+        let named: Binding = serde_json::from_value(
+            json!({"function_name":arena.function(ids[127]).0,"interpretation":interpretation}),
+        )
+        .unwrap();
+        let limits = Limits {
+            work: 1000,
+            ..Limits::default()
+        };
+        assert!(import_bindings(&[indexed], &ids, &arena, &mut Budget::new(limits)).is_ok());
+        assert!(matches!(
+            import_bindings(&[named], &ids, &arena, &mut Budget::new(limits)),
+            Err(Failure::Resource("function_admission_limit"))
+        ));
+    }
+    #[test]
+    fn function_binding_selectors_are_unambiguous_and_native_aliases_cannot_duplicate() {
+        let interpretation = json!({"params":[{"kind":"bool"}],"result":{"kind":"bool"},"default":{"kind":"bool","value":true}});
+        let source = named_function_source();
+        let request = |functions: Value| -> Value {
+            serde_json::from_str(&crate::ir::query_json(
+                &json!({"op":"replay","source":source,"functions":functions}).to_string(),
+            ))
+            .unwrap()
+        };
+        for selector in [
+            json!({}),
+            json!({"function":0,"function_name":"f"}),
+            json!({"function_name":"absent"}),
+            json!({"function_name":""}),
+        ] {
+            let mut binding = selector;
+            binding["interpretation"] = interpretation.clone();
+            let result = request(json!([binding]));
+            assert_eq!(result["status"], "error", "{result}");
+        }
+        let result = request(json!([{"function":0,"interpretation":interpretation},
+            {"function_name":"f","interpretation":interpretation}]));
+        assert_eq!(result["status"], "error", "{result}");
+        assert!(
+            result["detail"]
+                .as_str()
+                .unwrap()
+                .contains("duplicate interpretation")
+        );
+    }
     #[test]
     fn fp_and_rounding_function_bits_follow_owning_signatures() {
         for (sort, key, argument, expected) in [

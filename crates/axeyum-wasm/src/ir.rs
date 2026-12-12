@@ -1276,7 +1276,7 @@ fn build(
         );
     }
     Ok(
-        json!({"status":"ok","nodes":rows,"native_nodes":arena.len(),"native_functions":arena.functions().count(),"function_declarations":declared_functions.iter().map(|id|id.index()).collect::<Vec<_>>(),"assurance":"native_construction_and_ground_evaluation","kernel_admitted":false}),
+        json!({"status":"ok","nodes":rows,"native_nodes":arena.len(),"native_functions":arena.functions().count(),"function_declarations":declared_functions.iter().map(|id|id.index()).collect::<Vec<_>>(),"function_signatures":query::function::descriptions(&declared_functions,&arena)?,"assurance":"native_construction_and_ground_evaluation","kernel_admitted":false}),
     )
 }
 fn response(request: &str) -> Value {
