@@ -213,3 +213,21 @@ class FeedbackAudit(unittest.TestCase):
         self.assertEqual(result["counts"]["decider_changed"], 1)
         self.assertEqual(result["counts"]["nested_decisions"], 1)
         self.assertNotIn("stable_single_route_replay", result["counts"])
+
+
+    def test_endpoint_decision_changes_require_consistency_within_each_run(self):
+        decided = self.block()
+        unknown = dict(self.block(), category="unknown")
+        for row in unknown["rows"]:
+            row.update(verdict="unknown", reason={"kind": "Timeout"}, trace={"attempts": []})
+        gain = self.report([unknown], [decided])
+        self.assertEqual(gain["counts"]["decision_gained"], 1)
+        self.assertEqual(gain["exceptions"][0]["verdicts_by_run"], [["unknown"], ["sat"]])
+        self.assertEqual(self.report([decided], [unknown])["counts"]["decision_lost"], 1)
+
+        mixed = self.report([unknown, dict(decided, path="duplicate")], [decided])
+        self.assertNotIn("decision_gained", mixed["counts"])
+
+        opposite = self.report([unknown], [self.block(verdict="unsat")], [decided])
+        self.assertEqual(opposite["counts"]["contradiction"], 1)
+        self.assertNotIn("decision_gained", opposite["counts"])

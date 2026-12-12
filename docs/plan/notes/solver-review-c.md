@@ -454,3 +454,15 @@ uses the locked release input inventory with two workers, a 12 s watchdog,
 3 GiB address-space and 128 MiB stack limits. Run
 `python3 scripts/solver-review-additional-inputs.py` to collect or pass the
 compressed file as the sole argument to check hashes and summarize.
+
+### Direction of verdict changes in repeated diagnostics
+
+The feedback audit now retains the verdict set for each observation of
+an exceptional digest. A gain requires only unresolved outcomes in the
+first archive and one consistent decision in the last. Loss reverses
+that test. A mixed verdict across duplicate source paths suppresses
+either directional claim. Any SAT/UNSAT conflict, including in an
+intermediate archive, takes precedence. The synthetic controls cover
+gain, loss, mixed duplicates and intermediate contradiction.
+An unchecked UNSAT can be counted as a decision, so these counts do
+not imply evidence coverage, robustness or eligibility for training.

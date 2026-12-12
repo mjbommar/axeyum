@@ -133,6 +133,7 @@ measured after it are **not ledger entries** and are listed separately:
 | 2026-12-12 | `ebc27f46a` | Validate the full command sequence and declaration order on word recovery. Record 621 paired parses and 3320 timed fallback parses. |
 | 2026-12-12 | `6691ee697` | Keep Python replay tied to the first SAT assignment and check Boolean membership definitions. |
 | 2026-12-12 | `62a93a5cb`, `d66540f51` | Replay active string assertions on the returned words and distinguish source coverage from flat coverage in the benchmark and audit. |
+| 2026-12-12 | Directional diagnostic comparison | Report consistent endpoint decision gains and losses without promoting telemetry to preferences. |
 | 2026-12-12 | `f5af35925`, `32bfcbae0`, `207c4f73e`, `e1b02b30c` | Reject foreign array indices and stabilize DL, LIA and LRA replay on fresh arenas. |
 | 2026-12-12 | `64e5bb3ea`, `0c092ef21`, `a7082e65e` | Bound expanded multiplier folds and timed BV proof work, then repeat the 88-source sweep under process limits. |
 | 2026-12-12 | `ee75bd092`, `c5b683572`, `dd7c98191` | Reconcile the finite review suite and guard lowered multipliers before building projected proof terms. |

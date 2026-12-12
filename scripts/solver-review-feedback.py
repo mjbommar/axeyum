@@ -16,9 +16,14 @@ def summarize(runs):
     if len(runs) < 2:
         raise ValueError("need at least two observations")
     groups = defaultdict(list)
+    by_run = []
     for blocks in runs:
+        verdicts = defaultdict(set)
         for block in blocks:
-            groups[block["sha256"]].append(block)
+            digest = block["sha256"]
+            groups[digest].append(block)
+            verdicts[digest].update(trial["verdict"] for trial in block["rows"])
+        by_run.append(verdicts)
     counts = Counter()
     exceptions = []
     for digest, group in sorted(groups.items()):
@@ -42,6 +47,15 @@ def summarize(runs):
             flags.append("attempt_sequence_changed")
         if {"sat", "unsat"} <= decisions:
             flags.append("contradiction")
+        else:
+            first = by_run[0].get(digest, set())
+            last = by_run[-1].get(digest, set())
+            decided = {"sat", "unsat"}
+            unresolved = {"error", "unknown"}
+            if first and first <= unresolved and len(last) == 1 and last <= decided:
+                flags.append("decision_gained")
+            if last and last <= unresolved and len(first) == 1 and first <= decided:
+                flags.append("decision_lost")
         if {"sat-flat-rejected", "sat-flat-error", "sat-source-word-rejected"} & set(classes):
             flags.append("replay_failure")
         if rejected:
@@ -59,7 +73,8 @@ def summarize(runs):
         counts.update(flags)
         if flags:
             exceptions.append(dict(sha256=digest, paths=paths, classes=classes,
-                                   flags=flags, final_routes=final_routes, unknown_kinds=causes))
+                                   flags=flags, final_routes=final_routes, unknown_kinds=causes,
+                                   verdicts_by_run=[sorted(run.get(digest, ())) for run in by_run]))
         if classes == ["sat-source-word-passed"]:
             counts["always_source_word_replayed_sat"] += 1
         if classes == ["sat-flat-passed"]:
