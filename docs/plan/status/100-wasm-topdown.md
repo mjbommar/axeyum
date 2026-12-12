@@ -4,7 +4,7 @@
 
 **WIP, 2026-12-11.** Full migration across all27 provider roles remains active;
 no coverage percentage, deployment or completion claim.
-Active worktree: wasm-algebraic-model-wire-2026-12-11; code7e1bb4229.
+Active worktree: wasm-algebraic-model-wire-2026-12-11; code39134e0f8.
 Current scalar-function provider: admitted Bool/BV/Int/Real lookup, exact numeric
 keys, independent root typing, encoded storage/result-copy admission and bounded
 evaluator wiring. Native IR150unit/existing120integration/query10 PASS; five
@@ -13,7 +13,9 @@ build/Clippy PASS. Comparison-error suppression kills exactly one of five tests;
 independent source/log/population audit PASS. Checked table construction now validates all rows and normalizes numeric
 aliases/defaults; IR/query287 tests+5doctests, native/target Clippy and wasm32
 release build PASS. One isolated row-typing control kills exactly one of seven
-tests. Function declaration/model wire is next. Other domains explicitly decline.
+tests. New apply_function wire imports typed tables and evaluates under one
+allowance; focused native build2185 live, not passed. Source-level declarations
+and solver function-model projection remain next. Other domains explicitly decline.
 This IR increment has not yet received full binding/package/browser gates.
 Prior algebraic-model code6d87: native binding266/Clippy PASS; actual debug and
 release wasm32 binding builds/Clippy PASS. Each profile:22087 Node checks,
