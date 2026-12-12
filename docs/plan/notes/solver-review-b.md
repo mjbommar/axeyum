@@ -618,3 +618,67 @@ solver tests shared this host. Tail changes have mixed signs.
 | 2,000 | 0.879 / 0.957 | 0.926 / 1.038 | 0.881 / 0.949 |
 | 4,000 | 1.810 / 2.168 | 1.881 / 2.141 | 1.843 / 2.257 |
 | 8,000 | 3.811 / 4.880 | 3.950 / 4.502 | 3.821 / 4.413 |
+
+### Checked fallback membership models
+
+[ADR-8452](../../research/09-decisions/adr-8452-fallback-membership-witnesses.md)
+and [the release runs, input hashes and drivers](../../../bench-results/solver-review-20261212/b/membership-replay.json.gz)
+follow up the 47 unavailable SAT replays. The archive keys the two
+extensions by SHA-256. Baseline `dd093474a` and candidate `6fccd241d`
+used locked release builds. The candidate wheel predates comment and
+formatting edits and the added tests.
+
+**Three-second probe.** Repeat the 47 paths in forward and reverse order.
+Each Rust worker uses the release rlibs of its wheel, a 3,000 ms solver
+budget and a 12 s watchdog. Compile each embedded Rust probe with
+`rustc --edition 2024 -O`, the release dependency directory and explicit
+`--extern` arguments for axeyum_solver, axeyum_ir and axeyum_smtlib.
+The baseline driver removes the fallback flag only after the solve as a
+diagnostic. The candidate never removes it. Both probe results were
+stable across order.
+
+- 31/47 candidate results passed membership replay and 16 declined.
+  All 31 had exactly one string declaration and a complete assigned
+  sequence. Nine assigned the empty word. In each pass all 71 flipped
+  proxy assignments failed and restoration recovered the original pass.
+- For each of those 31 paths, the Python run at the same budget displayed
+  exactly the Rust probe's word by source name and passed its own replay.
+  Each worker checks its own solve. Cross-process agreement is additional
+  evidence and cannot replace a check of the original assignment.
+- The 16 remaining results include incomplete assignments and absent
+  or declined skeletons. No missing word was synthesized. A fallback
+  equality outside the membership fragment remains unavailable.
+
+**One-second paired run.** Run the archived `bcompare.py` with the two
+wheel trees under `before/installed` and `final/installed`, five workers,
+8 s watchdogs, 3 GiB virtual memory and 128 MiB stack. Alternate build
+order by input. All 400 digests matched the earlier pinned population.
+No observed category changed. There were 224 SAT, 146 UNSAT, 22 unknown,
+six parse exceptions and two worker timeouts per build. The timeouts
+were `slog_stranger_3947_sink` and `slog_stranger_5060_sink`.
+
+| Population | Both SAT | Prior passes retained | New passes | Still unavailable |
+|---|---:|---:|---:|---:|
+| QF_S | 109 | 76 | 27 | 6 |
+| QF_SLIA | 115 | 99 | 3 | 13 |
+| Total | 224 | 175 | 30 | 19 |
+
+Exactly the 30 new passes changed displayed model hashes, from zero keys
+to one each. All matched the three-second display hashes. Instance06141
+was SAT without replay at one second on both builds. Its three-second
+pass does not upgrade either earlier observation. The solve call median
+on the 30 gains rose from 1.740 to 1.822 ms. Total solve-call time on
+the 392 returned verdicts was 80.092 versus 80.232 seconds. These times
+include construction of replay state and exclude the later explicit
+check. The workers ran concurrently. No general speed claim follows.
+
+**Implementation and trust.** The parser records the active ordered
+projection only for signed membership conjuncts on declared variables.
+The extra source scan is linear in commands and conjuncts with up to 32
+declaration comparisons per conjunct. The solver checks each word with
+a 128-element cap, then re-evaluates the regex atoms and Boolean terms
+within the existing limits. Python copies the same assigned values only
+after a definite check. The regression mutates a proxy, the underlying
+word and its element width separately. Replay uses shared lowering and
+matching semantics. Record it separately from independent proof checking.
+These are development inputs with no human preference labels.
