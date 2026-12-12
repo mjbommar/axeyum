@@ -541,10 +541,10 @@ fn all_lowering_modes_preserve_replay_and_inline_proof_on_shared_arithmetic() {
     let y = arena.bv_var("y", 512).unwrap();
     let sum = arena.bv_add(x, y).unwrap();
     let low = arena.extract(7, 0, sum).unwrap();
-    let a = arena.bv_const(8, 1).unwrap();
-    let b = arena.bv_const(8, 2).unwrap();
-    let first = arena.eq(low, a).unwrap();
-    let second = arena.eq(low, b).unwrap();
+    let one = arena.bv_const(8, 1).unwrap();
+    let two = arena.bv_const(8, 2).unwrap();
+    let first = arena.eq(low, one).unwrap();
+    let second = arena.eq(low, two).unwrap();
     let z = arena.bv_var("z", 4096).unwrap();
     let high = arena.extract(4095, 4088, z).unwrap();
     let third = arena.eq(high, low).unwrap();
