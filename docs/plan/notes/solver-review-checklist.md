@@ -1,6 +1,6 @@
 # Complete SAT, SMT and reasoning stack review checklist
 
-**Status — open.** Inventory dated 2026-12-12 and anchored at `8a025f342`. Every box starts open, including areas with earlier fixes. The [earlier review](solver-architecture.md) supplies leads and measurements. A passing suite, a benchmark improvement or a module name alone cannot close a review item.
+**Status — open.** Inventory dated 2026-12-12 and anchored at `400fcfa53`. Every box starts open, including areas with earlier fixes. The [earlier review](solver-architecture.md) supplies leads and measurements. A passing suite, a benchmark improvement or a module name alone cannot close a review item.
 
 **Objective.** Find where Axeyum loses correct answers, time, memory and checkable evidence. Account for every implementation, including alternate, disabled, experimental, direct-only, proof-only and unsupported paths. Finish the whole-system assessment before ranking architectural changes.
 
@@ -173,6 +173,11 @@ Use one row per implementation and per distinct execution mode where behavior di
 - [ ] Produce a route graph, coverage table, measured loss breakdown, evidence gaps and risk register. Rank root causes by soundness first, then recoverable decisions, paired cost, memory, proof coverage and engineering effort. Include shared causes across engines.
 - [ ] For each proposed change specify alternatives, dependencies, target workloads, data structure or algorithm changes, semantics, evidence route, expected impact, counterexamples, comparison protocol, acceptance threshold and rollback conditions. Identify which need ADRs.
 - [ ] Recount all inventories at the review revision. Publish unresolved items, exclusions with reasons, and numerator and denominator for each claim. **Do not mark the whole review complete while any route, implementation or required record is unaccounted for.**
+
+### Wasm integration review
+
+- [ ] Reconcile the [Wasm handoff](wasm-roadmap-2026-12-12.md) with the merged paths below. Trace typed arrays, sequences, floating point, algebraic values, named functions, SMT-LIB export and compound equality through admission, construction, solve, serialization and replay.
+- [ ] Check the same original queries on native, Wasm, Node and browser targets. Track runtime bundle hashes, source revisions and per-operation resource limits. Keep historical measurements separate from validation of this merge.
 
 ## 10. Named inventories
 
@@ -385,7 +390,7 @@ The 37 lists under `bench-results/parity-lists/` are distinct populations. Keep 
 
 ## 11. Workspace file inventory
 
-The root workspace has 27 crates and 2,319 tracked Rust files at the inventory revision. Each path below is relative to its crate. Expand a crate to see the list. Review solver implementations wherever they live. For unrelated files, record the boundary and justification. Tests, examples, fixtures and benches can contain independent implementations or witnesses. A file may contain multiple algorithms.
+The root workspace has 27 crates and 2,351 tracked Rust files at the inventory revision. Each path below is relative to its crate. Expand a crate to see the list. Review solver implementations wherever they live. For unrelated files, record the boundary and justification. Tests, examples, fixtures and benches can contain independent implementations or witnesses. A file may contain multiple algorithms.
 
 | Crate | src | tests | examples | benches |
 |---|---:|---:|---:|---:|
@@ -398,8 +403,8 @@ The root workspace has 27 crates and 2,319 tracked Rust files at the inventory r
 | `axeyum-egraph` | 2 | 0 | 0 | 1 |
 | `axeyum-evm` | 7 | 17 | 1 | 0 |
 | `axeyum-fp` | 1 | 3 | 1 | 0 |
-| `axeyum-query` | 2 | 0 | 0 | 0 |
-| `axeyum-ir` | 21 | 7 | 0 | 3 |
+| `axeyum-query` | 2 | 1 | 0 | 0 |
+| `axeyum-ir` | 33 | 12 | 0 | 3 |
 | `axeyum-lean-import` | 27 | 28 | 90 | 0 |
 | `axeyum-lean-kernel` | 724 | 59 | 52 | 0 |
 | `axeyum-machine` | 7 | 5 | 0 | 0 |
@@ -410,12 +415,12 @@ The root workspace has 27 crates and 2,319 tracked Rust files at the inventory r
 | `axeyum-rewrite` | 16 | 7 | 0 | 3 |
 | `axeyum-scenarios` | 38 | 0 | 0 | 0 |
 | `axeyum-search` | 18 | 3 | 23 | 0 |
-| `axeyum-smtlib` | 8 | 4 | 4 | 1 |
+| `axeyum-smtlib` | 10 | 4 | 4 | 1 |
 | `axeyum-solver` | 235 | 361 | 18 | 3 |
 | `axeyum-strings` | 14 | 19 | 0 | 0 |
 | `axeyum-verify` | 30 | 59 | 1 | 0 |
 | `axeyum-verify-macros` | 2 | 0 | 0 | 0 |
-| `axeyum-wasm` | 28 | 0 | 0 | 0 |
+| `axeyum-wasm` | 40 | 0 | 0 | 0 |
 
 ### Additional surfaces to reconcile
 
@@ -1239,7 +1244,7 @@ print(len(members), "crates,", len(actual), "Rust files accounted for")
 </details>
 
 <details>
-<summary>crates/axeyum-smtlib (17 files)</summary>
+<summary>crates/axeyum-smtlib (19 files)</summary>
 
 - [ ] `src/bounded_completeness.rs`
 - [ ] `src/ingest_stats.rs`
@@ -1249,6 +1254,8 @@ print(len(members), "crates,", len(actual), "Rust files accounted for")
 - [ ] `src/regex_membership.rs`
 - [ ] `src/sexpr.rs`
 - [ ] `src/write.rs`
+- [ ] `src/write_admission.rs`
+- [ ] `src/write_names.rs`
 
 - [ ] `tests/distinct_linear_scope.rs`
 - [ ] `tests/distinct_numeral_coercion.rs`
@@ -1265,7 +1272,7 @@ print(len(members), "crates,", len(actual), "Rust files accounted for")
 </details>
 
 <details>
-<summary>crates/axeyum-ir (31 files)</summary>
+<summary>crates/axeyum-ir (48 files)</summary>
 
 - [ ] `src/algebraic_bridge.rs`
 - [ ] `src/arena.rs`
@@ -1274,12 +1281,22 @@ print(len(members), "crates,", len(actual), "Rust files accounted for")
 - [ ] `src/config_lever.rs`
 - [ ] `src/error.rs`
 - [ ] `src/eval.rs`
+- [ ] `src/eval_admission.rs`
+- [ ] `src/eval_array_equality.rs`
+- [ ] `src/eval_compound_equality.rs`
 - [ ] `src/fast_map.rs`
 - [ ] `src/fmt.rs`
 - [ ] `src/int_wide.rs`
 - [ ] `src/lib.rs`
 - [ ] `src/poly.rs`
 - [ ] `src/poly_big.rs`
+- [ ] `src/poly_big/admitted.rs`
+- [ ] `src/poly_big/admitted_algebraic.rs`
+- [ ] `src/poly_big/admitted_decimal.rs`
+- [ ] `src/poly_big/admitted_decimal_format.rs`
+- [ ] `src/poly_big/admitted_determinant.rs`
+- [ ] `src/poly_big/admitted_field.rs`
+- [ ] `src/poly_big/admitted_value.rs`
 - [ ] `src/rational.rs`
 - [ ] `src/real_algebraic.rs`
 - [ ] `src/sort.rs`
@@ -1287,12 +1304,19 @@ print(len(members), "crates,", len(actual), "Rust files accounted for")
 - [ ] `src/stop.rs`
 - [ ] `src/term.rs`
 - [ ] `src/value.rs`
+- [ ] `src/value_scalar_array.rs`
+- [ ] `src/value_scalar_function.rs`
 - [ ] `src/wide.rs`
 
+- [ ] `tests/array_admitted.rs`
+- [ ] `tests/array_extensional_eval.rs`
+- [ ] `tests/compound_extensional_eval.rs`
 - [ ] `tests/datatypes.rs`
 - [ ] `tests/ir.rs`
 - [ ] `tests/real_algebraic_field.rs`
 - [ ] `tests/real_algebraic_field_bignum.rs`
+- [ ] `tests/scalar_admitted.rs`
+- [ ] `tests/scalar_function_admitted.rs`
 - [ ] `tests/sylvester_determinant_diff.rs`
 - [ ] `tests/sylvester_determinant_diff_bignum.rs`
 - [ ] `tests/wide_int_eval_fuzz.rs`
@@ -1304,10 +1328,12 @@ print(len(members), "crates,", len(actual), "Rust files accounted for")
 </details>
 
 <details>
-<summary>crates/axeyum-query (2 files)</summary>
+<summary>crates/axeyum-query (3 files)</summary>
 
 - [ ] `src/lib.rs`
 - [ ] `src/planning.rs`
+
+- [ ] `tests/admitted_replay.rs`
 
 </details>
 
@@ -2927,7 +2953,7 @@ print(len(members), "crates,", len(actual), "Rust files accounted for")
 </details>
 
 <details>
-<summary>crates/axeyum-wasm (28 files)</summary>
+<summary>crates/axeyum-wasm (40 files)</summary>
 
 - [ ] `src/cas.rs`
 - [ ] `src/cas_boolean.rs`
@@ -2955,6 +2981,18 @@ print(len(members), "crates,", len(actual), "Rust files accounted for")
 - [ ] `src/configuration.rs`
 - [ ] `src/evidence.rs`
 - [ ] `src/geometry.rs`
+- [ ] `src/ir.rs`
+- [ ] `src/ir_admission.rs`
+- [ ] `src/ir_arrays.rs`
+- [ ] `src/ir_fp.rs`
+- [ ] `src/ir_fp_arithmetic.rs`
+- [ ] `src/ir_query.rs`
+- [ ] `src/ir_query_algebraic.rs`
+- [ ] `src/ir_query_export.rs`
+- [ ] `src/ir_query_function.rs`
+- [ ] `src/ir_query_solve.rs`
+- [ ] `src/ir_sequences.rs`
+- [ ] `src/ir_strings.rs`
 - [ ] `src/lean.rs`
 - [ ] `src/lib.rs`
 

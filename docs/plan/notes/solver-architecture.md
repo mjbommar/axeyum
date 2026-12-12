@@ -67,3 +67,9 @@ The same isolated test now passes in 1.95 s debug. The older December 9 release 
 ## Validation at the end of the review
 
 All 2,012 full-feature solver library tests passed in release after the offline UF change. The debug run of the 37 e-graph tests passed too. The final UF integration run passed 2 corpus, 7 differential, 4 arithmetic-atom, 3 uninterpreted-sort and 12 progress-frontier tests. The five frontier reports were ineligible for baseline changes and the LIA calibration was outside the comparison range. Before the offline UF change, the five string and corpus suites passed 161 tests on the execution-parser revision. The earlier workspace-wide debug run passed 3,492 tests across ten crates before entering the Lean kernel. That run started before the last two code changes and cannot certify the final revision. Keep the full workspace gate open for merge.
+
+## Solver and Wasm integration, 2026-12-12
+
+Merge `400fcfa53` joins the [Wasm handoff](wasm-roadmap-2026-12-12.md) at `c7f933788` with the solver changes through `5f7de5dc9`. The [open review checklist](solver-review-checklist.md) includes 32 additional Rust files from that handoff, for 2,351 across 27 crates.
+
+On the combined source, workspace all-target compilation and the axeyum-wasm debug build for wasm32-unknown-unknown passed. Node validated the raw module and the presence of the query, IR, CAS, CNF and solver exports. Native tests passed for the Wasm bindings (351), SMT-LIB (392), corpus (2), Ackermann differential (7) and word fallback (16). These checks do not establish full workspace test completion, final browser runtime coverage or deployment.
