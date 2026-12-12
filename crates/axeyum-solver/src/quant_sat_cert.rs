@@ -394,12 +394,37 @@ fn affine_witness_to_term(
     }
 }
 
+/// A single top-level integer existential, including its dual form.
+/// No nested quantifier may use the proposed assignment as a universal
+/// proof. The body must evaluate to the indicated polarity.
+pub(crate) fn int_witness_body(
+    arena: &TermArena,
+    assertion: TermId,
+) -> Option<(SymbolId, TermId, bool)> {
+    let (binder, body, expected) = match arena.node(assertion) {
+        TermNode::App { op: Op::Exists(binder), args } => {
+            let [body] = &**args else { return None };
+            (*binder, *body, true)
+        }
+        TermNode::App { op: Op::BoolNot, args } => {
+            let [inner] = &**args else { return None };
+            let TermNode::App { op: Op::Forall(binder), args } = arena.node(*inner)
+            else { return None };
+            let [body] = &**args else { return None };
+            (*binder, *body, false)
+        }
+        _ => return None,
+    };
+    (arena.symbol(binder).1 == axeyum_ir::Sort::Int && !contains_quantifier(arena, body))
+        .then_some((binder, body, expected))
+}
+
 /// Canonically checks a returned model against the original assertions.
 ///
 /// An attached quantified certificate is independently checked before finite
 /// enumeration; assertions without certificates use ordinary evaluator replay.
-/// An unsupported domain therefore requires exactly one matching certificate
-/// carried by `model`.
+/// A direct integer existential or negated universal with a ground matrix
+/// can instead replay a concrete witness stored under the binder symbol.
 ///
 /// # Errors
 ///
@@ -489,7 +514,14 @@ pub fn check_model_with_assignment(
                 )));
             }
             Err(IrError::UnsupportedQuantifierDomain(_)) => {
-                return Ok(false);
+                let Some((binder, body, expected)) = int_witness_body(arena, assertion) else {
+                    return Ok(false);
+                };
+                if !matches!(assignment.get(binder), Some(Value::Int(_)))
+                    || !matches!(eval(arena, body, assignment), Ok(Value::Bool(v)) if v == expected)
+                {
+                    return Ok(false);
+                }
             }
             Err(error) => {
                 return Err(SolverError::Backend(format!(

@@ -2857,9 +2857,14 @@ fn solve_inner(
     // Skolemize top-level existential assertions: `∃x. body` is equisatisfiable
     // with `body[x := fresh]` (the solver picks the witness), so this is exact and
     // — unlike finite expansion — decides infinite-domain existentials too.
-    let skolemized =
-        skolemize_top_existentials(arena, &normalized).map_err(DispatchError::ladder)?;
-    let assertions = &skolemized;
+    let elimination =
+        eliminate_top_existentials(arena, &normalized).map_err(DispatchError::ladder)?;
+    let single_witness = match elimination.witnesses.as_slice() {
+        [introduced] if introduced.len() == 1 => Some(introduced[0]),
+        _ => None,
+    };
+    drop(elimination.witnesses);
+    let assertions = &elimination.assertions;
 
     // Lazy bit-blasting strategy (P2.1, opt-in via `SolverConfig::lazy_bv`):
     // abstract heavy BV gadgets and CEGAR-refine instead of eager-blasting the
@@ -2872,6 +2877,7 @@ fn solve_inner(
             .map_err(DispatchError::ladder)?
             .result;
         if is_quantified {
+            let result = retain_int_witness(arena, &original_assertions, single_witness, result);
             let lifted =
                 lift_quantified_handoff(arena, &original_assertions, result, query, deadline);
             route_trace::record_quant_rung_result(route_trace::quant_rung::SKOLEM_QF, &lifted);
@@ -2909,6 +2915,7 @@ fn solve_inner(
         // `unknown` that says strictly less than the one it discarded".
         let result = check_auto(arena, assertions, &remaining)
             .map_err(|e| DispatchError::at_quant(QuantRoute::SkolemQf, e))?;
+        let result = retain_int_witness(arena, &original_assertions, single_witness, result);
         let certified =
             certify_skolemized_negated_universals(arena, &original_assertions, result, &remaining);
         let certified = if is_quantified {
@@ -3261,7 +3268,7 @@ fn solve_inner(
 ///
 /// **Not** the `assertions` the caller has been threading through the pipeline.
 /// By this point `normalize_top_level_quantified_counterexamples` has turned
-/// every `¬∀n. body` into `∃n. ¬body` and `skolemize_top_existentials` has turned
+/// every `¬∀n. body` into `∃n. ¬body` and `eliminate_top_existentials` has turned
 /// *that* into a ground `¬body[n := !sk_0]`. The negated universal the recogniser
 /// matches on no longer exists in `assertions`; handed those, the route finds
 /// nothing and declines on every input. The raw assertion sequence still carries
@@ -3403,12 +3410,25 @@ pub fn unsat_core(
     Ok(Some(core))
 }
 
-/// Skolemizes each top-level existential assertion `∃x. body` to `body[x := s]`
-/// for a fresh constant `s` of `x`'s sort — equisatisfiable, and (unlike finite
-/// expansion) complete for infinite domains. Non-existential assertions and
-/// existentials in non-top-level positions are left unchanged.
-/// Attaches a checked witness certificate to a `sat` that top-level
-/// skolemization decided.
+// With just one directly quantified assertion its binder cannot occur
+// free elsewhere. Preserve the actual Skolem value under that binder,
+// without relying on symbol names or changing any free assignment.
+fn retain_int_witness(
+    arena: &TermArena,
+    original: &[TermId],
+    fresh: Option<SymbolId>,
+    mut result: CheckResult,
+) -> CheckResult {
+    if let (Some(fresh), [assertion], CheckResult::Sat(model)) = (fresh, original, &mut result)
+        && let Some(value @ Value::Int(_)) = model.get(fresh)
+        && let Some((binder, _, _)) = crate::quant_sat_cert::int_witness_body(arena, *assertion)
+    {
+        model.set(binder, value);
+    }
+    result
+}
+
+/// Attaches a checked BV certificate after top-level skolemization.
 ///
 /// `∃x. B` is replaced by `B[x := s]` for a fresh constant, which is
 /// equisatisfiable and lets the quantifier-free dispatch decide it. The model
@@ -3502,15 +3522,8 @@ pub(crate) struct SkolemElimination {
     pub(crate) witnesses: Vec<Vec<axeyum_ir::SymbolId>>,
 }
 
-fn skolemize_top_existentials(
-    arena: &mut TermArena,
-    assertions: &[TermId],
-) -> Result<Vec<TermId>, SolverError> {
-    Ok(eliminate_top_existentials(arena, assertions)?.assertions)
-}
-
-/// As `skolemize_top_existentials`, additionally reporting the witness symbols
-/// it introduced per assertion — see [`SkolemElimination`].
+/// Replace each top-level existential with a fresh constant and report
+/// the introduced symbols per assertion. See [`SkolemElimination`].
 pub(crate) fn eliminate_top_existentials(
     arena: &mut TermArena,
     assertions: &[TermId],
@@ -11908,7 +11921,7 @@ pub fn check_with_quantifiers(
 
     // Inner-existential exposure: expanding `∀x:Int. (lo≤x≤hi) ⇒ ∃y. P(x, y)`
     // yields `⋀_{v} ∃y. P(v, y)` — a conjunction of *positive* existentials that
-    // skolemization at the assertion root (`skolemize_top_existentials`, run once
+    // skolemization at the assertion root (`eliminate_top_existentials`, run once
     // near the top of `solve`) cannot reach, and which the finite-domain
     // `expand_quantifiers` cannot enumerate (the `∃y` is `Int`-sorted). Skolemize
     // these positive existentials to `P(v, gk_v)` for fresh constants — equisat
@@ -15625,7 +15638,7 @@ mod tests {
 
         let normalized =
             normalize_top_level_quantified_counterexamples(&mut arena, &[counterexample]).unwrap();
-        let skolemized = skolemize_top_existentials(&mut arena, &normalized).unwrap();
+        let skolemized = eliminate_top_existentials(&mut arena, &normalized).unwrap().assertions;
         let config = SolverConfig::new().with_timeout(Duration::from_secs(1));
         assert!(matches!(
             prove_quantified_unsat_via_egraph(&mut arena, &skolemized, &config).unwrap(),

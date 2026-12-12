@@ -185,18 +185,20 @@ def test_differential_ran_enough_comparisons() -> None:
     assert {"qf_bv", "qf_lia", "qf_lra", "qf_uf"} <= logics
 
 
-def test_replay_unavailable_is_distinct_from_replay_failed() -> None:
-    """Pins the one known gap, so it cannot widen unnoticed -- and pins that it
-    is reported as its own state, never as ``False``.
-
-    The front door reaches routes ``axeyum_solver::solve`` alone does not, and
-    the replay state this binding builds comes from the latter. A quantified
-    query the front door decides ``sat`` therefore has no replay available;
-    ``replay_available`` is ``False`` and ``replay()`` RAISES. ``False`` from
-    ``replay()`` is reserved for "replayed and the model is wrong".
-    """
+def test_integer_counterexample_replays_without_exposing_internal_symbols() -> None:
     outcome = smt.solve(
-        "(set-logic LIA)\n(assert (not (forall ((n Int)) (>= n 0))))\n(check-sat)",
+        "(set-logic LIA)(assert (not (forall ((n Int)) (>= n 0))))(check-sat)",
+        timeout_ms=TIMEOUT_MS,
+    )
+    assert outcome.status == "sat"
+    assert outcome.model == {}
+    assert outcome.replay_available and outcome.replay()
+
+
+def test_replay_unavailable_is_distinct_from_replay_failed() -> None:
+    """A positive universal has no single counterexample witness to replay."""
+    outcome = smt.solve(
+        "(set-logic LIA)(assert (forall ((n Int)) (= n n)))(check-sat)",
         timeout_ms=TIMEOUT_MS,
     )
     assert outcome.status == "sat"

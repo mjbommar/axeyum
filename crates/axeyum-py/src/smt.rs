@@ -183,8 +183,8 @@ impl Outcome {
     /// one the solver applies to itself. `True` means the returned model
     /// genuinely satisfies the script's active assertions.
     ///
-    /// A quantified UF assertion can replay when the original model
-    /// carries its source certificate. An unsupported quantified assertion
+    /// Quantified replay can use a source certificate or a concrete
+    /// integer witness. An unsupported quantified assertion
     /// or a missing flat witness can leave a SAT outcome without replay.
     /// Check `replay_available` first. Missing replay raises
     /// [`ReplayUnavailable`]. Only a checked mismatch returns `False`.
@@ -789,7 +789,8 @@ fn replay_state(
     if let Some(term) = assertions.iter().copied().find(|&term| {
         model.quantified_uf_model_sat_certificate(term).is_none()
             && contains_quantifier(&script.arena, term)
-    }) {
+    }) && !(assertions.len() == 1 && has_int_witness(&script.arena, term, &model))
+    {
         return Err(format!(
             "assertion {} is quantified; the ground evaluator cannot decide a quantifier, so a `sat` here is not replayable through `check_model`",
             axeyum_ir::render(&script.arena, term)
@@ -806,6 +807,35 @@ fn replay_state(
         },
         named,
     ))
+}
+
+// Availability checks only the presence of a typed witness. The user's
+// replay call tests its polarity against the original body.
+fn has_int_witness(arena: &TermArena, term: TermId, model: &Model) -> bool {
+    use axeyum_ir::{Op, TermNode};
+    let (binder, body) = match arena.node(term) {
+        TermNode::App {
+            op: Op::Exists(binder),
+            args,
+        } => (*binder, args[0]),
+        TermNode::App {
+            op: Op::BoolNot,
+            args,
+        } => {
+            let TermNode::App {
+                op: Op::Forall(binder),
+                args,
+            } = arena.node(args[0])
+            else {
+                return false;
+            };
+            (*binder, args[0])
+        }
+        _ => return false,
+    };
+    arena.symbol(binder).1 == Sort::Int
+        && matches!(model.get_ref(binder), Some(Value::Int(_)))
+        && !contains_quantifier(arena, body)
 }
 
 /// Whether `term`'s DAG contains a `forall`/`exists` node.

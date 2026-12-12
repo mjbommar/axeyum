@@ -86,8 +86,8 @@ class Outcome:
         one the solver applies to itself. `True` means the returned model
         genuinely satisfies the script's active assertions.
         
-        A quantified UF assertion can replay when the original model
-        carries its source certificate. An unsupported quantified assertion
+        Quantified replay can use a source certificate or a concrete
+        integer witness. An unsupported quantified assertion
         or a missing flat witness can leave a SAT outcome without replay.
         Check `replay_available` first. Missing replay raises
         [`ReplayUnavailable`]. Only a checked mismatch returns `False`.

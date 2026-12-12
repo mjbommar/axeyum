@@ -5335,6 +5335,29 @@ mod solve_smtlib_with_model_tests {
     }
 
     #[test]
+    fn integer_witness_replays_only_at_the_original_polarity() {
+        use axeyum_ir::Value;
+        for lazy in [false, true] {
+            for formula in ["(not (forall ((n Int)) (>= n 0)))", "(exists ((n Int)) (< n 0))"] {
+                let text = format!("(set-logic LIA)(assert {formula})(check-sat)");
+                let cfg = SolverConfig::new().with_lazy_bv(lazy);
+                let solved = solve_smtlib_with_model(&text, &cfg).unwrap();
+                let arena = &solved.script.arena;
+                let assertions = &solved.assertions;
+                let (binder, _, _) = crate::quant_sat_cert::int_witness_body(arena, assertions[0]).unwrap();
+                let mut model = solved.model.unwrap();
+                assert!(matches!(model.get(binder), Some(Value::Int(n)) if n < 0));
+                assert!(check_model(arena, assertions, &model).unwrap());
+                assert!(!check_model(arena, assertions, &crate::Model::new()).unwrap());
+                for wrong in [Value::Int(0), Value::Bool(false)] {
+                    model.set(binder, wrong);
+                    assert!(!check_model(arena, assertions, &model).unwrap());
+                }
+            }
+        }
+    }
+
+    #[test]
     fn certified_existential_retains_its_replay_state() {
         let text = "(set-logic UF)
             (declare-sort S 0)
@@ -5455,11 +5478,13 @@ mod solve_smtlib_with_model_tests {
             "{} carries a model for a non-`sat` verdict",
             path.display()
         );
-        // Include quantified UF certificates. Keep other quantified routes
+        // Include certified UF and single integer witnesses. Keep other routes
         // outside this sweep until their replay contracts are established.
         if solved.assertions.iter().any(|&term| {
             contains_quantifier(&solved.script.arena, term)
                 && model.quantified_uf_model_sat_certificate(term).is_none()
+                && !(solved.assertions.len() == 1
+                    && crate::quant_sat_cert::int_witness_body(&solved.script.arena, term).is_some())
         }) {
             return false;
         }
