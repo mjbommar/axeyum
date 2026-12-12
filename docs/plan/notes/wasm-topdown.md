@@ -1640,3 +1640,12 @@ current2449 product source hashes recorded with immutable head. Receipt:
 405 symbolic format-pair/mode structural cases and explicit peak/output shape
 checks. Conversion runtime and isolated controls remain next; no cross-frame
 claim from arithmetic29171 runtime evidence.
+
+### Format-conversion runtime cases prepared
+
+Added a shared Node/browser suite with 55 prospective assertions: exact widening
+and narrowing, source exponent63, all five signed rounding modes, typed special
+values, positive and rejected original-term replay, and format/width/admission
+declines. Aggregate prospective count is29226 (previous29171 plus55). Both changed
+JavaScript modules pass node --check. These are prepared cases, not executed WASM
+evidence; actual debug/release builds and runtime execution remain pending.

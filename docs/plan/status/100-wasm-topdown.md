@@ -30,5 +30,6 @@ Frozen aac baseline:2011 full solver tests/workspace build PASS; kernel2654
 PASS/1 ignored (25322.17s). Driver73396 still live in later workspace crates.
 Workspace/frontdoor/frontier/ledger/final-source gates incomplete; main ledger
 replay failed. Historical gates do not validate current code.
+Conversion runtime suite added:55 prospective checks; syntax PASS, execution pending.
 Next: conversion/controls/runtime; remaining FP and sorts, rewrites/lifting,
 kernel/CAS/consumers and final integration. [Evidence](../notes/wasm-topdown.md).
