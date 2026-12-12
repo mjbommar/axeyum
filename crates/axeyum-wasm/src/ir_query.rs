@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 #[path = "ir_query_algebraic.rs"]
 mod algebraic;
 #[path = "ir_query_function.rs"]
-mod function;
+pub(super) mod function;
 #[path = "ir_query_solve.rs"]
 mod solve;
 

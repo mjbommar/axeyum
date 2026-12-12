@@ -40,13 +40,13 @@ pub(super) struct Interpretation {
 }
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct Declaration {
+pub(in crate::ir) struct Declaration {
     name: String,
     params: Vec<ScalarSort>,
     result: ScalarSort,
 }
 /// Declare source-owned signatures through the native arena's conflict checks.
-pub(super) fn declare(
+pub(in crate::ir) fn declare(
     declarations: &[Declaration],
     arena: &mut TermArena,
     budget: &mut Budget,

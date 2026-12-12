@@ -160,8 +160,9 @@ native arena application independently checks argument arity and sorts. Int/Real
 results carry no invented magnitude bound. Replay marks function applications
 and their dependents dynamic and incomplete until a function interpretation is
 supplied. An omitted interpretation yields unknown, including for zero-argument
-functions; it must never count as a closed ground expression. The plain IR build
-route has no declaration environment and explicitly declines such references.
+functions; it must never count as a closed ground expression. Direct IR builds
+also accept a bounded declaration environment and construct typed applications;
+their applications remain unevaluated without query interpretation replay.
 
 Replay accepts supplied function bindings by declaration index. Interpretation
 signatures must match native source declarations; duplicate bindings to aliases

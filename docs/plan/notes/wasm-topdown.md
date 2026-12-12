@@ -1285,3 +1285,17 @@ runtime fields/source hashes directly. Raw historical receipts were not rewritte
 This closes finite validation for the supported scalar source-function workflow;
 whole Axeyum migration, remaining sorts/providers and current broad integration
 remain unfinished. No push/deploy or kernel theorem admission occurred.
+
+### Direct IR function construction, 2026-12-11
+
+ir_json Build now accepts optional functions signatures, reusing admitted native
+declaration and conflict checking. Declaration-aware shape/native construction
+handles Apply nodes; responses report request-local declaration mappings and
+native function count. Aliased applications share native term identity. Nullary
+and other applications remain unclosed without interpretations; direct building
+does not claim function evaluation. Capabilities advertise Apply, and the exact
+node-population browser fixture includes it without changing assertion count.
+Two native tests cover typed inspection/aliases/nullary incompleteness and
+reference/arity/signature errors. Native full-suite/Clippy89773 is pending.
+This is a new product frame: prior279/both-profile22291 evidence does not validate
+these direct-build changes; new portable/runtime checks remain required.
