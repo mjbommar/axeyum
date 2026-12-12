@@ -1,7 +1,7 @@
 # Solver review record
 
 Work in progress against [the full checklist](solver-review-checklist.md).
-Baseline `74c93d269`, solver through `c4a0cdbf6`. The inventory is a work queue.
+Baseline `74c93d269`, solver through `a6790224b`. The inventory is a work queue.
 No whole-system ranking or held-out evaluation has taken place.
 
 ## Scope and coverage
@@ -891,3 +891,36 @@ checker version and exact outcome. An unsupported replay carries no
 positive label. Audit Alethe assumptions and the deliberately self-contained
 string certificates separately before admitting those outcomes. Never
 infer human preference from solver agreement or check success alone.
+
+### Reduced proof controls and current limits
+
+`c4a0cdbf6` alone rejected genuine proofs with Apply and DtTest roots.
+The new positive cases failed with Unsupported before `a6790224b`.
+Clausal replay now reproduces array elimination followed by Ackermann
+reduction or datatype simplification when direct encoding declines. The
+proof must match the reduced CNF and pass its checker. The reductions
+are still trusted and scratch space is proportional to the cloned arena
+plus the reduced problem. The combined array/function proof fails after
+dropping the index equality. The datatype proof fails on a true tester.
+All nine proof_export tests passed both with defaults and with
+AXEYUM_INT_BLAST_ADDITIVE_NO_OVERFLOW=0. ADR-1937's default guard
+makes the previous additive example inconclusive. The test now requires
+that refusal and exports a separate unguarded integer equality conflict.
+
+The 221-path diagnostic at `fbf5689fe` retained 57 SAT flat replays,
+88 unchecked UNSAT and 55 errors. Only bug615 changed class relative to
+deadlines.jsonl.gz, leaving six SAT without a flat model and 15 unknown.
+The diagnostic still exits nonzero. No training eligibility follows.
+
+Comparison-only run of nra_differential_fuzz with full,z3 during the
+`8d4abeb10` scoring change passed eight tests. In the main 2,000-seed
+tally Axeyum verified 1,155 SAT replays, returned 63 other unknowns
+and timed out 82 times. All 1,855 joint decisions agreed with Z3.
+Agreement is neither an UNSAT certificate nor a preference source.
+The loaded progress_frontier run before that change reached all five
+floors but failed one calibrated NRA timing check at 35.4 ms versus
+23 ms. Three isolated timings were 11.8, 8.9 and 10.1 ms. Keep the
+loaded failure visible. The broad debug library run also flagged the
+memory encoding calibration. Fresh process readings at widths 192 and
+256 were 256.84 and 266.24 B/clause against the 384 B charge and the
+isolated parent passed. No limit was raised.
