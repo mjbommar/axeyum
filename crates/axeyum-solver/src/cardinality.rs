@@ -11,7 +11,7 @@
 //!
 //! Weighted pseudo-Boolean sums (`Σ wᵢ·bᵢ ⊵ k`) are the natural next extension.
 
-use axeyum_ir::{IrError, TermArena, TermId};
+use axeyum_ir::{IrError, Sort, TermArena, TermId};
 
 /// `at-most-k`: at most `k` of `bools` are true.
 ///
@@ -19,9 +19,10 @@ use axeyum_ir::{IrError, TermArena, TermId};
 ///
 /// Returns [`IrError`] from the IR builders.
 pub fn at_most(arena: &mut TermArena, bools: &[TermId], k: u32) -> Result<TermId, IrError> {
-    let count = u32::try_from(bools.len()).unwrap_or(u32::MAX);
-    if k >= count {
+    let count = bools.len() as u128;
+    if u128::from(k) >= count {
         // Trivially satisfiable: at most `count` can be true and k >= count.
+        validate_bools(arena, bools)?;
         return Ok(arena.bool_const(true));
     }
     let (sum, width) = sum_of_bools(arena, bools)?;
@@ -35,12 +36,14 @@ pub fn at_most(arena: &mut TermArena, bools: &[TermId], k: u32) -> Result<TermId
 ///
 /// Returns [`IrError`] from the IR builders.
 pub fn at_least(arena: &mut TermArena, bools: &[TermId], k: u32) -> Result<TermId, IrError> {
-    let count = u32::try_from(bools.len()).unwrap_or(u32::MAX);
+    let count = bools.len() as u128;
     if k == 0 {
+        validate_bools(arena, bools)?;
         return Ok(arena.bool_const(true));
     }
-    if k > count {
+    if u128::from(k) > count {
         // Cannot have more trues than there are Booleans.
+        validate_bools(arena, bools)?;
         return Ok(arena.bool_const(false));
     }
     let (sum, width) = sum_of_bools(arena, bools)?;
@@ -54,8 +57,9 @@ pub fn at_least(arena: &mut TermArena, bools: &[TermId], k: u32) -> Result<TermI
 ///
 /// Returns [`IrError`] from the IR builders.
 pub fn exactly(arena: &mut TermArena, bools: &[TermId], k: u32) -> Result<TermId, IrError> {
-    let count = u32::try_from(bools.len()).unwrap_or(u32::MAX);
-    if k > count {
+    let count = bools.len() as u128;
+    if u128::from(k) > count {
+        validate_bools(arena, bools)?;
         return Ok(arena.bool_const(false));
     }
     let (sum, width) = sum_of_bools(arena, bools)?;
@@ -76,6 +80,7 @@ pub fn between(
     hi: u32,
 ) -> Result<TermId, IrError> {
     if lo > hi {
+        validate_bools(arena, bools)?;
         return Ok(arena.bool_const(false));
     }
     let lower = at_least(arena, bools, lo)?;
@@ -100,6 +105,20 @@ pub fn at_most_one(arena: &mut TermArena, bools: &[TermId]) -> Result<TermId, Ir
 /// Returns [`IrError`] from the IR builders.
 pub fn exactly_one(arena: &mut TermArena, bools: &[TermId]) -> Result<TermId, IrError> {
     exactly(arena, bools, 1)
+}
+
+// Constant shortcuts skip the ite builder, which otherwise enforces Bool.
+fn validate_bools(arena: &TermArena, bools: &[TermId]) -> Result<(), IrError> {
+    for &term in bools {
+        let found = arena.sort_of(term);
+        if found != Sort::Bool {
+            return Err(IrError::SortMismatch {
+                expected: "Bool",
+                found,
+            });
+        }
+    }
+    Ok(())
 }
 
 /// Builds the bit-vector sum `Σ ite(bᵢ, 1, 0)` and returns it with its width.

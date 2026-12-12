@@ -137,10 +137,11 @@ auto.rs. For C, the 2,353-file checklist needs the new
 `crates/axeyum-solver/tests/finite_review.rs` in the solver section.
 There are 2,354 Rust files on this branch. That one unmatched path makes
 the script exit nonzero until the combined checklist is refreshed.
-A whole-file audit remains open across the eleven owned crates and the
-shared solver. Alternate CDCL policies, XOR, PB, MaxSAT, cubes, theory
-combinations, CAS, optimization, induction, Horn, synthesis, interpolation
-and search families still need individual caller and evidence records.
+C included this path on the integration branch at `ee75bd092`. The
+section below extends the initial experiment. A whole-file audit remains
+open across the eleven owned crates and the shared solver. In particular,
+alternative SAT policies, combined theories, CAS, induction, synthesis and
+distributed execution need further caller and evidence records.
 The regression population is inspected development data. No fresh split,
 human preference, policy ranking or claim of whole-stack coverage follows.
 
@@ -239,3 +240,297 @@ measurement at `6811b822b` used the default disabled fallback throughout.
 | cnf/xor_cdcl.rs solve_with_xor_cdcl and deadline variant | Same formula, optional stop | Watched clause and XOR lists on one trail. Synthesize clausal reasons from parity assignments for first UIP. Saved phases, Luby restarts and glue-based deletion. | Conflict ceiling 2M, first reduction at 2,000 then +300. Poll at setup, loop and propagation boundaries. | Debug model assertion, solver-level source replay. Interleaved UNSAT remains trusted. | `clause_db_reduction_fires_and_still_decides`, `expired_xor_search_cannot_report_a_verdict`, `cooperative_stop_during_xor_search_returns_unknown` | Keep optional. Seven integration tests and 111 XOR-filtered CNF tests passed. |
 | solver/sat_bv_backend.rs maybe_xor_cdcl_fallback | Default-off, recognized gate, ≤50,000 clauses | Retry on the actual solve formula. Separate pure Gaussian certification attempt. | Only default primary resource exhaustion with time remaining. Inconclusive fallback preserves primary unknown or timeout. | Check lifted SAT. Distinguish certified subset from XorGaussian trust. | `zero_conflicts_does_not_start_a_second_search`, `interleaved_xor_unsat_stays_trusted_not_certified` | Explicit resource semantics fixed. No timed trial here exhausted the entire default primary ceiling. |
 | cnf/xor_drat.rs via pure_gauss_xor_unsat_certificate | Nonempty in-range reason subset summing to 0 = 1 | Canonicalize supports, encode subset to clauses and rerun proof-producing CDCL. Exponential per row, width capped at 16. | Decline invalid subset, oversized row or undecided proof search | Caller runs check_drat. Replaying subset alone does not bind source. | `xor_gauss_drat_tamper_is_rejected`, `sat_xor_system_declines_no_false_proof` | Preserve subset inclusion obligation for C. |
+
+## Optimization and cardinality
+
+At `c1c1deb4a`, maximizing the literal 170141183460469231731687303715884105727
+under no constraints returned **Unbounded**. The only feasible objective
+value is the literal itself. The first checked addition overflowed. The
+doubling ceiling and negation path had the same unsupported inference.
+`5c6f9ee1d` adapts the checked affine direction, replay and budget changes
+from the separate historical branch at `4564410fe`. It also handles literal
+extrema after testing feasibility and retains the current timeout and stop
+categories. `53a6a0c5c` uses the standard overflow-safe midpoint. Test input
+`crates/axeyum-solver/tests/optimize.rs` has SHA-256
+`2380f5ec83e4a608aff51aaa2f5687627df2e26f74374134e627bc1beb3cb477`.
+Run `scripts/cargo-serialized.sh test -p axeyum-solver --features full --test optimize finite_i128_max`
+with default limits and no seed. To reproduce the original failure, use
+that test file against the earlier implementation. A pinned variable at
+the same ceiling can still yield Unknown. The variable ranges over
+mathematical integers and running out of machine numbers proves no bound.
+
+| Identity and caller | Contract | Algorithm and representation | Control flow | Evidence | Tests and measurements | Decision |
+|---|---|---|---|---|---|---|
+| solver/optimize.rs maximize_lia and minimize_lia | Integer objective, arbitrary supported assertions | Check feasibility via check_auto. Negate to minimize. Exponential then binary search on integer bounds. | Up to 126 doublings. Return Unknown on undecided probe, representation failure or exhausted budget. | Recheck each feasible query and evaluate objective. Upper bounds depend on trusted UNSAT. | optimize_robustness uses seed 0x230020261010, 128 affine cases, full enumeration of 81 points each. Modular, division and nonlinear controls. | Fixed false unboundedness. No independently checked optimum proof. |
+| Same, has_improving_ray | Feasible base, affine direction with strictly positive objective slope | Homogenize constraints. Preserve equalities and disequalities with zero slope. Strict comparisons need weak direction inequalities. Only closed checked affine coefficients. | Depth 256 and 4096 operations. Decline unsupported shape and continue bound search. | Native SAT direction replayed on rebuilt obligations. The algebraic reduction remains trusted. | Coupled equality, coupled cap, negative coefficient, negation, strict inequality and two coefficient controls including division by zero | Keep the positive witness requirement. Direction is internal and not exported to C. |
+| Same, signed and unsigned BV extrema | Signed through 64 bits, unsigned through 127 bits | Binary search from a feasible objective toward finite domain edge. Signed probes encode two's complement. | At most width further probes. Empty feasible region gives Infeasible. | Evaluate returned objective on each SAT model. UNSAT boundary trusted. | optimize, optimize_bv_timeout and exhausted_budget_stops_every_single_bv_optimizer | Retain width limits. Full-width unsigned results need another result type. |
+| Same, box and lexicographic LIA/BV | Independent extrema or ordered objectives | Box repeats on original constraints. Lexicographic pins each optimal face with one inequality. | Pass time remaining into each call. Lex stops at first non-optimum. | Earlier values constrain later objective probes. No exported joint witness. | Independent box, stopped predecessor, mixed signed BV lex and SMT-LIB lex controls | B owns front-door agreement. Nested probes still rely on cooperative polling. |
+| Same, pareto and pareto_bv | Nondominated objective vectors | Repeated feasibility, strict improvement of one coordinate with no regression in the others, then block dominated region | Check deadline in both loops and retain partial front on truncation | Per-probe models, completeness relies on final infeasibility | Two-coordinate fronts, single objective, signed mixed directions, 101-point timeout control | Distinguish complete fronts and truncation. Real and mixed optimization remain open. |
+| solver/cardinality.rs at_most, at_least, exactly, between | Boolean inputs even on trivial ranges | Minimum-width BV sum of conditional units. Compare k with full slice length. | Validate sorts on shortcuts. Reuse typed ite builder otherwise. | Ground evaluation and native model count | Seven tests including five invalid shortcut calls | Fixed at 17d0f8061. No allocation of a slice longer than u32::MAX attempted. |
+| solver/maxsat.rs value and model variants | Nonnegative u64 weights including duplicates and zero | Shared conditional BV sum fitting total weight. Optimize and pin optimum for model. | Reject totals over 127 bits. Propagate witness-query unknown reason. | Replay hard assertions and pin. Recompute all soft flags and sum. Evaluation failure cannot count as false. | Six tests including 16 weight pairs from 0, 1, 3, u64::MAX, three feasible assignments, empty and inconsistent cases | Fixed at 17d0f8061. No shared timeout parameter on these APIs. |
+| cnf/weighted.rs encode_weighted_at_most | Weighted Boolean literals, checked source indices | For n positive weights, w = bound + 2, allocate (n+1)w variables. Pairwise exclusions cost (n+1)w(w−1)/2 clauses. | Preflight dimensions, variable numbering and exact clause demand before matrix allocation. Cap overflow state at bound + 1. | Project composed model. Separate forced contradiction checked by backward DRAT. | Three tests including exhaustive source projection, u64::MAX−2 bound and 10/11 clause threshold | Fixed at 17d0f8061. Custom limits can still authorize very large representable allocations. |
+
+## Horn refutation counterexample
+
+At `17d0f8061` the four real clauses below returned **Unsat { steps: 0 }**
+in debug. The same failure occurred in the release trial before the Horn
+change. All variables are universally quantified within their own clause.
+
+1. x = 0 implies P(x).
+2. P(x) and x = y imply P(y).
+3. P(x) implies Q(x).
+4. Q(x) and x = 1 imply false.
+
+The interpretation P = Q = {0} satisfies every clause. An invariant for P
+can include 1 because its own component has no local query. Folding that
+invariant into Q and finding a satisfiable query body refutes one candidate
+model. It does not refute the system. This also affects counterexamples
+found by downstream recursive engines after folding earlier components.
+
+`d353b1c94` requires replay from the original clauses for multi-predicate
+refutations. With the fix the stuttering case declines. Changing the step
+to y = x + 1 and the target to 3 returns UNSAT with depth four, including
+the transfer to Q. Reproduce with `scripts/cargo-serialized.sh test --release -p axeyum-solver --features full --test horn --test horn_lia -- --test-threads=6`.
+Use default configuration and no seed. The SHA-256 of
+`crates/axeyum-solver/tests/horn.rs` is
+`8e63e20b8a609b9589b096cd2df6814c68deedbd239e2782b73aed716ed1384a`.
+For the original negative control run only
+`invariant_overapproximation_is_not_a_reachable_predecessor` against the
+prior implementation. The two suites passed 23 and 3 tests respectively.
+Several older tests explicitly accept Unknown, so these counts do not
+measure completeness.
+
+| Identity and caller | Contract | Algorithm and representation | Control flow | Evidence | Tests and measurements | Decision |
+|---|---|---|---|---|---|---|
+| solver/horn.rs solve_horn, single predicate | Linear clauses, variable argument lists, disjoint pre/post variables | Reduce facts, steps and queries to transition system | Dispatch by homogeneous state sort to PDR then IMC for BV, LIA or LRA | Validate interpretation by refuting body and constraint and negated head for every original clause. Reachability relies on engine replay. | safe_lra_horn_is_sat_and_rechecks, unsafe_lia_horn_query_is_reachable, mixed_int_real_state_still_declines | Single-component counterexamples have no new tree check. |
+| Same, solve_horn_multi | Up to eight body atoms, recursive components subject to size and sort limits | Condense dependency graph. Substitute direct definitions. Merge compatible mutual components with tags. | Process dependencies first. Decline unsupported nonlinear recursion. | All SAT clauses rechecked. Candidate query hits and recursive counterexamples require source replay. | Direct chains, nonlinear conjunction, even/odd mutual recursion, three-predicate component and stuttering counterexample | Invariant substitution is useful for proof search but insufficient for reachability. |
+| Same, checked_multi and Derivation | Multi-predicate UNSAT candidates | Freshen each clause occurrence in term order. Conjoin links and all sibling goals. Disjoin defining rules. Iterate increasing depth. | At most 16 transitions per branch, 4096 clause visits and 65,536 term visits across tries. Stop or unsupported nested applications decline. | check_auto on expanded source formula followed by check_model. Only depth is exported. | Four-step positive control and impossible target. Prior zero-step report rejected. | Bounded replay can lose deep answers. Expansion may grow exponentially. No proof artifact or guarantee of termination within a hard external deadline. |
+
+## Admission and shared vocabulary
+
+At `d353b1c94` the private LRA verifier accepted a deliberately altered
+candidate x + (y − y) ≤ 0 for A = {x ≤ 0, y ≤ 0}, B = {x > 0}, given
+an empty coefficient map. Entailment and contradiction hold. The returned
+syntax contains a private variable. The verifier read its vocabulary from
+the construction metadata. This is a checker gap found by injection.
+There is no observed public generator failure here. `49b88464b` inspects
+the candidate independently. The regression uses the actual nonzero
+coefficient for x and also damages each semantic condition. Run
+`scripts/cargo-serialized.sh test -p axeyum-solver --features full --lib interpolant::review_controls`.
+Both controls passed. The SHA-256 of solver/src/interpolant.rs is
+`fa326ee0320710120adbbe2c8e2b2efc956a37a8865ff017579b50efb76e7565`.
+
+At `10da56954` the feature scanner tests 11/11 construct flags directly
+on typed roots. Run the same command with `feature_scan_classifies`.
+This tests classification independently of parsing and ladder decisions.
+In particular, both nested array components point to the same subarray
+64 times. Recursive expansion would visit the Real leaf 2^64 times.
+The new worklist follows each interned component once, observes the Real
+flag and respects an expired deadline. The old visit count follows from
+the recurrence, not a timed run. No engine acquires nested-array support.
+
+| Identity and caller | Contract | Algorithm and representation | Control flow | Evidence | Tests and measurements | Decision |
+|---|---|---|---|---|---|---|
+| solver/auto.rs Features::scan_within | Roots and arena from the same query | Seen term IDs and nested sort IDs, explicit stacks, project flags to ConstructSet | Deadline or stop aborts scan. Bool contributes no class. Sequence dispatch remains separate. | Compare exact sets, including absence of unrelated flags | Typed Boolean, 256th power of two, constructor, function on uninterpreted carrier, BV, rounding mode, float, three array classes and nested DAG | Flag coverage 11/11. This is not ownership or successful solve coverage. |
+| cnf/interpolant.rs propositional_interpolant and certified variant | Equal variable space, ordered A then B clauses | Elaborate refutation to LRAT, fold McMillan expressions | Decline unsupported fold or failed variable or semantic test | Certified route retains both augmented CNFs and DRAT refutations | 18 tests across interpolant and propositional_interpolant_certified. External checker cases can skip internally. | Count native checks only. No independent tool coverage claim. |
+| solver/bv_interpolant.rs qf_bv_interpolant | Lowerable terms | Lift shared Boolean variables back to symbol bits then shared interior bits | Decline unmapped variables. Check both negated implications via check_auto. | Syntactic intersection and two UNSAT obligations | 300 generated BV pairs in interpolant_fuzz | A generated pair need not produce a candidate. No coverage fraction inferred. |
+| solver/interpolant.rs lra_interpolant | Conjunctive linear real partitions | Aggregate Farkas coefficients from A and build comparison | Arithmetic failures decline. Check actual free symbols and both obligations via check_with_lra. | Certified variant packages two refutations | 400 generated pairs and private-symbol control | Fixed vocabulary check. Shared symbol walk in BV, LRA and LIA uses an iterative visited set. |
+| solver/lia_interpolant.rs | Integer partitions | Map to reals, reconstruct integer comparison with scaled coefficients | Check coefficient support and actual vocabulary, then integer entailment and contradiction | Native integer rechecks | lia_interpolant and lia_interpolant_cnf | Relaxation cannot separate every integrality conflict. |
+| solver/euf_interpolant.rs | QF_UF equalities | Color steps and summarize congruence paths | Verify both symbols and function IDs before two check_qf_uf calls | Case-specific native obligations | 800 generated pairs | Distinguish interpreted symbols from shared functions. |
+| solver/uflia_interpolant.rs and uflra_interpolant.rs | Combined arithmetic and UF partitions | Rebuild application vocabulary after abstraction | Check variable and function intersections and both UF arithmetic obligations | Conditional certificate production | uflia_interpolant, uflra_interpolant and 800 generated UFLRA pairs | These counts are attempted pairs only. Proof reconstruction is a separate obligation. |
+
+## Transition and candidate search
+
+| Identity and caller | Contract | Algorithm and representation | Control flow | Evidence | Tests and measurements | Decision |
+|---|---|---|---|---|---|---|
+| solver/bmc.rs run_bounded_model_check | Stable step symbols, init, trans, bad | Accumulate transitions. Scope just the bad assertion per depth. | Check depths zero through bound. Optional memory route. Pop after failed checks. | First SAT model and step count | memory_bmc_reaches_a_written_cell, memory_bmc_is_bounded_before_the_write | UnreachableWithinBound establishes only the prefix. |
+| Same, run_safety_k_induction | Base reachability and inductive step | Fresh warm chain starts at arbitrary good state. Assert links and prior good states. | One temporary bad successor per k. Failed step extends hypothesis. | Certified variant rebuilds base and step | certified_k_induction_emits_checkable_proofs, memory_k_induction_surfaces_reachable_counterexample | Failed induction does not establish reachability. Total timeout across checks still needs audit. |
+| solver/pdr.rs and pdr_lia.rs, pdr_lra.rs | BV or homogeneous arithmetic transition systems | Block obligations in frames and propagate toward convergence | Route unsupported sorts to decline. Rebuild primed candidate. | Refute violations of initiation, consecution and exclusion of bad. Recheck reachable traces separately. | pdr, pdr_lia, pdr_lra and pdr_robustness, including accumulator and reaches-three | Multiple tests permit Unknown. No complete safety decision claim. |
+| solver/abduct.rs abduct | Consistent axioms and shared grammar | Stable order of shared atoms and negations then synthesized comparisons | Return true for entailed goal. Bound synthesis to 4096 atoms and separately limit candidates. | Require SAT consistency and UNSAT with negated conjecture | abduct suite checks shared vocabulary and both logical conditions | First verified hypothesis carries no global minimality guarantee. |
+| solver/imc.rs, imc_lia.rs and imc_lra.rs | BV, integer and real transition systems | Alternate bounded checks and interpolant-based reachability overapproximations | In Horn, reached after a PDR decline. Verify candidate invariant before safety. | Separate initiation, consecution and safety obligations plus reachable traces | imc 4, imc_lia 7 and imc_lra 6 passed. Seven certified dispatch controls passed separately. | The measured comparison below concerns integer systems only. |
+
+At `837a50d60`, run `scripts/cargo-serialized.sh test --release -p axeyum-solver --features full --test pdr_imc_lia_reachability_probe -- --ignored --nocapture`.
+The committed instrument has SHA-256
+`c20e8ab5cc84ae58b7d5d90c9e00c756a5c16b7435652f145521444f4d3671a2`.
+It runs both engines on the same seven fixed systems with the test's own
+configuration. The [decision matrix](../../../bench-results/solver-review-20261212/a/pdr-imc.txt)
+shows four joint safe decisions and two joint reachable decisions.
+Only EvenStepperOddTarget produced PDR unknown and IMC safe. The final
+column infers the Horn fallback from that ordering. It does not measure
+an actual Horn dispatch trace. The probe prints counts without enforcing
+them. The ordinary integration tests above carry the replay controls.
+
+## Offline certification and search families
+
+At `10da56954` the offline flat checker returned a four-cell certificate
+with four claimed proof steps after removal of one proof and replacing
+its row's Deferred flag with Passed. The same trust boundary applied to
+tree covers. The script for reproducing this is
+`scripts/cargo-serialized.sh test -p axeyum-search --lib ledger_pass_cannot`
+using the regression in `837a50d60` against the earlier implementation.
+The fixture is the deterministic Schur two-colour problem on 1 through 5,
+branched on points 2 and 3. The SHA-256 of search/src/certify.rs is
+`f5fa53665afc5915023877d9e85f7cb31392aa263ac00385eb632ab59b133fc4`.
+Default options dump the deferred proofs in a temporary test directory
+when the fixture enables Deferred and supplies the directory.
+
+The fix rechecks every successful or deferred claim against the supplied
+formula plus rebuilt units. A missing file now returns ProofUnavailable.
+A second control keeps the original files and supplies only the branch
+clauses as the formula. All true satisfies that formula, and both DRAT
+directions reject the old proofs. An empty tree proof with a Passed flag
+also fails. Already failed rows remain rejected. An offline caller that
+previously supplied only the deferred subset must retain the other files
+as well. Online summarizers still assume trusted in-memory check results.
+
+| Identity and caller | Contract | Algorithm and representation | Control flow | Evidence | Tests and measurements | Decision |
+|---|---|---|---|---|---|---|
+| search/cover.rs certify_cover | Flat product and in-process checks | Verify branch clauses, complete distinct indices and inverse choices, then sum checked rows in index order | Reject duplicate, missing or mismatched cells, non-refutations, deferred or failed checks and overflowing aggregates | Structural obligations plus supplied checker statuses | cell_set_check_rejects_holes_and_repeats, step and duration overflow | A public CellRecord is forgeable. Use dumped certification for external input. |
+| Same, certify_tree_cover | Mixed-depth cubes | Prefix codes with level offsets and complete trie walk | Refuse overlapping, duplicate and uncovered subtrees. Check full prefix count fits before issuing IDs. | Structural check and same trusted aggregation | Root-only, mixed depth, prefix overflow and missing cube controls | Node count can overflow even with a representable leaf count. Fixed. |
+| search/ledger.rs parse_ledger | Nine tab-separated fields | Parse row, check run ID and duplicates | Preserve empty root path. Refuse malformed choices and unrepresentable finite seconds. | Text round trip is syntactic | root_cube_round_trips_and_oversized_times_decline | Never treat a serialized status as proof. Times render to milliseconds. |
+| search/certify.rs recheck_dumped | External flat or tree ledger and proof files | Clone CNF, add units from recorded choices, parse DRAT, recompute metrics | Forward or backward checking. Refuse Deferred checking mode. Require every file. | Changed source, corrupted tree proof and missing file | 27 focused cover, ledger and certification tests passed | Fixed. Increases offline checking cost for mixed ledgers. |
+| search/compose.rs compose_cover_proof | Full product and retained DRAT | Add negated cube to additions, omit deletions, discharge prefixes bottom up | Reject missing slots or no final empty clause | Caller checks composed proof on original CNF | composed_proof_is_accepted_on_the_original_formula, a_forged_cover_of_a_satisfiable_formula_is_rejected | Composition alone grants no certificate. |
+| search/search.rs min_conflicts | Colour constraints, valid seed and optional start | Point incidence lists and swap-removal violation set | Deterministic seeded moves. Exhaustion yields no witness. | Independent family violation predicate | identical_seeds_walk_identically, gives_up_honestly_at_the_threshold | Local failure supplies no lower bound. |
+| search/multiplicative_circuit.rs | Boolean truth table and AND gate budget | Affine selectors over inputs and earlier gates for every row | Bounded proof-producing CDCL | Lift to circuit, CAS truth table replay or checked DRAT | Zero-gate XOR, one-gate AND, dead gate controls | Exponential truth table cost. No extrapolation to larger arities. |
+| search/job_shop.rs | Classical bounded makespan | Start-time layouts and machine ordering. Optional precedence and window tightening. | Reject infeasible bounds and invalid schedules | Independently check starts, precedence, capacity and claimed length | parser_checker_and_model_lifting_agree, lower_boundary_has_a_checked_refutation | Additional energetic and precedence passes need separate audits. |
+| search/tensor_decomposition.rs | GF(2) factor budget | Select three supports per term and discard zero products | Evaluate source CNF before lifting | CAS checks decomposition coefficients against target | pinned_strassen_model_lifts_and_replays, matrix_boundary_shapes_are_deterministic | A pinned model alone establishes no rank lower bound. |
+| search/simd_synthesis.rs | Unary AVX2 byte permutations | Encode instruction and control choices. Weighted route uses bound divided by minimum positive cost and zero-cost padding. | Reject zero costs and apply CNF ceilings. | Evaluate CNF, decode selectors, replay byte tags | One/two-step and cost-three/four reverse controls | Separate program synthesis, parallel scheduling and distributed-ledger provenance remain open. |
+
+## Verification scope
+
+The [test log](../../../bench-results/solver-review-20261212/a/checks.log.gz)
+retains suite names, individual outcomes and durations, with the absolute
+worktree root replaced by a dot. SHA-256 is
+`80931788cf72520750b1296b6f0a9943046280b04327e6385f7caf6576a327fd`.
+The release solver run used the solver sources at `10da56954`.
+The search tests and the final combined source tree are at `837a50d60`.
+The development inputs, seeds and caps are those committed in the listed
+tests. Runs overlapped other builds. Do not rank latency from these logs.
+
+- `finalrelease` has 2,050 solver library and 340 integration tests passed.
+  The ignored regression_matrix has a separate run at the pinned revision above.
+- `search-release` has 156 library tests passed. `covers2` repeats 27 focused
+  tests in debug. These overlap.
+- `imc` has 24 passes and one ignored measurement, run explicitly under
+  `pdr-probe`. `prop` has 18 debug passes. An optional external checker
+  inside a passing test does not establish external coverage.
+- A debug Float128 FMA SMT-LIB test hit its 30-second timeout under load.
+  It passed in both subsequent release runs. The earlier debug timing checks
+  and the release matrix have different build profiles.
+
+Reproduce from the lane root with a lane-local CARGO_TARGET_DIR.
+These are the exact suite selections. The standard helper serializes cargo work.
+
+```sh
+export CARGO_TARGET_DIR="$PWD/target"
+scripts/cargo-serialized.sh test --release -p axeyum-solver --features full --lib --no-fail-fast --test optimize --test optimize_robustness --test optimize_bv_timeout --test cardinality --test maxsat --test smtlib --test finite_review --test horn --test horn_lia --test pdr --test pdr_lia --test pdr_lra --test pdr_robustness --test abduct --test bv_interpolant --test euf_interpolant --test interpolant --test interpolant_fuzz --test interpolant_robustness --test lia_interpolant --test lia_interpolant_cnf --test lra_interpolant_cnf --test uflia_interpolant --test uflra_interpolant --test fp --test fp_preprocess --test fp_ground_division -- --test-threads=8
+scripts/cargo-serialized.sh test --release -p axeyum-search --lib -- --test-threads=4
+scripts/cargo-serialized.sh test -p axeyum-search --lib -- certify:: cover:: ledger::
+scripts/cargo-serialized.sh test --release -p axeyum-solver --features full --test imc --test imc_lia --test imc_lra --test dispatch_interpolant_certified --test pdr_imc_lia_reachability_probe --no-fail-fast -- --test-threads=4
+scripts/cargo-serialized.sh test -p axeyum-cnf --test interpolant --test propositional_interpolant_certified
+scripts/cargo-serialized.sh test --release -p axeyum-solver --features full --test pdr_imc_lia_reachability_probe -- --ignored --nocapture
+```
+
+The cross-crate library pass excluding lean-kernel returned 6,561 passes
+and 15 ignored tests before the last search changes. The full kernel run
+was terminated by SIGTERM and remains unverified. These are separate
+populations. This review does not close sections 3–6. The next comparisons
+need original and lifted ground models for arrays, datatypes, FP and
+arithmetic combinations, route-specific proof boundaries, and the CAS and
+distributed search inventories. Ownership and first experiments do not
+establish full cross-layer coverage.
+
+The serial release progress_frontier repeat passed 12/12 at `837a50d60`.
+Its generated timing snapshots were discarded to preserve the tracked
+baseline. The full solver and search test targets passed Clippy with
+warnings denied. The lane inventory mismatch above is expected at this
+revision. The combined checklist belongs to C.
+
+## Ground arithmetic and source replay at 70ab962bc
+
+The [standalone driver](../../../bench-results/solver-review-20261212/a/linear.rs)
+compares two inequalities on a single scaled variable over integers and
+reals. Coefficients are −3 and 2. Both endpoints independently range from
+−4 to 4 and either comparison can be strict. The 648 problems per domain
+include empty, singleton, open and reversed intervals. They are inspected
+controls. No seed, corpus sampling or external solver is involved.
+
+An integer solution must lie in [−2, 2], so five substitutions suffice.
+For reals a nonzero scale covers the line. Ordered distinct endpoints
+always admit a solution and equal endpoints require both weak comparisons.
+A separate count check rounded the integer endpoints inward to multiples
+of the absolute scale after removing strict endpoints. It verified all
+5,184 keys exactly once, no unknown or error rows and the expected replay
+status on every row. Each engine receives a fresh clone. The timed call
+excludes cloning and replay. Online and automatic calls receive a two
+second timeout, direct conjunctive calls use their default limits.
+
+| Domain | Inputs | SAT per engine | UNSAT per engine | Engines | Original SAT replays | Disagreements |
+|---|---:|---:|---:|---:|---:|---:|
+| Integer | 648 | 246 | 402 | 4 | 984 | 0 |
+| Real | 648 | 306 | 342 | 4 | 1,224 | 0 |
+
+The [raw rows](../../../bench-results/solver-review-20261212/a/linear.tsv.gz)
+have SHA-256 `9670b6b1c34944311f5252f1cca3cf54ffd06770dd5d8f8901c9cc53b994c28f`.
+The strictness mask uses bit zero for the lower and bit one for the upper
+bound. SAT goes through check_model on the untouched arena. Enumeration
+backs the UNSAT labels on this family only. These results do not show
+pivot behavior, multivariate completeness or speed on held-out tasks.
+The standalone executable used optimized rustc and the full release
+solver and IR rlibs. For a fresh target, select the two rlibs reported
+by the build. The source SHA-256 is
+`1322d636f37234858b318864e640dd406fc771f57a8394077afd256e76a8c404`.
+
+```sh
+export CARGO_TARGET_DIR="$PWD/target"
+scripts/cargo-serialized.sh build --release -p axeyum-solver --features full -p axeyum-ir
+rustc --edition 2024 -O -L dependency=target/release/deps \
+    --extern axeyum_solver=target/release/libaxeyum_solver.rlib \
+    --extern axeyum_ir=target/release/libaxeyum_ir.rlib \
+    bench-results/solver-review-20261212/a/linear.rs -o target/linear
+target/linear >target/linear.tsv
+```
+
+| Identity and caller | Contract | Algorithm and representation | Control flow | Evidence | Tests and measurements | Decision |
+|---|---|---|---|---|---|---|
+| solver/lra.rs check_with_lia_simplex | Conjunctive integer atoms | Exact rational relaxation, integer tightening, cuts and branching | Search cap can decline | Integer enumeration and lifted assignment | 648 direct integer probes | No cut frequency or branch-depth attribution on this corpus. |
+| Same, check_with_lra | Linear real conjunction | Fourier–Motzkin elimination pairs lower and upper bounds | Constraint growth guard. Default direct call supplies no deadline. | Rational replay and independent interval condition | 648 direct real probes | Small family does not stress elimination blowup. |
+| solver/lia_online.rs and lra_online.rs | Linear atoms under Boolean structure | Map distinct atoms to propositional variables, maintain backtrackable theory state | Rebuild skeleton once per driver call. Decline if no theory atoms. | Source assignment replay | 648 per domain using online entry points | No cross-call reuse assumed. |
+| solver/lia_theory.rs and lra_theory.rs | Corresponding CDCL(T) entry points | Boolean clauses and theory callbacks exchange implications and conflicts | Explicit config, default levers | Same original obligations | 648 per domain using cdclt | Explanations and learned clauses have no independent trace in this run. |
+| solver/auto.rs check_auto | Original assertion vector | Preprocessing then automatic ladder | Normal selection, no forced engine | Same direct model check | 648 per domain using auto | Agreement does not establish the final decider. |
+| solver/abv.rs check_with_array_elimination | Finite array observations | Counted eager elimination and projected values | Pass remaining deadline to backend | Complete assignment then project_replay_build | Read/write, const defaults, aliasing, disequality | Nested and recognizer-specific completeness remain open. |
+| Same, check_qf_abv_lazy | BV arrays | Eager read-over-write then abstract selects and refine congruence | Direct backend on absence of arrays | Original query retained for projection | Separate array suites below | No claim of a per-route count on shared tests. |
+| solver/datatype_elim.rs | Explicit constructor terms | Simplify tests and selects before deciding residual | Remaining datatype content enters native path | Transfer relies on simplifier | datatype_elim and datatype_solve_path | Prose about blanket Unsupported is stale. |
+| solver/datatype_native.rs | Nonrecursive or partially expanded recursive fields | Projected tags and fields. Inexact equality tries restriction for SAT then relaxation. | Restriction UNSAT cannot transfer. Native replay uses simplified assertions at this boundary. | Recursive disequality and conflicting tester controls | datatype_native and datatype_int_fields | Original-to-simplified equivalence and wrong-constructor interpretation remain separate obligations. |
+| solver/nia_square.rs high-degree equality | Single integer polynomial, bounded coefficient size | For nonzero constant enumerate signed divisor pairs through square root. Test zero separately. | Checked arithmetic failure declines | Exact polynomial evaluation of candidate roots | nia_square, nia_polynomial and nia_quadratic | No transfer from a failed bounded witness search. |
+| solver/evidence.rs produce_nra_sos_evidence | Eligible polynomial contradiction | Generate SOS certificate and attempt Lean reconstruction separately | No certificate declines. Reconstruction failure can leave certificate only. | negated_le_goal_engages_sos_certificate checks returned evidence against input | Nine nra_sos tests took 37.58 s together under load | Combined duration cannot be attributed to decision alone. |
+
+The [42-suite log](../../../bench-results/solver-review-20261212/a/ground.log.gz)
+retains 496 passing tests with no ignored tests. The suite-name groups
+are arrays 12, datatypes 38, EUF 14, LIA 38, LRA 52, NIA 116, NRA 172,
+UFLIA 33 and UFLRA 21. A test may accept Unknown or exercise more than
+one engine. These are regression counts, not decisive-verdict counts.
+Run the following with the same release configuration.
+
+```sh
+scripts/cargo-serialized.sh test --release -p axeyum-solver --features full --no-fail-fast --test array_scenarios --test array_valued_uf_online --test arrays --test datatype_elim --test datatype_int_fields --test datatype_native --test datatype_solve_path --test euf_egraph_diff --test euf_online_arith_atoms --test euf_real --test lia --test lia_dpll --test lia_gomory --test lia_online --test lia_simplex --test lra --test lra_online --test lra_opaque_real_apps --test lra_warm_screen_2132 --test nia_algebraic_refutation --test nia_commutativity --test nia_deadline --test nia_divmod_linearize --test nia_ground_consistency --test nia_iand_bounded_blast --test nia_polynomial --test nia_quadratic --test nia_real_relaxation --test nia_square --test nia_tiny_witness --test nra --test nra_algebraic_witness --test nra_census_levers --test nra_fbbt_route --test nra_interval_refutation --test nra_no_hang --test nra_point_lemma_abstraction --test nra_real_root --test nra_sos --test nra_square_equals_negative --test uflia_online --test uflra_online -- --test-threads=4
+```
+
+## Pause point at e0a8bac67
+
+A second build and run of the linear driver reproduced every non-timing
+column. The 42 ground suites and the linear probes above are separate
+populations and must not be added to the solver totals.
+
+The system journal recorded memory exhaustion in the 24 GiB test scope
+during the kernel runs. The first 18 completed single-threaded batches of
+the retry reported 863 passes and one ignored test. This is a checkpoint
+only. Reconcile the remaining test names against the kernel binary's
+`--list` before claiming full coverage.
+
+Resume with the unfinished sections 3–6 listed above. One specific lead
+for the FP review is the unchecked `exp + sig` in `TermArena::fp_from_bits`
+and sort validation in `axeyum-ir/src/arena.rs`. Compare debug and release
+behavior at the u32 boundary and check component minima against the value
+constructors. This concern is unverified and has no fix in this checkpoint.
+Lane C owns the combined inventory and integration.

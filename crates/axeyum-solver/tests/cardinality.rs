@@ -138,3 +138,14 @@ fn one_hot_and_amo() {
         CheckResult::Unsat
     ));
 }
+
+#[test]
+fn constant_shortcuts_still_require_boolean_operands() {
+    let mut arena = TermArena::new();
+    let bad = [arena.int_const(0)];
+    assert!(at_most(&mut arena, &bad, 1).is_err());
+    assert!(at_least(&mut arena, &bad, 0).is_err());
+    assert!(at_least(&mut arena, &bad, 2).is_err());
+    assert!(exactly(&mut arena, &bad, 2).is_err());
+    assert!(axeyum_solver::between(&mut arena, &bad, 2, 1).is_err());
+}

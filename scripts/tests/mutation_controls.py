@@ -10619,7 +10619,7 @@ SUITES["nested-array-sort"] = (
 # `nested-array-feature-scan` - ADR-1955's NAMED hazard.
 #
 # Everywhere else in ADR-1965 the arena-free `None` is the conservative answer
-# and makes a route decline.  `Features::note_sort` is the one site where it is
+# and makes a route decline.  `Features::scan_within` is the one site where it is
 # the WRONG answer: a feature scan that under-reports does not decline, it
 # routes the query as something it is not.
 #
@@ -10646,12 +10646,10 @@ SUITES["nested-array-feature-scan"] = (
     ),
     [
         (
-            "the feature scan recurses THROUGH an interned component",
-            "                self.note_sort(arena, arena.array_key_sort(index));\n"
-            "                self.note_sort(arena, arena.array_key_sort(element));",
-            "                if let (Some(i), Some(e)) = (index.to_sort(), element.to_sort()) {\n"
-            "                    self.note_sort(arena, i);\n"
-            "                    self.note_sort(arena, e);\n"
+            "the feature scan resolves interned components on the worklist",
+            "                features.note_sort(arena.array_key_sort(key), &mut components);",
+            "                if let Some(sort) = key.to_sort() {\n"
+            "                    features.note_sort(sort, &mut components);\n"
             "                }",
         ),
         (

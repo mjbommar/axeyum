@@ -153,9 +153,9 @@
 //!   `¬false = true`, so the obligation is just `bodies ∧ constraint`). Only when
 //!   **all** clauses pass is [`HornOutcome::Sat`] returned; any non-`unsat`,
 //!   unknown, or error on any clause ⇒ [`HornOutcome::Unknown`].
-//! * **`Unsat`** — the engine's `Reachable` is already a replay-checked
-//!   counterexample (a genuine derivation of `false`); its depth is surfaced as
-//!   [`HornOutcome::Unsat`].
+//! * **`Unsat`** — single-predicate engines replay a counterexample.
+//!   Multi-predicate systems must additionally replay a derivation from
+//!   original clauses. An inductive invariant alone can admit unreachable states.
 //!
 //! Every resource cap and unsupported construct degrades to
 //! [`HornOutcome::Unknown`]; the solver never panics on adversarial or malformed
@@ -188,6 +188,10 @@
 //! classifier.
 
 use std::collections::BTreeMap;
+#[cfg(not(target_arch = "wasm32"))]
+use std::time::Instant;
+#[cfg(target_arch = "wasm32")]
+use web_time::Instant;
 
 use axeyum_ir::{FuncId, Op, Sort, SymbolId, TermArena, TermId, TermNode};
 
@@ -307,8 +311,10 @@ pub enum HornOutcome {
 /// Soundness is total and rests on the verify-before-return discipline: a `Sat`
 /// is returned only after the candidate **whole-system** model re-validates
 /// against every original clause under [`check_auto`](crate::check_auto), and an
-/// `Unsat` carries the engine's replay-checked counterexample or a query-SAT
-/// witness. The dependency analysis, topological order, substitution, and
+/// `Unsat` requires a replayed counterexample. For multiple predicates,
+/// search for a source derivation uses at most 16 transitions on a branch,
+/// 4096 clause visits and 65,536 term visits. Exhaustion yields `Unknown`.
+/// The dependency analysis, topological order, substitution, and
 /// per-predicate solving are all untrusted; a bug there can only ever cause an
 /// over-eager `Unknown`.
 ///
@@ -322,10 +328,8 @@ pub fn solve_horn(
     system: &HornSystem,
     config: &SolverConfig,
 ) -> Result<HornOutcome, SolverError> {
-    // Multi-predicate systems take the acyclic topological-order path; a single
-    // predicate is the m = 1 special case handled by the original reduction.
     if system.predicates.len() != 1 {
-        return solve_horn_multi(arena, system, config);
+        return checked_multi(arena, system, config);
     }
 
     // 1. Classify. Outside the single-predicate-linear fragment ⇒ decline.
@@ -1020,6 +1024,160 @@ struct ClauseShape {
     head: Option<(FuncId, Vec<TermId>)>,
 }
 
+/// Unroll original Horn clauses from a query down to facts. A satisfying
+/// assignment chooses an actual rule for every goal, including all siblings.
+/// Clause locals get independent names at each occurrence. The candidate
+/// invariants play no part in this check.
+struct Derivation<'a> {
+    system: &'a HornSystem,
+    shapes: &'a [ClauseShape],
+    work: usize,
+    nodes_left: usize,
+    deadline: Option<Instant>,
+}
+
+impl Derivation<'_> {
+    /// Copy each distinct node once per rule occurrence. Interned children
+    /// precede their parent in `TermId` order. Predicate applications must be
+    /// explicit Horn atoms, never hidden inside the theory constraints.
+    fn fresh_rule(
+        &mut self,
+        arena: &mut TermArena,
+        constraint: TermId,
+        shape: &ClauseShape,
+    ) -> Result<Option<BTreeMap<TermId, TermId>>, SolverError> {
+        let mut stack = vec![constraint];
+        for (_, args) in shape.bodies.iter().chain(&shape.head) {
+            stack.extend_from_slice(args);
+        }
+        let mut nodes = std::collections::BTreeSet::new();
+        while let Some(term) = stack.pop() {
+            if self.nodes_left == 0 {
+                return Ok(None);
+            }
+            self.nodes_left -= 1;
+            if nodes.insert(term) {
+                match arena.node(term) {
+                    TermNode::App {
+                        op: Op::Apply(_), ..
+                    } => return Ok(None),
+                    TermNode::App { args, .. } => stack.extend_from_slice(args),
+                    _ => (),
+                }
+            }
+        }
+        let mut copy = BTreeMap::new();
+        for term in nodes {
+            let local = match arena.node(term) {
+                TermNode::Symbol(var) => {
+                    let (_, sort) = arena.symbol(*var);
+                    let mut name = format!("horn_derive@{}_{}", self.work, var.index());
+                    while arena.find_internal_symbol(&name).is_some() {
+                        name.push('_');
+                    }
+                    let fresh = arena.declare_internal(&name, sort)?;
+                    arena.var(fresh)
+                }
+                TermNode::App { args, .. } => {
+                    let local_args: Vec<_> = args.iter().map(|a| copy[a]).collect();
+                    arena.rebuild_with_args(term, &local_args)
+                }
+                _ => term,
+            };
+            copy.insert(term, local);
+        }
+        Ok(Some(copy))
+    }
+
+    fn expand(
+        &mut self,
+        arena: &mut TermArena,
+        goal: Option<(FuncId, &[TermId])>,
+        depth: usize,
+    ) -> Result<Option<TermId>, SolverError> {
+        let mut alternatives = arena.bool_const(false);
+        for (clause, shape) in self.system.clauses.iter().zip(self.shapes) {
+            if self.work == 0 || crate::portfolio::stop_or_past_deadline(self.deadline) {
+                return Ok(None);
+            }
+            self.work -= 1;
+            if shape.head.as_ref().map(|(p, _)| *p) != goal.map(|(p, _)| p)
+                || (depth == 0 && !shape.bodies.is_empty())
+            {
+                continue;
+            }
+            let Some(copy) = self.fresh_rule(arena, clause.constraint, shape)? else {
+                return Ok(None);
+            };
+            let mut rule = copy[&clause.constraint];
+            if let (Some((_, actual)), Some((_, head))) = (goal, &shape.head) {
+                for (&a, &h) in actual.iter().zip(head) {
+                    let local = copy[&h];
+                    let link = arena.eq(a, local)?;
+                    rule = arena.and(rule, link)?;
+                }
+            }
+            for (pred, args) in &shape.bodies {
+                let actual: Vec<_> = args.iter().map(|a| copy[a]).collect();
+                let Some(child) = self.expand(arena, Some((*pred, &actual)), depth - 1)? else {
+                    return Ok(None);
+                };
+                rule = arena.and(rule, child)?;
+            }
+            alternatives = arena.or(alternatives, rule)?;
+        }
+        Ok(Some(alternatives))
+    }
+}
+
+/// A recursive invariant may strictly contain the reachable states. Folding
+/// it into another component or a query can create a spurious counterexample.
+/// Confirm multi-predicate refutations against the source before returning.
+fn checked_multi(
+    arena: &mut TermArena,
+    system: &HornSystem,
+    config: &SolverConfig,
+) -> Result<HornOutcome, SolverError> {
+    let deadline = config.timeout.and_then(|t| Instant::now().checked_add(t));
+    let result = solve_horn_multi(arena, system, config)?;
+    let HornOutcome::Unsat { .. } = result else {
+        return Ok(result);
+    };
+    let Ok(shapes) = clause_shapes(arena, system) else {
+        return Ok(unknown("malformed Horn derivation"));
+    };
+    let mut replay = Derivation {
+        system,
+        shapes: &shapes,
+        work: 4096,
+        nodes_left: 65_536,
+        deadline,
+    };
+    // The query itself consumes one level. A fact has zero transitions.
+    for steps in 0..=16 {
+        if crate::portfolio::stop_or_past_deadline(deadline) {
+            break;
+        }
+        let Some(root) = replay.expand(arena, None, steps + 1)? else {
+            break;
+        };
+        let Some(remaining) = crate::auto::config_with_remaining_timeout(config, deadline) else {
+            break;
+        };
+        match check_auto(arena, &[root], &remaining) {
+            Ok(CheckResult::Sat(model)) if crate::check_model(arena, &[root], &model)? => {
+                return Ok(HornOutcome::Unsat { steps });
+            }
+            Ok(CheckResult::Unsat) => (),
+            Ok(_) | Err(SolverError::Unsupported(_)) => break,
+            Err(err) => return Err(err),
+        }
+    }
+    Ok(unknown(
+        "Horn counterexample lacks a replayed source derivation within limits",
+    ))
+}
+
 /// Solves a **multi-predicate linear** [`HornSystem`]: builds the predicate
 /// dependency graph, condenses it into strongly-connected components, processes
 /// the `SCC`s in topological order (a trivial `SCC` via the direct/self-recursive
@@ -1095,7 +1253,7 @@ fn solve_horn_multi(
     }
 
     // Query clauses: under the solved model, every query body must be
-    // unsatisfiable. A satisfiable query body is a reachable derivation of false.
+    // unsatisfiable. A hit is only a candidate until checked_multi replays it.
     match check_queries(arena, system, &shapes, &model, config)? {
         QueryCheck::Reachable { steps } => return Ok(HornOutcome::Unsat { steps }),
         QueryCheck::Unreachable => {}

@@ -103,7 +103,16 @@ impl BranchPlan {
         }
         let mut strides = vec![1usize; groups.len()];
         let mut running = 1usize;
+        let mut nodes = 1usize;
         for slot in (0..groups.len()).rev() {
+            // The product may fit even when codes for all prefix levels
+            // do not. Each suffix trie has a root plus one subtree per choice.
+            nodes = nodes
+                .checked_mul(groups[slot].arity())
+                .and_then(|n| n.checked_add(1))
+                .ok_or_else(|| SearchError::InvalidParameter {
+                    what: "branch plan prefix count overflows".to_string(),
+                })?;
             strides[slot] = running;
             running = running.checked_mul(groups[slot].arity()).ok_or_else(|| {
                 SearchError::InvalidParameter {
@@ -568,6 +577,9 @@ pub fn verify_cube_cover(plan: &BranchPlan, paths: &[Vec<usize>]) -> Result<(), 
 /// therefore route B only — per-cube checked proofs plus these four checked
 /// obligations.
 ///
+/// This function accepts trusted in-process check flags. For external
+/// ledgers use [`crate::certify::certify_dumped_tree_cover`].
+///
 /// # Errors
 ///
 /// As [`certify_cover`], plus [`SearchError::DuplicateCell`] for an overlapping
@@ -597,35 +609,7 @@ pub fn certify_tree_cover(
     for record in records {
         by_code.insert(record.index, record);
     }
-    let mut steps = 0usize;
-    let mut check_time = Duration::ZERO;
-    for (&code, record) in &by_code {
-        if record.verdict != CellVerdict::Unsat {
-            return Err(SearchError::CellNotRefuted {
-                index: code,
-                verdict: record.verdict.as_str(),
-            });
-        }
-        match &record.check {
-            CellCheck::Passed => {}
-            CellCheck::Deferred => return Err(SearchError::CellNotChecked { index: code }),
-            CellCheck::Failed(reason) => {
-                return Err(SearchError::CellCheckFailed {
-                    index: code,
-                    reason: reason.clone(),
-                });
-            }
-        }
-        steps += record.steps;
-        check_time += record.check_time;
-    }
-
-    Ok(CoverCertificate {
-        cells: records.len(),
-        branch_clauses,
-        steps,
-        check_time,
-    })
+    aggregate_checks(&by_code, branch_clauses)
 }
 
 /// Builds the branch plan that splits on the colours of the given points.
@@ -868,8 +852,9 @@ impl CoverCertificate {
     }
 }
 
-/// **All four cover obligations.** Returns a certificate only if every one
-/// holds.
+/// Aggregate trusted, in-process proof check results for a flat cover.
+/// This function accepts the supplied check flags. For external ledgers
+/// use [`crate::certify::certify_dumped_cover`] to verify the proof files.
 ///
 /// Obligation 4 (no duplicate rows) is enforced twice over: once here through
 /// [`verify_cell_set`], and once at parse time in
@@ -906,9 +891,16 @@ pub fn certify_cover(
         by_index.insert(record.index, record);
     }
 
+    aggregate_checks(&by_index, branch_clauses)
+}
+
+fn aggregate_checks(
+    by_index: &BTreeMap<usize, &CellRecord>,
+    branch_clauses: Vec<usize>,
+) -> Result<CoverCertificate, SearchError> {
     let mut steps = 0usize;
     let mut check_time = Duration::ZERO;
-    for (&index, record) in &by_index {
+    for (&index, record) in by_index {
         if record.verdict != CellVerdict::Unsat {
             return Err(SearchError::CellNotRefuted {
                 index,
@@ -925,12 +917,20 @@ pub fn certify_cover(
                 });
             }
         }
-        steps += record.steps;
-        check_time += record.check_time;
+        steps = steps
+            .checked_add(record.steps)
+            .ok_or_else(|| SearchError::InvalidParameter {
+                what: "cover step count overflows".to_string(),
+            })?;
+        check_time = check_time.checked_add(record.check_time).ok_or_else(|| {
+            SearchError::InvalidParameter {
+                what: "cover check time overflows".to_string(),
+            }
+        })?;
     }
 
     Ok(CoverCertificate {
-        cells: plan.cell_count(),
+        cells: by_index.len(),
         branch_clauses,
         steps,
         check_time,
@@ -947,6 +947,20 @@ mod tests {
         let problem = family.problem(8).expect("problem");
         let plan = colour_branch_plan(&problem, points).expect("plan");
         (problem, plan)
+    }
+
+    #[test]
+    fn prefix_identifiers_must_fit_even_when_the_product_fits() {
+        let (_, plan) = plan_for(&[2]);
+        let literals = plan.groups()[0].literals();
+        let binary = BranchGroup::new("pair", literals[..2].to_vec()).unwrap();
+        let mut groups = vec![binary; usize::BITS as usize - 1];
+        assert_eq!(
+            BranchPlan::new(groups.clone()).unwrap().node_count(),
+            usize::MAX
+        );
+        groups.push(BranchGroup::new("unit", literals[..1].to_vec()).unwrap());
+        assert!(BranchPlan::new(groups).is_err());
     }
 
     #[test]

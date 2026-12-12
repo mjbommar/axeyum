@@ -340,6 +340,15 @@ fn verify_interpolant(
         }
     }
 
+    // The coefficient map describes the intended combination. Check
+    // the actual term independently, including syntactically cancelled leaves.
+    if !symbols_of(arena, &[interpolant])
+        .iter()
+        .all(|symbol| a_symbols.contains(symbol) && b_symbols.contains(symbol))
+    {
+        return Ok(false);
+    }
+
     // (1) A ⇒ I  ≡  A ∧ ¬I unsat.
     let not_interpolant = arena
         .not(interpolant)
@@ -362,26 +371,23 @@ fn verify_interpolant(
 }
 
 /// Collects every free symbol appearing in any of `terms`.
-fn symbols_of(arena: &TermArena, terms: &[TermId]) -> BTreeSet<SymbolId> {
+pub(crate) fn symbols_of(arena: &TermArena, terms: &[TermId]) -> BTreeSet<SymbolId> {
     let mut out = BTreeSet::new();
-    for &term in terms {
-        collect_symbols(arena, term, &mut out);
+    let mut seen = BTreeSet::new();
+    let mut pending = terms.to_vec();
+    while let Some(term) = pending.pop() {
+        if !seen.insert(term) {
+            continue;
+        }
+        match arena.node(term) {
+            TermNode::Symbol(symbol) => {
+                out.insert(*symbol);
+            }
+            TermNode::App { args, .. } => pending.extend_from_slice(args),
+            _ => {}
+        }
     }
     out
-}
-
-fn collect_symbols(arena: &TermArena, term: TermId, out: &mut BTreeSet<SymbolId>) {
-    match arena.node(term) {
-        TermNode::Symbol(symbol) => {
-            out.insert(*symbol);
-        }
-        TermNode::App { args, .. } => {
-            for &arg in args {
-                collect_symbols(arena, arg, out);
-            }
-        }
-        _ => {}
-    }
 }
 
 // ---------------------------------------------------------------------------
@@ -518,5 +524,58 @@ impl DispatchedInterpolant {
     #[must_use]
     pub fn is_certified(&self) -> bool {
         self.certificate.is_some()
+    }
+}
+
+#[cfg(test)]
+mod review_controls {
+    use super::*;
+    use axeyum_ir::Sort;
+
+    #[test]
+    fn craig_check_reads_candidate_vocabulary_independently() {
+        let mut arena = TermArena::new();
+        let shared = arena.declare("shared", Sort::Real).unwrap();
+        let private = arena.declare("left_only", Sort::Real).unwrap();
+        let x = arena.var(shared);
+        let y = arena.var(private);
+        let zero = arena.real_ratio(0, 1);
+        let left = arena.real_le(x, zero).unwrap();
+        let local = arena.real_le(y, zero).unwrap();
+        let right = arena.real_gt(x, zero).unwrap();
+        let cancel = arena.real_sub(y, y).unwrap();
+        let disguised = arena.real_add(x, cancel).unwrap();
+        let invalid = arena.real_le(disguised, zero).unwrap();
+        let one = arena.real_ratio(1, 1);
+        let weaker = arena.real_le(x, one).unwrap();
+        let mut accepts = |candidate| {
+            verify_interpolant(
+                &mut arena,
+                &[left, local],
+                &[right],
+                candidate,
+                &BTreeMap::from([(0, Rational::integer(1))]),
+                &[shared],
+            )
+            .unwrap()
+        };
+        assert!(accepts(left));
+        assert!(
+            !accepts(invalid),
+            "a cancelled private symbol is still private"
+        );
+        assert!(!accepts(right));
+        assert!(!accepts(weaker));
+    }
+
+    #[test]
+    fn vocabulary_walk_preserves_dag_sharing() {
+        let mut arena = TermArena::new();
+        let shared = arena.declare("shared", Sort::Real).unwrap();
+        let mut term = arena.var(shared);
+        for _ in 0..64 {
+            term = arena.real_add(term, term).unwrap();
+        }
+        assert_eq!(symbols_of(&arena, &[term]), BTreeSet::from([shared]));
     }
 }

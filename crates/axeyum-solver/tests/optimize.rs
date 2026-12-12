@@ -613,3 +613,42 @@ fn pareto_bv_signed_mixed_direction_front() {
         ]
     );
 }
+
+#[test]
+fn finite_i128_max_is_not_unbounded() {
+    let mut arena = TermArena::new();
+    let c = arena.int_const(i128::MAX);
+    assert_eq!(
+        maximize_lia(&mut arena, &[], c).unwrap(),
+        OptOutcome::Optimal(i128::MAX)
+    );
+}
+
+#[test]
+fn magnitude_exhaustion_requires_a_ray() {
+    let mut arena = TermArena::new();
+    let min = arena.int_const(i128::MIN);
+    assert_eq!(
+        minimize_lia(&mut arena, &[], min).unwrap(),
+        OptOutcome::Optimal(i128::MIN)
+    );
+    let x = int_var(&mut arena, "x");
+    let zero = arena.int_const(0);
+    let upper = arena.int_lt(x, zero).unwrap();
+    assert_eq!(
+        minimize_lia(&mut arena, &[upper], x).unwrap(),
+        OptOutcome::Unbounded
+    );
+    let twice = arena.int_add(x, x).unwrap();
+    let coupled = arena.int_ge(x, twice).unwrap();
+    assert_eq!(
+        maximize_lia(&mut arena, &[coupled], x).unwrap(),
+        OptOutcome::Optimal(0)
+    );
+    let cap = arena.int_const(i128::MAX);
+    let at_cap = arena.eq(x, cap).unwrap();
+    assert!(matches!(
+        maximize_lia(&mut arena, &[at_cap], x).unwrap(),
+        OptOutcome::Unknown(_)
+    ));
+}

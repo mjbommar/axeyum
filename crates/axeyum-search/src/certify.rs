@@ -28,10 +28,9 @@ use crate::cover::{
 };
 use crate::harness::{CheckMode, cell_proof_path};
 
-/// Checks every deferred cell's dumped proof and certifies the cover.
+/// Checks every dumped proof needed to certify the cover.
 ///
-/// Rows whose check already [`Passed`](CellCheck::Passed) are kept as they
-/// are; rows recorded [`Deferred`](CellCheck::Deferred) are re-checked from
+/// The ledger is untrusted. Both passed and deferred rows require proof files in
 /// `proof_dir` against `formula` plus the unit clauses the [`BranchPlan`]
 /// derives from the row's own recorded choices. The upgraded ledger then goes
 /// through [`certify_cover`], so a certificate from this function carries
@@ -44,7 +43,7 @@ use crate::harness::{CheckMode, cell_proof_path};
 ///
 /// Returns [`SearchError::InvalidParameter`] if `mode` is
 /// [`CheckMode::Deferred`] (this pass exists to *end* deferral),
-/// [`SearchError::ProofUnavailable`] if a deferred cell's proof file cannot
+/// [`SearchError::ProofUnavailable`] if a required proof file cannot
 /// be read, [`SearchError::Drat`] if one fails to parse, and every
 /// [`certify_cover`] obligation failure — including
 /// [`SearchError::CellCheckFailed`] when a dumped proof does not hold up.
@@ -88,7 +87,7 @@ pub fn certify_dumped_tree_cover(
     certify_tree_cover(formula, plan, &upgraded)
 }
 
-/// Re-checks every deferred row's dumped proof, returning the upgraded ledger.
+/// Re-checks every eligible row's dumped proof, returning the upgraded ledger.
 ///
 /// Shared by the flat and tree certification passes so the two cannot drift on
 /// what a re-check does. The augmented formula is rebuilt from the row's own
@@ -110,9 +109,8 @@ fn recheck_dumped(
     }
     let mut upgraded = Vec::with_capacity(records.len());
     for record in records {
-        if record.verdict != CellVerdict::Unsat || !matches!(record.check, CellCheck::Deferred) {
-            // Passed rows were checked in-process; Failed rows and non-unsat
-            // verdicts pass through for `certify_cover` to reject precisely.
+        if record.verdict != CellVerdict::Unsat || matches!(record.check, CellCheck::Failed(_)) {
+            // Never upgrade a recorded failure or a non-refutation.
             upgraded.push(record.clone());
             continue;
         }
@@ -304,6 +302,17 @@ mod tests {
         assert_eq!(certificate.cells, records.len());
         assert!(certificate.steps > 0, "a certified cover has proof steps");
 
+        let mut claimed = records.clone();
+        claimed[0].check = CellCheck::Passed;
+        let file = cell_proof_path(&dir, &prefix, claimed[0].index);
+        let saved = fs::read(&file).unwrap();
+        fs::write(&file, b"").unwrap();
+        assert!(matches!(
+            certify_dumped_tree_cover(&formula,&plan,&claimed,&dir,&prefix,CheckMode::Forward),
+            Err(SearchError::CellCheckFailed { index, .. }) if index == claimed[0].index
+        ));
+        fs::write(&file, saved).unwrap();
+
         // SOUNDNESS-NEGATIVE: drop one cube's row. The proofs on disk are
         // untouched and every remaining row still checks, so only the
         // completeness obligation stands between this and a fabricated result.
@@ -325,6 +334,66 @@ mod tests {
             dropped.index
         );
         fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn a_passed_ledger_cannot_certify_a_different_satisfiable_source() {
+        let (original, plan, mut records, dir) = deferred_schur_cover("changed-source");
+        let prefix = CoverOptions::default().proof_prefix;
+        for record in &mut records {
+            record.check = CellCheck::Passed;
+        }
+        let mut source = CnfFormula::new(original.variable_count());
+        for group in plan.groups() {
+            source
+                .add_clause(CnfClause::new(group.literals().to_vec()))
+                .unwrap();
+        }
+        assert!(
+            source
+                .evaluate(&vec![true; source.variable_count()])
+                .unwrap()
+        );
+        for mode in [CheckMode::Forward, CheckMode::Backward] {
+            assert!(matches!(
+                certify_dumped_cover(&source, &plan, &records, &dir, &prefix, mode),
+                Err(SearchError::CellCheckFailed { .. })
+            ));
+        }
+        records[0].steps = usize::MAX;
+        assert!(matches!(
+            certify_cover(&original, &plan, &records),
+            Err(SearchError::InvalidParameter { .. })
+        ));
+        records[0].steps = 0;
+        records[0].check_time = std::time::Duration::MAX;
+        records[1].check_time = std::time::Duration::from_secs(1);
+        assert!(matches!(
+            certify_cover(&original, &plan, &records),
+            Err(SearchError::InvalidParameter { .. })
+        ));
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn ledger_pass_cannot_replace_a_missing_proof() {
+        let (formula, plan, mut records, dir) = deferred_schur_cover("forged");
+        let prefix = CoverOptions::default().proof_prefix;
+        records[0].check = CellCheck::Passed;
+        fs::remove_file(cell_proof_path(&dir, &prefix, records[0].index)).unwrap();
+        let result = certify_dumped_cover(
+            &formula,
+            &plan,
+            &records,
+            &dir,
+            &prefix,
+            CheckMode::Backward,
+        );
+        fs::remove_dir_all(&dir).unwrap();
+        assert!(
+            matches!(result, Err(SearchError::ProofUnavailable {index,..}) if index == records[0].index),
+            "{result:?}"
+        );
     }
 
     #[test]

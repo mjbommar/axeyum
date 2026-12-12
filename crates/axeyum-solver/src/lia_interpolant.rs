@@ -42,8 +42,9 @@
 //! untrusted**: soundness comes *only* from the integer re-check in step 4. A
 //! wrong interpolant is never returned; an over-eager `Ok(None)` is acceptable.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
+use crate::interpolant::symbols_of;
 use axeyum_ir::{Op, Rational, Sort, SymbolId, TermArena, TermId, TermNode};
 
 use crate::{
@@ -775,27 +776,4 @@ fn gcd(first: i128, second: i128) -> i128 {
         smaller = remainder;
     }
     i128::try_from(larger).unwrap_or(1)
-}
-
-/// Collects every free symbol appearing in any of `terms`.
-fn symbols_of(arena: &TermArena, terms: &[TermId]) -> BTreeSet<SymbolId> {
-    let mut out = BTreeSet::new();
-    for &term in terms {
-        collect_symbols(arena, term, &mut out);
-    }
-    out
-}
-
-fn collect_symbols(arena: &TermArena, term: TermId, out: &mut BTreeSet<SymbolId>) {
-    match arena.node(term) {
-        TermNode::Symbol(symbol) => {
-            out.insert(*symbol);
-        }
-        TermNode::App { args, .. } => {
-            for &arg in args {
-                collect_symbols(arena, arg, out);
-            }
-        }
-        _ => {}
-    }
 }

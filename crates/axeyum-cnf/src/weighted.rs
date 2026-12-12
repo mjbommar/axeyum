@@ -176,6 +176,63 @@ fn constrain_transitions(
     Ok(())
 }
 
+fn checked_dimensions(
+    source: &CnfFormula,
+    terms: usize,
+    bound: u64,
+    limits: WeightedAtMostLimits,
+) -> Result<(usize, usize, usize), WeightedAtMostError> {
+    let state_count_u64 = bound
+        .checked_add(2)
+        .ok_or(WeightedAtMostError::LimitExceeded {
+            resource: "bound",
+            observed: usize::MAX,
+            limit: usize::try_from(limits.max_bound).unwrap_or(usize::MAX),
+        })?;
+    let state_count =
+        usize::try_from(state_count_u64).map_err(|_| WeightedAtMostError::LimitExceeded {
+            resource: "state_count",
+            observed: usize::MAX,
+            limit: limits.max_auxiliary_variables,
+        })?;
+    // Validate all dimensions before allocating the state matrix. A caller
+    // may raise the policy limits all the way to usize::MAX.
+    let layers = terms + 1; // non-ZST Vec length is bounded by isize::MAX
+    let auxiliary = layers
+        .checked_mul(state_count)
+        .ok_or(WeightedAtMostError::LimitExceeded {
+            resource: "auxiliary_variables",
+            observed: usize::MAX,
+            limit: limits.max_auxiliary_variables,
+        })?;
+    if auxiliary > limits.max_auxiliary_variables {
+        return Err(WeightedAtMostError::LimitExceeded {
+            resource: "auxiliary_variables",
+            observed: auxiliary,
+            limit: limits.max_auxiliary_variables,
+        });
+    }
+    let total_variables = source
+        .variable_count()
+        .checked_add(auxiliary)
+        .ok_or(CnfError::VariableIndexTooLarge { index: usize::MAX })?;
+    CnfVar::new(total_variables - 1)?;
+    // Each layer has one positive clause and all pairwise exclusions.
+    // Add initial state units, two transitions per state and the overflow ban.
+    // The variable check above bounds both dimensions by u32::MAX.
+    let width = u128::from(state_count_u64);
+    let rows = layers as u128;
+    let clauses = rows * (1 + width * (width - 1) / 2) + width + 2 * (rows - 1) * width + 1;
+    if clauses > limits.max_added_clauses as u128 {
+        return Err(WeightedAtMostError::LimitExceeded {
+            resource: "added_clauses",
+            observed: usize::try_from(clauses).unwrap_or(usize::MAX),
+            limit: limits.max_added_clauses,
+        });
+    }
+    Ok((layers, state_count, total_variables))
+}
+
 /// Conjoin `sum(weight_i * literal_i) <= bound` with `source`.
 ///
 /// Zero-weight literals are ignored. Every satisfying source assignment whose
@@ -212,29 +269,8 @@ pub fn encode_weighted_at_most(
         .copied()
         .filter(|(_, weight)| *weight != 0)
         .collect();
-    let state_count_u64 = bound
-        .checked_add(2)
-        .ok_or(WeightedAtMostError::LimitExceeded {
-            resource: "bound",
-            observed: usize::MAX,
-            limit: usize::try_from(limits.max_bound).unwrap_or(usize::MAX),
-        })?;
-    let state_count =
-        usize::try_from(state_count_u64).map_err(|_| WeightedAtMostError::LimitExceeded {
-            resource: "state_count",
-            observed: usize::MAX,
-            limit: limits.max_auxiliary_variables,
-        })?;
-    let layers = terms.len().saturating_add(1);
-    let auxiliary = layers.saturating_mul(state_count);
-    if auxiliary > limits.max_auxiliary_variables {
-        return Err(WeightedAtMostError::LimitExceeded {
-            resource: "auxiliary_variables",
-            observed: auxiliary,
-            limit: limits.max_auxiliary_variables,
-        });
-    }
-    let total_variables = source.variable_count().saturating_add(auxiliary);
+    let (layers, state_count, total_variables) =
+        checked_dimensions(source, terms.len(), bound, limits)?;
     let mut formula = CnfFormula::new(total_variables);
     for clause in source.clauses() {
         formula.add_clause(clause.clone())?;
@@ -288,6 +324,38 @@ mod tests {
     use crate::{ProofSolveOutcome, solve_with_drat_proof};
 
     use super::*;
+
+    #[test]
+    fn dimensions_are_checked_before_allocating_layers() {
+        let source = CnfFormula::new(1);
+        let terms = [(CnfLit::positive(CnfVar::new(0).unwrap()), 1)];
+        let mut limits = WeightedAtMostLimits {
+            max_bound: u64::MAX,
+            max_auxiliary_variables: usize::MAX,
+            max_added_clauses: usize::MAX,
+        };
+        for input in [&terms[..], &[]] {
+            assert!(encode_weighted_at_most(&source, input, u64::MAX - 2, limits).is_err());
+        }
+        limits.max_added_clauses = 11;
+        assert_eq!(
+            encode_weighted_at_most(&source, &terms, 0, limits)
+                .unwrap()
+                .formula()
+                .clauses()
+                .len(),
+            11
+        );
+        limits.max_added_clauses = 10;
+        assert!(matches!(
+            encode_weighted_at_most(&source, &terms, 0, limits),
+            Err(WeightedAtMostError::LimitExceeded {
+                resource: "added_clauses",
+                observed: 11,
+                ..
+            })
+        ));
+    }
 
     #[test]
     fn exhaustive_projection_matches_weighted_sum() {

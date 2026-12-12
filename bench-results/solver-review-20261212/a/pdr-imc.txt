@@ -1,0 +1,9 @@
+--- M3-7 PDR x IMC matrix over every committed Int transition system ---
+MonotoneLowerBound       pdr=SAFE       imc=SAFE       imc_reached_in_horn=no
+IntAccumulator           pdr=SAFE       imc=SAFE       imc_reached_in_horn=no
+DisjunctiveTwoRegion     pdr=SAFE       imc=SAFE       imc_reached_in_horn=no
+TwinCounters             pdr=SAFE       imc=SAFE       imc_reached_in_horn=no
+EvenStepperOddTarget     pdr=unknown    imc=SAFE       imc_reached_in_horn=YES
+ReachesThree             pdr=REACHABLE  imc=REACHABLE  imc_reached_in_horn=no
+UnboundedReachesFive     pdr=REACHABLE  imc=REACHABLE  imc_reached_in_horn=no
+--- systems=7 reach_imc=1 imc_rescues=1 ---

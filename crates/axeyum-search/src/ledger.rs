@@ -197,8 +197,7 @@ fn parse_row(number: usize, line: &str) -> Result<CellRecord, SearchError> {
         fields[index]
             .parse::<f64>()
             .ok()
-            .filter(|value| value.is_finite() && *value >= 0.0)
-            .map(Duration::from_secs_f64)
+            .and_then(|value| Duration::try_from_secs_f64(value).ok())
             .ok_or_else(|| {
                 row(format!(
                     "field {index} {:?} is not a duration",
@@ -206,14 +205,20 @@ fn parse_row(number: usize, line: &str) -> Result<CellRecord, SearchError> {
                 ))
             })
     };
-    let choices = fields[2]
-        .split(',')
-        .map(|token| {
-            token
-                .parse::<usize>()
-                .map_err(|_| row(format!("choice {token:?} is not a number")))
-        })
-        .collect::<Result<Vec<_>, _>>()?;
+    // The root cube has an empty path. Empty entries inside a nonempty
+    // path remain malformed and must not silently shorten the path.
+    let choices = if fields[2].is_empty() {
+        Vec::new()
+    } else {
+        fields[2]
+            .split(',')
+            .map(|token| {
+                token
+                    .parse::<usize>()
+                    .map_err(|_| row(format!("choice {token:?} is not a number")))
+            })
+            .collect::<Result<Vec<_>, _>>()?
+    };
     Ok(CellRecord {
         run: RunId::new(fields[0])?,
         index: number_field(1)?,
@@ -337,6 +342,17 @@ mod tests {
             check: CellCheck::Passed,
             check_time: Duration::from_millis(250),
         }
+    }
+
+    #[test]
+    fn root_cube_round_trips_and_oversized_times_decline() {
+        let mut root = record(0, "root");
+        root.choices.clear();
+        let text = render_ledger(&[root.clone()]);
+        assert_eq!(parse_ledger(&text).unwrap(), vec![root]);
+        assert!(parse_ledger(&text.replace("1.500", "1e99")).is_err());
+        assert!(parse_ledger(&text.replace("0.250", "1e99")).is_err());
+        assert!(parse_ledger(&text.replace("\t\t", "\t1,,2\t")).is_err());
     }
 
     #[test]

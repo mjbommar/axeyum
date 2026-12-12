@@ -1,7 +1,7 @@
 //! Offline certification of a dumped adaptive (tree) cover of a Rado instance.
 //!
 //! The search run dumps proofs and records `deferred`; this pass reads every
-//! ledger it is given, re-checks every deferred proof from disk against a
+//! ledger it is given, re-checks every required proof from disk against a
 //! formula it regenerates itself, and discharges all four cover obligations
 //! through `certify_dumped_tree_cover`. Separating the two is what turned one
 //! cover from 42% complete after 5.5 hours into complete in 152.9 seconds.
