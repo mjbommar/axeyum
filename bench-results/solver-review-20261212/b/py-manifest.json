@@ -1,0 +1,34 @@
+{
+  "baseline": "d66540f51",
+  "files": {
+    "py-before.jsonl.gz": {
+      "rows": 221,
+      "sha256": "62af71ac06b6a6cd5d3a8bbfc4742064413baa200ce7a435475f0c5607c4dee6"
+    },
+    "py-final.jsonl.gz": {
+      "rows": 221,
+      "sha256": "1bd4a6c3582a8c8c2df9995be7246105be488e19afd3ceb367cbe3b0fa6ab31d"
+    },
+    "py-pinned.jsonl.gz": {
+      "rows": 400,
+      "sha256": "8218fb885e9f931e739d4e440d6841f1df0734795e0502fa4c0ffc1125ca923d"
+    },
+    "py-seven.jsonl.gz": {
+      "rows": 28,
+      "sha256": "fee255672cd7fc25f12aa02c19fb4292d000507d19f8441814cb4782c01d60bc"
+    }
+  },
+  "final": "6691ee697ec90f2ca6275fa5600368a01d27e2df",
+  "maturin": "1.15.0",
+  "probes": {
+    "axe-bfinal.py": "import concurrent.futures,hashlib,json,os,pathlib,subprocess,sys,time\nP=pathlib.Path\ndef sha(b):return hashlib.sha256(b).hexdigest()\ndef worker(root,path):\n import axeyum\n assert P(axeyum._native.__file__).resolve().is_relative_to(P(root).resolve())\n data=P(path).read_bytes()\n record={'sha256':sha(data)}\n start=time.monotonic_ns()\n try:\n  o=axeyum.smt.solve(data.decode(),timeout_ms=1000)\n  record.update(ns=time.monotonic_ns()-start,status=o.status,available=o.replay_available,\n                hash=sha(repr(sorted(o.model.items())).encode()),keys=len(o.model))\n  if o.replay_available:record['check']=o.replay()\n except Exception as e:record['error']=type(e).__name__\n print(json.dumps(record,sort_keys=True))\ndef run(row):\n i,path=row\n digest=sha(P(path).read_bytes())\n order=['before','final'] if i%2==0 else ['final','before']\n results={}\n for version in order:\n  root=str(P(sys.argv[1])/version/'installed')\n  env={k:v for k,v in os.environ.items() if not k.startswith('AXEYUM_')}\n  env['PYTHONPATH']=root\n  try:\n   p=subprocess.run([sys.executable,__file__,root,path],env=env,capture_output=True,text=True,timeout=8)\n   if p.returncode:\n    results[version]={'exit':p.returncode,'stderr':p.stderr[-180:]}\n   else:\n    record=json.loads(p.stdout)\n    assert record.pop('sha256')==digest\n    results[version]=record\n  except subprocess.TimeoutExpired:results[version]={'worker_timeout':True}\n return {'path':path,'sha256':digest,'order':order,**results}\nif len(sys.argv)==3:worker(*sys.argv[1:])\nelse:\n paths=[p for kind in ['QF_S','QF_SLIA'] for p in P('bench-results/parity-lists/'+kind+'.txt').read_text().splitlines()]\n assert len(set(paths))==len(paths)==400\n with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:\n  for record in pool.map(run,enumerate(paths)):print(json.dumps(record,sort_keys=True),flush=True)\n",
+    "axe-pyb-probe": "import axeyum, json,sys,hashlib,time,pathlib,os\nfrom axeyum import smt\nroot=pathlib.Path('corpus/regression')\nfiles=sorted(root.rglob('*.smt2'))\nprint(axeyum._native.__file__,len(files),file=sys.stderr)\nfor p in files:\n text=p.read_text()\n t=time.monotonic_ns()\n rec={'path':str(p),'sha256':hashlib.sha256(p.read_bytes()).hexdigest()}\n try:\n  o=smt.solve(text,timeout_ms=3000)\n  rec.update(status=o.status,solve_ns=time.monotonic_ns()-t,available=o.replay_available,detail=o.replay_unavailable_reason,keys=sorted(o.model),model_hash=hashlib.sha256(repr(sorted(o.model.items())).encode()).hexdigest())\n  if o.replay_available:\n   t=time.monotonic_ns()\n   rec.update(check=o.replay(),check_ns=time.monotonic_ns()-t)\n except Exception as e:\n  rec.update(error=type(e).__name__,error_detail=str(e))\n print(json.dumps(rec),flush=True)\n",
+    "axe-pyb-seven": "import hashlib,json,sys,pathlib,time,re,axeyum\nfrom axeyum import smt\nP=pathlib.Path\nassert P(axeyum._native.__file__).resolve().is_relative_to(P(sys.argv[1]).resolve())\ndef check(p,m):\n if p.endswith('bug001.smt2'): return m=={'x':'J','y':'j','z':'J'}\n if p.endswith('issue9784.smt2'):return m['c']!=''\n if p.endswith('bug615.smt2'):\n  return m['joined']==\"<script>console.log('\"+m['s']+\"');</script>\" and \"<script>alert(1);</script>\" in m['joined'] and bool(re.fullmatch(r'(?:<script>[ -;=-~]*</script>)+',m['joined']))\n if p.endswith('bug768.smt2'):return ''.join(m[k] for k in ['f0','f1','f0','c0','f1','c0','f2','f2'])==\"f(,f(c,c))\"\n if p.endswith('issue6681-split-eq-strip-l.smt2'):\n  a,b,c,d=(m[k] for k in 'abcd')\n  return 'A'+a+'CBA'+b+'BA'+d==b+'BA'+d+a+'CBA'+c\n if p.endswith('simple-re-consume.smt2'):return bool(re.fullmatch(r'(?:bbbb(?:aaaa)*)*','bbbbbbbb'+m['x']))\n if p.endswith('range-perf.smt2'):return bool(re.fullmatch(r'[0-9]{12}',m['x'])) and '01' in m['x']\n raise ValueError(p)\npaths=sys.argv[2:]\nassert len(paths)==7\nfor p in paths:\n text=P(p).read_text()\n start=time.monotonic_ns()\n o=smt.solve(text,timeout_ms=3000)\n elapsed=time.monotonic_ns()-start\n m=o.model\n ok=check(p,m)\n replay=o.replay() if o.replay_available else None\n print(json.dumps(dict(path=p,sha256=hashlib.sha256(text.encode()).hexdigest(),status=o.status,solve_ns=elapsed,model=m,independent=ok,replay=replay)),flush=True)\n assert o.status=='sat'\n",
+    "axe-seven-paths": "corpus/regression/cvc5/qf_s/cvc5__cli__regress0__strings__bug001.smt2\ncorpus/regression/cvc5/qf_s/cvc5__cli__regress0__strings__issue9784.smt2\ncorpus/regression/cvc5/qf_s/cvc5__cli__regress1__strings__bug615.smt2\ncorpus/regression/cvc5/qf_s/cvc5__cli__regress1__strings__bug768.smt2\ncorpus/regression/cvc5/qf_slia/cvc5__cli__regress0__strings__issue6681-split-eq-strip-l.smt2\ncorpus/regression/cvc5/qf_slia/cvc5__cli__regress1__strings__simple-re-consume.smt2\ncorpus/regression/cvc5/qf_slia/cvc5__cli__regress2__strings__range-perf.smt2\n"
+  },
+  "python": "3.13.17 (main, Oct 21 2026, 17:49:22) [Clang 23.1.3 ]",
+  "wheels": {
+    "before": "5864cd74db5b46989fd9a3fe9e7f3a96e72de558d6d7f9eb28ebf971c4fb6399",
+    "final": "16f033cf20e5dc482a7d69678692d9df4415605615825644f07b174b01f93676"
+  }
+}

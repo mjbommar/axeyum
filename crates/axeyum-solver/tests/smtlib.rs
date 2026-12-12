@@ -2806,3 +2806,35 @@ fn source_word_witnesses_are_checked_against_the_original_query() {
         assert_eq!(solved.replay_source_words(), None, "{text}");
     }
 }
+
+#[test]
+fn word_replay_recomputes_membership_even_when_the_proxy_satisfies_the_formula() {
+    use axeyum_ir::{Sort, Value};
+    use axeyum_solver::{check_model, solve_smtlib_with_model};
+    let input = include_str!(
+        "../../../corpus/regression/cvc5/qf_s/cvc5__cli__regress0__strings__issue9784.smt2"
+    );
+    let mut solved = solve_smtlib_with_model(input, &SolverConfig::default()).unwrap();
+    assert_eq!(solved.replay_word_skeleton(), Some(true));
+    let operand = solved.script.word_skeleton_memberships[0].1;
+    let CheckResult::Sat(model) = &mut solved.outcome.result else {
+        panic!("expected SAT")
+    };
+    model.set(operand, Value::Seq(Vec::new()));
+    assert!(check_model(&solved.script.arena, &solved.script.word_skeleton, model).unwrap());
+    assert_eq!(solved.replay_word_skeleton(), Some(false));
+    let CheckResult::Sat(model) = &mut solved.outcome.result else {
+        unreachable!()
+    };
+    model.set(
+        operand,
+        Value::Seq(vec![Value::from_scalar_code(Sort::BitVec(8), 65)]),
+    );
+    assert_eq!(solved.replay_word_skeleton(), None);
+    let mut solved = solve_smtlib_with_model(input, &SolverConfig::default()).unwrap();
+    solved.script.word_skeleton_opaque_terms = 1;
+    assert_eq!(solved.replay_word_skeleton(), None);
+    solved.script.word_skeleton_opaque_terms = 0;
+    solved.script.word_skeleton.clear();
+    assert_eq!(solved.replay_word_skeleton(), None);
+}

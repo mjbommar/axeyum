@@ -1,0 +1,477 @@
+{
+  "mode": "diagnostic-only",
+  "observations": {
+    "00c0357fb969baa34e4c147833cc0131f4954092bf222852945ab86ba0667cb4": {
+      "before": "None",
+      "diagnostic": "None",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "false",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "063a7925926fe5ac1faf74be53589dfee9091a1d5ea6f2539bb7fc3ac5d7d6c4": {
+      "before": "None",
+      "diagnostic": "None",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "false",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "0fba586d103be62891e79045fe1703f78355dc666b758d23762a0e76a44c0229": {
+      "before": "None",
+      "diagnostic": "Some(true)",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "true",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "156ae2b32a709fbb8ad0c5af37d9ba8b93eec2671de495d7be1b003ec804d240": {
+      "before": "None",
+      "diagnostic": "Some(true)",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "true",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "1dbc5e01eab5b6ba259530a02b16ade68f7b64067d69685c8f3802261a703eb6": {
+      "before": "None",
+      "diagnostic": "Some(true)",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "true",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "20e3d9fa77e5f14b64b60f5bf7fdfb84b7f641ea29d61aa0244082da1dd73a76": {
+      "before": "None",
+      "diagnostic": "Some(true)",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "true",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "2cd5c057d9fd38da15dd74f32b0598430fc7bc39ad3e9ce8f47e66adf7b50f34": {
+      "before": "None",
+      "diagnostic": "Some(true)",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "true",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "314e4fa7885baa66cd06029be1c0d25eb6d219cd1c1e2a6023a3c419109d4463": {
+      "before": "None",
+      "diagnostic": "None",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "true",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "315865ef902a72f126bc8bd299a6aa1ca11c620abfa89d76349473b7db883d47": {
+      "before": "None",
+      "diagnostic": "None",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "true",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "34b0996b274035faefec58ff33c6559c3d7ca894c91569f6ad4faf76da0e8c27": {
+      "before": "None",
+      "diagnostic": "None",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "false",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "3bdec21a7c7e528792ceaaba12fc7b43b28fa3e121e53f09d8e06849c96f40ac": {
+      "before": "None",
+      "diagnostic": "None",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "false",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "4c9adcf7ccfdc3c8d4582d7a7f16b46bd15812504adf5be979436726c47e0f57": {
+      "before": "None",
+      "diagnostic": "None",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "false",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "51d1997a13727add59a390112179b7e455074f8423d4484e626cba955ffcbec4": {
+      "before": "None",
+      "diagnostic": "Some(true)",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "true",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "540a4ae9c0e5905887ee7fb24ed06974434f8288f9e59218d2b8db47223f1ddf": {
+      "before": "None",
+      "diagnostic": "None",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "true",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "59140f94ff32137dbadcd60ba176789edd3f3e2237ffd1d7b637d25745511d06": {
+      "before": "None",
+      "diagnostic": "Some(true)",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "true",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "69cb611edf924a5724f62e1aedfed884c0bcbd8d257537d6a7fe0e9b4a843a9f": {
+      "before": "None",
+      "diagnostic": "None",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "false",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "6e8bec76ff826e232817b3de050ee9ca3b6469f1885b56132efa39cfc31e6459": {
+      "before": "None",
+      "diagnostic": "Some(true)",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "true",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "6f7a0e3ef04ae0e93965f03c09252da5b8ccf9a34f553dc9c71ad6fbeab027eb": {
+      "before": "None",
+      "diagnostic": "None",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "true",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "70493912dd139323e6186f8cb1c78226491e5372437b5c58ca0f5c8ce239a9b6": {
+      "before": "None",
+      "diagnostic": "Some(true)",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "true",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "86270c2fc66907a2195862bc4d7f48a9fb1bd2d94b6a2d91e7bf0889ccd4146f": {
+      "before": "None",
+      "diagnostic": "Some(true)",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "true",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "8e9f62f9ce5369ebc194396c90982830575140e66d1b731f89e613fe2d449e27": {
+      "before": "None",
+      "diagnostic": "Some(true)",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "true",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "9d4be9e6fd4b452a2db24f992c444143751c92ae0e8840282fe1a416369026bf": {
+      "before": "None",
+      "diagnostic": "Some(true)",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "true",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "a4113c540704e47f8ae17c4a7afc615a8c19397a2b6d843286cb5e00b258409f": {
+      "before": "None",
+      "diagnostic": "Some(true)",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "true",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "a835ecf795bd04ea963f1cd52d93debe3841f2f22f047386b1a02080fae81a79": {
+      "before": "None",
+      "diagnostic": "Some(true)",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "true",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "a969ccd0ff8fee7f4353aeb0c1bc8c94323a12d66bac22bda318eb2e66b6e401": {
+      "before": "None",
+      "diagnostic": "Some(true)",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "true",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "bafd1c5ba57ad14972d2a489d57ce89337aaf277179e554f2dcd574bccdd91dc": {
+      "before": "None",
+      "diagnostic": "Some(true)",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "true",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "c086cc73955270505682e17e89a24c41c3ea82ce3fb5600a625076d2e4b5e08b": {
+      "before": "None",
+      "diagnostic": "None",
+      "fallback": "false",
+      "opaque": "0",
+      "skeleton": "true",
+      "symbols": "1",
+      "table": "true",
+      "words": "None"
+    },
+    "c706bd86f497dc18a50dff7549a6fd61caa89ca165b6a4f59a8284ff9db08589": {
+      "before": "None",
+      "diagnostic": "Some(true)",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "true",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "c81d0747b910268464c90acf3f6ef3d5504b6e8f45dd1f9b100a5e5754db2a9c": {
+      "before": "None",
+      "diagnostic": "Some(true)",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "true",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "cc7b219a4448119a6228c29b09094bdad78cf0da56ff16e202cca579e373a9c2": {
+      "before": "None",
+      "diagnostic": "None",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "true",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "d369805db0d20a0929180b212c02a6f2c5196bde446d33f8fc72177faf961939": {
+      "before": "None",
+      "diagnostic": "None",
+      "fallback": "false",
+      "opaque": "0",
+      "skeleton": "false",
+      "symbols": "2",
+      "table": "true",
+      "words": "None"
+    },
+    "dc6bef6a1ae2fc1519d5f22442ed9b98022e4a3f2b3e60f460767212e6ee3a08": {
+      "before": "None",
+      "diagnostic": "Some(true)",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "true",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "dd25feb84558170ef52bd60dc54fa04b4710d444b9d374e5f90c27eedbf922e4": {
+      "before": "None",
+      "diagnostic": "Some(true)",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "true",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "de75628f595c24625bc632c73550375a15a7a2a59355c8b84e19182082d6b87b": {
+      "before": "None",
+      "diagnostic": "None",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "true",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "e0e02f5762fdb76d4ddf78b3593241de26d86d7acf18be617b3b6d350f3ca959": {
+      "before": "None",
+      "diagnostic": "Some(true)",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "true",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "e3a1bf0d688d3e839378cc95e2668212c70684c7904a890ec8e0b15d388211f5": {
+      "before": "None",
+      "diagnostic": "None",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "false",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "e5e1e6f5533118c041a4374867f2ba3f6ca4c0e8b2f6a5b3c72df31d18be8871": {
+      "before": "None",
+      "diagnostic": "Some(true)",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "true",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "e7d8d74006a6a16ba9c8a9916b4e92a1cd700b3bc4745d2300cdaddf1fe9892f": {
+      "before": "None",
+      "diagnostic": "Some(true)",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "true",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "e90ea4eed88ddf8404cae7e5ea5b68d41150a6a412aa58e2886b640a9856f471": {
+      "before": "None",
+      "diagnostic": "Some(true)",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "true",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "ead89607eaf040a451b946ace0af450f867212ad1c39168c6069c0c44172a0d9": {
+      "before": "None",
+      "diagnostic": "None",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "true",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "edb011473e776ac568602530b482a0bf045d6ec449372f6e018488a3f9aa29f8": {
+      "before": "None",
+      "diagnostic": "Some(true)",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "true",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "edc44b4580e3935107ca8aff1caf10f7885122bbc3cb91a3155278c49673b406": {
+      "before": "None",
+      "diagnostic": "Some(true)",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "true",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "f06d7ca86eaf8d41334dba0d72ee79c280351f7a6c1f0de33c70bb0cd2183d34": {
+      "before": "None",
+      "diagnostic": "Some(true)",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "true",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "f06e0aa2075a337db7c68ff6328ac3b3390e739af89da182e40f9bc08e815532": {
+      "before": "None",
+      "diagnostic": "Some(true)",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "true",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "f68498e710310c5f3e7e3166edbbb479b6ef2612ca0081ef2c5f95eb07300559": {
+      "before": "None",
+      "diagnostic": "Some(true)",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "true",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "f8d9135a4037380431209fa20655ac4ecfe1c1773116df866b7d7f77b64e92f4": {
+      "before": "None",
+      "diagnostic": "Some(true)",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "true",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    },
+    "fe264aefc968747407ba299c5e1192a374dd1699fc3d066f84386bcde4f2ea32": {
+      "before": "None",
+      "diagnostic": "Some(true)",
+      "fallback": "true",
+      "opaque": "0",
+      "skeleton": "true",
+      "symbols": "0",
+      "table": "false",
+      "words": "None"
+    }
+  },
+  "probe": "use axeyum_solver::{CheckResult, SolverConfig, solve_smtlib_with_model};\nfn main() {\n    let path = std::env::args().nth(1).unwrap();\n    let text = std::fs::read_to_string(path).unwrap();\n    let mut s = solve_smtlib_with_model(\n        &text,\n        &SolverConfig::default().with_timeout(std::time::Duration::from_millis(3000)),\n    )\n    .unwrap();\n    if !matches!(s.outcome.result, CheckResult::Sat(_)) {\n        println!(\"undecided\");\n        return;\n    }\n    let before = s.replay_word_skeleton();\n    let words = s.replay_source_words();\n    let decline = s.script.word_only_fallback.take();\n    let diagnostic = s.replay_word_skeleton();\n    println!(\n        \"fallback={} table={} skeleton={} opaque={} symbols={} words={words:?} before={before:?} diagnostic={diagnostic:?}\",\n        decline.is_some(),\n        s.script.source_string_sat_problem.is_some(),\n        !s.script.word_skeleton.is_empty(),\n        s.script.word_skeleton_opaque_terms,\n        s.script.model_symbols.len()\n    );\n}\n",
+  "revision": "6691ee697"
+}

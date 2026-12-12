@@ -662,3 +662,44 @@ def test_quantified_uf_replays_the_certified_original_assertions() -> None:
     assert outcome.status == "sat"
     assert outcome.replay_available
     assert outcome.replay() is True
+
+
+def test_source_word_replay_uses_the_returned_witness() -> None:
+    """A nonempty source query needs its actual words, even with no flat pair."""
+    import re
+
+    query = REPO_ROOT / "corpus/regression/cvc5/qf_s/cvc5__cli__regress1__strings__bug615.smt2"
+    outcome = smt.solve(query.read_text(), timeout_ms=TIMEOUT_MS)
+    assert outcome.status == "sat"
+    assert outcome.replay_available
+    model = outcome.model
+    assert set(model) == {"s", "joined"}
+    assert model["joined"] == "<script>console.log('" + model["s"] + "');</script>"
+    assert "<script>alert(1);</script>" in model["joined"]
+    assert re.fullmatch(r"(?:<script>[ -;=-~]*</script>)+", model["joined"])
+    assert outcome.replay() is True
+    model.clear()
+    assert outcome.replay() is True
+    assert set(outcome.model) == {"s", "joined"}
+
+
+def test_source_word_replay_checks_only_the_active_query() -> None:
+    outcome = smt.solve(
+        '(set-logic QF_S)(declare-const x String)(assert (= x "a"))(check-sat)(assert (= x "b"))',
+        timeout_ms=TIMEOUT_MS,
+    )
+    assert outcome.status == "sat"
+    assert outcome.model == {"x": "a"}
+    assert outcome.replay() is True
+
+
+def test_word_replay_preserves_boolean_constraints() -> None:
+    outcome = smt.solve(
+        """(set-logic QF_SLIA)
+        (declare-const T Bool)(declare-const x String)
+        (assert (= T (= x "foo")))(assert T)(check-sat)""",
+        timeout_ms=TIMEOUT_MS,
+    )
+    assert outcome.status == "sat"
+    assert outcome.model == {"T": True, "x": "foo"}
+    assert outcome.replay() is True

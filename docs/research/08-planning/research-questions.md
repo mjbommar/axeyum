@@ -1247,6 +1247,10 @@ set is mirrored here so the standing register stays the entry point.
   model or a second solve? [ADR-8442](../09-decisions/adr-8442-source-word-replay.md)
   specifies a bounded source checker with a separate unavailable outcome.
 
+- [x] Can Python check larger word assignments without replacing the
+  witness? [ADR-8443](../09-decisions/adr-8443-python-word-replay.md)
+  requires checking both Boolean constraints and regex definitions.
+
 ## Resolution Process
 
 When a question is answered, write a decision record in

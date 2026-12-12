@@ -1467,6 +1467,15 @@ impl SmtLibSolved {
     /// defaults, packed values or a second solve to supply missing bindings.
     #[must_use]
     pub fn replay_source_words(&self) -> Option<bool> {
+        let problem = self.script.source_string_sat_problem.as_ref()?;
+        problem.check_word_bindings(&self.source_word_bindings()?)
+    }
+
+    /// Recover the exact word assignments used by [`Self::replay_source_words`].
+    /// Consumers retaining only the source problem can discard the packed
+    /// arena. The assignment alone does not establish that the assertions hold.
+    #[must_use]
+    pub fn source_word_bindings(&self) -> Option<BTreeMap<String, Vec<u32>>> {
         let CheckResult::Sat(model) = &self.outcome.result else {
             return None;
         };
@@ -1477,22 +1486,90 @@ impl SmtLibSolved {
                 return None;
             }
             let sym = self.script.arena.find_internal_symbol(&format!("!weq!{name}"))?;
-            let Value::Seq(elements) = model.get_ref(sym)? else {
-                return None;
-            };
-            if elements.len() > 128 {
-                return None;
-            }
-            let mut word = Vec::with_capacity(elements.len());
-            for element in elements {
-                let Value::Bv { width: Sort::STRING_ELEM_WIDTH, value } = element else {
-                    return None;
-                };
-                word.push(u32::try_from(*value).ok()?);
-            }
+            let word = Self::checked_word(model.get_ref(sym)?)?;
             bindings.insert(name.to_owned(), word);
         }
-        problem.check_word_bindings(&bindings)
+        Some(bindings)
+    }
+
+    /// Recheck the prepared Boolean word constraints on this SAT assignment.
+    /// Membership atoms are proxies, so also recompute their definitions.
+    /// This shares the producer's regex semantics. It is a consistency check,
+    /// not independent certification of the translation or matcher.
+    pub fn replay_word_skeleton(&self) -> Option<bool> {
+        let CheckResult::Sat(model) = &self.outcome.result else {
+            return None;
+        };
+        let script = &self.script;
+        if script.word_only_fallback.is_some()
+            || script.check_sats > 1
+            || script.word_skeleton.is_empty()
+            || script.word_skeleton_opaque_terms != 0
+        {
+            return None;
+        }
+        let mut symbols = std::collections::BTreeSet::new();
+        for &term in &script.word_skeleton {
+            collect_symbols(&script.arena, term, &mut symbols);
+        }
+        for symbol in symbols {
+            match model.get_ref(symbol)? {
+                Value::Bool(_) => {}
+                value => { Self::checked_word(value)?; }
+            }
+        }
+        let mut valid = true;
+        let mut remaining = 4096_usize;
+        let mut work = 1_000_000_usize;
+        for (atom, operand, regex) in &script.word_skeleton_memberships {
+            let TermNode::Symbol(proxy) = script.arena.node(*atom) else {
+                return None;
+            };
+            let Value::Bool(claim) = model.get_ref(*proxy)? else {
+                return None;
+            };
+            let points = Self::checked_word(model.get_ref(*operand)?)?;
+            let mut stack = vec![(regex, 1)];
+            while let Some((node, depth)) = stack.pop() {
+                use axeyum_strings::regex::Regex;
+                remaining = remaining.checked_sub(1)?;
+                work = work.checked_sub((points.len() + 1).pow(2))?;
+                if depth > 64 {
+                    return None;
+                }
+                match node {
+                    Regex::Loop { inner, lo, hi } => {
+                        if *lo > 64 || hi.is_some_and(|n| n > 64) {
+                            return None;
+                        }
+                        stack.push((inner, depth + 1));
+                    }
+                    Regex::Concat(a, b) | Regex::Union(a, b) | Regex::Inter(a, b) => {
+                        stack.push((a, depth + 1));
+                        stack.push((b, depth + 1));
+                    }
+                    Regex::Comp(inner) | Regex::Star(inner) => stack.push((inner, depth + 1)),
+                    Regex::Empty | Regex::None | Regex::Pred(_) => {}
+                }
+            }
+            valid &= axeyum_strings::regex::matches(regex, &points) == *claim;
+        }
+        Some(crate::check_model(&script.arena, &script.word_skeleton, model).ok()? && valid)
+    }
+
+    fn checked_word(value: &Value) -> Option<Vec<u32>> {
+        let Value::Seq(elements) = value else {
+            return None;
+        };
+        if elements.len() > 128 {
+            return None;
+        }
+        elements.iter().map(|element| match element {
+            Value::Bv { width: Sort::STRING_ELEM_WIDTH, value } if *value <= 0x2ffff => {
+                u32::try_from(*value).ok()
+            }
+            _ => None,
+        }).collect()
     }
 
     /// A verdict with no replayable flat view: an empty assertion stack and no

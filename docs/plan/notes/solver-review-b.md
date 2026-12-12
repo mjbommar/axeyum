@@ -1,0 +1,175 @@
+# Solver review B — source, sessions and application semantics
+
+[Lane scope](solver-review-lanes.md) · [Checklist](solver-review-checklist.md) ·
+[Combined record](solver-review-record.md). Open review. No full section
+or registered route has been closed by these checks.
+
+## Source-only string SAT replay
+
+At `20c0cbec1` the inspected regression population had seven SAT paths
+with no flat model. All used `fd:source-string`. The solver returned
+`!weq!` word bindings in the same call but never solved the packed view.
+These bindings differ from the bounded probe's internal `!source_sat!`
+symbols. A separate name-mapped trial with the probe evaluator accepted
+three assignments. Its operator table omits `str.in_re`, present in the
+other four inputs. Its boolean refusal cannot distinguish unsupported
+from a false assertion. No false SAT was demonstrated here.
+
+At `62a93a5cb`, full Rust solver, the post-solve diagnostic preserves
+this distinction. See [ADR-8442](../../research/09-decisions/adr-8442-source-word-replay.md)
+for precise exclusions, bounds and rationale. These checks do not change
+which clauses, assertions, search budgets or retries are used to decide.
+
+| Implementation or mode | Caller, representation and control | Evidence, cost and decision |
+|---|---|---|
+| `axeyum-smtlib/src/parse.rs`, ordinary source table | `parse_script_bounded_inner` uses `single_query_forms` before building the table. One plain check is required. It retains owned expressions from the prepared input and the declared names. Push, pop, reset, assumptions and multiple checks exclude the table. | The scan is linear in the command count, plus copying expressions. Source means the active prepared expressions. The reader and desugaring remain shared trust. Keep the active-prefix guard. |
+| Same file, word-only recovery | `lower_query` uses the same query selection, source depth guard and `parse_word_only`. Construction of the SAT table additionally depends on the decline. Without the table, word replay is unavailable. | Never substitute an empty flat list for an unavailable table. Audit other fallback and session consumers separately. |
+| `axeyum-solver/src/smtlib.rs`, `SmtLibSolved::replay_source_words` | Read the original SAT model. Borrow each named internal sequence by ID. Require 18-bit elements, no assigned defaults, lossless conversion. Collect by declared source name. | Per symbol, one arena lookup and binary search of the model, then linear code point copying and ordered map insertion. Keep the input size checks before cloning. Missing or malformed words cannot yield a pass. |
+| `SourceStringSatProblem::check_word_bindings`, equality and containment | Check key coverage, alphabet and size. Flatten concatenations iteratively. Evaluate every top-level assertion, including after a false one. | Linear in expanded word length plus name lookups for equality. Worst-case containment compares the needle at every start. Keep the explicit empty-needle branch. Incomplete evaluation returns unavailable. |
+| Same checker, regex | Translate each supported ground regex. Reference matching memoizes reachable end positions by subexpression and start. Count-bounded loops visit position/count pairs. | For m regex nodes and word length n, end sets can hold O(m n²) positions. Structural interning and copying also cost time. Keep small limits including on nullable repetition. Check solver and replay budgets separately. |
+| `axeyum-bench/examples/route_pairs.rs`, flat path | `check_model` receives the arena and assertion IDs of the run. Source replay is never offered as a rescue after false or error. | Preserve failure. Reject simultaneous source and flat records. |
+| Same worker, missing flat SAT | Check the original source assignment once. Account for its time outside the solve interval. Preserve unavailable, rejected and passed plus unchanged flat status. | Require all four trials to agree. A rejection fails the worker and feedback audit. Ordinary unknown and unchecked UNSAT remain separate. No label is inferred from timing. |
+
+### Matched controls and release measurements
+
+Run `python3 scripts/solver-review-pairs.py` twice at the stated commit
+with `AXEYUM_MODEL_PREFERENCE=invalid` in the parent, redirect each stdout
+and compress with `gzip -n`. Use four jobs, a 3 s solver limit, a 60 s
+worker ceiling and the recorded defaults. Each worker clears inherited
+AXEYUM settings. For each input, attribution is off, on, on, off.
+Read [first run](../../../bench-results/solver-review-20261212/b/words1.jsonl.gz),
+[second run](../../../bench-results/solver-review-20261212/b/words2.jsonl.gz)
+and [prior run](../../../bench-results/solver-review-20261212/literals.jsonl.gz).
+
+Each new run matched every verdict in the prior run. The only category
+changes were seven unavailable flat pairs gaining a separate source pass.
+Each run has 57 flat and seven word SAT passes, 88 unchecked UNSAT, 14
+unknown and 55 errors over 221 paths. Both runs exited 1 for errors.
+The following medians are microseconds across four replay calls per path
+per run. The negative column changes one binding in the solver test.
+
+| Input suffix | Run 1 | Run 2 | Changed binding |
+|---|---:|---:|---|
+| bug001 | 1.374 | 8.168 | x to U+2FFFF |
+| issue9784 | 1.197 | 1.447 | c to empty |
+| bug615 | 74.510 | 80.193 | s to U+2FFFF |
+| bug768 | 7.559 | 7.004 | f0 to U+2FFFF |
+| issue6681-split-eq-strip-l | 4.684 | 3.969 | a to U+2FFFF |
+| simple-re-consume | 11.155 | 11.562 | x to U+2FFFF |
+| range-perf | 11.814 | 12.964 | x to U+2FFFF |
+
+All seven changed assignments replayed false. Seven substitutions of
+8-bit elements reported unavailable. Among 28 source checks per sweep,
+medians were 9.384 and 10.780 µs. Total replay was 0.479 and 0.570 ms
+alongside 7.887 and 7.995 s spent solving these inputs. The fixed order,
+small sample and shared host limit generalization. No speed gain claimed.
+
+[Paired audit](../../../bench-results/solver-review-20261212/b/pair.json)
+groups 220 digests. There are 56 flat and seven source-only repeated SAT
+successes, with 54 unflagged single-route flat successes. The
+[twelve-run audit](../../../bench-results/solver-review-20261212/b/combined.json)
+retains evidence changes rather than upgrading older trials. Neither
+audit approves training. Negative archive controls rejected format
+downgrade, contradictory trials, relabeling, a boolean clock, simultaneous
+flat and source credit and a missing result field.
+
+At `62a93a5cb`, 404 locked debug SMT-LIB tests and 264 release tests
+across six solver suites passed. The latter included `smtlib`,
+`route_attribution`, `qf_slia_fixed_splice`, `string_route_parity`,
+`online_string_front_door` and `word_first_fallback`. The paired reader
+and input tests passed 22 checks.
+
+## Python single-query replay
+
+At `d66540f51`, Python could obtain a second model from a packed solve
+when the original SAT result lacked a flat pair. At `6691ee697`,
+[ADR-8443](../../research/09-decisions/adr-8443-python-word-replay.md)
+ties the replay and rendered words to the original assignment.
+
+| Implementation and mode | Caller, representation and control | Evidence, cost and decision |
+|---|---|---|
+| `axeyum-py/src/smt.rs`, flat | `finish` moves the arena, assertions and returned model. Missing binding checks borrow values. A failed check has no fallback. | Retain one arena. The evaluator still builds an assignment on each replay. Keep quantified unavailability separate. |
+| Same adapter, small source | Retain the prepared expressions and the names and words used to render the model. Check eligibility during construction, evaluate again on replay. | Removes a second parse and solve. A rejected witness stays observable. Mutating the Python dictionary cannot change replay. |
+| Same adapter, larger Boolean formulas | Only after unavailable source evaluation on a missing flat pair, retain the solved script. Use `SmtLibSolved::replay_word_skeleton` at construction and on demand. | Higher retained memory than the small path. Collect reachable symbols per assertion, check all words, walk every regex and match it again. Shared DAGs across assertions can cause repeated visits. Measure retained bytes before any memory claim. |
+| `axeyum-solver/src/smtlib.rs`, membership | Check the Boolean assertions and each proxy definition. Require nonempty, nonopaque constraints. Exclude word-only recovery from this fallback. | On issue9784 the empty word passes the stale Boolean model but fails membership replay. Wrong element width, opaque and empty cases decline. The producer and checker share the matcher. |
+
+### Matched Python runs
+
+The [manifest](../../../bench-results/solver-review-20261212/b/py-manifest.json)
+records wheel and archive hashes and exact probe sources. Build each
+revision with `maturin build --release --locked -j5` and a Python 3.13
+interpreter. Extract wheels to separate `before/installed` and
+`final/installed` directories. Use the matching directory as
+`PYTHONPATH` for the single-wheel probes. Run from the repository root.
+No external solver or learned policy participated.
+
+- [Before](../../../bench-results/solver-review-20261212/b/py-before.jsonl.gz)
+  and [after](../../../bench-results/solver-review-20261212/b/py-final.jsonl.gz)
+  use a 3000 ms timeout per call. Across 221 paths, SAT replay improved
+  from 63/64 to 64/64 on bug615. Both runs also produced 88 UNSAT,
+  14 unknown, 52 parse exceptions and three other Axeyum exceptions.
+- The [seven-path control](../../../bench-results/solver-review-20261212/b/py-seven.jsonl.gz)
+  ran in four fresh processes in baseline, candidate, candidate, baseline
+  order. Pass the import directory followed by the seven paths to the
+  probe. All 28 models satisfied direct Python predicates, including the
+  three changed assignments on issue9784, issue6681 and range-perf.
+  The respective solve totals were 2078, 1892, 1937 and 2024 ms.
+  Two pairs on one host cannot establish a general speedup.
+- The [pinned comparison](../../../bench-results/solver-review-20261212/b/py-pinned.jsonl.gz)
+  covers 400 distinct digests. Run the manifest's `axe-bfinal.py` with
+  the parent of the two wheel directories. Five concurrent workers
+  alternate wheel order by path, with 1000 ms solver timeout, 8 s process
+  timeout, 3 GiB virtual memory and 128 MiB stack. An initial development
+  version limited to small source checks lost 62 baseline replays.
+  All 62 passed with the Boolean fallback included. Report the final
+  within-run comparison separately because timeouts varied between runs.
+
+| Pinned list | Paths | SAT on both | Baseline passed | Final passed | Changed model hashes on joint SAT | Final SAT unavailable |
+|---|---:|---:|---:|---:|---:|---:|
+| QF_S | 200 | 108 | 54 | 76 | 18 | 33 |
+| QF_SLIA | 200 | 113 | 97 | 99 | 34 | 14 |
+
+All 151 baseline passes were retained. The 24 gains exclude
+`instance06141.smt2`, which changed from parse error to SAT with no
+replay. A separate serial retry on both wheels gave an unsupported nested
+regex error at 1000 ms and SAT with an empty displayed model and no
+replay at 3000 ms. Keep this open for timeout classification and witness
+coverage. Both runs shared 146 UNSAT, 24 unknown, six parse exceptions
+and two process timeouts. No SAT/UNSAT flip occurred. Model hashes cover
+the displayed dictionary, including changes in omitted bindings. The
+pinned study has no independent per-model validation. No training data,
+held-out evaluation or human preferences follow from these results.
+
+Validation included 71 Python tests with 200 replay properties and 200
+Axeyum CLI comparisons, four native binding tests, the corrupted-proxy
+Rust regression, binding and solver Clippy, Ruff, stub regeneration and
+1551 mutation anchor checks. The CLI was built at `62a93a5cb`.
+
+### Why the 47 SAT replays remain unavailable
+
+A [separate diagnostic](../../../bench-results/solver-review-20261212/b/word-declines.json)
+reran those 47 digests with the release solver linked into the wheel,
+default Rust configuration and a 3000 ms timeout. Compile the embedded
+probe against the same release rlib, pass each pinned path in its own
+process and enforce a 12 s watchdog. The probe inspects a fresh assignment.
+It cannot upgrade the evidence of the earlier Python call.
+
+All 47 still lacked both checks. Of these, 45 took the word-only parse
+path. In `parse_word_only`, the optional source table depends on the
+bounded decline class. All 45 lacked that table and had zero entries in
+`model_symbols`. Seven also lacked a Boolean skeleton. Of the remaining
+38, a diagnostic that cleared the fallback marker **after** solving
+could evaluate 31 skeletons successfully. Seven still declined. The other
+two ordinary parses retained source tables but yielded no usable check.
+
+The 31 are leads only. Keep the production guard and existing Unicode
+negative control. A future change must bind the source declaration names
+to exactly the displayed words, reject malformed and missing bindings,
+and preserve active scope. An empty dictionary with a hidden successful
+check would still leave the caller unable to inspect the witness.
+
+The timeout-sensitive parse exception is consistent with
+`source_string_route_verdict` converting an undecided ladder to `None`
+and `decide_word_only` then restoring the original parse error. This
+loses the distinction between budget exhaustion and unsupported syntax.
+A stage-specific cause is needed before attributing any one timeout.
