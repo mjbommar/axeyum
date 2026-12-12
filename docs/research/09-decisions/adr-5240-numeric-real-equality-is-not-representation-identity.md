@@ -130,3 +130,13 @@ storage for all supported scalar sorts and publishes no partial interpretation
 on refusal. Vector storage, owned values, comparisons and removal shifts consume
 one cumulative allowance. Legacy construction and representation equality remain
 unchanged. This constructor is a prerequisite for function-model wire import.
+
+The query binding exposes `apply_function` as an interpretation-value operation:
+explicit scalar signature, default, ordered rows and arguments. Import,
+normalization, lookup and exact result projection share one allowance. This
+operation does not declare a source symbol or claim solver-model completeness.
+Sorts are Bool, bounded-width BV, Int and Real; algebraic literals undergo
+independent unique-root checking. Existing source digests are unchanged. Value
+count/request-byte ceilings bound boundary metadata, and projection charges a
+conservative scalar-output allowance before copying/formatting. Source-level
+function declarations and solver model projection remain separate obligations.

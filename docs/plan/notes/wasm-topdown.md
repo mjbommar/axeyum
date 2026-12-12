@@ -1054,3 +1054,16 @@ with equivalent struct initialization. Final native all-target Clippy and seven
 focused tests PASS (v2-native-clippy/v4 logs). Product code is unchanged from
 1dccad121 during this verification. Function-model wire and binding/browser
 refresh remain outstanding. These finite checks do not establish full migration.
+
+### Function interpretation wire, 2026-12-11
+
+Implemented query `apply_function`: explicit scalar signature/default/rows and
+arguments, exact literal import, admitted constructor and lookup, bounded exact
+result projection. One allowance spans all stages. Count/request ceilings bound
+metadata; BV digit admission precedes scanning/allocation. Numeric output uses
+existing model precision/total-bit ceilings, with a conservative precharge for
+scalar copies/formatting. Capabilities and its browser fixture list the new
+operation. Three native tests cover genuine linear algebraic/rational alias
+normalization, ordinary sort/arity errors and caller allowance refusal.
+Native focused build is running in session2185; no pass claim yet. Source-level
+function symbols, solver-model projection and browser validation remain pending.

@@ -1,0 +1,231 @@
+//! Checked scalar interpretation import and evaluation, shared with query literals.
+use super::*;
+use axeyum_ir::poly_big::admitted::{Budget, Error, Limits};
+
+#[derive(Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub(super) enum ScalarSort {
+    Bool,
+    Integer,
+    Real,
+    BitVector { width: u32 },
+}
+impl ScalarSort {
+    fn native(&self) -> Result<Sort, Failure> {
+        Ok(match self {
+            Self::Bool => Sort::Bool,
+            Self::Integer => Sort::Int,
+            Self::Real => Sort::Real,
+            Self::BitVector { width } if *width > 0 && *width <= MAX_WIDTH => Sort::BitVec(*width),
+            Self::BitVector { .. } => {
+                return Err(input("function bit-vector width outside limits"));
+            }
+        })
+    }
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Row {
+    arguments: Vec<Literal>,
+    value: Literal,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Interpretation {
+    params: Vec<ScalarSort>,
+    result: ScalarSort,
+    default: Literal,
+    #[serde(default)]
+    entries: Vec<Row>,
+}
+fn charge(count: usize, budget: &mut Budget) -> Result<(), Failure> {
+    let count = u64::try_from(count).map_err(|_| Failure::Resource("function_storage_limit"))?;
+    let bytes = count
+        .checked_mul(128)
+        .ok_or(Failure::Resource("function_storage_limit"))?;
+    budget
+        .admit_evaluation(count.saturating_add(1), bytes, 0)
+        .map_err(|_| Failure::Resource("function_admission_limit"))
+}
+fn import_error(error: Error) -> Failure {
+    match error {
+        Error::Arithmetic => input("invalid exact function scalar"),
+        Error::RationalPool => Failure::RationalPool,
+        _ => Failure::Resource("function_admission_limit"),
+    }
+}
+fn parse(value: &Literal, budget: &mut Budget) -> Result<NativeValue, Failure> {
+    if let Some(value) = algebraic::parse(value, budget)? {
+        return Ok(value);
+    }
+    Ok(match value {
+        Literal::Bool { value } => {
+            charge(1, budget)?;
+            NativeValue::Bool(*value)
+        }
+        Literal::Integer { value } => NativeValue::from_wide_int(axeyum_ir::WideInt::from_big(
+            budget.parse_integer_decimal(value).map_err(import_error)?,
+        )),
+        Literal::Real {
+            numerator,
+            denominator,
+        } => {
+            let value = budget
+                .parse_rational_decimal(numerator, denominator)
+                .map_err(import_error)?;
+            charge(numerator.len().saturating_add(denominator.len()), budget)?;
+            NativeValue::Real(Rational::from_big_rational(&value).ok_or(Failure::RationalPool)?)
+        }
+        Literal::BitVector { bits } => {
+            if bits.is_empty() || bits.len() > MAX_WIDTH as usize {
+                return Err(input("function bit-vector width outside limits"));
+            }
+            charge(bits.len(), budget)?;
+            if !bits.bytes().all(|byte| byte == b'0' || byte == b'1') {
+                return Err(input("function bit-vector requires binary digits"));
+            }
+            let value = bits_value(bits);
+            if value.width() <= 128 {
+                NativeValue::Bv {
+                    width: value.width(),
+                    value: value.to_u128(),
+                }
+            } else {
+                NativeValue::WideBv(value)
+            }
+        }
+        Literal::AlgebraicReal { .. } => return Err(input("algebraic import invariant")),
+    })
+}
+pub(super) fn apply(
+    interpretation: Interpretation,
+    arguments: Vec<Literal>,
+) -> Result<Value, Failure> {
+    let mut budget = Budget::new(Limits::default());
+    apply_in(interpretation, arguments, &mut budget)
+}
+fn apply_in(
+    interpretation: Interpretation,
+    arguments: Vec<Literal>,
+    budget: &mut Budget,
+) -> Result<Value, Failure> {
+    if interpretation.entries.len() > MAX_NODES
+        || interpretation.params.len() > MAX_NODES
+        || arguments.len() > MAX_NODES
+    {
+        return Err(Failure::Resource("function_value_count_limit"));
+    }
+    charge(interpretation.entries.len(), budget)?;
+    let count = interpretation.entries.iter().try_fold(
+        interpretation
+            .params
+            .len()
+            .saturating_add(arguments.len())
+            .saturating_add(1),
+        |count, row| {
+            count
+                .checked_add(row.arguments.len().saturating_add(1))
+                .ok_or(Failure::Resource("function_value_count_limit"))
+        },
+    )?;
+    if count > MAX_NODES {
+        return Err(Failure::Resource("function_value_count_limit"));
+    }
+    charge(count, budget)?;
+    let params = interpretation
+        .params
+        .iter()
+        .map(ScalarSort::native)
+        .collect::<Result<Vec<_>, _>>()?;
+    let result = interpretation.result.native()?;
+    let default = parse(&interpretation.default, budget)?;
+    let mut rows = Vec::with_capacity(interpretation.entries.len());
+    for row in &interpretation.entries {
+        let key = row
+            .arguments
+            .iter()
+            .map(|value| parse(value, budget))
+            .collect::<Result<Vec<_>, _>>()?;
+        rows.push((key, parse(&row.value, budget)?));
+    }
+    let function = axeyum_ir::FuncValue::from_scalar_entries_admitted(
+        &params, result, &default, &rows, budget,
+    )
+    .map_err(replay_error)?;
+    let arguments = arguments
+        .iter()
+        .map(|value| parse(value, budget))
+        .collect::<Result<Vec<_>, _>>()?;
+    let value = function
+        .apply_scalar_admitted(&arguments, budget)
+        .map_err(replay_error)?;
+    // The model projector caps total component bits. Admit its bounded scalar
+    // cloning/formatting allowance before it creates output values or strings.
+    charge(MAX_BITS as usize, budget)?;
+    let value = solve::literal(&value, &mut 0, budget)?;
+    Ok(
+        json!({"status":"ok","value":value,"normalized_entries":function.value_entries().count(),
+        "semantics":"exact scalar interpretation evaluation; numeric aliases use last definition; no theorem admission"}),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn request() -> Value {
+        json!({"op":"apply_function","interpretation":{
+            "params":[{"kind":"real"}],"result":{"kind":"bool"},
+            "default":{"kind":"bool","value":false},"entries":[
+                {"arguments":[{"kind":"algebraic_real","polynomial":["-2","1"],
+                    "lower":{"numerator":"1","denominator":"1"},
+                    "upper":{"numerator":"3","denominator":"1"}}],
+                 "value":{"kind":"bool","value":true}},
+                {"arguments":[{"kind":"real","numerator":"2","denominator":"1"}],
+                 "value":{"kind":"bool","value":false}}
+            ]},"arguments":[{"kind":"real","numerator":"2","denominator":"1"}]})
+    }
+    #[test]
+    fn wire_numeric_aliases_normalize_and_default_is_exact() {
+        let result: Value = serde_json::from_str(&query_json(&request().to_string())).unwrap();
+        assert_eq!(result["status"], "ok");
+        assert_eq!(result["normalized_entries"], 0);
+        assert_eq!(result["value"], json!({"kind":"bool","value":false}));
+        assert_eq!(result["kernel_admitted"], false);
+        let mut changed = request();
+        changed["interpretation"]["entries"]
+            .as_array_mut()
+            .unwrap()
+            .pop();
+        let result: Value = serde_json::from_str(&query_json(&changed.to_string())).unwrap();
+        assert_eq!(result["value"], json!({"kind":"bool","value":true}));
+        assert_eq!(result["normalized_entries"], 1);
+    }
+    #[test]
+    fn wire_import_rejects_sort_and_arity_errors() {
+        let mut value = request();
+        value["arguments"] = json!([{"kind":"bool","value":true}]);
+        let result: Value = serde_json::from_str(&query_json(&value.to_string())).unwrap();
+        assert_ne!(result["status"], "ok");
+        value["arguments"] = json!([]);
+        let result: Value = serde_json::from_str(&query_json(&value.to_string())).unwrap();
+        assert_ne!(result["status"], "ok");
+    }
+    #[test]
+    fn import_and_apply_share_callers_allowance() {
+        let Request::ApplyFunction {
+            interpretation,
+            arguments,
+        } = serde_json::from_value(request()).unwrap()
+        else {
+            panic!("function request");
+        };
+        let mut budget = Budget::new(Limits {
+            work: 0,
+            ..Limits::default()
+        });
+        assert!(matches!(
+            apply_in(interpretation, arguments, &mut budget),
+            Err(Failure::Resource("function_admission_limit"))
+        ));
+    }
+}

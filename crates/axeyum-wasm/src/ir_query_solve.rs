@@ -77,7 +77,7 @@ fn reserve(value: &NativeValue, total: &mut u64) -> Result<(), Failure> {
     }
     Ok(())
 }
-fn literal(
+pub(super) fn literal(
     value: &NativeValue,
     total: &mut u64,
     allowance: &mut axeyum_ir::poly_big::admitted::Budget,
