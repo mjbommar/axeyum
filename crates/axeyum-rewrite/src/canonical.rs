@@ -2841,25 +2841,33 @@ pub fn replace_subterms(
     if let Some(&cached) = memo.get(&term) {
         return Ok(cached);
     }
-    let node = arena.node(term).clone();
-    let result = match node {
-        TermNode::BoolConst(_)
-        | TermNode::BvConst { .. }
-        | TermNode::WideBvConst(_)
-        | TermNode::IntConst(_)
-        | TermNode::WideIntConst(_)
-        | TermNode::RealConst(_)
-        | TermNode::Symbol(_) => term,
-        TermNode::App { op, args } => {
-            let mut new_args = Vec::with_capacity(args.len());
-            for &arg in &args {
-                new_args.push(replace_subterms(arena, arg, replacements, memo)?);
+    // One frame per active ancestor. Resume at its next argument so a wide
+    // application never puts all pending siblings on the stack. A replacement
+    // is terminal even when its value is also a key (simultaneous mapping).
+    let mut stack = vec![(term, 0)];
+    // Share one argument buffer. Each frame owns a suffix beginning at
+    // `base`, replaced by its single rebuilt result on return.
+    let mut mapped = Vec::new();
+    while let Some(&(current, base)) = stack.last() {
+        let rebuilt = if let TermNode::App { op, args } = arena.node(current) {
+            if let Some(child) = args.get(mapped.len() - base) {
+                if let Some(&id) = replacements.get(child).or_else(|| memo.get(child)) {
+                    mapped.push(id);
+                } else {
+                    stack.push((*child, mapped.len()));
+                }
+                continue;
             }
-            build_app(arena, op, &new_args)?
-        }
-    };
-    memo.insert(term, result);
-    Ok(result)
+            build_app(arena, *op, &mapped[base..])?
+        } else {
+            current
+        };
+        mapped.truncate(base);
+        mapped.push(rebuilt);
+        memo.insert(current, rebuilt);
+        stack.pop();
+    }
+    Ok(memo[&term])
 }
 
 fn applied(term: TermId, rule_id: &'static str) -> LocalRewrite {

@@ -417,6 +417,36 @@ mod tests {
         RewriteRule, RewriteRuleId, RewriteTestRoute, canonicalize, default_manifest,
     };
 
+    #[test]
+    fn simultaneous_replacements_survive_deep_shared_dags() {
+        std::thread::Builder::new()
+            .stack_size(256 * 1024)
+            .spawn(|| {
+                use std::collections::HashMap;
+                let mut arena = TermArena::new();
+                let left = arena.bv_var("left", 8).unwrap();
+                let right = arena.bv_var("right", 8).unwrap();
+                let mut original = left;
+                let mut expected = right;
+                for _ in 0..20_000 {
+                    original = arena.bv_add(original, original).unwrap();
+                    expected = arena.bv_add(expected, expected).unwrap();
+                }
+                let substitutions = HashMap::from([(left, right), (right, left)]);
+                let mut memo = HashMap::new();
+                let actual = super::replace_subterms(&mut arena, original, &substitutions, &mut memo);
+                assert_eq!(actual.unwrap(), expected);
+                assert_eq!(memo.len(), 20_000);
+                assert_eq!(
+                    super::replace_subterms(&mut arena, original, &substitutions, &mut memo).unwrap(),
+                    expected
+                );
+            })
+            .unwrap()
+            .join()
+            .unwrap();
+    }
+
     fn denotation_rule(id: &str) -> RewriteRule {
         RewriteRule {
             id: RewriteRuleId::new(id).unwrap(),
