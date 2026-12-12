@@ -1015,3 +1015,16 @@ copying declines while Boolean-default resources remain available. Focused
 recheck pending. Logs `/var/tmp/axeyum-wasm-scalar-function-v{1,2}-*`.
 No source-only concern is claimed as an observed wrong solver verdict. Prior
 266 binding/22087 runtime receipts predate this IR increment.
+
+Scalar function code7e1bb4229: updated five-test suite PASS, including coefficient
+exhaustion before key comparison with enough resources for a Boolean default.
+Clippy PASS; actual wasm32 IR/query release build and target Clippy PASS. Logs:
+`/var/tmp/axeyum-wasm-scalar-function-v3-*` and `...-portable-v1-*`.
+Scratch-only comparison-error suppression causes exactly one named failure
+among five tests. Native tree unchanged; report and independent exact-source/
+log/population audit:
+`/var/tmp/axeyum-wasm-scalar-function-controls-v1-receipt.json`,
+`/var/tmp/axeyum-wasm-scalar-function-controls-independent-v1-audit.json`.
+Lookup/evaluator admission groundwork only: checked construction and structured
+function declaration/model wire, then package/browser/broad gates, remain.
+No new browser function-model exposure claim.
