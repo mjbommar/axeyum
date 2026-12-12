@@ -2654,3 +2654,23 @@ negative2 refusals verified (incidental expected number and failed status),
 receipt `/var/tmp/axeyum-wasm-export-runtime-count-controls-v2.json`.
 Native389/binding332 semantic tests and isolated controls remain separately
 scoped. No universal theorem,interoperability,full migration or percentage claim.
+
+### Older workspace gate terminated, 2026-12-12
+
+Driver20358 terminal143 in workspace release lib stage (first solver2012 pass
+retained). Kernel binary axeyum_lean_kernel-3877d7f3491f4889 had no final summary;
+last active test was creal_point::creal_point_tests::
+a_theorem_here_proves_only_its_own_statement. Scope
+run-p1759817-i5949803.scope exact journal/manager properties confirm oom-kill,
+MemoryMax=MemoryPeak=17179869184,04:36:17->05:37:04 EST. Receipt:
+`/var/tmp/axeyum-wasm-export-workspace-resource-audit-v1.json`. Initial recent
+journal window had no matches and was not evidence of absence;exact failed
+scope lookup established cause. Overall workspace gate is incomplete.
+
+Launched same compiled release kernel test in isolation under the same16GiB
+scope via cargo-serialized AXEYUM_CARGO_BIN,controller96118/log
+`/var/tmp/axeyum-wasm-export-kernel-point-focused-v1.log`. Observed running1test;
+no pass/failure conclusion yet. Per-test demand versus process accumulation is
+unestablished. Read prelude-build-cost guidance and test source;no kernel code
+or test assertions changed. Export-specific native,portable and control passes
+remain separately scoped and do not substitute for this workspace gate.

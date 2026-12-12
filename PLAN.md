@@ -142,9 +142,11 @@ answerable,pinned recount no subject(exit2). All scope limitations kept in notes
 
 Earlier strings/FP/model frames recorded in notes. Required frontdoor158PASS;
 release full solver2012+frontier12PASS historical scopes. Driver20358 later
-full2012PASS285.03s,workspace release still active in old tree;new wire source
-not covered. Earlier8G OOM/parallel-policy failure remain unresolved historical
-limitations. Full workspace/MSRV/fact replay/final integration gates incomplete.
+full2012PASS285.03s;workspace terminated143 during kernel tests,no full summary.
+Exact scope journal confirms16GiB OOM;resource audit retained. Last kernel test
+isolated under same16G ceiling(controller96118 running);cause of demand not yet
+established. Earlier8G OOM/parallel-policy failure also unresolved. Full workspace/
+MSRV/fact replay/final integration gates incomplete;new wire not in old workspace.
 
 Next:remaining typed sorts/sequences/arrays,transforms and lifting,kernel/CAS/
 consumers and final gates. No whole-stack parity or coverage-percent claim.
