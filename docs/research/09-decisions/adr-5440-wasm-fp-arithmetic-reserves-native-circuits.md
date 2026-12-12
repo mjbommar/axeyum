@@ -52,8 +52,11 @@ from successful construction alone.
 
 ## Validation status
 
-The unchanged FP baseline69 tests/Clippy passed. The width correction passed
-five focused tests and all-target FP Clippy. Full corrected FP71 tests passed. Binding checks, structural
-allocation/depth/precision checks, isolated controls and actual WASM runtime
-checks for this arithmetic slice remain pending. Structural tests exercise small
-and standard-format cases; they are not a universal soundness proof.
+Full corrected FP71 tests,296 binding tests and all-target FP/WASM Clippy passed.
+Structural small/standard-format reservation tests and original replay ran.
+Two isolated edits each kill their intended test within the five-test focused
+rounding suite; exact source/edit/log audits passed. Actual release WASM passed
+29171 assertions each in Node and Chromium and430 UI checks, including explicit
+rejection of a false assignment. Source/artifact/log/package audit passed.
+Debug build/runtime and broader final-source integration remain pending.
+Finite examples and structural cases are not a universal soundness proof.

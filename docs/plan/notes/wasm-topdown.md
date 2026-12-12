@@ -1588,3 +1588,26 @@ Syntax PASS. Runtime authority revision2 records changed test-source hash and
 parent authority hash; original proposal retained. Product source40d hashes
 remain unchanged; test JavaScript is outside the2449 product file snapshot.
 No actual rejection/runtime-pass claim until execution.
+
+### Arithmetic release closes; reusable validation checkout, 2026-12-11
+
+Product40d with runtime authority revision2 (strict rejection case from c9f):
+actual release29171 Node/29171 Chromium/430 UI and target Clippy PASS.
+Independent2449 product/27 runtime source, retained artifact/stage logs,
+completed build phase and installed-package audit PASS:
+/var/tmp/axeyum-wasm-fp-arithmetic-runtime-release-v1-independent-audit.json.
+Arithmetic debug build50598 running, no debug-runtime claim yet.
+
+Active implementation moves to wasm-topdown-implementation-2026-12-11 at c9f.
+Keep wasm-fp-arithmetic-ops-2026-12-11 as the stable validation checkout/cache.
+Do not update it while any source-checking Cargo/runtime controller is live.
+After a frame closes, retain its artifacts/logs/source hashes, then fast-forward
+the validation branch to an active implementation descendant; run required merge
+hygiene and inventory reconciliation. Evidence must retain product/test source
+identities, and historical audits use immutable Git sources after synchronization.
+No validation-only commits on that branch; record evidence in active lane files.
+This avoids rebuilding unchanged dependencies merely because checkout paths differ.
+
+Older frozen aac workspace kernel completed2654 passed/1 ignored,25322.17s.
+Driver73396 confirmed live and advanced through later workspace crates; this is
+not a completed workspace gate and does not validate current IR/FP changes.

@@ -113,14 +113,17 @@ first. Otherwise work runs in five tracks; within a track, take the first
 unblocked item. Tracks may run in parallel, one lane per item.
 
 **WIP, 2026-12-11.** Full migration across all27 provider roles remains active.
-Active: wasm-fp-arithmetic-ops-2026-12-11, base b8bc3469b.
+Active: wasm-topdown-implementation-2026-12-11, base c9f5b690b.
+Validation: wasm-fp-arithmetic-ops-2026-12-11; keep fixed until jobs finish.
 Seven native FP arithmetic kinds/five rounding modes added with typed/BV input
 validation, native constant canonicalization, native declines as unknown and
 pre-expansion precision/node/depth reservations. ADR5440 records contracts.
 71 FP/296 binding tests and all-target Clippy PASS; independent compiled
 populations/source-hash audit PASS. Structural/replay/decline cases ran.
-54 arithmetic runtime assertions added; syntax PASS, execution pending.
-False assignment requires explicit rejection; unknown cannot pass that case. Arithmetic wasm build68881 running; runtime not yet executed. Rem/conversions/min-max remain next.
+Arithmetic release29171 Node/29171 Chromium/430 UI and target Clippy PASS;
+independent2449 product/27 runtime source, artifact/log/package audit PASS.
+Strict false-assignment rejection ran. Debug build50598 running.
+Rem/conversions/min-max remain next.
 Native round-to-integral now reserves exponent as well as significand headroom
 and declines unrepresentable signed exponent constants. Unchanged baseline69
 FP tests/Clippy PASS; corrected five focused tests/Clippy PASS. Two isolated controls (baseline5, each mutant1 death) and independent exact
@@ -139,7 +142,8 @@ format cases are not universal soundness proofs or kernel admission.
 Source functions and FP/RM variables/models use admitted owning-sort projection
 and original replay. Constructed model roundtrips are projection evidence,
 not search discovery. No push/deployment/full parity/coverage-percent claim.
-Frozen aac:2011 full solver tests/workspace build PASS; kernel809272 still live.
+Frozen aac:2011 full solver tests/workspace build PASS; kernel2654 PASS/
+1 ignored (25322.17s). Old workspace driver73396 still live, now later crates.
 Workspace/frontdoor/frontier/repaired ledger and final-source gates incomplete;
 main aggregate failed ledger replay. Historical gates do not validate new code.
 Next: arithmetic/controls/runtime; remaining sorts, rewrites/lifting, kernel/
