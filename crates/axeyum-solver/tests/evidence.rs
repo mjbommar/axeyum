@@ -2771,6 +2771,14 @@ fn array_axiom_rejects_an_unrelated_smaller_script() {
 #[test]
 fn declined_difference_logic_does_not_shift_lra_certificate_symbols() {
     for source in [
+        // Two implicit negations are learned in separate rounds.
+        r"(set-logic QF_LRA)
+(declare-fun x () Real)
+(declare-fun y () Real)
+(assert (=> (and (<= x 0) (<= y 0)) false))
+(assert (<= x (- 1)))
+(assert (<= y (- 1)))
+(check-sat)",
         include_str!("../../../corpus/regression/cvc5/qf_lra/cvc5__cli__regress0__simple-lra.smt2"),
         include_str!(
             "../../../corpus/regression/cvc5/qf_lra/cvc5__cli__regress0__arith__ite-lift.smt2"

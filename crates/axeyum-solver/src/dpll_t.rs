@@ -806,6 +806,7 @@ pub fn certify_lra_dpll_unsat(
         )));
     };
 
+    ctx.intern_negative_literals(arena)?;
     let mut backend = SatBvBackend::new();
     let mut blocking: Vec<TermId> = Vec::new();
     let mut lemmas: Vec<Vec<LemmaLiteral>> = Vec::new();
@@ -938,6 +939,7 @@ impl LraDpllRefutation {
         if ctx.abstract_assertions(&mut scratch, assertions)?.as_ref() != Some(&self.skeleton) {
             return Ok(false);
         }
+        ctx.intern_negative_literals(&mut scratch)?;
         let atoms: HashMap<_, _> = ctx.atoms.iter().map(|a| (a.prop, a.term)).collect();
         for lit in self.lemmas.iter().flatten() {
             let Some(&term) = atoms.get(&lit.prop) else {
@@ -1791,6 +1793,15 @@ struct Abstractor {
 }
 
 impl Abstractor {
+    // Allocate in the same order during production and fresh replay.
+    // Blocking clauses interleave with learned literals during search.
+    fn intern_negative_literals(&self, arena: &mut TermArena) -> Result<(), SolverError> {
+        for atom in &self.atoms {
+            arena.not(atom.term)?;
+        }
+        Ok(())
+    }
+
     fn with_deadline(deadline: Option<Instant>) -> Self {
         Self {
             deadline,
