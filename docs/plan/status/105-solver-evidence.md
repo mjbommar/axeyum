@@ -5,6 +5,7 @@
 **Solver review C (`WIP`, solver-evidence, 2026-12-12).** The [evidence review](../notes/solver-review-c.md) verifies 73/88 previously unchecked UNSAT paths with timed production and two more offline. Eight lack a faithful subject, one array remains bare and four induction claims have only residual checks. Keep export, replay and kernel admission separate. All 18 quantified labels occurred across regression and focused runs. The combined run still has unstable bug615, 55 errors and an untimed BV module timeout.
 
 <!-- plan-section: landed-changes -->
+| 2026-12-12 | Quantified evidence retry budget | Use the original evidence deadline and confirm an expired retry cannot extend the arena. |
 | 2026-12-12 | Evidence budget comparison | Rerun five production overruns at three solver settings and separate direct verdict latency from evidence production. |
 | 2026-12-12 | Report worker timing | Reconcile classifier, production, checking and residual wall time across all 88 integrated proof report workers. |
 | 2026-12-12 | Cold proof classification | Attribute LRA report outliers using reversed process order and validate the reconstructed proof terms. |

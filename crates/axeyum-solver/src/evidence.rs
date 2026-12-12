@@ -2849,8 +2849,25 @@ fn quant_instance_set_certificate(
     arena: &mut TermArena,
     assertions: &[TermId],
     config: &SolverConfig,
+    deadline: Option<Instant>,
 ) -> Result<Option<crate::quant_instance_set_cert::QuantifierInstanceSetCertificate>, SolverError> {
+    if deadline.is_some_and(|deadline| Instant::now() >= deadline) {
+        return Ok(None);
+    }
     let elimination = crate::auto::eliminate_top_existentials(arena, assertions)?;
+    let limited_config;
+    let config = if let Some(deadline) = deadline {
+        let Some(remaining) = deadline.checked_duration_since(Instant::now()) else {
+            return Ok(None);
+        };
+        if remaining.is_zero() {
+            return Ok(None);
+        }
+        limited_config = config.clone().with_timeout(remaining);
+        &limited_config
+    } else {
+        config
+    };
     let mut derivations = None;
     let result = crate::qinst_egraph::prove_quantified_unsat_via_egraph_with_instances(
         arena,
@@ -3909,7 +3926,7 @@ pub fn produce_evidence(
             } else if let Some(bounded) = bounded_int_blast_evidence(arena, assertions)? {
                 bounded
             } else if let Some(certificate) =
-                quant_instance_set_certificate(arena, assertions, config)?
+                quant_instance_set_certificate(arena, assertions, config, evidence_deadline)?
             {
                 // LAST among the certifying arms, deliberately. This re-runs
                 // e-matching and describes the refutation only as "assertions
@@ -5213,6 +5230,28 @@ mod tests {
     }
     use super::*;
     use crate::backend::UnknownKind;
+
+    #[test]
+    fn expired_evidence_budget_skips_quantified_certificate_retry() {
+        let mut script = axeyum_smtlib::parse_script(
+            "(declare-fun f (Int) Bool)
+             (assert (forall ((x Int)) (f x)))
+             (assert (exists ((y Int)) (not (f y))))
+             (check-sat)",
+        )
+        .unwrap();
+        let assertions = crate::smtlib::smtlib_query_assertions(&script).unwrap();
+        let symbols = script.arena.symbols().count();
+        let result = quant_instance_set_certificate(
+            &mut script.arena,
+            &assertions,
+            &SolverConfig::default(),
+            Some(Instant::now()),
+        )
+        .unwrap();
+        assert!(result.is_none());
+        assert_eq!(script.arena.symbols().count(), symbols);
+    }
 
     /// A `QF_BV` query that is unsatisfiable and small enough that the whole
     /// certificate ladder is available: `a = a + 1` over 8 bits.

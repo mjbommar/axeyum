@@ -1172,3 +1172,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [8452](adr-8452-fallback-membership-witnesses.md) | Expose the checked fallback membership witness | accepted |
 | [8453](adr-8453-word-leaf-replay.md) | Reuse word decompositions within one arrangement leaf | accepted |
 | [8454](adr-8454-declaration-identity-and-lifetime.md) | Preserve declaration identity across scope exit | proposed |
+| [8455](adr-8455-share-evidence-retry-budget.md) | Share the remaining budget with quantified proof search | accepted |
