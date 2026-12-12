@@ -1750,3 +1750,30 @@ solver setting. Seven classifier spans and five production spans
 exceeded it. This budget therefore cannot be used as a wall-time cap
 for evidence collection, even if the classifier is removed from the
 measurement. The prior sweep had the same coverage and 13 overruns.
+
+### Evidence-production budget sweep
+
+The five report-production overruns were rerun in fresh processes at
+250, 1,000 and 3,000 ms. Alternate the starting mode by source ordinal.
+The [30 measurements](../../../bench-results/solver-review-c/joint/stack-abc-evidence/evidence-budget.tsv)
+bind every trial to its source digest. Compile
+[the Rust probe](../../../bench-results/solver-review-c/joint/stack-abc-evidence/evidence-budget.rs)
+against the same full-feature release rlib used in the classification
+probe. Invoke [the driver](../../../bench-results/solver-review-c/joint/stack-abc-evidence/evidence-budget.py)
+with the archived `unsat.jsonl` and the probe path. Each trial has a 20 s
+watchdog, an 8 GiB address-space limit and a 128 MiB stack limit.
+
+The two Diophantine and two string-length inputs all solved in under
+18 ms. Report production took 3.12–3.68 s across the three settings.
+Both report routes attempt optional Lean reconstruction after obtaining
+a source-bound certificate. The budget sweep excludes fragment
+classification and replay, so these times are independent of the
+constructed-real classification cost above. No individual reconstruction
+span was measured here.
+
+The induction input returned unknown in both modes at 250 ms. At
+1,000 and 3,000 ms, decision took 0.70 and 0.60 s. The corresponding
+report took 1.71 and 3.60 s and returned uncertified UNSAT. The evidence
+fallback can repeat quantified search with the original timeout.
+These measurements make decision and report production separate
+resource targets. They contain no new proof coverage or preference labels.

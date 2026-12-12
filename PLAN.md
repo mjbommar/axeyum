@@ -133,6 +133,7 @@ measured after it are **not ledger entries** and are listed separately:
 | 2026-12-12 | `ebc27f46a` | Validate the full command sequence and declaration order on word recovery. Record 621 paired parses and 3320 timed fallback parses. |
 | 2026-12-12 | `6691ee697` | Keep Python replay tied to the first SAT assignment and check Boolean membership definitions. |
 | 2026-12-12 | `62a93a5cb`, `d66540f51` | Replay active string assertions on the returned words and distinguish source coverage from flat coverage in the benchmark and audit. |
+| 2026-12-12 | Evidence budget comparison | Rerun five production overruns at three solver settings and separate direct verdict latency from evidence production. |
 | 2026-12-12 | Report worker timing | Reconcile classifier, production, checking and residual wall time across all 88 integrated proof report workers. |
 | 2026-12-12 | Cold proof classification | Attribute LRA report outliers using reversed process order and validate the reconstructed proof terms. |
 | 2026-12-12 | Integrated proof replay | Recheck all 88 report subjects and 33 clausal controls on the integrated release, with raw timings and per-family counts. |
