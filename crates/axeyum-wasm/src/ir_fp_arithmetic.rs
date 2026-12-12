@@ -310,6 +310,49 @@ mod tests {
         }
     }
     #[test]
+    fn integer_conversion_shape_and_original_replay_preserve_interpretation() {
+        let input = Node::BitVectorVariable {
+            name: "x".into(),
+            width: 124,
+        };
+        let first = input.shape(&[]).unwrap();
+        let convert = Node::FpFromBitVector {
+            arg: 0,
+            width: 124,
+            exp: 8,
+            sig: 24,
+            signed: true,
+            rounding: Rounding::NearestEven,
+        };
+        let shape = convert.shape(&[first]).unwrap();
+        let bounds = integer_expansion(124, 8, 24).unwrap();
+        assert_eq!(shape.width, bounds.peak);
+        assert_eq!(shape.precision, 32);
+        assert_eq!(shape.allocations, bounds.allocations);
+        assert!(shape.depth >= bounds.depth);
+        let source = json!({"construction_limits":allowance(),"nodes":[
+            {"op":"bit_vector_variable","name":"x","width":8},
+            {"op":"fp_from_bit_vector","arg":0,"width":8,"exp":8,"sig":24,"signed":true},
+            {"op":"bit_vector","bits":format!("{:032b}",0xc0a00000_u32)},
+            {"op":"float_from_bits","arg":2,"exp":8,"sig":24},
+            {"op":"binary","kind":"eq","lhs":1,"rhs":3}],"assertions":[{"node":4}]});
+        for (value, status) in [(251_u8, "verified"), (5, "rejected")] {
+            let result: Value = serde_json::from_str(&query_json(
+                &json!({"op":"replay",
+                "source":source,"bindings":[{"node":0,"value":{"kind":"bit_vector",
+                "bits":format!("{value:08b}")}}]})
+                .to_string(),
+            ))
+            .unwrap();
+            assert_eq!(result["status"], status, "{result}");
+            if status == "verified" {
+                assert_eq!(result["original_terms_checked"], 1);
+            } else {
+                assert_eq!(result["reason"], "unsatisfied_original_term");
+            }
+        }
+    }
+    #[test]
     fn integer_conversion_values_and_refusals_are_explicit() {
         for (signed, bits, expected) in [
             (false, "00000101", "01000000101000000000000000000000"),

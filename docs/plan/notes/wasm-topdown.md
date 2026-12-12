@@ -1734,3 +1734,13 @@ ADR5640 and guide record semantics. Added300 structural cases plus exact signed
 values and invalid-width/format/resource cases. Full binding/Clippy79983 running;
 FP75 suite88760 still pending. Original-query replay and actual WASM runtime
 checks remain required; implementation is not yet validated as a whole.
+
+### Integer conversion replay and shared runtime prepared
+
+First native binding79983 terminal0:302 tests and all-target Clippy PASS. Added
+a third binding regression for peak/output shape and original signed-input
+positive/rejected query replay; updated303/Clippy2488 running. Native FP75
+88760 remains live. Shared runtime52 prospective assertions cover exact signed,
+unsigned, minimum signed, zero, ties/all modes, overflow, replay and refusals.
+Both JavaScript files pass node --check. Prospective combined count29278 derives
+from previous29226 plus52; execution remains pending.
