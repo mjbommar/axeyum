@@ -224,9 +224,10 @@ pub struct Script {
     /// string encoder declined this script wholesale (a literal over
     /// `STRING_MAX_LEN`, a `str.++` result over `STRING_BOUND_CAP`, or another
     /// bounded-encoder capacity limit), but a checked source-level route still
-    /// recognizes it. Only those source side channels are populated —
-    /// [`Script::assertions`]/[`Script::commands`] are empty and no packed-BV terms
-    /// exist. If every source route declines, the solver reproduces this original
+    /// recognizes it. [`Script::commands`] retains session metadata, checks and
+    /// output requests. [`Script::assertions`] is empty because no packed-BV
+    /// terms exist. Only the source routes may decide these checks.
+    /// If every source route declines, the solver reproduces this original
     /// error, so a previously-`unsupported` script never silently becomes a bare
     /// `unknown`/`sat`.
     pub word_only_fallback: Option<String>,
@@ -862,6 +863,45 @@ pub fn parse_script_with_string_bound_within(
     let floor = floor.clamp(STRING_MAX_LEN, STRING_BOUND_CAP);
     let (forms, depth) = prepare_forms(input, deadline)?;
     lower_query(&forms, depth, floor, deadline)
+}
+
+/// Lower for execution, retaining the full script whenever possible.
+/// If the packed string encoder refuses a script with a single plain check
+/// and a trailing assertion-only suffix, retry the active prefix. This can
+/// succeed even when there are no word atoms at the check. Callers needing
+/// *all* assertions must use [`parse_script_with_string_bound_within`].
+///
+/// # Errors
+///
+/// As [`parse_script_with_string_bound_within`].
+pub fn parse_session_with_string_bound_within(
+    input: &str,
+    floor: u32,
+    deadline: Option<Instant>,
+) -> Result<Script, SmtError> {
+    let floor = floor.clamp(STRING_MAX_LEN, STRING_BOUND_CAP);
+    let (forms, depth) = prepare_forms(input, deadline)?;
+    let result = lower_query(&forms, depth, floor, deadline);
+    if let Err(error) = &result
+        && bounded_capacity_decline(error)
+        && let Some(query) = single_query_forms(&forms)
+        && query.len() < forms.len()
+    {
+        let suffix = &forms[query.len()..];
+        let suffix = match suffix.last().and_then(SExpr::list) {
+            Some([head]) if head.atom() == Some("exit") => &suffix[..suffix.len() - 1],
+            _ => suffix,
+        };
+        if !suffix.is_empty()
+            && suffix
+                .iter()
+                .all(|form| matches!(form.list(), Some([head, _]) if head.atom() == Some("assert")))
+        {
+            check_deadline(deadline, "active query retry")?;
+            return lower_query(query, depth, floor, deadline);
+        }
+    }
+    result
 }
 
 fn lower_query(

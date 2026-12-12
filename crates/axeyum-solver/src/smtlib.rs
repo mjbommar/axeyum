@@ -1954,7 +1954,7 @@ impl Drop for FrontDoorStatsGuard {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct FrontDoorStats {
-    /// Cumulative wall time inside `axeyum_smtlib::parse_script_with_string_bound_within`
+    /// Cumulative wall time inside `axeyum_smtlib::parse_session_with_string_bound_within`
     /// for the most recent front-door call on this thread, summed across
     /// every string-bound-ladder rung that ran.
     pub parse: Duration,
@@ -2613,7 +2613,7 @@ fn solve_smtlib_at_string_bound(
     // paid on this thread for this one `solve_smtlib` call.
     let parse_start = front_door_stats_collecting().then(crate::MonotonicInstant::now);
     let parse_result =
-        axeyum_smtlib::parse_script_with_string_bound_within(input, string_bound, parse_deadline);
+        axeyum_smtlib::parse_session_with_string_bound_within(input, string_bound, parse_deadline);
     if let Some(start) = parse_start {
         record_parse_time(start.elapsed());
     }
@@ -4075,7 +4075,7 @@ fn run_session_input(
     config: &SolverConfig,
     policy: SessionPolicy,
 ) -> Result<Vec<SmtLibResponse>, SolverError> {
-    match parse_script(input) {
+    match axeyum_smtlib::parse_session_with_string_bound_within(input, DEFAULT_STRING_BOUND, None) {
         Ok(mut script) => run_session(&mut script, config, policy),
         Err(error) => {
             let queries = axeyum_smtlib::flat_string_queries_on_decline(input, &error)

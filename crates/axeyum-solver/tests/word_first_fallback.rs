@@ -72,6 +72,27 @@ fn source_only_session_retains_output_order_and_declines_flat_model() {
 }
 
 #[test]
+fn oversized_trailing_assertions_do_not_block_an_empty_query() {
+    let input = format!(
+        r#"(set-logic QF_S)(declare-const s String)(check-sat)
+           (assert (= s "{}"))(assert (= s "b"))(exit)"#,
+        "a".repeat(257)
+    );
+    // The all-assertions API must never silently drop the suffix.
+    assert!(axeyum_smtlib::parse_script(&input).is_err());
+    assert!(matches!(
+        solve_smtlib(&input, &config()).unwrap().result,
+        CheckResult::Sat(_)
+    ));
+    assert!(matches!(
+        solve_smtlib_incremental(&input, &config())
+            .unwrap()
+            .as_slice(),
+        [CheckResult::Sat(_)]
+    ));
+}
+
+#[test]
 fn source_string_verdict_uses_assertions_at_the_check() {
     for width in [1, 257] {
         let input = format!(

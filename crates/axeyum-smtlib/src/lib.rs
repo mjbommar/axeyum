@@ -47,6 +47,7 @@ pub use parse::{
     flat_string_queries_on_decline, packed_string_max_len, parse_script,
     parse_script_with_distinct_lever, parse_script_with_string_bound,
     parse_script_with_string_bound_within, parse_script_within,
+    parse_session_with_string_bound_within,
 };
 pub use regex_membership::{MemberConcatDefinition, MemberVar, MembershipProblem};
 pub use sexpr::{SExpr, read_all};
