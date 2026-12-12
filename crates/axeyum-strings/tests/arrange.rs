@@ -337,3 +337,21 @@ fn user_declare_cannot_alias_wesk_skolem() {
     assert_eq!(arena.find_symbol("!wesk!0"), Some(user));
     assert_eq!(arena.find_internal_symbol("!wesk!0"), Some(internal));
 }
+
+#[test]
+fn shared_leaf_replays_after_rejecting_early_candidates() {
+    let mut arena = TermArena::new();
+    let x = seq_var(&mut arena, "x");
+    let suffix_word = seq_var(&mut arena, "suffix_word");
+    let prefix_word = seq_var(&mut arena, "prefix_word");
+    let a = string(&mut arena, "a");
+    let b = string(&mut arena, "b");
+    let blank = empty(&mut arena);
+    let xa = cat(&mut arena, x, a);
+    let bx = cat(&mut arena, b, x);
+    assert_sat(
+        &mut arena,
+        &[(suffix_word, xa), (prefix_word, bx)],
+        &[(x, blank), (x, a)],
+    );
+}

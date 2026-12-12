@@ -290,6 +290,7 @@ fn search(ctx: &mut Ctx, arena: &mut TermArena, eqs: &[(TermId, TermId)], skolem
         Some(front) => branch_on(ctx, arena, eqs, &classes, front, skolems),
         None => match try_model(ctx, arena, &classes, &propagated) {
             Some(asg) => Node::Sat(Box::new(asg)),
+            None if ctx.budget.past_deadline() => Node::Unknown(UnknownReason::Deadline),
             None => Node::Dead,
         },
     }
@@ -687,9 +688,8 @@ fn try_model(
     classes: &Classes,
     propagated: &[(TermId, TermId)],
 ) -> Option<Assignment> {
-    let free_atoms: Vec<TermId> = collect_free_atoms(arena, classes, ctx, propagated)
-        .into_iter()
-        .collect();
+    let plan = leaf_plan(arena, classes, ctx, propagated)?;
+    let free_atoms: Vec<TermId> = plan.free.into_iter().collect();
     let candidates = candidate_values(arena, ctx, propagated);
 
     // Odometer over free-atom instantiations, smallest first.
@@ -699,7 +699,7 @@ fn try_model(
     let mut attempts = 0u64;
 
     loop {
-        if attempts >= MAX_MODEL_ATTEMPTS {
+        if attempts >= MAX_MODEL_ATTEMPTS || ctx.budget.past_deadline() {
             return None;
         }
         attempts += 1;
@@ -710,7 +710,7 @@ fn try_model(
             .map(|(&atom, &idx)| (atom, candidates[idx].clone()))
             .collect();
 
-        if let Some(asg) = build_and_replay(arena, classes, ctx, &chosen) {
+        if let Some(asg) = build_and_replay(arena, classes, ctx, &plan.templates, &chosen) {
             return Some(asg);
         }
 
@@ -736,15 +736,16 @@ fn try_model(
 /// Builds the assignment for one `chosen` free-atom instantiation and replays it
 /// against the original assertions; returns it only on a fully-true replay.
 fn build_and_replay(
-    arena: &mut TermArena,
+    arena: &TermArena,
     classes: &Classes,
     ctx: &Ctx,
+    templates: &BTreeMap<TermId, Vec<Cell>>,
     chosen: &BTreeMap<TermId, Value>,
 ) -> Option<Assignment> {
     let mut asg = Assignment::new();
     for &(sym, symterm) in &ctx.orig_symbols {
         let rep = classes.representative(symterm);
-        let v = class_value(arena, classes, chosen, rep)?;
+        let v = class_value(arena, templates.get(&rep)?, chosen)?;
         asg.set(sym, v);
     }
 
@@ -768,14 +769,12 @@ fn build_and_replay(
 /// opaque cycle leaf resolves to its `chosen`/ε value too — the mandatory replay
 /// remains the sole gate, so this can never yield a wrong model.
 fn class_value(
-    arena: &mut TermArena,
-    classes: &Classes,
+    arena: &TermArena,
+    cells: &[Cell],
     chosen: &BTreeMap<TermId, Value>,
-    rep: TermId,
 ) -> Option<Value> {
-    let cells = class_cells(arena, classes, rep, &mut BTreeSet::new());
     let mut elems: Vec<Value> = Vec::new();
-    for cell in cells {
+    for &cell in cells {
         match cell {
             Cell::Char(c) => {
                 let Some(Value::Seq(v)) = value_of(arena, c) else {
@@ -795,30 +794,44 @@ fn class_value(
     Some(Value::Seq(elems))
 }
 
-/// The free (undetermined) variable atoms a model must instantiate: every
-/// `Cell::Var` leaf of the expanded cell view of every relevant class.
-fn collect_free_atoms(
+/// Only root decompositions with an empty visiting set can be shared.
+/// Recursive calls depend on the current cycle path. A new leaf gets a
+/// fresh plan because propagation and class representatives can change.
+struct LeafPlan {
+    free: BTreeSet<TermId>,
+    templates: BTreeMap<TermId, Vec<Cell>>,
+}
+
+fn leaf_plan(
     arena: &mut TermArena,
     classes: &Classes,
     ctx: &Ctx,
     propagated: &[(TermId, TermId)],
-) -> BTreeSet<TermId> {
-    // Scan every class touched by an equality plus every original symbol's class
-    // (a disequality-only variable appears in no equality but is still free).
-    let mut reps: BTreeSet<TermId> = class_reps(classes, propagated).into_iter().collect();
-    for &(_, symterm) in &ctx.orig_symbols {
-        reps.insert(classes.representative(symterm));
-    }
-
+) -> Option<LeafPlan> {
+    let outputs: BTreeSet<_> = ctx
+        .orig_symbols
+        .iter()
+        .map(|&(_, term)| classes.representative(term))
+        .collect();
+    let mut reps: BTreeSet<_> = class_reps(classes, propagated).into_iter().collect();
+    reps.extend(outputs.iter().copied());
     let mut free = BTreeSet::new();
+    let mut templates = BTreeMap::new();
     for rep in reps {
-        for cell in class_cells(arena, classes, rep, &mut BTreeSet::new()) {
+        if ctx.budget.past_deadline() {
+            return None;
+        }
+        let cells = class_cells(arena, classes, rep, &mut BTreeSet::new());
+        for &cell in &cells {
             if let Cell::Var(r) = cell {
                 free.insert(r);
             }
         }
+        if outputs.contains(&rep) {
+            templates.insert(rep, cells);
+        }
     }
-    free
+    Some(LeafPlan { free, templates })
 }
 
 /// The candidate values a free atom may take, smallest first: ε, then each
@@ -1072,5 +1085,27 @@ fn collect_chars(
                 stack.push(a);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn leaf_rechecks_deadline_after_search_entry() {
+        let try_empty = |budget: &SearchBudget| {
+            let ctx = Ctx {
+                budget,
+                nodes: 1,
+                skolem_names: 0,
+                orig_equalities: &[],
+                orig_disequalities: &[],
+                orig_symbols: Vec::new(),
+            };
+            try_model(&ctx, &mut TermArena::new(), &Classes::new(&[]), &[])
+        };
+        assert!(try_empty(&SearchBudget::new(10)).is_some());
+        assert!(try_empty(&SearchBudget::with_deadline(10, Instant::now())).is_none());
     }
 }
