@@ -6564,7 +6564,7 @@ fn parse_command<'a>(
         .ok_or_else(|| SmtError::Syntax("empty command".to_owned()))?;
     match head {
         "set-logic" | "set-info" | "set-option" | "echo" => {
-            parse_metadata_command(script, items, head)?
+            parse_metadata_command(script, items, head)?;
         }
         // Output/query commands: accepted as no-ops at parse time. The core is
         // produced by the solver (`solve_smtlib_unsat_core`), the model by the
