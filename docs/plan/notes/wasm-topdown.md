@@ -1649,3 +1649,18 @@ values, positive and rejected original-term replay, and format/width/admission
 declines. Aggregate prospective count is29226 (previous29171 plus55). Both changed
 JavaScript modules pass node --check. These are prepared cases, not executed WASM
 evidence; actual debug/release builds and runtime execution remain pending.
+
+### Conversion validation started; older broad gate terminal
+
+Stable validation checkout fast-forwarded c9f5b690b to be61e6f42 after previous
+frame jobs closed. Product snapshot2449 files retained at
+/var/tmp/axeyum-wasm-fp-conversion-runtime-v1-product-sources.json. Release WASM
+build/target Clippy driver5070 started against that immutable source frame; no
+pass claimed. Merge hygiene driver62214 is still running.
+
+Older core gate73396 is terminal exit1: workspace solver suite2010 passed and
+one failed, check_qf_uf_with_config_is_bounded_by_timeout. The generous600-second
+case returned Unknown(boolean skeleton undecided) instead of expected Unsat.
+This is a failed gate, not evidence of an incorrect SAT/UNSAT verdict. Cause is
+not established. Kernel2654 pass/1ignored remains a completed subresult; later
+frontdoor/frontier/ledger stages did not run after the workspace failure.
