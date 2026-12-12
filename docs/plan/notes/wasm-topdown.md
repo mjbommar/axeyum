@@ -2621,3 +2621,36 @@ MSRV target check52903 terminal0,log
 `/var/tmp/axeyum-wasm-export-msrv-1.88-target-v1.log`:explicit Cargo/rustc1.88
 versions,locked/offline check -p axeyum-wasm --target wasm32-unknown-unknown,
 2m56s. This is target typechecking,not runtime/tests/full-workspace MSRV.
+
+### Export portable/wire checkpoint complete, 2026-12-12
+
+Wire74479 terminal0 at frozen e81a1d04c:4 focused baselines,6 mutants,20build/run
+calls. Every mutant builds and kills exactly1 selected regression. Independent
+three-file baseline/individual-edit identities,log hashes,exit/population/death
+classification audit PASS:
+`/var/tmp/axeyum-wasm-export-wire-controls-v1-independent-audit.json`.
+Partial5-of6 audit retained separately with complete=false;final covers6of6.
+
+Validation tree then fast-forwarded e81->4a9697b89. Selected product comparison
+proves only scripts/wasm-query-cases.mjs changed (exact catalog5,not weakened).
+Merge hygiene10783 terminal0,available checks PASS;shape duplicate binary absent,
+kernel projection unavailable. Pinned recount exit2,no array subject,not a pass.
+V2 debug55752/release64871 builds and target Clippy terminal0;cached unchanged
+Rust product files,0.50/0.41s builds and0.36/0.27s Clippy.
+
+Debug runtime92119 terminal0;release runtime23008 terminal0. Each actual
+29924Node+29924Chromium+430playground assertions PASS,logs/receipts under
+`/var/tmp/axeyum-wasm-export-runtime-{debug,release}-v2`. Raw WASM copies retained
+in portable cache export-runtime-{debug,release}-v2-retained;both generated
+glue targets hashed before/after stages. Debug restored measured e0a9 strings
+package,release installs only locally measured4a9697 package. No deployment.
+
+Independent audit PASS:
+`/var/tmp/axeyum-wasm-export-runtime-independent-audit-v2.json`:2491selected
+product/37runtime source hashes plus aggregate,source revision,raws,Node/web
+glue,controller/stage-log hashes,exits/exact counts,debug prior-package backup
+and installed release package. Audit count/status parser also positive1 and
+negative2 refusals verified (incidental expected number and failed status),
+receipt `/var/tmp/axeyum-wasm-export-runtime-count-controls-v2.json`.
+Native389/binding332 semantic tests and isolated controls remain separately
+scoped. No universal theorem,interoperability,full migration or percentage claim.

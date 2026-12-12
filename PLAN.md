@@ -113,43 +113,41 @@ first. Otherwise work runs in five tracks; within a track, take the first
 unblocked item. Tracks may run in parallel, one lane per item.
 
 **WIP, 2026-12-12.** Full migration across all27 provider roles remains active.
-Active implementation:wasm-smtlib-export-2026-12-12(branch agent/wasm/smtlib-export-2026-12-12).
-Frozen gate source:wasm-topdown-implementation-2026-12-11 atcf60f7a62.
-Portable validation:wasm-fp-arithmetic-ops-2026-12-11 ate81a1d04c,frozen.
+Implementation:wasm-smtlib-export-2026-12-12,branch agent/wasm/smtlib-export-2026-12-12.
+Portable validation:wasm-fp-arithmetic-ops-2026-12-11,frozen4a9697b89.
+Old workspace gate:wasm-topdown-implementation-2026-12-11 atcf60f7a62.
 
-ADR7440:new query_json export_smtlib exports complete original typed query,
-assertions+assumptions,digest/roles and canonical symbol/function/sort mappings.
-Native identities survive same-name user/internal namespaces. ALL header;
-serialization only,no verdict or kernel admission. Typed input has no quantifier/
-datatype builders; arbitrary native writer semantics remain unverified.
-Native SMT389 and binding332 PASS. Native16 Boolean interpretations preserve
-model semantics. Binding v1 330pass/1fail assumed parser assertion count1 for
-Seq declaration; parser adds canonical well-formedness fact. Test now verifies
-source syntax count1 and exact packed assertion count2; v2 all332PASS.
-Clippy v2/v3 all-target PASS. Shared export module65 focused Node checks PASS on actual debug artifact.
-Portable debug build+target Clippy PASS. Full debug v1 Node FAILED at older
-4-method catalog expectation;exact 5-method expectation fixed in active tree,
-count unchanged. V2 frame prepared at4a9697b89;release build18631 PASS,wire74479 live.
-Rust1.88 WASM target check52903 PASS;broader MSRV gates remain separate.
-Preexecution2491 selected product/37runtime hashes,expected29924+430UI per profile.
-Merge hygiene available checks PASS;kernel checks skipped/unanswerable,pins no subject.
+ADR7440 query_json export_smtlib:complete original typed query,assertions and
+assumptions,digest/roles,canonical symbol/function/sort maps and resource caps.
+ALL header;serialization only,no verdict/kernel admission. Same-name native
+identities preserved;native16 Boolean model interpretations replay correctly.
+Native SMT389,binding332 and all-target Clippy PASS. Rust1.88 WASM target check
+PASS(typechecking only). Arbitrary native quantifier/datatype writer semantics
+remain unverified;current typed source has no such builders.
 
-Native admission cf60:SMT387,Clippy,binding328 PASS. Ten isolated guard controls
-42153 terminal0,26build/run logs; each focused mutant kills1. Independent exact
-source/edit/log/population audit PASS atcf60. Canonical/wire controls still next.
-Logical resource accounts,not allocator/time guarantees. Earlier native export
-checkpoints0f0981645/761b6b2fe/a11f10658/87f39889e recorded in notes.
+Export portable v2 at4a9697b89:debug/release builds+target Clippy PASS;each
+29924Node/Chromium+430UI PASS. Independent2491selected product/37runtime file,
+aggregate/raw/both-glue/controller/stage-log/exit/count/package audit PASS.
+Debug restored prior measured package;release installed local measured package.
+First debug v1 failed stale4-method catalog;exact5-method fixture corrected,
+only selected product change;count unchanged. Failed logs retained.
+No push/deployment claim.
 
-Measured strings e0a9:debug/release each29859Node/Chromium+430UI PASS;
-independent2486 product/36runtime audit PASS. Earlier FP/model frames in notes.
-Required frontdoor suites158PASS; release solver2012+frontier12 PASS historical
-frames. Driver20358 later full2012PASS285.03s,workspace release still compiling
-in frozen old tree; newer canonical/wire source not covered. Earlier8G OOM and
-parallel policy failure remain historical unresolved limitations.
+Six isolated wire/canonical controls74479 terminal0,20build/run calls;each
+selected mutant kills1. Independent three-file source/edit/log/population audit
+PASS ate81a1d04c. Native admission cf60 ten guard controls similarly audited;
+Budget/Output core byte-identical ate81. Logical accounts,not heap/time caps.
+Merge hygiene available checks PASS;shape binary absent,kernel projection not
+answerable,pinned recount no subject(exit2). All scope limitations kept in notes.
 
-Next:freeze/export portable builds+runtimes+independent audits and wire controls;
-remaining sorts/transforms/kernel/CAS/consumers and integration. Workspace/MSRV/
-fact replay/final gates incomplete. No push/deployment/full parity/percent claim.
+Earlier strings/FP/model frames recorded in notes. Required frontdoor158PASS;
+release full solver2012+frontier12PASS historical scopes. Driver20358 later
+full2012PASS285.03s,workspace release still active in old tree;new wire source
+not covered. Earlier8G OOM/parallel-policy failure remain unresolved historical
+limitations. Full workspace/MSRV/fact replay/final integration gates incomplete.
+
+Next:remaining typed sorts/sequences/arrays,transforms and lifting,kernel/CAS/
+consumers and final gates. No whole-stack parity or coverage-percent claim.
 [Evidence](docs/plan/notes/wasm-topdown.md).
 
 **Rules-as-code (`WIP`, rules-as-code, 2026-11-09).** 18 U.S.C. § 1030 is lifted
