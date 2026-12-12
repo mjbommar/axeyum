@@ -11,7 +11,9 @@ preserves source63 and declines64+. Focused12/FP Clippy PASS; full78 suite24168
 PASS. ADR5940. fp_to_bit_vector and automatic shared completion registration
 implemented;313 binding/Clippy PASS, including valid-width resource fixtures.
 ADR6040. Shared80 runtime assertions added; syntax PASS, prospective29447
-(29367+80),UI430. Portable validation pending; keys/digest/model replay covered.
+(29367+80),UI430. Validation ff543b:release85464/debug60940 builds running;
+authority32 runtime files fixed. Isolated native controls84195 and binding
+controls2249 running. Keys/digest/model replay covered; no portable pass yet.
 
 Frozen08d named-model frame:308 binding tests/Clippy PASS; compiled/listed/
 executed population and2449 source hashes audited. Function signatures derive
