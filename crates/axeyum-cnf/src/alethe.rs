@@ -49,6 +49,60 @@ pub enum AletheTerm {
 }
 
 impl AletheTerm {
+    /// Whether one shift-add multiplier expansion fits the shared Alethe
+    /// tree budget. This is an admission check only. The producer and
+    /// checker still construct and verify the step separately.
+    #[must_use]
+    pub fn multiplier_fits(&self, other: &Self, width: usize) -> bool {
+        // Count the actual expanded result, including cloned operands.
+        // Even one-node inputs exceed this bound by width 10. The small
+        // width guard also bounds scratch space before allocating vectors.
+        const LIMIT: usize = 100_000;
+        fn nodes(root: &AletheTerm) -> usize {
+            let mut stack = vec![root];
+            let mut total = 0;
+            while let Some(term) = stack.pop() {
+                total += 1;
+                if let AletheTerm::App(_, args) | AletheTerm::Indexed { args, .. } = term {
+                    if args.len() > LIMIT - total - stack.len() {
+                        return LIMIT + 1;
+                    }
+                    stack.extend(args);
+                }
+            }
+            total
+        }
+        fn bits(term: &AletheTerm, width: usize) -> Option<Vec<usize>> {
+            if let AletheTerm::App(head, args) = term
+                && head == "@bbterm"
+            {
+                return (args.len() == width).then(|| args.iter().map(nodes).collect());
+            }
+            Some(vec![1 + nodes(term); width])
+        }
+        if !(1..=9).contains(&width) {
+            return false;
+        }
+        let (Some(x), Some(y)) = (bits(self, width), bits(other, width)) else {
+            return false;
+        };
+        let mut row: Vec<_> = x.iter().map(|n| 1 + n + y[0]).collect();
+        for j in 1..width {
+            let mut carry = 1;
+            for i in j..width {
+                // xor(xor(previous, shift), carry). The next carry has
+                // four gates and duplicates both previous and shift.
+                let pair = row[i] + 1 + x[i - j] + y[j];
+                row[i] = 2 + pair + carry;
+                if row[i] > LIMIT {
+                    return false;
+                }
+                carry += 4 + 2 * pair;
+            }
+        }
+        row.iter().sum::<usize>() <= LIMIT
+    }
+
     /// A canonical s-expression key (used to map a term to a `CnfVar` in the
     /// resolution entailment check, so structurally-equal terms share a
     /// variable).
@@ -2328,6 +2382,9 @@ fn shift_add_multiplier_bits(
     y: &AletheTerm,
     size: usize,
 ) -> Option<Vec<AletheTerm>> {
+    if !x.multiplier_fits(y, size) {
+        return None;
+    }
     let xb = build_term_vec(x, size)?;
     let yb = build_term_vec(y, size)?;
     let f = || bool_const(false);
@@ -2840,6 +2897,19 @@ fn cnf_lit(var_of: &BTreeMap<String, CnfVar>, lit: &AletheLit) -> CnfLit {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn multiplier_budget_counts_cloned_operands_before_reconstruction() {
+        let x = AletheTerm::Const("x".into());
+        assert!(x.multiplier_fits(&x, 8));
+        assert!(!x.multiplier_fits(&x, 9));
+        let nested = AletheTerm::App("bvnot".into(), vec![x.clone()]);
+        let large = AletheTerm::App("bvnot".into(), vec![nested]);
+        assert!(!large.multiplier_fits(&large, 8));
+        let product = AletheTerm::App("bvmul".into(), vec![x.clone(), x.clone()]);
+        let forged = AletheTerm::App("@bbterm".into(), vec![x; 65]);
+        assert!(!super::check_bitblast_mult(&product, &forged));
+    }
+
     use super::{
         AletheClause, AletheCommand, AletheError, AletheLit, AletheTerm, CARCARA_CHECKED_RULES,
         check_alethe, check_alethe_with, is_carcara_checked_rule, lrat_to_alethe,

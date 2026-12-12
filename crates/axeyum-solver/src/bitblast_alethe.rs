@@ -256,7 +256,7 @@ fn predicate_step(rule: &str, lhs: AletheTerm, result: AletheTerm, step_id: &str
 /// - **`bvcomp`** (1-bit BV → `(= (bvcomp x y) (@bbterm <bool>))`): the same
 ///   per-bit AND, wrapped in `@bbterm`; rule `bitblast_comp`.
 /// - **`bvmul`** (`n`-ary, left fold via the shift-add multiplier): rule
-///   `bitblast_mult`. Width-1 yields `(@bbterm (and y0 x0))`.
+///   `bitblast_mult`. Declines when a fold exceeds the expanded tree budget. Width-1 yields `(@bbterm (and y0 x0))`.
 /// - **`extract`** (`((_ extract i j) x)` → bits `j..=i` of `x`): rule
 ///   `bitblast_extract`.
 /// - **`concat`** (`(concat a b)` with `a` high): the low operand's bits first,
@@ -478,6 +478,9 @@ fn mult_step(
     let (first, rest) = rendered_args.split_first()?;
     let mut acc = first.clone();
     for y in rest {
+        if !acc.multiplier_fits(y, width) {
+            return None;
+        }
         let bits = shift_add_multiplier_bits(&acc, y, width);
         acc = AletheTerm::App("@bbterm".to_owned(), bits);
     }
@@ -900,6 +903,15 @@ mod tests {
             panic!("expected bbterm app");
         };
         assert_eq!(&bbterm_args[0], &expected_bit);
+    }
+
+    #[test]
+    fn wide_multiplier_declines_before_building_the_tree() {
+        let mut arena = TermArena::new();
+        let a = bv_var(&mut arena, "a", 65);
+        let b = bv_var(&mut arena, "b", 65);
+        let prod = arena.bv_mul(a, b).unwrap();
+        assert!(bitblast_step(&arena, prod, "s").is_none());
     }
 
     #[test]
