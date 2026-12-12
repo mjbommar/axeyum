@@ -1664,3 +1664,44 @@ then rejects an altered name, a dropped name and an injected verdict for
 each. A repeated-attempt fixture checks both meanings of `backend`. These
 synthetic checks exercise the consumer. They provide no evidence that the
 solver reached a particular refusal or correctly rejected a candidate.
+
+## Integrated A, B and C release at a9534e8ed
+
+The tested merge on `main` contains A at `59dcc7761`, B at
+`ea83e42f5` and C at `d1a6f7ae6`. The integrated push passed its
+repository gate and the 36 Python review-tool tests passed.
+The [fresh release archive](../../../bench-results/solver-review-c/joint/stack-abc.jsonl.gz)
+contains all 221 paths, with four trace-off/on/on/off trials per path,
+a 3 s solver parameter and a 60 s worker watchdog. Run
+`python3 scripts/solver-review-pairs.py` to reproduce. All 221 blocks
+passed strict structural validation. The driver returned exit 1 for
+the 55 error-class inputs, consistent with its worker policy.
+
+The archive contains 57 flat SAT replays, seven source-word SAT
+replays, 88 UNSAT without checks in this driver, 14 unknown and 55
+errors. Compare with the previous complete archive using the
+[feedback report](../../../bench-results/solver-review-c/joint/stack-abc-feedback.json).
+No opposite verdict or replay failure appeared. The only decision
+gain is the previously unstable `bug615`, from unknown to a source-word
+replayed SAT. Four matched trials establish the behavior in this
+run. The earlier unstable runs preclude attributing the gain to a
+specific change. The [outcome table](../../../bench-results/solver-review-c/joint/stack-abc-outcomes.tsv)
+reports route and reason coverage for the integrated execution.
+
+Trace-off PAR-2 averaged 1,955.2 ms on the previous archive and
+1,908.4 ms on the integrated run, including unchecked decisions.
+The corresponding observed p95 solve times were 993.2 and 600.9 ms.
+These observations came from distinct runs on shared hardware.
+They justify another paired comparison, with no speed attribution to a
+particular lane or launch policy. The inputs were used for development
+and contain zero human preferences.
+
+The [family table](../../../bench-results/solver-review-c/joint/stack-abc.tsv)
+combines the paired solve measurements with
+[a separate RSS repeat](../../../bench-results/solver-review-c/joint/stack-abc-rss.jsonl.gz)
+of the identical executable. All 221 repeat categories matched.
+Maximum worker RSS was 81,796 KiB on the array/BV case
+`issue8106_2`. Traced p95 solve time was 643.7 ms. Mean traced minus
+untraced solve time was −0.67 ms, so the run does not resolve the
+cost of instrumentation. RSS measures a whole worker and cannot
+identify the stage with the highest allocation.
