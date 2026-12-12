@@ -36,7 +36,7 @@
 //! (`UnsatProof::recheck`: re-parse the DIMACS + DRAT/LRAT and re-derive the
 //! empty clause), which is exactly what an external `drat-trim` would do.
 //!
-//! `arena=ok` is the second, broader re-validation: [`axeyum_solver::Evidence::check`]
+//! `arena=ok` is the broader [`axeyum_solver::Evidence::check_smtlib_outcome`] check
 //! against a **fresh parse of the original file**. Most certificate kinds have no
 //! serialized form, so `recheck` can only say `na` for them — the `QF_BV` board shows
 //! the gap as `certified 70.8 %` against `re-checked (text-only) 60.0 %`. Those

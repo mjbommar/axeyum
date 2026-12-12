@@ -4562,8 +4562,7 @@ mod run {
             args,
             file,
             &source_hash,
-            &script.arena,
-            &script.assertions,
+            &script,
             primary_solve.solve.outcome,
         );
         accumulate_end_to_end(&end_to_end, &name, summary);
@@ -4590,6 +4589,11 @@ mod run {
             "model_lift_ms": duration_ms(stats.model_lift),
             "model_replay_ms": duration_ms_f64(primary_solve.solve.model_replay),
             "unsat_proof_replay": proof_replay_status(&primary_solve.solve, args.prove_unsat),
+            "unsat_proof_replay_subject": if script.uses_bounded_strings {
+                "bounded-string-encoding"
+            } else {
+                "backend-query"
+            },
             "unsat_proof_replay_ms": proof_replay_duration(&primary_solve.solve)
                 .map(duration_ms_f64),
             "end_to_end_unsat": end_to_end_record(&end_to_end, args),
@@ -4676,15 +4680,8 @@ mod run {
             }
         };
         match parse_script(&text) {
-            Ok(s) => {
-                // Soundness guard: never report a real verdict for a benchmark the
-                // slice-parser could not faithfully represent. The harness solves the
-                // *flat* `assertions` view; if the script's actual decision query
-                // includes inline assumptions, or the file plainly carries constraints
-                // the flat view dropped, solving the flat view would answer a
-                // *different* (often vacuously satisfiable) problem and could
-                // false-alarm against `:status` — see [`under_parsed_reason`].
-                if let Some(reason) = under_parsed_reason(&s, &text) {
+            Ok(mut s) => {
+                if let Err(reason) = prepare_benchmark_query(&mut s, &text) {
                     summary.unsupported += 1;
                     return Err(json!({
                         "file": name,
@@ -4737,65 +4734,52 @@ mod run {
         }
     }
 
-    /// Detects a benchmark the slice-parser under-represented, so the harness can
-    /// mark it `unsupported` instead of reporting a (possibly vacuous) verdict that
-    /// would silently solve a *different* problem than the source asked — and could
-    /// false-alarm against `:status` or, worse, hide a real disagreement. Returns
-    /// `Some(reason)` when under-parsed, `None` when the flat assertion view is a
-    /// faithful encoding of the script's decision query.
-    ///
-    /// Two cases are detected (the minimum the course-correction calls out):
-    ///
-    /// 1. **`check-sat-assuming` with inline assumptions.** The flat `assertions`
-    ///    view omits the per-`check-sat` assumption literals, so solving it answers a
-    ///    strictly weaker query. (An *empty* assumption list is equivalent to
-    ///    `check-sat`, so it is not flagged.)
-    /// 2. **Zero assertions parsed from a non-trivial file.** The flat view is empty,
-    ///    yet the raw source contains an `assert`/`constraint`/`check-sat-assuming`
-    ///    token — i.e. constraints the slice could not represent were dropped, and
-    ///    solving "no constraints" is a vacuous `sat`.
-    fn under_parsed_reason(script: &Script, text: &str) -> Option<String> {
-        // T-B.4d word-first fallback: the flat view is empty because the bounded
-        // encoder declined at parse, but a word-problem side channel carries the
-        // constraints FAITHFULLY — either the flat top-level-conjunction
-        // `word_problem`, or (the disjunctive `str002` census shape, P1.5b) the
-        // Boolean-structured `word_skeleton`. `run_one` decides such a script via the
-        // word / online CDCL(T) string routes (never the vacuous flat view) under the
-        // SAME condition, so it is not under-parsed. Mirrors the dispatch guard in
-        // `run_one`.
-        if script.word_only_fallback.is_some()
-            && (script.word_problem.is_some() || !script.word_skeleton.is_empty())
+    /// Select one decision subject before shape measurement, rewriting,
+    /// slicing and replay. Keep the flat fast path for plain benchmarks.
+    pub(super) fn prepare_benchmark_query(script: &mut Script, text: &str) -> Result<(), String> {
+        if script.check_sats > 1 {
+            return Err("multiple checks require a session benchmark".to_owned());
+        }
+        let mut checked = false;
+        let mut needs_stack = false;
+        for command in &script.commands {
+            match command {
+                ScriptCommand::Push(_) | ScriptCommand::Pop(_) | ScriptCommand::ResetAssertions => {
+                    needs_stack = true;
+                }
+                ScriptCommand::CheckSatAssuming(_) => {
+                    needs_stack = true;
+                    checked = true;
+                }
+                ScriptCommand::CheckSat => checked = true,
+                ScriptCommand::Assert(_) if checked => needs_stack = true,
+                _ => {}
+            }
+        }
+        if script.word_only_fallback.is_some() {
+            if !needs_stack && (script.word_problem.is_some() || !script.word_skeleton.is_empty()) {
+                return Ok(());
+            }
+            return Err("no faithful single word query for this script".to_owned());
+        }
+        // Check the raw view before projecting away popped assertions. A
+        // genuinely empty active set after pop/reset is a valid SAT query.
+        if script.assertions.is_empty()
+            && (text.contains("(assert") || text.contains("(constraint"))
         {
-            return None;
+            return Err("constraint text yielded no parsed assertions".to_owned());
         }
-        if script.commands.iter().any(|cmd| {
-            matches!(cmd, ScriptCommand::CheckSatAssuming(assumptions) if !assumptions.is_empty())
-        }) {
-            return Some(
-                "check-sat-assuming with inline assumptions not represented by the flat \
-                 assertion view; solving it would answer a weaker query"
-                    .to_owned(),
-            );
+        if needs_stack {
+            if script.uses_bounded_strings {
+                return Err("scoped string queries require the string session route".to_owned());
+            }
+            let (assertions, names) =
+                axeyum_solver::smtlib::smtlib_query_assertions_with_names(script)
+                    .map_err(|err| err.to_string())?;
+            script.assertions = assertions;
+            script.assertion_names = names;
         }
-        if script.assertions.is_empty() && source_has_constraints(text) {
-            return Some(
-                "0 assertions parsed from a file containing assert/constraint text; the \
-                 slice-parser dropped constraints — solving the empty problem would be a \
-                 vacuous verdict"
-                    .to_owned(),
-            );
-        }
-        None
-    }
-
-    /// Whether the raw SMT-LIB source carries any constraint-bearing token. A coarse
-    /// substring scan is deliberate: the goal is only to distinguish a genuinely
-    /// empty benchmark (no constraints, where an empty assertion view is faithful)
-    /// from one whose constraints the parser silently dropped.
-    fn source_has_constraints(text: &str) -> bool {
-        text.contains("(assert")
-            || text.contains("(constraint")
-            || text.contains("check-sat-assuming")
+        Ok(())
     }
 
     struct RewriteRun {
@@ -5725,8 +5709,7 @@ mod run {
         args: &Args,
         file: &Path,
         source_hash: &str,
-        arena: &TermArena,
-        assertions: &[TermId],
+        script: &Script,
         outcome: &str,
     ) -> EndToEndRecord {
         if !args.certify_end_to_end_unsat {
@@ -5750,6 +5733,14 @@ mod run {
             .end_to_end_deadline_ms
             .expect("validated end-to-end certification has a deadline");
         let started = Instant::now();
+        if script.uses_bounded_strings || script.word_only_fallback.is_some() {
+            return EndToEndRecord {
+                status: EndToEndStatus::NotCertified,
+                elapsed: Some(started.elapsed()),
+                detail: Some("a BV certificate cannot establish a source string query".to_owned()),
+                hard_timeout: false,
+            };
+        }
         if let Some(process_timeout_ms) = args.end_to_end_process_timeout_ms {
             let isolated = certify_file_isolated(
                 file,
@@ -5774,7 +5765,11 @@ mod run {
             };
         }
         let deadline = started + Duration::from_millis(deadline_ms);
-        let result = certify_qf_bv_unsat_end_to_end_within(arena, assertions, Some(deadline));
+        let result = certify_qf_bv_unsat_end_to_end_within(
+            &script.arena,
+            &script.assertions,
+            Some(deadline),
+        );
         let (status, detail) = match result {
             Ok(outcome @ EndToEndUnsatOutcome::Certified { .. }) => match outcome.recheck() {
                 Ok(true) => (EndToEndStatus::Certified, None),
@@ -9495,60 +9490,33 @@ mod run {
         }
 
         #[test]
-        fn under_parse_guard_flags_check_sat_assuming_with_assumptions() {
-            // A `check-sat-assuming` with an inline assumption: the flat assertion
-            // view omits it, so the harness must NOT report a real verdict.
-            let text = "\
-                (set-logic QF_UF)\n\
-                (declare-const p Bool)\n\
-                (assert (or p (not p)))\n\
-                (check-sat-assuming (p))\n";
-            let script = parse_script(text).expect("parses");
-            let reason = under_parsed_reason(&script, text);
-            assert!(
-                reason.is_some_and(|r| r.contains("check-sat-assuming")),
-                "inline-assumption check-sat-assuming must be flagged unsupported",
-            );
+        fn benchmark_uses_active_query_before_rewriting_and_replay() {
+            for (commands, expected) in [
+                ("(assert p)(check-sat-assuming ((not p)))", 2),
+                ("(check-sat-assuming (p))", 1),
+                ("(check-sat-assuming ())", 0),
+                ("(assert p)(check-sat)(assert (not p))", 1),
+                ("(push 1)(assert p)(pop 1)(check-sat)", 0),
+                ("(assert p)(reset-assertions)(check-sat)", 0),
+                ("(check-sat)", 0),
+            ] {
+                let text = format!("(set-logic QF_UF)(declare-const p Bool){commands}");
+                let mut script = parse_script(&text).unwrap();
+                let active = axeyum_solver::smtlib::smtlib_query_assertions(&script).unwrap();
+                prepare_benchmark_query(&mut script, &text).unwrap();
+                assert_eq!(script.assertions, active);
+                assert_eq!(script.assertion_names.len(), expected);
+                assert_eq!(script.assertions.len(), expected);
+            }
         }
 
         #[test]
-        fn under_parse_guard_allows_plain_check_sat_assuming_empty() {
-            // An *empty* assumption list is equivalent to `check-sat`; not flagged.
-            let text = "\
-                (set-logic QF_UF)\n\
-                (declare-const p Bool)\n\
-                (assert p)\n\
-                (check-sat-assuming ())\n";
-            let script = parse_script(text).expect("parses");
-            assert!(
-                under_parsed_reason(&script, text).is_none(),
-                "empty check-sat-assuming is faithful and must not be flagged",
-            );
-        }
-
-        #[test]
-        fn under_parse_guard_flags_zero_assertions_from_constraint_text() {
-            // If the flat view is empty but the source plainly carries an assert,
-            // constraints were dropped — solving "nothing" is a vacuous verdict.
-            let text = "(assert true)";
-            // Build a Script that parsed no assertions but whose source has `assert`.
-            let mut script = Script::default();
-            script.assertions.clear();
-            assert!(
-                under_parsed_reason(&script, text).is_some(),
-                "0 parsed assertions over constraint-bearing text must be flagged",
-            );
-        }
-
-        #[test]
-        fn under_parse_guard_allows_genuinely_empty_benchmark() {
-            // A truly empty benchmark (no constraints) is faithfully empty.
-            let text = "(set-logic QF_UF)\n(check-sat)\n";
-            let script = parse_script(text).expect("parses");
-            assert!(
-                under_parsed_reason(&script, text).is_none(),
-                "a constraint-free benchmark must not be flagged",
-            );
+        fn benchmark_declines_ambiguous_or_missing_subjects() {
+            assert!(prepare_benchmark_query(&mut Script::default(), "(assert true)").is_err());
+            for text in ["(pop 1)(check-sat)", "(check-sat)(check-sat)"] {
+                let mut script = parse_script(text).unwrap();
+                assert!(prepare_benchmark_query(&mut script, text).is_err());
+            }
         }
 
         #[test]

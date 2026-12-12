@@ -15,7 +15,7 @@ use std::process::{Child, Command, ExitCode, Output, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use axeyum_smtlib::{ScriptCommand, parse_script};
+use axeyum_smtlib::parse_script;
 use axeyum_solver::{EndToEndUnsatOutcome, certify_qf_bv_unsat_end_to_end_within};
 use serde_json::{Value as JsonValue, json};
 use sha2::{Digest, Sha256};
@@ -148,25 +148,24 @@ fn worker_result(args: &[OsString]) -> WorkerResult {
         Ok(value) => value,
         Err(error) => return worker_error(format!("{} is not UTF-8: {error}", file.display())),
     };
-    let script = match parse_script(text) {
-        Ok(value) => value,
-        Err(error) => return worker_error(format!("parse {}: {error}", file.display())),
+    certify_text(text, deadline_ms)
+}
+
+fn certify_text(text: &str, deadline_ms: u64) -> WorkerResult {
+    let Some(deadline) = Instant::now().checked_add(Duration::from_millis(deadline_ms)) else {
+        return worker_error("unrepresentable worker deadline".to_owned());
     };
-    if script.commands.iter().any(|command| {
-        matches!(command, ScriptCommand::CheckSatAssuming(assumptions) if !assumptions.is_empty())
-    }) {
-        return worker_error(
-            "check-sat-assuming assumptions are not represented by the flat assertion view"
-                .to_owned(),
-        );
+    let mut script = match parse_script(text) {
+        Ok(value) => value,
+        Err(error) => return worker_error(format!("parse failed: {error}")),
+    };
+    if script.uses_bounded_strings || script.word_only_fallback.is_some() {
+        return worker_error("a BV certificate cannot establish a source string query".to_owned());
     }
-    if script.assertions.is_empty() && source_has_constraints(text) {
-        return worker_error(
-            "flat assertion view is empty despite constraint-bearing source text".to_owned(),
-        );
+    if let Err(reason) = crate::run::prepare_benchmark_query(&mut script, text) {
+        return worker_error(reason);
     }
 
-    let deadline = Instant::now() + Duration::from_millis(deadline_ms);
     match certify_qf_bv_unsat_end_to_end_within(&script.arena, &script.assertions, Some(deadline)) {
         Ok(outcome @ EndToEndUnsatOutcome::Certified { .. }) => match outcome.recheck() {
             Ok(true) => WorkerResult {
@@ -270,10 +269,6 @@ fn parse_worker_output(output: &Output) -> IsolatedResult {
     }
 }
 
-fn source_has_constraints(text: &str) -> bool {
-    text.contains("(assert") || text.contains("(constraint") || text.contains("check-sat-assuming")
-}
-
 fn content_hash(bytes: &[u8]) -> String {
     const HEX: &[u8; 16] = b"0123456789abcdef";
     let digest = Sha256::digest(bytes);
@@ -319,6 +314,26 @@ fn isolated_error(detail: String) -> IsolatedResult {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn certification_uses_the_active_query() {
+        for (commands, status) in [
+            ("(check-sat)(assert (not p))", "satisfiable-contradiction"),
+            (
+                "(push 1)(assert (not p))(pop 1)(check-sat)",
+                "satisfiable-contradiction",
+            ),
+            ("(check-sat-assuming ((not p)))", "certified"),
+            ("(check-sat)(check-sat)", "error"),
+        ] {
+            let text = format!("(set-logic QF_BV)(declare-const p Bool)(assert p){commands}");
+            let result = certify_text(&text, 5000);
+            assert_eq!(result.status, status, "{text}");
+            assert_eq!(result.self_rechecked, status == "certified");
+        }
+        let string = r#"(set-logic QF_S)(declare-const x String)(assert (= x "a"))(check-sat)"#;
+        assert_eq!(certify_text(string, 5000).status, "error");
+    }
 
     #[test]
     fn certified_protocol_requires_explicit_self_recheck() {

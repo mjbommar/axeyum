@@ -1858,6 +1858,20 @@ pub fn smtlib_query_assertions(script: &Script) -> Result<Vec<TermId>, SolverErr
     Ok(smtlib_single_query(script)?.assertions)
 }
 
+/// Selects the same single active query as [`smtlib_query_assertions`],
+/// preserving the corresponding assertion names. One-shot assumptions
+/// are unnamed.
+///
+/// # Errors
+///
+/// Rejects source-only views, multiple checks and invalid scope pops.
+pub fn smtlib_query_assertions_with_names(
+    script: &Script,
+) -> Result<(Vec<TermId>, Vec<Option<String>>), SolverError> {
+    let query = smtlib_single_query(script)?;
+    Ok((query.assertions, query.assertion_names))
+}
+
 fn smtlib_single_query(script: &Script) -> Result<SmtLibSingleQuery, SolverError> {
     if script.word_only_fallback.is_some() {
         return Err(SolverError::Unsupported(
