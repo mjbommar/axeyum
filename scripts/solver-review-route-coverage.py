@@ -9,52 +9,81 @@ import csv
 import gzip
 import json
 from pathlib import Path
+import re
 import runpy
 import subprocess
 import sys
 
 
-def main(archive, dest):
+def validated_blocks(archive):
+    """Load one complete run. Never emit partial coverage for a bad archive."""
     pairs = runpy.run_path(str(Path(__file__).with_name("solver-review-pairs.py")))
     paths = subprocess.check_output(["git", "ls-files", "-z", "corpus/regression/*.smt2"]).decode().split("\0")[:-1]
-    inventory = subprocess.check_output([sys.executable, "scripts/solver-review-inventory.py"], text=True)
-    labels = {line.split("`")[1] for line in inventory.splitlines() if line.startswith("route\t")}
-    if len(paths) != 221 or not labels:
+    if len(paths) != 221:
         sys.exit("missing coverage population")
-    counts, files = defaultdict(Counter), defaultdict(set)
-    edges, via = Counter(), defaultdict(set)
+    blocks = []
     provenance = set()
     with gzip.open(archive, "rt") as src:
         for path, line in zip(paths, src, strict=True):
             r = json.loads(line)
-            provenance.add((r["revision"], r["binary_sha256"], r["jobs"], r["worker_timeout_s"]))
+            run = {key: r[key] for key in ("revision", "binary_sha256", "jobs", "worker_timeout_s")}
+            for key in ("platform", "rustc", "lock_sha256"):
+                if key in r:
+                    run[key] = r[key]
+            provenance.add(json.dumps(run, sort_keys=True))
+            if (not re.fullmatch("[0-9a-f]{40}", r["revision"])
+                    or not re.fullmatch("[0-9a-f]{64}", r["binary_sha256"])
+                    or r["jobs"] != pairs["JOBS"] or r["worker_timeout_s"] != 60
+                    or type(r["exit"]) is not int):
+                sys.exit(f"invalid provenance for {path}")
             if (r["path"] != path or r["sha256"] != pairs["digest"](path)
                     or pairs["audit"](path, r["sha256"], r["rows"]) != r["category"]
                     or r["exit"] != int(r["category"] not in {"sat-flat-passed", "unsat-unchecked", "unknown"})):
                 sys.exit(f"invalid archived block for {path}")
-            for trial in r["rows"][1:3]:
-                prev = "<start>"
-                decider = None
-                for step in trial["trace"]["attempts"]:
-                    name = step["route"]
-                    edges[prev, name] += 1
-                    via[prev, name].add(path)
-                    prev = name
-                    files[name].add(path)
-                    c = counts[name]
-                    c[step["outcome"]] += 1
-                    c["ns"] += step["elapsed_ns"]
-                    if step["outcome"] == "decided":
-                        decider = name
-                if decider is not None:
-                    counts[decider][trial["verdict"]] += 1
-                    if trial["flat_model_replay"] == "passed":
-                        counts[decider]["passed"] += 1
-                end = "<" + r["category"] + ">"
-                edges[prev, end] += 1
-                via[prev, end].add(path)
+            blocks.append(r)
     if len(provenance) != 1:
         sys.exit("mixed runs")
+    commit = blocks[0]["revision"]
+    subprocess.run(["git", "merge-base", "--is-ancestor", commit, "HEAD"], check=True)
+    subprocess.run(["git", "diff", "--quiet", commit, "--", "corpus/regression"], check=True)
+    if "lock_sha256" in blocks[0]:
+        from hashlib import sha256
+        lock = subprocess.check_output(["git", "show", commit + ":Cargo.lock"])
+        if sha256(lock).hexdigest() != blocks[0]["lock_sha256"]:
+            sys.exit("lockfile provenance mismatch")
+    return blocks
+
+
+def main(archive, dest):
+    inventory = subprocess.check_output([sys.executable, "scripts/solver-review-inventory.py"], text=True)
+    labels = {line.split("`")[1] for line in inventory.splitlines() if line.startswith("route\t")}
+    if not labels:
+        sys.exit("missing coverage population")
+    counts, files = defaultdict(Counter), defaultdict(set)
+    edges, via = Counter(), defaultdict(set)
+    for r in validated_blocks(archive):
+        path = r["path"]
+        for trial in r["rows"][1:3]:
+            prev = "<start>"
+            decider = None
+            for step in trial["trace"]["attempts"]:
+                name = step["route"]
+                edges[prev, name] += 1
+                via[prev, name].add(path)
+                prev = name
+                files[name].add(path)
+                c = counts[name]
+                c[step["outcome"]] += 1
+                c["ns"] += step["elapsed_ns"]
+                if step["outcome"] == "decided":
+                    decider = name
+            if decider is not None:
+                counts[decider][trial["verdict"]] += 1
+                if trial["flat_model_replay"] == "passed":
+                    counts[decider]["passed"] += 1
+            end = "<" + r["category"] + ">"
+            edges[prev, end] += 1
+            via[prev, end].add(path)
     with (dest / "routes.tsv").open("w") as output:
         write = csv.writer(output, delimiter="\t", lineterminator="\n").writerow
         keys = ("probe", "declined", "decided", "sat", "unsat", "passed", "ns")

@@ -89,3 +89,49 @@ class TrialBlocks(unittest.TestCase):
             self.rows[0]["reason"] = reason
             with self.assertRaises(ValueError):
                 self.check(self.rows)
+
+
+class FeedbackAudit(unittest.TestCase):
+    @staticmethod
+    def report(*runs):
+        summarize = runpy.run_path(str(Path(__file__).parents[1] / "solver-review-feedback.py"))["summarize"]
+        return summarize(runs)
+
+    def block(self, path="a", verdict="sat"):
+        category = "sat-flat-passed" if verdict == "sat" else "unsat-unchecked"
+        decision = dict(outcome="decided", route="qf-bv", verdict=verdict, elapsed_ns=3)
+        return dict(path=path, sha256="a"*64, category=category,
+                    rows=[dict(verdict=verdict, trace=dict(attempts=[decision])) for _ in range(4)])
+
+    def test_replay_is_never_a_preference(self):
+        result = self.report([self.block()], [self.block()])
+        self.assertFalse(result["training_approved"])
+        self.assertEqual(result["human_preferences"], 0)
+        self.assertEqual(result["counts"]["stable_single_route_replay"], 1)
+
+    def test_duplicate_content_never_counts_twice(self):
+        blocks = [self.block(), self.block("b")]
+        result = self.report(blocks, blocks)
+        self.assertEqual(result["distinct_inputs"], 1)
+        self.assertEqual(result["counts"]["always_replayed_sat"], 1)
+        self.assertEqual(result["counts"]["duplicate_input"], 1)
+        self.assertNotIn("stable_single_route_replay", result["counts"])
+
+    def test_contradictions_and_replay_failures_are_alarms(self):
+        result = self.report([self.block()], [self.block(verdict="unsat")])
+        self.assertEqual(result["counts"]["contradiction"], 1)
+        bad = self.block()
+        bad["category"] = "sat-flat-rejected"
+        result = self.report([self.block()], [bad])
+        self.assertEqual(result["counts"]["replay_failure"], 1)
+
+    def test_verifier_rejection_and_nested_decisions_are_visible(self):
+        other = self.block()
+        trail = other["rows"][1]["trace"]["attempts"]
+        trail.insert(0, dict(outcome="declined", route="early", reason="verifier-rejected"))
+        trail.append(dict(trail[-1], route="outer"))
+        result = self.report([self.block()], [other])
+        self.assertEqual(result["counts"]["verifier_rejection"], 1)
+        self.assertEqual(result["counts"]["decider_changed"], 1)
+        self.assertEqual(result["counts"]["nested_decisions"], 1)
+        self.assertNotIn("stable_single_route_replay", result["counts"])
