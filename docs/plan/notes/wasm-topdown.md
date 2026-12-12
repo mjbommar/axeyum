@@ -1630,3 +1630,13 @@ Arithmetic40d/c9 both debug/release29171 Node/29171 Chromium/430 UI PASS;
 independent2449 product/27 runtime source/artifact/log/package audit PASS and
 release restored. Combined /var/tmp/axeyum-wasm-fp-arithmetic-both-profile-independent-audit.json.
 These frames do not validate the newly added format-conversion slice.
+
+### Native conversion gate closes, 2026-12-11
+
+Current1bab full FP73/binding300 tests and all-target FP/WASM Clippy PASS.
+Independent compiled binary populations equal all successful executed names;
+current2449 product source hashes recorded with immutable head. Receipt:
+/var/tmp/axeyum-wasm-fp-conversion-native-v1-population-audit.json. This includes
+405 symbolic format-pair/mode structural cases and explicit peak/output shape
+checks. Conversion runtime and isolated controls remain next; no cross-frame
+claim from arithmetic29171 runtime evidence.

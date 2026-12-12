@@ -120,9 +120,9 @@ modes. Native to_fp now reserves both exponent widths, preserves source63 and
 declines source64+/target63+ before signed-constant helpers. Peak/source/target
 precision is separate from output precision; node/depth reservations precede
 construction. ADR5540 records contracts. Focused7/FP Clippy and full FP73 PASS.
-Four binding tests add405 format-pair/mode structural cases, exact bits,
-original positive/explicitly rejected replay and declines. Binding/Clippy53717
-running; no conversion WASM claim. Remainder/integer/Real/min-max still open.
+Binding300 tests/Clippy PASS, including405 structural format-pair/mode cases,
+exact bits, verified/rejected original replay and declines. Compiled populations
+73/300 independently audited. No conversion WASM claim. Remainder/integer/Real/min-max still open.
 Frozen40d/c9 arithmetic frame:71 FP/296 binding tests/all-target Clippy PASS;
 independent compiled population/source audit PASS. Two isolated rounding edits
 each kill exactly1 intended test within baseline5; exact-edit/log audits PASS.
