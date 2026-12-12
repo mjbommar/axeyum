@@ -11,8 +11,9 @@ evaluator wiring. Native IR150unit/existing120integration/query10 PASS; five
 function integration tests/native Clippy PASS. Actual wasm32 IR/query release
 build/Clippy PASS. Comparison-error suppression kills exactly one of five tests;
 independent source/log/population audit PASS. Checked table construction now validates all rows and normalizes numeric
-aliases/defaults; seven focused tests PASS. Constructor broad/target/control
-checks and function declaration/model wire are next. Other domains explicitly decline.
+aliases/defaults; IR/query287 tests+5doctests, native/target Clippy and wasm32
+release build PASS. One isolated row-typing control kills exactly one of seven
+tests. Function declaration/model wire is next. Other domains explicitly decline.
 This IR increment has not yet received full binding/package/browser gates.
 Prior algebraic-model code6d87: native binding266/Clippy PASS; actual debug and
 release wasm32 binding builds/Clippy PASS. Each profile:22087 Node checks,

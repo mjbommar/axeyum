@@ -1042,3 +1042,15 @@ The initial test build used nonexistent `Limits.max_work`; corrected to `work`,
 retaining v1 failure log. Broad/target/browser and isolated mutation validation
 of this constructor remain pending. Old kernel process809272 was confirmed live
 at elapsed3:07:45; its older frame is not current-source validation.
+
+Constructor verification: native IR/query 287 unit/integration tests plus five
+doctests PASS (`function-construction-v1-broad.log` in `/var/tmp/axeyum-wasm-*`).
+Actual wasm32 release build and target Clippy PASS (v1 portable/clippy logs).
+Isolated scratch result-typing control: baseline seven pass, removing the row
+result check kills exactly `admitted_construction_checks_even_rows_later_overridden`;
+receipt `/var/tmp/axeyum-wasm-function-construction-controls-v1-receipt.json`.
+Native all-target Clippy initially declined test field reassignment; replaced it
+with equivalent struct initialization. Final native all-target Clippy and seven
+focused tests PASS (v2-native-clippy/v4 logs). Product code is unchanged from
+1dccad121 during this verification. Function-model wire and binding/browser
+refresh remain outstanding. These finite checks do not establish full migration.

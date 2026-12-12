@@ -211,8 +211,10 @@ fn admitted_construction_checks_even_rows_later_overridden() {
         ),
         Err(IrError::SortsDiffer(..))
     ));
-    let mut limits = Limits::default();
-    limits.work = 0;
+    let limits = Limits {
+        work: 0,
+        ..Limits::default()
+    };
     assert!(matches!(
         FuncValue::from_scalar_entries_admitted(
             &[Sort::Bool],
