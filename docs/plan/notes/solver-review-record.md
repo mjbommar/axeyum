@@ -1,7 +1,7 @@
 # Solver review record
 
 Work in progress against [the full checklist](solver-review-checklist.md).
-Baseline `74c93d269`, solver through `eb25251fb`. The inventory is a work queue.
+Baseline `74c93d269`, solver through `20c0cbec1`. The inventory is a work queue.
 No whole-system ranking or held-out evaluation has taken place.
 
 ## Scope and coverage
@@ -22,7 +22,7 @@ The independent section 11 snippet also returned 27 crates and 2,351 baseline fi
 | UnknownKind | 7/7 | 0/7 |
 | BitLoweringMode | 3/3 | 3/3 |
 | ModelPreference | 3/3 | 3/3 |
-| RouteOutcome | 3/3 | 0/3 |
+| RouteOutcome | 3/3 | 3/3 |
 | DeclineReason | 6/6 | 0/6 |
 | Budget | 10/10 | 0/10 |
 | VerifierRejected | 11/11 | 0/11 |
@@ -1339,7 +1339,17 @@ write errors or other in-memory exporters. The three explicitly requested
 release tests passed in 122.85 s (conjunctive), 32.46 s (instance set) and
 2.94 s (negated existential). Those checks cover the Rust kernel.
 Independent Lean 4.34.0-rc1 and 4.32.1 each timed out after 600 seconds on
-the smaller conjunctive file. Neither produced an external acceptance.
+the smaller conjunctive file. Neither initial run completed.
+A longer run with pinned Lean exposed a deterministic isDefEq limit at
+line 54. The first 55 lines failed at 200,000 heartbeats and passed at
+two million and twenty million. The original 61,313,381-byte module
+subsequently passed pinned Lean at twenty million, four threads and
+a 65,536 KiB thread stack. It took 1,271.48 seconds and 14,325,744 KiB
+peak RSS. The exit status was zero with one definition-style warning.
+The printed axiom footprint contains the two BV values, the source
+hypothesis and excluded middle. This is a conditional refutation.
+See the external follow-up in the linked export JSON for exact names,
+hashes and limits. No default limit changed.
 Keep export success, kernel checking and external acceptance separate.
 
 ## Revision and test interference controls
@@ -1440,3 +1450,164 @@ The locked full-feature solver release library passed all 2,039 tests at
 two integration tests and 13 Python gate/reader tests passed. These runs
 do not establish workspace-wide coverage or the reliability of a learned
 policy.
+
+## RouteOutcome and resource attribution
+
+Production path at `23ccdb3b2`, default Rust surface, measured with
+`--features full`. Follow `solve_smtlib_with_model` through
+`solve_smtlib_at_string_bound`, `solve`, `check_auto`, the string gate
+and the optional retries into `last_route_attribution`. Explained dispatch
+can also own a RouteTrace directly. In `axeyum-solver/src/route_trace.rs`
+the outcome and elapsed vectors grow together in execution order. Appending
+is amortized constant plus owned detail bytes. Absorb clones the incoming
+entries, preserves the outer feature scan and resets the segment clock.
+It now propagates the first partial boundary. Ordinary schema 3 JSON and
+equality ignore clocks. Timed JSON adds elapsed nanoseconds. Neither
+representation establishes proof validity.
+
+| Variant and mode | Control flow, interpretation and decision |
+|---|---|
+| Probe, direct | Parse start and feature scan mark work without a verdict. A source retry that had input but found no verdict now records a probe. A missing input produces no attempt. Keep in cost accounting and exclude from decision rates. |
+| Probe, residual | When bounded retries or quantified handoffs withdraw a result, keep the elapsed segment and demote the intermediate decision. An inconclusive string gate demotes its own subqueries even on unknown input. Retain the history for diagnosis. |
+| Decided, direct | A local SAT or UNSAT appends its polarity. The last surviving decision supplies the reported decider. A result from a subquery does not discharge the source obligation. Compare the terminal result and re-evaluate original assertions before crediting SAT. Keep proof status separate for UNSAT. |
+| Decided, deferred | When an earlier candidate wins after more attempts, reattach its measured segment once. The last entry can win without being the most expensive. Keep the deferred-verdict and total-preservation controls. |
+| Declined, route | A typed refusal, budget, inapplicability, incomplete search or candidate rejection permits fallback. A later success can coexist with all of these. Preserve the tag and diagnostic, never label an intermediate decline as a wrong answer. |
+| Declined, front door | Ingest budget exhaustion now closes the parse segment with the actual typed reason. Gate withdrawal records its own reason. Passing an earlier unknown through eight inactive string fallbacks used to multiply it by eight additional observations. Reject attribution to those stages on the guarded non-string regression. |
+
+`RouteTrace::bound_by` scans recorded segments and takes the last maximum
+on ties. On partial input the open segment can dominate. The Python reader
+now suppresses attribution on mixed timing or when the open segment reaches
+the maximum, and the sweep report withholds incomplete shares. It rejects
+duplicate fields and invalid timing, partial markers and verdicts. A later
+explicit unavailable reading supersedes an older decision. Treat elapsed
+time as the interval between recorded events. It includes intervening work,
+can omit a tail, and cannot identify every internal solver call.
+
+At `5c43770c6`, nested TLS collections own separate trace and dispatch
+depth frames. Dropping a child restores its parent. A live instruments
+guard stays on its installing thread. Out-of-order drop removes only its
+slot and the latest remaining installation wins. Publication assigns
+sequence under the board mutex. Arc snapshots allow cloning and destruction
+of instrument values outside the lock. These changes address observed
+cross-query credit, lost snapshots and lost partial status. Four regression
+controls failed before the fixes. Tests cover both guard orders, two
+compile-fail examples and the route/live library paths. Repeated progress
+snapshots still clone the accumulated trail. For n entries this can copy
+quadratic total data. Profile long installed-board traces before introducing
+incremental snapshots, which would require a consistent read boundary.
+
+[Raw ABBA samples and probe](../../../bench-results/solver-review-20261212/board.json)
+compare `8c61e42d5` with `5c43770c6` in release. Each column uses 16
+samples of 500 calls to one small QF_BV query, 48,000 SAT replays in total.
+Median ns/call changed from 61,781 to 63,374 uninstrumented, 62,182 to
+64,874 with TLS and 64,808 to 67,534 with TLS and a board. The baseline
+also moved. The separate u64 publish/sample loop at 100,000 calls/sample
+rose from 45.16 to 72.20 ns/call. Retain snapshot ownership for correctness.
+These observations give no workload-wide speedup or overhead guarantee.
+
+### Decline producers still under review
+
+ADR-8441 at `9cd1b4803` distinguishes Timeout, ResourceLimit, MemoryLimit,
+NodeBudget and EncodingBudget in Budget. This grows the public Rust enum.
+Exhaustive clients need five arms and strict schema 3 readers need the new
+names. Historical Other text cannot recover the original cause. The equal
+detail control exercises all five tags across timed and untimed, ordinary
+and deferred serialization. Local expansion bounds still use Other.
+A 1 ms nonlinear query exposed a clock recorded as ResourceLimit. DPLL(T),
+NRA, optimization, integer-width, finite UF and ingest paths now preserve
+more of the original stop cause. A cooperative stop must remain distinct
+from a measured timeout.
+
+| File in axeyum-solver/src | Producer and remaining validation |
+|---|---|
+| nia_linearize.rs | NiaRelaxationSliceExpired tests the remaining slice before a round. The old zero-timeout test observed Other upstream. It now tests general timeout only. NiaRefinementRoundCapReached follows failed replay at the cap. NiaRelaxationReplayFailed applies with refinement disabled. NiaRefinementNoNewLemma means refinement added nothing. Drive each branch independently. |
+| nia_square.rs | SquareCoefficientGuardExceeded protects intermediate arithmetic and has an oversized-coefficient control. SquareWitnessReplayFailed needs an invalid witness control. |
+| auto.rs, integer and real | IntBoxEnumerationCapExceeded limits enumeration. CoercionRelaxCouplingFailed and int_real_relax.rs RealRelaxationSatDoesNotTransfer concern witness transfer. Check each against source replay. |
+| auto.rs, quantified | MbqiCandidateUnchecked and MbqiQuickReplayFailed distinguish a missing check from failed replay. QuantOwnershipDecline and QuantOwnershipInconsistency are admission diagnostics. Test each guard independently. |
+| auto.rs, CAS | CasNormalFormDisagreement, CasDivisibilityCertificateFailed and CasIdealCombinationFailed need independent faults at the three certificate boundaries. |
+| auto.rs, backend | UnsupportedDetail Backend includes datatype refusals. OwnershipInconsistency records a dispatch mismatch. VerifierRejected Backend joins UF finite-model replay failure and pre-LIA backend error. Split or inspect producer identity before assigning a negative label. |
+| smtlib.rs | IngestRefusal includes parser refusals. The malformed-script control establishes this path. Resource exhaustion has a separate typed exit. |
+
+### Nine diagnostic sweeps
+
+Add the [board](../../../bench-results/solver-review-20261212/board.jsonl.gz),
+[limits](../../../bench-results/solver-review-20261212/limits.jsonl.gz) and
+[stage](../../../bench-results/solver-review-20261212/stages.jsonl.gz)
+archives to the six earlier ABBA runs. The last two deliberately set
+`AXEYUM_MODEL_PREFERENCE=invalid` in the parent to test the worker's
+versioned AXEYUM environment reset. Do not infer clean worker settings
+for older archives. Each of the three runs exited 1 for incomplete evidence.
+Each had 57 flat SAT passes, seven SAT without a flat pair, 88 unchecked
+UNSAT, 14 unknown and 55 errors in 221 paths. No category changed between
+limits and stages. Their 56 unknown calls split 41/15 and 44/12 between
+Incomplete and Timeout. Of 70 timeout declines in limits, 64 came from
+eight inactive string stages per affected trace. Stages records four
+timeout declines and six resource-limit declines. The controlled test
+isolates the duplication. Variable timeout counts preclude attributing the
+full difference to the fix. Median sum of elapsed segments divided by
+solve time was 95.16%, 95.00% and 94.92% respectively. No sum exceeded
+its solve interval. Stages exercised 28/45 registered names and 20 others.
+
+The [digest audit](../../../bench-results/solver-review-20261212/feedback-nine.json)
+covers 7,956 calls and 3,978 complete nonempty timed traces. The independent
+reader found 18,290 declines, 10,676 probes and 2,752 decisions and matched
+every recorded final polarity. Among 220 input digests, 56 always passed
+flat SAT replay and 52 had no flags. There were 25 attempt-sequence changes,
+including changes to instrumentation itself. Retain the raw versions and
+group duplicate inputs before splitting. A stable replay is a diagnostic
+of this inspected population. There are zero human preferences or approved
+training rows.
+
+At `23ccdb3b2` seven locked full-feature release suites passed 154 tests
+including `route_attribution`, `route_trace`, `quantified_route_trace`,
+`decline_detail_typed`, `deadline_honored`, `smtlib` and `quantifiers`.
+The two new attribution controls failed before the fix. The reader's 19
+controls and 64 Python tests across outcome ledger, pairs and inputs passed.
+This closes the three outcome representations only. Their producers and
+all route-specific contracts have separate review obligations.
+The locked full-feature release solver library passed all 2,045 tests
+in 74.63 seconds on the same revision.
+
+## Literal and witness checks at `20c0cbec1`
+
+In `axeyum-smtlib/src/parse.rs`, `decode_string_code_points` feeds the
+bounded encoder, word and membership routes, regex and source evaluator.
+`string_literal_code_points` also feeds the solver's string length
+certificate path. A signed hexadecimal prefix accepted by Rust turned
+both `\u+041` and `\u{+41}` into A. In the release `route_pairs` example
+with 3,000 ms on `23ccdb3b2`, substituting either spelling for L in
+`(set-logic QF_S)(assert (= "L" "A"))(check-sat)` produced SAT.
+Each now gives UNSAT by literal inequality. The valid controls
+`\u0041` and `\u{41}` still give SAT. These are direct literal checks
+without an independent UNSAT proof. This change is correctness-critical
+even if the tracked corpus has no such script.
+
+The decoder now checks ASCII hex syntax, looks ahead at most six bytes
+after the opening brace, and advances through UTF-8 without collecting
+a separate character array. Invalid escape syntax retains the backslash.
+A direct U+30000 is now refused like its escaped form. The certificate
+API also refuses an unpaired interior quote. The separate witness checker
+`SourceStringSatProblem::replays` formerly accepted out-of-alphabet
+characters on unused bindings. Validate every submitted code point before
+evaluating, including on a trivially true assertion. Three controls failed
+on the prior implementation. Keep valid upper boundary, doubled quotes
+and malformed escape cases alongside them.
+
+[Decoder harness and samples](../../../bench-results/solver-review-20261212/literal.json)
+measure nine optimized calls per case in fixed order. Each repeated
+unterminated `\u{` used to scan the suffix, giving quadratic total work.
+At 8,192 repetitions median time fell from 21,086,760 to 39,773 ns.
+The same count of `abc` took 40,904 then 23,043 ns and valid
+`\u{41}` took 165,448 then 36,883 ns. These are isolated warm
+measurements with equality checked for those three families. No
+whole-query throughput inference follows. Locked debug SMT-LIB tests
+passed 403 checks including docs. The solver's two debug suites passed
+82 fixed-splice and 104 text-door tests before the final public helper
+quote check.
+
+At `20c0cbec1` the eight full-feature release suites passed 237 tests,
+including both string targets. The [tenth sweep](../../../bench-results/solver-review-20261212/literals.jsonl.gz)
+again exited 1 with the same 221 categories, 55 errors and seven
+unavailable pairs. [All ten sweeps](../../../bench-results/solver-review-20261212/feedback-ten.json)
+cover 8,840 calls with unchanged counts of 56 always-replayed and 52
+unflagged SAT digests. No training rows were approved.

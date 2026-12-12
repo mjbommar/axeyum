@@ -1,0 +1,395 @@
+{
+  "revisions": [
+    "23ccdb3b2",
+    "20c0cbec1"
+  ],
+  "method": "For each revision extract crates/axeyum-smtlib/src/parse.rs from const SMTLIB_MAX_CODE_POINT up to but excluding /// The byte-model bytes, wrap in mod old and mod new respectively, append harness and compile with rustc --edition 2024 -O.",
+  "rustc": "rustc 1.97.0-nightly (f53b654a8 2026-04-30)",
+  "harness": "fn main(){\n use std::{hint::black_box,time::Instant};\n for text in [r\"\\u{\",\"abc\",r\"\\u{41}\"] {\n for n in [1024,2048,4096,8192] {\n let lit=text.repeat(n);\n assert_eq!(old::decode_string_code_points(&lit),new::decode_string_code_points(&lit));\n for (m,f) in [(\"before\",old::decode_string_code_points as fn(&str)->Option<Vec<u32>>),(\"after\",new::decode_string_code_points)] {\n let mut runs=Vec::new();\n for _ in 0..9 {let t=Instant::now();black_box(f(black_box(&lit))).unwrap();runs.push(t.elapsed().as_nanos());}\n runs.sort();println!(\"{text} {n} {m} {runs:?}\");\n }\n }\n }\n}\n",
+  "samples_ns": [
+    {
+      "pattern": "\\u{",
+      "repeats": 1024,
+      "revision": "before",
+      "sorted_ns": [
+        335317,
+        335587,
+        335683,
+        336408,
+        338600,
+        339037,
+        347003,
+        362669,
+        395967
+      ]
+    },
+    {
+      "pattern": "\\u{",
+      "repeats": 1024,
+      "revision": "after",
+      "sorted_ns": [
+        5081,
+        5082,
+        5095,
+        5096,
+        5105,
+        5108,
+        5118,
+        5134,
+        6771
+      ]
+    },
+    {
+      "pattern": "\\u{",
+      "repeats": 2048,
+      "revision": "before",
+      "sorted_ns": [
+        1318510,
+        1319932,
+        1320480,
+        1323800,
+        1323816,
+        1323823,
+        1323972,
+        1323990,
+        1325981
+      ]
+    },
+    {
+      "pattern": "\\u{",
+      "repeats": 2048,
+      "revision": "after",
+      "sorted_ns": [
+        10130,
+        10147,
+        10167,
+        10168,
+        10168,
+        10219,
+        10221,
+        10322,
+        10549
+      ]
+    },
+    {
+      "pattern": "\\u{",
+      "repeats": 4096,
+      "revision": "before",
+      "sorted_ns": [
+        5229587,
+        5264702,
+        5271305,
+        5278692,
+        5292661,
+        5315045,
+        5439316,
+        5551928,
+        9450675
+      ]
+    },
+    {
+      "pattern": "\\u{",
+      "repeats": 4096,
+      "revision": "after",
+      "sorted_ns": [
+        38565,
+        38585,
+        38591,
+        38695,
+        38804,
+        38905,
+        39031,
+        40441,
+        42206
+      ]
+    },
+    {
+      "pattern": "\\u{",
+      "repeats": 8192,
+      "revision": "before",
+      "sorted_ns": [
+        20918816,
+        20991565,
+        21031164,
+        21049070,
+        21086760,
+        21159481,
+        21161169,
+        22832271,
+        55926465
+      ]
+    },
+    {
+      "pattern": "\\u{",
+      "repeats": 8192,
+      "revision": "after",
+      "sorted_ns": [
+        39675,
+        39686,
+        39715,
+        39731,
+        39773,
+        39835,
+        40056,
+        40926,
+        42013
+      ]
+    },
+    {
+      "pattern": "abc",
+      "repeats": 1024,
+      "revision": "before",
+      "sorted_ns": [
+        2737,
+        2746,
+        2751,
+        2755,
+        2757,
+        2763,
+        2767,
+        2830,
+        3102
+      ]
+    },
+    {
+      "pattern": "abc",
+      "repeats": 1024,
+      "revision": "after",
+      "sorted_ns": [
+        3073,
+        3081,
+        3098,
+        3111,
+        3180,
+        3213,
+        3218,
+        3255,
+        3297
+      ]
+    },
+    {
+      "pattern": "abc",
+      "repeats": 2048,
+      "revision": "before",
+      "sorted_ns": [
+        5742,
+        5785,
+        5811,
+        5815,
+        5822,
+        5840,
+        5897,
+        6301,
+        6630
+      ]
+    },
+    {
+      "pattern": "abc",
+      "repeats": 2048,
+      "revision": "after",
+      "sorted_ns": [
+        5914,
+        5921,
+        5947,
+        5948,
+        5968,
+        5968,
+        5990,
+        6025,
+        6039
+      ]
+    },
+    {
+      "pattern": "abc",
+      "repeats": 4096,
+      "revision": "before",
+      "sorted_ns": [
+        12270,
+        12292,
+        12300,
+        12308,
+        12310,
+        12314,
+        12401,
+        12404,
+        12569
+      ]
+    },
+    {
+      "pattern": "abc",
+      "repeats": 4096,
+      "revision": "after",
+      "sorted_ns": [
+        11516,
+        11541,
+        11574,
+        11579,
+        11582,
+        11623,
+        11636,
+        11676,
+        12293
+      ]
+    },
+    {
+      "pattern": "abc",
+      "repeats": 8192,
+      "revision": "before",
+      "sorted_ns": [
+        36708,
+        37938,
+        40353,
+        40746,
+        40904,
+        40908,
+        43450,
+        46485,
+        53913
+      ]
+    },
+    {
+      "pattern": "abc",
+      "repeats": 8192,
+      "revision": "after",
+      "sorted_ns": [
+        23009,
+        23026,
+        23026,
+        23028,
+        23043,
+        23060,
+        23072,
+        23118,
+        25775
+      ]
+    },
+    {
+      "pattern": "\\u{41}",
+      "repeats": 1024,
+      "revision": "before",
+      "sorted_ns": [
+        16501,
+        16740,
+        16842,
+        16867,
+        16930,
+        17143,
+        17206,
+        17471,
+        17543
+      ]
+    },
+    {
+      "pattern": "\\u{41}",
+      "repeats": 1024,
+      "revision": "after",
+      "sorted_ns": [
+        4722,
+        4732,
+        4767,
+        4779,
+        4798,
+        4841,
+        4886,
+        4910,
+        4980
+      ]
+    },
+    {
+      "pattern": "\\u{41}",
+      "repeats": 2048,
+      "revision": "before",
+      "sorted_ns": [
+        34280,
+        35267,
+        35465,
+        35470,
+        35550,
+        37265,
+        39094,
+        40065,
+        43436
+      ]
+    },
+    {
+      "pattern": "\\u{41}",
+      "repeats": 2048,
+      "revision": "after",
+      "sorted_ns": [
+        9351,
+        9359,
+        9361,
+        9385,
+        9421,
+        9447,
+        9496,
+        9507,
+        10352
+      ]
+    },
+    {
+      "pattern": "\\u{41}",
+      "repeats": 4096,
+      "revision": "before",
+      "sorted_ns": [
+        68771,
+        69228,
+        69388,
+        69584,
+        69911,
+        70074,
+        70424,
+        71655,
+        76823
+      ]
+    },
+    {
+      "pattern": "\\u{41}",
+      "repeats": 4096,
+      "revision": "after",
+      "sorted_ns": [
+        18546,
+        18562,
+        18583,
+        18606,
+        18608,
+        18656,
+        18666,
+        19051,
+        19811
+      ]
+    },
+    {
+      "pattern": "\\u{41}",
+      "repeats": 8192,
+      "revision": "before",
+      "sorted_ns": [
+        160145,
+        162598,
+        162737,
+        163653,
+        165448,
+        166831,
+        167492,
+        172240,
+        172343
+      ]
+    },
+    {
+      "pattern": "\\u{41}",
+      "repeats": 8192,
+      "revision": "after",
+      "sorted_ns": [
+        36702,
+        36714,
+        36732,
+        36839,
+        36883,
+        36954,
+        37913,
+        42351,
+        48254
+      ]
+    }
+  ]
+}

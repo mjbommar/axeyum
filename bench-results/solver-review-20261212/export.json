@@ -124,5 +124,47 @@
       "test three_public_rows_gain_genuine_typed_lean_reconstruction ... ok",
       "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 2.94s"
     ]
+  },
+  "external_followup": {
+    "sha256": "1950799bee70def038dfc520a2065cc4d985d73ceb16684cc207a2664e6fe228",
+    "toolchain": "Lean 4.34.0-rc1 3447a668783dbce1a8fdb97101dd067687b2b418",
+    "linux_archive_sha256": "41dc6a6ec143ece8ed4ba4c4c6978c91f21ad5cbe3c4e7728ad31b869961dc17",
+    "default_attempt": "At line 54 isDefEq reached 200000 heartbeats. Stopped after observing errors.",
+    "prefix_sha256": "9a84f2f73d5694bfa5f97dd16fbad09b37d7ff5503f6232952d76bcbfc024877",
+    "prefix": "head -55 proof.lean > prefix.lean && timeout 90 lean -j2 -s65536 -DmaxHeartbeats=$n prefix.lean",
+    "prefix_runs": [
+      {
+        "heartbeats": 200000,
+        "wall_s": 49.11,
+        "max_rss_kib": 330624,
+        "exit_code": 1
+      },
+      {
+        "heartbeats": 2000000,
+        "wall_s": 56.84,
+        "max_rss_kib": 340472,
+        "exit_code": 0
+      },
+      {
+        "heartbeats": 20000000,
+        "wall_s": 52.91,
+        "max_rss_kib": 340544,
+        "exit_code": 0
+      }
+    ],
+    "command": "ulimit -v 43000000 && /usr/bin/time -v timeout 2400 lean -j4 -s65536 -DmaxHeartbeats=20000000 proof.lean",
+    "wall_s": 1271.48,
+    "max_rss_kib": 14325744,
+    "exit_code": 0,
+    "diagnostics": [
+      "proof.lean:36849:0: warning: Definition `axeyum_proof_share_0` is a proposition; use `theorem` instead of `def`",
+      "",
+      "Note: This linter can be disabled with `set_option linter.defProp false`",
+      "'axeyum_refutation' depends on axioms: [axeyum.reconstruct.bv_value._1,",
+      " axeyum.reconstruct.bv_value._2,",
+      " axeyum.reconstruct.em._31670,",
+      " axeyum.reconstruct.hyp._10559]"
+    ],
+    "axiom_free": false
   }
 }
