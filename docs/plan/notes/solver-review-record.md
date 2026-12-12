@@ -1,7 +1,7 @@
 # Solver review record
 
 Work in progress against [the full checklist](solver-review-checklist.md).
-Baseline `74c93d269`, solver through `00fb4e49b`. The inventory is a work queue.
+Baseline `74c93d269`, solver through `069bfeae4`. The inventory is a work queue.
 No whole-system ranking or held-out evaluation has taken place.
 
 ## Scope and coverage
@@ -1102,3 +1102,33 @@ identical Wasm bytes within each mode. SHA-256 for the bound Wasm was
 in debug and
 `6c2a1959a01833dfa0fea123158fe5f459846e361ed964d1e2e051ce07cd99db`
 in release. This does not verify a deployed bundle or native parity.
+
+## Array fallback and preprocessing at 069bfeae4
+
+The read-over-write (ROW) adapter exposed two independent root causes.
+First, a feasibility probe built the full abstraction and dropped it before
+the delegated route ran the same reduction. Second, a catch-all retry
+concealed reconstruction errors. Restricting the retry exposed an actual
+missing symbol in `wide_index_store_select_is_sat_via_lazy_row`. Its reduced
+roots no longer mentioned a scalar needed to reconstruct an eliminated
+definition. An empty local model was enough for the reduced assertion set.
+
+| Entrance in axeyum-solver | Control and evidence | Change and limit |
+|---|---|---|
+| `abv::check_with_array_elimination` | Read-over-write and eager Ackermann pairs, scalar check, projection and original evaluation. Pair count can grow quadratically. | Borrow eliminated assertions directly. Charge elimination against backend time. |
+| `check_qf_abv_lazy` | Abstract reads, retain index and result identities, group by evaluated index and add violated congruence pairs. UNSAT transfers from relaxation. SAT requires original replay. | Start the deadline before abstraction. Reuse the accepted abstraction and projection in the ROW delegate. The single-read test measured two completed reductions before and one after. |
+| `check_qf_abv_lazy_row` and warm variant | Same admission. If refused, inline definitions or use extensionality. Cold rebuilds each scalar query. Warm appends the new suffix where supported. | Carry the initial deadline through delegation. No change to warm selection. ROW timeout previously used the resource-limit kind. |
+| `abv/lazy_ext.rs` | Diff witnesses and candidate replay. A replayed last candidate can still decide after the deadline. | Zero duration previously yielded incomplete. Require timeout with round, lemma and witness counts preserved. Round exhaustion stays incomplete. |
+| ALIA, AUFLIA and declared-sort adapters | Arithmetic DPLL, online UF plus arithmetic, and e-graph EUF respectively use scratch arenas. Non-budget UF declines can retry eager. The AUFLIA wrapper withholds unproved refutations. | Charge clone time, drop online scratch before the eager clone and forward remaining time. Individual copies remain uninterrupted. |
+| `preprocess::check_with_preprocessing` | Canonicalization and up to eight reduction rounds, backend, reverse definitions and replay. | An expired request previously reached a backend ignoring the clock. The zero-duration canned control now returns timeout. |
+| `abv::check_scalar_abstraction` | Cold preprocessing includes a bounded PBLS probe. Its model only covers reachable variables. | Complete missing Bool, Int and 1–128 bit BV values before reverse definitions, then check original roots. Only unsupported reduction may retry. A deliberately false SAT on constant false must fail on the first call. |
+
+The scalar completion scans arena symbols once per successful local probe.
+It does not invent UF interpretations. Expensive individual reductions and
+final replay can still overshoot. Recheck before changing any default.
+The seven integration targets `abv_lazy_row`, `abv_lazy_ext`, `arrays`,
+`aufbv`, `array_scenarios`, `array_valued_uf_online` and `preprocess`
+passed 52 tests. The inventory rerun still found 27 crates, 2,353 files,
+45 registered routes and 36 extra literal candidates. All ten paired
+observation validator tests passed. This is a reachability and failure
+audit for the listed modes. Exclusive costs and completeness remain open.
