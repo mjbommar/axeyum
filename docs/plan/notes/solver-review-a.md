@@ -515,3 +515,22 @@ Run the following with the same release configuration.
 ```sh
 scripts/cargo-serialized.sh test --release -p axeyum-solver --features full --no-fail-fast --test array_scenarios --test array_valued_uf_online --test arrays --test datatype_elim --test datatype_int_fields --test datatype_native --test datatype_solve_path --test euf_egraph_diff --test euf_online_arith_atoms --test euf_real --test lia --test lia_dpll --test lia_gomory --test lia_online --test lia_simplex --test lra --test lra_online --test lra_opaque_real_apps --test lra_warm_screen_2132 --test nia_algebraic_refutation --test nia_commutativity --test nia_deadline --test nia_divmod_linearize --test nia_ground_consistency --test nia_iand_bounded_blast --test nia_polynomial --test nia_quadratic --test nia_real_relaxation --test nia_square --test nia_tiny_witness --test nra --test nra_algebraic_witness --test nra_census_levers --test nra_fbbt_route --test nra_interval_refutation --test nra_no_hang --test nra_point_lemma_abstraction --test nra_real_root --test nra_sos --test nra_square_equals_negative --test uflia_online --test uflra_online -- --test-threads=4
 ```
+
+## Pause point at e0a8bac67
+
+A second build and run of the linear driver reproduced every non-timing
+column. The 42 ground suites and the linear probes above are separate
+populations and must not be added to the solver totals.
+
+The system journal recorded memory exhaustion in the 24 GiB test scope
+during the kernel runs. The first 18 completed single-threaded batches of
+the retry reported 863 passes and one ignored test. This is a checkpoint
+only. Reconcile the remaining test names against the kernel binary's
+`--list` before claiming full coverage.
+
+Resume with the unfinished sections 3–6 listed above. One specific lead
+for the FP review is the unchecked `exp + sig` in `TermArena::fp_from_bits`
+and sort validation in `axeyum-ir/src/arena.rs`. Compare debug and release
+behavior at the u32 boundary and check component minima against the value
+constructors. This concern is unverified and has no fix in this checkpoint.
+Lane C owns the combined inventory and integration.
