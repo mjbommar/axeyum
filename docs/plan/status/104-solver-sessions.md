@@ -2,9 +2,11 @@
 
 <!-- plan-section: lane-status -->
 
-**Solver review B (`WIP`, solver-sessions, 2026-12-12).** See [lane B evidence](../notes/solver-review-b.md). All seven previously unpaired string SAT paths pass source replay in two release runs. The 57 flat passes remain separate. All seven altered assignments failed. Python retains 151 paired replays and gains 24 on 400 pinned paths. Word recovery rejects all 288 negative command trials and preserves 252 controls. Model output now excludes later constants. Bounded string core checks reject the former invalid singleton. Production session matches 62/106 prototype response categories. The strict replay gate reports 44 gaps. Investigate declaration lifetime after pop, 47 missing SAT replays, timeout-sensitive instance06141 and scoped commands. The 55 errors and unchecked UNSAT remain open.
+**Solver review B (`WIP`, solver-sessions, 2026-12-12).** See [lane B evidence](../notes/solver-review-b.md). All seven previously unpaired string SAT paths pass source replay in two release runs. The 57 flat passes remain separate. All seven altered assignments failed. Python retains 151 paired replays and gains 24 on 400 pinned paths. Word recovery rejects all 288 negative command trials and preserves 252 controls. Model output now excludes later constants. Bounded string core checks reject the former invalid singleton. Production matches 64/106 prototype categories. The strict gate reports 42 gaps. Scoped definitions and array depth pass 42 release controls. Investigate declaration lifetime after pop, 47 missing SAT replays, timeout-sensitive instance06141 and scoped commands. The 55 errors and unchecked UNSAT remain open.
 
 <!-- plan-section: landed-changes -->
+
+| 2026-12-12 | `ef4413d5e`, `609146b52`, `08d5576b6`, `8549f9e4d` | Preserve array scopes at large depth, retract parser definitions, acknowledge global lifetime and drop whole definition levels. Compare 46,656 traces with full snapshots. |
 
 | 2026-12-12 | `12dd15c07` | Confirm string cores independently of packing and refuse proofs after assumptions. Compare production to 20 prototype fixtures. |
 | 2026-12-12 | `ab360f7e6` | Limit model completion and requests to declarations at the active check. Verify named and raw outputs and measure returned binding counts. |
