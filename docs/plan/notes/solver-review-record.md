@@ -1,7 +1,7 @@
 # Solver review record
 
 Work in progress against [the full checklist](solver-review-checklist.md).
-Baseline `74c93d269`, solver through `187afe5f0`. The inventory is a work queue.
+Baseline `74c93d269`, solver through `c4a0cdbf6`. The inventory is a work queue.
 No whole-system ranking or held-out evaluation has taken place.
 
 ## Scope and coverage
@@ -781,3 +781,113 @@ Both traces per affected input credited e-matching once at the deadline,
 and the returned kind was Timeout. Those 12 calls still took 3.081 to
 4.428 s at a cooperative 3 s limit. Profile the interleaved ground check
 separately from matching before changing any round heuristic.
+
+## Ground checks under quantified deadlines
+
+A temporary explained-dispatch probe inside the e-graph ground check on
+`d8efeb7f3` localized the factorial overrun. Batch admission took under
+1 ms. Round two reached a 14-assertion ground check with about 1.45 s
+left. The trace included about 797 ms in lazy UF, 1,092 ms in the
+overbound path and 760 ms in eager UF arithmetic. These are elapsed
+segments on a shared machine. The probe was removed.
+
+* `39464860b` clamps the UF routes to the caller's remaining budget,
+  preserving any shorter ownership limit. The original config could
+  still be used after previous attempts. In the
+  [first comparison](../../../bench-results/solver-review-20261212/uf-budget.jsonl)
+  the capped factorial calls still took 4,001–4,534 ms. Sharing a
+  deadline requires downstream code to poll it.
+* `8d4abeb10` bounds the nonlinear witness probe. Traverse reachable
+  terms, aggregate repeated conjuncts with checked weights, index terms
+  by variable and rescore only affected constraints. Unaffected scores
+  are a constant across candidates. The full original formula must still
+  replay for SAT. A depth-28 DAG test checks multiplicity without expanding
+  the tree. The [second comparison](../../../bench-results/solver-review-20261212/uf-nra.jsonl)
+  used the working version on `a8cc7f86b` before lint and test cleanup.
+
+Both comparisons used release `route_pairs FILE 3000` against the
+`d8efeb7f3` baseline, one off/on/on/off block per process. Each file
+retains binary and input SHA-256, arm order and all outcomes. Segments
+retain only attempts over 1 ms and q:timeout. The sum case runs the new
+binary first. Times below are min–max solve milliseconds in comparison
+two, rounded outwards.
+
+| Input | Baseline | Shared deadline and local scoring |
+|---|---:|---:|
+| guarded_product_factorial_bound | 4248–4474 | 3001–3002 |
+| guarded_sum_gauss | 3378–3612 | 3001–3003 |
+| unguarded_recurrence_nonneg | 2928–3153 | 3001–3004 |
+
+All 48 outcomes across the two files were Unknown. No decision gain,
+hard latency guarantee or preference label follows. Recurrence had a
+faster baseline minimum. In another loaded sweep at `a8cc7f86b`,
+bug615.smt2 returned Unknown, SAT, Unknown, Unknown in one block.
+Keep it quarantined. Report the instability even when a repeat passes.
+
+Two failing route tests reproduced on the baseline. The UF overflow
+test now selects the refusing All policy explicitly under ADR-1801
+and checks both refusal counters and zero leaves. The previous quartic
+is solved before FBBT. Keep its model replay and add a quadratic that
+actually reaches interval tightening. The six FBBT and 33 online UFLIA
+tests passed separately. Disabling FBBT failed the coverage control.
+
+## Browser and runtime boundary
+
+At `a8cc7f86b` the shared cases include pop underflow, QF_EIA and
+optimization. Native locked Wasm library tests passed 352 cases.
+Built stable Rust wasm32-unknown-unknown locked in debug and release,
+then wasm-bindgen 0.2.123 for nodejs and web. Node 24.22.1 and Chromium
+Headless 153.0.8010.12 each passed 30,392 runtime checks per profile.
+The playground passed 430 checks per profile in Chromium. Used localhost
+and fresh temporary bundles. No deployed site was tested.
+
+| Profile | SHA-256 of axeyum_wasm_bg.wasm for both targets |
+|---|---|
+| Debug | `3b7ae98ee169a37b578d30b7017bd34fb09943c84e854e903083ded11112c289` |
+| Release | `fec66321bfe06693c9ccd6d2ba7294caeb662eb99a57d82fca06d7f4839cabf0` |
+
+The compound, array extensional and admitted array IR targets also
+passed all 28 tests in both profiles on `d8efeb7f3`.
+
+## Six mismatched proofs at the public evidence boundary
+
+In the full Rust solver at `8d4abeb10`, a valid self-contained
+refutation could make `Evidence::check` return true for a satisfiable
+input. Added negative tests before changing each affected path. The
+tests failed at the mismatched query, after the valid control passed.
+These are false verifications. They do not establish that the original
+search returned an incorrect verdict.
+
+At `c4a0cdbf6`, `Evidence::check_outcome` in
+`crates/axeyum-solver/src/evidence.rs` enters the following checks.
+All six accept the original proof and reject a satisfiable alternative
+and empty premises. Run the library tests matching `source_binding_`
+and the `dpll_t` and `lia_dpll` integration tests matching
+`certified_unsat_yields` and `unsat_certificate_verifies` respectively.
+
+| Producer and subject | What replay verifies | Negative control |
+|---|---|---|
+| QF_BV plain proof export | proof.rs re-lowers roots and compares deterministic DIMACS before DRAT/LRAT replay | negate the original 8-bit x = x + 1 |
+| LRA and difference-logic Farkas | lra.rs recollects dense variables, atoms and origins. dl_online.rs supports a subset in cycle order using original strictness. Both require the exact multiplier check | replace x < 0 with x ≤ 0 alongside x ≥ 0, or swap origins |
+| Real DPLL | dpll_t.rs rebuilds propositions and checks every signed source atom before theory and propositional replay | relax x ≤ 0 to x ≤ 1 without changing skeleton |
+| Mixed arithmetic DPLL | dpll_lia.rs also checks the theory of each lemma literal | change x = 3 to x ≤ 3 alongside x = 2 or x = 4 |
+| Quadratic SOS | nra_real_root.rs verifies the factors, sign and indexed polynomial of a strict conjunct, visiting shared conjunctions once | x² ≤ 0, x² > 0 or x < 0 |
+| Integer Diophantine | lia_gcd.rs re-normalizes the ordered equations before checking the multiplier vector | change 2x = 1 to 2x = 2 |
+
+The DL zero vertex is a fresh internal symbol omitted from the exact
+coefficients. Comparing its allocation ID across scans rejected genuine
+evidence in an intermediate test. All actual variable columns must match.
+The DL and DPLL replays clone the arena. The clausal replay allocates
+another encoding. Include these costs in checker budgets. For SOS and
+Diophantine the stored optional Lean text must also equal a successful
+fresh reconstruction. During this change the release SOS, NRA SOS and
+Diophantine evidence suites passed 18 tests. This does not measure the
+axiom footprint of a library declaration.
+
+Keep standalone certificate validity separate from original-query
+verification in training data. Reject every mismatch and retain the input
+digest, active scopes, certificate format, transformation provenance,
+checker version and exact outcome. An unsupported replay carries no
+positive label. Audit Alethe assumptions and the deliberately self-contained
+string certificates separately before admitting those outcomes. Never
+infer human preference from solver agreement or check success alone.
