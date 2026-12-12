@@ -3947,6 +3947,13 @@ pub fn solve_smtlib_get_proof(
     input: &str,
     config: &SolverConfig,
 ) -> Result<Option<String>, SolverError> {
+    #[cfg(not(target_arch = "wasm32"))]
+    use std::time::Instant;
+    #[cfg(target_arch = "wasm32")]
+    use web_time::Instant;
+    let deadline = config
+        .timeout
+        .and_then(|budget| Instant::now().checked_add(budget));
     let mut script = parse_script(input).map_err(|error| SolverError::Parse(error.to_string()))?;
     let query = smtlib_single_query(&script)?;
     // Bounded-string gate (P2.7 A.2): a proof of the *lowered* (bounded) query
@@ -3967,7 +3974,7 @@ pub fn solve_smtlib_get_proof(
     let assertions = &query.assertions;
 
     // QF_BV: the bitblast→CNF→resolution driver (re-checked by check_alethe).
-    if let Some(proof) = crate::prove_qf_bv_unsat_alethe(arena, assertions)
+    if let Some(proof) = crate::qfbv_alethe::prove_within(arena, assertions, deadline)
         && matches!(check_alethe(&proof), Ok(true))
     {
         return Ok(Some(write_alethe(&proof)));

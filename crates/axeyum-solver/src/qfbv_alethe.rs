@@ -62,10 +62,15 @@
 //! external Carcara binary, exercised by the gated cross-check tests.
 
 use std::collections::BTreeMap;
+#[cfg(not(target_arch = "wasm32"))]
+use std::time::Instant;
+#[cfg(target_arch = "wasm32")]
+use web_time::Instant;
 
 use axeyum_cnf::{
     AletheClause, AletheCommand, AletheLit, AletheTerm, CnfClause, CnfFormula, CnfLit, CnfVar,
-    LratStep, ProofSolveOutcome, elaborate_drat_to_lrat, solve_with_drat_proof,
+    LratElaborateOutcome, LratStep, ProofSolveOutcome,
+    elaborate_drat_to_lrat_with_limits_and_progress, solve_with_drat_proof_within,
 };
 use axeyum_ir::{Op, Sort, TermArena, TermId, TermNode};
 
@@ -312,7 +317,15 @@ fn prove_with_rewrites(
     assertions: &[TermId],
     sub_rewrites: &BTreeMap<TermId, TermId>,
 ) -> Option<Vec<AletheCommand>> {
-    build_with_rewrites(arena, assertions, sub_rewrites, false)
+    build_with_rewrites(arena, assertions, sub_rewrites, false, None)
+}
+
+pub(crate) fn prove_within(
+    arena: &TermArena,
+    assertions: &[TermId],
+    deadline: Option<Instant>,
+) -> Option<Vec<AletheCommand>> {
+    build_with_rewrites(arena, assertions, &BTreeMap::new(), false, deadline)
 }
 
 /// Reconstruct the typed bit-blast prefix, including widths which are
@@ -321,7 +334,7 @@ pub(crate) fn source_prefix(
     arena: &TermArena,
     assertions: &[TermId],
 ) -> Option<Vec<AletheCommand>> {
-    build_with_rewrites(arena, assertions, &BTreeMap::new(), true)
+    build_with_rewrites(arena, assertions, &BTreeMap::new(), true, None)
 }
 
 pub(crate) fn lowered_prefix(
@@ -340,6 +353,7 @@ fn build_with_rewrites(
     assertions: &[TermId],
     sub_rewrites: &BTreeMap<TermId, TermId>,
     prefix_only: bool,
+    deadline: Option<Instant>,
 ) -> Option<Vec<AletheCommand>> {
     // 1. Parse every assertion into the supported fragment up front; bail on any
     //    out-of-fragment assertion before doing any solving.
@@ -352,7 +366,7 @@ fn build_with_rewrites(
     }
 
     // 2. Confirm the conjunction is genuinely unsat with the pure-Rust SAT-BV path.
-    if !prefix_only && !is_unsat(arena, assertions) {
+    if !prefix_only && !is_unsat(arena, assertions, deadline) {
         return None;
     }
 
@@ -467,7 +481,7 @@ fn build_with_rewrites(
     let pins = tseitin.boolean_const_pins();
 
     // 4. Build the propositional formula and refute it.
-    refute(&mut builder, &tseitin, &input_clause_ids, &pins)
+    refute(&mut builder, &tseitin, &input_clause_ids, &pins, deadline)
 }
 
 /// Emits a propositional Alethe refutation for already bit-level Boolean formulas.
@@ -507,7 +521,7 @@ pub(crate) fn prove_bit_gate_unsat_alethe(
         ));
     }
     let pins = tseitin.boolean_const_pins();
-    let commands = refute(&mut builder, &tseitin, &input_clause_ids, &pins)?;
+    let commands = refute(&mut builder, &tseitin, &input_clause_ids, &pins, None)?;
     Some((commands, tseitin.gate_defs))
 }
 
@@ -680,9 +694,15 @@ fn predicate_to_alethe(arena: &TermArena, term: TermId) -> Option<AletheTerm> {
 }
 
 /// Confirms the conjunction is `unsat` via the pure-Rust SAT-BV backend.
-fn is_unsat(arena: &TermArena, assertions: &[TermId]) -> bool {
+fn is_unsat(arena: &TermArena, assertions: &[TermId], deadline: Option<Instant>) -> bool {
     let mut backend = SatBvBackend::new();
-    let config = SolverConfig::default();
+    let mut config = SolverConfig::default();
+    if let Some(end) = deadline {
+        let Some(left) = end.checked_duration_since(Instant::now()) else {
+            return false;
+        };
+        config.timeout = Some(left);
+    }
     matches!(
         backend.check(arena, assertions, &config),
         Ok(CheckResult::Unsat)
@@ -1501,6 +1521,7 @@ fn refute(
     tseitin: &Tseitin,
     input_clause_ids: &[(Vec<CnfLit>, String)],
     pins: &[Pin],
+    deadline: Option<Instant>,
 ) -> Option<Vec<AletheCommand>> {
     // First attempt the refutation WITHOUT the Boolean-constant pins: most fragments
     // (every bitwise/congruence-style one) are unsat over the bit atoms alone, so the
@@ -1526,22 +1547,34 @@ fn refute(
 
     // Whether the refutation used the pinned formula (so the pin clauses are present
     // as input clauses `pin_base+1..`); a bare-unsat fragment never includes them.
+    let elaborate = |formula: &CnfFormula, drat: &[axeyum_cnf::DratStep]| {
+        match elaborate_drat_to_lrat_with_limits_and_progress(
+            formula, drat, deadline, None, 1, None,
+        )
+        .ok()?
+        {
+            LratElaborateOutcome::Elaborated(steps) => Some(steps),
+            LratElaborateOutcome::Interrupted | LratElaborateOutcome::ResourceOut => None,
+        }
+    };
     let used_pins;
     let lrat = {
         let bare = build_formula(false)?;
-        match solve_with_drat_proof(&bare) {
+        match solve_with_drat_proof_within(&bare, deadline) {
             ProofSolveOutcome::Unsat(drat) => {
                 used_pins = false;
-                elaborate_drat_to_lrat(&bare, &drat).ok()?
+                elaborate(&bare, &drat)?
             }
             _ if !pins.is_empty() => {
                 // Bit atoms alone are satisfiable; retry with the constant pins.
                 let pinned = build_formula(true)?;
-                let ProofSolveOutcome::Unsat(drat) = solve_with_drat_proof(&pinned) else {
+                let ProofSolveOutcome::Unsat(drat) =
+                    solve_with_drat_proof_within(&pinned, deadline)
+                else {
                     return None;
                 };
                 used_pins = true;
-                elaborate_drat_to_lrat(&pinned, &drat).ok()?
+                elaborate(&pinned, &drat)?
             }
             _ => return None,
         }
@@ -1574,6 +1607,9 @@ fn refute(
     // clauses' Alethe ids. The learned clause is RUP from its hints, so the
     // resolution entailment holds; the final empty clause closes the proof.
     for step in &lrat {
+        if deadline.is_some_and(|end| Instant::now() >= end) {
+            return None;
+        }
         let LratStep::Add { id, clause, hints } = step else {
             continue;
         };
@@ -1638,6 +1674,16 @@ mod tests {
             Some(AletheCommand::Step { clause, rule, .. })
                 if clause.is_empty() && rule == "resolution"
         )
+    }
+
+    #[test]
+    fn expired_proof_attempt_cannot_return_a_certificate() {
+        let mut arena = TermArena::new();
+        let x = bv(&mut arena, "x", 4);
+        let eq = arena.eq(x, x).unwrap();
+        let impossible = arena.not(eq).unwrap();
+        assert!(super::prove_within(&arena, &[impossible], None).is_some());
+        assert!(super::prove_within(&arena, &[impossible], Some(super::Instant::now())).is_none());
     }
 
     #[test]

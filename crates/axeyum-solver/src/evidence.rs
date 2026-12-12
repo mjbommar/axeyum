@@ -2295,8 +2295,13 @@ pub fn produce_qf_bv_evidence(
                 // `bitblast_*` step), upgrading the trust over the plain DRAT route
                 // (which trusts the bit-blast). Otherwise fall through to DRAT.
                 Ok(CertifyOutcome::DomainTooLarge { .. }) | Err(_) => {
+                    // Preserve half the remaining time for the clausal fallback.
+                    let attempt = deadline.map(|end| {
+                        let now = Instant::now();
+                        now + end.saturating_duration_since(now) / 2
+                    });
                     if let Some(proof) =
-                        crate::qfbv_alethe::prove_qf_bv_unsat_alethe(arena, assertions)
+                        crate::qfbv_alethe::prove_within(arena, assertions, attempt)
                     {
                         // Defense in depth: re-validate the proof internally before
                         // trusting it as evidence. Only on a clean re-check do we
