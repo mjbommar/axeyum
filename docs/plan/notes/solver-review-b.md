@@ -78,3 +78,69 @@ across six solver suites passed. The latter included `smtlib`,
 `route_attribution`, `qf_slia_fixed_splice`, `string_route_parity`,
 `online_string_front_door` and `word_first_fallback`. The paired reader
 and input tests passed 22 checks.
+
+## Python single-query replay
+
+At `d66540f51`, Python could obtain a second model from a packed solve
+when the original SAT result lacked a flat pair. At `6691ee697`,
+[ADR-8443](../../research/09-decisions/adr-8443-python-word-replay.md)
+ties the replay and rendered words to the original assignment.
+
+| Implementation and mode | Caller, representation and control | Evidence, cost and decision |
+|---|---|---|
+| `axeyum-py/src/smt.rs`, flat | `finish` moves the arena, assertions and returned model. Missing binding checks borrow values. A failed check has no fallback. | Retain one arena. The evaluator still builds an assignment on each replay. Keep quantified unavailability separate. |
+| Same adapter, small source | Retain the prepared expressions and the names and words used to render the model. Check eligibility during construction, evaluate again on replay. | Removes a second parse and solve. A rejected witness stays observable. Mutating the Python dictionary cannot change replay. |
+| Same adapter, larger Boolean formulas | Only after unavailable source evaluation on a missing flat pair, retain the solved script. Use `SmtLibSolved::replay_word_skeleton` at construction and on demand. | Higher retained memory than the small path. Collect reachable symbols per assertion, check all words, walk every regex and match it again. Shared DAGs across assertions can cause repeated visits. Measure retained bytes before any memory claim. |
+| `axeyum-solver/src/smtlib.rs`, membership | Check the Boolean assertions and each proxy definition. Require nonempty, nonopaque constraints. Exclude word-only recovery from this fallback. | On issue9784 the empty word passes the stale Boolean model but fails membership replay. Wrong element width, opaque and empty cases decline. The producer and checker share the matcher. |
+
+### Matched Python runs
+
+The [manifest](../../../bench-results/solver-review-20261212/b/py-manifest.json)
+records wheel and archive hashes and exact probe sources. Build each
+revision with `maturin build --release --locked -j5` and a Python 3.13
+interpreter. Extract wheels to separate `before/installed` and
+`final/installed` directories. Use the matching directory as
+`PYTHONPATH` for the single-wheel probes. Run from the repository root.
+No external solver or learned policy participated.
+
+- [Before](../../../bench-results/solver-review-20261212/b/py-before.jsonl.gz)
+  and [after](../../../bench-results/solver-review-20261212/b/py-final.jsonl.gz)
+  use a 3000 ms timeout per call. Across 221 paths, SAT replay improved
+  from 63/64 to 64/64 on bug615. Both runs also produced 88 UNSAT,
+  14 unknown, 52 parse exceptions and three other Axeyum exceptions.
+- The [seven-path control](../../../bench-results/solver-review-20261212/b/py-seven.jsonl.gz)
+  ran in four fresh processes in baseline, candidate, candidate, baseline
+  order. Pass the import directory followed by the seven paths to the
+  probe. All 28 models satisfied direct Python predicates, including the
+  three changed assignments on issue9784, issue6681 and range-perf.
+  The respective solve totals were 2078, 1892, 1937 and 2024 ms.
+  Two pairs on one host cannot establish a general speedup.
+- The [pinned comparison](../../../bench-results/solver-review-20261212/b/py-pinned.jsonl.gz)
+  covers 400 distinct digests. Run the manifest's `axe-bfinal.py` with
+  the parent of the two wheel directories. Five concurrent workers
+  alternate wheel order by path, with 1000 ms solver timeout, 8 s process
+  timeout, 3 GiB virtual memory and 128 MiB stack. An initial development
+  version limited to small source checks lost 62 baseline replays.
+  All 62 passed with the Boolean fallback included. Report the final
+  within-run comparison separately because timeouts varied between runs.
+
+| Pinned list | Paths | SAT on both | Baseline passed | Final passed | Changed model hashes on joint SAT | Final SAT unavailable |
+|---|---:|---:|---:|---:|---:|---:|
+| QF_S | 200 | 108 | 54 | 76 | 18 | 33 |
+| QF_SLIA | 200 | 113 | 97 | 99 | 34 | 14 |
+
+All 151 baseline passes were retained. The 24 gains exclude
+`instance06141.smt2`, which changed from parse error to SAT with no
+replay. A separate serial retry on both wheels gave an unsupported nested
+regex error at 1000 ms and SAT with an empty displayed model and no
+replay at 3000 ms. Keep this open for timeout classification and witness
+coverage. Both runs shared 146 UNSAT, 24 unknown, six parse exceptions
+and two process timeouts. No SAT/UNSAT flip occurred. Model hashes cover
+the displayed dictionary, including changes in omitted bindings. The
+pinned study has no independent per-model validation. No training data,
+held-out evaluation or human preferences follow from these results.
+
+Validation included 71 Python tests with 200 replay properties and 200
+Axeyum CLI comparisons, four native binding tests, the corrupted-proxy
+Rust regression, binding and solver Clippy, Ruff, stub regeneration and
+1551 mutation anchor checks. The CLI was built at `62a93a5cb`.
