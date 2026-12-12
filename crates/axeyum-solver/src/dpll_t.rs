@@ -191,7 +191,7 @@ const SKELETON_SOLVE_DEFAULT: SkeletonSolvePolicy = SkeletonSolvePolicy::COLD;
 /// non-`Bool` operands would pass a sort test while carrying theory content the
 /// warm solver must not silently drop. Anything not on the list declines, and a
 /// decline costs only the cold arm we would have run anyway.
-fn skeleton_is_pure_boolean(arena: &TermArena, terms: &[TermId]) -> bool {
+pub(crate) fn skeleton_is_pure_boolean(arena: &TermArena, terms: &[TermId]) -> bool {
     let mut seen: std::collections::HashSet<TermId> = std::collections::HashSet::new();
     let mut stack: Vec<TermId> = terms.to_vec();
     while let Some(t) = stack.pop() {
