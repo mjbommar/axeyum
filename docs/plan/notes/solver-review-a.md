@@ -552,3 +552,10 @@ before entering the IR. It now leaves width validation to the same cast
 builder while still requiring a bit-vector operand. The parser controls
 reject overflowing widths, invalid components and a mismatched operand,
 and evaluate the minimum-width control to true.
+
+Raw nested-array interning could also hide an invalid float behind a
+structural ID. Interned sorts now record component validity once.
+Typed admission rejects malformed inner formats and out-of-bounds
+nested IDs, including in UF parameters and results. The valid nested
+single-precision control still passes. Arena-local ID semantics are
+unchanged.
