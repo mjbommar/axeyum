@@ -29,7 +29,8 @@ import route_trace_reader as rtr  # noqa: E402
 
 
 def parse_log(path):
-    text = open(path, encoding="utf-8", errors="replace").read()
+    with open(path, encoding="utf-8", errors="replace") as handle:
+        text = handle.read()
     rec = {
         "watchdog": "; partial at=watchdog-kill" in text,
         "verdict": None,
@@ -40,6 +41,7 @@ def parse_log(path):
         "consulted": 0,
         "bound_by": None,
         "bound_ms": None,
+        "bound_share": None,
         "total_ms": None,
         "decided_by": None,
         "attempts": None,
@@ -94,19 +96,21 @@ def parse_log(path):
     # itself, which is the class of defect this whole lane is about.
     try:
         trail = rtr.read_file(path)
-    except rtr.RouteTraceError:
+    except rtr.NoTrailLine:
         trail = None
     if trail is not None:
-        rec["decided_by"] = trail.decided_by or "none"
-        rec["bound_by"] = trail.bound_by or "none"
+        rec["decided_by"] = "partial" if trail.partial else trail.decided_by or "none"
+        rec["bound_by"] = trail.bound_by if trail.bound_by_is_the_answer else "unattributed"
         rec["attempts"] = str(trail.attempt_count)
-        rec["total_ms"] = "" if trail.total_elapsed_ms is None else str(trail.total_elapsed_ms)
-        bound_ns = max(
-            (a.elapsed_ns or 0 for a in trail.attempts), default=None
-        )
-        rec["bound_ms"] = "" if bound_ns is None else str(bound_ns // 1_000_000)
+        total = trail.total_elapsed_ns
+        rec["total_ms"] = "" if total is None else str(total // 1_000_000)
+        if trail.bound_by_is_the_answer:
+            bound_ns = max(a.elapsed_ns for a in trail.attempts)
+            rec["bound_ms"] = str(bound_ns // 1_000_000)
+            if total and not trail.partial:
+                rec["bound_share"] = bound_ns / total
         rec["trail"] = [
-            (a.route, a.reason or a.outcome, (a.elapsed_ns or 0) / 1e6)
+            (a.route, a.reason or a.outcome, None if a.elapsed_ns is None else a.elapsed_ns / 1e6)
             for a in trail.attempts
         ]
         # Completeness now arrives as a FIELD. `watchdog` stays as it was (it
@@ -119,7 +123,7 @@ def parse_log(path):
             rec["route_open"] = {
                 "ms": str(trail.open_segment_ns // 1_000_000),
                 "after": trail.in_flight_after or "none",
-                "attributed_ms": str(trail.total_elapsed_ms or 0),
+                "attributed_ms": rec["total_ms"] or "unknown",
             }
     return rec
 
@@ -155,15 +159,12 @@ def main(sweep_dir, label):
     for route, n in collections.Counter(
         r["bound_by"] or "none" for r in rows
     ).most_common():
-        share = []
-        for r in rows:
-            if (r["bound_by"] or "none") == route and r["bound_ms"] and r["total_ms"]:
-                try:
-                    share.append(int(r["bound_ms"]) / max(int(r["total_ms"]), 1))
-                except ValueError:
-                    pass
+        share = [
+            r["bound_share"] for r in rows
+            if (r["bound_by"] or "none") == route and r["bound_share"] is not None
+        ]
         avg = f"{sum(share) / len(share):.0%}" if share else "n/a"
-        print(f"  {route:36s} {n:3d} files, mean share of total {avg}")
+        print(f"  {route:36s} {n:3d} files, mean share of recorded time {avg} ({len(share)} complete timed files)")
 
     print("\n-- theory-layer absent: what was binding instead --")
     blind = [r for r in rows if r["theory"] == "absent"]
@@ -189,12 +190,7 @@ def main(sweep_dir, label):
     print(hdr)
     print("-" * len(hdr))
     for r in sorted(rows, key=lambda r: -r["wall_ms"]):
-        share = ""
-        if r["bound_ms"] and r["total_ms"]:
-            try:
-                share = f"{int(r['bound_ms']) / max(int(r['total_ms']), 1):.0%}"
-            except ValueError:
-                share = ""
+        share = "" if r["bound_share"] is None else f"{r['bound_share']:.0%}"
         print(
             f"{os.path.basename(r['file'])[:52]:52s} "
             f"{r['wall_ms']:6d} {str(r['index_verdict'])[:8]:8s} "
@@ -263,15 +259,10 @@ def main(sweep_dir, label):
     open_seg = [r for r in rows if r["route_open"]]
     if open_seg:
         print("\n-- partial route readings: is `bound_by` the answer? --")
-        wrong = [
-            r
-            for r in open_seg
-            if int(r["route_open"]["ms"]) > int(r["route_open"]["attributed_ms"])
-        ]
+        wrong = sum(not r["bound_is_answer"] for r in open_seg)
         print(
-            f"  `bound_by` is NOT the answer on {len(wrong)} of {len(open_seg)} "
-            f"partial route readings (the open segment exceeds everything every "
-            f"recorded attempt accounts for)"
+            f"  {wrong} of {len(open_seg)} partial readings lack a dominant closed segment "
+            "or have missing clocks"
         )
         for r in open_seg:
             o = r["route_open"]

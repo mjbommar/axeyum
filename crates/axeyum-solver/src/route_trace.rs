@@ -918,7 +918,10 @@ impl RouteTrace {
     /// genuinely-outermost dispatch absorbed later (the front door's
     /// post-dispatch second chances) must not silently replace the first
     /// scan the file's `features` column is supposed to name.
+    /// A partial input makes the merged trace partial. Keep the earliest
+    /// missing boundary and its sampled duration across subsequent merges.
     pub fn absorb(&mut self, other: &Self) {
+        self.partial = self.partial.or(other.partial);
         self.attempts.extend_from_slice(&other.attempts);
         self.elapsed.extend_from_slice(&other.elapsed);
         self.last = Instant::now();
@@ -1618,6 +1621,8 @@ std::thread_local! {
     /// (or the most recently dropped one) was created.
     static ATTRIBUTION: core::cell::RefCell<RouteTrace> =
         core::cell::RefCell::new(RouteTrace::new());
+    static COLLECTIONS: core::cell::RefCell<Vec<CollectionFrame>> =
+        const { core::cell::RefCell::new(Vec::new()) };
     /// Re-entrancy depth of [`crate::check_auto`] while collecting. Only the
     /// OUTERMOST dispatch publishes its trace: `check_auto` is called from
     /// inside a dozen routes (IMC, PDR, quantifier instantiation, the
@@ -1664,29 +1669,53 @@ pub fn attribution_collecting() -> bool {
 /// fn transferable<T: Send>() {}
 /// transferable::<axeyum_solver::RouteAttributionGuard>();
 /// ```
-pub struct RouteAttributionGuard(bool, core::marker::PhantomData<*const ()>);
+pub struct RouteAttributionGuard(usize, core::marker::PhantomData<*const ()>);
+
+struct CollectionFrame {
+    active: bool,
+    previous: Option<(RouteTrace, u32)>,
+}
 
 impl RouteAttributionGuard {
     /// Enables collection for the lifetime of the returned guard.
     #[must_use]
     pub fn enable() -> Self {
-        let previous = COLLECT_ATTRIBUTION.with(|c| c.replace(true));
-        ATTRIBUTION.with(|a| *a.borrow_mut() = RouteTrace::new());
-        DISPATCH_DEPTH.with(|d| d.set(0));
-        RouteAttributionGuard(previous, core::marker::PhantomData)
+        let nested = COLLECT_ATTRIBUTION.with(|c| c.replace(true));
+        let trace = ATTRIBUTION.with(core::cell::RefCell::take);
+        let depth = DISPATCH_DEPTH.with(|d| d.replace(0));
+        let index = COLLECTIONS.with(|frames| {
+            let mut frames = frames.borrow_mut();
+            frames.push(CollectionFrame {
+                active: true,
+                previous: nested.then_some((trace, depth)),
+            });
+            frames.len() - 1
+        });
+        RouteAttributionGuard(index, core::marker::PhantomData)
     }
 }
 
 impl Drop for RouteAttributionGuard {
     fn drop(&mut self) {
-        COLLECT_ATTRIBUTION.with(|c| c.set(self.0));
+        COLLECTIONS.with(|frames| {
+            let mut frames = frames.borrow_mut();
+            frames[self.0].active = false;
+            while frames.last().is_some_and(|frame| !frame.active) {
+                if let Some((trace, depth)) = frames.pop().and_then(|frame| frame.previous) {
+                    ATTRIBUTION.with(|a| *a.borrow_mut() = trace);
+                    DISPATCH_DEPTH.with(|d| d.set(depth));
+                }
+            }
+            COLLECT_ATTRIBUTION.with(|c| c.set(!frames.is_empty()));
+        });
     }
 }
 
 /// The [`RouteTrace`] accumulated on this thread since the active
-/// [`RouteAttributionGuard`] (or the most recently dropped one) was created.
+/// [`RouteAttributionGuard`] was created. A nested guard has its own trace.
+/// Read it before dropping that guard, which restores the enclosing trace.
 ///
-/// Reading is independent of whether the guard is still live: the intended use
+/// The outermost trace remains readable after its guard drops. The intended use
 /// is to read this right after a guarded `solve_smtlib` call returns and the
 /// guard has already dropped, exactly like `crate::last_front_door_stats`.
 ///
@@ -1972,6 +2001,58 @@ pub(crate) fn record_quant_rung_probe(route: &'static str, detail: &str) {
 #[cfg(test)]
 mod json_tests {
     use super::*;
+
+    #[test]
+    fn partial_input_never_becomes_a_complete_merged_trace() {
+        let mut merged = RouteTrace::new();
+        merged.record_probe("prefix");
+        let mut inner = RouteTrace::new();
+        inner.record_declined("cut", DeclineReason::Unsupported);
+        let inner = inner.marked_partial();
+        merged.absorb(&inner);
+        assert!(merged.is_partial());
+        assert_eq!(merged.partial_reading(), inner.partial_reading());
+        merged.absorb(&RouteTrace::new());
+        assert!(merged.is_partial());
+    }
+
+    #[test]
+    fn nested_collection_restores_the_enclosing_trace_and_dispatch_depth() {
+        let outer = RouteAttributionGuard::enable();
+        record_front_door("outer", RouteOutcome::Probe("start".into()));
+        with_outermost_dispatch(|first| {
+            assert!(first);
+            {
+                let _inner = RouteAttributionGuard::enable();
+                record_front_door("inner", RouteOutcome::Decided(Verdict::Unsat));
+                assert_eq!(
+                    last_route_attribution().last_recorded_route(),
+                    Some("inner")
+                );
+            }
+            assert_eq!(
+                last_route_attribution().last_recorded_route(),
+                Some("outer")
+            );
+            with_outermost_dispatch(|inner| assert!(!inner));
+        });
+        drop(outer);
+        assert!(!attribution_collecting());
+        assert!(last_route_attribution().decided_by().is_none());
+    }
+
+    #[test]
+    fn dropping_outer_collection_first_does_not_resurrect_it() {
+        let outer = RouteAttributionGuard::enable();
+        record_front_door("outer", RouteOutcome::Probe("start".into()));
+        let inner = RouteAttributionGuard::enable();
+        drop(outer);
+        record_front_door("inner", RouteOutcome::Probe("still active".into()));
+        assert_eq!(last_route_attribution().last_recorded_route(), Some("inner"));
+        drop(inner);
+        assert!(!attribution_collecting());
+        assert_eq!(last_route_attribution().last_recorded_route(), Some("outer"));
+    }
 
     #[test]
     fn empty_trace_renders_an_empty_attempt_list() {

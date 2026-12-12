@@ -212,7 +212,7 @@ pub struct LiveSample<T> {
 
 /// One stored reading.
 struct Slot {
-    value: Box<dyn Any + Send + Sync>,
+    value: Arc<dyn Any + Send + Sync>,
     sampled: Sampled,
     sequence: u64,
 }
@@ -256,16 +256,21 @@ impl LiveInstruments {
     /// and a panic on one thread must never become a second panic inside a
     /// solve.
     pub fn publish<T: Any + Send + Sync>(&self, name: &'static str, value: T, sampled: Sampled) {
-        let sequence = self.sequence.fetch_add(1, Ordering::Relaxed);
+        let value = Arc::new(value);
         let mut slots = self.slots.lock().unwrap_or_else(PoisonError::into_inner);
-        slots.insert(
+        // Order by installation, even when multiple workers race to publish.
+        let sequence = self.sequence.fetch_add(1, Ordering::Relaxed);
+        let previous = slots.insert(
             name,
             Slot {
-                value: Box::new(value),
+                value,
                 sampled,
                 sequence,
             },
         );
+        // A payload destructor can call back into the board.
+        drop(slots);
+        drop(previous);
     }
 
     /// The reading stored for `name`, if any and if it is a `T`.
@@ -277,11 +282,14 @@ impl LiveInstruments {
     pub fn sample<T: Any + Send + Sync + Clone>(&self, name: &str) -> Option<LiveSample<T>> {
         let slots = self.slots.lock().unwrap_or_else(PoisonError::into_inner);
         let slot = slots.get(name)?;
-        let value = slot.value.downcast_ref::<T>()?.clone();
+        let (value, sampled, sequence) = (Arc::clone(&slot.value), slot.sampled, slot.sequence);
+        // Snapshot metadata and payload together. Arbitrary Clone code must
+        // not hold the board lock or block a worker publishing progress.
+        drop(slots);
         Some(LiveSample {
-            value,
-            sampled: slot.sampled,
-            sequence: slot.sequence,
+            value: value.downcast_ref::<T>()?.clone(),
+            sampled,
+            sequence,
         })
     }
 
@@ -313,7 +321,7 @@ thread_local! {
     /// return, with no borrow and no `Arc` traffic.
     static LIVE_ACTIVE: Cell<bool> = const { Cell::new(false) };
     /// The board installed on this thread, if any.
-    static LIVE_BOARD: RefCell<Option<Arc<LiveInstruments>>> = const { RefCell::new(None) };
+    static LIVE_BOARDS: RefCell<Vec<Option<Arc<LiveInstruments>>>> = const { RefCell::new(Vec::new()) };
 }
 
 /// Installs `board` for the lifetime of the returned guard, restoring whatever
@@ -324,25 +332,35 @@ thread_local! {
 /// collection flag, so a board on a thread with no guards armed simply never
 /// receives anything.
 pub fn install(board: &Arc<LiveInstruments>) -> LiveInstrumentsGuard {
-    let previous = LIVE_BOARD.with(|slot| slot.borrow_mut().replace(Arc::clone(board)));
-    let was_active = LIVE_ACTIVE.with(|flag| flag.replace(true));
-    LiveInstrumentsGuard {
-        previous,
-        was_active,
-    }
+    let index = LIVE_BOARDS.with(|slot| {
+        let mut boards = slot.borrow_mut();
+        boards.push(Some(Arc::clone(board)));
+        boards.len() - 1
+    });
+    LIVE_ACTIVE.with(|flag| flag.set(true));
+    LiveInstrumentsGuard(index, core::marker::PhantomData)
 }
 
-/// Restores the previously installed board (if any) on drop; see [`install`].
-pub struct LiveInstrumentsGuard {
-    previous: Option<Arc<LiveInstruments>>,
-    was_active: bool,
-}
+/// Restores the most recent still-installed board on the installing thread.
+///
+/// ```compile_fail,E0277
+/// fn transferable<T: Send>() {}
+/// transferable::<axeyum_solver::live_instruments::LiveInstrumentsGuard>();
+/// ```
+pub struct LiveInstrumentsGuard(usize, core::marker::PhantomData<*const ()>);
 
 impl Drop for LiveInstrumentsGuard {
     fn drop(&mut self) {
-        let previous = self.previous.take();
-        LIVE_BOARD.with(|slot| *slot.borrow_mut() = previous);
-        LIVE_ACTIVE.with(|flag| flag.set(self.was_active));
+        LIVE_BOARDS.with(|slot| {
+            let mut boards = slot.borrow_mut();
+            let removed = boards[self.0].take();
+            while matches!(boards.last(), Some(None)) {
+                boards.pop();
+            }
+            LIVE_ACTIVE.with(|flag| flag.set(!boards.is_empty()));
+            drop(boards);
+            drop(removed);
+        });
     }
 }
 
@@ -364,16 +382,10 @@ pub fn publish_live<T: Any + Send + Sync>(name: &'static str, value: T, sampled:
     if !installed() {
         return;
     }
-    LIVE_BOARD.with(|slot| {
-        // `try_borrow` rather than `borrow`: this is telemetry reached from
-        // deep inside a solve, and a re-entrant publish (which no current call
-        // path produces) must drop the reading, never panic mid-search.
-        if let Ok(board) = slot.try_borrow()
-            && let Some(board) = board.as_ref()
-        {
-            board.publish(name, value, sampled);
-        }
-    });
+    let board = LIVE_BOARDS.with(|slot| slot.try_borrow().ok()?.last()?.clone());
+    if let Some(board) = board {
+        board.publish(name, value, sampled);
+    }
 }
 
 #[cfg(test)]
@@ -381,6 +393,60 @@ mod tests {
     use super::{LiveInstruments, Sampled, install, installed, instrument, publish_live};
     use std::sync::Arc;
     use std::sync::mpsc;
+
+    #[test]
+    fn removing_a_shadowed_board_never_resurrects_it() {
+        let outer = LiveInstruments::new();
+        let inner = LiveInstruments::new();
+        let first = install(&outer);
+        let second = install(&inner);
+        drop(first);
+        publish_live(instrument::ROUTE, 3_u32, Sampled::InFlight);
+        assert_eq!(inner.sample::<u32>(instrument::ROUTE).unwrap().value, 3);
+        drop(second);
+        assert!(!installed());
+        assert!(outer.is_empty());
+    }
+
+    #[test]
+    fn sample_and_replacement_run_user_code_outside_the_slot_lock() {
+        struct Reading(
+            std::sync::Weak<LiveInstruments>,
+            Arc<std::sync::atomic::AtomicBool>,
+        );
+        impl Reading {
+            fn probe(&self) {
+                if let Some(board) = self.0.upgrade() {
+                    self.1.store(
+                        board.slots.try_lock().is_ok(),
+                        std::sync::atomic::Ordering::Relaxed,
+                    );
+                }
+            }
+        }
+        impl Clone for Reading {
+            fn clone(&self) -> Self {
+                self.probe();
+                Self(self.0.clone(), self.1.clone())
+            }
+        }
+        impl Drop for Reading {
+            fn drop(&mut self) {
+                self.probe();
+            }
+        }
+        let board = LiveInstruments::new();
+        let free = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        board.publish(
+            "x",
+            Reading(Arc::downgrade(&board), free.clone()),
+            Sampled::Complete,
+        );
+        let _sample = board.sample::<Reading>("x").unwrap();
+        assert!(free.swap(false, std::sync::atomic::Ordering::Relaxed));
+        board.publish("x", 1_u8, Sampled::InFlight);
+        assert!(free.load(std::sync::atomic::Ordering::Relaxed));
+    }
 
     #[test]
     fn publishing_without_a_board_is_a_no_op() {

@@ -282,7 +282,7 @@ class RouteTrail:
         for index, attempt in enumerate(self.attempts):
             elapsed = attempt.elapsed_ns
             if elapsed is None:
-                continue
+                return None
             if elapsed >= best:
                 best, best_index = elapsed, index
         if best_index is None:
@@ -312,7 +312,7 @@ class RouteTrail:
         :attr:`open_segment_ns`, which is the point of keeping them apart.
         """
         timed = [a.elapsed_ns for a in self.attempts if a.elapsed_ns is not None]
-        return sum(timed) if timed else None
+        return sum(timed) if timed and len(timed) == len(self.attempts) else None
 
     @property
     def total_elapsed_ms(self) -> int | None:
@@ -323,22 +323,18 @@ class RouteTrail:
     def bound_by_is_the_answer(self) -> bool:
         """Whether :attr:`bound_by` actually explains where the budget went.
 
-        `False` when the open segment exceeds everything the recorded attempts
-        account for -- the shape measured on the one `QF_LRA` blind file that
-        took the watchdog path: `bound_by=dl-online bound_ms=20 total_ms=26` on
-        a 25,241 ms run.  Every field correct, every conclusion wrong.
-
-        A complete trail has no open segment and always answers `True`.  A
-        schema-1 partial cannot tell (the member did not exist), and answers
-        `False` -- the conservative direction, since the alternative is
-        asserting an explanation the artifact does not support.
+        Missing clocks preclude attribution. A partial reading only names
+        a winning completed segment when its duration exceeds the open
+        segment. A tie favors the later, still unobserved route.
         """
+        if self.bound_by is None:
+            return False
         if not self.partial:
             return True
-        if self.open_segment_ns is None:
-            return False
-        attributed = self.total_elapsed_ns or 0
-        return self.open_segment_ns <= attributed
+        return self.open_segment_ns is not None and any(
+            a.elapsed_ns is not None and a.elapsed_ns > self.open_segment_ns
+            for a in self.attempts
+        )
 
     def decline_reasons(self) -> list[tuple[str, str, str | None]]:
         """Every decline as `(route, reason, detail)`, in dispatch order.
@@ -354,7 +350,53 @@ class RouteTrail:
         ]
 
 
-def _attempt_from_json(obj: dict) -> Attempt:
+def _unique_fields(items: list[tuple[str, object]]) -> dict:
+    result = {}
+    for key, value in items:
+        if key in result:
+            raise RouteTraceError(f"duplicate route-trail field {key!r}")
+        result[key] = value
+    return result
+
+
+def _clock(value: object) -> bool:
+    return type(value) is int and value >= 0
+
+
+def _attempt_from_json(obj: dict, version: int) -> Attempt:
+    if not isinstance(obj, dict) or not isinstance(obj.get("route"), str) or not obj["route"].strip():
+        raise RouteTraceError("missing route")
+    fields = {"route", "outcome"}
+    if "elapsed_ns" in obj:
+        if not _clock(obj["elapsed_ns"]):
+            raise RouteTraceError("invalid elapsed_ns")
+        fields.add("elapsed_ns")
+    outcome = obj.get("outcome")
+    if outcome == "decided" and obj.get("verdict") in ("sat", "unsat"):
+        fields.add("verdict")
+    elif outcome == "probe":
+        fields.update({"detail"} & obj.keys())
+    elif outcome == "declined":
+        # Historical diagnostic captures sometimes omit prose or a name.
+        # Preserve absence, while still checking the type of present fields.
+        fields.update({"detail"} & obj.keys())
+        fields.add("reason")
+        reason = obj.get("reason")
+        if reason == "incomplete":
+            fields.add("kind")
+        elif reason in ("budget", "verifier-rejected") or (
+            reason == "unsupported" and "detail" in obj
+        ):
+            if version >= FIRST_SCHEMA_WITH_NAME_AND_FEATURES and "name" in obj:
+                fields.add("name")
+        elif reason not in ("unsupported", "not-applicable"):
+            raise RouteTraceError("invalid decline reason")
+    else:
+        raise RouteTraceError("invalid attempt outcome or verdict")
+    if set(obj) != fields or any(
+        not isinstance(obj[key], str) for key in fields - {"elapsed_ns"}
+    ):
+        raise RouteTraceError("wrong attempt payload")
     return Attempt(
         route=obj["route"],
         outcome=obj["outcome"],
@@ -382,23 +424,41 @@ def parse_trail_line(line: str, path: str = "<line>") -> RouteTrail:
     else:
         raise NoTrailLine(path)
 
-    obj = json.loads(blob)
+    try:
+        obj = json.loads(blob, object_pairs_hook=_unique_fields)
+    except json.JSONDecodeError as error:
+        raise RouteTraceError(f"{path}: invalid route-trail JSON") from error
+    if not isinstance(obj, dict) or not isinstance(obj.get("attempts"), list):
+        raise RouteTraceError(f"{path}: expected an attempts array")
     version = obj.get("schema_version")
-    if version not in KNOWN_SCHEMA_VERSIONS:
+    if type(version) is not int or version not in KNOWN_SCHEMA_VERSIONS:
         raise UnknownSchema(path, version)
 
     if version >= FIRST_SCHEMA_WITH_PARTIAL_FIELD:
-        partial = bool(obj["partial"])
+        if type(obj.get("partial")) is not bool:
+            raise RouteTraceError(f"{path}: invalid partial marker")
+        partial = obj["partial"]
+        if partial:
+            if not _clock(obj.get("open_segment_ns")) or "in_flight_after" not in obj or (
+                obj["in_flight_after"] is not None and not isinstance(obj["in_flight_after"], str)
+            ):
+                raise RouteTraceError(f"{path}: invalid partial boundary")
+        elif "open_segment_ns" in obj or "in_flight_after" in obj:
+            raise RouteTraceError(f"{path}: complete trail carries a partial boundary")
         partial_source = "field"
     else:
         # The compatibility shim, and the only prefix read in the repository.
         partial = prefix_says_partial
         partial_source = "prefix"
 
+    if "features" in obj and (
+        version < FIRST_SCHEMA_WITH_NAME_AND_FEATURES or not isinstance(obj["features"], str)
+    ):
+        raise RouteTraceError(f"{path}: invalid features")
     return RouteTrail(
         path=path,
         schema_version=version,
-        attempts=tuple(_attempt_from_json(a) for a in obj["attempts"]),
+        attempts=tuple(_attempt_from_json(a, version) for a in obj["attempts"]),
         partial=partial,
         partial_source=partial_source,
         in_flight_after=obj.get("in_flight_after"),
@@ -411,7 +471,7 @@ def parse_trail_line(line: str, path: str = "<line>") -> RouteTrail:
 def read_file(path: str | Path) -> RouteTrail:
     """The trail in `path`, or a refusal naming the file.
 
-    The LAST trail line wins when a log holds several (a rerun appended to the
+    The LAST trail or explicit unavailability marker wins when a log holds several (a rerun appended to the
     same file): the last one is the run the rest of the log describes.
     """
     path = str(path)
@@ -424,6 +484,7 @@ def read_file(path: str | Path) -> RouteTrail:
             else:
                 for marker in UNAVAILABLE_PREFIXES:
                     if line.startswith(marker):
+                        found = None
                         unavailable = line[len(marker) :].strip()
     if found is None:
         raise NoTrailLine(path, unavailable)

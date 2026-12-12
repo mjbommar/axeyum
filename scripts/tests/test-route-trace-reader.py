@@ -444,6 +444,66 @@ def test_the_fixtures_match_the_rust_renderer_bytes():
     )
 
 
+def test_bad_receipts_cannot_supply_a_decision_or_clock():
+    for damaged in (
+        V2_COMPLETE.replace("false", "0"),
+        V2_COMPLETE.replace("false", "null"),
+        V2_COMPLETE.replace("false", 'true,"partial":false'),
+        V2_COMPLETE.replace("48200000", "-1"),
+        V2_COMPLETE.replace("48200000", "true"),
+        V2_COMPLETE.replace("unsat", "unknown"),
+        V2_COMPLETE.replace("decided", "declined"),
+        V2_COMPLETE.replace('"qf-bv"', '""'),
+        V2_PARTIAL.replace("25215000000", "false"),
+        V3_COMPLETE.replace('"other"', "null"),
+        V3_COMPLETE.replace('"budget"', '"bogus"'),
+        V3_COMPLETE.replace('"Int|Real"', "false"),
+    ):
+        try:
+            rtr.parse_trail_line(damaged)
+        except rtr.RouteTraceError:
+            continue
+        raise AssertionError(f"accepted invalid trail {damaged}")
+
+
+def test_unavailable_rerun_supersedes_older_decision():
+    with tempfile.TemporaryDirectory() as tmp:
+        line = "; partial route unavailable: killed"
+        path = _write(tmp, "rerun", V2_COMPLETE, line)
+        trails, missing = rtr.read_files([path])
+        assert not trails and missing[0].unavailable_reason == "killed"
+        path = _write(tmp, "rerun", line, V2_COMPLETE)
+        assert rtr.read_file(path).verdict == "unsat"
+
+
+def test_incomplete_clocks_do_not_explain_the_budget():
+    mixed = rtr.parse_trail_line(V3_COMPLETE)
+    assert mixed.total_elapsed_ns is None
+    assert mixed.bound_by is None
+    assert not mixed.bound_by_is_the_answer
+    assert not rtr.parse_trail_line(_hostile_trail()).bound_by_is_the_answer
+    # Two closed segments at 20 ms each, 30 ms still open.
+    prefix, attempt = V2_PARTIAL.replace("25215000000", "30000000").split('"attempts":[')
+    repeated = prefix + '"attempts":[' + attempt[:-2] + "," + attempt
+    trail = rtr.parse_trail_line(repeated)
+    assert trail.total_elapsed_ms == 40
+    assert not trail.bound_by_is_the_answer
+
+
+def test_sweep_uses_unrounded_times_and_withholds_partial_shares():
+    import runpy
+
+    report = runpy.run_path(os.path.join(os.path.dirname(__file__), "..", "trace-sweep-report.py"))
+    parse = report["parse_log"]
+    with tempfile.TemporaryDirectory() as tmp:
+        partial = parse(_write(tmp, "partial", V2_PARTIAL))
+        assert partial["bound_by"] == "unattributed" and partial["bound_share"] is None
+        mixed = parse(_write(tmp, "mixed", V3_COMPLETE))
+        assert mixed["bound_by"] == "unattributed" and mixed["trail"][0][2] is None
+        fast = parse(_write(tmp, "fast", V2_COMPLETE.replace("48200000", "99")))
+        assert fast["bound_share"] == 1 and fast["bound_ms"] == "0"
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     failures = 0
