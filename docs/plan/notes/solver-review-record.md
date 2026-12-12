@@ -1,7 +1,7 @@
 # Solver review record
 
 Work in progress against [the full checklist](solver-review-checklist.md).
-Baseline `74c93d269`, solver through `c263c6cbb`. The inventory is a work queue.
+Baseline `74c93d269`, solver through `eb25251fb`. The inventory is a work queue.
 No whole-system ranking or held-out evaluation has taken place.
 
 ## Scope and coverage
@@ -20,8 +20,8 @@ The independent section 11 snippet also returned 27 crates and 2,351 baseline fi
 | Construct | 11/11 | 0/11 |
 | CheckResult | 3/3 | 0/3 |
 | UnknownKind | 7/7 | 0/7 |
-| BitLoweringMode | 3/3 | 0/3 |
-| ModelPreference | 3/3 | 0/3 |
+| BitLoweringMode | 3/3 | 3/3 |
+| ModelPreference | 3/3 | 3/3 |
 | RouteOutcome | 3/3 | 0/3 |
 | DeclineReason | 6/6 | 0/6 |
 | Budget | 5/5 | 0/5 |
@@ -1237,3 +1237,206 @@ the negated-existential case. The conjunctive case generated 84,135,781
 bytes against a 67,108,864 byte cap after 256 s. The psyco-107-bv scanner
 chose a conjunctive proof instead of the expected query-wide instance set.
 Keep both failures visible until replay succeeds under the shipped cap.
+
+## BitLoweringMode at 6e7da3b1d
+
+Three selectors reviewed. Operator semantics, the whole BV file, automatic route
+coverage and the SAT engines remain separate open inventories. These selectors
+are configuration within a route. Neither dispatch registry distinguishes them.
+In `axeyum-solver/src/backend.rs` the last mode setter wins. No Cargo feature
+is required. In `axeyum-bench/src/main.rs` the two slicing flags are mutually
+exclusive, restricted to SatBv and included with the policy in configuration
+identity. Do not infer the effective lowerer from a route label or requested flag.
+
+For one-shot calls follow `sat_bv_backend.rs::check_with_replay_internal`.
+The backend clears prior statistics, takes the deadline, checks Boolean roots,
+DAG support, nodes and projected memory/encoding costs, and may split shared
+guards before the mode match. Conservative preflight can refuse a query even
+if a slice would fit. The lowerers in `axeyum-bv/src/lib.rs` expect well-typed
+IDs from one arena. Direct roots can also be values. They preserve every root
+bit in LSB order for supported Boolean and fixed-width operations, including
+the backend's admitted FP representations (exponent plus significand bits,
+canonical NaNs) and three-bit rounding codes. FP and rounding modes require
+full demand. Arrays, uninterpreted applications, binders and general arithmetic
+require prior reduction or rejection. A valid integer equality panicked in
+release through all five entries below. At `14a0c4355` the traversal rejects
+the integer leaf with a typed sort mismatch. The regression
+`direct_lowering_rejects_an_integer_leaf_without_losing_incremental_state`
+also lowers a valid term afterwards. Treat a refusal as missing capability.
+
+| Entry | Work, sharing and lifetime | Decision and regression control |
+|---|---|---|
+| Eager, default `lower_terms` | Iterative operand worklist, ordered term memo, complete vectors and structurally hashed AIG. Pay for each reachable width, memo lookups, edge copies and emitted gates even under a narrow extract. Fresh tables per query. | Retain as baseline for dense arithmetic. `production_lowering_skips_structural_demand_profile` protects the zero-analysis path. |
+| Eager with `profile_bit_demand`, `lower_terms_profiled` | Adds the dense backward walk below and emits the same full circuit. Sparse selections supersede profiling. | Keep opt-in. Repeated expansion at a shared barrier formerly dominated gate construction. `structural_demand_exposes_full_child_lowering_for_narrow_extract` distinguishes observed from emitted bits. |
+| DemandSliced, `lower_terms_demanded` | Reachability then a per-bit stack with visited masks per term and symbol. Union requests across consumers. Transfer local bitwise, extract, rotate, extension, concat and ITE dependencies via `is_demand_local_op`. Full operand demand at other operations. Emit in term order. Arena-sized indices and optional slots across active widths can still dominate a small cone. | Keep opt-in for narrow structural reads. `demanded_structural_ops_match_evaluator_exhaustively` and `demanded_lowering_unions_disjoint_shared_slices_and_completes_model_bits` cover local transfer and lift. |
+| RangeSliced, `lower_terms_range_demanded` | `DemandAdmissionScreen` indexes arena terms, counts uses and estimates savings from the envelope of exclusively sliced extract sources. Defaults require 256 available bits, 128 avoided and 50% at estimate and exact checks. Reverse topological unions hold four inline ranges before conservative full promotion. Exact work budget 50,000. | Only `Applied` emits sparse bits. `NoCandidate`, `InsufficientEstimate`, `AnalysisBudgetExceeded`, `InsufficientExactSavings` resume eager under the same deadline. Keep opt-in. `estimated_and_exact_savings_floors_have_distinct_fallbacks` pins 56 vs 57 bits and lift maps. Budget, fragmentation and expired deadline controls in the same module pass. |
+| IncrementalLowering::lower | Persistent eager memo and growing bit ranges in one arena. Terms outlive assertion pops. No repeated admission or sparse selection here. | Preserve full maps across future consumers. `incremental_term_bit_ranges_grow_with_the_arena` guards reuse. Exclude from one-shot timings. |
+
+All three modes feed AIG to CNF, then SAT search. Deadline expiry can stop
+analysis or solving and is distinct from deterministic range fallback.
+Sparse maps permit `complete_omitted_symbol_bits` to zero-fill irrelevant bits.
+Lift through CNF inputs and any plan, then `replay_model` checks original
+assertions. Evaluation failure yields unknown and a false assertion raises a
+backend error. Checked inline DRAT covers the encoded CNF. Translation and
+kernel reconstruction require separate checks. In solver test
+`all_lowering_modes_preserve_replay_and_inline_proof_on_shared_arithmetic`,
+each mode replays SAT and checks the contradictory encoding on shared
+512-bit arithmetic and a high slice of a 4096-bit symbol, with range applied.
+
+[Release probe and observations](../../../bench-results/solver-review-20261212/demand.json)
+include source, compiler and raw nanoseconds. Use clean per-revision targets
+and save the embedded source as `/tmp/axe-demand42.rs` before running.
+Five rotating rounds per width (64, 128, 512, 2048) leave one extra first
+position. Each of 720 calls agreed with ground evaluation on four small
+assignments, including carry. These 2,880 paired checks share inputs and
+exercise little high-bit diversity. No independent solver labels were produced.
+
+| 2048-bit median µs | Eager | Profiled | Dense | Range |
+|---|---:|---:|---:|---:|
+| Full sum, 7ececf464 | 1390 | 23087 | 23055 | 1383 |
+| Full sum, 14a0c4355 | 1371 | 1429 | 1456 | 1410 |
+| Low byte of sum, latter | 1376 | 1438 | 1419 | 1356 |
+| Low byte of symbol, latter | 121 | 127 | 5.12 | 4.16 |
+
+At `d64785e36` the first demanded output of each arithmetic barrier marks
+its full operand expansion in recycled reachability storage. This cuts a
+width-w binary sum's demand requests from w + 2w² to 3w (8,390,656 to
+6,144). `dense_demand_expands_each_arithmetic_barrier_once` guards that
+bound. Emitted term and symbol counts and range decisions matched in all
+paired rows. Version both request counters when learning costs. Comparing
+raw requests across this change confounds implementation with input size.
+These short shared-host timings support eliminating repeated analysis.
+They do not estimate end-to-end speedup, peak allocation or the population
+frequency of profitable slices.
+
+## Quantified proof routing and export
+
+The [trace, reproduction commands and hashes](../../../bench-results/solver-review-20261212/export.json)
+follow up the two earlier release failures. At `40b60457b`,
+`scan_proof_fragment` gives the positive universal instance-set search
+priority when there are multiple eligible assertions, including a conjunction,
+and the free Boolean count fits its search. The old single-conjunction
+selection missed a sibling needed by psyco-107-bv. The regression checks
+fragment choice without requesting the expensive proof.
+
+In the conjunctive case, global name scans repeated across shared definitions.
+The printer caches reserved local share names per module and skips empty
+sets. The kernel now generates the shorter private gate prefix `axG.`.
+A byte comparison of both complete exports equals exactly 912,896 prefix
+substitutions. Both processed 15,705 commands. A local collision control
+exercises a binder and a declaration together. From `4f8be1e1d` to
+`7ececf464`, the module fell from 84,135,781 to 61,313,381 bytes.
+The interval from kernel closure through spooling fell from 213.08 to
+1.64 seconds. Total elapsed went from 355.83 seconds (size refusal) to
+117.22 seconds (pass). These single observations on a shared host include
+changes to both naming and printing. The earlier 256-second failure shows
+the variability. This says little about ordinary proof costs.
+
+At `eca90acab`, three quantified BV spool writers enforce the same 64 MiB
+limit during writes, before reading the module into a string. The final
+guard remains. This bounds file bytes, not kernel memory, traversal after
+write errors or other in-memory exporters. The three explicitly requested
+release tests passed in 122.85 s (conjunctive), 32.46 s (instance set) and
+2.94 s (negated existential). Those checks cover the Rust kernel.
+Independent Lean 4.34.0-rc1 and 4.32.1 each timed out after 600 seconds on
+the smaller conjunctive file. Neither produced an external acceptance.
+Keep export success, kernel checking and external acceptance separate.
+
+## Revision and test interference controls
+
+At `14a0c4355` release `bug330_honors_config_timeout` encountered an
+internal Boolean symbol reused as an integer by unconstrained elimination.
+Restarted counters in `InverterCtx::fresh` also silently interned two
+requested fresh Booleans as the same TermId(0). No wrong verdict was
+demonstrated from that alias. At `6e7da3b1d` start a pass at the arena
+node count and skip occupied internal names, including when a caller
+supplies a restarted counter. Preserve the separate user namespace.
+`restarted_inverter_counters_do_not_alias_internal_symbols` failed before
+the fix. All 215 rewrite checks including doctests passed after it.
+The release deadline suite and five additional bug330 runs passed.
+Debug and release Wasm each passed 30,392 Node checks, the same number
+in Chromium and 430 playground checks.
+
+That revision also exposed intermittent missing Handelman certificates
+in the release library suite. Fifteen isolated runs of the failing case
+and 30 runs of its module passed. With five threads, run the full-feature
+solver library test binary with filters `watchdog_tests nra_handelman_cert
+memory_limit_tests each_producer_reports_its_own_reason`. At `6e7da3b1d`
+26 of 40 invocations failed with 123 failed tests, including six misses of
+the original disjunct. Locking the simulated memory-pressure writers left
+ordinary proof readers exposed. At `4d50aacd0` the eight writers run in
+exact-filter subprocesses with a positive test-count assertion. Read live
+RSS before its high-water mark so new allocations between reads cannot
+spuriously violate the unchanged tolerance. All 40 debug and 40 release
+repetitions passed (36 tests each). Real concurrent callers still share
+the process watchdog. Do not turn a resource-induced certificate absence
+into a mathematical negative or a preference against a theory engine.
+
+## ModelPreference at 8c61e42d5
+
+This reviews the three `backend.rs` policies, separate from route quality
+and proof coverage. They modify model selection within an existing route,
+without a separate dispatch or attribution label. `SolverConfig` exposes
+all three without native features. The full solver supplies the text,
+session and incremental entrances below. `AXEYUM_MODEL_PREFERENCE` and
+`AXEYUM_MODEL_PREFERENCE_PHASE` use process-wide cached settings. Invalid
+text values panic on consultation. Builders can override the default.
+In sessions `:model-preference` overrides the config for subsequent checks.
+An unrecognized option value returns an error. The phase setting is off
+by default and consulted only for non-Any preferences. There is no random
+seed drawn for selection.
+
+| Policy and entry | Execution, cost and evidence | Decision and control |
+|---|---|---|
+| Any (default) | Neither a forced decision polarity nor a finishing pass. Preserve the solver model and its assurance as returned. | Retain for baseline costs. `model_preference_2140` compares default and explicit Any. |
+| PreferZero or LeastUnsigned, phase enabled | `sat_bv_backend.rs::primary_sat_search` passes false to native CDCL via the phase-aware DRAT entry. Incremental construction and reconfiguration set the CNF phase. Decisions include gates, so a false decision need not clear an input. Direct backend calls stop after ordinary lift/replay. | Keep phase forcing optional. Search order can change timeouts and work under limits. `the_forced_phase_reaches_the_one_shot_backend_when_on` and `prefer_zero_reaches_the_warm_engine` exercise both paths. |
+| PreferZero, text and session | `solve_smtlib_with_model` calls `apply_model_preference` after string retries. Clone the flat SAT model when assertions exist. `session_model_preference` takes ownership after the word route and includes temporary assumptions. Try false or clear set bits high to low in declaration order on Bool and BV widths 1–128, excluding declared packed strings. Revert on replay error or false. | Greedy single pass. Earlier rejected bits need not remain necessary after later edits. Keep as a witness presentation option. The identity and moved-model controls require actual replay. |
+| LeastUnsigned, text, session and `solve_smtlib_least_witness` | First try signed magnitude bounds 1, 16, 256, 4096 on eligible BVs. Skip width one, tautological rungs and unsupported widths. The direct subset API filters by supplied names and avoids recursive ladders. Clone the assertion vector and append two signed bounds per active symbol to the same arena. Solve under PreferZero with at least 250 ms remaining when bounded. On SAT check the extended query, shrink inside it and recheck the original. Retry on missing/invalid candidates, UNSAT, unknown or error. Fall back to shrinking the original SAT witness while time remains. | The returned bound concerns signed magnitude. Neither global unsigned optimality nor infeasibility at a skipped rung follows. Treat failed rungs as missing optimization evidence. `least_witness_finds_the_magnitude_one_wrap`, subset, fallback, assumption and session controls guard semantics. |
+| PreferZero and LeastUnsigned, warm incremental | After initial replay `incremental.rs` uses the same greedy strategy for both, with sorted model entries excluding internal symbols and replay against active assertions and assumptions. No magnitude ladder here. The engine retains solver state across checks. | Keep this distinction in training data. Never infer a signed bound from the policy name or a model from a different scope. |
+
+The shrink limit is 4,096 evaluations and a time allowance equal to elapsed
+solve time with a 100 ms floor, capped by the query deadline. Each may
+replay all assertions. Existing entries use binary search in a sorted
+vector. Model copies scale with the complete witness. Ladder attempts can
+add four solver calls and retain generated terms. At `6e7da3b1d` session
+finishing restarted the timeout and changed an already expired witness
+from 127 to 0. At `8c61e42d5` the clock starts with the deciding check,
+construction reduces rung time and finishing polls cancellation.
+`session_finishing_keeps_the_witness_after_timeout_or_stop` covers both
+modes without sleeps. A replay already underway may overrun. Finishing
+does not promote an undecided query or certify UNSAT. Other backends
+need their own evidence. The 17-test release preference suite passed.
+
+[Raw preference probe](../../../bench-results/solver-review-20261212/preference.json)
+uses the same 53 flat QF_BV selections from regression/qf_bv,
+regression/cvc5/qf_bv and micro. Six orders per process cover every
+permutation. Processes ran phase off then on. Of 1,908 calls, 360 hit
+parse gaps, 324 replayed SAT against nonempty assertions and 1,224
+returned UNSAT without a separate proof audit in this probe. All six
+settings agreed on the same 43 parsed files. Within each setting the six
+outcomes and declaration-value digests matched per file.
+
+| Phase and policy | SAT digests changed vs Any of 9 | Sum of per-file median SAT ms | Same for 34 UNSAT |
+|---|---:|---:|---:|
+| off, Any | 0 | 1.015 | 6.254 |
+| off, PreferZero | 1 | 1.068 | 6.256 |
+| off, LeastUnsigned | 3 | 2.851 | 6.266 |
+| on, Any | 0 | 1.001 | 6.213 |
+| on, PreferZero | 1 | 1.072 | 7.689 |
+| on, LeastUnsigned | 3 | 2.811 | 7.684 |
+
+The times include parsing and finishing, excluding the probe's independent
+replay. Small totals and fixed process order preclude general speed claims.
+These are changes in witness values, with no human preference signal.
+At `eb25251fb` benchmark v40 records and hashes normalized solver defaults
+including effective phase, warm trail and canonical cache. The previous
+fingerprint omitted these inherited settings. Separate processes distinguish
+six settings and collapse equivalent spellings. The regular gate rejects
+policy drift. The memo reader rejects missing defaults and mixed versions.
+Historical v39 rows cannot establish equality of unrecorded policy settings.
+
+The locked full-feature solver release library passed all 2,039 tests at
+`4d50aacd0`. At `eb25251fb` the benchmark binary's 48 debug tests,
+two integration tests and 13 Python gate/reader tests passed. These runs
+do not establish workspace-wide coverage or the reliability of a learned
+policy.

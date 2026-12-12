@@ -251,11 +251,11 @@ Source authorities are `DispatchRoute` in `auto.rs` and `Route::ALL` in `route_t
 
 ### BitLoweringMode (3) in `axeyum-solver/src/backend.rs`
 
-- [ ] `Eager`, `DemandSliced`, `RangeSliced`
+- [x] `Eager`, `DemandSliced`, `RangeSliced`
 
 ### ModelPreference (3) in `axeyum-solver/src/backend.rs`
 
-- [ ] `Any`, `PreferZero`, `LeastUnsigned`
+- [x] `Any`, `PreferZero`, `LeastUnsigned`
 
 ### RouteOutcome (3) in `axeyum-solver/src/route_trace.rs`
 

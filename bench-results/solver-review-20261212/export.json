@@ -1,0 +1,128 @@
+{
+  "build": "cargo test -p axeyum-solver --locked --release --features full --test evidence_quant_bv_conjunctive_instance --no-run",
+  "capture": "set -eu\nulimit -v 44040192\nexport TMPDIR=$(mktemp -d) AXEYUM_LEAN_RECON_TRACE=1 RUST_MIN_STACK=67108864\necho \"$TMPDIR\"\n\"$1\" --ignored --nocapture &\npid=$!\nwhile kill -0 \"$pid\" 2>/dev/null; do\n if test -e \"$TMPDIR/axeyum-lean-module-$pid-0.lean\"; then ln \"$TMPDIR/axeyum-lean-module-$pid-0.lean\" \"$TMPDIR/proof.lean\"; break; fi\n sleep .1\ndone\nwait \"$pid\"\n",
+  "runs": [
+    {
+      "revision": "4f8be1e1d32e910da03c1f441abc2eb65fcf7747",
+      "size": 84135781,
+      "sha256": "4990b3a63bd68c2faf0a1dad8e92bcd0359428b96a7eb9ab44b50a26bfeba3f8",
+      "trace": [
+        "AXEYUM_LEAN_RECON_TRACE|route=bv-conjunctive|stage=start|elapsed_ms=0.002",
+        "AXEYUM_LEAN_RECON_TRACE|route=bv-conjunctive|stage=certificate-checked|elapsed_ms=0.385",
+        "AXEYUM_LEAN_RECON_TRACE|route=bv-conjunctive|stage=residual-rebuilt|elapsed_ms=0.430",
+        "AXEYUM_LEAN_RECON_TRACE|route=bv-conjunctive|stage=source-assumptions-built|elapsed_ms=620.086|count=2",
+        "AXEYUM_LEAN_RECON_TRACE|route=bv-conjunctive|stage=tail-emitted|elapsed_ms=2496.519|count=15705",
+        "AXEYUM_LEAN_RECON_TRACE|route=bv-conjunctive|stage=tail-reconstructed|elapsed_ms=142574.881|count=15705",
+        "AXEYUM_LEAN_RECON_TRACE|route=bv-conjunctive|stage=kernel-closed|elapsed_ms=142587.607",
+        "AXEYUM_LEAN_RECON_TRACE|route=bv-conjunctive|stage=module-spooled|elapsed_ms=355667.157|count=84135781",
+        "AXEYUM_LEAN_RECON_TRACE|route=bv-conjunctive|stage=module-read|elapsed_ms=355777.503|count=84135781",
+        "public conjunctive source-instance router reconstructs: MalformedStep { rule: \"lean_module_size\", detail: \"BvConjunctiveUniversalInstance produced a 84135781-byte Lean module, over the 67108864-byte cap. The largest module any committed audit records is 28.6 MB; nothing consumes one this size, and holding it is a memory hazard. Declining is the honest outcome\" }",
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 355.83s"
+      ]
+    },
+    {
+      "revision": "7ececf464a2446277e9f8628a6900dc88b7d23f4",
+      "size": 61313381,
+      "sha256": "1950799bee70def038dfc520a2065cc4d985d73ceb16684cc207a2664e6fe228",
+      "trace": [
+        "AXEYUM_LEAN_RECON_TRACE|route=bv-conjunctive|stage=start|elapsed_ms=0.002",
+        "AXEYUM_LEAN_RECON_TRACE|route=bv-conjunctive|stage=certificate-checked|elapsed_ms=0.273",
+        "AXEYUM_LEAN_RECON_TRACE|route=bv-conjunctive|stage=residual-rebuilt|elapsed_ms=0.321",
+        "AXEYUM_LEAN_RECON_TRACE|route=bv-conjunctive|stage=source-assumptions-built|elapsed_ms=619.625|count=2",
+        "AXEYUM_LEAN_RECON_TRACE|route=bv-conjunctive|stage=tail-emitted|elapsed_ms=2462.820|count=15705",
+        "AXEYUM_LEAN_RECON_TRACE|route=bv-conjunctive|stage=tail-reconstructed|elapsed_ms=115433.850|count=15705",
+        "AXEYUM_LEAN_RECON_TRACE|route=bv-conjunctive|stage=kernel-closed|elapsed_ms=115438.608",
+        "AXEYUM_LEAN_RECON_TRACE|route=bv-conjunctive|stage=module-spooled|elapsed_ms=117082.245|count=61313381",
+        "AXEYUM_LEAN_RECON_TRACE|route=bv-conjunctive|stage=module-read|elapsed_ms=117168.787|count=61313381",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 117.22s"
+      ]
+    }
+  ],
+  "only_byte_change": {
+    "replace": "axeyum.reconstruct.gate_prop.",
+    "with": "axG.",
+    "occurrences": 912896
+  },
+  "external_on_second_file": [
+    {
+      "version": "4.34.0-rc1 3447a668783dbce1a8fdb97101dd067687b2b418",
+      "invoke": "ulimit -v 25000000 && /usr/bin/time -v timeout 600 lean -j2 -s65536 proof.lean",
+      "metrics": [
+        "Command exited with non-zero status 124",
+        "User time (seconds): 1067.92",
+        "System time (seconds): 65.49",
+        "Percent of CPU this job got: 188%",
+        "Elapsed (wall clock) time (h:mm:ss or m:ss): 10:00.73",
+        "Average shared text size (kbytes): 0",
+        "Average unshared data size (kbytes): 0",
+        "Average stack size (kbytes): 0",
+        "Average total size (kbytes): 0",
+        "Maximum resident set size (kbytes): 11691524",
+        "Average resident set size (kbytes): 0",
+        "Major (requiring I/O) page faults: 0",
+        "Minor (reclaiming a frame) page faults: 3798939",
+        "Voluntary context switches: 302734",
+        "Involuntary context switches: 19681",
+        "Swaps: 0",
+        "File system inputs: 0",
+        "File system outputs: 0",
+        "Socket messages sent: 0",
+        "Socket messages received: 0",
+        "Signals delivered: 0",
+        "Page size (bytes): 4096",
+        "Exit status: 124"
+      ]
+    },
+    {
+      "version": "4.32.1 f054605aea4b840552cca2e725580bffd1e1b704",
+      "invoke": "ulimit -v 25000000 && /usr/bin/time -v timeout 600 lean -j2 -s65536 proof.lean",
+      "metrics": [
+        "Command exited with non-zero status 124",
+        "User time (seconds): 1054.68",
+        "System time (seconds): 72.18",
+        "Percent of CPU this job got: 187%",
+        "Elapsed (wall clock) time (h:mm:ss or m:ss): 10:00.76",
+        "Average shared text size (kbytes): 0",
+        "Average unshared data size (kbytes): 0",
+        "Average stack size (kbytes): 0",
+        "Average total size (kbytes): 0",
+        "Maximum resident set size (kbytes): 14921748",
+        "Average resident set size (kbytes): 0",
+        "Major (requiring I/O) page faults: 261",
+        "Minor (reclaiming a frame) page faults: 3946924",
+        "Voluntary context switches: 343419",
+        "Involuntary context switches: 29481",
+        "Swaps: 0",
+        "File system inputs: 13688",
+        "File system outputs: 0",
+        "Socket messages sent: 0",
+        "Socket messages received: 0",
+        "Signals delivered: 0",
+        "Page size (bytes): 4096",
+        "Exit status: 124"
+      ]
+    }
+  ],
+  "stress": {
+    "revision": "eca90acabe6d2fb52bd103cf5a23c7cdabcc1673",
+    "command": "ulimit -v 41943040 && RUST_MIN_STACK=67108864 AXEYUM_LEAN_RECON_TRACE=1 cargo test --locked -p axeyum-solver --release -j5 --features full --test evidence_quant_bv_instance_set --test evidence_quant_bv_conjunctive_instance --test evidence_quant_negated_exists --no-fail-fast -- --ignored --nocapture",
+    "log": [
+      "AXEYUM_LEAN_RECON_TRACE|route=bv-conjunctive|stage=start|elapsed_ms=0.002",
+      "AXEYUM_LEAN_RECON_TRACE|route=bv-conjunctive|stage=certificate-checked|elapsed_ms=0.447",
+      "AXEYUM_LEAN_RECON_TRACE|route=bv-conjunctive|stage=residual-rebuilt|elapsed_ms=0.523",
+      "AXEYUM_LEAN_RECON_TRACE|route=bv-conjunctive|stage=source-assumptions-built|elapsed_ms=652.537|count=2",
+      "AXEYUM_LEAN_RECON_TRACE|route=bv-conjunctive|stage=tail-emitted|elapsed_ms=2636.760|count=15705",
+      "test public_conditional_variable_elimination_reconstructs_from_untouched_source has been running for over 60 seconds",
+      "AXEYUM_LEAN_RECON_TRACE|route=bv-conjunctive|stage=tail-reconstructed|elapsed_ms=120565.079|count=15705",
+      "AXEYUM_LEAN_RECON_TRACE|route=bv-conjunctive|stage=kernel-closed|elapsed_ms=120570.056",
+      "AXEYUM_LEAN_RECON_TRACE|route=bv-conjunctive|stage=module-spooled|elapsed_ms=122642.729|count=61313381",
+      "AXEYUM_LEAN_RECON_TRACE|route=bv-conjunctive|stage=module-read|elapsed_ms=122776.648|count=61313381",
+      "test public_conditional_variable_elimination_reconstructs_from_untouched_source ... ok",
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 122.85s",
+      "test public_psyco_107_bv_routes_through_source_instance_lean_reconstruction ... ok",
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 32.46s",
+      "test three_public_rows_gain_genuine_typed_lean_reconstruction ... ok",
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 2.94s"
+    ]
+  }
+}
