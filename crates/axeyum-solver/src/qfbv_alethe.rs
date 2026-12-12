@@ -312,6 +312,35 @@ fn prove_with_rewrites(
     assertions: &[TermId],
     sub_rewrites: &BTreeMap<TermId, TermId>,
 ) -> Option<Vec<AletheCommand>> {
+    build_with_rewrites(arena, assertions, sub_rewrites, false)
+}
+
+/// Reconstruct the typed bit-blast prefix, including widths which are
+/// absent from bare symbol names. Stop before either SAT search.
+pub(crate) fn source_prefix(
+    arena: &TermArena,
+    assertions: &[TermId],
+) -> Option<Vec<AletheCommand>> {
+    build_with_rewrites(arena, assertions, &BTreeMap::new(), true)
+}
+
+pub(crate) fn lowered_prefix(
+    arena: &mut TermArena,
+    assertions: &[TermId],
+) -> Option<Vec<AletheCommand>> {
+    let lowered = assertions
+        .iter()
+        .map(|&t| axeyum_rewrite::lower_derived_bv(arena, t).ok())
+        .collect::<Option<Vec<_>>>()?;
+    source_prefix(arena, &lowered)
+}
+
+fn build_with_rewrites(
+    arena: &TermArena,
+    assertions: &[TermId],
+    sub_rewrites: &BTreeMap<TermId, TermId>,
+    prefix_only: bool,
+) -> Option<Vec<AletheCommand>> {
     // 1. Parse every assertion into the supported fragment up front; bail on any
     //    out-of-fragment assertion before doing any solving.
     let parsed: Vec<Asserted> = assertions
@@ -323,7 +352,7 @@ fn prove_with_rewrites(
     }
 
     // 2. Confirm the conjunction is genuinely unsat with the pure-Rust SAT-BV path.
-    if !is_unsat(arena, assertions) {
+    if !prefix_only && !is_unsat(arena, assertions) {
         return None;
     }
 
@@ -409,6 +438,10 @@ fn prove_with_rewrites(
     for (b_form, def_id) in &bb.defs {
         let root_lit = tseitin.encode(&mut builder, b_form)?;
         input_clause_ids.push((vec![root_lit.to_cnf(&tseitin)], def_id.clone()));
+    }
+
+    if prefix_only {
+        return Some(builder.commands);
     }
 
     // Add every Tseitin defining clause (each already an emitted Alethe step) as an

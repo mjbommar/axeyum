@@ -242,3 +242,17 @@ fn qf_ufbv_unsat_evidence_unchanged() {
         "the zero-trust UF cert records no trust holes"
     );
 }
+
+#[test]
+fn arithmetic_source_distinguishes_numerals_from_symbol_names() {
+    let mut arena = TermArena::new();
+    let zero = arena.int_const(0);
+    let one = arena.int_const(1);
+    let impossible = arena.int_gt(zero, one).unwrap();
+    let proof = axeyum_solver::prove_lia_unsat_alethe(&arena, &[impossible]).unwrap();
+    let evidence = Evidence::UnsatArithAletheProof(proof);
+    assert!(evidence.check(&arena, &[impossible]).unwrap());
+    let named = arena.int_var("0").unwrap();
+    let possible = arena.int_gt(named, one).unwrap();
+    assert!(!evidence.check(&arena, &[possible]).unwrap());
+}

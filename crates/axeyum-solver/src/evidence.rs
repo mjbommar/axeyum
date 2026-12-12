@@ -1140,19 +1140,29 @@ impl Evidence {
                     }
                 }
             }
-            Evidence::UnsatAletheProof(proof) => check_alethe(proof).map_err(|e| {
-                SolverError::Backend(format!("unsat Alethe evidence re-check failed: {e}"))
-            }),
+            Evidence::UnsatAletheProof(proof) => {
+                if !matches_alethe_source(arena, assertions, proof) {
+                    return Ok(false);
+                }
+                check_alethe(proof).map_err(|e| {
+                    SolverError::Backend(format!("unsat Alethe evidence re-check failed: {e}"))
+                })
+            }
             // Arithmetic Alethe proof: the `lia_generic`/`la_generic` clauses need
             // the arithmetic-aware checker (plain `check_alethe` would reject the
             // arithmetic rule), so re-validate with the integer/linear Farkas
             // callback. A failed re-derivation (or tampered proof) is a clean
             // `Ok(false)`/`Err`, never a silently-accepted bad cert.
-            Evidence::UnsatArithAletheProof(proof) => crate::check_alethe_lra(proof).map_err(|e| {
-                SolverError::Backend(format!(
-                    "unsat arithmetic Alethe evidence re-check failed: {e}"
-                ))
-            }),
+            Evidence::UnsatArithAletheProof(proof) => {
+                if !crate::alethe_lra::matches_arithmetic_source(arena, assertions, proof) {
+                    return Ok(false);
+                }
+                crate::check_alethe_lra(proof).map_err(|e| {
+                    SolverError::Backend(format!(
+                        "unsat arithmetic Alethe evidence re-check failed: {e}"
+                    ))
+                })
+            }
             // Finite-`Int` guarded-quantifier proof: the `forall_inst_guarded`
             // instantiation steps need the combined checker (the arithmetic-aware
             // `lia_generic` kernel PLUS the `forall_inst_guarded` hook closing over
@@ -2024,6 +2034,54 @@ fn check_fifo_bc04_evidence(
     crate::array_fifo::fifo_bc04_refutation(arena, assertions).is_some_and(|fresh| fresh == *cert)
 }
 
+/// Public evidence uses the in-tree emitters. Rebuild the source-specific
+/// prefix, leaving the propositional refutation to the independent checker.
+/// A free assumption appended after the prefix would invalidate this link.
+fn matches_alethe_source(
+    arena: &TermArena,
+    assertions: &[TermId],
+    proof: &[AletheCommand],
+) -> bool {
+    if assertions.is_empty() || proof.is_empty() {
+        return false;
+    }
+    let matches = |prefix: Vec<AletheCommand>| {
+        !prefix.is_empty()
+            && proof.starts_with(&prefix)
+            && proof[prefix.len()..].iter().all(|cmd| {
+                matches!(cmd, AletheCommand::Step { rule, .. }
+                    if matches!(rule.as_str(), "resolution" | "true" | "false"))
+            })
+    };
+    if crate::qfbv_alethe::source_prefix(arena, assertions).is_some_and(matches) {
+        return true;
+    }
+    // Read-over-write and EUF proofs use a subset of the original units.
+    // Reconstruct their canonical equality explanations, including orientation.
+    if crate::prove_qf_abv_unsat_alethe(arena, assertions).as_deref() == Some(proof) {
+        return true;
+    }
+    let (array, function, datatype) = reduction_fragment_flags(arena, assertions);
+    if !(array || function || datatype) {
+        return false;
+    }
+    let mut scratch = arena.clone();
+    if function
+        && let Some(congruence) =
+            crate::qfufbv_alethe::build_ackermann_congruence(&mut scratch, assertions)
+        && let Some(prefix) =
+            crate::qfbv_alethe::lowered_prefix(&mut scratch, &congruence.reduced_assertions())
+        && congruence.splice(&scratch, &prefix).is_some_and(matches)
+    {
+        return true;
+    }
+    (array
+        && crate::qfabv_elim_alethe::source_prefix(&mut scratch, assertions).is_some_and(matches))
+        || (datatype
+            && crate::qfdt_simp_alethe::source_prefix(&mut scratch, assertions)
+                .is_some_and(matches))
+}
+
 /// Reproduce the trusted reductions used by `reduction_unsat_certificate`.
 /// The common pure-BV case needs no arena clone. Keep malformed proof
 /// errors distinct from source mismatches.
@@ -2049,9 +2107,7 @@ fn check_clausal_evidence(
             result => return result,
         }
     }
-    if datatype
-        && let Ok(terms) = axeyum_rewrite::simplify_datatypes(&mut scratch, assertions)
-    {
+    if datatype && let Ok(terms) = axeyum_rewrite::simplify_datatypes(&mut scratch, assertions) {
         return proof.recheck_for_bool_terms(&scratch, &terms);
     }
     Ok(false)

@@ -106,6 +106,22 @@ fn large_in_fragment_qf_bv_unsat_carries_an_alethe_proof() {
     assert!(report.evidence.is_certified());
     // The single Evidence::check re-runs check_alethe on the stored proof.
     assert!(report.evidence.check(&arena, &assertions).unwrap());
+    let satisfiable = &[ab, bc];
+    assert!(!report.evidence.check(&arena, satisfiable).unwrap());
+    assert!(!report.evidence.check(&arena, &[]).unwrap());
+
+    // The assumptions have the same spelling at another width. The
+    // bit-blast prefix must still refer to the actual typed terms.
+    let mut other = TermArena::new();
+    let oa = other.bv_var("a", 9).unwrap();
+    let ob = other.bv_var("b", 9).unwrap();
+    let oc = other.bv_var("c", 9).unwrap();
+    let other_roots = [
+        other.bv_ult(oa, ob).unwrap(),
+        other.bv_ult(ob, oc).unwrap(),
+        other.bv_ult(oc, oa).unwrap(),
+    ];
+    assert!(!report.evidence.check(&other, &other_roots).unwrap());
 
     // The Alethe proof certifies the bit-blast itself (unlike the DRAT route).
     let ids = step_ids(&report);
@@ -1093,6 +1109,9 @@ fn congruence_free_uflia_uses_opaque_arith_alethe_evidence() {
     assert!(report.evidence.is_certified());
     assert!(report.trusted_steps.is_empty());
     assert!(report.evidence.check(&arena, &assertions).unwrap());
+    let satisfiable = &[le];
+    assert!(!report.evidence.check(&arena, satisfiable).unwrap());
+    assert!(!report.evidence.check(&arena, &[]).unwrap());
 }
 
 #[test]

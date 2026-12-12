@@ -160,6 +160,27 @@ pub fn prove_qf_dt_unsat_alethe_via_simplification(
     arena: &mut TermArena,
     assertions: &[TermId],
 ) -> Option<Vec<AletheCommand>> {
+    let spliced = splice_residual(arena, assertions, crate::prove_qf_bv_unsat_alethe_lowered)?;
+    if matches!(check_alethe(&spliced), Ok(true)) {
+        Some(spliced)
+    } else {
+        None
+    }
+}
+
+/// Regenerate definitions and the typed prefix without searching for a proof.
+pub(crate) fn source_prefix(
+    arena: &mut TermArena,
+    assertions: &[TermId],
+) -> Option<Vec<AletheCommand>> {
+    splice_residual(arena, assertions, crate::qfbv_alethe::lowered_prefix)
+}
+
+fn splice_residual(
+    arena: &mut TermArena,
+    assertions: &[TermId],
+    residual_proof: impl FnOnce(&mut TermArena, &[TermId]) -> Option<Vec<AletheCommand>>,
+) -> Option<Vec<AletheCommand>> {
     // 1. Collect every `select_i(construct_c(..))` redex (matching constructor) and
     //    every `is_c(construct_k(..))` is-tester redex in the assertions, in a
     //    deterministic order. Each gets a fresh abstraction.
@@ -247,17 +268,11 @@ pub fn prove_qf_dt_unsat_alethe_via_simplification(
 
     // 4. Bit-blast refutation of the residual. It `assume`s each `(= w a_i)` and
     //    each `(= w true/false)`.
-    let bv_proof = crate::prove_qf_bv_unsat_alethe_lowered(arena, &residual)?;
+    let bv_proof = residual_proof(arena, &residual)?;
 
     // 5. Splice: replace each projection / is-tester `Assume` with its block.
     let spliced = splice_projection_derivations(arena, &bv_proof, &certs, &tester_certs)?;
-
-    // 6. Self-validate before returning.
-    if matches!(check_alethe(&spliced), Ok(true)) {
-        Some(spliced)
-    } else {
-        None
-    }
+    Some(spliced)
 }
 
 /// One `select_i(construct_c(..))` redex (the selector's constructor matching the

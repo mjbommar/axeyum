@@ -53,6 +53,9 @@ fn produce_evidence_certifies_uflia_congruence_arith() {
     assert!(report.evidence.is_certified());
     // The mixed (congruence + arithmetic) proof re-validates end-to-end.
     assert!(report.evidence.check(&arena, &assertions).unwrap());
+    let satisfiable = &[a1, a2];
+    assert!(!report.evidence.check(&arena, satisfiable).unwrap());
+    assert!(!report.evidence.check(&arena, &[]).unwrap());
     // ZERO trust holes: the congruence is proven by `eq_congruent`, the arithmetic
     // by `lia_generic`, both re-derived — so the cert records no trust steps.
     assert!(

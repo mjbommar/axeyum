@@ -50,6 +50,9 @@ fn produce_evidence_certifies_bv2nat_ge_16_unsat() {
     assert!(report.evidence.is_certified());
     // The certificate re-validates through the arithmetic-aware checker.
     assert!(report.evidence.check(&arena, &assertions).unwrap());
+    let satisfiable = &[arena.not(ge16).unwrap()];
+    assert!(!report.evidence.check(&arena, satisfiable).unwrap());
+    assert!(!report.evidence.check(&arena, &[]).unwrap());
 
     // Trust accounting: the LIA refutation is CERTIFIED (re-derived); the
     // `bv2nat`-range abstraction is the one trusted step (`IntBlast`, not certified).

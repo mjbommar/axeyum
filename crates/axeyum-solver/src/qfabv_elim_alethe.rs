@@ -108,6 +108,27 @@ pub fn prove_qf_abv_unsat_alethe_via_elimination(
     arena: &mut TermArena,
     assertions: &[TermId],
 ) -> Option<Vec<AletheCommand>> {
+    let spliced = splice_residual(arena, assertions, crate::prove_qf_bv_unsat_alethe_lowered)?;
+    if matches!(check_alethe(&spliced), Ok(true)) {
+        Some(spliced)
+    } else {
+        None
+    }
+}
+
+/// Regenerate definitions and the typed prefix without searching for a proof.
+pub(crate) fn source_prefix(
+    arena: &mut TermArena,
+    assertions: &[TermId],
+) -> Option<Vec<AletheCommand>> {
+    splice_residual(arena, assertions, crate::qfbv_alethe::lowered_prefix)
+}
+
+fn splice_residual(
+    arena: &mut TermArena,
+    assertions: &[TermId],
+    residual_proof: impl FnOnce(&mut TermArena, &[TermId]) -> Option<Vec<AletheCommand>>,
+) -> Option<Vec<AletheCommand>> {
     let elim = axeyum_rewrite::eliminate_arrays(arena, assertions).ok()?;
     if !elim.had_arrays() {
         return None;
@@ -173,19 +194,13 @@ pub fn prove_qf_abv_unsat_alethe_via_elimination(
 
     // Bit-blast refutation of the reduced QF_BV problem. It `assume`s each
     // consequent `(= s_i s_j)`.
-    let bv_proof = crate::prove_qf_bv_unsat_alethe_lowered(arena, &bv_assertions)?;
+    let bv_proof = residual_proof(arena, &bv_assertions)?;
 
     // Splice: replace each consequent's `Assume` with its `eq_congruent`
     // derivation under the same id, so the read-consistency constraint is proven.
     let spliced =
         splice_select_congruence(arena, &bv_proof, &certs, &consequent_terms, &adjacency)?;
-
-    // Self-validate before returning.
-    if matches!(check_alethe(&spliced), Ok(true)) {
-        Some(spliced)
-    } else {
-        None
-    }
+    Some(spliced)
 }
 
 /// Collects the directly-asserted equalities among the rewritten originals as an

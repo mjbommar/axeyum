@@ -726,6 +726,9 @@ fn fresh_symbol_to_alethe(
 ) -> Option<AletheTerm> {
     let (func, args) = fresh_to_app.get(&fresh)?;
     let (name, _params, _result) = arena.function(*func);
+    if matches!(name, "+" | "-" | "*") {
+        return None;
+    }
     let name = name.to_owned();
     let mut converted = Vec::with_capacity(args.len());
     for &arg in args {
@@ -742,6 +745,9 @@ fn fresh_symbol_to_int_alethe(
 ) -> Option<AletheTerm> {
     let (func, args) = fresh_to_app.get(&fresh)?;
     let (name, _params, _result) = arena.function(*func);
+    if matches!(name, "+" | "-" | "*") {
+        return None;
+    }
     let name = name.to_owned();
     let mut converted = Vec::with_capacity(args.len());
     for &arg in args {
@@ -991,6 +997,11 @@ fn real_subterm_to_alethe(arena: &TermArena, t: TermId) -> Option<AletheTerm> {
     match arena.node(t) {
         TermNode::Symbol(s) => {
             let (name, _sort) = arena.symbol(*s);
+            // The checker parses numeral-looking constants as literals.
+            // A quoted variable can have that spelling in the source.
+            if parse_rational(name).is_some() || name.starts_with('(') {
+                return None;
+            }
             Some(AletheTerm::Const(name.to_owned()))
         }
         TermNode::RealConst(r) => Some(AletheTerm::Const(format!(
@@ -1141,6 +1152,11 @@ fn int_subterm_to_alethe(arena: &TermArena, t: TermId) -> Option<AletheTerm> {
     match arena.node(t) {
         TermNode::Symbol(s) => {
             let (name, _sort) = arena.symbol(*s);
+            // The checker parses numeral-looking constants as literals.
+            // A quoted variable can have that spelling in the source.
+            if name.parse::<i128>().is_ok() || name.starts_with('(') {
+                return None;
+            }
             Some(AletheTerm::Const(name.to_owned()))
         }
         TermNode::IntConst(n) => Some(AletheTerm::Const(n.to_string())),
@@ -1159,6 +1175,125 @@ fn int_subterm_to_alethe(arena: &TermArena, t: TermId) -> Option<AletheTerm> {
         }
         _ => None,
     }
+}
+
+/// Rebuild only the premises. No satisfiability search, Farkas combination
+/// or proof generation here. The rule must agree with the source sort:
+/// the same printed inequalities can be inconsistent only over integers.
+pub(crate) fn matches_arithmetic_source(
+    arena: &TermArena,
+    assertions: &[TermId],
+    proof: &[AletheCommand],
+) -> bool {
+    let has_rule = |name: &str| {
+        proof
+            .iter()
+            .any(|c| matches!(c, AletheCommand::Step {rule,..} if rule == name))
+    };
+    let integer = has_rule("lia_generic");
+    if assertions.is_empty() || integer == has_rule("la_generic") {
+        return false;
+    }
+    let matches = |commands: &[AletheCommand]| {
+        fn premises(cmd: &AletheCommand) -> Option<&Vec<AletheLit>> {
+            match cmd {
+                AletheCommand::Assume { clause, .. } => Some(clause),
+                AletheCommand::Step { .. } => None,
+            }
+        }
+        commands
+            .iter()
+            .filter_map(premises)
+            .eq(proof.iter().filter_map(premises))
+    };
+    if let Some(direct) = source_units(arena, assertions, integer) {
+        return matches(&direct);
+    }
+    let mut scratch = arena.clone();
+    if integer
+        && let Ok(Some(relaxed)) =
+            crate::bv2nat_bound::abstract_bv2nat_for_refutation(&mut scratch, assertions)
+        && let Ok(reduction) = axeyum_rewrite::eliminate_int_divmod(&mut scratch, &relaxed)
+        && let Some(units) = source_units(&scratch, &reduction.into_assertions(), true)
+        && matches(&units)
+    {
+        return true;
+    }
+    if let Some(prefix) = crate::qfufbv_alethe::build_ackermann_congruence(&mut scratch, assertions)
+        && let Some(units) = source_units(&scratch, &prefix.reduced_assertions(), integer)
+        && let Some(spliced) = prefix.splice(&scratch, &units)
+        && matches(&spliced)
+    {
+        return true;
+    }
+    opaque_units(&mut scratch, assertions, integer).is_some_and(|units| matches(&units))
+}
+
+fn source_units(
+    arena: &TermArena,
+    assertions: &[TermId],
+    integer: bool,
+) -> Option<Vec<AletheCommand>> {
+    let sort = if integer {
+        axeyum_ir::Sort::Int
+    } else {
+        axeyum_ir::Sort::Real
+    };
+    assertions
+        .iter()
+        .enumerate()
+        .map(|(i, &term)| {
+            let TermNode::App { args, .. } = arena.node(term) else {
+                return None;
+            };
+            if args.len() != 2 || arena.sort_of(args[0]) != sort {
+                return None;
+            }
+            let atom = if integer {
+                int_atom_to_alethe(arena, term)?
+            } else {
+                real_atom_to_alethe(arena, term)?
+            };
+            Some(AletheCommand::Assume {
+                id: format!("h{i}"),
+                clause: vec![AletheLit {
+                    atom,
+                    negated: false,
+                }],
+            })
+        })
+        .collect()
+}
+
+/// Opaque arithmetic proofs substitute the source applications back into
+/// the units instead of assuming fresh-variable definitions.
+fn opaque_units(
+    arena: &mut TermArena,
+    assertions: &[TermId],
+    integer: bool,
+) -> Option<Vec<AletheCommand>> {
+    let elim = axeyum_rewrite::eliminate_functions(arena, assertions).ok()?;
+    let mut units = source_units(arena, elim.abstraction(), integer)?;
+    let apps: BTreeMap<_, _> = elim
+        .applications()
+        .into_iter()
+        .map(|(func, args, fresh)| (fresh, (func, args.to_vec())))
+        .collect();
+    let mut names = BTreeMap::new();
+    for &fresh in apps.keys() {
+        let app = if integer {
+            fresh_symbol_to_int_alethe(arena, fresh, &apps)?
+        } else {
+            fresh_symbol_to_alethe(arena, fresh, &apps)?
+        };
+        names.insert(arena.symbol(fresh).0.to_owned(), app);
+    }
+    for command in &mut units {
+        if let AletheCommand::Assume { clause, .. } = command {
+            substitute_apps(&mut clause[0].atom, &names);
+        }
+    }
+    Some(units)
 }
 
 #[cfg(test)]
