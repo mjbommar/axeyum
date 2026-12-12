@@ -380,7 +380,7 @@ pub fn certify_arith_dpll_unsat(
     assertions: &[TermId],
     config: &SolverConfig,
 ) -> Result<ArithDpllOutcome, SolverError> {
-    let run = run_arith_dpll(arena, assertions, config)?;
+    let run = run_arith_dpll_mode(arena, assertions, config, true)?;
     match run.result {
         CheckResult::Sat(model) => Ok(ArithDpllOutcome::Sat(model)),
         CheckResult::Unknown(reason) => Ok(ArithDpllOutcome::Unknown(reason)),
@@ -471,6 +471,7 @@ impl ArithDpllRefutation {
         if expected != self.skeleton {
             return Ok(false);
         }
+        abstractor.intern_negative_literals(&mut scratch)?;
         // Fresh proposition numbers recur across different queries. The
         // skeleton alone does not bind the meaning of a learned clause.
         let atoms: HashMap<_, _> = abstractor.atoms.iter().map(|a| (a.prop, a)).collect();
@@ -1106,6 +1107,15 @@ impl IncrementalArithDpll {
         assertions: &[TermId],
         deadline: Option<Instant>,
     ) -> Result<Self, SolverError> {
+        Self::build(arena, assertions, deadline, false)
+    }
+
+    fn build(
+        arena: &mut TermArena,
+        assertions: &[TermId],
+        deadline: Option<Instant>,
+        certificate: bool,
+    ) -> Result<Self, SolverError> {
         let _phase = crate::phase_breadcrumb::enter("dpll-lia:new");
         {
             let _phase = crate::phase_breadcrumb::enter("dpll-lia:unspecified-scan");
@@ -1142,6 +1152,9 @@ impl IncrementalArithDpll {
             solver.assert_all(arena, assertions)?;
         }
         if !solver.ctx.timed_out {
+            if certificate {
+                solver.ctx.intern_negative_literals(arena)?;
+            }
             let _phase = crate::phase_breadcrumb::enter("dpll-lia:initial-lemmas");
             solver.refresh_initial_lemmas(arena)?;
             solver.initial_lemma_count = solver.lemmas.len();
@@ -1940,8 +1953,17 @@ fn run_arith_dpll(
     assertions: &[TermId],
     config: &SolverConfig,
 ) -> Result<ArithRun, SolverError> {
+    run_arith_dpll_mode(arena, assertions, config, false)
+}
+
+fn run_arith_dpll_mode(
+    arena: &mut TermArena,
+    assertions: &[TermId],
+    config: &SolverConfig,
+    certificate: bool,
+) -> Result<ArithRun, SolverError> {
     let deadline = config.timeout.and_then(|t| Instant::now().checked_add(t));
-    let mut solver = IncrementalArithDpll::new_within(arena, assertions, deadline)?;
+    let mut solver = IncrementalArithDpll::build(arena, assertions, deadline, certificate)?;
     if solver.ctx.timed_out {
         let reason = UnknownReason {
             kind: UnknownKind::Timeout,
@@ -4503,6 +4525,15 @@ struct ArithAbstractor {
 }
 
 impl ArithAbstractor {
+    // Search may create unrelated terms between two negated atoms. Assign
+    // these IDs in abstraction order on both sides of the certificate boundary.
+    fn intern_negative_literals(&self, arena: &mut TermArena) -> Result<(), SolverError> {
+        for atom in &self.atoms {
+            arena.not(atom.term)?;
+        }
+        Ok(())
+    }
+
     fn is_atom_prop(&self, symbol: SymbolId) -> bool {
         self.props.contains(&symbol)
     }

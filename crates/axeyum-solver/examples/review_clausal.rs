@@ -1,4 +1,4 @@
-//! Direct clausal proof controls for the review's QF_BV regression slice.
+//! Direct clausal proof controls for the review's `QF_BV` regression slice.
 use axeyum_solver::{
     UnsatProofOutcome, export_qf_bv_unsat_proof_within, smtlib::smtlib_query_assertions,
 };
