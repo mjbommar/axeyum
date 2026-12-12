@@ -534,3 +534,15 @@ and sort validation in `axeyum-ir/src/arena.rs`. Compare debug and release
 behavior at the u32 boundary and check component minima against the value
 constructors. This concern is unverified and has no fix in this checkpoint.
 Lane C owns the combined inventory and integration.
+
+### Floating-point width admission in the typed IR
+
+The pause-point lead reproduced in debug. Casting a three-bit operand
+with exponent `u32::MAX` and significand 4 panicked on addition. The
+same arithmetic can wrap to three in release. A shared validator now
+rejects overflow, components below two, and sums above 65,536 bits
+before building a cast, declaring a symbol or UF signature, or using
+a float as an array component. The constant-array constructor
+now validates its supplied index sort as well. The regression uses
+minimum, standard single-precision and maximum-width controls.
+See [ADR-8456](../../research/09-decisions/adr-8456-validate-floating-sort-widths.md).

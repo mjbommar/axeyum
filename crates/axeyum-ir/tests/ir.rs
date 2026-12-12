@@ -2176,3 +2176,28 @@ fn unbound_user_declarations_keep_their_terms_and_ids() {
     assert_eq!(arena.var(symbol), term);
     assert_eq!(arena.apply(function, &[term]).unwrap(), call);
 }
+
+#[test]
+fn float_sort_width_validation_is_consistent_across_builders() {
+    let mut arena = TermArena::new();
+    let bits = arena.bv_const(3, 0).unwrap();
+    let value = arena.bool_const(false);
+    for (exp, sig) in [(u32::MAX, 4), (1, 2), (2, 1), (65_535, 2)] {
+        let sort = Sort::Float { exp, sig };
+        assert!(arena.fp_from_bits(bits, exp, sig).is_err());
+        assert!(arena.declare("x", sort).is_err());
+        assert!(arena.declare_fun("f", &[sort], Sort::Bool).is_err());
+        assert!(arena.declare_fun("f", &[Sort::Bool], sort).is_err());
+        assert!(arena.array_var_with_sorts("a", sort, Sort::Bool).is_err());
+        assert!(arena.const_array_with_index_sort(sort, value).is_err());
+    }
+    for (exp, sig) in [(2, 2), (8, 24), (65_534, 2)] {
+        let sort = Sort::Float { exp, sig };
+        let symbol = arena.declare("valid", sort).unwrap();
+        assert_eq!(arena.symbol(symbol).1, sort);
+        assert!(arena.unbind_symbol(symbol));
+        let bits = arena.bv_const(exp + sig, 0).unwrap();
+        let cast = arena.fp_from_bits(bits, exp, sig).unwrap();
+        assert_eq!(arena.sort_of(cast), sort);
+    }
+}

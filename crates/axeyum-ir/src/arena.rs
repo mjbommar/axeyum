@@ -501,7 +501,7 @@ impl TermArena {
             // A floating-point value shares the bit-vector representation
             // (ADR-0026), so bit-vector operations accept it as its `exp + sig`
             // bits (this is how the FP formula builders operate on FP terms).
-            Sort::Float { exp, sig } => Ok(exp + sig),
+            Sort::Float { exp, sig } => check_float_width(exp, sig),
             found @ (Sort::Bool
             | Sort::Array { .. }
             | Sort::Int
@@ -1608,6 +1608,7 @@ impl TermArena {
             expected: "non-array array index sort",
             found: index,
         })?;
+        check_array_key(index)?;
         let element_sort = self.sort_of(value);
         let element = ArraySortKey::from_sort(element_sort).ok_or(IrError::SortMismatch {
             expected: "non-array array element sort",
@@ -1658,9 +1659,9 @@ impl TermArena {
     /// Returns [`IrError::InvalidWidth`] for a bad width, or
     /// [`IrError::SortMismatch`] unless the operand is `exp + sig` bits wide.
     pub fn fp_from_bits(&mut self, x: TermId, exp: u32, sig: u32) -> Result<TermId, IrError> {
-        check_width(exp + sig)?;
+        let width = check_float_width(exp, sig)?;
         let w = self.expect_bv(x)?;
-        if w != exp + sig {
+        if w != width {
             return Err(IrError::SortMismatch {
                 expected: "BitVec matching the float format width",
                 found: self.sort_of(x),
@@ -2346,10 +2347,22 @@ fn check_width(width: u32) -> Result<(), IrError> {
     Ok(())
 }
 
+fn check_float_width(exp: u32, sig: u32) -> Result<u32, IrError> {
+    if exp < 2 || sig < 2 {
+        return Err(IrError::SortMismatch {
+            expected: "Float with exponent and significand widths of at least two",
+            found: Sort::Float { exp, sig },
+        });
+    }
+    let width = exp.saturating_add(sig);
+    check_width(width)?;
+    Ok(width)
+}
+
 fn check_array_key(sort: ArraySortKey) -> Result<(), IrError> {
     match sort {
         ArraySortKey::BitVec(w) => check_width(w),
-        ArraySortKey::Float { exp, sig } => check_width(exp + sig),
+        ArraySortKey::Float { exp, sig } => check_float_width(exp, sig).map(|_| ()),
         ArraySortKey::Bool
         | ArraySortKey::Int
         | ArraySortKey::Real
@@ -2369,7 +2382,7 @@ fn check_array_key(sort: ArraySortKey) -> Result<(), IrError> {
 fn check_sort(sort: Sort) -> Result<(), IrError> {
     match sort {
         Sort::BitVec(w) => check_width(w),
-        Sort::Float { exp, sig } => check_width(exp + sig),
+        Sort::Float { exp, sig } => check_float_width(exp, sig).map(|_| ()),
         Sort::Array { index, element } => {
             check_array_key(index)?;
             check_array_key(element)
@@ -2394,7 +2407,7 @@ fn check_scalar_width(sort: Sort) -> Result<(), IrError> {
         Sort::Bool | Sort::RoundingMode => Ok(()),
         Sort::BitVec(w) => check_width(w),
         // A floating-point sort is a finite scalar of `exp + sig` bits.
-        Sort::Float { exp, sig } => check_width(exp + sig),
+        Sort::Float { exp, sig } => check_float_width(exp, sig).map(|_| ()),
         found @ (Sort::Array { .. }
         | Sort::Int
         | Sort::Real
