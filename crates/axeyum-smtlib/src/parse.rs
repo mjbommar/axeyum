@@ -53,8 +53,8 @@ pub enum ScriptCommand {
     /// `(check-sat-assuming (l ...))` — decide the active assertions together with
     /// the assumption literals `l`, without retaining them afterwards.
     CheckSatAssuming(Vec<TermId>),
-    /// `(reset-assertions)` — remove **all** assertions (and open scopes), keeping
-    /// declarations and definitions. Modeled explicitly because treating it as a
+    /// `(reset-assertions)` — remove **all** assertions (and open scopes), dropping
+    /// local definitions. Arena declarations remain interned. Modeled explicitly because treating it as a
     /// no-op would silently solve a *different* problem than the script asked.
     ResetAssertions,
     /// `(get-assertions)` — request the current assertion stack at this command
@@ -1099,29 +1099,21 @@ fn parse_script_bounded_inner(
         ..LenAbs::default()
     };
     let mut script = Script::default();
-    let mut aliases: HashMap<String, TermId> = HashMap::new();
-    let mut macros: HashMap<String, MacroDef<'_>> = HashMap::new();
-    let mut sort_aliases: HashMap<String, Sort> = HashMap::new();
-    // `:named` term annotations: `(! t :named foo)` binds `foo` as an alias for
-    // the term `t` (SMT-LIB `:named` attribute). The binding is script-global
-    // (not lexically scoped), so the map persists across commands; a later bare
-    // reference to `foo` resolves to `t`. Declared symbols take precedence (see
-    // `parse_atom`), so a real declaration never gets shadowed by a `:named`.
-    let mut named: HashMap<String, TermId> = HashMap::new();
-
+    let mut definitions = ScriptDefinitions::default();
     for (command_index, command) in exprs.iter().enumerate() {
         // One clock read per 64 commands: enough to cut a runaway ingest short,
         // cheap enough to be invisible on ordinary scripts.
         if command_index % 64 == 0 {
             check_deadline(deadline, "parse_command_loop")?;
         }
+        definitions.advance(command)?;
         parse_command(
             deadline,
             &mut script,
-            &mut aliases,
-            &mut macros,
-            &mut sort_aliases,
-            &mut named,
+            &mut definitions.aliases,
+            &mut definitions.macros,
+            &mut definitions.sort_aliases,
+            &mut definitions.named,
             &seq,
             &ff,
             &lenabs,
@@ -1482,6 +1474,7 @@ fn check_word_declarations(forms: &[SExpr]) -> Result<(), SmtError> {
 /// model or proof of the empty conjunction.
 fn record_source_commands(script: &mut Script, forms: &[SExpr]) -> Result<(), SmtError> {
     check_word_declarations(forms)?;
+    let mut mode = DefinitionMode::default();
     for form in forms {
         let items = form
             .list()
@@ -1490,6 +1483,7 @@ fn record_source_commands(script: &mut Script, forms: &[SExpr]) -> Result<(), Sm
             .first()
             .and_then(SExpr::atom)
             .ok_or_else(|| SmtError::Syntax("empty command".to_owned()))?;
+        mode.observe(items)?;
         match head {
             "declare-fun" | "declare-const" => {}
             "assert" => exact_len(items, 2, head)?,
@@ -5433,14 +5427,16 @@ fn eligible_const_array_aliases(exprs: &[SExpr]) -> HashMap<String, SExpr> {
     let mut value: HashMap<String, SExpr> = HashMap::new();
     let mut defined_at: HashMap<String, usize> = HashMap::new();
     let mut disqualified: HashSet<String> = HashSet::new();
-    let mut depth: u32 = 0;
+    // Each of at most usize::MAX commands contributes at most u32::MAX.
+    // Saturating at a single count loses outer levels after a matching pop.
+    let mut depth: u128 = 0;
     let mut reset_indices: Vec<usize> = Vec::new();
     let mut first_check_sat: Option<usize> = None;
 
     for (index, e) in exprs.iter().enumerate() {
         match command_scope_effect(e) {
-            ScopeEffect::Push(n) => depth = depth.saturating_add(n),
-            ScopeEffect::Pop(n) => depth = depth.saturating_sub(n),
+            ScopeEffect::Push(n) => depth += u128::from(n),
+            ScopeEffect::Pop(n) => depth = depth.saturating_sub(u128::from(n)),
             ScopeEffect::CheckSat => {
                 first_check_sat.get_or_insert(index);
             }
@@ -5489,6 +5485,147 @@ fn eligible_const_array_aliases(exprs: &[SExpr]) -> HashMap<String, SExpr> {
         }
     });
     value
+}
+
+#[derive(Default)]
+struct ScriptDefinitions<'a> {
+    mode: DefinitionMode,
+    aliases: Definitions<TermId>,
+    macros: Definitions<MacroDef<'a>>,
+    sort_aliases: Definitions<Sort>,
+    named: Definitions<TermId>,
+}
+
+impl ScriptDefinitions<'_> {
+    fn advance(&mut self, command: &SExpr) -> Result<(), SmtError> {
+        let items = command.list().unwrap_or_default();
+        let head = items.first().and_then(SExpr::atom);
+        self.mode.observe(items)?;
+        if !self.mode.global && matches!(head, Some("push" | "pop" | "reset-assertions")) {
+            let effect = command_scope_effect(command);
+            self.aliases.apply(&effect);
+            self.macros.apply(&effect);
+            self.sort_aliases.apply(&effect);
+            self.named.apply(&effect);
+        }
+        Ok(())
+    }
+}
+
+#[derive(Default)]
+struct DefinitionMode {
+    global: bool,
+    started: bool,
+}
+
+impl DefinitionMode {
+    fn observe(&mut self, items: &[SExpr]) -> Result<(), SmtError> {
+        let head = items.first().and_then(SExpr::atom);
+        if head == Some("set-option")
+            && items.get(1).and_then(SExpr::atom) == Some(":global-declarations")
+        {
+            if self.started {
+                return Err(SmtError::Syntax(
+                    "global-declarations requires start mode".into(),
+                ));
+            }
+            self.global = match items.get(2).and_then(SExpr::atom) {
+                Some("true") => true,
+                Some("false") => false,
+                _ => {
+                    return Err(SmtError::Syntax(
+                        "global-declarations expects a Boolean".into(),
+                    ));
+                }
+            };
+        } else if !matches!(
+            head,
+            Some("set-option" | "set-info" | "get-info" | "get-option" | "echo")
+        ) {
+            self.started = true;
+        }
+        Ok(())
+    }
+}
+
+/// Parser-owned definitions. Base-level insertion needs no undo record.
+/// A push changes only the numeric depth, even for a maximum count. Keep
+/// previous bindings for repeated writes (including guarded named terms).
+struct Definitions<T> {
+    values: HashMap<String, T>,
+    undo: Vec<(u128, String, Option<T>)>,
+    // All entries disappear together below the first populated level.
+    // No individual undo records or key copies are needed at that level.
+    first_depth: u128,
+    depth: u128,
+}
+
+impl<T> Default for Definitions<T> {
+    fn default() -> Self {
+        Self {
+            values: HashMap::new(),
+            undo: Vec::new(),
+            first_depth: 0,
+            depth: 0,
+        }
+    }
+}
+
+impl<T> Definitions<T> {
+    fn insert(&mut self, key: String, value: T) {
+        if self.values.is_empty() {
+            self.first_depth = self.depth;
+        }
+        if self.depth == self.first_depth {
+            self.values.insert(key, value);
+        } else {
+            let old = self.values.insert(key.clone(), value);
+            self.undo.push((self.depth, key, old));
+        }
+    }
+
+    fn apply(&mut self, effect: &ScopeEffect) {
+        match *effect {
+            ScopeEffect::Push(n) => self.depth += u128::from(n),
+            ScopeEffect::Pop(n) => {
+                // Execution diagnoses underflow. Preserve state on a failed pop.
+                let Some(depth) = self.depth.checked_sub(u128::from(n)) else {
+                    return;
+                };
+                self.depth = depth;
+                if depth < self.first_depth {
+                    self.clear();
+                    return;
+                }
+                while self.undo.last().is_some_and(|entry| entry.0 > depth) {
+                    let (_, key, old) = self.undo.pop().expect("nonempty undo log");
+                    if let Some(value) = old {
+                        self.values.insert(key, value);
+                    } else {
+                        self.values.remove(&key);
+                    }
+                }
+            }
+            ScopeEffect::ResetAssertions => {
+                self.depth = 0;
+                self.clear();
+            }
+            ScopeEffect::CheckSat | ScopeEffect::Other => {}
+        }
+    }
+
+    fn clear(&mut self) {
+        self.first_depth = 0;
+        self.values.clear();
+        self.undo.clear();
+    }
+}
+
+impl<T> std::ops::Deref for Definitions<T> {
+    type Target = HashMap<String, T>;
+    fn deref(&self) -> &Self::Target {
+        &self.values
+    }
 }
 
 /// What a top-level command does to the assertion-stack scope, for
@@ -6754,10 +6891,10 @@ fn parse_metadata_command(
 fn parse_command<'a>(
     deadline: Option<Instant>,
     script: &mut Script,
-    aliases: &mut HashMap<String, TermId>,
-    macros: &mut HashMap<String, MacroDef<'a>>,
-    sort_aliases: &mut HashMap<String, Sort>,
-    named: &mut HashMap<String, TermId>,
+    aliases: &mut Definitions<TermId>,
+    macros: &mut Definitions<MacroDef<'a>>,
+    sort_aliases: &mut Definitions<Sort>,
+    named: &mut Definitions<TermId>,
     seq: &SeqInfo,
     ff: &FfInfo,
     lenabs: &LenAbs,
@@ -6834,7 +6971,7 @@ fn parse_command<'a>(
             exact_len(items, 1, head)?;
             script.commands.push(ScriptCommand::GetAssertions);
         }
-        // `(reset-assertions)` clears assertions but keeps declarations — modeled
+        // `(reset-assertions)` clears assertions and local definitions — modeled
         // explicitly (a no-op here would silently keep stale assertions across the
         // reset, solving a different problem than the script asked).
         "reset-assertions" => {
@@ -7045,7 +7182,7 @@ fn parse_command<'a>(
             )?;
             let guards = lenabs.encoding_guards_since(guard_checkpoint);
             let t = attach_encoding_guards(&mut script.arena, t, &guards, head)?;
-            // `:named` terms are script-global aliases in this parser. Point a
+            // `:named` terms are scoped aliases. Point a
             // later reference at the guarded bounded assertion, not at the
             // pre-guard term recorded while parsing the annotation; otherwise
             // `push`/`pop` followed by `(assert name)` could resurrect the lossy
@@ -7083,7 +7220,7 @@ fn parse_command<'a>(
 }
 
 /// The `:named` attribute value of an attributed term `(! t :attr v … :named
-/// name …)`, returned as a borrowed name to bind script-globally as an alias for
+/// name …)`, returned as a borrowed name to bind at the current level as an alias for
 /// the inner term `t`. `items` is the full `!` application list. Scans the
 /// `:attr value` pairs after the term (index 2 onward), mirroring
 /// [`named_label`] but yielding the borrowed `&str` the iterative parser needs.
@@ -7516,10 +7653,10 @@ fn declare_ff_symbol(script: &mut Script, name: &str, p: u128) -> Result<(), Smt
 fn parse_define_fun<'a>(
     deadline: Option<Instant>,
     script: &mut Script,
-    aliases: &mut HashMap<String, TermId>,
-    macros: &mut HashMap<String, MacroDef<'a>>,
+    aliases: &mut Definitions<TermId>,
+    macros: &mut Definitions<MacroDef<'a>>,
     sort_aliases: &HashMap<String, Sort>,
-    named: &mut HashMap<String, TermId>,
+    named: &mut Definitions<TermId>,
     seq: &SeqInfo,
     ff: &FfInfo,
     lenabs: &LenAbs,
@@ -7571,10 +7708,10 @@ fn parse_define_fun<'a>(
 fn parse_define_const<'a>(
     deadline: Option<Instant>,
     script: &mut Script,
-    aliases: &mut HashMap<String, TermId>,
-    macros: &mut HashMap<String, MacroDef<'a>>,
+    aliases: &mut Definitions<TermId>,
+    macros: &mut Definitions<MacroDef<'a>>,
     sort_aliases: &HashMap<String, Sort>,
-    named: &mut HashMap<String, TermId>,
+    named: &mut Definitions<TermId>,
     seq: &SeqInfo,
     ff: &FfInfo,
     lenabs: &LenAbs,
@@ -7604,10 +7741,10 @@ fn parse_define_const<'a>(
 fn parse_define_fun_alias(
     deadline: Option<Instant>,
     script: &mut Script,
-    aliases: &mut HashMap<String, TermId>,
+    aliases: &mut Definitions<TermId>,
     sort_aliases: &HashMap<String, Sort>,
     macros: &HashMap<String, MacroDef<'_>>,
-    named: &mut HashMap<String, TermId>,
+    named: &mut Definitions<TermId>,
     seq: &SeqInfo,
     ff: &FfInfo,
     lenabs: &LenAbs,
@@ -7831,7 +7968,8 @@ fn parse_sort(
         SExpr::Atom(a) => arena
             .find_datatype(a)
             .map(Sort::Datatype)
-            .or_else(|| arena.find_uninterpreted_sort(a).map(Sort::Uninterpreted))
+            // Declared sorts also enter the scoped map. Looking up the arena
+            // here would make a retired declaration visible again.
             .or_else(|| sort_aliases.get(a).copied())
             .ok_or_else(|| SmtError::Unsupported(format!("sort `{a}`"))),
     }
@@ -7849,7 +7987,7 @@ fn parse_sort(
 /// or a duplicate alias.
 fn parse_define_sort(
     script: &mut Script,
-    sort_aliases: &mut HashMap<String, Sort>,
+    sort_aliases: &mut Definitions<Sort>,
     items: &[SExpr],
 ) -> Result<(), SmtError> {
     exact_len(items, 4, "define-sort")?;
@@ -7895,7 +8033,7 @@ fn parse_define_sort(
 /// duplicate sort name (mirroring [`parse_define_sort`]).
 fn parse_declare_sort(
     script: &mut Script,
-    sort_aliases: &mut HashMap<String, Sort>,
+    sort_aliases: &mut Definitions<Sort>,
     items: &[SExpr],
 ) -> Result<(), SmtError> {
     exact_len(items, 3, "declare-sort")?;
@@ -7979,7 +8117,7 @@ impl<'a> TermScopes<'a> {
 
 /// Calls are lexical, so an admitted pure body depends only on its name,
 /// actual term IDs and the script environment. Keep the cache local to one
-/// term and discard it on a script-global named binding. A non-pure operation
+/// term and discard it on a named binding. A non-pure operation
 /// disqualifies every enclosing expansion, including indirect callers.
 #[derive(Default)]
 struct MacroMemo<'a> {
@@ -8073,7 +8211,7 @@ enum Frame<'a> {
     /// Evaluate this expression (pushing children first when needed).
     Eval(&'a SExpr),
     /// After the inner term of `(! t :named name)` is on the result stack, bind
-    /// `name → t` in the script-global `:named` map (the term itself stays on
+    /// `name → t` in the scoped `:named` map (the term itself stays on
     /// the stack as the attributed term's value).
     RegisterNamed { name: &'a str },
     /// Pop `argc` results and apply the operator list.
@@ -8162,7 +8300,7 @@ fn parse_term<'a>(
     aliases: &HashMap<String, TermId>,
     sort_aliases: &HashMap<String, Sort>,
     macros: &HashMap<String, MacroDef<'a>>,
-    named: &mut HashMap<String, TermId>,
+    named: &mut Definitions<TermId>,
     seq: &SeqInfo,
     ff: &FfInfo,
     lenabs: &LenAbs,
@@ -8216,7 +8354,7 @@ fn parse_term<'a>(
             )?,
             Frame::RegisterNamed { name } => {
                 // The just-evaluated `(! t :named name)` inner term is on top of
-                // the stack; bind `name → t` script-globally (it stays on the
+                // the stack; bind `name → t` at the current level (it stays on the
                 // stack as the attributed term's value).
                 let t = *results
                     .last()
@@ -8488,7 +8626,7 @@ fn queue_list_eval<'a>(
         results.push(parse_indexed_constant(arena, items)?);
     } else if head.atom() == Some("!") {
         // Attributed term `(! t :attr v ...)` denotes `t`. A `:named foo`
-        // attribute additionally binds `foo` as a script-global alias for `t`,
+        // attribute additionally binds `foo` as a scoped alias for `t`,
         // so later bare references to `foo` resolve — we queue a
         // [`Frame::RegisterNamed`] to record the binding once `t` is evaluated.
         //
@@ -25444,7 +25582,7 @@ mod term_deadline_tests {
                 &HashMap::new(),
                 &HashMap::new(),
                 &HashMap::new(),
-                &mut HashMap::new(),
+                &mut Definitions::default(),
                 &SeqInfo::default(),
                 &FfInfo::default(),
                 &LenAbs::default(),
@@ -25456,5 +25594,52 @@ mod term_deadline_tests {
             convert(Some(Instant::now())),
             Err(SmtError::DeadlineExceeded(phase)) if phase == "parse_term_frames"
         ));
+    }
+}
+
+#[cfg(test)]
+mod definition_scope_tests {
+    use super::*;
+
+    #[test]
+    fn compact_scopes_match_full_map_snapshots() {
+        // All six-step traces, including underflow (execution rejects it),
+        // overwrites, resets and pushes spanning two levels.
+        for mut trace in 0..6_u32.pow(6) {
+            let mut compact = Definitions::default();
+            let mut snapshots = vec![HashMap::new()];
+            for step in 0..6 {
+                let action = trace % 6;
+                trace /= 6;
+                match action {
+                    0 | 1 => {
+                        let key = action.to_string();
+                        compact.insert(key.clone(), step);
+                        snapshots.last_mut().unwrap().insert(key, step);
+                    }
+                    2 | 3 => {
+                        compact.apply(&ScopeEffect::Push(action - 1));
+                        for _ in 1..action {
+                            snapshots.push(snapshots.last().unwrap().clone());
+                        }
+                    }
+                    4 => {
+                        compact.apply(&ScopeEffect::Pop(1));
+                        if snapshots.len() > 1 {
+                            snapshots.pop();
+                        }
+                    }
+                    _ => {
+                        compact.apply(&ScopeEffect::ResetAssertions);
+                        snapshots = vec![HashMap::new()];
+                    }
+                }
+                assert_eq!(&compact.values, snapshots.last().unwrap());
+                assert_eq!(compact.depth, (snapshots.len() - 1) as u128);
+                if compact.first_depth == compact.depth {
+                    assert!(compact.undo.is_empty());
+                }
+            }
+        }
     }
 }

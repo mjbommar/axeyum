@@ -450,10 +450,104 @@ python3 scripts/solver-review-sessions.py --require-contract
 
 The first command exercises four negative-control tests covering missing
 data, drift, instability and invalid cores. The default replay exits 0 when
-the pinned archives and contract match, all 107 prefixes reproduce their
-recorded response categories twice and all 48 string cores are valid.
-The strict invocation exits 1 on the same build because 44 of 106 comparable
-categories disagree with the prototype. Neither mode authorizes training or
-certifies arbitrary response payloads. The observed native extension SHA-256
+the pinned archives and contract match, the 107 prefixes reproduce the
+required categories twice and all 48 string cores are valid. At `08d5576b6`
+two global option acknowledgements changed from unsupported to success.
+The checker requires both changes and preserves the other 105 categories.
+The strict invocation exits 1 because 42 of 106 comparable categories
+disagree with the prototype, down from 44 on the archived build. Neither mode authorizes training or
+certifies arbitrary response payloads. The historical native extension SHA-256
 was `1f4ffa172e10506c66b2067c4d951e56020fe420ab7009a94ced48710d68fcaa`.
 Record the emitted digest when comparing another build.
+
+### Compact scopes, retracted definitions and the array rewrite
+
+[ADR-8449](../../research/09-decisions/adr-8449-scoped-parser-definitions.md)
+covers parser state. The [scope observations](../../../bench-results/solver-review-20261212/b/scopes.json.gz)
+retain the exact texts, two responses per text, expected categories and
+extension hashes. Install each locked release wheel independently and run
+`python3 scripts/solver-review-scopes.py`. The driver fails on incomplete
+coverage, any wrong response sequence or disagreement on repeat. All
+trials used the same 3,000 ms limit. No random policy was requested.
+
+| Build | Failures / 42 | What changed |
+|---|---:|---|
+| `12dd15c07` | 32 | Two wrong array verdicts, 20 stale local definitions and ten extra unsupported responses for global definitions |
+| `609146b52` | 10 | Array depth and parser lifetime fixed. Verdict-only tests missed the unsupported responses. |
+| `08d5576b6` | 0 | Global true is now acknowledged. |
+| `8549f9e4d` | 0 | Clear the first occupied level as a whole. |
+
+The following input was UNSAT on the first build. The constant-one
+array satisfies the only remaining assertion. Keeping the outer frame
+by omitting the last pop makes that assertion inconsistent with the
+constant-zero definition. Both controls now give the expected verdict.
+
+```smt2
+(set-logic QF_ALIA)
+(declare-const a (Array Int Int))
+(push 1)(push 4294967295)(pop 4294967295)
+(assert (= a ((as const (Array Int Int)) 0)))
+(pop 1)(assert (not (= (select a 5) 0)))(check-sat)
+```
+
+The const-array prepass saturated a u32 depth. A matching pop then
+made a local equality eligible for permanent substitution. The solver
+stack still had an outer level. The prepass now tracks the full sum of
+command counts in u128. No frame per empty level is allocated.
+
+The term, macro, named-term and sort tables keep the previous value for
+each write above their first populated level. At that first level every
+entry retires together, so writes need no key copies or undo entries.
+Popping across the first level clears the table. For inner levels work
+scales with reverted writes. Clearing a hash table may scan retained
+capacity. A test compares 279,936 transitions across 46,656 traces
+with full map snapshots. The parser matrix adds 84 scope combinations.
+A malformed reference rejects the batch. Interactive recovery remains open.
+
+### Scope cost
+
+[Raw samples](../../../bench-results/solver-review-20261212/b/scope-cost.json.gz)
+come from [the driver](../../../scripts/solver-review-scope-cost.py).
+Use one fresh Python process per build in each of the six permutations
+of baseline, per-write undo and whole-level clear. Sources contain 64,
+256 or 1,024 Boolean definitions, an optional push/pop pair and a trivial
+SAT query. Each of the 18 processes ran nine inputs, five warmups and
+30 timed repetitions per input. Each observation checks the sole SAT
+response. Source hashes match across builds. The table reports median
+and nearest-rank p95 wall time in microseconds for 180 samples per cell.
+Process CPU times are archived separately.
+
+| Definitions | Push count | Baseline | Per-write undo | Whole-level clear |
+|---:|---:|---:|---:|---:|
+| 64 | 1 | 67.4 / 79.3 | 70.8 / 76.2 | 67.6 / 77.7 |
+| 256 | 1 | 125.2 / 141.1 | 133.7 / 148.5 | 128.0 / 150.7 |
+| 1,024 | none | 348.4 / 445.1 | 348.8 / 381.3 | 350.2 / 384.6 |
+| 1,024 | 1 | 345.5 / 387.5 | 422.9 / 461.2 | 348.4 / 381.5 |
+| 1,024 | 4,294,967,295 | 346.8 / 382.1 | 423.5 / 478.9 | 347.4 / 380.1 |
+
+The corrected designs differ by the first-level optimization. The older
+baseline also predates other lane changes. These are end-to-end Python
+session timings on a shared host. They isolate neither allocation counts
+nor pure parsing latency. The largest scoped median fell about 18% from
+per-write undo. Smaller inputs have mixed tails. No general speed claim.
+
+### Remaining scope failures and handoff
+
+On `8549f9e4d`, prefix each of the following with `(set-logic QF_UF)` and
+append `(check-sat)(get-model)`. The installed wheel returned SAT and
+included the retired name in every model.
+
+```smt2
+(push 1)(declare-const q Bool)(pop 1)
+(push 1)(declare-const q Bool)(pop 1)(assert q)
+(declare-const q Bool)(reset-assertions)(assert q)
+(push 1)(declare-fun f (Bool) Bool)(pop 1)(assert (f true))
+```
+
+Only the first input should produce a model, without q. Coordinate arena
+name lookup with A and model filtering with C. Earlier queries must retain
+their original IDs after a later pop and redeclaration. The current
+prefix-only registry cannot represent a hole followed by another declaration.
+The explicit false option is still reported unsupported. Keep all these
+examples out of preference data. A batch rejection, an unsupported option,
+a silent command and a checked verdict need distinct telemetry.
