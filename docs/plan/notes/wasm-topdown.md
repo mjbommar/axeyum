@@ -2136,3 +2136,22 @@ Clippy64526 terminal0. Focused v3 remainder3 PASS,317filtered,0.24s. Final nativ
 FP84 rerun90369 pending after rem_sym scratch-width guard/comment alignment.
 Shared JS syntax checks PASS; portable runtime remains unexecuted. Status lane
 condensed below3000bytes; detailed historical evidence remains in these notes.
+
+### 2026-12-12 remainder portable frame34c started
+
+Prior turn committed34c809912; verified11 files. Stable validation clean checkout
+ff a486->34c; release44628/debug2893 builds running (targetClippy included).
+Product source authority uses2483 tracked files including the34 runtime files;
+previous frame2449 excluded runtime files, so this is a changed audit selection,
+not34 new native files. Independent runtime authority fixed34files and29609
+prospective checks=29529+80,UI430 before execution. Generated new debug/release
+runtime drivers; debug restoration receipt correctly names prior FP-to-Real
+release, not older completion frame. Neither driver executed yet.
+Final current native FP84 controller90369 terminal0,165.64s,0failed/ignored/
+filtered. Merge hygiene72218 available checks PASS; shape duplicates skipped,
+kernel projection not answerable. Combined exit2 from pinned recount finding no
+inventory subject; no pinned-count pass claimed.
+Isolated F64 quotient-parity control53102 running via mutation_controls snapshot,
+not shared source mutation. Baseline filter is one F64 regression; one isolated
+parity edit must kill exactly that test. Receipt/audit pending. Both builds,
+control and stable frame must be polled before advancing the validation checkout.

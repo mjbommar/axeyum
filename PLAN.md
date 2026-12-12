@@ -129,7 +129,9 @@ format boundary and explicit width/node/depth admission; structural tests PASS.
 Focused3 PASS including original query replay and construction-limit declines.
 Full binding320/FP+WASM all-target Clippy PASS. Shared80 runtime
 assertions syntax PASS, prospective29609/430; no portable remainder execution
-yet. ADR6540; native FP84 rerun90369 pending. Native rem_sym width check/comments aligned
+yet. ADR6540; final FP84 rerun PASS (165.64s).
+Frozen34c validation:release44628/debug2893 builds running; runtime authority
+34 files fixed at29609/430. Isolated F64 parity control53102 running. Native rem_sym width check/comments aligned
 with modular circuit; allowlist unchanged.
 
 
