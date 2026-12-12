@@ -1189,3 +1189,51 @@ exited nonzero for 55 errors and seven unavailable flat SAT replays.
 All 221 blocks in each are structurally valid. The 88 UNSAT results per
 sweep remain unchecked in this diagnostic. A certificate tested in a
 separate CLI run does not retrospectively change these labels.
+
+## Portfolio, cancellation and feedback consumers
+
+| Mode and entry | Control flow, budget and evidence | Finding and decision |
+|---|---|---|
+| Rust solve_with_strategy, Python core.rs | Python resolves term IDs and strategy names before detaching. Eager delegates to auto::solve. Lazy abstracts and refines on the caller's arena. Auto chooses lazy at the first heavy BV arithmetic application, otherwise eager with preprocessing. The optional oracle calls Z3 and replays a returned SAT model in the comparison lane. | At 164aabe9e selection built the complete heavy-term list and visited set only to discard both. Charge selection to the caller, stop the probe early, retain the full order and visited set for actual abstraction. Poll every 256 visits, symbols and roots. Root validation, individual rewrites and replay can still overshoot. This run measured Rust, without Python or oracle timing. |
+| Rust solve_with_portfolio and Python wrapper | Mutable arena shared in declared order. Return first decision, preserve the latest Unknown or all-Unsupported error. Empty is Incomplete. No consensus, independent UNSAT check or proof production. | At 164aabe9e any error including a replay alarm could be replaced by a later decision. Each attempt got a fresh timeout. At 4f8be1e1d only Unsupported and Unknown allow retries, and wall time is shared. Conflict limits remain per attempt. Keep strategy::portfolio_tests and tests/strategy.rs. |
+| Integer ladder, default one worker | No fused group. After div/mod elimination try Diophantine, simplex, then DPLL subject to UF admission. Source replay projects internal symbols and guards zero-divisor congruence. | a69e7167e passes remaining time to the range probe and DPLL, and the dispatch deadline to simplex. The private single-worker FusedGroup uses cumulative weighted slices and skips expired arms. The default path bypasses this reservation. |
+| Integer ladder, two workers | Cloned arenas, scoped threads, divided encoding memory, shared group wall budget, cooperative stop after decision, join all workers. Declared order breaks ties among completed decisions. Disagreement is a hard error. Worker creation failure is ResourceLimit. | Injected panic plus decisive sibling and a zero-duration group both yielded a winner before a69e7167e. A missing outcome now fails the group. Charge setup and skip expired arms. Replay each SAT arm once. Race-dependent stop requests and steps outside polls limit timing determinism. A winner on the eliminated formula can still decline on projection. |
+| Thread-local controls | StopScope, RouteAttributionGuard and IntLinearPortfolioWorkersGuard restore state on Drop. Token handles can be shared. | Moving the three guards to a thread that dropped them left both stop_requested and attribution_collecting true on the installer. At 6cb28de15 three compile-fail doctests pass and the reproducer fails with E0277. This restricts callers moving guards between threads. Other thread-local instrumentation and non-LIFO drops remain open. |
+| Integer relaxation and core extraction | Collect a conjunctive integer system, relax over reals, use only an infeasible relaxation as a refutation. Poll the stop token even without a deadline. | Surfacing a raced panic exposed lra.rs ignoring partial collection. With a requested stop and a false assertion, 6cb28de15 panicked in debug and reported Feasible internally in release. No external wrong SAT established. At 645fc1d7d interrupted probes return Unknown and cores decline. Fragment membership inspects the whole atom. Keep cancelled_relaxation_never_uses_an_incomplete_collection. |
+
+The [setup probe](../../../bench-results/solver-review-20261212/portfolio.json)
+contains the exact temporary test, invocations and five samples per cell.
+For 12,000 multiplier goals and eight Auto entries with a 2 ms timeout,
+release elapsed fell from 74.54–77.09 ms to 2.00–2.03 ms, debug from
+492.61–545.58 ms to 2.02–2.09 ms. Every result was Timeout. Selection
+alone benefits from a heavy first assertion. Runs were sequential, unpinned,
+on a shared host. These are setup controls with no throughput or solved-count
+claim. Recheck before applying the same scheduling choices to other workloads.
+
+At ddf6f1955 the registered SMT receipt parser rejects nine previously
+accepted malformed transcripts, including a conflicting earlier verdict.
+All seven CLI evidence transcripts still parse. The builder separately
+requires the registered UNSAT label, certification, fresh arena check and
+expected text-check status. The optional trust list receives syntax and count
+checks. Its contents remain outside the historical receipt hash. Do not
+infer an empty trusted base from these receipts.
+
+At 164aabe9e the six-run report rejects repeated trials even if metadata
+changes, duplicate JSON keys, partial toolchain fields, unexpected trial
+fields and invalid decline names. Only three named historical revisions
+lack toolchain metadata. Sixteen parser and feedback tests passed together.
+Nine digests vary in ordered attempt outcomes or reason codes, including
+one changing final decider. Free text and timing are excluded from that
+comparison. All 53 previously unflagged replay diagnostics remain unflagged.
+Timings are forgeable, repeated runs share code and inputs, and no independent
+preference or training eligibility follows.
+
+The locked release workspace library run started on 1a925a7e3 excluding
+axeyum-solver passed 7,155 tests across 25 targets with 16 ignored. At
+80895801f the 34 full-feature release solver integration targets selected
+for evidence, incremental, scoped and SMT-LIB behavior passed 374 tests
+with three ignored. Explicitly requesting those three at 4f8be1e1d passed
+the negated-existential case. The conjunctive case generated 84,135,781
+bytes against a 67,108,864 byte cap after 256 s. The psyco-107-bv scanner
+chose a conjunctive proof instead of the expected query-wide instance set.
+Keep both failures visible until replay succeeds under the shipped cap.

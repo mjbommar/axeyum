@@ -1,0 +1,52 @@
+{
+  "purpose": "synthetic setup and deadline diagnostic, single host, no training labels",
+  "test_append_to": "crates/axeyum-solver/tests/strategy.rs",
+  "test_source": "\n#[test]\nfn port_probe() {\n    use std::time::{Duration, Instant};\n    let mut arena = TermArena::new();\n    let x = arena.declare(\"x\", axeyum_ir::Sort::BitVec(32)).unwrap();\n    let v = arena.var(x);\n    let goals: Vec<_> = (1..12001).map(|n| {\n        let c = arena.bv_const(32, n).unwrap();\n        let p = arena.bv_mul(v,c).unwrap();\n        arena.eq(p,c).unwrap()\n    }).collect();\n    for _ in 0..5 {\n        let start = Instant::now();\n        for _ in 0..20 {\n            std::hint::black_box(axeyum_solver::recommended_portfolio(&arena,&goals));\n        }\n        let select = start.elapsed();\n        let start = Instant::now();\n        let mut config=SolverConfig::default();\n        config.timeout=Some(Duration::from_millis(2));\n        let result=axeyum_solver::solve_with_portfolio(&mut arena,&goals,&config,&[Strategy::Auto;8]).unwrap();\n        eprintln!(\"select20={select:?} portfolio={:?} {result:?}\",start.elapsed());\n    }\n}\n",
+  "rustc": "rustc 1.97.0-nightly (f53b654a8 2026-04-30)\nbinary: rustc\ncommit-hash: f53b654a8882fd5fc036c4ca7a4ff41ce32497a6\ncommit-date: 2026-04-30\nhost: x86_64-unknown-linux-gnu\nrelease: 1.97.0-nightly\nLLVM version: 22.1.4\n",
+  "runs": [
+    {
+      "revision": "164aabe9eb9618ff8a1f98400456875d3daca438",
+      "command": "CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_DEV_DEBUG=0 cargo test --locked -p axeyum-solver --features full --test strategy port_probe -- --nocapture",
+      "raw": [
+        "select20=296.734376ms portfolio=529.225891ms Unknown(UnknownReason { kind: Timeout, detail: \"lazy-bv refinement deadline expired\" })",
+        "select20=280.296443ms portfolio=525.755545ms Unknown(UnknownReason { kind: Timeout, detail: \"lazy-bv refinement deadline expired\" })",
+        "select20=267.180733ms portfolio=492.607889ms Unknown(UnknownReason { kind: Timeout, detail: \"lazy-bv refinement deadline expired\" })",
+        "select20=249.588643ms portfolio=496.243577ms Unknown(UnknownReason { kind: Timeout, detail: \"lazy-bv refinement deadline expired\" })",
+        "select20=263.325788ms portfolio=545.580073ms Unknown(UnknownReason { kind: Timeout, detail: \"lazy-bv refinement deadline expired\" })"
+      ]
+    },
+    {
+      "revision": "4f8be1e1d32e910da03c1f441abc2eb65fcf7747",
+      "command": "CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_DEV_DEBUG=0 cargo test --locked -p axeyum-solver --features full --test strategy port_probe -- --nocapture",
+      "raw": [
+        "select20=122.659µs portfolio=2.094558ms Unknown(UnknownReason { kind: Timeout, detail: \"lazy-bv refinement deadline expired\" })",
+        "select20=11.152µs portfolio=2.017348ms Unknown(UnknownReason { kind: Timeout, detail: \"lazy-bv refinement deadline expired\" })",
+        "select20=11.908µs portfolio=2.027826ms Unknown(UnknownReason { kind: Timeout, detail: \"lazy-bv refinement deadline expired\" })",
+        "select20=12.173µs portfolio=2.018825ms Unknown(UnknownReason { kind: Timeout, detail: \"lazy-bv refinement deadline expired\" })",
+        "select20=12.056µs portfolio=2.031858ms Unknown(UnknownReason { kind: Timeout, detail: \"lazy-bv refinement deadline expired\" })"
+      ]
+    },
+    {
+      "revision": "164aabe9eb9618ff8a1f98400456875d3daca438",
+      "command": "CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_DEV_DEBUG=0 cargo test --locked --release -p axeyum-solver --features full --test strategy port_probe -- --nocapture",
+      "raw": [
+        "select20=21.786878ms portfolio=77.093222ms Unknown(UnknownReason { kind: Timeout, detail: \"lazy-bv refinement deadline expired\" })",
+        "select20=21.259899ms portfolio=74.538011ms Unknown(UnknownReason { kind: Timeout, detail: \"lazy-bv refinement deadline expired\" })",
+        "select20=22.084201ms portfolio=76.563795ms Unknown(UnknownReason { kind: Timeout, detail: \"lazy-bv refinement deadline expired\" })",
+        "select20=22.75578ms portfolio=76.946471ms Unknown(UnknownReason { kind: Timeout, detail: \"lazy-bv refinement deadline expired\" })",
+        "select20=22.081225ms portfolio=75.314922ms Unknown(UnknownReason { kind: Timeout, detail: \"lazy-bv refinement deadline expired\" })"
+      ]
+    },
+    {
+      "revision": "4f8be1e1d32e910da03c1f441abc2eb65fcf7747",
+      "command": "CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_DEV_DEBUG=0 cargo test --locked --release -p axeyum-solver --features full --test strategy port_probe -- --nocapture",
+      "raw": [
+        "select20=61.652µs portfolio=2.025474ms Unknown(UnknownReason { kind: Timeout, detail: \"lazy-bv refinement deadline expired\" })",
+        "select20=3µs portfolio=2.01474ms Unknown(UnknownReason { kind: Timeout, detail: \"lazy-bv refinement deadline expired\" })",
+        "select20=7.486µs portfolio=2.019421ms Unknown(UnknownReason { kind: Timeout, detail: \"lazy-bv refinement deadline expired\" })",
+        "select20=7.954µs portfolio=2.015404ms Unknown(UnknownReason { kind: Timeout, detail: \"lazy-bv refinement deadline expired\" })",
+        "select20=6.919µs portfolio=2.004955ms Unknown(UnknownReason { kind: Timeout, detail: \"lazy-bv refinement deadline expired\" })"
+      ]
+    }
+  ]
+}
