@@ -1691,3 +1691,19 @@ Debug build73242 terminal0: actual wasm32 build and target Clippy PASS. Release
 5070 remains live. Focused debug runtime86664 started for the55 conversion
 assertions using separately generated glue and source/artifact hash checks;
 outcome pending. Full Node/Chromium/UI runtime remains separate.
+
+### Conversion release runtime validated (2026-12-12)
+
+Release build5070 terminal0, including target Clippy. Focused debug86664
+terminal0 with55 assertions. Full release48152 terminal0:29226 Node and29226
+Chromium assertions plus430 UI assertions. Independent audit checks2449 product
+files,28 runtime/UI files, raw/glue hashes, stage log hashes and exits, source
+identity be61e6f42 and exact counts. Receipts use prefix
+/var/tmp/axeyum-wasm-fp-conversion-runtime-release-v1. Full debug98897 is live;
+its UI stage restores the measured release package. Active-checkout hygiene9099
+was started after the census refresh and remains pending.
+
+Next FP remainder review: native rem_sym has distinct F16 scaled and F32/F64
+iterative paths; work/depth grow with exponent span. Existing arithmetic
+reservations cannot be reused without deriving and checking separate bounds.
+This source inspection is not a coverage or correctness result.
