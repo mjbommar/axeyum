@@ -117,14 +117,27 @@ fn apply_word_route(
     config: &SolverConfig,
     result: CheckResult,
 ) -> CheckResult {
+    apply_word_route_at_check(script, config, result, None)
+}
+
+fn apply_word_route_at_check(
+    script: &mut Script,
+    config: &SolverConfig,
+    result: CheckResult,
+    active: Option<&[TermId]>,
+) -> CheckResult {
     let CheckResult::Unknown(reason) = result else {
         return result;
     };
     // Clone the (Copy-element) problem so the immutable borrow of `word_problem`
     // ends before the `&mut arena` search call; leaves the side channel in place
     // for the incremental path's later queries.
-    let Some((eqs, diseqs, syms, obligations, int_bounds, int_pins)) =
-        script.word_problem.as_ref().map(|wp| {
+    let Some((eqs, diseqs, syms, obligations, int_bounds, int_pins)) = active
+        .map_or_else(
+            || script.word_problem.as_ref(),
+            |terms| script.word_problem_for_check(terms),
+        )
+        .map(|wp| {
             (
                 wp.equalities.clone(),
                 wp.disequalities.clone(),
@@ -3840,9 +3853,8 @@ pub fn solve_smtlib_incremental(
     input: &str,
     config: &SolverConfig,
 ) -> Result<Vec<CheckResult>, SolverError> {
-    let mut script = parse_script(input).map_err(|error| SolverError::Parse(error.to_string()))?;
     Ok(
-        run_session(&mut script, config, SessionPolicy::VerdictsOnly)?
+        run_session_input(input, config, SessionPolicy::VerdictsOnly)?
             .into_iter()
             .map(|response| match response {
                 SmtLibResponse::CheckSat(result) => result,
@@ -4050,8 +4062,27 @@ pub fn solve_smtlib_session(
     input: &str,
     config: &SolverConfig,
 ) -> Result<Vec<SmtLibResponse>, SolverError> {
-    let mut script = parse_script(input).map_err(|error| SolverError::Parse(error.to_string()))?;
-    run_session(&mut script, config, SessionPolicy::Full)
+    run_session_input(input, config, SessionPolicy::Full)
+}
+
+fn run_session_input(
+    input: &str,
+    config: &SolverConfig,
+    policy: SessionPolicy,
+) -> Result<Vec<SmtLibResponse>, SolverError> {
+    match parse_script(input) {
+        Ok(mut script) => run_session(&mut script, config, policy),
+        Err(error) => {
+            let queries = axeyum_smtlib::flat_string_queries_on_decline(input, &error)
+                .ok_or_else(|| SolverError::Parse(error.to_string()))?;
+            let mut responses = Vec::new();
+            for query in queries {
+                let mut script = query.map_err(|error| SolverError::Parse(error.to_string()))?;
+                responses.extend(run_session(&mut script, config, policy)?);
+            }
+            Ok(responses)
+        }
+    }
 }
 
 /// Whether `name` is shaped like an SMT-LIB logic name.
@@ -4135,6 +4166,9 @@ fn run_session(
     // by construction, so decide their one query through only the checked
     // source-level ladder.
     if script.word_only_fallback.is_some() {
+        if script.check_sats == 0 {
+            return Ok(Vec::new());
+        }
         return Ok(vec![SmtLibResponse::CheckSat(decide_word_only(
             script, config,
         )?)]);
@@ -4207,7 +4241,7 @@ fn run_session(
                 let result = solve(&mut script.arena, &stack, &effective)?;
                 let result = gate.confirm(&mut script.arena, &stack, &effective, result)?;
                 let proof_eligible = !gate.active || matches!(result, CheckResult::Unsat);
-                let result = apply_word_route(script, &effective, result);
+                let result = apply_word_route_at_check(script, &effective, result, Some(&stack));
                 let result = session_model_preference(script, &stack, &effective, result, started);
                 last = Some(DecidedQuery {
                     result: result.clone(),

@@ -48,6 +48,37 @@ fn solve_first_occurrence(assertions: &str) -> CheckResult {
         .result
 }
 
+#[test]
+fn source_string_verdict_uses_assertions_at_the_check() {
+    for width in [1, 257] {
+        let input = format!(
+            "(set-logic QF_S)(declare-const s String)(assert (= s \"{}\"))\
+             (check-sat)(assert (= s \"b\"))",
+            "a".repeat(width)
+        );
+        assert!(matches!(
+            solve_smtlib(&input, &config()).unwrap().result,
+            CheckResult::Sat(_)
+        ));
+        let results = solve_smtlib_incremental(&input, &config()).unwrap();
+        assert!(matches!(results.as_slice(), [CheckResult::Sat(_)]));
+
+        let no_check = input.replace("(check-sat)", "");
+        assert!(
+            solve_smtlib_incremental(&no_check, &config())
+                .unwrap()
+                .is_empty()
+        );
+        let two_checks = format!("{input}(check-sat)");
+        assert!(solve_smtlib(&two_checks, &config()).is_err());
+        let session = solve_smtlib_incremental(&two_checks, &config());
+        assert!(matches!(
+            session.unwrap().as_slice(),
+            [CheckResult::Sat(_), CheckResult::Unsat]
+        ));
+    }
+}
+
 /// `issue6520` verbatim — a single pure word equation `(= (str.++ "AB" b c)
 /// (str.++ c "B" a))`, declared `sat`. Its bounded result width (`2 + 12 + 12 = 26`)
 /// exceeds `STRING_BOUND_CAP = 24`, so the bounded parse rejects it; the fallback's

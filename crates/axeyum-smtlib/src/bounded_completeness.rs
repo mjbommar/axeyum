@@ -65,7 +65,7 @@ pub fn is_bounded_complete(input: &str) -> bool {
     let Ok(exprs) = read_all(input) else {
         return false;
     };
-    analyze(&exprs)
+    crate::parse::single_query_forms(&exprs).is_some_and(analyze)
 }
 
 fn analyze(exprs: &[SExpr]) -> bool {
@@ -445,6 +445,13 @@ mod tests {
     use std::fmt::Write as _;
 
     use super::is_bounded_complete;
+
+    #[test]
+    fn length_bound_after_check_cannot_certify_the_query() {
+        assert!(!is_bounded_complete(
+            "(declare-const x String)(check-sat)(assert (< (str.len x) 3))"
+        ));
+    }
 
     // --- POSITIVE: provably bounded-complete → true --------------------------
 

@@ -217,6 +217,8 @@ pub struct Script {
     /// same [`Script::arena`]; `String` = `Seq(BitVec(18))` with literals as the
     /// right-associated `seq.unit` code-point chain (matching `axeyum-strings`).
     pub word_problem: Option<WordProblem>,
+    /// Whole-file word equations usable only at a matching session assertion stack.
+    session_word_problem: Option<WordProblem>,
     /// Set (to the original bounded-parse error's `Display`) when the script was
     /// parsed through the **word-first fallback** (T-B.4d): the bounded ADR-0029
     /// string encoder declined this script wholesale (a literal over
@@ -479,6 +481,17 @@ impl FpUsage {
 }
 
 impl Script {
+    /// Word equations for the current plain check. A multi-query summary
+    /// describes the complete conjunction, including any later assertions.
+    #[must_use]
+    pub fn word_problem_for_check(&self, active: &[TermId]) -> Option<&WordProblem> {
+        self.word_problem.as_ref().or_else(|| {
+            self.session_word_problem
+                .as_ref()
+                .filter(|_| self.assertions == active)
+        })
+    }
+
     /// The flat assertion view **only when it is a sound thing to solve directly**.
     ///
     /// Returns `Some(&self.assertions)` for an ordinary script, but **`None` for a
@@ -847,13 +860,24 @@ pub fn parse_script_with_string_bound_within(
     deadline: Option<Instant>,
 ) -> Result<Script, SmtError> {
     let floor = floor.clamp(STRING_MAX_LEN, STRING_BOUND_CAP);
+    let (forms, depth) = prepare_forms(input, deadline)?;
+    lower_query(&forms, depth, floor, deadline)
+}
+
+fn lower_query(
+    forms: &[SExpr],
+    source_depth: usize,
+    floor: u32,
+    deadline: Option<Instant>,
+) -> Result<Script, SmtError> {
     const MAX_DEPTH: usize = 2_048;
-    let (forms, source_depth) = prepare_forms(input, deadline)?;
-    match parse_script_bounded_inner(&forms, floor, deadline, DistinctLinear::from_env()) {
+    match parse_script_bounded_inner(forms, floor, deadline, DistinctLinear::from_env()) {
         // Only a bounded-encoding decline is eligible for source-level recovery.
         // The fallback has recursive consumers, so bound its source nesting.
         Err(error @ (SmtError::Unsupported(_) | SmtError::Ir(_))) if source_depth <= MAX_DEPTH => {
-            if let Some(mut script) = parse_word_only(&forms, bounded_capacity_decline(&error)) {
+            if let Some(mut script) = single_query_forms(forms)
+                .and_then(|query| parse_word_only(query, bounded_capacity_decline(&error)))
+            {
                 script.word_only_fallback = Some(error.to_string());
                 Ok(script)
             } else {
@@ -862,6 +886,62 @@ pub fn parse_script_with_string_bound_within(
         }
         result => result,
     }
+}
+
+/// Recover a sequence of plain string checks after a bounded encoding decline.
+/// Each yielded script has exactly one query and its own arena. Declarations
+/// and assertions accumulate in source order. Commands with scoped or visible
+/// session effects require the ordinary session driver and decline this route.
+pub fn flat_string_queries_on_decline(
+    input: &str,
+    error: &SmtError,
+) -> Option<impl Iterator<Item = Result<Script, SmtError>>> {
+    if !bounded_capacity_decline(error) {
+        return None;
+    }
+    let (forms, depth) = prepare_forms(input, None).ok()?;
+    let mut checks = 0;
+    for (i, form) in forms.iter().enumerate() {
+        let items = form.list()?;
+        match items.first()?.atom()? {
+            "check-sat" if items.len() == 1 => checks += 1,
+            "set-logic" if matches!(items.get(1)?.atom(), Some("QF_S" | "QF_SLIA")) => {}
+            "declare-const" | "declare-fun" | "assert" | "set-info" => {}
+            "exit" if i + 1 == forms.len() => {}
+            _ => return None,
+        }
+    }
+    if checks < 2 {
+        return None;
+    }
+    let mut prefix = Vec::new();
+    Some(forms.into_iter().filter_map(move |form| {
+        let check = form.list()?.first()?.atom()? == "check-sat";
+        prefix.push(form);
+        if !check {
+            return None;
+        }
+        let result = lower_query(&prefix, depth, STRING_MAX_LEN, None);
+        prefix.pop();
+        Some(result)
+    }))
+}
+
+/// Source-level facts can decide one conjunction only. The scoped command driver
+/// owns incremental queries. With a single plain check, later assertions belong
+/// to a future query. Callers accepting assertion-only input use the entire slice.
+pub(crate) fn single_query_forms(forms: &[SExpr]) -> Option<&[SExpr]> {
+    let mut end = None;
+    for (index, form) in forms.iter().enumerate() {
+        match form.list()?.first()?.atom()? {
+            "check-sat" if end.is_none() => end = Some(index + 1),
+            "check-sat" | "check-sat-assuming" | "push" | "pop" | "reset" | "reset-assertions" => {
+                return None;
+            }
+            _ => {}
+        }
+    }
+    Some(&forms[..end.unwrap_or(forms.len())])
 }
 
 /// Both routes consume the same desugared syntax and retain the original source depth.
@@ -1001,7 +1081,9 @@ fn parse_script_bounded_inner(
     // active query at every `check-sat` is a subset of the accumulated
     // assertions — a model of the whole is a model of any subset, keeping the
     // "only ever add sat" invariant sound). `parse_sort`/`(Seq E)` are untouched.
-    if script.uses_bounded_strings {
+    if script.uses_bounded_strings
+        && let Some(exprs) = single_query_forms(exprs)
+    {
         script.prefer_source_string_routes = split_replace_rejoin_count > 0;
         // The two measured-expensive ingest phases. On a 1.1 MB string benchmark
         // these dominated a 66 s parse: `source_string_semantic_facts` 22.0 s and
@@ -1038,6 +1120,10 @@ fn parse_script_bounded_inner(
         if let Some(skeleton) = build_length_skeleton(&mut script.arena, exprs) {
             script.length_skeleton = skeleton;
         }
+    } else if script.uses_bounded_strings && script.check_sats > 1 {
+        // Keep the complete conjunction available to its matching check only.
+        // build_word_problem itself declines scoped and assumption commands.
+        script.session_word_problem = build_word_problem(&mut script.arena, exprs);
     }
     if crate::ingest_stats::collecting() {
         crate::ingest_stats::record_script_totals(
@@ -1089,6 +1175,9 @@ fn scan_fp_usage(exprs: &[SExpr]) -> FpUsage {
 fn inferred_string_symbol_bounds(exprs: &[SExpr]) -> BTreeMap<String, u32> {
     let declared: BTreeSet<&str> = exprs.iter().filter_map(declared_string_var).collect();
     let mut bounds = BTreeMap::new();
+    if declared.is_empty() {
+        return bounds;
+    }
     let mut stack: Vec<&SExpr> = exprs
         .iter()
         .filter_map(|expression| {
@@ -1103,15 +1192,25 @@ fn inferred_string_symbol_bounds(exprs: &[SExpr]) -> BTreeMap<String, u32> {
             continue;
         };
         if items.first().and_then(SExpr::atom) == Some("=") {
-            for left in 1..items.len() {
-                for right in left + 1..items.len() {
-                    for (symbol, literal) in
-                        [(&items[left], &items[right]), (&items[right], &items[left])]
-                    {
-                        if let Some(name) = symbol.atom().filter(|name| declared.contains(name))
-                            && let Some(length) = adaptive_string_literal_len(literal)
-                        {
-                            bounds.insert(name.to_owned(), length);
+            // The last pair for a given symbol in the old lexicographic
+            // pair traversal pairs its rightmost occurrence with the rightmost
+            // eligible literal. Keep a second candidate to exclude self-pairs
+            // even when ingesting a malformed literal-shaped declaration.
+            let operands = &items[1..];
+            let mut literals =
+                operands.iter().enumerate().rev().filter_map(|(i, arg)| {
+                    adaptive_string_literal_len(arg).map(|length| (i, length))
+                });
+            if let Some((last, length)) = literals.next() {
+                for (i, arg) in operands.iter().enumerate() {
+                    if let Some(name) = arg.atom().filter(|name| declared.contains(name)) {
+                        let bound = if i == last {
+                            literals.next().map(|(_, len)| len)
+                        } else {
+                            Some(length)
+                        };
+                        if let Some(bound) = bound {
+                            bounds.insert(name.to_owned(), bound);
                         }
                     }
                 }
@@ -1250,6 +1349,7 @@ fn parse_word_only(exprs: &[SExpr], allow_semantic_refuter: bool) -> Option<Scri
     for e in exprs {
         let Some(items) = e.list() else { continue };
         match items.first().and_then(SExpr::atom) {
+            Some("check-sat") => script.check_sats += 1,
             Some("set-logic") => {
                 if let Some(logic) = items.get(1).and_then(SExpr::atom) {
                     script.logic = Some(logic.to_owned());
@@ -21627,6 +21727,23 @@ mod string_escape_tests {
     };
     use crate::sexpr::{SExpr, read_all};
     use axeyum_ir::TermArena;
+
+    #[test]
+    fn nary_string_bounds_keep_the_rightmost_eligible_literal() {
+        for operands in [
+            r#"s "abcdefghijklm" t "abcdefghijklmnop" s"#,
+            r#""abcdefghijklm" "abcdefghijklmnop" s t"#,
+            r#"s t "abcdefghijklm" "abcdefghijklmnop" "short""#,
+        ] {
+            let forms = read_all(&format!(
+                "(declare-const s String)(declare-const t String)(assert (= {operands}))"
+            ))
+            .unwrap();
+            let bounds = super::inferred_string_symbol_bounds(&forms);
+            assert_eq!(bounds.get("s"), Some(&16));
+            assert_eq!(bounds.get("t"), Some(&16));
+        }
+    }
 
     #[test]
     fn source_sat_evaluator_matches_reference_string_semantics_exhaustively() {
