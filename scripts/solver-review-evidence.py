@@ -9,10 +9,11 @@ import time
 
 ARCHIVE = Path("bench-results/solver-review-20261212/literals.jsonl.gz")
 PAIRS = runpy.run_path(str(Path(__file__).with_name("solver-review-pairs.py")))
-WATCHDOG = 60
+WATCHDOG = 90
+ADDRESS_LIMIT = 8 * 1024**3
 FIELDS = {
     "clausal": "produce_ns check_ns drat_bytes lrat_bytes verified changed lrat gutted damaged",
-    "report": "kind fragment produce_ns retained_ns retained fresh changed trust",
+    "report": "kind fragment produce_ns scan_ns retained_ns retained fresh changed trust",
     "proof": "availability produce_ns bytes plain arithmetic damaged",
 }
 
@@ -20,7 +21,7 @@ FIELDS = {
 def probe(binary, mode, source):
     start = time.monotonic_ns()
     try:
-        run = subprocess.run([binary, mode], input=source, capture_output=True,
+        run = subprocess.run(["prlimit", f"--as={ADDRESS_LIMIT}", "--", binary, mode], input=source, capture_output=True,
                              env=PAIRS["worker_environment"](), timeout=WATCHDOG)
     except subprocess.TimeoutExpired:
         return dict(status="timeout", elapsed_ns=time.monotonic_ns() - start)
@@ -32,7 +33,7 @@ def probe(binary, mode, source):
     if mode == "proof" and values == ["absent"]:
         return dict(status="absent", elapsed_ns=elapsed)
     data = dict(zip(FIELDS[mode].split(), values, strict=True))
-    for key in ("produce_ns", "retained_ns", "bytes", "check_ns", "drat_bytes", "lrat_bytes"):
+    for key in ("produce_ns", "scan_ns", "retained_ns", "bytes", "check_ns", "drat_bytes", "lrat_bytes"):
         if key in data:
             data[key] = int(data[key])
     return dict(status="returned", elapsed_ns=elapsed, **data)
@@ -49,6 +50,10 @@ def acceptable(report, proof):
         return False
     if report["kind"] in ("unknown", "unsat-uncertified"):
         reason = "Undecided" if report["kind"] == "unknown" else "UncertifiedUnsat"
+        if report["changed"] != f"Ok(NothingToCheck({reason}))":
+            return False
+        if report.get("fragment") == "source":
+            reason = "UnfaithfulSubject"
         return report["retained"] == report["fresh"] == f"Ok(NothingToCheck({reason}))"
     return (report["kind"].startswith("unsat-")
             and report["retained"] == report["fresh"] == "Ok(Verified)"
@@ -102,7 +107,7 @@ def main():
         failures += not ok
         print(json.dumps(dict(path=path, sha256=block["sha256"], revision=revision,
                               binary_sha256=digest, archive_sha256=archive_digest,
-                              worker_timeout_s=WATCHDOG, controls_ok=ok, **results)), flush=True)
+                              worker_timeout_s=WATCHDOG, address_limit=ADDRESS_LIMIT, controls_ok=ok, **results)), flush=True)
     return int(failures != 0)
 
 

@@ -28,3 +28,11 @@ class EvidenceControls(unittest.TestCase):
             self.assertTrue(acceptable(report, dict(status="absent")))
             for field in ("retained", "fresh", "changed"):
                 self.assertFalse(acceptable(report | {field: "Ok(Verified)"}, dict(status="absent")))
+
+    def test_source_absence_has_a_different_subject(self):
+        gap = "Ok(NothingToCheck(UnfaithfulSubject))"
+        report = dict(status="returned", kind="unsat-uncertified", fragment="source",
+                      retained=gap, fresh=gap, changed="Ok(NothingToCheck(UncertifiedUnsat))")
+        self.assertTrue(acceptable(report, dict(status="absent")))
+        self.assertFalse(acceptable(report | dict(fragment="QfBv"), dict(status="absent")))
+        self.assertFalse(acceptable(report | dict(changed=gap), dict(status="absent")))

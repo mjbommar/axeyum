@@ -40,6 +40,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let result = produce_evidence_smtlib_with_script(&source, &config)?;
             let produced = start.elapsed().as_nanos();
             let ev = &result.report.evidence;
+            let scan = Instant::now();
             let fragment = if result.arena_view_faithful {
                 format!(
                     "{:?}",
@@ -51,13 +52,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             } else {
                 "source".into()
             };
+            let scan_ns = scan.elapsed().as_nanos();
             let check = Instant::now();
             let retained = result.check_outcome();
             let check_ns = check.elapsed().as_nanos();
             let fresh = ev.check_smtlib_outcome(&source);
             let changed = ev.check_smtlib_outcome("(assert true)(check-sat)");
             println!(
-                "{}\t{fragment}\t{produced}\t{check_ns}\t{retained:?}\t{fresh:?}\t{changed:?}\t{:?}",
+                "{}\t{fragment}\t{produced}\t{scan_ns}\t{check_ns}\t{retained:?}\t{fresh:?}\t{changed:?}\t{:?}",
                 ev.kind_label(),
                 result.report.trusted_steps
             );
