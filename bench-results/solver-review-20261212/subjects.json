@@ -1,0 +1,329 @@
+{
+  "cli_revision": "11462083a8f5ca2e98eccc123351d79beb22a9e8",
+  "cli": [
+    {
+      "text": "(set-logic QF_BV)(declare-const p Bool)(assert p)(check-sat)(assert (not p))",
+      "sha256": "f20cc0ee85dc44028368489eda9f23a28622c4c098009d4cc43e892114ac754d",
+      "evidence": false,
+      "exit": 0,
+      "out": "sat\n",
+      "err": "",
+      "expected": "sat"
+    },
+    {
+      "text": "(set-logic QF_BV)(declare-const p Bool)(assert p)(check-sat)(assert (not p))",
+      "sha256": "f20cc0ee85dc44028368489eda9f23a28622c4c098009d4cc43e892114ac754d",
+      "evidence": true,
+      "exit": 0,
+      "out": "; evidence kind=sat-model certified=1 trusted=0 recheck=na arena=ok ms=1\nsat\n",
+      "err": "",
+      "expected": "sat"
+    },
+    {
+      "text": "(set-logic QF_BV)(declare-const p Bool)(assert p)(push 1)(assert (not p))(pop 1)(check-sat)",
+      "sha256": "f45bbbb9cb167b8e827cfe994dcfafe84d46027d4475e3daaa7c90fcd8f909b2",
+      "evidence": false,
+      "exit": 0,
+      "out": "sat\n",
+      "err": "",
+      "expected": "sat"
+    },
+    {
+      "text": "(set-logic QF_BV)(declare-const p Bool)(assert p)(push 1)(assert (not p))(pop 1)(check-sat)",
+      "sha256": "f45bbbb9cb167b8e827cfe994dcfafe84d46027d4475e3daaa7c90fcd8f909b2",
+      "evidence": true,
+      "exit": 0,
+      "out": "; evidence kind=sat-model certified=1 trusted=0 recheck=na arena=ok ms=0\nsat\n",
+      "err": "",
+      "expected": "sat"
+    },
+    {
+      "text": "(set-logic QF_BV)(declare-const p Bool)(assert p)(check-sat-assuming ((not p)))",
+      "sha256": "421563460f49a1b1f6f8e20ed97fedcf3104226a5f66ae4a1d74f9605aea8544",
+      "evidence": false,
+      "exit": 0,
+      "out": "unsat\n",
+      "err": "",
+      "expected": "unsat"
+    },
+    {
+      "text": "(set-logic QF_BV)(declare-const p Bool)(assert p)(check-sat-assuming ((not p)))",
+      "sha256": "421563460f49a1b1f6f8e20ed97fedcf3104226a5f66ae4a1d74f9605aea8544",
+      "evidence": true,
+      "exit": 0,
+      "out": "; evidence kind=unsat-term-level certified=1 trusted=1:term-level-enum+ recheck=na arena=ok ms=1\nunsat\n",
+      "err": "",
+      "expected": "unsat"
+    },
+    {
+      "text": "(set-logic QF_BV)(declare-const p Bool)(assert p)(reset-assertions)(assert (not p))(check-sat)",
+      "sha256": "438e3cf70b8cfd3224b4c6fa9bc359554f07f0ea7fa8f0b782b8c6860101f9dc",
+      "evidence": false,
+      "exit": 0,
+      "out": "sat\n",
+      "err": "",
+      "expected": "sat"
+    },
+    {
+      "text": "(set-logic QF_BV)(declare-const p Bool)(assert p)(reset-assertions)(assert (not p))(check-sat)",
+      "sha256": "438e3cf70b8cfd3224b4c6fa9bc359554f07f0ea7fa8f0b782b8c6860101f9dc",
+      "evidence": true,
+      "exit": 0,
+      "out": "; evidence kind=sat-model certified=1 trusted=0 recheck=na arena=ok ms=1\nsat\n",
+      "err": "",
+      "expected": "sat"
+    },
+    {
+      "text": "(set-logic QF_S)(declare-const x String)(assert (= x \"a\"))(assert (= x \"b\"))(check-sat)",
+      "sha256": "1754d2b007630845f2f5fca16fd042ec67b4b3bb7588d9c3007844b7c8562249",
+      "evidence": false,
+      "exit": 0,
+      "out": "unsat\n",
+      "err": "",
+      "expected": "unsat"
+    },
+    {
+      "text": "(set-logic QF_S)(declare-const x String)(assert (= x \"a\"))(assert (= x \"b\"))(check-sat)",
+      "sha256": "1754d2b007630845f2f5fca16fd042ec67b4b3bb7588d9c3007844b7c8562249",
+      "evidence": true,
+      "exit": 0,
+      "out": "; evidence kind=unsat-word-clash certified=1 trusted=0 recheck=na arena=ok ms=2\nunsat\n",
+      "err": "",
+      "expected": "unsat"
+    },
+    {
+      "text": "(set-logic QF_S)(declare-const x String)(assert (str.in_re x (re.+ (str.to_re \"ab\"))))(assert (str.in_re x (re.+ (str.to_re \"ba\"))))(check-sat)",
+      "sha256": "2309b2786c83b813ba58253c96494d7f5c141042c319723363823175af735a1b",
+      "evidence": false,
+      "exit": 0,
+      "out": "unsat\n",
+      "err": "",
+      "expected": "unsat"
+    },
+    {
+      "text": "(set-logic QF_S)(declare-const x String)(assert (str.in_re x (re.+ (str.to_re \"ab\"))))(assert (str.in_re x (re.+ (str.to_re \"ba\"))))(check-sat)",
+      "sha256": "2309b2786c83b813ba58253c96494d7f5c141042c319723363823175af735a1b",
+      "evidence": true,
+      "exit": 0,
+      "out": "; evidence kind=unsat-regex-emptiness certified=1 trusted=0 recheck=na arena=ok ms=130\nunsat\n",
+      "err": "",
+      "expected": "unsat"
+    },
+    {
+      "text": "(set-logic QF_SLIA)\n(set-info :status unsat)\n\n(declare-fun xx () String)\n(declare-fun yy () String)\n(declare-fun zz () String)\n(declare-fun ww () String)\n(declare-fun pp () String)\n(declare-fun qq () String)\n\n; Morgan says it needs length bound\n(assert (> (str.len yy) (str.len xx)))\n(assert (= xx (str.++ xx yy)))\n\n(check-sat)\n",
+      "sha256": "52df9cd70d506b79133d75c114624352160a9083a13b19d66ad6fe042ef9caac",
+      "evidence": false,
+      "exit": 0,
+      "out": "unsat\n",
+      "err": "",
+      "expected": "unsat"
+    },
+    {
+      "text": "(set-logic QF_SLIA)\n(set-info :status unsat)\n\n(declare-fun xx () String)\n(declare-fun yy () String)\n(declare-fun zz () String)\n(declare-fun ww () String)\n(declare-fun pp () String)\n(declare-fun qq () String)\n\n; Morgan says it needs length bound\n(assert (> (str.len yy) (str.len xx)))\n(assert (= xx (str.++ xx yy)))\n\n(check-sat)\n",
+      "sha256": "52df9cd70d506b79133d75c114624352160a9083a13b19d66ad6fe042ef9caac",
+      "evidence": true,
+      "exit": 0,
+      "out": "; evidence kind=unsat-string-length certified=1 trusted=0 recheck=na arena=ok ms=16096\nunsat\n",
+      "err": "",
+      "expected": "unsat"
+    }
+  ],
+  "bench_revision": "c263c6cbba855a01f477f7f36e52a098af6ebb07",
+  "training_approved": false,
+  "result": [
+    {
+      "sha256": "f20cc0ee85dc44028368489eda9f23a28622c4c098009d4cc43e892114ac754d",
+      "assertions": 1,
+      "outcome": "sat",
+      "unsat_proof_replay": "not-applicable",
+      "unsat_proof_replay_subject": "backend-query",
+      "end_to_end_unsat": {
+        "deadline_ms": 5000,
+        "detail": null,
+        "elapsed_ms": null,
+        "hard_timeout": false,
+        "isolation": "in-process-cooperative",
+        "process_timeout_ms": null,
+        "requested": true,
+        "status": "not-applicable",
+        "timing_accounting": "separate assurance work; excluded from cold solver totals"
+      }
+    },
+    {
+      "sha256": "f45bbbb9cb167b8e827cfe994dcfafe84d46027d4475e3daaa7c90fcd8f909b2",
+      "assertions": 1,
+      "outcome": "sat",
+      "unsat_proof_replay": "not-applicable",
+      "unsat_proof_replay_subject": "backend-query",
+      "end_to_end_unsat": {
+        "deadline_ms": 5000,
+        "detail": null,
+        "elapsed_ms": null,
+        "hard_timeout": false,
+        "isolation": "in-process-cooperative",
+        "process_timeout_ms": null,
+        "requested": true,
+        "status": "not-applicable",
+        "timing_accounting": "separate assurance work; excluded from cold solver totals"
+      }
+    },
+    {
+      "sha256": "421563460f49a1b1f6f8e20ed97fedcf3104226a5f66ae4a1d74f9605aea8544",
+      "assertions": 2,
+      "outcome": "unsat",
+      "unsat_proof_replay": "checked",
+      "unsat_proof_replay_subject": "backend-query",
+      "end_to_end_unsat": {
+        "deadline_ms": 5000,
+        "detail": null,
+        "elapsed_ms": 0.139552,
+        "hard_timeout": false,
+        "isolation": "in-process-cooperative",
+        "process_timeout_ms": null,
+        "requested": true,
+        "status": "certified",
+        "timing_accounting": "separate assurance work; excluded from cold solver totals"
+      }
+    },
+    {
+      "sha256": "438e3cf70b8cfd3224b4c6fa9bc359554f07f0ea7fa8f0b782b8c6860101f9dc",
+      "assertions": 1,
+      "outcome": "sat",
+      "unsat_proof_replay": "not-applicable",
+      "unsat_proof_replay_subject": "backend-query",
+      "end_to_end_unsat": {
+        "deadline_ms": 5000,
+        "detail": null,
+        "elapsed_ms": null,
+        "hard_timeout": false,
+        "isolation": "in-process-cooperative",
+        "process_timeout_ms": null,
+        "requested": true,
+        "status": "not-applicable",
+        "timing_accounting": "separate assurance work; excluded from cold solver totals"
+      }
+    },
+    {
+      "sha256": "1754d2b007630845f2f5fca16fd042ec67b4b3bb7588d9c3007844b7c8562249",
+      "assertions": 3,
+      "outcome": "unsat",
+      "unsat_proof_replay": "checked",
+      "unsat_proof_replay_subject": "bounded-string-encoding",
+      "end_to_end_unsat": {
+        "deadline_ms": 5000,
+        "detail": "a BV certificate cannot establish a source string query",
+        "elapsed_ms": 3.2999999999999996e-05,
+        "hard_timeout": false,
+        "isolation": "in-process-cooperative",
+        "process_timeout_ms": null,
+        "requested": true,
+        "status": "not-certified",
+        "timing_accounting": "separate assurance work; excluded from cold solver totals"
+      }
+    }
+  ],
+  "isolated": [
+    {
+      "sha256": "f20cc0ee85dc44028368489eda9f23a28622c4c098009d4cc43e892114ac754d",
+      "assertions": 1,
+      "outcome": "sat",
+      "unsat_proof_replay": "not-applicable",
+      "unsat_proof_replay_subject": "backend-query",
+      "end_to_end_unsat": {
+        "deadline_ms": 5000,
+        "detail": null,
+        "elapsed_ms": null,
+        "hard_timeout": false,
+        "isolation": "subprocess-hard-timeout",
+        "process_timeout_ms": 10000,
+        "requested": true,
+        "status": "not-applicable",
+        "timing_accounting": "separate assurance work; excluded from cold solver totals"
+      }
+    },
+    {
+      "sha256": "f45bbbb9cb167b8e827cfe994dcfafe84d46027d4475e3daaa7c90fcd8f909b2",
+      "assertions": 1,
+      "outcome": "sat",
+      "unsat_proof_replay": "not-applicable",
+      "unsat_proof_replay_subject": "backend-query",
+      "end_to_end_unsat": {
+        "deadline_ms": 5000,
+        "detail": null,
+        "elapsed_ms": null,
+        "hard_timeout": false,
+        "isolation": "subprocess-hard-timeout",
+        "process_timeout_ms": 10000,
+        "requested": true,
+        "status": "not-applicable",
+        "timing_accounting": "separate assurance work; excluded from cold solver totals"
+      }
+    },
+    {
+      "sha256": "421563460f49a1b1f6f8e20ed97fedcf3104226a5f66ae4a1d74f9605aea8544",
+      "assertions": 2,
+      "outcome": "unsat",
+      "unsat_proof_replay": "checked",
+      "unsat_proof_replay_subject": "backend-query",
+      "end_to_end_unsat": {
+        "deadline_ms": 5000,
+        "detail": null,
+        "elapsed_ms": 3.509528,
+        "hard_timeout": false,
+        "isolation": "subprocess-hard-timeout",
+        "process_timeout_ms": 10000,
+        "requested": true,
+        "status": "certified",
+        "timing_accounting": "separate assurance work; excluded from cold solver totals"
+      }
+    },
+    {
+      "sha256": "438e3cf70b8cfd3224b4c6fa9bc359554f07f0ea7fa8f0b782b8c6860101f9dc",
+      "assertions": 1,
+      "outcome": "sat",
+      "unsat_proof_replay": "not-applicable",
+      "unsat_proof_replay_subject": "backend-query",
+      "end_to_end_unsat": {
+        "deadline_ms": 5000,
+        "detail": null,
+        "elapsed_ms": null,
+        "hard_timeout": false,
+        "isolation": "subprocess-hard-timeout",
+        "process_timeout_ms": 10000,
+        "requested": true,
+        "status": "not-applicable",
+        "timing_accounting": "separate assurance work; excluded from cold solver totals"
+      }
+    },
+    {
+      "sha256": "1754d2b007630845f2f5fca16fd042ec67b4b3bb7588d9c3007844b7c8562249",
+      "assertions": 3,
+      "outcome": "unsat",
+      "unsat_proof_replay": "checked",
+      "unsat_proof_replay_subject": "bounded-string-encoding",
+      "end_to_end_unsat": {
+        "deadline_ms": 5000,
+        "detail": "a BV certificate cannot establish a source string query",
+        "elapsed_ms": 4.6e-05,
+        "hard_timeout": false,
+        "isolation": "subprocess-hard-timeout",
+        "process_timeout_ms": 10000,
+        "requested": true,
+        "status": "not-certified",
+        "timing_accounting": "separate assurance work; excluded from cold solver totals"
+      }
+    }
+  ],
+  "worker_before": [
+    "(check-sat)(assert (not p)) 0 {\"detail\":null,\"protocol\":\"axeyum-qfbv-certificate-worker-v1\",\"self_rechecked\":true,\"status\":\"certified\"} ",
+    "(push 1)(assert (not p))(pop 1)(check-sat) 0 {\"detail\":null,\"protocol\":\"axeyum-qfbv-certificate-worker-v1\",\"self_rechecked\":true,\"status\":\"certified\"} ",
+    "(check-sat-assuming ((not p))) 0 {\"detail\":\"check-sat-assuming assumptions are not represented by the flat assertion view\",\"protocol\":\"axeyum-qfbv-certificate-worker-v1\",\"self_rechecked\":false,\"status\":\"error\"} ",
+    "(check-sat)(check-sat) 0 {\"detail\":\"end-to-end route returned satisfiable after primary UNSAT\",\"protocol\":\"axeyum-qfbv-certificate-worker-v1\",\"self_rechecked\":false,\"status\":\"satisfiable-contradiction\"} "
+  ],
+  "worker_after": [
+    "(check-sat)(assert (not p)) 0 {\"detail\":\"end-to-end route returned satisfiable after primary UNSAT\",\"protocol\":\"axeyum-qfbv-certificate-worker-v1\",\"self_rechecked\":false,\"status\":\"satisfiable-contradiction\"} ",
+    "(push 1)(assert (not p))(pop 1)(check-sat) 0 {\"detail\":\"end-to-end route returned satisfiable after primary UNSAT\",\"protocol\":\"axeyum-qfbv-certificate-worker-v1\",\"self_rechecked\":false,\"status\":\"satisfiable-contradiction\"} ",
+    "(check-sat-assuming ((not p))) 0 {\"detail\":null,\"protocol\":\"axeyum-qfbv-certificate-worker-v1\",\"self_rechecked\":true,\"status\":\"certified\"} ",
+    "(check-sat)(check-sat) 0 {\"detail\":\"multiple checks require a session benchmark\",\"protocol\":\"axeyum-qfbv-certificate-worker-v1\",\"self_rechecked\":false,\"status\":\"error\"} "
+  ]
+}

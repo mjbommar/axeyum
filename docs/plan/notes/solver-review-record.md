@@ -1,7 +1,7 @@
 # Solver review record
 
 Work in progress against [the full checklist](solver-review-checklist.md).
-Baseline `74c93d269`, solver through `069bfeae4`. The inventory is a work queue.
+Baseline `74c93d269`, solver through `c263c6cbb`. The inventory is a work queue.
 No whole-system ranking or held-out evaluation has taken place.
 
 ## Scope and coverage
@@ -1132,3 +1132,60 @@ passed 52 tests. The inventory rerun still found 27 crates, 2,353 files,
 45 registered routes and 36 extra literal candidates. All ten paired
 observation validator tests passed. This is a reachability and failure
 audit for the listed modes. Exclusive costs and completeness remain open.
+
+## Text evidence, checked scope and worker isolation
+
+[Inputs, CLI lines and worker observations](../../../bench-results/solver-review-20261212/subjects.json)
+cover `11462083a` and `c263c6cbb`. The pre-fix evidence probe used
+`069bfeae4` solver code. A single Boolean declaration and assertion of
+`p` sufficed. All three wrong results also rechecked as verified against
+the same incorrect flat view. The raw script intentionally records all
+assertions, including inactive ones.
+
+| Suffix after asserting p | Previous evidence | Active query | Current CLI and evidence |
+|---|---|---|---|
+| `(check-sat)(assert (not p))` | UNSAT term-level | p | SAT |
+| `(push 1)(assert (not p))(pop 1)(check-sat)` | UNSAT term-level | p | SAT |
+| `(check-sat-assuming ((not p)))` | SAT model | p and its negation | UNSAT |
+| `(reset-assertions)(assert (not p))(check-sat)` | Additional positive control | negation of p | SAT |
+
+| Implementation | Invariant and decision | Cost and control |
+|---|---|---|
+| `produce_evidence_smtlib_with_script` | Non-string evidence follows `smtlib_query_assertions`. Capture the checked prefix or final active set if no check exists. Decline invalid pop and multiple checks. | One pass over recorded commands plus name lookup, scope runs and a snapshot of active terms. Check producer, wrapper and fresh parse. |
+| `EvidenceWithScript::check_outcome` | Validate against the active query in the retained script. A string SAT model still has no faithful flat replay. A valid unrelated string refutation is a failed check. | Three valid refutations previously survived transfer onto the satisfiable assertion x = "a". The new test requires three original successes, three failed transfers and rejection after artifact tampering. |
+| `Evidence::check_smtlib_outcome` | Reparse a supplied single query, then use the same subject checks. This is the CLI's `arena` field. Standalone ADR-0061 checking still verifies a self-contained theorem against its own premises. | A fresh parse can be expensive. No wall-time guarantee on replay. Check caller-supplied source before assigning credit. |
+| Regex emptiness | Match all positive and negative regexes and both length endpoints of one retained membership. Reconstruct and compare Lean text. | Linear scan of candidates plus structural equality and checked reconstruction. A refuted subset suffices. |
+| Word clash | Rebuild canonical commands, sort and cited core from the retained word equations on a cloned arena, compare and recheck the proof. | Pays one arena copy and another bounded refuter call. Noncanonical valid external proofs can fail the source comparison. |
+| String length | Preserve the command tree only for the length certificate. Compare exact source forms. Skip assertions following the check. A supplied Lean module must equal the checked reconstruction. | Additional storage proportional to source size for that variant. Future-assertion control transforms a known refutable source into an earlier check. |
+| Dominance and portability audits | Use active assertions for arena evidence and Lean input. String evidence receives a fresh text check in both audits. Portability tests use the text producer throughout. | Two portability tests, 14 string and scope integration tests, 10 audit and 21 CLI tests passed. These counts do not measure all 65 proof fragments. |
+| Bench reader | Select before computing shape, rewriting, slicing or solving. Plain files retain the flat fast path. Scoped non-string checks project assertions and names together. Scoped strings decline. | 48 binary tests passed. The previous 49-test suite had four separate under-parse tests. Their cases are now covered by two table tests plus one new worker test. |
+| Isolated BV worker | Verify the file digest and use the same query selector as the parent. Self-rechecking the wrong input previously certified both satisfiable suffixes above. A multi-check request now fails the worker protocol. | One fresh parse under the process guard. Direct worker probes supply hypothetical primary UNSAT, so a SAT result is correctly a contradiction alarm. |
+| In-process BV proof | Keep proof replay at backend scope distinct from end-to-end certification. A bounded encoding cannot certify a source string refutation. | Both modes returned three SAT, two UNSAT, one end-to-end certified and one uncovered on five inputs. The string row still shows checked encoding replay with explicit subject. |
+
+For replication build the bench binary and `smtcomp_cli` example with
+`CARGO_PROFILE_DEV_DEBUG=0`. Use each of the seven distinct CLI inputs
+with `--timeout-ms 60000` both with and without `--evidence`. Both modes
+agreed on all seven. The raw worker probe uses the prefix above plus the
+listed suffix and 15,000 ms. Use the first five distinct CLI inputs in
+file order with `--jobs 1 --backend sat-bv --rewrite off --query-plan full
+--prove-unsat --certify-end-to-end-unsat --end-to-end-deadline-ms 5000`
+and repeat with `--end-to-end-process-timeout-ms 10000`. The debug timings
+are diagnostics only. Quarantine historical results produced from inactive
+assertions, unbound string artifacts, or bounded proof labels until replayed.
+
+At `11462083a`, 2,031 full release solver library tests passed. The local
+browser and Node procedure again passed 30,392 checks per runtime per mode
+and 430 UI checks per mode. The bound debug and release Wasm digests were
+`2dfba5249114cfaf6d1c2dc3d55ca92bdf5c60b22fca36772cc225e43c15bb29`
+and `744ea3f6f96be1072924fb6e61b48a0ad521388ad4016b2927133728bedd20cd`.
+
+The [six-sweep audit](../../../bench-results/solver-review-20261212/feedback-six.json)
+adds [array](../../../bench-results/solver-review-20261212/array.jsonl.gz)
+and [subject](../../../bench-results/solver-review-20261212/subject.jsonl.gz)
+runs at `1a925a7e3` and `c263c6cbb`. Append `array,subject` inside the
+brace expansion above. The 5,304 observations still contain 53 unflagged
+SAT replay diagnostics among 220 distinct digests. Both added sweeps
+exited nonzero for 55 errors and seven unavailable flat SAT replays.
+All 221 blocks in each are structurally valid. The 88 UNSAT results per
+sweep remain unchecked in this diagnostic. A certificate tested in a
+separate CLI run does not retrospectively change these labels.
