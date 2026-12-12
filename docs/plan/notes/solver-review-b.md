@@ -173,3 +173,88 @@ The timeout-sensitive parse exception is consistent with
 and `decide_word_only` then restoring the original parse error. This
 loses the distinction between budget exhaustion and unsupported syntax.
 A stage-specific cause is needed before attributing any one timeout.
+
+## A bounded parse failure could erase a command
+
+At `9514f3ee4`, the single-query text API accepted the following input.
+
+```smt2
+(set-logic QF_S)
+(declare-const x String)
+(assert (= x "\u{100}"))
+(assert false true)
+(check-sat)
+```
+
+The bounded parser stopped at the non-byte literal. Word recovery
+recognized the equality and ignored the malformed second assertion.
+The answer was SAT. Inserting a well-formed false assertion before
+the malformed one changed the answer to UNSAT. Both should be errors.
+Even a byte-sized literal could reach recovery when the *command itself*
+was unsupported. Such records must be excluded even if a witness checks
+against the partial conjunction. This is an input acceptance defect.
+These examples do not establish a wrong verdict on a well-formed query.
+
+[ADR-8445](../../research/09-decisions/adr-8445-word-fallback-commands.md)
+records the fix at `ebc27f46a`.
+
+| Implementation and mode | Caller, contract and execution | Cost, evidence and decision |
+|---|---|---|
+| `axeyum-smtlib/src/parse.rs`, bounded | `lower_query` first uses `parse_script_bounded_inner`. Unsupported and IR errors at source depth up to 2048 can enter recovery. The ordinary command parser checks every form it reaches. | Retain the ordinary dispatcher. Both paths now reject a list in place of the logic name. The parser still treats a well-formed exit as a batch no-op. |
+| Same file, source retry | `single_query_forms` selects at most one plain check. Builders consume the active prefix. `record_source_commands` must validate the entire script, including the suffix, before returning the recovered script. | One forward command scan. Check arities and request shapes. Reject unhandled commands, including objectives and definitions, instead of discarding them. Requests requiring packed terms remain explicitly unsupported. |
+| Same file, declaration order | Builders collect names globally. `check_word_declarations` scans backwards with a borrowed ordered set. Only nullary String, Int, Bool and RegLan declarations have a source builder. Reuse the matcher in `regex_membership.rs`. | For d declarations and n atoms before a later declaration, O((d+n) log(d+1)) name comparisons plus the command scan. Iterative traversal uses nesting-depth storage. Duplicate declarations and potential forward references decline. This can conservatively reject local shadowing. |
+| Solver, single and session | `word_recovery_cannot_drop_commands_or_malformed_assertions` exercises the parser and single, incremental and session entry points. The former baseline failed immediately on an empty assertion. | Keep the positive interleaved declaration and regex alias controls. The first attempted restriction rejected RegLan and failed four existing tests. All four pass with the shared alias parser. |
+
+### Release command matrix
+
+The [manifest](../../../bench-results/solver-review-20261212/b/command-manifest.json)
+contains the exact probes. Build the two Python wheels as above and pass
+each unpacked import root as both the Python probe argument and
+`PYTHONPATH`. The baseline used the previous release wheel. Only docs
+and archives changed between its code revision and `9514f3ee4`.
+
+The [540 trials per wheel](../../../bench-results/solver-review-20261212/b/command-matrix.jsonl.gz)
+crossed three literals (ASCII, U+0100, 257 bytes), SAT and contradictory
+bodies, and three command positions (before the body, before the check,
+after the check). Each position used 16 malformed or unsupported cases
+and 14 controls. The 3000 ms solve timeout was unchanged. Each control
+checks the single-result status only. It does not certify output text.
+
+| Expected behavior | Before | After |
+|---|---:|---:|
+| Parse errors on 288 negative cases | 178 | 288 |
+| Unexpected SAT on negative cases | 55 | 0 |
+| Unexpected UNSAT on negative cases | 55 | 0 |
+| Correct statuses on 252 controls | 252 | 252 |
+
+The affected negative cases split 18 short, 46 Unicode and 46 over-cap.
+Keep these synthetic cases in regression coverage only. No preference,
+training or held-out claim follows. Term-level validation, declaration
+scoping in ordinary sessions and full output semantics remain open.
+
+### Parser coverage and cost
+
+The [paired parser sweep](../../../bench-results/solver-review-20261212/b/parser-pair.jsonl.gz)
+uses the two 200-path pinned string lists followed by the sorted 221
+regression files. Compile the Rust probe with `rustc --edition 2024`,
+the release dependencies and the corresponding wheel's SMT-LIB rlib.
+Use one path per line, 128 MiB stack and no solver. Both runs produced
+484 ordinary parses, 83 word recoveries and 54 errors, with zero category
+changes per path. This checks classification only. Single-sweep median
+word parse time rose from 393 to 718 µs while ordinary parse time also
+rose from 380 to 692 µs. The concurrent workload confounds this comparison.
+
+The [matched timing run](../../../bench-results/solver-review-20261212/b/parser-word-abba.jsonl.gz)
+repeated the 83 recovered paths in the same order. Pin each process to
+CPU 7. Run baseline, candidate, candidate, baseline in fresh processes,
+discard one warm-up block and retain ten blocks. The probe times parsing
+after file read and before script drop. All 3320 parses recovered. Across
+1660 observations per build, medians were 332.925 and 333.694 µs. The
+median candidate/baseline ratio of block totals was 0.994, ranging from
+0.803 to 1.063. These observations do not establish a speedup or a
+general overhead bound. Keep the command guard for correctness.
+
+Validation included 404 SMT-LIB tests, 255 solver tests across
+`word_first_fallback`, `smtlib`, `online_string_front_door`,
+`string_route_parity` and `qf_slia_fixed_splice`, and 71 Python tests
+including 200 properties and 200 comparisons to the existing Axeyum CLI.

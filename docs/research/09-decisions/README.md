@@ -1162,3 +1162,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [8442](adr-8442-source-word-replay.md) | Check source-only word assignments separately from flat SAT models | accepted |
 | [8443](adr-8443-python-word-replay.md) | Keep Python replay tied to the original SAT assignment | accepted |
 | [8444](adr-8444-evidence-replay-budgets.md) | Preserve certificate identity across reparsing and bound BV proof attempts | accepted |
+| [8445](adr-8445-word-fallback-commands.md) | Require command validation on word-only recovery | accepted |
