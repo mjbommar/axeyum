@@ -682,5 +682,111 @@
       ],
       "matched": false
     }
+  ],
+  "historical_models": [
+    {
+      "source": "(set-logic QF_UFLIA)(push 1)(declare-const x Bool)(assert x)(check-sat)(get-model)(pop 1)(declare-const x Int)(assert (= x 17))(check-sat)(get-model)",
+      "runs": [
+        {
+          "error": "term error: symbol `x` already declared with sort Bool, requested Int"
+        },
+        {
+          "error": "term error: symbol `x` already declared with sort Bool, requested Int"
+        }
+      ],
+      "matched": false
+    },
+    {
+      "source": "(set-logic QF_UFLIA)(push 1)(declare-const x Bool)(assert x)(check-sat)(get-model)(reset-assertions)(declare-const x Int)(assert (= x 17))(check-sat)(get-model)",
+      "runs": [
+        {
+          "error": "term error: symbol `x` already declared with sort Bool, requested Int"
+        },
+        {
+          "error": "term error: symbol `x` already declared with sort Bool, requested Int"
+        }
+      ],
+      "matched": false
+    },
+    {
+      "source": "(set-logic QF_UFLIA)(push 1)(declare-fun f (Bool) Bool)(assert (f true))(check-sat)(get-model)(pop 1)(declare-fun f (Int) Int)(assert (= (f 1) 17))(check-sat)(get-model)",
+      "runs": [
+        {
+          "error": "term error: function `f` already declared with a different signature"
+        },
+        {
+          "error": "term error: function `f` already declared with a different signature"
+        }
+      ],
+      "matched": false
+    },
+    {
+      "source": "(set-logic QF_UFLIA)(push 1)(declare-fun f (Bool) Bool)(assert (f true))(check-sat)(get-model)(reset-assertions)(declare-fun f (Int) Int)(assert (= (f 1) 17))(check-sat)(get-model)",
+      "runs": [
+        {
+          "error": "term error: function `f` already declared with a different signature"
+        },
+        {
+          "error": "term error: function `f` already declared with a different signature"
+        }
+      ],
+      "matched": false
+    },
+    {
+      "source": "(set-logic QF_UFLIA)(push 1)(declare-const retired Bool)(assert retired)(check-sat)(get-model)(pop 1)(declare-const live Bool)(assert (not live))(check-sat)(get-model)",
+      "runs": [
+        {
+          "statuses": [
+            "sat",
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired () Bool true)\n)",
+            "(\n  (define-fun retired () Bool false)\n  (define-fun live () Bool false)\n)"
+          ],
+          "other": []
+        },
+        {
+          "statuses": [
+            "sat",
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired () Bool true)\n)",
+            "(\n  (define-fun retired () Bool false)\n  (define-fun live () Bool false)\n)"
+          ],
+          "other": []
+        }
+      ],
+      "matched": false
+    },
+    {
+      "source": "(set-logic QF_UFLIA)(push 1)(declare-const retired Bool)(assert retired)(check-sat)(get-model)(reset-assertions)(declare-const live Bool)(assert (not live))(check-sat)(get-model)",
+      "runs": [
+        {
+          "statuses": [
+            "sat",
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired () Bool true)\n)",
+            "(\n  (define-fun retired () Bool false)\n  (define-fun live () Bool false)\n)"
+          ],
+          "other": []
+        },
+        {
+          "statuses": [
+            "sat",
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired () Bool true)\n)",
+            "(\n  (define-fun retired () Bool false)\n  (define-fun live () Bool false)\n)"
+          ],
+          "other": []
+        }
+      ],
+      "matched": false
+    }
   ]
 }

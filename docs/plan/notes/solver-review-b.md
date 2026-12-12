@@ -757,3 +757,17 @@ cannot establish that a declaration was retired. Explicit false still
 returns an unsupported command response. These observations identify
 distinct failures in active name lookup, command handling and model
 projection. They carry no training approval.
+
+Six additional scripts request a model before and after either scope
+transition. All six fail in both repeats. Changing a retired constant's
+sort or a retired function's signature rejects the entire batch with
+an arena declaration conflict. With a fresh second name, both queries
+return SAT, but the second model prints the retired constant alongside
+the live constant. The first model still contains the original binding.
+
+The arena stores IDs in append-only tables and uses separate maps for
+current name lookup. Scope exit needs to remove the active map entries
+while preserving the stored IDs. The parser's prefix-count projection
+also needs to accommodate a retired ID between two visible declarations.
+A later declaration must receive a fresh ID even when it has the same
+signature. Validate both query models after parsing the whole batch.
