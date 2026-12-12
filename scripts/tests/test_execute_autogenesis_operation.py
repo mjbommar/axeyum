@@ -66,6 +66,72 @@ def settle_reflexivity_fact(facts):
         facts[fact_id] = target
 
 
+class ObservationParserTests(unittest.TestCase):
+    def test_parser_rejects_missing_or_duplicated_evidence(self) -> None:
+        with self.assertRaisesRegex(execution.ExecutionError, "observed 0"):
+            execution.parse_observation("unsat\n")
+        line = (
+            "; evidence kind=unsat-int-quadratic-negative-discriminant "
+            "certified=1 recheck=na arena=ok ms=0\n"
+        )
+        with self.assertRaisesRegex(execution.ExecutionError, "observed 2"):
+            execution.parse_observation(line + line + "unsat\n")
+
+    def test_parser_rejects_ambiguous_execution_transcripts(self) -> None:
+        line = (
+            "; evidence kind=unsat-term-level certified=1 "
+            "trusted=1:farkas+ recheck=na arena=ok ms=7\n"
+        )
+        valid = line + "unsat\n"
+        for transcript in (
+            "sat\n" + valid,
+            "unsat\n" + valid,
+            "(error)\n" + valid,
+            "; evidence broken\n" + valid,
+            valid.replace(" certified", "\ncertified"),
+            valid.replace("1:farkas+", "2:farkas+"),
+            valid.replace("1:farkas+", "0:farkas"),
+            valid.replace("certified=1", "certified=yes"),
+            line + "sat\n",
+        ):
+            with self.subTest(transcript=transcript), self.assertRaises(execution.ExecutionError):
+                execution.parse_observation(transcript)
+        self.assertEqual(
+            execution.parse_observation("; trace x=1\n" + valid),
+            execution.parse_observation(valid),
+        )
+
+    def test_parser_reads_the_line_with_and_without_the_trusted_field(self) -> None:
+        # The CLI now prints `trusted=` between `certified=` and `recheck=`.
+        # The regex was anchored at both ends, so this is the check that adding
+        # the field did not blind this consumer -- and the second half is the
+        # check that a transcript recorded BEFORE the field still parses.
+        with_trusted = (
+            "; evidence kind=unsat-term-level certified=1 "
+            "trusted=2:sat-refutation-modulo-theory,farkas+ "
+            "recheck=na arena=ok ms=7\nunsat\n"
+        )
+        parsed = execution.parse_observation(with_trusted)
+        self.assertEqual(parsed["evidence_label"], "unsat-term-level")
+        self.assertTrue(parsed["certified"])
+        self.assertEqual(parsed["recheck"], "na")
+        self.assertEqual(parsed["arena"], "ok")
+        self.assertEqual(parsed["verdict"], "unsat")
+        # The observation dict is what gets digested into a receipt, so it must
+        # NOT have grown a key. A new key would restate every committed
+        # receipt's hash.
+        self.assertEqual(
+            sorted(parsed),
+            ["arena", "certified", "evidence_label", "recheck", "verdict"],
+        )
+
+        without_trusted = (
+            "; evidence kind=unsat-term-level certified=1 "
+            "recheck=na arena=ok ms=7\nunsat\n"
+        )
+        self.assertEqual(execution.parse_observation(without_trusted), parsed)
+
+
 class OperationExecutionTests(unittest.TestCase):
     def setUp(self) -> None:
         frontier_module = execution.load_module("frontier_for_test", execution.FRONTIER_SCRIPT)
@@ -222,46 +288,6 @@ class OperationExecutionTests(unittest.TestCase):
                         git_commit="a" * 40,
                         observation=changed,
                     )
-
-    def test_parser_rejects_missing_or_duplicated_evidence(self) -> None:
-        with self.assertRaisesRegex(execution.ExecutionError, "observed 0"):
-            execution.parse_observation("unsat\n")
-        line = (
-            "; evidence kind=unsat-int-quadratic-negative-discriminant "
-            "certified=1 recheck=na arena=ok ms=0\n"
-        )
-        with self.assertRaisesRegex(execution.ExecutionError, "observed 2"):
-            execution.parse_observation(line + line + "unsat\n")
-
-    def test_parser_reads_the_line_with_and_without_the_trusted_field(self) -> None:
-        # The CLI now prints `trusted=` between `certified=` and `recheck=`.
-        # The regex was anchored at both ends, so this is the check that adding
-        # the field did not blind this consumer -- and the second half is the
-        # check that a transcript recorded BEFORE the field still parses.
-        with_trusted = (
-            "; evidence kind=unsat-term-level certified=1 "
-            "trusted=2:sat-refutation-modulo-theory,farkas+ "
-            "recheck=na arena=ok ms=7\nunsat\n"
-        )
-        parsed = execution.parse_observation(with_trusted)
-        self.assertEqual(parsed["evidence_label"], "unsat-term-level")
-        self.assertTrue(parsed["certified"])
-        self.assertEqual(parsed["recheck"], "na")
-        self.assertEqual(parsed["arena"], "ok")
-        self.assertEqual(parsed["verdict"], "unsat")
-        # The observation dict is what gets digested into a receipt, so it must
-        # NOT have grown a key. A new key would restate every committed
-        # receipt's hash.
-        self.assertEqual(
-            sorted(parsed),
-            ["arena", "certified", "evidence_label", "recheck", "verdict"],
-        )
-
-        without_trusted = (
-            "; evidence kind=unsat-term-level certified=1 "
-            "recheck=na arena=ok ms=7\nunsat\n"
-        )
-        self.assertEqual(execution.parse_observation(without_trusted), parsed)
 
     def test_rehashed_mutation_is_still_stale(self) -> None:
         expected = self.receipt()

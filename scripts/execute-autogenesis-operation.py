@@ -68,9 +68,9 @@ COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
 # existed still parses; named rather than positional, so the next field cannot
 # silently renumber `arena` into `ms`.
 EVIDENCE_RE = re.compile(
-    r"^;\s*evidence\s+kind=(?P<kind>\S+)\s+certified=(?P<certified>\S+)\s+"
+    r"^;\s*evidence\s+kind=(?P<kind>\S+)\s+certified=(?P<certified>[01])\s+"
     r"(?:trusted=(?P<trusted>\S+)\s+)?"
-    r"recheck=(?P<recheck>\S+)\s+arena=(?P<arena>\S+)\s+ms=(?P<ms>\d+)\s*$",
+    r"recheck=(?P<recheck>\S+)\s+arena=(?P<arena>\S+)\s+ms=(?P<ms>[0-9]+)\s*$",
     re.MULTILINE,
 )
 
@@ -838,15 +838,39 @@ def run_imported_candidate_family_registered(
 
 
 def parse_observation(stdout: str) -> dict[str, Any]:
-    matches = list(EVIDENCE_RE.finditer(stdout))
-    if len(matches) != 1:
-        raise ExecutionError(
-            f"executor expected exactly one evidence line, observed {len(matches)}"
-        )
+    # Match physical lines separately. A multiline regex with whitespace
+    # separators can splice two partial reports into one accepted observation.
     lines = [line.strip() for line in stdout.splitlines() if line.strip()]
-    if not lines:
-        raise ExecutionError("executor produced no verdict")
-    match = matches[0]
+    reports = [line for line in lines if re.match(r"^;\s*evidence\b", line)]
+    if len(reports) != 1:
+        raise ExecutionError(
+            f"executor expected exactly one evidence line, observed {len(reports)}"
+        )
+    match = EVIDENCE_RE.fullmatch(reports[0])
+    if match is None:
+        raise ExecutionError("malformed evidence line")
+    trusted = match.group("trusted")
+    if trusted not in (None, "0"):
+        count, _, labels = trusted.partition(":")
+        steps = labels.split(",")
+        if count != str(len(steps)) or not all(
+            re.fullmatch(r"[a-z0-9-]+[+]?", step) for step in steps
+        ):
+            raise ExecutionError("malformed trusted step list")
+    # Progress and trace comments are optional. No other response may
+    # precede the final verdict, including a second copy of that verdict.
+    responses = [line for line in lines if not line.startswith(";")]
+    kind = match.group("kind")
+    if kind.startswith("unsat-"):
+        expected = "unsat"
+    elif kind == "sat-model":
+        expected = "sat"
+    elif kind == "unknown":
+        expected = "unknown"
+    else:
+        raise ExecutionError("unrecognized evidence family")
+    if responses != [expected] or lines[-1] != expected:
+        raise ExecutionError("expected one final verdict consistent with evidence")
     # The observation dict is DELIBERATELY unchanged by the new field: it is
     # digested into a receipt, so a new key here would restate every committed
     # receipt's hash. The regex tolerates `trusted=`; the receipt does not learn
