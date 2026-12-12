@@ -9,8 +9,9 @@ wasm-fp-arithmetic-ops-2026-12-11; update only after all frame jobs close.
 Native FP-to-BV now reserves source exponent headroom with checked arithmetic,
 preserves source63 and declines64+. Focused12/FP Clippy PASS; full78 suite24168
 PASS. ADR5940. fp_to_bit_vector and automatic shared completion registration
-implemented; corrected313 binding tests PASS, Clippy22609 finishing. ADR6040.
-Portable validation pending; completion keys/source digest/model replay covered.
+implemented;313 binding/Clippy PASS, including valid-width resource fixtures.
+ADR6040. Shared80 runtime assertions added; syntax PASS, prospective29447
+(29367+80),UI430. Portable validation pending; keys/digest/model replay covered.
 
 Frozen08d named-model frame:308 binding tests/Clippy PASS; compiled/listed/
 executed population and2449 source hashes audited. Function signatures derive
@@ -36,7 +37,7 @@ failure. Later frontdoor/frontier/ledger stages not run. Main ledger replay
 failed; three timeouts unresolved. Historical gates do not validate current code.
 Final-source aggregate gates remain incomplete.
 
-Next: shared completion registration/import/replay, remaining FP/remainder,
+Next: completion runtime/controls; remaining FP/Real bridges/remainder,
 sorts, rewrites/lifting, kernel/CAS/consumers and integration. No push/deployment/
 full parity/coverage-percent claim. Resource accounts are logical, not hard
 heap/time guarantees. [Evidence](../notes/wasm-topdown.md).

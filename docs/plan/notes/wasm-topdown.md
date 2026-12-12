@@ -1959,3 +1959,13 @@ constant fold before the completion application and preservation of ir_node_limi
 Added a registry test for all200 distinct static signatures, duplicate requests,
 sorted discovery and idempotent rederivation. Updated313 tests PASS; Clippy22609
 finishing. First-run failure log retained; it is not counted as a pass.
+
+### Completion runtime cases and valid-width refusal fixtures
+
+Updated native61918 terminal0:313 tests/Clippy PASS. Resource-refusal inputs now
+use the stated source encoding width, so the fixture tests admission without a
+separate operand mismatch. Added80 shared runtime assertions: exact signed/
+unsigned results, ties/all modes, NaN table sharing across planning policies,
+missing/rejected interpretations, digest binding, source63, metadata distinctions,
+resource ranges and namespace collision. Both JavaScript modules pass syntax
+checks. Prospective total29447 (29367+80),UI430; no new WASM pass claimed yet.

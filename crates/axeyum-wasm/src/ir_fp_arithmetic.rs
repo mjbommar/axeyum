@@ -526,8 +526,10 @@ mod tests {
             (64, 3, 8, "unknown"),
             (8, 1, 8, "error"),
         ] {
-            let result = build(json!([{"op":"bit_vector","bits":"0000"},
-                {"op":"fp_to_bit_vector","arg":0,"exp":exp,"sig":sig,"width":width}]));
+            let result = build(
+                json!([{"op":"bit_vector","bits":"0".repeat((exp+sig) as usize)},
+                {"op":"fp_to_bit_vector","arg":0,"exp":exp,"sig":sig,"width":width}]),
+            );
             assert_eq!(result["status"], status, "{result}");
         }
     }
