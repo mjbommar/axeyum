@@ -535,6 +535,57 @@ fn structural_bit_demand_profile_is_explicitly_opt_in() {
 }
 
 #[test]
+fn all_lowering_modes_preserve_replay_and_inline_proof_on_shared_arithmetic() {
+    let mut arena = TermArena::new();
+    let x = arena.bv_var("x", 512).unwrap();
+    let y = arena.bv_var("y", 512).unwrap();
+    let sum = arena.bv_add(x, y).unwrap();
+    let low = arena.extract(7, 0, sum).unwrap();
+    let a = arena.bv_const(8, 1).unwrap();
+    let b = arena.bv_const(8, 2).unwrap();
+    let first = arena.eq(low, a).unwrap();
+    let second = arena.eq(low, b).unwrap();
+    let z = arena.bv_var("z", 4096).unwrap();
+    let high = arena.extract(4095, 4088, z).unwrap();
+    let third = arena.eq(high, low).unwrap();
+    let config = SolverConfig {
+        prove_unsat: true,
+        ..SolverConfig::default()
+    };
+    for mode in [
+        config.clone(),
+        config.clone().with_bit_demand_profile(true),
+        config.clone().with_demand_bit_slicing(true),
+        config.with_range_demand_slicing(RangeDemandPolicy::default()),
+    ] {
+        let mut backend = SatBvBackend::new();
+        let CheckResult::Sat(model) = backend.check(&arena, &[first, third], &mode).unwrap() else {
+            panic!("expected a replayable model");
+        };
+        for term in [first, third] {
+            assert_eq!(
+                eval(&arena, term, &model.to_assignment()).unwrap(),
+                Value::Bool(true)
+            );
+        }
+        assert_eq!(
+            backend
+                .check(&arena, &[first, second, third], &mode)
+                .unwrap(),
+            CheckResult::Unsat
+        );
+        let stats = backend.last_stats().unwrap();
+        assert!(stats.backend.iter().any(|(name, value)| {
+            name == "unsat_proof_checked_inline" && (*value - 1.0).abs() < f64::EPSILON
+        }));
+        if mode.range_demand_slicing().is_some() {
+            let layers = BvLayerStats::from_solve_stats(stats).unwrap();
+            assert_eq!(layers.range_demand_decision, RangeDemandDecision::Applied);
+        }
+    }
+}
+
+#[test]
 fn demand_driven_lowering_is_opt_in_replay_checked_and_decides_both_verdicts() {
     let mut arena = TermArena::new();
     let x_symbol = arena.declare("x", Sort::BitVec(64)).unwrap();

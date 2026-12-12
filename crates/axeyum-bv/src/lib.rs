@@ -3768,6 +3768,9 @@ impl DenseBitDemand {
             }
         }
 
+        // Every reachable term starts with one pending expansion of its
+        // full-width operands. Local transfers still run per requested bit.
+        let mut pending_full = reachable_terms;
         let mut demanded_term_bits = vec![Vec::new(); arena.len()];
         let mut demanded_symbol_bits = vec![Vec::new(); symbol_count];
         let mut demand_stack = Vec::new();
@@ -3816,7 +3819,13 @@ impl DenseBitDemand {
                     stats.symbol_bits_demanded = stats.symbol_bits_demanded.saturating_add(1);
                 }
             }
-            propagate_bit_demand(arena, term, bit, &mut demand_stack);
+            propagate_bit_demand(
+                arena,
+                term,
+                bit,
+                &mut pending_full[term.index()],
+                &mut demand_stack,
+            );
         }
         stats.analysis = start.elapsed();
         Ok(Self {
@@ -3865,7 +3874,13 @@ fn is_demand_local_op(op: Op) -> bool {
     )
 }
 
-fn propagate_bit_demand(arena: &TermArena, term: TermId, bit: u32, stack: &mut Vec<(TermId, u32)>) {
+fn propagate_bit_demand(
+    arena: &TermArena,
+    term: TermId,
+    bit: u32,
+    pending_full: &mut bool,
+    stack: &mut Vec<(TermId, u32)>,
+) {
     let TermNode::App { op, args } = arena.node(term) else {
         return;
     };
@@ -3926,6 +3941,11 @@ fn propagate_bit_demand(arena: &TermArena, term: TermId, bit: u32, stack: &mut V
             stack.push((args[0], (bit + shift) % width));
         }
         _ => {
+            // Every output bit requires the same complete operands. Repeating
+            // this push for a w-bit sum used to schedule 2*w*w requests.
+            if !std::mem::take(pending_full) {
+                return;
+            }
             for &arg in args {
                 push_all_term_bits(arena, arg, stack);
             }
@@ -4620,6 +4640,29 @@ mod tests {
             lowering.evaluate_roots(&assignment).unwrap(),
             vec![Value::Bool(true), Value::Bool(true)]
         );
+    }
+
+    #[test]
+    fn dense_demand_expands_each_arithmetic_barrier_once() {
+        let mut arena = TermArena::new();
+        let x = arena.declare("x", Sort::BitVec(512)).unwrap();
+        let y = arena.declare("y", Sort::BitVec(512)).unwrap();
+        let (left, right) = (arena.var(x), arena.var(y));
+        let sum = arena.bv_add(left, right).unwrap();
+        for lower in [lower_terms_profiled, lower_terms_demanded] {
+            let result = lower(&arena, &[sum]).unwrap();
+            let stats = result.demand_stats();
+            assert_eq!(stats.term_bit_requests, 3 * 512);
+            assert_eq!(stats.term_bits_demanded, 3 * 512);
+            assert_eq!(stats.symbol_bit_requests, 2 * 512);
+            let mut assignment = Assignment::new();
+            assignment.set(x, Value::from_scalar_code(Sort::BitVec(512), u128::MAX));
+            assignment.set(y, Value::from_scalar_code(Sort::BitVec(512), 1));
+            assert_eq!(
+                result.evaluate_root(0, &assignment).unwrap(),
+                eval(&arena, sum, &assignment).unwrap()
+            );
+        }
     }
 
     #[test]
