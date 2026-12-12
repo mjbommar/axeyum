@@ -46,15 +46,7 @@ pub fn max_satisfiable_weighted(
     hard: &[TermId],
     soft: &[(TermId, u64)],
 ) -> Result<OptOutcome, SolverError> {
-    let total: u128 = soft.iter().map(|&(_, w)| u128::from(w)).sum();
-    let width = weight_width(total)?;
-    let zero = arena.bv_const(width, 0)?;
-    let mut sum = zero;
-    for &(constraint, weight) in soft {
-        let value = arena.bv_const(width, u128::from(weight))?;
-        let increment = arena.ite(constraint, value, zero)?;
-        sum = arena.bv_add(sum, increment)?;
-    }
+    let (sum, _) = weight_sum(arena, soft)?;
     maximize_bv(arena, hard, sum)
 }
 
@@ -108,15 +100,7 @@ pub fn max_satisfiable_weighted_model(
     hard: &[TermId],
     soft: &[(TermId, u64)],
 ) -> Result<MaxSatOutcome, SolverError> {
-    let total: u128 = soft.iter().map(|&(_, w)| u128::from(w)).sum();
-    let width = weight_width(total)?;
-    let zero = arena.bv_const(width, 0)?;
-    let mut sum = zero;
-    for &(constraint, weight) in soft {
-        let value = arena.bv_const(width, u128::from(weight))?;
-        let increment = arena.ite(constraint, value, zero)?;
-        sum = arena.bv_add(sum, increment)?;
-    }
+    let (sum, width) = weight_sum(arena, soft)?;
     let weight = match maximize_bv(arena, hard, sum)? {
         OptOutcome::Optimal(w) => w,
         OptOutcome::Infeasible => return Ok(MaxSatOutcome::Infeasible),
@@ -141,19 +125,37 @@ pub fn max_satisfiable_weighted_model(
         CheckResult::Sat(model) => model,
         // The optimum was just shown achievable, so this is sat; treat a surprise
         // unsat/unknown as `Unknown` (never a wrong answer).
-        CheckResult::Unsat | CheckResult::Unknown(_) => {
+        CheckResult::Unknown(reason) => return Ok(MaxSatOutcome::Unknown(reason)),
+        CheckResult::Unsat => {
             return Ok(MaxSatOutcome::Unknown(UnknownReason {
                 kind: crate::backend::UnknownKind::Incomplete,
                 detail: "MaxSAT could not witness a model at the optimum".to_owned(),
             }));
         }
     };
+    if !crate::check_model(arena, &query, &model)? {
+        return Err(SolverError::Backend(
+            "MaxSAT pinned model failed replay".to_owned(),
+        ));
+    }
     let assignment = model.to_assignment();
     let mut satisfied = Vec::with_capacity(soft.len());
-    for &(constraint, _) in soft {
-        satisfied.push(matches!(
-            eval(arena, constraint, &assignment),
-            Ok(Value::Bool(true))
+    let mut witnessed = 0_i128;
+    for &(constraint, contribution) in soft {
+        let Value::Bool(holds) = eval(arena, constraint, &assignment)? else {
+            return Err(SolverError::Backend(
+                "MaxSAT soft constraint is not Boolean".to_owned(),
+            ));
+        };
+        satisfied.push(holds);
+        if holds {
+            // weight_width checked the sum of all nonnegative weights.
+            witnessed += i128::from(contribution);
+        }
+    }
+    if witnessed != weight {
+        return Err(SolverError::Backend(
+            "MaxSAT witness disagrees with optimum".to_owned(),
         ));
     }
     Ok(MaxSatOutcome::Optimal {
@@ -161,6 +163,19 @@ pub fn max_satisfiable_weighted_model(
         model,
         satisfied,
     })
+}
+
+fn weight_sum(arena: &mut TermArena, soft: &[(TermId, u64)]) -> Result<(TermId, u32), SolverError> {
+    let total: u128 = soft.iter().map(|&(_, w)| u128::from(w)).sum();
+    let width = weight_width(total)?;
+    let zero = arena.bv_const(width, 0)?;
+    let mut sum = zero;
+    for &(constraint, weight) in soft {
+        let value = arena.bv_const(width, u128::from(weight))?;
+        let increment = arena.ite(constraint, value, zero)?;
+        sum = arena.bv_add(sum, increment)?;
+    }
+    Ok((sum, width))
 }
 
 /// The minimal bit-width to hold the total weight (at least 1, at most 127 so the

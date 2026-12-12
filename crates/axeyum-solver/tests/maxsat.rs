@@ -118,3 +118,55 @@ fn maxsat_model_witnesses_the_optimum() {
     // And the model satisfies the hard constraint.
     assert_eq!(eval(&arena, hard, &assignment).unwrap(), Value::Bool(true));
 }
+
+#[test]
+fn weighted_witness_matches_all_two_variable_assignments() {
+    use axeyum_solver::max_satisfiable_weighted_model;
+    let mut arena = TermArena::new();
+    let a = bool_var(&mut arena, "a");
+    let b = bool_var(&mut arena, "b");
+    let na = arena.not(a).unwrap();
+    let both = arena.and(a, b).unwrap();
+    let hard = arena.or(a, b).unwrap();
+    for w in [0, 1, 3, u64::MAX] {
+        for v in [0, 1, 3, u64::MAX] {
+            let soft = [(a, w), (a, w), (na, v), (both, v), (b, 0)];
+            let scores = [
+                i128::from(v),
+                2 * i128::from(w),
+                2 * i128::from(w) + i128::from(v),
+            ];
+            let expected = *scores.iter().max().unwrap();
+            assert_eq!(
+                max_satisfiable_weighted(&mut arena, &[hard], &soft).unwrap(),
+                OptOutcome::Optimal(expected)
+            );
+            let MaxSatOutcome::Optimal {
+                weight,
+                model,
+                satisfied,
+            } = max_satisfiable_weighted_model(&mut arena, &[hard], &soft).unwrap()
+            else {
+                panic!("expected a witness")
+            };
+            assert_eq!(weight, expected);
+            let assignment = model.to_assignment();
+            assert_eq!(eval(&arena, hard, &assignment).unwrap(), Value::Bool(true));
+            for ((term, _), holds) in soft.iter().zip(&satisfied) {
+                assert_eq!(
+                    eval(&arena, *term, &assignment).unwrap(),
+                    Value::Bool(*holds)
+                );
+            }
+            assert_eq!(satisfied.len(), soft.len());
+        }
+    }
+    assert!(
+        matches!(max_satisfiable_weighted_model(&mut arena,&[hard],&[]).unwrap(),
+        MaxSatOutcome::Optimal {weight:0,satisfied,..} if satisfied.is_empty())
+    );
+    assert!(matches!(
+        max_satisfiable_weighted_model(&mut arena, &[a, na], &[]).unwrap(),
+        MaxSatOutcome::Infeasible
+    ));
+}
