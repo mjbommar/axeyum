@@ -8,7 +8,7 @@ export function checkTypedIR(wasm) {
   assert(capabilities.status==='ok','IR capability status');
   assert(JSON.stringify(capabilities.binary)===JSON.stringify(kinds),'explicit primitive operation population');
   assert(JSON.stringify(capabilities.unary)===JSON.stringify(['not','bv_not','bv_neg','int_neg','int_abs','int_pow2','bv_nego','real_neg','int_to_real','real_to_int','real_is_int']),'explicit unary population');
-  assert(JSON.stringify(capabilities.nodes)===JSON.stringify(['integer','integer_variable','bool','bit_vector','bool_variable','bit_vector_variable','unary','binary','ite','extract','concat','int_to_bit_vector','bit_vector_to_integer','zero_extend','sign_extend','rotate_left','rotate_right','repeat','coerce_bit_vector','real','real_variable','apply','float_from_bits','rounding_mode_from_bits']),'explicit node population');
+  assert(JSON.stringify(capabilities.nodes)===JSON.stringify(['integer','integer_variable','bool','bit_vector','bool_variable','bit_vector_variable','unary','binary','ite','extract','concat','int_to_bit_vector','bit_vector_to_integer','zero_extend','sign_extend','rotate_left','rotate_right','repeat','coerce_bit_vector','real','real_variable','apply','float_from_bits','rounding_mode_from_bits','float_variable','rounding_mode_variable']),'explicit node population');
   for(const a of [false,true])for(const b of [false,true]) {
     const ops=['and','or','xor','implies','eq'];
     const expected=[a&&b,a||b,a!==b,!a||b,a===b];
@@ -76,6 +76,22 @@ export function checkTypedIR(wasm) {
     assert(result.nodes[6].evaluation.value.bits==='100','native rounding completion');
     const bad=call([{op:'bit_vector',bits:'01101'},{op:'float_from_bits',arg:0,exp:1,sig:4}]);
     assert(bad.status==='error','invalid FP format rejected');
+  }
+  {
+    const source={nodes:[{op:'float_variable',name:'f',exp:2,sig:3},
+      {op:'bit_vector',bits:'01101'},{op:'float_from_bits',arg:1,exp:2,sig:3},
+      {op:'binary',kind:'eq',lhs:0,rhs:2},
+      {op:'rounding_mode_variable',name:'r'},{op:'bit_vector',bits:'100'},
+      {op:'rounding_mode_from_bits',arg:5},{op:'binary',kind:'eq',lhs:4,rhs:6}],
+      assertions:[{node:3},{node:7}]};
+    const bindings=[{node:0,value:{kind:'bit_vector',bits:'11111'}},
+      {node:4,value:{kind:'bit_vector',bits:'111'}}];
+    const replay=JSON.parse(wasm.query_json(JSON.stringify({op:'replay',source,bindings})));
+    assert(replay.status==='verified','FP and rounding variable replay');
+    assert(replay.original_terms_checked===2,'both original assertions checked');
+    bindings[0].value.bits='00000';
+    const wrong=JSON.parse(wasm.query_json(JSON.stringify({op:'replay',source,bindings})));
+    assert(wrong.status!=='verified','different FP assignment rejected');
   }
   return checks;
 }

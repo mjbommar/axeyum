@@ -109,6 +109,10 @@ impl Literal {
             (Self::Bool { .. }, Node::BoolVariable { .. })
             | (Self::Integer { .. }, Node::IntegerVariable { .. })
             | (Self::Real { .. } | Self::AlgebraicReal { .. }, Node::RealVariable { .. }) => true,
+            (Self::BitVector { bits }, Node::FloatVariable { exp, sig, .. }) => exp
+                .checked_add(*sig)
+                .is_some_and(|width| bits.len() == width as usize),
+            (Self::BitVector { bits }, Node::RoundingModeVariable { .. }) => bits.len() == 3,
             (Self::BitVector { bits }, Node::BitVectorVariable { width, .. }) => {
                 bits.len() == *width as usize
             }
@@ -180,7 +184,9 @@ enum Request {
 }
 fn variable_name(node: &Node) -> Option<&str> {
     match node {
-        Node::BoolVariable { name }
+        Node::FloatVariable { name, .. }
+        | Node::RoundingModeVariable { name }
+        | Node::BoolVariable { name }
         | Node::IntegerVariable { name }
         | Node::RealVariable { name }
         | Node::BitVectorVariable { name, .. } => Some(name),
@@ -698,9 +704,17 @@ fn execute_in(
             axeyum_ir::eval_scalar_admitted(&dag.arena, dag.terms[position], &empty, allowance)
                 .map_err(replay_error)?
         };
-        if value.sort() != dag.arena.sort_of(dag.terms[binding.node]) {
-            return Err(input("native binding sort mismatch"));
-        }
+        let sort = dag.arena.sort_of(dag.terms[binding.node]);
+        let value = if matches!(sort, Sort::Float { .. } | Sort::RoundingMode) {
+            value
+                .scalar_at_sort_admitted(sort, allowance)
+                .map_err(replay_error)?
+        } else {
+            if value.sort() != sort {
+                return Err(input("native binding sort mismatch"));
+            }
+            value
+        };
         assignment.set(*symbol, value);
     }
     let mut division_keys = std::collections::BTreeSet::new();
@@ -869,6 +883,31 @@ mod tests {
             "verified"
         );
         assert!(positive.usage().work > 0);
+    }
+    #[test]
+    fn fp_and_rounding_variables_replay_with_owning_sort_completion() {
+        let source = json!({"nodes":[
+            {"op":"float_variable","name":"f","exp":2,"sig":3},
+            {"op":"bit_vector","bits":"01101"},
+            {"op":"float_from_bits","arg":1,"exp":2,"sig":3},
+            {"op":"binary","kind":"eq","lhs":0,"rhs":2},
+            {"op":"rounding_mode_variable","name":"r"},
+            {"op":"bit_vector","bits":"100"},
+            {"op":"rounding_mode_from_bits","arg":5},
+            {"op":"binary","kind":"eq","lhs":4,"rhs":6}
+        ],"assertions":[{"node":3},{"node":7}]});
+        let bindings = json!([
+            {"node":0,"value":{"kind":"bit_vector","bits":"11111"}},
+            {"node":4,"value":{"kind":"bit_vector","bits":"111"}}
+        ]);
+        let result = call(json!({"op":"replay","source":source.clone(),"bindings":bindings}));
+        assert_eq!(result["status"], "verified", "{result}");
+        assert_eq!(result["original_terms_checked"], 2);
+        let wrong = call(json!({"op":"replay","source":source,"bindings":[
+            {"node":0,"value":{"kind":"bit_vector","bits":"00000"}},
+            {"node":4,"value":{"kind":"bit_vector","bits":"111"}}
+        ]}));
+        assert_ne!(wrong["status"], "verified", "{wrong}");
     }
     #[test]
     fn literal_assignments_replay_all_admitted_scalar_sorts() {

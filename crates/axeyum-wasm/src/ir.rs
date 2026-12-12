@@ -195,6 +195,14 @@ impl Binary {
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Node {
+    FloatVariable {
+        name: String,
+        exp: u32,
+        sig: u32,
+    },
+    RoundingModeVariable {
+        name: String,
+    },
     FloatFromBits {
         arg: usize,
         exp: u32,
@@ -420,7 +428,9 @@ impl Node {
                 then_node,
                 else_node,
             } => vec![*condition, *then_node, *else_node],
-            Self::Real { .. }
+            Self::FloatVariable { .. }
+            | Self::RoundingModeVariable { .. }
+            | Self::Real { .. }
             | Self::RealVariable { .. }
             | Self::Integer { .. }
             | Self::IntegerVariable { .. }
@@ -584,6 +594,18 @@ impl Node {
                         1
                     }
                 }
+                Self::FloatVariable { name: n, exp, sig } => {
+                    name(n)?;
+                    if *exp <= 1 || *sig <= 1 {
+                        return Err(input("invalid floating-point format"));
+                    }
+                    exp.checked_add(*sig)
+                        .ok_or(Failure::Resource("ir_width_limit"))?
+                }
+                Self::RoundingModeVariable { name: n } => {
+                    name(n)?;
+                    3
+                }
                 Self::FloatFromBits { exp, sig, .. } => {
                     if *exp <= 1 || *sig <= 1 {
                         return Err(input("invalid floating-point format"));
@@ -673,7 +695,9 @@ impl Node {
             };
         let variable = matches!(
             self,
-            Self::BoolVariable { .. }
+            Self::FloatVariable { .. }
+                | Self::RoundingModeVariable { .. }
+                | Self::BoolVariable { .. }
                 | Self::BitVectorVariable { .. }
                 | Self::IntegerVariable { .. }
                 | Self::RealVariable { .. }
@@ -880,6 +904,14 @@ impl Node {
         functions: &[axeyum_ir::FuncId],
     ) -> Result<TermId, Failure> {
         Ok(match self {
+            Node::FloatVariable { name, exp, sig } => {
+                let symbol = arena.declare(&name, Sort::Float { exp, sig })?;
+                arena.var(symbol)
+            }
+            Node::RoundingModeVariable { name } => {
+                let symbol = arena.declare(&name, Sort::RoundingMode)?;
+                arena.var(symbol)
+            }
             Node::FloatFromBits { arg, exp, sig } => arena.fp_from_bits(terms[arg], exp, sig)?,
             Node::RoundingModeFromBits { arg } => arena.rounding_mode_from_bits(terms[arg])?,
             Node::Apply {
@@ -1037,7 +1069,7 @@ fn response(request: &str) -> Value {
     };
     let result = match parsed {
         Request::Capabilities => Ok(
-            json!({"status":"ok","sorts":["bool","bit_vector","integer","real","float","rounding_mode"],"unary":Unary::NAMES,"binary":Binary::NAMES,"nodes":["integer","integer_variable","bool","bit_vector","bool_variable","bit_vector_variable","unary","binary","ite","extract","concat","int_to_bit_vector","bit_vector_to_integer","zero_extend","sign_extend","rotate_left","rotate_right","repeat","coerce_bit_vector","real","real_variable","apply","float_from_bits","rounding_mode_from_bits"],"function_semantics":"request-owned typed declarations; application function indices name declarations, arguments name earlier nodes; interpretations require query replay","references":"earlier request node indices; native indices are diagnostic only","bit_encoding":"full-width MSB-first binary strings","integer_encoding":"signed decimal strings","real_encoding":"normalized numerator/positive denominator decimal strings","real_arithmetic":"native checked i128 fraction results; overflow remains unknown; division by zero follows the evaluator completion","real_integer_observations":"rational floor and integrality are exact; integer-to-real retains native checked input support","rational_pool_capacity":Rational::big_pool_capacity(),"integer_to_bit_vector":"exact modulo 2^width for admitted closed integers","bit_vector_to_integer":"native nonnegative conversion; values outside the checked reference range remain unknown","integer_arithmetic":"native checked range; overflow and unsupported wide combinations remain unknown; zero-divisor values follow the evaluator completion","evaluation":"closed terms only; symbol dependencies remain unknown","limits":{"input_bytes":MAX_BYTES,"nodes":MAX_NODES,"native_nodes":MAX_NATIVE_NODES,"width":MAX_WIDTH,"depth":MAX_DEPTH,"cumulative_bits":MAX_BITS,"cumulative_work_estimate":MAX_WORK}}),
+            json!({"status":"ok","sorts":["bool","bit_vector","integer","real","float","rounding_mode"],"unary":Unary::NAMES,"binary":Binary::NAMES,"nodes":["integer","integer_variable","bool","bit_vector","bool_variable","bit_vector_variable","unary","binary","ite","extract","concat","int_to_bit_vector","bit_vector_to_integer","zero_extend","sign_extend","rotate_left","rotate_right","repeat","coerce_bit_vector","real","real_variable","apply","float_from_bits","rounding_mode_from_bits","float_variable","rounding_mode_variable"],"function_semantics":"request-owned typed declarations; application function indices name declarations, arguments name earlier nodes; interpretations require query replay","references":"earlier request node indices; native indices are diagnostic only","bit_encoding":"full-width MSB-first binary strings","integer_encoding":"signed decimal strings","real_encoding":"normalized numerator/positive denominator decimal strings","real_arithmetic":"native checked i128 fraction results; overflow remains unknown; division by zero follows the evaluator completion","real_integer_observations":"rational floor and integrality are exact; integer-to-real retains native checked input support","rational_pool_capacity":Rational::big_pool_capacity(),"integer_to_bit_vector":"exact modulo 2^width for admitted closed integers","bit_vector_to_integer":"native nonnegative conversion; values outside the checked reference range remain unknown","integer_arithmetic":"native checked range; overflow and unsupported wide combinations remain unknown; zero-divisor values follow the evaluator completion","evaluation":"closed terms only; symbol dependencies remain unknown","limits":{"input_bytes":MAX_BYTES,"nodes":MAX_NODES,"native_nodes":MAX_NATIVE_NODES,"width":MAX_WIDTH,"depth":MAX_DEPTH,"cumulative_bits":MAX_BITS,"cumulative_work_estimate":MAX_WORK}}),
         ),
         Request::Build { nodes, functions } => build(nodes, functions),
     };

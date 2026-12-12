@@ -290,7 +290,7 @@ fn wire_slots(count: &mut usize, additional: usize, budget: &mut Budget) -> Resu
     }
     charge(additional, budget)
 }
-fn project_value(
+pub(super) fn project_value(
     value: &NativeValue,
     sort: Sort,
     total: &mut u64,

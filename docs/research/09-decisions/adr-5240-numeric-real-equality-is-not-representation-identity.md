@@ -212,3 +212,10 @@ and rounding_mode_from_bits. Format bounds, owning widths and dependency depth
 are admitted before native construction; native operand checks remain authoritative.
 Rows report owning sorts alongside exact physical bits. Generic equality retains
 native theory semantics. Variables/model workflows remain separate obligations.
+
+FP/RM source variables declare native owning sorts. Supplied BV-backed values
+are shape-checked and independently canonicalized under the shared allowance
+before assignment. Native variable models use the same owning-sort projection
+as function models, then reimport into original-query replay. Physical BV storage
+does not determine the source variable's sort. No search-discovery or universal
+soundness claim follows from constructed-model roundtrip tests.

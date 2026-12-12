@@ -1395,3 +1395,19 @@ Six runtime assertions and explicit node-population fixture updated; JS syntax
 check passed, execution pending. Earlier portable binding job overlapped edits
 and cannot serve as a frozen source-frame receipt. FP/RM variables, full model
 workflows, isolated wire controls and both browser profiles remain outstanding.
+
+### FP/rounding source variables and projected assignments, 2026-12-11
+
+float_variable(name,exp,sig) and rounding_mode_variable(name) use native arena
+declarations. Shapes preserve full owning width; source dependency tracking
+recognizes them as variables. Full-width BV literals are checked against the
+owning source sort and canonicalized with scalar_at_sort_admitted before
+assignment. Variable model projection reuses the owning-sort function value
+projection, fixing rejection based solely on physical Value::sort.
+Two tests cover positive/negative original-query replay and ordinary constructed
+native FP/RM model projection/reimport/replay.287 binding tests PASS; Clippy
+finishing: /var/tmp/axeyum-wasm-fp-variable-wire-v2-native-gates.log. Constructed
+models are projection evidence, not a search-discovery claim. Three runtime
+checks added and node fixture updated; runtime execution pending. Portable job
+6318 still running, but overlapped source edits; require frozen final-source
+artifact/runtime evidence. Isolated wire controls and FP arithmetic remain next.

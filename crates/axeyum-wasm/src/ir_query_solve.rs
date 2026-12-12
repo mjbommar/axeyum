@@ -210,10 +210,12 @@ fn projection(
         let Some(value) = model.get_ref(*symbol) else {
             continue;
         };
-        if value.sort() != dag.arena.sort_of(dag.terms[index]) {
-            return Err(input("native model source sort mismatch"));
-        }
-        let value = literal(value, &mut bits, allowance)?;
+        let value = function::project_value(
+            value,
+            dag.arena.sort_of(dag.terms[index]),
+            &mut bits,
+            allowance,
+        )?;
         wire.push(json!({"node":index,"name":variable_name(node),"value":value}));
         bindings.push(Binding { node: index, value });
     }
@@ -476,6 +478,61 @@ mod tests {
             call(json!({"op":"solve","source":source,"expected_source_sha256":"bad"}))["status"],
             "error"
         );
+    }
+    #[test]
+    fn fp_and_rounding_symbol_models_project_and_replay() {
+        for (variable, bits, canonical, conversion) in [
+            (
+                json!({"op":"float_variable","name":"x","exp":2,"sig":3}),
+                31_u128,
+                "01110",
+                json!({"op":"float_from_bits","arg":1,"exp":2,"sig":3}),
+            ),
+            (
+                json!({"op":"rounding_mode_variable","name":"x"}),
+                7_u128,
+                "100",
+                json!({"op":"rounding_mode_from_bits","arg":1}),
+            ),
+        ] {
+            let source: Source = serde_json::from_value(json!({"nodes":[variable,
+                {"op":"bit_vector","bits":canonical},conversion,
+                {"op":"binary","kind":"eq","lhs":0,"rhs":2}],
+                "assertions":[{"node":3}]}))
+            .unwrap();
+            let dag = construct(&source.nodes).unwrap();
+            let TermNode::Symbol(symbol) = dag.arena.node(dag.terms[0]) else {
+                panic!("symbol")
+            };
+            let mut model = Model::new();
+            model.set(
+                *symbol,
+                NativeValue::Bv {
+                    width: canonical.len() as u32,
+                    value: bits,
+                },
+            );
+            let mut budget = axeyum_ir::poly_big::admitted::Budget::new(Default::default());
+            let ProjectedModel {
+                bindings,
+                divisions,
+                functions,
+                wire,
+            } = projection(&source, &dag, &model, &mut budget).unwrap();
+            assert_eq!(wire["bindings"][0]["value"]["bits"], canonical);
+            let replay = execute_in(
+                source,
+                Policy::Full,
+                Some(bindings),
+                divisions,
+                None,
+                None,
+                functions,
+                &mut budget,
+            )
+            .unwrap();
+            assert_eq!(replay["status"], "verified", "{replay}");
+        }
     }
     #[test]
     fn projection_preserves_interpretations_without_inventing_assignments() {

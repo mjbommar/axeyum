@@ -135,7 +135,10 @@ The FP operand width must equal `exp + sig`; both format components exceed one.
 Native canonicalization merges NaN encodings and completes rounding codes five
 through seven to four. The result row reports its owning sort while the evaluated
 payload remains an exact full-width `bit_vector` value. Generic `eq` uses native
-theory equality, including distinct signed zeros; it is not `fp.eq`. Conversion
+theory equality, including distinct signed zeros; it is not `fp.eq`. `float_variable` (`name`, `exp`, `sig`) and `rounding_mode_variable`
+(`name`) declare source variables. Their supplied bindings and projected model
+values use full-width `bit_vector` literals, validated and canonicalized at the
+source variable sort before original-query replay. Conversion
 nodes also participate in query construction and admitted original-query replay.
 Width, depth, node and work admission applies before native construction.
 
@@ -273,7 +276,7 @@ FP NaNs share the native theory representative, signed zeros remain distinct,
 and rounding codes five through seven complete to code four. This is theory
 equality, distinct from the floating-point `fp.eq` predicate. `result_sort`
 identifies the owning sort of the returned value. This support covers function
-signatures and interpretations; direct FP term nodes remain separate work.
+signatures and interpretations; FP arithmetic builders beyond the typed conversion nodes remain separate work.
 Values use the existing literal kinds, including exact `algebraic_real`
 descriptors. Every row is checked, including rows later overridden. Numerically
 equal keys share an entry; the last definition wins. Results numerically equal
