@@ -2750,12 +2750,8 @@ pub fn rem_sym(
     if !fmt.is_ieee() {
         return Err(IrError::Unsupported("fp.rem symbolic: non-IEEE format"));
     }
-    // Only the differentially-validated formats are accepted (ADR-0023): a wrong
-    // FP circuit is not caught by model replay. The symbolic remainder is
-    // validated against the trusted fold for F16/F32/F64. Wider-exponent formats
-    // also reach the iterative reduction, but F128's `e_span` (32765) makes that
-    // circuit impractical and it is unvalidated — refuse rather than risk a wrong
-    // (or unbuildable) result.
+    // Keep the public boundary at the independently exercised F16/F32/F64
+    // formats. Other formats need separate circuit validation and admission.
     if !matches!(fmt, FloatFormat::F16 | FloatFormat::F32 | FloatFormat::F64) {
         return Err(IrError::Unsupported(
             "fp.rem symbolic: format not differentially validated (only F16/F32/F64)",
@@ -2766,12 +2762,9 @@ pub fn rem_sym(
     let e_span = (1u32 << eb) - 3; // max LSB-exponent minus min LSB-exponent
     let w = sb + e_span + 2;
     if w > 128 {
-        // The scaled-integer encoding overflows 128 bits (wide exponent). Fall
-        // back to the iterative shift-subtract reduction, which uses a small
-        // `sb+4`-bit register (the only 128-bit constraint) over `e_span`
-        // data-independent steps. Of the validated formats this covers F32
-        // (e_span 253) and F64 (e_span 2045); F16 uses the scaled path above.
-        if sb + 4 <= 128 {
+        // Wide-exponent formats use modular repeated squaring. Products of
+        // residues below twice the divisor require 2*sb+4-bit registers.
+        if 2 * sb + 4 <= 128 {
             return rem_iterative(arena, fmt, x, y);
         }
         return Err(IrError::InvalidWidth(w));

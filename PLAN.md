@@ -116,23 +116,22 @@ unblocked item. Tracks may run in parallel, one lane per item.
 Active: wasm-topdown-implementation-2026-12-11. Stable validation checkout:
 wasm-fp-arithmetic-ops-2026-12-11; update only after all frame jobs close.
 
-Native FP-to-Real now reduces dyadic factors before fraction-range checks and
-masks zero/exceptional/unused scaling arithmetic for the strict evaluator.
-Focused15/FP Clippy and full81 PASS at e22. Added dense-fraction guard cases and
-fp_to_real with shared Real completions/deferred numeric admission. Updated
-FP81/binding317/Clippy46620 PASS. Shared82 runtime assertions added, syntax
-PASS; prospective29529 (29447+82),UI430. Native populations/source hashes
-audited. Validation ff a486:release47063/debug39168 builds and native controls
-13510/binding controls13796 running; authority33 runtime files fixed.
-ADR6140/6240. Debug and release runtime drivers now terminal PASS:
-each29529 Node/Chromium plus430 UI; independent2449 product/33 runtime
-source/artifact/stage-log/package consistency audit PASS.
-Native constant remainder now uses bounded residues instead of exponent-aligned
-huge integers and host-float fallback. Three focused tests PASS:1024 tiny-format
-pairs,1280 finite reference pairs and extreme exponent examples. Full current84 FP tests/Clippy
-PASS (136.90s); ADR6340/6440. Symbolic modular circuit
-focused4 PASS; enriched F64 host-reference test PASS. WASM exposure pending;
-native remainder increment ready; WASM binding remains next.
+FP-to-Real a486:FP81/binding317/Clippy PASS. Both portable profiles29529
+Node/Chromium and430 UI PASS; independent2449 product/33 runtime source,
+artifact, stage-log and local release package consistency audit PASS. Controls
+completed; independent control audit pending. ADR6140/6240.
+
+Native remainder2657da48e:full84 FP/Clippy PASS. Bounded residues replace large
+exponent alignment and symbolic exponent-span loops. Focused tests cover exact
+values, tiny exhaustive pairs, deterministic integer-reference pairs and host
+comparisons; ADR6340/6440. Typed fp_remainder now added with native F16/F32/F64
+format boundary and explicit width/node/depth admission; structural tests PASS.
+Focused3 PASS including original query replay and construction-limit declines.
+Full binding320/FP+WASM all-target Clippy PASS. Shared80 runtime
+assertions syntax PASS, prospective29609/430; no portable remainder execution
+yet. ADR6540; native FP84 rerun90369 pending. Native rem_sym width check/comments aligned
+with modular circuit; allowlist unchanged.
+
 
 Frozen543b FP-to-BV/completion frame:FP78/binding313/Clippy PASS; compiled/listed/
 executed populations and2449 source hashes audited. Automatic sorted/deduplicated
@@ -144,11 +143,8 @@ completion release. Native controls12 baseline and binding controls17 baseline:
 each of4 isolated edits kills1 intended regression; exact edit/log/population
 audits PASS. All frame drivers terminal. ADR5940/6040.
 
-Earlier named08d:binding308, profiles29367/430 plus audits and focused controls
-PASS. Rational58de:FP76/binding305, profiles29345/430 plus audits PASS. Integer
-efede:FP75/binding303, profiles29278/430 plus audits PASS. Earlier conversion/
-arithmetic/construction/scalar/function/model frames in lane notes. Finite tests
-do not prove IEEE encodings or universal coverage.
+Earlier named/rational/integer/conversion/arithmetic/scalar frames and evidence
+are recorded in lane notes. Finite tests do not establish universal coverage.
 
 Merge hygiene available checks PASS; shape-duplicates/kernel projection
 unavailable, pinned inventory has no subject. Frozen aac full solver2011 PASS,

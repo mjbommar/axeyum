@@ -133,6 +133,40 @@ impl Kind {
         Ok(arena.fp_from_bits(result, exp, sig)?)
     }
 }
+pub(super) fn remainder_expansion(exp: u32, sig: u32) -> Result<Expansion, Failure> {
+    let output = fp::width(exp, sig)?;
+    let peak = match (exp, sig) {
+        (5, 11) => sig + (1_u32 << exp) - 3 + 2,
+        (8, 24) | (11, 53) => 2 * sig + 4,
+        _ => return Err(Failure::Resource("native_fp_remainder_format_declined")),
+    };
+    Ok(Expansion {
+        peak,
+        output,
+        allocations: 1028 + 64 * peak,
+        depth: 132 + 8 * peak,
+    })
+}
+pub(super) fn remainder(
+    arena: &mut TermArena,
+    lhs: TermId,
+    rhs: TermId,
+    exp: u32,
+    sig: u32,
+) -> Result<TermId, Failure> {
+    remainder_expansion(exp, sig)?;
+    let lhs = raw(arena, lhs, exp, sig)?;
+    let rhs = raw(arena, rhs, exp, sig)?;
+    let fmt = axeyum_fp::FloatFormat {
+        exp_bits: exp,
+        sig_bits: sig,
+    };
+    let bits = match axeyum_fp::rem(arena, fmt, lhs, rhs)? {
+        Some(bits) => bits,
+        None => axeyum_fp::rem_sym(arena, fmt, lhs, rhs)?,
+    };
+    Ok(arena.fp_from_bits(bits, exp, sig)?)
+}
 fn raw(arena: &mut TermArena, term: TermId, exp: u32, sig: u32) -> Result<TermId, Failure> {
     let sort = arena.sort_of(term);
     match sort {
@@ -450,6 +484,110 @@ mod tests {
         ))
         .unwrap()
     }
+    #[test]
+    fn fp_remainder_reservations_cover_native_symbolic_circuits() {
+        for (exp, sig) in [(5, 11), (8, 24), (11, 53)] {
+            let input = Node::BitVectorVariable {
+                name: "x".into(),
+                width: exp + sig,
+            };
+            let node = Node::FpRemainder {
+                lhs: 0,
+                rhs: 1,
+                exp,
+                sig,
+            };
+            let dep = input.shape(&[]).unwrap();
+            let shape = node.shape(&[dep, dep]).unwrap();
+            let mut arena = TermArena::new();
+            let x = input.native(&mut arena, &[]).unwrap();
+            let y = Node::BitVectorVariable {
+                name: "y".into(),
+                width: exp + sig,
+            }
+            .native(&mut arena, &[])
+            .unwrap();
+            let before = arena.len();
+            let term = node.native(&mut arena, &[x, y]).unwrap();
+            assert_eq!(arena.sort_of(term), Sort::Float { exp, sig });
+            assert!(arena.len() - before <= shape.allocations as usize);
+            assert!(
+                axeyum_ir::TermStats::compute(&arena, &[term]).max_depth <= u64::from(shape.depth)
+            );
+            for index in before..arena.len() {
+                if let Sort::BitVec(width) = arena.sort_of(arena.term_by_index(index).unwrap()) {
+                    assert!(width <= shape.width);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn fp_remainder_replay_and_construction_limits_are_enforced() {
+        let source = json!({"construction_limits":allowance(),"nodes":[
+            {"op":"float_variable","name":"x","exp":8,"sig":24},
+            {"op":"bit_vector","bits":format!("{:032b}",0x40000000_u32)},
+            {"op":"fp_remainder","lhs":0,"rhs":1,"exp":8,"sig":24},
+            {"op":"bit_vector","bits":format!("{:032b}",0xbf800000_u32)},
+            {"op":"float_from_bits","arg":3,"exp":8,"sig":24},
+            {"op":"binary","kind":"eq","lhs":2,"rhs":4}],"assertions":[{"node":5}]});
+        for (bits, expected) in [(0x40e00000_u32, "verified"), (0x40a00000, "rejected")] {
+            let result: Value = serde_json::from_str(&query_json(
+                &json!({"op":"replay",
+                "source":source,"bindings":[{"node":0,"value":{"kind":"bit_vector",
+                "bits":format!("{bits:032b}")}}]})
+                .to_string(),
+            ))
+            .unwrap();
+            assert_eq!(result["status"], expected, "{result}");
+        }
+        let nodes = json!([
+            {"op":"bit_vector_variable","name":"x","width":64},
+            {"op":"fp_remainder","lhs":0,"rhs":0,"exp":11,"sig":53}]);
+        for field in ["depth", "native_nodes", "cumulative_bits", "work"] {
+            let mut limits = allowance();
+            limits[field] = json!(1);
+            let result: Value = serde_json::from_str(&ir_json(
+                &json!({"op":"build",
+                "nodes":nodes,"limits":limits})
+                .to_string(),
+            ))
+            .unwrap();
+            assert_eq!(result["status"], "unknown", "{field}: {result}");
+        }
+    }
+
+    #[test]
+    fn fp_remainder_ground_values_and_format_declines() {
+        for (exp, sig) in [(5, 11), (8, 24), (11, 53)] {
+            let mut arena = TermArena::new();
+            let bias = (1_u128 << (exp - 1)) - 1;
+            let seven = ((bias + 2) << (sig - 1)) | (3_u128 << (sig - 3));
+            let two = (bias + 1) << (sig - 1);
+            let negative_one = (1_u128 << (exp + sig - 1)) | (bias << (sig - 1));
+            let x = arena.bv_const(exp + sig, seven).unwrap();
+            let y = arena.bv_const(exp + sig, two).unwrap();
+            let term = remainder(&mut arena, x, y, exp, sig).unwrap();
+            let value = axeyum_ir::eval(&arena, term, &axeyum_ir::Assignment::new()).unwrap();
+            assert_eq!(
+                value,
+                NativeValue::from_scalar_code(Sort::Float { exp, sig }, negative_one)
+            );
+        }
+        for (exp, sig) in [(2, 3), (8, 8), (15, 113), (63, 3)] {
+            assert!(matches!(
+                remainder_expansion(exp, sig),
+                Err(Failure::Resource("native_fp_remainder_format_declined"))
+            ));
+        }
+        let result = build(json!([
+            {"op":"bit_vector","bits":"0100011100000000"},
+            {"op":"bit_vector","bits":"0100000000000000"},
+            {"op":"fp_remainder","lhs":0,"rhs":1,"exp":5,"sig":11}
+        ]));
+        assert_eq!(result["status"], "ok", "{result}");
+    }
+
     #[test]
     fn fp_real_bridge_reservations_cover_symbolic_format_circuits() {
         for (exp, sig) in [(2, 3), (5, 11), (8, 24), (11, 53), (15, 113), (62, 3)] {

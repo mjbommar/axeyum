@@ -1142,3 +1142,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [6240](adr-6240-typed-fp-to-real-uses-shared-completions-and-numeric-admission.md) | Typed FP-to-Real uses shared completions and numeric admission | accepted |
 | [6340](adr-6340-constant-fp-remainder-retains-quotient-parity-with-bounded-residues.md) | Constant FP remainder retains quotient parity with bounded residues | Accepted |
 | [6440](adr-6440-symbolic-fp-remainder-uses-modular-repeated-squaring.md) | Symbolic FP remainder uses modular repeated squaring | Accepted |
+| [6540](adr-6540-typed-fp-remainder-preserves-native-format-and-resource-boundaries.md) | Typed FP remainder preserves native format and resource boundaries | Accepted |

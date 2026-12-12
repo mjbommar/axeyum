@@ -1011,3 +1011,11 @@ in `function_signatures`; provide its interpretation through query function
 bindings. Missing interpretations and native numeric declines return unknown.
 The strict evaluator may require an interpretation for symbolic finite inputs.
 Construction limits and cumulative numeric replay admission both apply.
+
+The typed IR construction API also defines `fp_remainder` with `lhs`, `rhs`,
+`exp` and `sig`. It accepts F16 `(5,11)`, F32 `(8,24)` and F64 `(11,53)` operands
+as matching raw bit vectors or typed floats and returns a typed float. IEEE
+remainder uses a nearest-even integer quotient, so the node has no rounding-mode
+field. Other formats decline under the current native symbolic boundary.
+Construction reserves circuit width, nodes and depth before invoking native FP
+builders. Portable runtime verification of this addition is still pending.

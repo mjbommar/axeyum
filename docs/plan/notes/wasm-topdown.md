@@ -2097,3 +2097,42 @@ Current native remainder source full84 tests PASS,0failed/ignored/filtered,
 136.90s; all-target FP Clippy PASS. Controller18287 terminal0. Log:
 /var/tmp/axeyum-wasm-remainder-current-native-v1.log. These gates cover native FP,
 not workspace integration, portable execution or unimplemented binding.
+
+### 2026-12-12 typed remainder binding WIP
+
+Previous turn committed native remainder2657da48e (verified7 files), full84 and
+Clippy PASS. Added FpRemainder node, no rounding argument, backward lhs/rhs,
+format metadata, typed result; native exact fold then symbolic construction.
+Admission uses F16 scaled width42, F32/F64 register widths52/110; provisional
+allocations1028+64peak and depth132+8peak require structural tests. Added two
+binding tests: symbolic widths/nodes/depth in all3formats and ground7rem2=-1,
+format declines plus JSON build. First build84535 started before tests (zero-test
+success would not be evidence). Updated focused5549 is running, log
+/var/tmp/axeyum-wasm-remainder-binding-v2.log; solver and binding compilation
+observed live. Fixed test JSON to omit unsupported width field before binding
+compile. ADR6540 and user guide added, not yet indexed/committed. Native rem_sym
+stale comments and scratch-width check updated to actual2sig+4 modular width;
+validated allowlist unchanged. Must rerun relevant native checks for this edit.
+No portable build/runtime claim for remainder. Full binding/Clippy, query replay,
+resource boundary/control tests, runtime suite and artifact audit remain next.
+
+### 2026-12-12 remainder replay/resource/runtime cases
+
+Prior turn made binding/test/ADR progress. Focused v2 controller5549 terminal0:
+2tests PASS,317filtered,0.18s. Structural width/node/depth reservations covered
+actual symbolic F16/F32/F64 circuits. Added third test for assigned original query
+replay (7rem2 verifies -1,5rem2 rejects) and each construction-limit account
+lowered to1; v3 controller77501 compiling (binding rustc observed), no result yet.
+Added shared JS checkFPRemainder: prospective80 assertions (1capability,
+3formats*7exact cases*3assertions,2replays*2assertions,4declines*2assertions,
+4construction-limit assertions). Wired shared aggregator; both JS syntax checks
+PASS. Prospective combined runtime29609=29529+80, UI430 unchanged; not executed.
+Full native binding and FP/WASM all-target Clippy controller64526 started; log
+/var/tmp/axeyum-wasm-remainder-full-native-v1.log. Source/compiled-population audit,
+mutation controls, portable builds/runtime and integration remain outstanding.
+
+Full binding320 PASS (4.87s,0failed/ignored/filtered) and FP/WASM all-target
+Clippy64526 terminal0. Focused v3 remainder3 PASS,317filtered,0.24s. Final native
+FP84 rerun90369 pending after rem_sym scratch-width guard/comment alignment.
+Shared JS syntax checks PASS; portable runtime remains unexecuted. Status lane
+condensed below3000bytes; detailed historical evidence remains in these notes.
