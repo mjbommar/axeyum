@@ -144,9 +144,10 @@ Earlier strings/FP/model frames recorded in notes. Required frontdoor158PASS;
 release full solver2012+frontier12PASS historical scopes. Driver20358 later
 full2012PASS285.03s;workspace terminated143 during kernel tests,no full summary.
 Exact scope journal confirms16GiB OOM;resource audit retained. Last kernel test
-isolated under same16G ceiling(controller96118 running);cause of demand not yet
-established. Earlier8G OOM/parallel-policy failure also unresolved. Full workspace/
-MSRV/fact replay/final integration gates incomplete;new wire not in old workspace.
+isolated under same16G ceiling:1PASS/2654filtered118.09s;cause of demand still
+unestablished. Full workspace retry3996 at24GiB,serial,all lib tests,locked source
+4a9697b89 running. Earlier8G OOM/parallel-policy failure also unresolved. Full
+workspace/MSRV/fact replay/final integration gates incomplete.
 
 Next:remaining typed sorts/sequences/arrays,transforms and lifting,kernel/CAS/
 consumers and final gates. No whole-stack parity or coverage-percent claim.

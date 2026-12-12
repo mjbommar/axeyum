@@ -2674,3 +2674,12 @@ no pass/failure conclusion yet. Per-test demand versus process accumulation is
 unestablished. Read prelude-build-cost guidance and test source;no kernel code
 or test assertions changed. Export-specific native,portable and control passes
 remain separately scoped and do not substitute for this workspace gate.
+
+Kernel isolation96118 terminal0:1PASS/2654filtered118.09s under same16GiB ceiling.
+This does not explain/erase full-workspace OOM or establish accumulation as cause.
+Started full workspace release lib retry3996,standard24GiB cap,serial,locked/
+offline,all tests selected. Frozen source4a9697b89 in portable validation tree,
+2491selected product hashes checked before/after. Controller
+`/var/tmp/axeyum-wasm-export-workspace-24g-v1.py`,log sameprefix. No test removals
+or production kernel changes. Gate remains unverified until final summaries and
+source checks pass.
