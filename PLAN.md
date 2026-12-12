@@ -124,7 +124,15 @@ FP81/binding317/Clippy46620 PASS. Shared82 runtime assertions added, syntax
 PASS; prospective29529 (29447+82),UI430. Native populations/source hashes
 audited. Validation ff a486:release47063/debug39168 builds and native controls
 13510/binding controls13796 running; authority33 runtime files fixed.
-ADR6140/6240; no new portable claim.
+ADR6140/6240. Debug and release runtime drivers now terminal PASS:
+each29529 Node/Chromium plus430 UI; independent2449 product/33 runtime
+source/artifact/stage-log/package consistency audit PASS.
+Native constant remainder now uses bounded residues instead of exponent-aligned
+huge integers and host-float fallback. Three focused tests PASS:1024 tiny-format
+pairs,1280 finite reference pairs and extreme exponent examples. Full current84 FP tests/Clippy
+PASS (136.90s); ADR6340/6440. Symbolic modular circuit
+focused4 PASS; enriched F64 host-reference test PASS. WASM exposure pending;
+native remainder increment ready; WASM binding remains next.
 
 Frozen543b FP-to-BV/completion frame:FP78/binding313/Clippy PASS; compiled/listed/
 executed populations and2449 source hashes audited. Automatic sorted/deduplicated

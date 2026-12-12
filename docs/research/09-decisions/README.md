@@ -1140,3 +1140,5 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [6040](adr-6040-typed-fp-integer-conversions-share-replayable-completions.md) | Typed FP integer conversions share replayable completions | accepted |
 | [6140](adr-6140-fp-real-bridges-reduce-dyadics-and-mask-inactive-arithmetic.md) | FP Real bridges reduce dyadics and mask inactive arithmetic | accepted |
 | [6240](adr-6240-typed-fp-to-real-uses-shared-completions-and-numeric-admission.md) | Typed FP-to-Real uses shared completions and numeric admission | accepted |
+| [6340](adr-6340-constant-fp-remainder-retains-quotient-parity-with-bounded-residues.md) | Constant FP remainder retains quotient parity with bounded residues | Accepted |
+| [6440](adr-6440-symbolic-fp-remainder-uses-modular-repeated-squaring.md) | Symbolic FP remainder uses modular repeated squaring | Accepted |

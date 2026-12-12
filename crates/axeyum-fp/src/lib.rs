@@ -36,7 +36,7 @@
 
 use core::cmp::Ordering;
 
-use axeyum_arith::big::{BigInt, BigUint, Sign};
+use axeyum_arith::big::{BigUint, Sign};
 use axeyum_ir::{IrError, Rational, Sort, TermArena, TermId, TermNode};
 
 /// An IEEE 754 binary format: `exp_bits` exponent bits and `sig_bits`
@@ -2478,15 +2478,21 @@ pub fn sqrt_rne(
     Ok(Some(arena.bv_const(fmt.width(), bits)?))
 }
 
-/// Exact IEEE remainder for wide-significand constants.  Values are decoded as
+/// Exact IEEE remainder for supported IEEE constants. Values are decoded as
 /// signed dyadics and all quotient/remainder arithmetic is arbitrary-precision
 /// integer arithmetic; the result is exactly representable in the source
 /// format, so the final pack performs no rounding.
 fn ieee_remainder_big(fmt: FloatFormat, x: u128, y: u128) -> Option<u128> {
-    let (eb, sb, width) = (fmt.exp_bits, fmt.sig_bits, fmt.width());
-    if width > 128 || eb >= 63 || !fmt.is_ieee() {
+    let (eb, sb) = (fmt.exp_bits, fmt.sig_bits);
+    if eb <= 1
+        || eb > 63
+        || sb <= 1
+        || !fmt.is_ieee()
+        || eb.checked_add(sb).is_none_or(|width| width > 128)
+    {
         return None;
     }
+    let width = eb + sb;
     let exp_mask = (1u128 << eb) - 1;
     let frac_mask = (1u128 << (sb - 1)) - 1;
     let classify = |bits: u128| {
@@ -2505,36 +2511,40 @@ fn ieee_remainder_big(fmt: FloatFormat, x: u128, y: u128) -> Option<u128> {
     }
 
     let (xneg, xm, xexp) = decode_finite_dyadic(fmt, x)?;
-    let (yneg, ym, yexp) = decode_finite_dyadic(fmt, y)?;
-    let (numerator, denominator) = if xexp >= yexp {
-        (xm.clone() << u32::try_from(xexp - yexp).ok()?, ym.clone())
+    let (_, ym, yexp) = decode_finite_dyadic(fmt, y)?;
+    let (remainder, denominator, odd, common_exp) = if xexp >= yexp {
+        // Reducing modulo twice the divisor retains both remainder and quotient
+        // parity without constructing the exponent-aligned integer quotient.
+        let modulus = &ym << 1_u32;
+        let gap = u64::try_from(xexp.checked_sub(yexp)?).ok()?;
+        let factor = BigUint::from(2_u8).modpow(&BigUint::from(gap), &modulus);
+        let residue = (&xm * factor) % &modulus;
+        let odd = residue >= ym;
+        let remainder = if odd { residue - &ym } else { residue };
+        (remainder, ym, odd, yexp)
     } else {
-        (xm.clone(), ym.clone() << u32::try_from(yexp - xexp).ok()?)
+        let gap = yexp.checked_sub(xexp)?;
+        if gap > i64::from(sb) + 1 {
+            return Some(x);
+        }
+        // This shift is bounded by the significand width, even for formats
+        // whose exponent field can describe an enormous range.
+        let denominator = &ym << u32::try_from(gap).ok()?;
+        let quotient = &xm / &denominator;
+        let remainder = &xm % &denominator;
+        (remainder, denominator, quotient.bit(0), xexp)
     };
-    let mut quotient = &numerator / &denominator;
-    let remainder = &numerator % &denominator;
-    let twice_remainder = &remainder << 1u32;
-    if twice_remainder > denominator || (twice_remainder == denominator && quotient.bit(0)) {
-        quotient += BigUint::from(1u8);
-    }
-
-    let common_exp = xexp.min(yexp);
-    let x_scaled = xm << u32::try_from(xexp - common_exp).ok()?;
-    let ny_scaled = (quotient * ym) << u32::try_from(yexp - common_exp).ok()?;
-    let signed = |negative: bool, magnitude: BigUint| {
-        BigInt::from_biguint(if negative { Sign::Minus } else { Sign::Plus }, magnitude)
+    let twice = &remainder << 1_u32;
+    let adjust = twice > denominator || (twice == denominator && odd);
+    let magnitude = if adjust {
+        denominator - &remainder
+    } else {
+        remainder
     };
-    let n_negative = xneg ^ yneg;
-    let result = signed(xneg, x_scaled) - signed(n_negative ^ yneg, ny_scaled);
-    if result.sign() == Sign::NoSign {
+    if magnitude == BigUint::from(0_u8) {
         return Some(u128::from(xneg) << (width - 1));
     }
-    pack_exact_dyadic(
-        fmt,
-        result.sign() == Sign::Minus,
-        result.magnitude(),
-        common_exp,
-    )
+    pack_exact_dyadic(fmt, xneg ^ adjust, &magnitude, common_exp)
 }
 
 fn decode_finite_dyadic(fmt: FloatFormat, bits: u128) -> Option<(bool, BigUint, i64)> {
@@ -2655,7 +2665,8 @@ pub fn fma_rne(
 /// is `NaN`; `x` itself if `y` is infinite (and `x` finite); `±0` (sign of `x`)
 /// if `x` is zero. Computed via `fmod` (exact) then a nearest-adjust that
 /// resolves the half-integer tie by the parity of the truncated quotient.
-#[allow(clippy::float_cmp)] // exact half-integer tie detection is intentional
+#[cfg(test)]
+#[allow(clippy::float_cmp)] // independent host oracle for finite test populations
 fn ieee_remainder(x: f64, y: f64) -> f64 {
     if x.is_nan() || y.is_nan() || x.is_infinite() || y == 0.0 {
         return f64::NAN;
@@ -2707,55 +2718,22 @@ pub fn rem(
     let (Some(xv), Some(yv)) = (const_bits(arena, x), const_bits(arena, y)) else {
         return Ok(None);
     };
-    let bits = if fmt.sig_bits > 53 {
-        let Some(bits) = ieee_remainder_big(fmt, xv, yv) else {
-            return Ok(None);
-        };
-        bits
-    } else if fmt == FloatFormat::F32 {
-        // f32 → f64 is exact; the exact remainder of two f32 values is itself an
-        // f32 value, so narrowing back is exact too.
-        let r = ieee_remainder(
-            f64::from(f32::from_bits(low32(xv))),
-            f64::from(f32::from_bits(low32(yv))),
-        );
-        #[allow(clippy::cast_possible_truncation)] // r is exactly an f32 value
-        u128::from((r as f32).to_bits())
-    } else if fmt == FloatFormat::F64 {
-        let r = ieee_remainder(f64::from_bits(low64(xv)), f64::from_bits(low64(yv)));
-        u128::from(r.to_bits())
-    } else if fmt.is_ieee() {
-        // Other IEEE formats (incl. the GPU/ML precisions): decode exactly to
-        // f64, take the remainder, and round back (exact, since the result is a
-        // format value). round_to_format handles NaN/∞/±0 with the correct sign.
-        let r = ieee_remainder(fmt.decode_ieee_f64(xv), fmt.decode_ieee_f64(yv));
-        round_to_format(fmt.exp_bits, fmt.sig_bits, r, RoundingMode::NearestEven)
-    } else {
+    let Some(bits) = ieee_remainder_big(fmt, xv, yv) else {
         return Ok(None);
     };
     Ok(Some(arena.bv_const(fmt.width(), bits)?))
 }
 
-/// Symbolic `fp.rem` (IEEE remainder, exact) bit-blaster for **small-exponent**
-/// IEEE formats (`F16`, `FP8_E5M2`). Both magnitudes are scaled to a common
-/// minimum exponent so they become integers, the truncated remainder and
-/// quotient come from the sound `bvurem`/`bvudiv`, and a nearest-adjust (compare
-/// `2·r₀` to `|y|`, ties resolved by the parity of the quotient) selects the
-/// final magnitude and sign; the exact result is packed via [`pack_value`].
-///
-/// The scaled integers need `sig_bits + (2^exp_bits − 3) + 2` bits, which only
-/// fits the 128-bit cap for `exp_bits ≤ 5`. Wide-exponent formats
-/// (`F32`/`F64`/`BF16`/`TF32`) return [`IrError::InvalidWidth`] — their symbolic
-/// remainder needs an iterative encoding (future work); the constant fold
-/// [`rem`] still covers them when both operands are known.
-///
-/// Validated against the trusted constant fold [`rem`] over F16.
+/// Symbolic IEEE remainder for the validated F16, F32 and F64 formats.
+/// F16 uses a common scaled-integer encoding; F32 and F64 use modular repeated
+/// squaring to retain remainder and quotient parity in bounded-width registers.
+/// The nearest-even adjustment is exact and needs no rounding-mode argument.
+/// Other formats are declined until separately validated.
 ///
 /// # Errors
 ///
-/// Returns [`IrError::Unsupported`] for a non-IEEE format,
-/// [`IrError::InvalidWidth`] for a wide-exponent format, [`IrError::SortMismatch`]
-/// for a mis-sized operand, or [`IrError`] from builders.
+/// Returns [`IrError::Unsupported`] for an unvalidated format,
+/// [`IrError::SortMismatch`] for a mis-sized operand, or builder errors.
 #[allow(
     clippy::similar_names,
     clippy::many_single_char_names,
@@ -2859,14 +2837,11 @@ pub fn rem_sym(
 }
 
 /// Iterative (shift-subtract) symbolic `fp.rem` for wide-exponent formats
-/// (F32/BF16/TF32 and F64), where the scaled-integer encoding of [`rem_sym`]
-/// would exceed 128 bits. Only the small `sb+4`-bit register is 128-bit bound;
-/// the `e_span` reduction steps make a larger but bounded formula (F64: 2045). The truncated remainder of `|x|` by `|y|`
-/// is computed with a small (`sb`-wide) register over `e_span`
-/// data-independent reduction steps (so `Mx·2^d mod My` for `Ex ≥ Ey`, else
-/// `|x|`), the quotient's parity is tracked for the tie rule, and a nearest
-/// adjust selects the final magnitude/sign before [`pack_value`] packs the exact
-/// result. Validated against the trusted constant fold [`rem`] over F32.
+/// (F32/BF16/TF32 and F64), where the scaled-integer encoding of
+/// [`rem_sym`] would exceed 128 bits. Modular repeated squaring uses `eb`
+/// steps and `2*sb+4`-bit registers, retaining quotient parity modulo twice
+/// the divisor. The nearest adjustment and packing preserve exact remainder
+/// semantics. Exceptional cases are selected explicitly after finite arithmetic.
 #[allow(
     clippy::similar_names,
     clippy::many_single_char_names,
@@ -2880,8 +2855,7 @@ fn rem_iterative(
 ) -> Result<TermId, IrError> {
     let (eb, sb) = (fmt.exp_bits, fmt.sig_bits);
     let total = fmt.width();
-    let e_span = (1u32 << eb) - 3;
-    let w = sb + 4;
+    let w = 2 * sb + 4;
     let one1 = arena.bv_const(1, 1)?;
     let one_w = arena.bv_const(w, 1)?;
     let (sx, mx, ex) = unpack_operand(arena, fmt, w, x)?;
@@ -2890,35 +2864,26 @@ fn rem_iterative(
     let d = arena.bv_sub(ex, ey)?; // signed; ≥ 0 in the `Ex ≥ Ey` case
     let ex_ge_ey = arena.bv_sge(ex, ey)?;
 
-    // Reduction for `Ex ≥ Ey`: rem = (Mx·2^d) mod My, tracking the quotient LSB.
-    // Phase 1 — `rem = Mx mod My` by MSB-first long division over Mx's `sb` bits
-    // (a full reduction, correct even when `My` is small, i.e. `y` subnormal).
-    let mut rem = arena.bv_const(w, 0)?;
-    let mut q_lsb = arena.bool_const(false);
-    for k in 0..sb {
-        let bit_idx = sb - 1 - k;
-        let bit = arena.extract(bit_idx, bit_idx, mx)?;
-        let bit_w = arena.zero_ext(w - 1, bit)?;
-        let shifted = {
-            let r2 = arena.bv_shl(rem, one_w)?;
-            arena.bv_add(r2, bit_w)?
-        };
-        let sub = arena.bv_uge(shifted, my)?;
-        let subbed = arena.bv_sub(shifted, my)?;
-        rem = arena.ite(sub, subbed, shifted)?;
-        q_lsb = sub; // the final iteration leaves the LSB of `Mx div My`
+    // Modulo 2*My retains the quotient parity without a loop over the
+    // exponent span. Residues are below 2^(sb+1), so products fit w bits.
+    let modulus = arena.bv_shl(my, one_w)?;
+    let mut residue = arena.bv_urem(mx, modulus)?;
+    let two = arena.bv_const(w, 2)?;
+    let mut power = arena.bv_urem(two, modulus)?;
+    for bit_index in 0..eb {
+        let bit = arena.extract(bit_index, bit_index, d)?;
+        let selected = arena.eq(bit, one1)?;
+        let product = arena.bv_mul(residue, power)?;
+        let reduced = arena.bv_urem(product, modulus)?;
+        residue = arena.ite(selected, reduced, residue)?;
+        if bit_index + 1 < eb {
+            let square = arena.bv_mul(power, power)?;
+            power = arena.bv_urem(square, modulus)?;
+        }
     }
-    // Phase 2 — fold in the `d` trailing zero bits: rem = (rem·2^d) mod My.
-    for i in 1..=e_span {
-        let i_c = sconst(arena, w, i64::from(i))?;
-        let active = arena.bv_sle(i_c, d)?; // i ≤ d
-        let rem2 = arena.bv_shl(rem, one_w)?;
-        let sub = arena.bv_uge(rem2, my)?;
-        let rem2_minus = arena.bv_sub(rem2, my)?;
-        let rem_next = arena.ite(sub, rem2_minus, rem2)?;
-        rem = arena.ite(active, rem_next, rem)?;
-        q_lsb = arena.ite(active, sub, q_lsb)?;
-    }
+    let q_lsb = arena.bv_uge(residue, my)?;
+    let subtracted = arena.bv_sub(residue, my)?;
+    let rem = arena.ite(q_lsb, subtracted, residue)?;
 
     // Nearest-adjust comparison of 2·R0 vs |y|.
     //   Ex ≥ Ey: R0 = rem·2^Ey, |y| = My·2^Ey  ⇒  compare 2·rem vs My.
@@ -6151,6 +6116,106 @@ mod tests {
     }
 
     #[test]
+    fn rem_constants_extreme_exponents_preserve_exact_values() {
+        for (eb, sb) in [(15, 113), (62, 3), (63, 3)] {
+            let fmt = FloatFormat {
+                exp_bits: eb,
+                sig_bits: sb,
+            };
+            let bias = (1_u128 << (eb - 1)) - 1;
+            let huge = ((1_u128 << eb) - 2) << (sb - 1);
+            let three = ((bias + 1) << (sb - 1)) | (1_u128 << (sb - 2));
+            let one = bias << (sb - 1);
+            let sign = 1_u128 << (eb + sb - 1);
+            for xsign in [0, sign] {
+                for ysign in [0, sign] {
+                    assert_eq!(
+                        ieee_remainder_big(fmt, huge | xsign, three | ysign),
+                        Some(one | (sign ^ xsign))
+                    );
+                    assert_eq!(
+                        ieee_remainder_big(fmt, one | xsign, huge | ysign),
+                        Some(one | xsign)
+                    );
+                    assert_eq!(
+                        ieee_remainder_big(fmt, huge | xsign, one | ysign),
+                        Some(xsign)
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn rem_constants_match_aligned_integer_reference() {
+        let mut state = 0x7ab3_912e_6145_8501_u128;
+        for (eb, sb) in [(5, 11), (8, 24), (11, 53), (15, 113), (62, 3)] {
+            let fmt = FloatFormat {
+                exp_bits: eb,
+                sig_bits: sb,
+            };
+            let bias = (1_u128 << (eb - 1)) - 1;
+            let fraction_mask = (1_u128 << (sb - 1)) - 1;
+            for _ in 0..256 {
+                let mut encoding = || {
+                    state = state.wrapping_mul(0xda94_2042_e4dd_58b5).wrapping_add(17);
+                    let field = bias - 8 + ((state >> 64) & 15);
+                    (field << (sb - 1))
+                        | (state & fraction_mask)
+                        | ((state >> 127) << (fmt.width() - 1))
+                };
+                let x = encoding();
+                let y = encoding();
+                let (negative, xm, xe) = decode_finite_dyadic(fmt, x).unwrap();
+                let (_, ym, ye) = decode_finite_dyadic(fmt, y).unwrap();
+                let common = xe.min(ye);
+                let numerator = xm << u32::try_from(xe - common).unwrap();
+                let denominator = ym << u32::try_from(ye - common).unwrap();
+                let quotient = &numerator / &denominator;
+                let residue = &numerator % &denominator;
+                let twice = &residue << 1_u32;
+                let adjust = twice > denominator || (twice == denominator && quotient.bit(0));
+                let magnitude = if adjust {
+                    denominator - residue
+                } else {
+                    residue
+                };
+                let sign = negative ^ (adjust && magnitude != BigUint::from(0_u8));
+                let expected = pack_exact_dyadic(fmt, sign, &magnitude, common);
+                assert_eq!(
+                    ieee_remainder_big(fmt, x, y),
+                    expected,
+                    "format={fmt:?}, x={x:#x}, y={y:#x}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn rem_constants_tiny_format_exhaustive_host_comparison() {
+        let fmt = FloatFormat {
+            exp_bits: 2,
+            sig_bits: 3,
+        };
+        for x in 0..32_u128 {
+            for y in 0..32_u128 {
+                let expected = round_to_format(
+                    2,
+                    3,
+                    ieee_remainder(fmt.decode_ieee_f64(x), fmt.decode_ieee_f64(y)),
+                    RoundingMode::NearestEven,
+                );
+                let actual = ieee_remainder_big(fmt, x, y).unwrap();
+                if fmt.decode_ieee_f64(expected).is_nan() {
+                    assert!(fmt.decode_ieee_f64(actual).is_nan());
+                } else {
+                    assert_eq!(actual, expected, "x={x}, y={y}");
+                }
+            }
+        }
+    }
+
+    #[test]
     fn rem_f16_concrete_and_e4m3_none() {
         let mut a = TermArena::new();
         // F16 bit patterns: 1.0=0x3C00, -1.0=0xBC00, 2.0=0x4000, 3.0=0x4200,
@@ -6480,8 +6545,8 @@ mod tests {
 
     #[test]
     fn rem_sym_iterative_matches_fold_f64() {
-        // F64 uses the iterative path (e_span 2045); validate against the trusted
-        // fold on a modest sample (the formula is large, so eval is slow).
+        // Compare the modular circuit with both the exact constant route and
+        // a host implementation based on fmod and a nearest-even adjustment.
         let mut a = TermArena::new();
         let is_nan_bits = |b: u128| (b >> 52) & 0x7FF == 0x7FF && (b & 0xF_FFFF_FFFF_FFFF) != 0;
         let check = |a: &mut TermArena, xb: u64, yb: u64| {
@@ -6494,6 +6559,12 @@ mod tests {
                 },
                 None => panic!("fold covers F64"),
             };
+            let host = ieee_remainder(f64::from_bits(xb), f64::from_bits(yb));
+            if host.is_nan() {
+                assert!(is_nan_bits(want));
+            } else {
+                assert_eq!(want, u128::from(host.to_bits()));
+            }
             let sym = rem_sym(a, FloatFormat::F64, xt, yt).unwrap();
             let got = match eval(a, sym, &Assignment::new()) {
                 Ok(Value::Bv { value, .. }) => value,

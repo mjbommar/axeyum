@@ -2042,3 +2042,58 @@ Release47063/debug39168 builds and native normalization controls13510/binding
 format-depth controls13796 running. Preexecution authority33 runtime/UI files,
 29529 prospective assertions,UI430. Merge hygiene36444 running. Keep validation
 sources frozen while controllers run; no new portable pass claimed.
+
+### 2026-12-12 remainder bounded constant arithmetic WIP
+
+Replaced constant remainder exponent-aligned integer quotient with reduction
+modulo twice the divisor, retaining quotient parity for nearest-even adjustment.
+Negative exponent gaps return x when below half, otherwise use a significand-
+bounded shift. Metadata is checked before shifts; constants use this exact route
+instead of a host-float fallback. No symbolic/WASM remainder addition yet.
+Two new regressions PASS (2 tests,81 filtered): all1024 pairs of IEEE(2,3),
+compared to the separate host remainder implementation, and exact expected values
+for extreme gaps in IEEE(15,113),(62,3),(63,3), including both operand signs and
+signed zero. Removed newly unused BigInt import after focused compile warning.
+Full FP tests and all-target Clippy running; log
+/var/tmp/axeyum-wasm-remainder-native-v1.log. Changes remain uncommitted pending
+broader verification and ADR. Prior turn was a requested status response, not
+implementation progress.
+FP-to-Real debug runtime receipt now terminal with successful browser/UI stages
+and previous release package restoration. Release driver started under package
+lock (session5189); independent frame audit still pending.
+
+Remainder third focused regression PASS:1280 deterministic finite operand pairs
+across F16,F32,F64,F128 and IEEE(62,3), compared to aligned full integer quotient.
+Shares decode/pack helpers; not independent evidence for those helpers. Focused
+population3 PASS,81 filtered. ADR6340 records algorithm and bounds; index regen
+PASS. Full83 run still live (36211), including first two new tests; third added
+subsequently and checked separately. FP-to-Real release5189 terminal PASS:
+29529 Node/Chromium and430 UI. Independent artifact/source audit pending.
+
+### 2026-12-12 symbolic remainder modular circuit WIP
+
+Previous turn made code/test/ADR progress. Full earlier native83 and Clippy
+completed successfully (remainder-native-v1.log), but source subsequently changed.
+F32/F64 rem_iterative now uses modulo twice the divisor with repeated squaring:
+eb steps,2*sb+4-bit registers, residue and quotient parity retained together.
+Exceptional-case selection and nearest adjustment retained. Updated stale public
+docs to actual validated F16/F32/F64 allowlist. F64 regression also compares the
+constant reference to the independent host fmod/nearest-even implementation;
+focused1 PASS,83filtered,0.60s (remainder-symbolic-host-v1.log). Earlier focused
+four-test controller30315 still needs terminal poll; it compiled the first modular
+revision. Full current84/Clippy started session18287, log remainder-current-native-v1.log. No WASM remainder exposure yet;
+ADR for symbolic encoding and binding admission still required. Native changes
+remain uncommitted until current-source gates finish.
+
+Runtime independent audit PASS at frozen a486:2449 product and33 runtime hashes,
+raw artifacts, generated web files, stage exit/log hashes, declared29529/430
+counts in both profiles and installed release package. Receipt:
+/var/tmp/axeyum-wasm-fp-to-real-runtime-independent-audit-v1.json. This audit does
+not replace native/mutation control audits. All4 first-revision symbolic rem
+tests PASS,80filtered,41.90s. Current full84 still live18287. ADR6440 records
+symbolic modular choice and its limitations (no solver performance claim).
+
+Current native remainder source full84 tests PASS,0failed/ignored/filtered,
+136.90s; all-target FP Clippy PASS. Controller18287 terminal0. Log:
+/var/tmp/axeyum-wasm-remainder-current-native-v1.log. These gates cover native FP,
+not workspace integration, portable execution or unimplemented binding.
