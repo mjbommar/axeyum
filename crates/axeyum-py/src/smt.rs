@@ -12,13 +12,14 @@
     clippy::trivially_copy_pass_by_ref
 )]
 
+use std::collections::BTreeMap;
 use std::time::Duration;
 
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use axeyum_ir::{Sort, SymbolId, TermArena, TermId, Value};
 use axeyum_smtlib::{
-    Script, ScriptCommand, SmtError, decode_packed_string, packed_string_max_len, parse_script,
+    Script, ScriptCommand, SmtError, SourceStringSatProblem, decode_packed_string,
     parse_script_within,
 };
 use axeyum_solver::smtlib::{
@@ -104,15 +105,38 @@ impl ScriptTerm {
     }
 }
 
-/// Everything needed to re-check a `sat` model without solving again.
-///
-/// Kept inside the [`Outcome`] so `replay()` is self-contained: the canonical
-/// check ([`axeyum_solver::check_model`]) evaluates the ORIGINAL assertions, so
-/// it needs the arena those terms live in.
-struct ReplayState {
-    arena: TermArena,
-    assertions: Vec<TermId>,
-    model: Model,
+/// Keep only the assignments and the terms that belong to the same run.
+enum ReplayState {
+    Skeleton(Box<SmtLibSolved>),
+    Flat {
+        arena: Box<TermArena>,
+        assertions: Vec<TermId>,
+        model: Model,
+    },
+    Words {
+        problem: SourceStringSatProblem,
+        bindings: BTreeMap<String, Vec<u32>>,
+    },
+}
+
+impl ReplayState {
+    fn check(&self) -> Result<bool, SolverError> {
+        match self {
+            Self::Skeleton(solved) => solved.replay_word_skeleton().ok_or_else(|| {
+                SolverError::Backend("admitted word skeleton lost its assignment".to_owned())
+            }),
+            Self::Flat {
+                arena,
+                assertions,
+                model,
+            } => check_model(arena, assertions, model),
+            Self::Words { problem, bindings } => {
+                problem.check_word_bindings(bindings).ok_or_else(|| {
+                    SolverError::Backend("admitted word replay lost its source view".to_owned())
+                })
+            }
+        }
+    }
 }
 
 /// The result of deciding one SMT-LIB script.
@@ -179,9 +203,9 @@ impl Outcome {
 
     /// Re-checks the model against the original assertions, in Rust.
     ///
-    /// This is [`axeyum_solver::check_model`] — the canonical replay, the same
-    /// one the solver applies to itself. `True` means the returned model
-    /// genuinely satisfies the script's active assertions.
+    /// Checks the original assignment with `check_model` or re-evaluates
+    /// the active source assertions on the returned string bindings.
+    /// No second solve is used to obtain a different witness.
     ///
     /// Quantified replay can use a source certificate or a concrete
     /// integer witness. An unsupported quantified assertion
@@ -201,11 +225,10 @@ impl Outcome {
                 }),
             ));
         };
-        py.detach(|| check_model(&state.arena, &state.assertions, &state.model))
-            .map_err(map_solver_error)
+        py.detach(|| state.check()).map_err(map_solver_error)
     }
 
-    /// Whether `replay()` has a model and arena to re-check.
+    /// Whether `replay()` has an assignment and its corresponding assertions.
     #[getter]
     fn replay_available(&self) -> bool {
         self.replay.is_some()
@@ -294,7 +317,7 @@ fn solve(
     let solved = py
         .detach(|| {
             let solved = solve_smtlib_with_model(script, &config)?;
-            Ok::<_, SolverError>(finish(solved, script, &config))
+            Ok::<_, SolverError>(finish(solved))
         })
         .map_err(map_solver_error)?;
     let Finished {
@@ -419,7 +442,7 @@ fn least_witness(
         .detach(|| {
             let witness = solve_smtlib_least_witness(script, &names, &config)?;
             let bound = witness.bound;
-            Ok::<_, SolverError>((finish(witness.solved, script, &config), bound))
+            Ok::<_, SolverError>((finish(witness.solved), bound))
         })
         .map_err(map_solver_error)?;
     let Finished {
@@ -462,42 +485,34 @@ struct Finished {
 }
 
 /// Turns one [`SmtLibSolved`] into the parts an [`Outcome`] is built from.
-fn finish(solved: SmtLibSolved, input: &str, config: &SolverConfig) -> Finished {
+fn finish(mut solved: SmtLibSolved) -> Finished {
     let (status, detail) = match &solved.outcome.result {
         CheckResult::Sat(_) => ("sat", String::new()),
         CheckResult::Unsat => ("unsat", String::new()),
         CheckResult::Unknown(reason) => ("unknown", format!("{reason:?}")),
     };
-    let SmtLibSolved {
-        outcome,
-        mut script,
-        assertions,
-        model,
-    } = solved;
+    let logic = solved.outcome.logic.take();
+    let expected_status = solved.outcome.expected_status.take();
     let (replay, replay_unavailable, named) = if status == "sat" {
-        // The ONE remaining case that costs a second front-door call, and it is
-        // narrow: a source-level string/FP route decides against the RAW SMT-LIB
-        // expressions and never builds the flat arena view, so `solved.model` is
-        // `None` and there is nothing over the parsed assertions to re-check.
-        // Re-lifting through `solve_smtlib_model` recovers a packed model on the
-        // encoded view -- the pre-existing behaviour, kept because replaying a
-        // source witness against the PACKED assertions would report `False`, the
-        // documented soundness signal, whenever the encoding's abstraction
-        // symbols complete to a different value than the source route assumed.
-        let built = match replay_state(&mut script, assertions, model) {
-            Ok(pair) => Ok(pair),
-            Err(_) => relift_replay_state(input, config),
+        let missing_flat = solved.model.is_none();
+        let built = match solved.model.take() {
+            Some(model) => replay_state(
+                &mut solved.script,
+                std::mem::take(&mut solved.assertions),
+                model,
+            ),
+            None => word_replay_state(&mut solved),
         };
         match built {
             Ok((state, named)) => (Some(state), None, named),
-            // Nothing to re-check, but the route still DECIDED, and its witness
-            // is in the verdict. Report the assignment it found rather than an
-            // empty dictionary: what is unavailable is the re-check, not the
-            // model.
+            Err(_) if missing_flat && solved.replay_word_skeleton().is_some() => {
+                let named = source_route_model(&solved.script, &solved.outcome.result);
+                (Some(ReplayState::Skeleton(Box::new(solved))), None, named)
+            }
             Err(reason) => (
                 None,
                 Some(reason),
-                source_route_model(&script, &outcome.result),
+                source_route_model(&solved.script, &solved.outcome.result),
             ),
         }
     } else {
@@ -509,8 +524,8 @@ fn finish(solved: SmtLibSolved, input: &str, config: &SolverConfig) -> Finished 
     };
     Finished {
         status,
-        logic: outcome.logic,
-        expected_status: outcome.expected_status,
+        logic,
+        expected_status,
         detail,
         replay,
         replay_unavailable,
@@ -542,158 +557,53 @@ fn script_config(
     config
 }
 
-/// Recovers a replay state by RE-LIFTING the query on the bounded encoding.
-///
-/// The single narrow fallback described at the call site: it costs a second
-/// front-door call and is reached only when the verdict came from a
-/// source-level route, which builds no flat model. Everything else replays
-/// straight out of the run that decided.
-///
-/// Returns `Err` with a human reason when there is genuinely nothing to replay,
-/// rather than inventing a model.
-fn relift_replay_state(
-    input: &str,
-    config: &SolverConfig,
+/// A missing flat view cannot be recovered by solving an unrelated
+/// encoding. Admit source replay only when it can return a definite bool.
+/// Keep a checked mismatch visible to the caller through `Outcome.replay()`.
+fn word_replay_state(
+    solved: &mut SmtLibSolved,
 ) -> Result<(ReplayState, Vec<(String, Value)>), String> {
-    let mut script = parse_script(input).map_err(|error| format!("re-parse failed: {error}"))?;
-    // A WORD-ONLY FALLBACK PARSE BUILDS NO FLAT ASSERTIONS, so `check_model`
-    // over its (empty) assertion stack returns `true` having checked nothing.
-    //
-    // `parse_script` retries a bounded-encoder decline -- a string literal past
-    // the ADR-0029 byte model, a `str.++` over the bound -- as a source-only
-    // parse and records the reason in `word_only_fallback`. The front door then
-    // decides the query on independently checked source routes, which is sound;
-    // but the arena it hands back here has an empty assertion list, and a
-    // checker whose input is empty cannot fail.
-    //
-    // Measured 2026-08-24 before this guard:
-    //     (set-logic QF_S)(declare-fun s () String)
-    //     (assert (= s "\u{100}"))(check-sat)
-    // came back `sat` with `model == {}` and `replay() is True` -- a vacuous
-    // certification. `axeyum_solver`'s own `solvable_flat_view` refuses exactly
-    // this shape (it returns `None` rather than solving an empty assertion list
-    // as a vacuous `sat`, a shipped P0); this is the same refusal on the replay
-    // side, which was missing.
-    if let Some(reason) = script.word_only_fallback.as_deref() {
-        return Err(format!(
-            "the replay re-parse fell back to a word-only parse ({reason}), which builds no flat \
-             assertions; `check_model` over an empty assertion stack would accept any model, so \
-             there is nothing here that could fail"
-        ));
-    }
-    if script.check_sats > 1 {
-        return Err(
-            "multi-`check-sat` scripts are not replayed through `Outcome`; use `session`".into(),
-        );
-    }
-    let assertions = axeyum_solver::smtlib::smtlib_query_assertions(&script)
-        .map_err(|error| error.to_string())?;
-    if let Some(term) = assertions
-        .iter()
-        .copied()
-        .find(|&term| contains_quantifier(&script.arena, term))
-    {
-        return Err(format!(
-            "assertion {} is quantified; the ground evaluator cannot decide a quantifier, so a `sat` here is not replayable through `check_model`",
-            axeyum_ir::render(&script.arena, term)
-        ));
-    }
-    let lifted = axeyum_solver::smtlib::solve_smtlib_model(input, config)
-        .map_err(|error| format!("front-door model lift failed: {error}"))?
-        .ok_or_else(|| "the front door produced no liftable model for this `sat`".to_owned())?;
-    let mut model = Model::new();
-    for (name, value) in &lifted.constants {
-        let Some(symbol) = script.arena.find_symbol(name) else {
-            return Err(format!(
-                "front-door model names `{name}`, which the parsed script does not declare"
-            ));
-        };
-        let value = lift_onto_arena(&script, symbol, value.clone())?;
-        model.set(symbol, value);
-    }
-    for (name, func) in &lifted.functions {
-        let Some(id) = script.arena.find_function(name) else {
-            return Err(format!(
-                "front-door model names function `{name}`, which the parsed script does not declare"
-            ));
-        };
-        model.set_function(id, func.clone());
-    }
-    complete_with_defaults(&script, &mut model);
-    let named = named_constants(&script, &model);
-    let arena = std::mem::take(&mut script.arena);
-    Ok((
-        ReplayState {
-            arena,
-            assertions,
-            model,
-        },
-        named,
-    ))
-}
-
-/// Converts a front-door model value into the representation the parsed
-/// script's arena uses for `symbol`.
-///
-/// The parser lowers a declared `String` to a packed bit-vector (length field
-/// in the low bits, then little-endian bytes), while the front door lifts the
-/// same symbol back to a `Seq` of code points. `check_model` evaluates the
-/// ARENA's terms, so the value must be packed again. The packing is checked
-/// against the public `decode_packed_string` before it is trusted: an encoder
-/// that disagreed with the decoder would replay the wrong string, and that is
-/// refused rather than replayed.
-fn lift_onto_arena(script: &Script, symbol: SymbolId, value: Value) -> Result<Value, String> {
-    let is_declared_string = script.declared_strings.iter().any(|&(s, _)| s == symbol);
-    let (name, sort) = script.arena.symbol(symbol);
-    match (is_declared_string, &value, sort) {
-        (true, Value::Seq(elements), Sort::BitVec(width)) => {
-            let mut bytes = Vec::with_capacity(elements.len());
-            for element in elements {
-                match element {
-                    Value::Bv { value: code, .. } if *code <= 0xff => {
-                        bytes.push(u8::try_from(*code).map_err(|e| e.to_string())?);
-                    }
-                    other => {
-                        return Err(format!(
-                            "string `{name}` carries code point {other:?}, outside the packed encoding"
-                        ));
-                    }
-                }
-            }
-            let packed = encode_packed_string(width, &bytes).ok_or_else(|| {
-                format!(
-                    "string `{name}` ({} bytes) does not fit its packed width {width}",
-                    bytes.len()
-                )
-            })?;
-            if decode_packed_string(width, packed).as_deref() != Some(bytes.as_slice()) {
-                return Err(format!(
-                    "packed encoding of string `{name}` did not round-trip through the decoder"
-                ));
-            }
-            Ok(Value::Bv {
-                width,
-                value: packed,
-            })
+    let bindings = solved.source_word_bindings().ok_or_else(|| {
+        if solved.script.word_only_fallback.is_some() {
+            "word-only parse has no complete source replay assignment".to_owned()
+        } else if axeyum_solver::smtlib::smtlib_query_assertions(&solved.script).is_ok_and(
+            |terms| {
+                terms
+                    .into_iter()
+                    .any(|t| contains_quantifier(&solved.script.arena, t))
+            },
+        ) {
+            "quantified assertion without a replayable witness".to_owned()
+        } else {
+            "no flat model or complete source word assignment for this result".to_owned()
         }
-        _ => Ok(value),
+    })?;
+    let problem = solved
+        .script
+        .source_string_sat_problem
+        .take()
+        .ok_or_else(|| "missing source word assertions".to_owned())?;
+    if problem.check_word_bindings(&bindings).is_none() {
+        return Err("source word replay unavailable for this assertion or size".to_owned());
     }
-}
-
-/// Inverse of `decode_packed_string` for the parser's layout: `len_width`
-/// low bits hold the length, bytes follow little-endian, 8 bits each.
-fn encode_packed_string(width: u32, bytes: &[u8]) -> Option<u128> {
-    let max_len = packed_string_max_len(width)?;
-    let len = u32::try_from(bytes.len()).ok()?;
-    if len > max_len {
-        return None;
-    }
-    let lw = 32 - max_len.leading_zeros();
-    let mut content: u128 = 0;
-    for (i, &b) in bytes.iter().enumerate() {
-        content |= u128::from(b) << (8 * i);
-    }
-    Some((content << lw) | u128::from(len))
+    // Render the same bindings we checked. A separate packed lookup may
+    // otherwise display a different value or omit the variable entirely.
+    let named = problem
+        .string_variables()
+        .map(|(name, _)| {
+            let value = Value::Seq(
+                bindings[name]
+                    .iter()
+                    .map(|&point| Value::Bv {
+                        width: Sort::STRING_ELEM_WIDTH,
+                        value: u128::from(point),
+                    })
+                    .collect(),
+            );
+            (name.to_owned(), value)
+        })
+        .collect();
+    Ok((ReplayState::Words { problem, bindings }, named))
 }
 
 /// Gives every symbol the model left unconstrained the solver's own
@@ -705,7 +615,7 @@ fn complete_with_defaults(script: &Script, model: &mut Model) {
     let unassigned: Vec<(SymbolId, Sort)> = script
         .arena
         .symbols()
-        .filter(|(symbol, _, _)| model.get(*symbol).is_none())
+        .filter(|(symbol, _, _)| model.get_ref(*symbol).is_none())
         .map(|(symbol, _, sort)| (symbol, sort))
         .collect();
     for (symbol, sort) in unassigned {
@@ -771,21 +681,8 @@ fn source_route_model(script: &Script, result: &CheckResult) -> Vec<(String, Val
 fn replay_state(
     script: &mut Script,
     assertions: Vec<TermId>,
-    model: Option<Model>,
+    mut model: Model,
 ) -> Result<(ReplayState, Vec<(String, Value)>), String> {
-    // A source-level string/FP route decides against the RAW SMT-LIB expressions
-    // and replays its own witness there; it never builds the flat arena view, so
-    // there is no assignment to the parsed assertions to re-check. Saying so is
-    // the honest answer -- `check_model` against the empty assertion list would
-    // return `true` for a query the flat view never saw.
-    let Some(mut model) = model else {
-        return Err(
-            "the front door decided this on a route that builds no flat assertion view (a \
-             source-level string or floating-point route), so there is no model over the \
-             parsed arena to re-check"
-                .to_owned(),
-        );
-    };
     if let Some(term) = assertions.iter().copied().find(|&term| {
         model.quantified_uf_model_sat_certificate(term).is_none()
             && contains_quantifier(&script.arena, term)
@@ -800,8 +697,8 @@ fn replay_state(
     let named = named_constants(script, &model);
     let arena = std::mem::take(&mut script.arena);
     Ok((
-        ReplayState {
-            arena,
+        ReplayState::Flat {
+            arena: Box::new(arena),
             assertions,
             model,
         },
@@ -1525,66 +1422,12 @@ pub(crate) fn register<'py>(parent: &Bound<'py, PyModule>) -> PyResult<Bound<'py
 
 #[cfg(test)]
 mod tests {
-    use axeyum_ir::{Sort, TermArena, Value};
-    use axeyum_smtlib::{decode_packed_string, packed_string_max_len, parse_script};
-
     use super::{
-        contains_quantifier, encode_packed_string, lift_onto_arena, next_script_epoch,
-        relift_replay_state, script_config,
+        contains_quantifier, finish, next_script_epoch, script_config, solve_smtlib_with_model,
     };
-
-    /// The widths for which the parser's packed-string layout is defined.
-    ///
-    /// `packed_string_max_len` answers `Some` only for widths that are exactly
-    /// the total of some maximum length, so the widths are DERIVED here rather
-    /// than written down: a hard-coded width that stopped being a legal packed
-    /// width would make this suite skip everything while staying green.
-    fn packed_widths(count: usize) -> Vec<(u32, u32)> {
-        let widths: Vec<(u32, u32)> = (1..=512)
-            .filter_map(|width| packed_string_max_len(width).map(|max| (width, max)))
-            .filter(|&(_, max)| max >= 1)
-            .take(count)
-            .collect();
-        assert_eq!(
-            widths.len(),
-            count,
-            "fewer than {count} packed string widths exist; the layout changed"
-        );
-        widths
-    }
-
-    /// The encoder is the inverse of the public decoder at every length.
-    ///
-    /// `lift_onto_arena` trusts `encode_packed_string` to reproduce the layout
-    /// `decode_packed_string` reads. If the two ever disagreed, a replayed
-    /// model would carry a DIFFERENT string than the solver found -- and the
-    /// replay would then be checking a claim nobody made.
-    #[test]
-    fn packed_string_encoder_round_trips_at_every_length() {
-        let mut checked = 0usize;
-        for (width, max_len) in packed_widths(3) {
-            for len in 0..=max_len {
-                let bytes: Vec<u8> = (0..len)
-                    .map(|i| u8::try_from(i % 251).unwrap_or(7))
-                    .collect();
-                let packed = encode_packed_string(width, &bytes)
-                    .unwrap_or_else(|| panic!("width {width} refused a {len}-byte string"));
-                assert_eq!(
-                    decode_packed_string(width, packed).as_deref(),
-                    Some(bytes.as_slice()),
-                    "width {width}, length {len} did not round-trip"
-                );
-                checked += 1;
-            }
-            // One past the maximum must be refused, not silently truncated.
-            let too_long: Vec<u8> = vec![b'x'; (max_len + 1) as usize];
-            assert!(
-                encode_packed_string(width, &too_long).is_none(),
-                "width {width} accepted a string one byte over its maximum"
-            );
-        }
-        assert!(checked >= 3, "only {checked} lengths were exercised");
-    }
+    use axeyum_ir::{Sort, TermArena, Value};
+    use axeyum_smtlib::parse_script;
+    use axeyum_solver::CheckResult;
 
     /// A quantified assertion is detected; an equally deep ground one is not.
     #[test]
@@ -1604,42 +1447,23 @@ mod tests {
         assert!(contains_quantifier(&arena, nested));
     }
 
-    /// A code point outside the packed byte model is refused, not truncated.
-    ///
-    /// Truncating it would replay a DIFFERENT string than the solver found and
-    /// report `True`; the refusal is what makes `replay()` unavailable instead.
     #[test]
-    fn lift_onto_arena_refuses_an_out_of_range_code_point() {
-        let script = parse_script(
-            "(set-logic QF_S)(declare-fun s () String)(assert (= s \"ab\"))(check-sat)",
-        )
-        .expect("parse");
-        let symbol = script.arena.find_symbol("s").expect("declared symbol s");
-
-        let wide = Value::Seq(vec![Value::Bv {
-            width: 16,
-            value: 0x100,
-        }]);
-        let error = lift_onto_arena(&script, symbol, wide).expect_err("U+0100 must be refused");
-        assert!(
-            error.contains("outside the packed encoding"),
-            "unexpected refusal: {error}"
+    fn checked_mismatch_stays_visible_without_replacing_the_witness() {
+        let query = r#"(set-logic QF_S)(declare-const x String)(assert (= x "J"))(check-sat)"#;
+        let config = script_config(10_000, None, None, None, None, None, false, true);
+        let mut solved = solve_smtlib_with_model(query, &config).unwrap();
+        assert!(solved.model.is_none());
+        let word = solved.script.arena.find_internal_symbol("!weq!x").unwrap();
+        let CheckResult::Sat(model) = &mut solved.outcome.result else {
+            panic!("expected sat")
+        };
+        model.set(word, Value::Seq(Vec::new()));
+        let finished = finish(solved);
+        assert_eq!(
+            finished.named,
+            vec![("x".to_owned(), Value::Seq(Vec::new()))]
         );
-
-        // Positive control: an in-range value lifts, and lands as a packed
-        // bit-vector rather than staying a sequence.
-        let in_range = Value::Seq(vec![
-            Value::Bv {
-                width: 16,
-                value: u128::from(b'a'),
-            },
-            Value::Bv {
-                width: 16,
-                value: u128::from(b'b'),
-            },
-        ]);
-        let lifted = lift_onto_arena(&script, symbol, in_range).expect("in-range value lifts");
-        assert!(matches!(lifted, Value::Bv { .. }), "{lifted:?}");
+        assert!(!finished.replay.unwrap().check().unwrap());
     }
 
     /// Script epochs strictly increase, so two scripts never share one.
@@ -1664,7 +1488,7 @@ mod tests {
     ///
     /// The fallback builds no flat assertions, so `check_model` over its
     /// assertion stack returns `true` having checked nothing. Before the guard
-    /// in `relift_replay_state`, this script came back `sat` with an empty model
+    /// against empty flat assertion lists, this script came back `sat` with an empty model
     /// and `replay() == True` -- a certification of nothing.
     #[test]
     fn a_word_only_fallback_parse_has_no_replay_state() {
@@ -1681,9 +1505,9 @@ mod tests {
         );
 
         let config = script_config(10_000, None, None, None, None, None, false, true);
-        let error = relift_replay_state(script, &config)
-            .err()
-            .expect("no replay state for a word-only fallback parse");
+        let finished = finish(solve_smtlib_with_model(script, &config).unwrap());
+        assert!(finished.replay.is_none());
+        let error = finished.replay_unavailable.unwrap();
         assert!(error.contains("word-only"), "unexpected reason: {error}");
     }
 }

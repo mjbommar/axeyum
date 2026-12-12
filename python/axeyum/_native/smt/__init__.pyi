@@ -71,7 +71,7 @@ class Outcome:
     @property
     def replay_available(self) -> builtins.bool:
         r"""
-        Whether `replay()` has a model and arena to re-check.
+        Whether `replay()` has an assignment and its corresponding assertions.
         """
     @property
     def replay_unavailable_reason(self) -> typing.Optional[builtins.str]:
@@ -82,9 +82,9 @@ class Outcome:
         r"""
         Re-checks the model against the original assertions, in Rust.
         
-        This is [`axeyum_solver::check_model`] — the canonical replay, the same
-        one the solver applies to itself. `True` means the returned model
-        genuinely satisfies the script's active assertions.
+        Checks the original assignment with `check_model` or re-evaluates
+        the active source assertions on the returned string bindings.
+        No second solve is used to obtain a different witness.
         
         Quantified replay can use a source certificate or a concrete
         integer witness. An unsupported quantified assertion
