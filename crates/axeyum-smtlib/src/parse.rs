@@ -5433,14 +5433,16 @@ fn eligible_const_array_aliases(exprs: &[SExpr]) -> HashMap<String, SExpr> {
     let mut value: HashMap<String, SExpr> = HashMap::new();
     let mut defined_at: HashMap<String, usize> = HashMap::new();
     let mut disqualified: HashSet<String> = HashSet::new();
-    let mut depth: u32 = 0;
+    // Each of at most usize::MAX commands contributes at most u32::MAX.
+    // Saturating at a single count loses outer levels after a matching pop.
+    let mut depth: u128 = 0;
     let mut reset_indices: Vec<usize> = Vec::new();
     let mut first_check_sat: Option<usize> = None;
 
     for (index, e) in exprs.iter().enumerate() {
         match command_scope_effect(e) {
-            ScopeEffect::Push(n) => depth = depth.saturating_add(n),
-            ScopeEffect::Pop(n) => depth = depth.saturating_sub(n),
+            ScopeEffect::Push(n) => depth += u128::from(n),
+            ScopeEffect::Pop(n) => depth = depth.saturating_sub(u128::from(n)),
             ScopeEffect::CheckSat => {
                 first_check_sat.get_or_insert(index);
             }

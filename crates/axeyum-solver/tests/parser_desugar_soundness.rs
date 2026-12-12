@@ -391,3 +391,29 @@ fn const_array_definition_before_a_reset_is_not_inlined() {
         &["sat"],
     );
 }
+
+/// A compact push count can exceed u32 in aggregate. Losing even one level
+/// makes the retracted const-array equality look permanent to the prepass.
+#[test]
+fn const_array_scope_survives_aggregate_depth_above_u32() {
+    for outer in [1, u32::MAX] {
+        for inner in [1, u32::MAX - 1, u32::MAX] {
+            let setup = format!(
+                "(set-logic QF_ALIA)(declare-const a (Array Int Int))
+                    (push {outer})(push {inner})(pop {inner})
+                    (assert (= a ((as const (Array Int Int)) 0)))"
+            );
+            let query = "(assert (not (= (select a 5) 0)))(check-sat)";
+            assert_session(
+                "equality still active",
+                &format!("{setup}{query}"),
+                &["unsat"],
+            );
+            assert_session(
+                "equality retracted",
+                &format!("{setup}(pop {outer}){query}"),
+                &["sat"],
+            );
+        }
+    }
+}
