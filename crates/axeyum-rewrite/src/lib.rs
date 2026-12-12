@@ -434,11 +434,13 @@ mod tests {
                 }
                 let substitutions = HashMap::from([(left, right), (right, left)]);
                 let mut memo = HashMap::new();
-                let actual = super::replace_subterms(&mut arena, original, &substitutions, &mut memo);
+                let actual =
+                    super::replace_subterms(&mut arena, original, &substitutions, &mut memo);
                 assert_eq!(actual.unwrap(), expected);
                 assert_eq!(memo.len(), 20_000);
                 assert_eq!(
-                    super::replace_subterms(&mut arena, original, &substitutions, &mut memo).unwrap(),
+                    super::replace_subterms(&mut arena, original, &substitutions, &mut memo)
+                        .unwrap(),
                     expected
                 );
             })

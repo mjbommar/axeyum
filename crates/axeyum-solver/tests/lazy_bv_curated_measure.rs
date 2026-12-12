@@ -45,7 +45,10 @@ fn compare(path: &Path) {
     let (ev, lv) = (verdict(&eager), verdict(&lazy.result));
     println!(
         "{} eager={ev} {eager_ms:.1}ms lazy={lv} {lazy_ms:.1}ms ops={} refined={} rounds={}",
-        path.display(), lazy.ops_total, lazy.ops_refined, lazy.rounds
+        path.display(),
+        lazy.ops_total,
+        lazy.ops_refined,
+        lazy.rounds
     );
     for result in [&eager, &lazy.result] {
         match result {

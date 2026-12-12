@@ -2313,7 +2313,9 @@ mod run {
         run: impl FnOnce() -> Result<CheckResult, SolverError>,
     ) -> Result<CheckResult, SolverError> {
         std::panic::catch_unwind(std::panic::AssertUnwindSafe(run)).unwrap_or_else(|_| {
-            Err(SolverError::Backend("solve panicked on this instance".to_owned()))
+            Err(SolverError::Backend(
+                "solve panicked on this instance".to_owned(),
+            ))
         })
     }
 
@@ -7945,7 +7947,14 @@ mod run {
         fn caught_panics_count_as_solver_errors() {
             let arena = TermArena::new();
             let classify = |result| {
-                classify_result(result, &arena, &[], ReplayFailurePolicy::SoundnessAlarm, None).0
+                classify_result(
+                    result,
+                    &arena,
+                    &[],
+                    ReplayFailurePolicy::SoundnessAlarm,
+                    None,
+                )
+                .0
             };
             let failure = isolate_solve(|| panic!("controlled solver panic"));
             assert_eq!(classify(failure), "solver-error");
@@ -8970,7 +8979,12 @@ mod run {
                 sat["randomness"],
                 json!("none: no random seed, no random branching, no randomized initial activity")
             );
-            assert!(sat["restart_schedule"].as_str().unwrap().starts_with("Luby"));
+            assert!(
+                sat["restart_schedule"]
+                    .as_str()
+                    .unwrap()
+                    .starts_with("Luby")
+            );
             for retired in [
                 "random_seed",
                 "random_var_freq",
