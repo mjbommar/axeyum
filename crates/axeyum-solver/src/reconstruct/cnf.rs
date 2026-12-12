@@ -163,7 +163,12 @@ impl ReconstructCtx {
                 ExprNode::App(..) | ExprNode::Lam(..) | ExprNode::Pi(..) | ExprNode::Let(..)
             )
         {
-            let name = self.fresh_name("gate_prop");
+            // Global gate aliases appear in every clause that refers to
+            // them. Use a short private namespace and the same monotonic
+            // counter. The kernel still checks and admits each definition.
+            let ns = self.kernel.name_str(self.kernel.anon(), "axG");
+            let name = self.kernel.name_num(ns, self.next_id);
+            self.next_id += 1;
             let prop = self.kernel.sort_zero();
             let declaration = Declaration::Definition {
                 name,

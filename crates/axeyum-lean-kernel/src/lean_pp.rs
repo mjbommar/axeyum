@@ -981,6 +981,10 @@ impl Kernel {
         provided: &BTreeSet<NameId>,
         compact: bool,
     ) {
+        // Every local share uses _s followed by a decimal suffix. Reserve
+        // colliding globals once per module. Rebuilding the whole namespace
+        // for each type and value was quadratic in declaration count.
+        let globals = compact.then(|| self.local_share_globals());
         for name in order {
             if owned_by_lean.contains(name) || provided.contains(name) {
                 continue;
@@ -993,7 +997,7 @@ impl Kernel {
                 continue;
             }
             if let Some(decl) = self.environment().get(*name) {
-                self.write_decl_command_with_at(out, decl, at_consts, compact);
+                self.write_decl_command_with_at(out, decl, at_consts, globals.as_ref());
                 let _ = out.write_char('\n');
             }
         }
@@ -1172,9 +1176,9 @@ impl Kernel {
         out: &mut O,
         decl: &Declaration,
         at_consts: &std::collections::BTreeSet<NameId>,
-        compact: bool,
+        globals: Option<&BTreeSet<String>>,
     ) {
-        if at_consts.is_empty() && !compact {
+        if at_consts.is_empty() && globals.is_none() {
             out.append_owned(self.render_decl_command(decl));
             return;
         }
@@ -1198,7 +1202,7 @@ impl Kernel {
                     self.render_name(*name),
                     self.render_uparams(uparams)
                 );
-                self.write_lean_for_module(out, *ty, at_consts, compact);
+                self.write_lean_for_module(out, *ty, at_consts, globals);
             }
             Declaration::Quotient { name, .. } => {
                 let _ = write!(
@@ -1220,9 +1224,9 @@ impl Kernel {
                     self.render_name(*name),
                     self.render_uparams(uparams)
                 );
-                self.write_lean_for_module(out, *ty, at_consts, compact);
+                self.write_lean_for_module(out, *ty, at_consts, globals);
                 let _ = out.write_str(" :=\n  ");
-                self.write_lean_for_module(out, *value, at_consts, compact);
+                self.write_lean_for_module(out, *value, at_consts, globals);
             }
             Declaration::Theorem {
                 name,
@@ -1247,9 +1251,9 @@ impl Kernel {
                     self.render_name(*name),
                     self.render_uparams(uparams)
                 );
-                self.write_lean_for_module(out, *ty, at_consts, compact);
+                self.write_lean_for_module(out, *ty, at_consts, globals);
                 let _ = out.write_str(" :=\n  ");
-                self.write_lean_for_module(out, *value, at_consts, compact);
+                self.write_lean_for_module(out, *value, at_consts, globals);
             }
         }
     }
@@ -1259,10 +1263,10 @@ impl Kernel {
         out: &mut O,
         expression: ExprId,
         at_consts: &BTreeSet<NameId>,
-        compact: bool,
+        globals: Option<&BTreeSet<String>>,
     ) {
-        if compact {
-            self.write_lean_with_local_shares(out, expression, at_consts);
+        if let Some(reserved) = globals {
+            self.write_lean_with_local_shares(out, expression, at_consts, reserved);
         } else {
             self.write_lean_without_shares(out, expression, at_consts);
         }
@@ -2026,17 +2030,16 @@ impl Kernel {
     fn scoped_share_plan(
         &self,
         root: ExprId,
-        expression_name: &str,
+        globals: &BTreeSet<String>,
         at_consts: &BTreeSet<NameId>,
     ) -> LeanSharePlan {
         let (postorder, lam_scopes) = self.scoped_key_postorder(root);
         let selected = self.scoped_share_candidates(root, &postorder, &lam_scopes, at_consts);
 
-        let mut reserved = self
-            .environment()
-            .iter()
-            .map(|(&name, _)| self.render_name(name))
-            .collect::<BTreeSet<_>>();
+        if selected.is_empty() {
+            return LeanSharePlan::default();
+        }
+        let mut reserved = BTreeSet::new();
         for key in &postorder {
             let binder = match self.expr_node(key.0) {
                 ExprNode::Lam(name, ..) | ExprNode::Pi(name, ..) | ExprNode::Let(name, ..) => {
@@ -2048,7 +2051,6 @@ impl Kernel {
                 reserved.insert(binder);
             }
         }
-        reserved.insert(expression_name.to_owned());
 
         let mut names = BTreeMap::new();
         let mut blocks: BTreeMap<ScopeId, Vec<ShareKey>> = BTreeMap::new();
@@ -2069,7 +2071,7 @@ impl Kernel {
             let name = loop {
                 let candidate = format!("_s{suffix}");
                 suffix += 1;
-                if reserved.insert(candidate.clone()) {
+                if !globals.contains(&candidate) && !reserved.contains(&candidate) {
                     break candidate;
                 }
             };
@@ -2081,6 +2083,14 @@ impl Kernel {
             order: Vec::new(),
             blocks,
         }
+    }
+
+    fn local_share_globals(&self) -> BTreeSet<String> {
+        self.environment()
+            .iter()
+            .map(|(&name, _)| self.render_name(name))
+            .filter(|name| name.starts_with("_s"))
+            .collect()
     }
 
     /// The key DAG reachable from `root`, in post-order, plus the scopes a
@@ -2216,8 +2226,9 @@ impl Kernel {
         out: &mut O,
         expression: ExprId,
         at_consts: &BTreeSet<NameId>,
+        globals: &BTreeSet<String>,
     ) {
-        let plan = self.scoped_share_plan(expression, "axeyum_local_expression", at_consts);
+        let plan = self.scoped_share_plan(expression, globals, at_consts);
         if plan.names.is_empty() {
             self.write_lean_without_shares(out, expression, at_consts);
             return;
@@ -3137,7 +3148,7 @@ mod tests {
         let anon = k.anon();
         let lambda = k.lam(anon, prop, repeated, BinderInfo::Default);
 
-        let plan = k.scoped_share_plan(lambda, "scoped", &BTreeSet::new());
+        let plan = k.scoped_share_plan(lambda, &k.local_share_globals(), &BTreeSet::new());
         assert!(
             !plan.names.is_empty(),
             "a repeated open term must be shared: that is the entire point"
@@ -3179,7 +3190,7 @@ mod tests {
             k.app(expression, second)
         };
 
-        let plan = k.scoped_share_plan(root, "two_binders", &BTreeSet::new());
+        let plan = k.scoped_share_plan(root, &k.local_share_globals(), &BTreeSet::new());
         let scopes: BTreeSet<ScopeId> = plan.names.keys().map(|key| key.1).collect();
         assert_eq!(
             scopes.len(),
@@ -3201,7 +3212,7 @@ mod tests {
         let anon = k.anon();
         let pi = k.pi(anon, prop, repeated, BinderInfo::Default);
 
-        let plan = k.scoped_share_plan(pi, "pi_body", &BTreeSet::new());
+        let plan = k.scoped_share_plan(pi, &k.local_share_globals(), &BTreeSet::new());
         assert!(
             plan.names.is_empty(),
             "nothing may be homed in a Pi body: no `let` is ever emitted there"
