@@ -1207,3 +1207,18 @@ IR/default/Clippy run35470 is pending; no pass claim for these changes.
 Prior source v2 all-target Clippy completed0, alongside275 native tests. Those
 results predate this native default/projection increment. Fresh source-frame
 WASM/runtime and broad gates remain required.
+
+Source-function runtime cases:104 new shared assertions cover three planning
+policies, native search/model reimport, supplied false/true interpretations,
+source aliases, duplicates, dropped original assertions, digest compatibility,
+valid mismatched signatures, nullary completeness, 201-bit Int,129-bit BV and
+exact sqrt(2) function results. Syntax checks PASS; expected combined22228 is
+prospective, not runtime evidence. Authority:
+`/var/tmp/axeyum-wasm-source-function-runtime-authority-v1.json`.
+Native v3:277 binding and9 scalar-function tests PASS, then Clippy declined the
+four-field tuple return type. Replaced it with ProjectedModel; v4 caught one
+remaining tuple destructure in a test, corrected. V5 native97781 now runs the
+complete suite/Clippy. All failures retained. The initial portable28886 job is
+live; its source frame predates this internal result-struct correction, so
+final-source verification remains required. User guide now documents source
+signatures, applications, supplied bindings and complete model reimport.

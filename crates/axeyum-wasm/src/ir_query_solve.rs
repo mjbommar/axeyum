@@ -180,20 +180,18 @@ fn fraction(
         denominator,
     })
 }
+struct ProjectedModel {
+    bindings: Vec<Binding>,
+    divisions: Vec<DivisionChoice>,
+    functions: Vec<function::Binding>,
+    wire: Value,
+}
 fn projection(
     source: &Source,
     dag: &OwnedDag,
     model: &Model,
     allowance: &mut axeyum_ir::poly_big::admitted::Budget,
-) -> Result<
-    (
-        Vec<Binding>,
-        Vec<DivisionChoice>,
-        Vec<function::Binding>,
-        Value,
-    ),
-    Failure,
-> {
+) -> Result<ProjectedModel, Failure> {
     let mut bindings = Vec::new();
     let mut divisions = Vec::new();
     let mut seen = std::collections::BTreeSet::new();
@@ -244,7 +242,12 @@ fn projection(
     }
     let wire = json!({"bindings":wire,"real_div_zero":choices,"functions":functions,
         "interpretation":"native assigned source symbols and functions; request-local aliases share one binding"});
-    Ok((bindings, divisions, functions, wire))
+    Ok(ProjectedModel {
+        bindings,
+        divisions,
+        functions,
+        wire,
+    })
 }
 #[allow(clippy::too_many_arguments)]
 pub(super) fn run(
@@ -285,8 +288,12 @@ pub(super) fn run(
             result["detail"] = json!(error.to_string());
         }
         Ok(CheckResult::Sat(model)) => {
-            let (bindings, divisions, functions, model_json) =
-                projection(&source, &dag, &model, allowance)?;
+            let ProjectedModel {
+                bindings,
+                divisions,
+                functions,
+                wire: model_json,
+            } = projection(&source, &dag, &model, allowance)?;
             let digest = result["source_sha256"]
                 .as_str()
                 .ok_or_else(|| input("missing source digest"))?
@@ -481,7 +488,12 @@ mod tests {
         let key = Rational::wide_new(i128::MIN, -1).unwrap();
         let value = Rational::wide_new(1, i128::MIN).unwrap();
         model.set_real_div_zero(key, value);
-        let (bindings, divisions, functions, wire) = projection(
+        let ProjectedModel {
+            bindings,
+            divisions,
+            functions,
+            wire,
+        } = projection(
             &source,
             &dag,
             &model,
@@ -579,8 +591,12 @@ mod function_model_tests {
             ids[0],
             axeyum_ir::FuncValue::constant(vec![Sort::Bool], Sort::Bool, 0).define(&[1], 1),
         );
-        let (bindings, divisions, functions, wire) =
-            projection(&source, &dag, &model, &mut budget).unwrap();
+        let ProjectedModel {
+            bindings,
+            divisions,
+            functions,
+            wire,
+        } = projection(&source, &dag, &model, &mut budget).unwrap();
         assert_eq!(wire["functions"][0]["function"], 0);
         assert_eq!(
             wire["functions"][0]["interpretation"]["default"],

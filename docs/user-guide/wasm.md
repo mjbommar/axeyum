@@ -258,8 +258,41 @@ projection share a cumulative numeric allowance. The boundary also limits input
 bytes, value counts and projected precision/storage; conservative output charges
 can decline work before output allocation. Results are computed values and carry
 `kernel_admitted: false`. This operation evaluates a supplied interpretation;
-source-level function declarations and function-valued solver model projection
-remain pending. Check capabilities in the loaded bundle before using the route.
+source-level functions use the query schema below. Check capabilities in the
+loaded bundle before using newly added routes.
+
+A query source can declare signatures and reference them from application nodes:
+
+```js
+const source = {
+  functions: [{name: "f", params: [{kind: "integer"}], result: {kind: "bool"}}],
+  nodes: [
+    {op: "integer", value: "7"},
+    {op: "apply", function: 0, arguments: [0]}
+  ],
+  assertions: [{node: 1}]
+};
+const checked = JSON.parse(query_json(JSON.stringify({
+  op: "replay", source,
+  functions: [{function: 0, interpretation: {
+    params: [{kind: "integer"}], result: {kind: "bool"},
+    default: {kind: "bool", value: true}, entries: []
+  }}]
+})));
+```
+
+Function indices name source declarations; argument indices name earlier nodes.
+Native arity and sort checks apply. Same-name/same-signature declarations share
+one native identity; conflicting signatures and duplicate interpretations of an
+alias are errors. Replay requires interpretations for every original function
+dependency, including nullary applications. Missing dependencies return `unknown`.
+All original assertions remain checked when a plan omits some assertions.
+
+Search exports source-owned function defaults and rows in `model.functions` and
+reimports them for original replay before publishing SAT. Replaying a serialized
+model uses its `bindings`, `functions` and `real_div_zero` fields together. Function
+values share model projection count/precision limits and the cumulative numeric
+allowance. Empty declaration lists preserve the earlier canonical source digest.
 
 ### Admission and cancellation
 
