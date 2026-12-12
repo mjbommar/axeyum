@@ -199,3 +199,10 @@ FP/RM conversions and FP theory equality. Function application checks the
 interpretation signature against its owning declaration before lookup.
 WASM FP schema and model projection remain separate obligations; native
 evaluator support alone is not a WASM functionality claim.
+
+Function wire signatures include valid Float formats and RoundingMode, using
+full-width bit-vector literals interpreted at their owning signatures. Application
+responses include result_sort; model projection revalidates and canonicalizes
+FP/RM values under the shared allowance, including encoded scalar-code stores.
+Invalid formats are input errors; total-width overflow or the WASM width policy
+limit are resource refusals. Direct FP term/variable APIs remain separate work.

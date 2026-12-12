@@ -1365,3 +1365,19 @@ portable evaluator checks are running. Logs: /var/tmp/axeyum-wasm-fp-evaluator-v
 The earlier provider format control independently audited at e10af01c8 kills
 exactly the intended test among thirteen; receipt and independent audit remain
 under /var/tmp/axeyum-wasm-fp-format-controls*. No FP wire/model parity claim.
+
+### FP/rounding function signature wire, 2026-12-11
+
+Structured function declarations and interpretations accept float(exp,sig) and
+rounding_mode signatures. Values use full-width bit_vector literals under the
+owning signature. Application reports result_sort explicitly; FP/RM function
+model projection independently canonicalizes through admitted owning-sort copies,
+including scalar-code storage. Format validation distinguishes invalid widths
+from policy/overflow refusal. New tests verify FP NaN and rounding aliases and
+invalid-versus-resource outcomes. Native binding283 tests passed; all-target
+Clippy and actual binding wasm32 build/check running. Evaluator IR/query actual
+wasm32 release build and target Clippy passed. Direct FP term/variable nodes,
+full query-model workflows and browser runtime evidence remain required.
+Current logs: /var/tmp/axeyum-wasm-fp-function-wire-v1-{native,portable}-gates.log.
+Earlier evaluator binding job overlapped later edits; use the explicit wire
+gate for the current binding population rather than inferring its source frame.

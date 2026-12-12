@@ -9,8 +9,9 @@ provider and owning-sort scalar copy reuse native canonicalization/admission;
 native IR/query301/all-target Clippy PASS after owning-sort evaluator extension.
 Provider wasm32 build/Clippy and isolated format control PASS (exactly1/13 dies).
 Evaluator now admits FP/RM terms and symbols, charges canonical copies, and
-checks function interpretations against owning declarations. Binding regression
-and evaluator wasm32 gates running. FP/RM WASM schema/model exposure remain next.
+checks function interpretations against owning declarations. Evaluator wasm32 build/Clippy PASS. FP/RM function signatures and
+BV-backed interpretations/projection now exposed;283 binding tests PASS,
+Clippy and binding wasm32 gates running. Direct FP/RM nodes remain next.
 Prior browser validation below predates these IR changes.
 Prior direct IR Build supports typed function declarations/applications;
 query signatures, supplied interpretations and solver function-model projection

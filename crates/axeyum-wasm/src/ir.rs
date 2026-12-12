@@ -939,6 +939,8 @@ fn construct(nodes: &[Node]) -> Result<OwnedDag, Failure> {
 }
 fn sort_json(sort: Sort) -> Result<Value, Failure> {
     Ok(match sort {
+        Sort::Float { exp, sig } => json!({"kind":"float","exp":exp,"sig":sig}),
+        Sort::RoundingMode => json!({"kind":"rounding_mode"}),
         Sort::Real => json!({"kind":"real"}),
         Sort::Int => json!({"kind":"integer"}),
         Sort::Bool => json!({"kind":"bool"}),

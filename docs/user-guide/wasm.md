@@ -254,7 +254,16 @@ const applied = JSON.parse(query_json(JSON.stringify({
 // applied.value is {kind: "bool", value: true} on success.
 ```
 
-Signature kinds are `bool`, `integer`, `real`, and `bit_vector` with a `width`.
+Signature kinds are `bool`, `integer`, `real`, `bit_vector` with a `width`,
+`float` with `exp` and `sig`, and `rounding_mode`. FP formats require exponent
+and significand widths greater than one and total width at most 4096. FP and
+rounding values use `bit_vector` literals at their signature's full width
+(`exp + sig` or three bits). The owning signature determines their semantics:
+FP NaNs share the native theory representative, signed zeros remain distinct,
+and rounding codes five through seven complete to code four. This is theory
+equality, distinct from the floating-point `fp.eq` predicate. `result_sort`
+identifies the owning sort of the returned value. This support covers function
+signatures and interpretations; direct FP term nodes remain separate work.
 Values use the existing literal kinds, including exact `algebraic_real`
 descriptors. Every row is checked, including rows later overridden. Numerically
 equal keys share an entry; the last definition wins. Results numerically equal

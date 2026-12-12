@@ -9,6 +9,8 @@ pub(super) enum ScalarSort {
     Integer,
     Real,
     BitVector { width: u32 },
+    Float { exp: u32, sig: u32 },
+    RoundingMode,
 }
 impl ScalarSort {
     fn native(&self) -> Result<Sort, Failure> {
@@ -16,6 +18,22 @@ impl ScalarSort {
             Self::Bool => Sort::Bool,
             Self::Integer => Sort::Int,
             Self::Real => Sort::Real,
+            Self::RoundingMode => Sort::RoundingMode,
+            Self::Float { exp, sig } => {
+                if *exp <= 1 || *sig <= 1 {
+                    return Err(input("invalid floating-point format"));
+                }
+                let width = exp
+                    .checked_add(*sig)
+                    .ok_or(Failure::Resource("function_float_width_limit"))?;
+                if width > MAX_WIDTH {
+                    return Err(Failure::Resource("function_float_width_limit"));
+                }
+                Sort::Float {
+                    exp: *exp,
+                    sig: *sig,
+                }
+            }
             Self::BitVector { width } if *width > 0 && *width <= MAX_WIDTH => Sort::BitVec(*width),
             Self::BitVector { .. } => {
                 return Err(input("function bit-vector width outside limits"));
@@ -161,9 +179,10 @@ fn apply_in(
     let value = function
         .apply_scalar_admitted(&arguments, budget)
         .map_err(replay_error)?;
-    let value = solve::literal(&value, &mut 0, budget)?;
+    let result_sort = function.result();
+    let value = project_value(&value, result_sort, &mut 0, budget)?;
     Ok(
-        json!({"status":"ok","value":value,"normalized_entries":function.value_entries().count(),
+        json!({"status":"ok","value":value,"result_sort":sort_json(result_sort)?,"normalized_entries":function.value_entries().count(),
         "semantics":"exact scalar interpretation evaluation; numeric aliases use last definition; no theorem admission"}),
     )
 }
@@ -277,6 +296,12 @@ fn project_value(
     total: &mut u64,
     budget: &mut Budget,
 ) -> Result<Literal, Failure> {
+    if matches!(sort, Sort::Float { .. } | Sort::RoundingMode) {
+        let canonical = value
+            .scalar_at_sort_admitted(sort, budget)
+            .map_err(replay_error)?;
+        return solve::literal(&canonical, total, budget);
+    }
     if value.sort() != sort {
         return Err(input("native function model value sort mismatch"));
     }
@@ -344,7 +369,11 @@ pub(super) fn project(
                 });
             }
         } else {
-            let encoded = |sort| matches!(sort, Sort::Bool | Sort::BitVec(1..=128));
+            let encoded = |sort| match sort {
+                Sort::Bool | Sort::BitVec(1..=128) | Sort::RoundingMode => true,
+                Sort::Float { exp, sig } => exp.checked_add(sig).is_some_and(|width| width <= 128),
+                _ => false,
+            };
             if !encoded(result) || params.iter().any(|sort| !encoded(*sort)) {
                 return Err(input(
                     "native scalar-code function model signature mismatch",
@@ -392,6 +421,47 @@ pub(super) fn project(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn fp_and_rounding_function_bits_follow_owning_signatures() {
+        for (sort, key, argument, expected) in [
+            (
+                json!({"kind":"float","exp":2,"sig":3}),
+                "01101",
+                "11111",
+                "01110",
+            ),
+            (json!({"kind":"rounding_mode"}), "111", "110", "100"),
+        ] {
+            let width = key.len();
+            let request = json!({"op":"apply_function","interpretation":{
+                "params":[sort.clone()],"result":sort.clone(),
+                "default":{"kind":"bit_vector","bits":"0".repeat(width)},
+                "entries":[{"arguments":[{"kind":"bit_vector","bits":key}],
+                    "value":{"kind":"bit_vector","bits":argument}}]},
+                "arguments":[{"kind":"bit_vector","bits":argument}]});
+            let result: Value = serde_json::from_str(&query_json(&request.to_string())).unwrap();
+            assert_eq!(result["status"], "ok", "{result}");
+            assert_eq!(result["result_sort"], sort);
+            assert_eq!(
+                result["value"],
+                json!({"kind":"bit_vector","bits":expected})
+            );
+        }
+    }
+    #[test]
+    fn fp_signature_admission_distinguishes_invalid_formats_from_limits() {
+        for (exp, sig, status) in [
+            (1, 24, "error"),
+            (8, 1, "error"),
+            (4096, 2, "unknown"),
+            (u32::MAX, 2, "unknown"),
+        ] {
+            let value = json!({"op":"build","functions":[{"name":"f","params":[],
+                "result":{"kind":"float","exp":exp,"sig":sig}}],"nodes":[]});
+            let result: Value = serde_json::from_str(&ir_json(&value.to_string())).unwrap();
+            assert_eq!(result["status"], status, "{result}");
+        }
+    }
     fn request() -> Value {
         json!({"op":"apply_function","interpretation":{
             "params":[{"kind":"real"}],"result":{"kind":"bool"},
