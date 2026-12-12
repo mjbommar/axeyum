@@ -1002,3 +1002,12 @@ For exceptional values, discovery lists shared completion functions with
 query function bindings. Missing interpretations leave dependent replay unknown.
 Completion names are opaque; use the discovered signatures. Resource declines
 return unknown and do not select an arbitrary completion result.
+
+### Floating point to exact Real
+
+`fp_to_real` accepts an earlier `arg` and source `exp` and `sig`. Successful finite
+conversion is exact. NaN/infinity use a shared Real-valued completion discovered
+in `function_signatures`; provide its interpretation through query function
+bindings. Missing interpretations and native numeric declines return unknown.
+The strict evaluator may require an interpretation for symbolic finite inputs.
+Construction limits and cumulative numeric replay admission both apply.

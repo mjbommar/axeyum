@@ -94,7 +94,14 @@ pub(in crate::ir) fn append_completions(
             arithmetic::to_integer_expansion(*exp, *sig, *width)?;
             keys.insert(
                 arithmetic::integer_completion_name(*exp, *sig, *width, *signed, *rounding),
-                (*exp, *sig, *width),
+                (*exp, *sig, ScalarSort::BitVector { width: *width }),
+            );
+        }
+        if let Node::FpToReal { exp, sig, .. } = node {
+            arithmetic::real_expansion(*exp, *sig)?;
+            keys.insert(
+                arithmetic::real_completion_name(*exp, *sig),
+                (*exp, *sig, ScalarSort::Real),
             );
         }
     }
@@ -110,11 +117,11 @@ pub(in crate::ir) fn append_completions(
             "source function name conflicts with an operation completion",
         ));
     }
-    for (name, (exp, sig, width)) in keys {
+    for (name, (exp, sig, result)) in keys {
         declarations.push(Declaration {
             name,
             params: vec![ScalarSort::Float { exp, sig }],
-            result: ScalarSort::BitVector { width },
+            result,
             completion: true,
         });
     }

@@ -157,6 +157,11 @@ mod fp_p0_regressions {
             let bias = (1_u128 << (fmt.exp_bits - 1)) - 1;
             let one = bias << (fmt.sig_bits - 1);
             let half = one | (1_u128 << (fmt.sig_bits - 2));
+            let dense = one | 1;
+            let dense_value = Rational::new(
+                (1_i128 << (fmt.sig_bits - 1)) + 1,
+                1_i128 << (fmt.sig_bits - 1),
+            );
             let sign = 1_u128 << (fmt.width() - 1);
             let infinity = ((1_u128 << fmt.exp_bits) - 1) << (fmt.sig_bits - 1);
             let nan = infinity | (1_u128 << (fmt.sig_bits - 2));
@@ -167,6 +172,8 @@ mod fp_p0_regressions {
                 (one, Rational::integer(1)),
                 (half, Rational::new(3, 2)),
                 (half | sign, Rational::new(-3, 2)),
+                (dense, dense_value),
+                (dense | sign, dense_value.checked_neg().unwrap()),
                 (small, Rational::new(1, 1_i128 << power)),
                 (small | sign, Rational::new(-1, 1_i128 << power)),
                 (infinity, Rational::integer(7)),

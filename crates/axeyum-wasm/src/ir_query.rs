@@ -350,7 +350,7 @@ fn assigned_shapes(
             continue;
         }
         let binding = variable_name(node).and_then(|name| bindings.get(name));
-        let dynamic = matches!(node, Node::Apply { .. })
+        let dynamic = matches!(node, Node::Apply { .. } | Node::FpToReal { .. })
             || matches!(binding, Some(None))
             || node
                 .references()

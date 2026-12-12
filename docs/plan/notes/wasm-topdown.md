@@ -2001,3 +2001,24 @@ reduced powers/NaN/infinity and unsupported metadata. First focused15 PASS,
 Clippy rejected a test naming similarity; corrected and extended focused15 plus
 all-target Clippy44435 PASS. Full81 suite started. ADR6140 records the exact
 contract; no new typed FP-to-Real route or universal native range claim.
+
+### Typed FP-to-Real bridge implemented
+
+Prior full81 native26774 terminal0 (140.18s). Enriched symbolic native regression
+with dense1+ulp and its negative, including FP128 where unused multiplication
+would overflow. Added fp_to_real with exact constant fold, normalized symbolic
+producer, admitted node/depth/precision bounds and shared Real-valued completions.
+Assigned-source accounting defers numeric work through bridge consumers.
+
+Four new binding tests cover six structural formats, finite signs/zeros/reduced
+powers, supported/unsupported metadata, NaN table sharing, missing models,
+assigned dense FP128 exactness, finite tiny-value unknown and mixed Real/BV
+completion model projection/digest replay. Updated FP81/binding317/Clippy46620
+running. ADR6240 and guide record contracts. Actual WASM and isolated controls
+remain required; constructed models are not search-discovery evidence.
+
+Typed FP-to-Real native46620 terminal0:81 FP tests,317 binding tests and all-target
+FP/WASM Clippy PASS on the dense-case-enriched source. Mixed Real/BV completion
+projection and original-source digest replay passed. Actual WASM execution,
+compiled population/source audit and isolated normalization/admission controls
+remain next; no new portable coverage claim.

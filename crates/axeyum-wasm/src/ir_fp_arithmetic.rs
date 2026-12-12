@@ -156,6 +156,57 @@ fn raw(arena: &mut TermArena, term: TermId, exp: u32, sig: u32) -> Result<TermId
     Ok(arena.extract(exp + sig - 1, 0, term)?)
 }
 
+pub(super) fn real_expansion(exp: u32, sig: u32) -> Result<Expansion, Failure> {
+    let encoded = fp::width(exp, sig)?;
+    if exp >= 63 {
+        return Err(Failure::Resource("native_fp_to_real_exponent_limit"));
+    }
+    if !(axeyum_fp::FloatFormat {
+        exp_bits: exp,
+        sig_bits: sig,
+    })
+    .is_ieee()
+    {
+        return Err(Failure::Resource("native_fp_to_real_format_declined"));
+    }
+    Ok(Expansion {
+        peak: 255_u32.max(encoded),
+        output: 255,
+        allocations: 1028 + 64 * sig,
+        depth: 132 + 8 * sig,
+    })
+}
+pub(super) fn real_completion_name(exp: u32, sig: u32) -> String {
+    format!("!fp.to_real.{exp}.{sig}")
+}
+pub(super) fn to_real(
+    arena: &mut TermArena,
+    arg: TermId,
+    exp: u32,
+    sig: u32,
+) -> Result<TermId, Failure> {
+    real_expansion(exp, sig)?;
+    let bits = raw(arena, arg, exp, sig)?;
+    let fmt = axeyum_fp::FloatFormat {
+        exp_bits: exp,
+        sig_bits: sig,
+    };
+    if let Some(value) = axeyum_fp::to_real(arena, fmt, bits)? {
+        return Ok(value);
+    }
+    let typed = arena.fp_from_bits(bits, exp, sig)?;
+    let function = arena
+        .find_internal_function(&real_completion_name(exp, sig))
+        .ok_or_else(|| input("missing FP Real completion declaration"))?;
+    let exceptional = arena.apply(function, &[typed])?;
+    axeyum_fp::to_real_sym(arena, fmt, bits, exceptional).map_err(|error| match error {
+        IrError::Unsupported(_) | IrError::InvalidWidth(_) => {
+            Failure::Resource("native_fp_to_real_conversion_declined")
+        }
+        _ => Failure::from(error),
+    })
+}
+
 pub(super) fn to_integer_expansion(exp: u32, sig: u32, width: u32) -> Result<Expansion, Failure> {
     let encoded = fp::width(exp, sig)?;
     if width == 0 {
@@ -398,6 +449,120 @@ mod tests {
             &json!({"op":"build","nodes":nodes,"limits":allowance()}).to_string(),
         ))
         .unwrap()
+    }
+    #[test]
+    fn fp_real_bridge_reservations_cover_symbolic_format_circuits() {
+        for (exp, sig) in [(2, 3), (5, 11), (8, 24), (11, 53), (15, 113), (62, 3)] {
+            let node = Node::FpToReal { arg: 0, exp, sig };
+            let input = Node::BitVectorVariable {
+                name: "x".into(),
+                width: exp + sig,
+            };
+            let shape = node.shape(&[input.shape(&[]).unwrap()]).unwrap();
+            assert_eq!(shape.precision, 255);
+            let mut declarations = Vec::new();
+            query::function::append_completions(std::slice::from_ref(&node), &mut declarations)
+                .unwrap();
+            let mut arena = TermArena::new();
+            query::function::declare(
+                &declarations,
+                &mut arena,
+                &mut axeyum_ir::poly_big::admitted::Budget::new(Default::default()),
+            )
+            .unwrap();
+            let arg = input.native(&mut arena, &[]).unwrap();
+            let before = arena.len();
+            let term = node.native(&mut arena, &[arg]).unwrap();
+            assert_eq!(arena.sort_of(term), Sort::Real);
+            assert!(arena.len() - before <= shape.allocations as usize);
+            assert!(
+                axeyum_ir::TermStats::compute(&arena, &[term]).max_depth <= u64::from(shape.depth)
+            );
+            for index in before..arena.len() {
+                if let Sort::BitVec(width) = arena.sort_of(arena.term_by_index(index).unwrap()) {
+                    assert!(width <= shape.width);
+                }
+            }
+        }
+    }
+    #[test]
+    fn fp_real_bridge_ground_values_and_declines_are_explicit() {
+        for (exp, sig, bits, numerator, denominator) in [
+            (8, 24, 0x3fc0_0000_u128, "3", "2"),
+            (8, 24, 0xbfc0_0000, "-3", "2"),
+            (8, 24, 0x8000_0000, "0", "1"),
+            (15, 113, 16368_u128 << 112, "1", "32768"),
+        ] {
+            let result = build(
+                json!([{"op":"bit_vector","bits":format!("{bits:0width$b}",width=(exp+sig) as usize)},
+                {"op":"fp_to_real","arg":0,"exp":exp,"sig":sig}]),
+            );
+            assert_eq!(result["status"], "ok", "{result}");
+            assert_eq!(result["nodes"][1]["sort"]["kind"], "real");
+            assert_eq!(
+                result["nodes"][1]["evaluation"]["value"],
+                json!({"kind":"real","numerator":numerator,"denominator":denominator})
+            );
+        }
+        for (exp, sig, status) in [(63, 3, "unknown"), (4, 4, "unknown"), (8, 1, "error")] {
+            let result = build(
+                json!([{"op":"bit_vector","bits":"0".repeat((exp+sig) as usize)},
+                {"op":"fp_to_real","arg":0,"exp":exp,"sig":sig}]),
+            );
+            assert_eq!(result["status"], status, "{result}");
+        }
+    }
+    #[test]
+    fn fp_real_bridge_models_preserve_nan_identity_and_finite_numeric_declines() {
+        let call = |request: Value| -> Value {
+            serde_json::from_str(&query_json(&request.to_string())).unwrap()
+        };
+        let source = json!({"construction_limits":allowance(),"nodes":[
+            {"op":"bit_vector","bits":format!("{:032b}",0x7fc0_0000_u32)},
+            {"op":"fp_to_real","arg":0,"exp":8,"sig":24},
+            {"op":"bit_vector","bits":format!("{:032b}",0xffc0_1234_u32)},
+            {"op":"fp_to_real","arg":2,"exp":8,"sig":24},
+            {"op":"binary","kind":"eq","lhs":1,"rhs":3},
+            {"op":"real","numerator":"7","denominator":"1"},
+            {"op":"binary","kind":"eq","lhs":1,"rhs":5}],"assertions":[{"node":4},{"node":6}]});
+        let plan = call(json!({"op":"plan","source":source}));
+        assert_eq!(plan["status"], "ok", "{plan}");
+        assert_eq!(plan["function_signatures"].as_array().unwrap().len(), 1);
+        let name = plan["function_signatures"][0]["name"].as_str().unwrap();
+        let interpretation = json!({"params":[{"kind":"float","exp":8,"sig":24}],"result":{"kind":"real"},
+            "default":{"kind":"real","numerator":"0","denominator":"1"},
+            "entries":[{"arguments":[{"kind":"bit_vector","bits":format!("{:032b}",0x7fc0_0000_u32)}],"value":{"kind":"real","numerator":"7","denominator":"1"}}]});
+        let result = call(
+            json!({"op":"replay","source":source,"functions":[{"function_name":name,"interpretation":interpretation}]}),
+        );
+        assert_eq!(result["status"], "verified", "{result}");
+        assert_eq!(result["original_terms_checked"], 2);
+        assert_eq!(
+            call(json!({"op":"replay","source":source}))["status"],
+            "unknown"
+        );
+        for (bits, numerator, denominator, status) in [
+            (
+                16383_u128 << 112 | 1,
+                (1_i128 << 112) + 1,
+                1_i128 << 112,
+                "verified",
+            ),
+            (1_u128, 7, 1, "unknown"),
+        ] {
+            let source = json!({"construction_limits":allowance(),"nodes":[
+                {"op":"float_variable","name":"x","exp":15,"sig":113},
+                {"op":"fp_to_real","arg":0,"exp":15,"sig":113},
+                {"op":"real","numerator":numerator.to_string(),"denominator":denominator.to_string()},
+                {"op":"binary","kind":"eq","lhs":1,"rhs":2}],"assertions":[{"node":3}]});
+            let plan = call(json!({"op":"plan","source":source}));
+            let name = plan["function_signatures"][0]["name"].as_str().unwrap();
+            let result = call(
+                json!({"op":"replay","source":source,"bindings":[{"node":0,"value":{"kind":"bit_vector","bits":format!("{bits:0128b}")}}],
+                "functions":[{"function_name":name,"interpretation":{"params":[{"kind":"float","exp":15,"sig":113}],"result":{"kind":"real"},"default":{"kind":"real","numerator":"7","denominator":"1"}}}]}),
+            );
+            assert_eq!(result["status"], status, "{result}");
+        }
     }
     #[test]
     fn fp_to_integer_reservations_include_shared_completion_applications() {
