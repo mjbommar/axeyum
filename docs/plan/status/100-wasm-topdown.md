@@ -11,7 +11,8 @@ Provider wasm32 build/Clippy and isolated format control PASS (exactly1/13 dies)
 Evaluator now admits FP/RM terms and symbols, charges canonical copies, and
 checks function interpretations against owning declarations. Evaluator wasm32 build/Clippy PASS. FP/RM function signatures and
 BV-backed interpretations/projection now exposed;283 binding tests PASS,
-Clippy and binding wasm32 gates running. Direct FP/RM nodes remain next.
+Clippy PASS. FP/RM conversion nodes added; final-source285 binding
+tests/Clippy PASS. WASM binding gate running; variables/models remain next.
 Prior browser validation below predates these IR changes.
 Prior direct IR Build supports typed function declarations/applications;
 query signatures, supplied interpretations and solver function-model projection
@@ -24,9 +25,7 @@ Prior native281/all-target Clippy PASS. Actual debug/release WASM builds and
 target Clippy PASS. Each profile22333 Node/22333 Chromium and430 fresh UI PASS.
 Release package restored after debug UI. Independent281 native population and
 both-profile source/artifact/log/package audits PASS. IR/query294 checks passed
-before current FP provider work. Runtime cases include source functions, native
-integer/Real/129-bit BV model export/reimport and direct construction in four
-sorts. Nothing pushed/deployed; main remains2bc.
+before current FP provider work. Runtime details are in lane notes. Nothing pushed/deployed; main remains2bc.
 Earlier signature guard control kills exactly1/9; independent exact-edit/log/
 population audit PASS. Ambiguous initial control cancelled, not validated.
 Boundary precision/constructor row controls are separate older receipts. New

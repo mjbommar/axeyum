@@ -206,3 +206,9 @@ responses include result_sort; model projection revalidates and canonicalizes
 FP/RM values under the shared allowance, including encoded scalar-code stores.
 Invalid formats are input errors; total-width overflow or the WASM width policy
 limit are resource refusals. Direct FP term/variable APIs remain separate work.
+
+Typed wire conversion nodes stamp earlier BV terms using native fp_from_bits
+and rounding_mode_from_bits. Format bounds, owning widths and dependency depth
+are admitted before native construction; native operand checks remain authoritative.
+Rows report owning sorts alongside exact physical bits. Generic equality retains
+native theory semantics. Variables/model workflows remain separate obligations.

@@ -1381,3 +1381,17 @@ full query-model workflows and browser runtime evidence remain required.
 Current logs: /var/tmp/axeyum-wasm-fp-function-wire-v1-{native,portable}-gates.log.
 Earlier evaluator binding job overlapped later edits; use the explicit wire
 gate for the current binding population rather than inferring its source frame.
+
+### FP/rounding typed conversion nodes, 2026-12-11
+
+float_from_bits(arg,exp,sig) and rounding_mode_from_bits(arg) construct native
+terms from earlier bit-vector terms. Static shape admission validates formats
+and accounts for owning FP/RM widths, including function application results.
+Native constructors enforce operand sorts/widths; rows retain owning sorts
+and exact BV payloads. Two native tests cover NaN theory equality, rounding
+completion, invalid formats and wrong widths. Final-source285 binding tests
+and all-target Clippy PASS: /var/tmp/axeyum-wasm-fp-term-wire-v2-native-gates.log.
+Six runtime assertions and explicit node-population fixture updated; JS syntax
+check passed, execution pending. Earlier portable binding job overlapped edits
+and cannot serve as a frozen source-frame receipt. FP/RM variables, full model
+workflows, isolated wire controls and both browser profiles remain outstanding.

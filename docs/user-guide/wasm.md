@@ -129,6 +129,16 @@ remain unevaluated. Native arithmetic declines and overflow remain explicit
 nondecisions. Literal admission does not expand the arithmetic supported by a
 native evaluator or solver route.
 
+`float_from_bits` (`arg`, `exp`, `sig`) stamps an earlier bit-vector term
+with a native FP sort; `rounding_mode_from_bits` (`arg`) requires three bits.
+The FP operand width must equal `exp + sig`; both format components exceed one.
+Native canonicalization merges NaN encodings and completes rounding codes five
+through seven to four. The result row reports its owning sort while the evaluated
+payload remains an exact full-width `bit_vector` value. Generic `eq` uses native
+theory equality, including distinct signed zeros; it is not `fp.eq`. Conversion
+nodes also participate in query construction and admitted original-query replay.
+Width, depth, node and work admission applies before native construction.
+
 ### Preserve the original problem
 
 Queries share the typed node language and add assertions, assumptions and scope

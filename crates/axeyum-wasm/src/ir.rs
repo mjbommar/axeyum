@@ -195,6 +195,14 @@ impl Binary {
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Node {
+    FloatFromBits {
+        arg: usize,
+        exp: u32,
+        sig: u32,
+    },
+    RoundingModeFromBits {
+        arg: usize,
+    },
     Apply {
         function: usize,
         arguments: Vec<usize>,
@@ -390,7 +398,9 @@ impl Node {
     fn references(&self) -> Vec<usize> {
         match self {
             Self::Apply { arguments, .. } => arguments.clone(),
-            Self::Unary { arg, .. }
+            Self::FloatFromBits { arg, .. }
+            | Self::RoundingModeFromBits { arg }
+            | Self::Unary { arg, .. }
             | Self::Extract { arg, .. }
             | Self::IntToBitVector { arg, .. }
             | Self::BitVectorToInteger { arg }
@@ -526,6 +536,10 @@ impl Node {
                 .ok_or_else(|| input("function reference outside source declarations"))?;
             let width = match sort {
                 Sort::BitVec(width) => *width,
+                Sort::Float { exp, sig } => exp
+                    .checked_add(*sig)
+                    .ok_or(Failure::Resource("ir_width_limit"))?,
+                Sort::RoundingMode => 3,
                 _ => 1,
             };
             return Ok(Shape {
@@ -570,6 +584,16 @@ impl Node {
                         1
                     }
                 }
+                Self::FloatFromBits { exp, sig, .. } => {
+                    if *exp <= 1 || *sig <= 1 {
+                        return Err(input("invalid floating-point format"));
+                    }
+                    let width = exp
+                        .checked_add(*sig)
+                        .ok_or(Failure::Resource("ir_width_limit"))?;
+                    maximum.max(width)
+                }
+                Self::RoundingModeFromBits { .. } => maximum.max(3),
                 Self::Apply { .. } => return Err(input("function shape invariant")),
                 Self::Bool { .. } => 1,
                 Self::Integer { value } => integer_width(value)?,
@@ -856,6 +880,8 @@ impl Node {
         functions: &[axeyum_ir::FuncId],
     ) -> Result<TermId, Failure> {
         Ok(match self {
+            Node::FloatFromBits { arg, exp, sig } => arena.fp_from_bits(terms[arg], exp, sig)?,
+            Node::RoundingModeFromBits { arg } => arena.rounding_mode_from_bits(terms[arg])?,
             Node::Apply {
                 function,
                 arguments,
@@ -1011,7 +1037,7 @@ fn response(request: &str) -> Value {
     };
     let result = match parsed {
         Request::Capabilities => Ok(
-            json!({"status":"ok","sorts":["bool","bit_vector","integer","real"],"unary":Unary::NAMES,"binary":Binary::NAMES,"nodes":["integer","integer_variable","bool","bit_vector","bool_variable","bit_vector_variable","unary","binary","ite","extract","concat","int_to_bit_vector","bit_vector_to_integer","zero_extend","sign_extend","rotate_left","rotate_right","repeat","coerce_bit_vector","real","real_variable","apply"],"function_semantics":"request-owned typed declarations; application function indices name declarations, arguments name earlier nodes; interpretations require query replay","references":"earlier request node indices; native indices are diagnostic only","bit_encoding":"full-width MSB-first binary strings","integer_encoding":"signed decimal strings","real_encoding":"normalized numerator/positive denominator decimal strings","real_arithmetic":"native checked i128 fraction results; overflow remains unknown; division by zero follows the evaluator completion","real_integer_observations":"rational floor and integrality are exact; integer-to-real retains native checked input support","rational_pool_capacity":Rational::big_pool_capacity(),"integer_to_bit_vector":"exact modulo 2^width for admitted closed integers","bit_vector_to_integer":"native nonnegative conversion; values outside the checked reference range remain unknown","integer_arithmetic":"native checked range; overflow and unsupported wide combinations remain unknown; zero-divisor values follow the evaluator completion","evaluation":"closed terms only; symbol dependencies remain unknown","limits":{"input_bytes":MAX_BYTES,"nodes":MAX_NODES,"native_nodes":MAX_NATIVE_NODES,"width":MAX_WIDTH,"depth":MAX_DEPTH,"cumulative_bits":MAX_BITS,"cumulative_work_estimate":MAX_WORK}}),
+            json!({"status":"ok","sorts":["bool","bit_vector","integer","real","float","rounding_mode"],"unary":Unary::NAMES,"binary":Binary::NAMES,"nodes":["integer","integer_variable","bool","bit_vector","bool_variable","bit_vector_variable","unary","binary","ite","extract","concat","int_to_bit_vector","bit_vector_to_integer","zero_extend","sign_extend","rotate_left","rotate_right","repeat","coerce_bit_vector","real","real_variable","apply","float_from_bits","rounding_mode_from_bits"],"function_semantics":"request-owned typed declarations; application function indices name declarations, arguments name earlier nodes; interpretations require query replay","references":"earlier request node indices; native indices are diagnostic only","bit_encoding":"full-width MSB-first binary strings","integer_encoding":"signed decimal strings","real_encoding":"normalized numerator/positive denominator decimal strings","real_arithmetic":"native checked i128 fraction results; overflow remains unknown; division by zero follows the evaluator completion","real_integer_observations":"rational floor and integrality are exact; integer-to-real retains native checked input support","rational_pool_capacity":Rational::big_pool_capacity(),"integer_to_bit_vector":"exact modulo 2^width for admitted closed integers","bit_vector_to_integer":"native nonnegative conversion; values outside the checked reference range remain unknown","integer_arithmetic":"native checked range; overflow and unsupported wide combinations remain unknown; zero-divisor values follow the evaluator completion","evaluation":"closed terms only; symbol dependencies remain unknown","limits":{"input_bytes":MAX_BYTES,"nodes":MAX_NODES,"native_nodes":MAX_NATIVE_NODES,"width":MAX_WIDTH,"depth":MAX_DEPTH,"cumulative_bits":MAX_BITS,"cumulative_work_estimate":MAX_WORK}}),
         ),
         Request::Build { nodes, functions } => build(nodes, functions),
     };
@@ -1741,6 +1767,44 @@ mod real_tests {
 #[cfg(test)]
 mod function_build_tests {
     use super::*;
+    #[test]
+    fn typed_fp_and_rounding_conversions_preserve_native_classes() {
+        let result = call(json!({"op":"build","nodes":[
+            {"op":"bit_vector","bits":"01101"},
+            {"op":"float_from_bits","arg":0,"exp":2,"sig":3},
+            {"op":"bit_vector","bits":"11111"},
+            {"op":"float_from_bits","arg":2,"exp":2,"sig":3},
+            {"op":"binary","kind":"eq","lhs":1,"rhs":3},
+            {"op":"bit_vector","bits":"111"},
+            {"op":"rounding_mode_from_bits","arg":5}
+        ]}));
+        assert_eq!(result["status"], "ok", "{result}");
+        assert_eq!(
+            result["nodes"][1]["sort"],
+            json!({"kind":"float","exp":2,"sig":3})
+        );
+        assert_eq!(
+            result["nodes"][4]["evaluation"]["value"],
+            json!({"kind":"bool","value":true})
+        );
+        assert_eq!(result["nodes"][6]["sort"], json!({"kind":"rounding_mode"}));
+        assert_eq!(
+            result["nodes"][6]["evaluation"]["value"],
+            json!({"kind":"bit_vector","bits":"100"})
+        );
+    }
+    #[test]
+    fn fp_conversion_rejects_format_and_operand_errors_before_evaluation() {
+        for node in [
+            json!({"op":"float_from_bits","arg":0,"exp":1,"sig":4}),
+            json!({"op":"float_from_bits","arg":0,"exp":2,"sig":4}),
+            json!({"op":"rounding_mode_from_bits","arg":0}),
+        ] {
+            let result =
+                call(json!({"op":"build","nodes":[{"op":"bit_vector","bits":"01101"},node]}));
+            assert_eq!(result["status"], "error", "{result}");
+        }
+    }
     fn call(value: Value) -> Value {
         serde_json::from_str(&ir_json(&value.to_string())).unwrap()
     }

@@ -8,7 +8,7 @@ export function checkTypedIR(wasm) {
   assert(capabilities.status==='ok','IR capability status');
   assert(JSON.stringify(capabilities.binary)===JSON.stringify(kinds),'explicit primitive operation population');
   assert(JSON.stringify(capabilities.unary)===JSON.stringify(['not','bv_not','bv_neg','int_neg','int_abs','int_pow2','bv_nego','real_neg','int_to_real','real_to_int','real_is_int']),'explicit unary population');
-  assert(JSON.stringify(capabilities.nodes)===JSON.stringify(['integer','integer_variable','bool','bit_vector','bool_variable','bit_vector_variable','unary','binary','ite','extract','concat','int_to_bit_vector','bit_vector_to_integer','zero_extend','sign_extend','rotate_left','rotate_right','repeat','coerce_bit_vector','real','real_variable','apply']),'explicit node population');
+  assert(JSON.stringify(capabilities.nodes)===JSON.stringify(['integer','integer_variable','bool','bit_vector','bool_variable','bit_vector_variable','unary','binary','ite','extract','concat','int_to_bit_vector','bit_vector_to_integer','zero_extend','sign_extend','rotate_left','rotate_right','repeat','coerce_bit_vector','real','real_variable','apply','float_from_bits','rounding_mode_from_bits']),'explicit node population');
   for(const a of [false,true])for(const b of [false,true]) {
     const ops=['and','or','xor','implies','eq'];
     const expected=[a&&b,a||b,a!==b,!a||b,a===b];
@@ -63,5 +63,19 @@ export function checkTypedIR(wasm) {
   assert(conditionalUnknown.nodes[3].evaluation.reason==='unassigned_symbol_dependency','conservative dependency policy remains explicit');
   { const result=JSON.parse(wasm.ir_json("{\"op\":\"build\",\"nodes\":[]}"));assert(result.status==='ok','fixed source parsed');assert(result.input_sha256==='a8d836c9bf6fc8662f3ca54908ed2b65944b44e0737a5be36ec4937f7d385815','byte-exact independent SHA256'); }
   { const result=JSON.parse(wasm.ir_json("{\"op\":\"build\",\"nodes\":[]}\n"));assert(result.status==='ok','fixed source parsed');assert(result.input_sha256==='62ec9c000f44ecbb9e847e0e1db2ddf481c6166cbb48db7b15f1d1ae78ed2574','byte-exact independent SHA256'); }
+  {
+    const result=call([{op:'bit_vector',bits:'01101'},
+      {op:'float_from_bits',arg:0,exp:2,sig:3},
+      {op:'bit_vector',bits:'11111'},{op:'float_from_bits',arg:2,exp:2,sig:3},
+      {op:'binary',kind:'eq',lhs:1,rhs:3},
+      {op:'bit_vector',bits:'111'},{op:'rounding_mode_from_bits',arg:5}]);
+    assert(result.status==='ok','native FP and rounding construction');
+    assert(result.nodes[1].sort.kind==='float','FP owning sort');
+    assert(result.nodes[4].evaluation.value.value===true,'native NaN theory equality');
+    assert(result.nodes[6].sort.kind==='rounding_mode','rounding owning sort');
+    assert(result.nodes[6].evaluation.value.bits==='100','native rounding completion');
+    const bad=call([{op:'bit_vector',bits:'01101'},{op:'float_from_bits',arg:0,exp:1,sig:4}]);
+    assert(bad.status==='error','invalid FP format rejected');
+  }
   return checks;
 }
