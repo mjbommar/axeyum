@@ -1,9 +1,7 @@
-; Declarations are global per the documented solve_smtlib_incremental
-; lifecycle (ADR-0009): a symbol declared inside a push scope stays declared
-; after the matching pop, even though the assertions made in that scope are
-; gone. This pins the documented behavior, not a claim about what a
-; reference solver would do with the same script.
+; In explicit global mode, y stays declared after pop but its scoped
+; assertions disappear. The final query uses y to check that it survived.
 ; check-sat-order: sat unsat sat
+(set-option :global-declarations true)
 (set-logic QF_LIA)
 (declare-fun x () Int)
 (assert (> x 0))
@@ -15,4 +13,5 @@
 (check-sat)
 (pop 1)
 (assert (= x 5))
+(assert (= y x))
 (check-sat)

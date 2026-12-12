@@ -1303,3 +1303,21 @@ fn explicit_local_declarations_are_acknowledged_and_retire() {
         "{replies:?}"
     );
 }
+
+#[test]
+fn wide_packed_string_models_render_source_values_after_scope_exit() {
+    let old = "a".repeat(32);
+    let new = "b".repeat(32);
+    let out = lines(&format!(
+        "(set-logic QF_S)(push 1)(declare-const x String)
+         (assert (= x \"{old}\"))(check-sat)(get-model)(get-value (x))(pop 1)
+         (declare-const y String)(assert (= y \"{new}\"))(check-sat)(get-model)(get-value (y))"
+    ));
+    assert_eq!(out[0], "sat");
+    assert!(out[1].contains(&format!("(define-fun x () String \"{old}\")")));
+    assert_eq!(out[2], format!("((x \"{old}\"))"));
+    assert_eq!(out[3], "sat");
+    assert!(out[4].contains(&format!("(define-fun y () String \"{new}\")")));
+    assert!(!out[4].contains("define-fun x"));
+    assert_eq!(out[5], format!("((y \"{new}\"))"));
+}

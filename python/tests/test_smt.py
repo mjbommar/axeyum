@@ -286,8 +286,9 @@ def test_incremental_returns_one_verdict_per_check_sat() -> None:
 
 
 def test_declarations_are_global_and_survive_pop() -> None:
-    # SMT-LIB: `pop` unwinds assertions, not declarations.
+    # Global declarations survive assertion stack changes.
     verdicts = smt.incremental(
+        "(set-option :global-declarations true)\n"
         "(set-logic QF_BV)\n"
         "(push 1)\n"
         "(declare-fun x () (_ BitVec 4))\n"
@@ -737,3 +738,14 @@ def test_unicode_equality_without_checked_membership_still_declines() -> None:
     outcome = smt.solve(src)
     assert outcome.status == "sat"
     assert not outcome.replay_available
+
+
+def test_wide_packed_string_model_and_replay_agree() -> None:
+    word = "a" * 32
+    outcome = smt.solve(
+        f'(set-logic QF_S)(declare-const x String)(assert (= x "{word}"))(check-sat)',
+        timeout_ms=TIMEOUT_MS,
+    )
+    assert outcome.status == "sat"
+    assert outcome.model["x"] == word
+    assert outcome.replay()

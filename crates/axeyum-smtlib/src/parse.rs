@@ -25754,6 +25754,9 @@ mod string_escape_tests {
 /// packing must not be silently rendered as a shorter string.
 #[must_use]
 pub fn decode_packed_string(width: u32, value: u128) -> Option<Vec<u8>> {
+    if width > 128 || (width < 128 && value >> width != 0) {
+        return None;
+    }
     let max_len = packed_string_max_len(width)?;
     let lw = len_width(max_len);
     let len = u32::try_from(value & ((1u128 << lw) - 1)).ok()?;
@@ -25761,11 +25764,41 @@ pub fn decode_packed_string(width: u32, value: u128) -> Option<Vec<u8>> {
         return None;
     }
     let content = value >> lw;
+    if content >> (8 * len) != 0 {
+        return None;
+    }
     let mut bytes = Vec::with_capacity(len as usize);
     for i in 0..len {
         bytes.push(u8::try_from((content >> (8 * i)) & 0xff).ok()?);
     }
     Some(bytes)
+}
+
+/// Decodes the model value of a declared packed string, including wide layouts.
+#[must_use]
+pub fn decode_packed_string_value(value: &axeyum_ir::Value) -> Option<Vec<u8>> {
+    use axeyum_ir::Value;
+    match value {
+        Value::Bv { width, value } => decode_packed_string(*width, *value),
+        Value::WideBv(bits) => {
+            let max_len = packed_string_max_len(bits.width())?;
+            let lw = len_width(max_len);
+            let len = (0..lw).fold(0, |acc, i| acc | (u32::from(bits.bit(i)) << i));
+            if len > max_len || (lw + 8 * len..bits.width()).any(|i| bits.bit(i)) {
+                return None;
+            }
+            Some(
+                (0..len)
+                    .map(|i| {
+                        (0..8).fold(0, |byte, bit| {
+                            byte | (u8::from(bits.bit(lw + 8 * i + bit)) << bit)
+                        })
+                    })
+                    .collect(),
+            )
+        }
+        _ => None,
+    }
 }
 
 /// The maximum length `m` whose packed layout is exactly `width` bits, if any.
