@@ -631,3 +631,70 @@ vector. Absence from this table cannot identify an unreachable solver.
 Likewise the counts include popped assertions, exclude unused definitions
 and do not enumerate the active set at each check. Operand sorts, width
 histograms and end-to-end decision and evidence coverage remain open.
+
+### Logic names, modes and assurance at 34847d327
+
+The [SMT-LIB 2.7 language](https://smt-lib.org/language.shtml) is the
+reference. The [logic index](https://smt-lib.org/logics.shtml) expressly
+allows gaps. The [25 declarations](https://smt-lib.org/logics-all.shtml)
+overlap 22 of the 56 names seen in the 8,618 inputs. QF_EIA, QF_UFIDL
+and UFLRA have zero local observations. The [theory index](https://smt-lib.org/theories.shtml)
+lists ArraysEx, Core, FixedSizeBitVectors, FloatingPoint, HO-Core, Ints,
+Reals, Reals_Ints and Strings. No local input omitted its logic.
+[Counts and session controls](../../../bench-results/solver-review-20261212/logics.tsv)
+use scripts/solver-review-logics.py with the hash-pinned declarations HTML
+as argument and the 3cf8b76da typed JSONL on stdin. Run with the local
+extension on PYTHONPATH. All 59 names and the absent control now yield
+just UNSAT for an assertion of false. QF_UFEIA first emits unsupported.
+Previously QF_EIA did too. The exception recognizes the [declared name](https://smt-lib.org/logics-all.shtml#QF_EIA)
+without claiming exponentiation support. Symbol coverage and enforcement
+of declared logic boundaries remain open.
+
+At 602b2dc8c, locked workspace checks passed on Rust 1.88.0 and stable
+1.97.1. Solver library tests passed 103 each in default and no-default
+modes. The bench-internals build check passed. Stable wasm32-unknown-unknown
+debug with wasm-bindgen 0.2.123 targeting nodejs passed 30,383 checks in
+scripts/check-wasm-runtime.cjs on Linux x64 Node 24.22.1. One QF_BV latency
+iteration exercised the timing harness. Browser and portable latency claims
+need separate measurements.
+
+At 34847d327 the capability route scan found 43 named routes in 105 rows
+with no missing definitions. These are textual links. The assurance script
+omitted the argument-only tier from both summaries, leaving a total of 104.
+It now reports 39 external, 63 self, two differential and one argument-only.
+All 30 controls passed including losing one self-checked row and declaring
+an unknown checker. This measures declarations. Require actual artifact
+acceptance before promoting a result as independently checked.
+
+### Bounded-string decision integrity at 34847d327
+
+The support matrix optimization probe failed on the previous checkout.
+For a length-40 string s with n = str.to_int(s) > 1000000000, maximizing n
+gave Infeasible. Thirty zeroes followed by 1000000001 satisfy the constraints.
+Both box and lex dispatched directly to optimizers over packed variables.
+The shared constant-time preflight now returns Unknown(Incomplete) for
+Int/BV objectives when the script uses bounded strings or sequences. This
+also excludes valid exact optima in that fragment, even with a redundant
+declaration. Restoring them needs proof that truncation preserves the
+optimum. Box retains each result, lex stops before pinning an unknown.
+Unsupported objective sorts still raise an error. All 21 probe tests passed.
+
+The single-query solver already returned Unknown but credited inner
+decisions to the original. Each active string gate now marks earlier
+decisions since that parse probe as residual and records the confirmed
+result. This walks that segment only when attribution is enabled. Route
+and timing remain available. The same script with and without maximize
+passed all eight release route_pairs observations at 5,000 ms. Both plain
+and traced runs returned Unknown and credited no decision. Session and
+direct backend trace equivalence remain open.
+
+The release diagnostic also ran over all 221 corpus/regression SMT2 files
+with four workers, 3,000 ms per call and a 60 s process limit. Each block
+ran off/on/on/off. No file changed tags or disagreed with its credited
+verdict. Of 221 files, 88 returned UNSAT without proof inspection, 14
+Unknown, 55 errors including unsupported operators and multi-check inputs,
+and 64 SAT. Of these, 56 passed original replay, seven string cases lacked
+flat evidence and uflia_induction/unguarded_int_nonneg.smt2 failed replay.
+Only 158 files passed the diagnostic. Keep the other 63 separate from
+successful labels. The full workspace all-target all-feature Clippy run
+passed with warnings denied. These checks do not establish completeness.
