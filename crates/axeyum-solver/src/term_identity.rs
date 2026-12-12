@@ -9,8 +9,6 @@ use std::collections::{HashMap, HashSet};
 
 use axeyum_ir::{Op, TermArena, TermId, TermNode};
 
-use crate::term_walk::collect_top_binary_conjuncts as collect_top_conjuncts;
-
 /// The checked identity class used by a term-identity refutation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TermIdentityKind {
@@ -43,16 +41,26 @@ pub fn term_identity_refutation(
     arena: &TermArena,
     assertions: &[TermId],
 ) -> Option<TermIdentityRefutationCertificate> {
-    let mut conjuncts = Vec::new();
-    for &assertion in assertions {
-        collect_top_conjuncts(arena, assertion, &mut conjuncts);
-    }
-
-    // One memo for the whole scan. [`identity_normal_form`] is a pure function
-    // of the term, so sharing the table across conjuncts is denotation-identical
-    // and the second occurrence of a shared `ite` costs one lookup.
+    // Existential search only. Re-expanding a shared conjunction cannot
+    // change its first matching leaf, but can double the work at every level.
+    // Keep the original assertion and left-to-right order for certificate replay.
+    let mut expanded = HashSet::new();
+    let mut pending = Vec::new();
+    let mut roots = assertions.iter().copied();
     let mut memo = NormalFormMemo::default();
-    for assertion in conjuncts {
+    while let Some(assertion) = pending.pop().or_else(|| roots.next()) {
+        if let TermNode::App {
+            op: Op::BoolAnd,
+            args,
+        } = arena.node(assertion)
+            && let [left, right] = &**args
+        {
+            if expanded.insert(assertion) {
+                pending.push(*right);
+                pending.push(*left);
+            }
+            continue;
+        }
         let Some((lhs, rhs)) = match_disequality(arena, assertion) else {
             continue;
         };
@@ -225,6 +233,27 @@ mod tests {
     use axeyum_ir::{Sort, TermArena};
 
     use super::{TermIdentityKind, term_identity_refutation};
+
+    #[test]
+    fn shared_conjunction_preserves_first_refutation() {
+        let mut arena = TermArena::new();
+        let x = arena.real_var("x").unwrap();
+        let y = arena.real_var("y").unwrap();
+        let mut shared = arena.eq(x, y).unwrap();
+        for _ in 0..20 {
+            shared = arena.and(shared, shared).unwrap();
+        }
+        let xx = arena.eq(x, x).unwrap();
+        let yy = arena.eq(y, y).unwrap();
+        let first = arena.not(xx).unwrap();
+        let second = arena.not(yy).unwrap();
+        let tail = arena.and(first, second).unwrap();
+        let root = arena.and(shared, tail).unwrap();
+        let cert = term_identity_refutation(&arena, &[root, second]).unwrap();
+        assert_eq!(cert.assertion, first);
+        assert_eq!(cert.kind, TermIdentityKind::Reflexive);
+        assert!(term_identity_refutation(&arena, &[shared]).is_none());
+    }
 
     #[test]
     fn recognizes_ite_true_identity_disequality() {
