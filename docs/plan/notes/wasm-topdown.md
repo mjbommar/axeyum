@@ -1100,3 +1100,15 @@ Final-source2446-file snapshot and corrected runtime runner are prepared at
 successful v2 build. User guide documents actual signature/literal schema,
 numeric alias/default behavior, shared allowances and remaining source/model
 obligations. No browser or deployment claim for this increment.
+
+Function native gate session41735 terminated0: full binding269, scalar-function8
+and all-target IR/binding Clippy PASS. Retained the actual native test binary and
+independently reconciled its269 listed tests with269 distinct passing test names;
+all2446 product source hashes match the v2 snapshot. Audit:
+`/var/tmp/axeyum-wasm-function-wire-v2-native-population-audit.json`.
+WASM release build50693 remains live and has advanced through CAS/BV/query/rewrite.
+Source review confirms native arena exposes stable function declarations and
+model.functions yields interpretations. Structured integration must add typed
+source declarations/application references, dependency completeness and numeric
+function projection before it can claim full solver-model replay. Existing
+standalone apply_function does not meet those remaining obligations.
