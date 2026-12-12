@@ -48,15 +48,44 @@ class TrialBlocks(unittest.TestCase):
         for status in ("rejected", "error", "unavailable"):
             for row in self.rows:
                 row["flat_model_replay"] = status
+                row["reason"] = "bad model" if status == "error" else None
                 row["replay_ns"] = None if status == "unavailable" else 2
             self.assertEqual(self.check(self.rows), "sat-flat-" + status)
 
     def test_residual_decision_on_unknown_fails_even_when_summary_is_empty(self):
         for row in self.rows:
-            row.update(verdict="unknown", decider_verdict=None,
+            row.update(verdict="unknown", decider_verdict=None, reason=dict(kind="Timeout", detail="deadline"),
                        flat_model_replay="unavailable", replay_ns=None)
         with self.assertRaises(ValueError):
             self.check(self.rows)
         for row in self.rows[1:3]:
-            row["trace"]["attempts"] = [dict(outcome="probe", route="qf-bv", elapsed_ns=3)]
+            row["trace"]["attempts"] = [dict(outcome="probe", route="qf-bv", elapsed_ns=3, detail="bv")]
         self.assertEqual(self.check(self.rows), "unknown")
+
+    def test_earlier_conflict_cannot_hide_behind_the_last_decision(self):
+        attempts = self.rows[1]["trace"]["attempts"]
+        attempts.insert(0, dict(attempts[0]))
+        self.assertEqual(self.check(self.rows), "sat-flat-passed")
+        attempts[0]["verdict"] = "unsat"
+        with self.assertRaises(ValueError):
+            self.check(self.rows)
+
+    def test_typed_attempts_and_reasons(self):
+        for step in [dict(outcome="declined", reason="budget"),
+                     dict(outcome="probe", verdict="sat", detail="x"),
+                     dict(outcome="declined", reason="incomplete", kind="fake", detail="x")]:
+            rows = deepcopy(self.rows)
+            rows[1]["trace"]["attempts"].insert(0, dict(step, route="probe", elapsed_ns=0))
+            with self.assertRaises(ValueError):
+                self.check(rows)
+        for row in self.rows:
+            row.update(verdict="unknown", decider_verdict=None, flat_model_replay="unavailable",
+                       replay_ns=None, reason={"kind": "Other", "detail": "no route"})
+        for row in self.rows[1:3]:
+            row["trace"]["attempts"] = [dict(route="qf-bv", elapsed_ns=0,
+                outcome="declined", reason="not-applicable")]
+        self.assertEqual(self.check(self.rows), "unknown")
+        for reason in (None, {}, {"kind": "Timeout", "detail": ""}, {"kind": "fake", "detail": "x"}):
+            self.rows[0]["reason"] = reason
+            with self.assertRaises(ValueError):
+                self.check(self.rows)

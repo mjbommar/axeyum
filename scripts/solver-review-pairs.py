@@ -1,24 +1,88 @@
 """Run a fixed ABBA diagnostic on all tracked regression scripts.
 
-Build the release route_pairs example first. Raw JSONL goes to stdout even
+Build the locked release example via Cargo. Raw JSONL goes to stdout even
 for a failed diagnostic. Exit nonzero if any worker failed or any block is
 invalid. No output of this script is an UNSAT certificate or human feedback.
 """
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from hashlib import sha256
 import json
+import platform
 from pathlib import Path
 import subprocess
 import sys
 
-BINARY = Path("target/release/examples/route_pairs")
+def revision():
+    paths = [".cargo", "crates", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml",
+             "scripts/solver-review-pairs.py", "corpus/regression"]
+    if subprocess.check_output(["git", "status", "--porcelain", "--", *paths]):
+        sys.exit("uncommitted build, diagnostic or regression inputs")
+    return subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+
+
+def release_example():
+    # Respect CARGO_TARGET_DIR and never silently reuse an arbitrary file
+    # left under target/release by another worktree or feature set.
+    stream = subprocess.check_output([
+        "cargo", "build", "--locked", "--release", "-p", "axeyum-bench",
+        "--example", "route_pairs", "--message-format=json-render-diagnostics",
+    ], text=True)
+    binaries = [Path(item["executable"]) for item in map(json.loads, stream.splitlines())
+                if item.get("executable") and item.get("target", {}).get("name") == "route_pairs"
+                and item["target"]["kind"] == ["example"]]
+    if len(binaries) != 1:
+        sys.exit("missing or ambiguous route_pairs build artifact")
+    return binaries[0]
+
+
 JOBS = 4
 BUDGET = 3000
 
 
 def digest(path):
     return sha256(Path(path).read_bytes()).hexdigest()
+
+
+KINDS = {"Timeout", "ResourceLimit", "MemoryLimit", "NodeBudget", "EncodingBudget", "Incomplete", "Other"}
+WIRE_KINDS = {"timeout", "resource-limit", "memory-limit", "node-budget", "encoding-budget", "incomplete", "other"}
+
+
+def nonempty(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
+def audit_attempt(step, expected):
+    """Check the tagged union emitted by RouteAttribution::to_json_with_timing."""
+    route = step["route"]
+    if (not nonempty(route) or any(c in route for c in "\t\r\n")
+            or type(step["elapsed_ns"]) is not int or step["elapsed_ns"] < 0):
+        raise ValueError("invalid route or timing")
+    keys = {"route", "outcome", "elapsed_ns"}
+    tag = step["outcome"]
+    if tag == "decided":
+        keys.add("verdict")
+        if expected is None or step["verdict"] != expected:
+            raise ValueError("contradictory or residual decision")
+    elif tag == "probe":
+        keys.add("detail")
+    elif tag == "declined":
+        keys.add("reason")
+        reason = step["reason"]
+        if reason == "incomplete":
+            keys.update(("kind", "detail"))
+            if step.get("kind") not in WIRE_KINDS:
+                raise ValueError("invalid decline kind")
+        elif reason in {"budget", "verifier-rejected"} or (
+                reason == "unsupported" and "name" in step):
+            keys.update(("name", "detail"))
+        elif reason not in {"not-applicable", "unsupported"}:
+            raise ValueError("unknown decline reason")
+    else:
+        raise ValueError("invalid attempt outcome")
+    if set(step) != keys or any(not nonempty(step[k]) for k in keys & {"detail", "name"}):
+        raise ValueError("wrong attempt payload")
 
 
 def audit(path, source, rows):
@@ -28,7 +92,8 @@ def audit(path, source, rows):
     outcomes = set()
     for i, row in enumerate(rows):
         enabled = i in (1, 2)
-        if (row["index"] != i or row["block"] != 0 or row["timeout_ms"] != BUDGET
+        if (any(type(row[k]) is not int for k in ("index", "block", "timeout_ms"))
+                or row["index"] != i or row["block"] != 0 or row["timeout_ms"] != BUDGET
                 or row["path"] != path or row["sha256"] != source
                 or row["attribution"] is not enabled):
             raise ValueError("trial identity mismatch")
@@ -39,6 +104,16 @@ def audit(path, source, rows):
             raise ValueError("invalid replay status")
         if tag != "sat" and replay != "unavailable":
             raise ValueError("unexpected model replay")
+        reason = row.get("reason")
+        if tag == "unknown":
+            if (not isinstance(reason, dict) or reason.get("kind") not in KINDS
+                    or not nonempty(reason.get("detail"))):
+                raise ValueError("unknown without a classified reason")
+        elif tag == "error" or replay == "error":
+            if not nonempty(reason):
+                raise ValueError("missing error detail")
+        elif reason is not None:
+            raise ValueError("unexpected diagnostic on a decision")
         for key in ("solve_ns", "replay_ns"):
             if key == "replay_ns" and replay == "unavailable":
                 if row[key] is not None:
@@ -50,18 +125,15 @@ def audit(path, source, rows):
         if row["decider_verdict"] != expected:
             raise ValueError("decider mismatch")
         if enabled:
-            if trace["schema_version"] != 3 or trace["partial"] is not False or not trace["attempts"]:
+            if (not isinstance(trace, dict) or type(trace.get("schema_version")) is not int
+                    or trace["schema_version"] != 3 or trace.get("partial") is not False
+                    or not isinstance(trace.get("attempts"), list) or not trace["attempts"]):
                 raise ValueError("missing or partial trace")
-            last = None
+            decided = False
             for step in trace["attempts"]:
-                if (not step["route"] or type(step["elapsed_ns"]) is not int or step["elapsed_ns"] < 0
-                        or step["outcome"] not in ("probe", "declined", "decided")):
-                    raise ValueError("invalid attempt")
-                if step["outcome"] == "decided":
-                    last = step["verdict"]
-                    if last not in ("sat", "unsat"):
-                        raise ValueError("invalid decision")
-            if last != expected:
+                audit_attempt(step, expected)
+                decided |= step["outcome"] == "decided"
+            if decided != (expected is not None):
                 raise ValueError("wire decision mismatch")
         elif trace is not None:
             raise ValueError("trace while disabled")
@@ -74,11 +146,11 @@ def audit(path, source, rows):
     return "unsat-unchecked" if tag == "unsat" else tag
 
 
-def run(path):
+def run(path, *, binary):
     source = digest(path)
     record = dict(path=path, sha256=source, category="invalid", rows=[], exit=None)
     try:
-        proc = subprocess.run([BINARY, path, str(BUDGET)], timeout=60, capture_output=True, text=True)
+        proc = subprocess.run([binary, path, str(BUDGET)], timeout=60, capture_output=True, text=True)
         record["exit"] = proc.returncode
         record["rows"] = [json.loads(line) for line in proc.stdout.splitlines()]
         category = audit(path, source, record["rows"])
@@ -92,18 +164,23 @@ def run(path):
 
 
 def main():
+    commit = revision()
     paths = subprocess.check_output(["git", "ls-files", "-z", "corpus/regression/*.smt2"]).decode().split("\0")[:-1]
     if len(paths) != 221 or len(set(paths)) != len(paths):
         sys.exit("regression population changed")
-    provenance = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                      binary_sha256=digest(BINARY), jobs=JOBS, worker_timeout_s=60)
+    binary = release_example()
+    provenance = dict(revision=commit, binary_sha256=digest(binary), jobs=JOBS, worker_timeout_s=60,
+                      rustc=subprocess.check_output(["rustc", "-Vv"], text=True).strip(),
+                      platform=platform.platform(), lock_sha256=digest("Cargo.lock"))
+    if revision() != commit:
+        sys.exit("revision changed during build")
     counts = Counter()
     with ThreadPoolExecutor(JOBS) as pool:
-        for record in pool.map(run, paths):
+        for record in pool.map(partial(run, binary=binary), paths):
             counts[record["category"]] += 1
             print(json.dumps({**provenance, **record}, sort_keys=True), flush=True)
-    if digest(BINARY) != provenance["binary_sha256"]:
-        sys.exit("executable changed")
+    if revision() != commit or digest(binary) != provenance["binary_sha256"]:
+        sys.exit("revision or executable changed")
     print(dict(counts), file=sys.stderr)
     return int(bool(set(counts) - {"sat-flat-passed", "unsat-unchecked", "unknown"}))
 
