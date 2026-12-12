@@ -1134,3 +1134,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [5440](adr-5440-wasm-fp-arithmetic-reserves-native-circuits.md) | WASM FP arithmetic reserves native circuits | accepted |
 | [5540](adr-5540-wasm-fp-format-conversion-preserves-exponent-headroom.md) | WASM FP format conversion preserves exponent headroom | accepted |
 | [5640](adr-5640-wasm-integer-bit-vectors-convert-to-floating-point.md) | WASM integer bit vectors convert to floating point | accepted |
+| [5740](adr-5740-real-to-fp-keeps-promoted-rationals-exact.md) | Real-to-FP keeps promoted rationals exact | accepted |

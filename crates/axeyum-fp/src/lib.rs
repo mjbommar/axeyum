@@ -98,6 +98,47 @@ mod fp_p0_regressions {
         ));
     }
     #[test]
+    fn promoted_rationals_round_to_fp_without_narrowing() {
+        let base = Rational::integer(1_i128 << 100);
+        let huge = base.wide_mul(base).unwrap();
+        let tiny = Rational::integer(1).wide_div(huge).unwrap();
+        let almost_one = Rational::integer(1).wide_add(tiny).unwrap();
+        assert!(huge.checked_numerator().is_none());
+        assert!(tiny.checked_denominator().is_none());
+        assert!(almost_one.checked_numerator().is_none());
+        for (mode, positive_outward, negative_outward) in [
+            (RoundingMode::NearestEven, false, false),
+            (RoundingMode::NearestAway, false, false),
+            (RoundingMode::TowardZero, false, false),
+            (RoundingMode::TowardPositive, true, false),
+            (RoundingMode::TowardNegative, false, true),
+        ] {
+            for (negative, outward) in [(false, positive_outward), (true, negative_outward)] {
+                let mut arena = TermArena::new();
+                let sign = if negative { 0x8000_0000 } else { 0 };
+                for (value, magnitude) in [
+                    (tiny, u128::from(outward)),
+                    (almost_one, 0x3f80_0000 | u128::from(outward)),
+                ] {
+                    let value = if negative {
+                        value.wide_mul(Rational::integer(-1)).unwrap()
+                    } else {
+                        value
+                    };
+                    let term = from_real(&mut arena, FloatFormat::F32, mode, value)
+                        .unwrap()
+                        .unwrap();
+                    assert_eq!(ground_bits(&arena, term), sign | magnitude);
+                }
+            }
+            let mut arena = TermArena::new();
+            let term = from_real(&mut arena, FloatFormat::F64, mode, huge)
+                .unwrap()
+                .unwrap();
+            assert_eq!(ground_bits(&arena, term), 1223_u128 << 52);
+        }
+    }
+    #[test]
     fn integer_conversion_reserves_destination_exponent_headroom() {
         for exp_bits in [10, 15, 62] {
             let fmt = FloatFormat {
@@ -1459,23 +1500,19 @@ fn from_int_bits(
     arena.ite(is_zero, pos_zero, packed)
 }
 
-/// `((_ to_fp eb sb) RM r)` for a **rational constant** `r` (z3's `to_fp` from a
-/// `Real`). When `r` is **dyadic** — its reduced denominator is a power of two —
-/// the value is exactly `|num|·2^(−k)` with `den == 2^k`, so the integer magnitude
-/// is the significand and `−k` the exponent; [`pack_value`] does the rounding
-/// (including subnormal/overflow) under `mode`, reusing the validated packer. `0`
-/// maps to `+0`.
+/// `((_ to_fp eb sb) RM r)` for an exact rational constant. Both small and
+/// promoted arbitrary-precision rationals are rounded once under `mode`, without
+/// conversion through a host float. Zero maps to positive zero. Promoted values
+/// use the shared exact integer quotient/remainder rounding path; neither their
+/// numerator nor denominator is narrowed to `i128`.
 ///
-/// Returns `Ok(None)` for a **non-dyadic** `r` (e.g. `1/3`, `1/10`): correctly
-/// rounding a general rational needs wider-than-`i128` arithmetic and is a planned
-/// follow-up (the f64 bridge would double-round for sub-`f64` formats, so it is not
-/// used). `Ok(None)` is also returned if the working width would exceed 128 bits.
-/// `None` is a *decline*, never a wrong answer — every `Some` value is exact-then-
-/// `pack_value`-rounded.
+/// Returns `Ok(None)` for unsupported formats (exponent width outside 2..63,
+/// significand width below two, or an encoding wider than128 bits) or an exact
+/// rounding decline. `None` is a decline, never an approximate answer.
 ///
 /// # Errors
 ///
-/// Builder [`IrError`]s (well-formed input does not fail).
+/// Returns errors from the destination bit-vector constant builder.
 pub fn from_real(
     arena: &mut TermArena,
     dst: FloatFormat,
@@ -1483,8 +1520,23 @@ pub fn from_real(
     r: Rational,
 ) -> Result<Option<TermId>, IrError> {
     let (eb, sb) = (dst.exp_bits, dst.sig_bits);
-    let num = r.numerator();
-    let den = r.denominator();
+    if eb <= 1 || eb >= 63 || sb <= 1 || eb.checked_add(sb).is_none_or(|width| width > 128) {
+        return Ok(None);
+    }
+    let (Some(num), Some(den)) = (r.checked_numerator(), r.checked_denominator()) else {
+        let numerator = r.numerator_big();
+        let denominator = r.denominator_big();
+        return round_big_scaled_ratio(
+            dst,
+            mode,
+            numerator.sign() == Sign::Minus,
+            numerator.magnitude(),
+            denominator.magnitude(),
+            0,
+        )
+        .map(|bits| arena.bv_const(dst.width(), bits))
+        .transpose();
+    };
     let bits = round_rational_to_format(eb, sb, num, den, mode).or_else(|| {
         // Non-dyadic (or out of the exact-f64 window): round the exact rational by
         // pure-integer arithmetic under `mode` — no double-rounding.

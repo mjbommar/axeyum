@@ -35,7 +35,9 @@ solver2010 pass/1 timeout-budget failure. Later frontdoor/frontier/ledger stages
 not run. Main ledger replay failed; three timeouts unresolved. Historical gates
 do not validate current code. Final-source aggregate gates remain incomplete.
 
-Next: remaining FP (remainder, Real/reverse conversions, completion semantics), sorts,
+Next: Real bridge. Native from_real now rounds promoted components exactly;
+focused10/FP Clippy PASS; full76 suite53333 running. ADR5740; no WASM API yet.
+Then remaining FP/remainder/completion semantics, sorts,
 rewrites/lifting, kernel/CAS/consumers and integration. No push/deployment/full
 parity/coverage-percent claim. Resource accounts are logical, not hard heap/time
 guarantees. [Evidence](../notes/wasm-topdown.md).

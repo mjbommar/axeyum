@@ -1792,3 +1792,16 @@ FP-to-Real exceptional cases in smtlib parse.rs:8354/8375. Typed exposure must
 preserve semantic congruence and interpretation replay. No bridge API or
 exceptional-case behavior was changed by this review. Full27-role migration
 and final-source broad gates remain open; no deployment or parity claim.
+
+### Real-to-FP promoted rational native preparation
+
+Native from_real now uses checked component access and the shared arbitrary-
+precision scaled-ratio rounding helper for promoted values, preserving exact
+quotient/remainder rounding. It validates supported format widths before both
+paths. ADR5740 records the decision; no typed WASM API has been added yet.
+New regression covers2^200,2^-200 and1+2^-200, signed directed tiny/near-one
+rounding in all5 modes and exact2^200 in FP64. Focused10 PASS. First Clippy run
+rejected two test literals lacking separators; corrected focused10 and all-target
+Clippy80064 PASS. Full76/Clippy53333 running after documentation correction.
+No old wrong solver verdict is claimed. Controls, admission and WASM runtime
+are still required before the bridge is considered exposed.
