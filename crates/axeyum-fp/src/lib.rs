@@ -98,6 +98,71 @@ mod fp_p0_regressions {
         ));
     }
     #[test]
+    fn fp_integer_conversion_reserves_source_exponent_headroom() {
+        for exp_bits in [10, 15, 63] {
+            let fmt = FloatFormat {
+                exp_bits,
+                sig_bits: 3,
+            };
+            let half = (((1_u128 << (exp_bits - 1)) - 1) << 2) | 2;
+            let sign = 1_u128 << (fmt.width() - 1);
+            for (mode, positive_up, negative_up) in [
+                (RoundingMode::NearestEven, true, true),
+                (RoundingMode::NearestAway, true, true),
+                (RoundingMode::TowardZero, false, false),
+                (RoundingMode::TowardPositive, true, false),
+                (RoundingMode::TowardNegative, false, true),
+            ] {
+                let mut arena = TermArena::new();
+                let positive = arena.bv_const(fmt.width(), half).unwrap();
+                let negative = arena.bv_const(fmt.width(), half | sign).unwrap();
+                let fallback = arena.bv_const(8, 99).unwrap();
+                let unsigned = to_ubv_sym(&mut arena, fmt, mode, positive, 8, fallback).unwrap();
+                let signed = to_sbv_sym(&mut arena, fmt, mode, positive, 8, fallback).unwrap();
+                let minus = to_sbv_sym(&mut arena, fmt, mode, negative, 8, fallback).unwrap();
+                let expected = if positive_up { 2 } else { 1 };
+                assert_eq!(ground_bits(&arena, unsigned), expected);
+                assert_eq!(ground_bits(&arena, signed), expected);
+                assert_eq!(
+                    ground_bits(&arena, minus),
+                    if negative_up { 254 } else { 255 }
+                );
+            }
+        }
+    }
+    #[test]
+    fn fp_integer_conversion_declines_unrepresentable_exponent_constants() {
+        let fmt = FloatFormat {
+            exp_bits: 64,
+            sig_bits: 3,
+        };
+        let mut arena = TermArena::new();
+        let value = arena.bv_const(fmt.width(), 0).unwrap();
+        let fallback = arena.bv_const(8, 99).unwrap();
+        assert!(matches!(
+            to_ubv_sym(
+                &mut arena,
+                fmt,
+                RoundingMode::NearestEven,
+                value,
+                8,
+                fallback
+            ),
+            Err(IrError::Unsupported(_))
+        ));
+        assert!(matches!(
+            to_sbv_sym(
+                &mut arena,
+                fmt,
+                RoundingMode::NearestEven,
+                value,
+                8,
+                fallback
+            ),
+            Err(IrError::Unsupported(_))
+        ));
+    }
+    #[test]
     fn promoted_rationals_round_to_fp_without_narrowing() {
         let base = Rational::integer(1_i128 << 100);
         let huge = base.wide_mul(base).unwrap();
@@ -3876,6 +3941,22 @@ fn fp_rounded_magnitude(
     Ok((mag, sign, e))
 }
 
+fn to_integer_working_width(fmt: FloatFormat, width: u32) -> Result<Option<u32>, IrError> {
+    if fmt.exp_bits > 63 {
+        return Err(IrError::Unsupported(
+            "fp.to_bv: exponent exceeds signed constant range",
+        ));
+    }
+    let Some(working) = width
+        .checked_add(fmt.sig_bits)
+        .and_then(|value| value.checked_add(4))
+    else {
+        return Ok(None);
+    };
+    let working = working.max(fmt.exp_bits + 4);
+    Ok((width > 0 && working <= 128).then_some(working))
+}
+
 /// Symbolic `fp.to_ubv` (FP → unsigned `width`-bit BV) under `mode`. The rounded
 /// magnitude is **pinned** only when the value is *definitely* in `[0, 2^width)`
 /// (finite, nonnegative, no shift overflow); NaN/∞/negative/out-of-range route to
@@ -3893,10 +3974,9 @@ pub fn to_ubv_sym(
     width: u32,
     fresh: TermId,
 ) -> Result<TermId, IrError> {
-    let w = width + fmt.sig_bits + 4;
-    if width == 0 || w > 128 {
+    let Some(w) = to_integer_working_width(fmt, width)? else {
         return Ok(fresh);
-    }
+    };
     let (mag, sign, e) = fp_rounded_magnitude(arena, fmt, w, x, mode)?;
     let zero_w = arena.bv_const(w, 0)?;
     let finite = {
@@ -3945,10 +4025,9 @@ pub fn to_sbv_sym(
     width: u32,
     fresh: TermId,
 ) -> Result<TermId, IrError> {
-    let w = width + fmt.sig_bits + 4;
-    if width == 0 || w > 128 {
+    let Some(w) = to_integer_working_width(fmt, width)? else {
         return Ok(fresh);
-    }
+    };
     let (mag, sign, e) = fp_rounded_magnitude(arena, fmt, w, x, mode)?;
     let finite = {
         let nan = is_nan(arena, fmt, x)?;

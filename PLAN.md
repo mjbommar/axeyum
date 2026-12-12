@@ -149,7 +149,9 @@ interpretation targets implemented;308/Clippy PASS; compiled population audited.
 Shared22 runtime assertions added; syntax PASS, prospective29367 (29345+22).
 ADR5840. Validation ff08d:release70355/debug45973 builds and isolated controls
 95216 running; authority31 runtime files/29367 fixed before execution.
-Completion registration and exceptional FP routes still pending; remainder and remaining FP,
+Focused22 actual debug WASM PASS; full profile controller11941 and controls95216
+live. Native FP-to-BV headroom/range correction focused12/FP Clippy PASS;
+full78 suite running. ADR5940. Completion registration/FP routes still pending; remainder and remaining FP,
 sorts, rewrites/lifting, kernel/CAS/consumers and integration. No push/deployment/
 full parity/coverage-percent claim. Resource accounts are logical, not hard
 heap/time guarantees. [Evidence](docs/plan/notes/wasm-topdown.md).

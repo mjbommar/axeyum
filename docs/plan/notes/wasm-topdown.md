@@ -1907,3 +1907,18 @@ function-module population8, not full308. Preexecution authority31 runtime/UI
 files,29367 prospective assertions,UI430. Merge hygiene55003 running. Frozen
 validation sources remain unchanged while controllers run; active implementation
 may progress separately. No named-function WASM pass claimed yet.
+
+### FP-to-integer native preparation; named model focused WASM
+
+Named model release70355/debug45973 builds and target Clippy terminal0. Focused
+18192 terminal0 with22 assertions on actual debug WASM. Full profile controller
+11941 and isolated controls95216 remain live. Merge hygiene available checks
+PASS; pinned recount returned2/no subject, unavailable checks remain unverified.
+
+Native to_ubv_sym/to_sbv_sym now share checked width admission including source
+exponent headroom. Source63 preserved; source64+ declines before signed unpacking
+constants. Two new regressions cover signed/unsigned1.5, five modes, exponent
+10/15/63 and explicit64 refusal, with distinct fallback99. Focused12 and FP
+all-target Clippy82665 PASS. Full78 suite started. ADR5940 records the native
+contract and distinction between resource refusal and semantic completion. No
+FP-to-BV WASM node or observed old wrong solver verdict is claimed.
