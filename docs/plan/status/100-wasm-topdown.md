@@ -35,8 +35,9 @@ failed; three timeouts unresolved. Historical gates do not validate current code
 Final-source aggregate gates remain incomplete.
 
 Next: shared completion model interface. Native function signatures and named
-interpretation targets implemented;307/Clippy PASS. Added lookup admission
-regression; updated308/Clippy77836 running. ADR5840.
+interpretation targets implemented;308/Clippy PASS; compiled population audited.
+Shared22 runtime assertions added; syntax PASS, prospective29367 (29345+22).
+ADR5840; actual WASM and isolated guards pending.
 Completion registration and exceptional FP routes still pending; remainder and remaining FP,
 sorts, rewrites/lifting, kernel/CAS/consumers and integration. No push/deployment/
 full parity/coverage-percent claim. Resource accounts are logical, not hard

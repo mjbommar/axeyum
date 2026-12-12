@@ -1886,3 +1886,13 @@ Named-function first full native run4761 terminal0:307 tests/Clippy PASS. Added
 explicit name-search work admission and a budget regression where indexed
 import fits and named lookup declines before search. Updated308/Clippy77836
 running. Isolated guard controls and actual WASM runtime remain required.
+
+### Named function runtime cases prepared
+
+Updated native77836 terminal0:308 tests/Clippy PASS. Compiled/listed/executed
+population audit matches308 names; focused function-module population is8.
+Added22 shared runtime assertions for native signatures, named replay across
+full/support/exact policies, rejected interpretations, invalid selectors,
+index/name alias duplicates, signature mismatch and source digest preservation.
+JavaScript syntax PASS. Prospective total29367 (29345+22),UI430. Actual WASM and
+isolated selector/lookup guard controls remain pending.
