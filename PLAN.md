@@ -119,7 +119,8 @@ validation, native constant canonicalization, native declines as unknown and
 pre-expansion precision/node/depth reservations. ADR5440 records contracts.
 71 FP/296 binding tests and all-target Clippy PASS; independent compiled
 populations/source-hash audit PASS. Structural/replay/decline cases ran.
-54 arithmetic runtime assertions added; syntax PASS, execution pending. Arithmetic wasm build68881 running; runtime not yet executed. Rem/conversions/min-max remain next.
+54 arithmetic runtime assertions added; syntax PASS, execution pending.
+False assignment requires explicit rejection; unknown cannot pass that case. Arithmetic wasm build68881 running; runtime not yet executed. Rem/conversions/min-max remain next.
 Native round-to-integral now reserves exponent as well as significand headroom
 and declines unrepresentable signed exponent constants. Unchanged baseline69
 FP tests/Clippy PASS; corrected five focused tests/Clippy PASS. Two isolated controls (baseline5, each mutant1 death) and independent exact

@@ -1577,3 +1577,14 @@ Construction b8bc both debug/release29117 Node/29117 Chromium/430 UI PASS.
 Independent2448 product/26 runtime source, retained-artifact/stage-log/package
 audit PASS; release package restored. Combined receipt:
 /var/tmp/axeyum-wasm-construction-both-profile-independent-audit.json.
+
+### Strict arithmetic negative replay expectation, 2026-12-11
+
+Before any arithmetic runtime execution, strengthened the false-assignment
+assertion to require status rejected and reason unsatisfied_original_term;
+unknown no longer passes this negative case. This follows the original replay
+Unsatisfied contract. Assertion count remains54 (prospective29171 combined).
+Syntax PASS. Runtime authority revision2 records changed test-source hash and
+parent authority hash; original proposal retained. Product source40d hashes
+remain unchanged; test JavaScript is outside the2449 product file snapshot.
+No actual rejection/runtime-pass claim until execution.

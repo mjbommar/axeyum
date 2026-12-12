@@ -53,7 +53,8 @@ export function checkFPArithmetic(wasm) {
   const replay=query({op:'replay',source,bindings:[{node:0,value:{kind:'bit_vector',bits:bits(0x3f800000)}}]});
   assert(replay.status==='verified','arithmetic original replay');
   assert(replay.original_terms_checked===1,'original arithmetic assertion checked');
-  assert(query({op:'replay',source,bindings:[{node:0,value:{kind:'bit_vector',bits:bits(0)}}]}).status!=='verified','different arithmetic assignment rejected');
+  const rejected=query({op:'replay',source,bindings:[{node:0,value:{kind:'bit_vector',bits:bits(0)}}]});
+  assert(rejected.status==='rejected'&&rejected.reason==='unsatisfied_original_term','false arithmetic assignment explicitly rejected');
   assert(ir({op:'build',nodes:[{op:'bit_vector',bits:bits(0x3f800000)},
     {op:'fp_arithmetic',kind:'add',exp:8,sig:24,arguments:[0,0]}]}).reason==='ir_depth_limit','arithmetic expansion admitted before construction');
   assert(ir({op:'build',limits,nodes:[{op:'fp_arithmetic',kind:'add',exp:8,sig:24,arguments:[]}]}).status==='error','arithmetic arity rejected');
