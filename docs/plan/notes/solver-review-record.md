@@ -1,7 +1,7 @@
 # Solver review record
 
 Work in progress against [the full checklist](solver-review-checklist.md).
-Baseline `74c93d269`, solver through `e53f459e5`. The inventory is a work queue.
+Baseline `74c93d269`, solver through `5330aae0e`. The inventory is a work queue.
 No whole-system ranking or held-out evaluation has taken place.
 
 ## Scope and coverage
@@ -359,3 +359,56 @@ A further 23 tracked Rust files sit outside the root crate paths. These include
 the CAS capability harness, render sources, producers and tests, generated
 squarefree names and stale-claim fixtures. They remain separate from the
 2,353-file denominator and need their own dispositions.
+
+## Pinned and tracked admission at a58e693d8
+
+The [aggregate](../../../bench-results/solver-review-20261212/inputs.json)
+contains the per-list results, declared logic × lexical command counts,
+duplicate groups and every worker timeout. Generate it with
+`python3 scripts/solver-review-inputs.py all --summarize scan.jsonl` after
+saving the release runner's stdout to scan.jsonl. Both commands report
+failure if a worker timed out. The summary requires one run identity, every
+expected path exactly once, exact memberships and matched check counts on
+admitted scripts. It trusts the recorded digests. Three unit tests exercise
+the join, including corrupted rows and the reader retry.
+
+| Distinct paths | Typed | Word only | Unsupported | Term error | Syntax | Resource limit | Worker timeout |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Tracked 1,235 | 1,112 | 6 | 115 | 1 | 1 | 0 | 0 |
+| Pinned 7,383 | 7,244 | 81 | 5 | 17 | 0 | 6 | 30 |
+| Union 8,618 | 8,356 | 87 | 120 | 18 | 1 | 6 | 30 |
+
+All 7,383 pinned digests are distinct. Two also appear under public-curated
+(pipeline-invalid and smtlib.1116374), leaving 8,498 distinct union digests.
+Join duplicate groups before assigning train, development and evaluation
+roles. Distinct hashes still permit near duplicates and common generators.
+The 37 lists have 36 declared logic names, with FP-fullspan declaring FP.
+All declarations match after this alias. The union has 56 names and 18
+command keywords. Counts in the command table are occurrences, including
+reader retries on deadlines, with each path counted once across lists.
+
+Every pinned term error concerned symbolic fp.rem at format (3,5).
+The 81 word fallbacks came from QF_S (65) and QF_SLIA (16). Resource guards
+fired on QF_NIA (1) and UFNIA (5). No refusal or fallback establishes a
+verdict. The exploratory debug scan used an earlier diagnostic that combined
+parser errors. All 7,383 input hashes matched across runs. Of 95 debug
+timeouts, 65 parsed as typed in release and 30 hit both limits. All 7,288
+other paths agreed on typed, word only or combined error. Both scans used
+five processes with 12 seconds per file, 3 GiB address space and 128 MiB
+stack, under concurrent load. Do not derive a speed ratio from those counts.
+
+## Crediting quantified source decisions
+
+The new rejected_ground_witness_cannot_label_the_source_sat test exercises
+a two-element lower bound and 18 existential binders alternating between
+the two constants. At a58e693d8 the residual euf-online SAT survived in
+decided_by and the JSON decisions after q:skolem-qf declined source replay.
+The final answer was Unknown. That would reward a strategy for producing
+a witness the source checker could not certify. The control failed before
+the fix. A closing Unknown now demotes residual decisions inside that
+handoff to diagnostic probes, preserving route, candidate and interval.
+This applies to the Skolem and valid and vacuous universal QF handoffs.
+The completed trace is the unit of assessment. Discard partial readings
+for outcome supervision. The paired runner checks attributed verdicts
+against returned tags independently of its SAT replay check. Quantified
+route tests passed 7/7 and route trace tests 14/14 with full enabled.
