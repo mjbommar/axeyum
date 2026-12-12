@@ -1,0 +1,31 @@
+{
+  "archives": {
+    "command-matrix.jsonl.gz": {
+      "rows": 540,
+      "sha256": "c1f64897acc5c657b78223d038720bc174c60f403cee42100f2fab7d62275538"
+    },
+    "parser-pair.jsonl.gz": {
+      "rows": 621,
+      "sha256": "3e5601a84de5c877652aca059c02c33de4e701708b2432032fbd193ec8b6ea0e"
+    },
+    "parser-word-abba.jsonl.gz": {
+      "rows": 3320,
+      "sha256": "a6eee927c1269189f4733db8af59a969efedc50ac6e3feb5a9a48f142bc28df0"
+    }
+  },
+  "baseline": "9514f3ee4",
+  "baseline_wheel_code": "6691ee697",
+  "final": "ebc27f46a172086d2b43398f4804565859e1d95f",
+  "parser_binaries": {
+    "before": "c4d24df037e09be77a25a72b33256b164015548db628359bc82c461be622c357",
+    "guard2": "c4362c7a80d01322296a919cf73621f7eb4ef0ea42ed675e4ff1d6416a1244b9"
+  },
+  "probes": {
+    "axe-b-guardmatrix.py": "import axeyum,hashlib,json,pathlib,sys\nassert pathlib.Path(axeyum._native.__file__).resolve().is_relative_to(pathlib.Path(sys.argv[1]).resolve())\ncommands=['(assert)','(assert false true)','(unknown-command)','(set-logic ())','(declare-const x Bool)','(declare-const y)','(get-value x)','(get-info ())','(get-option ())','(exit 1)','(check-sat false)','(get-model true)','(set-option :foo)','(echo)','(push 0 1)','(pop 0 1)']\ncontrols=['','(get-value (x))','(get-model)','(echo \"a\")','(get-info :name)','(set-option :produce-models true)','(get-proof)','(get-assertions)','(get-assignment)','(get-option :produce-models)','(get-unsat-core)','(get-unsat-assumptions)','(get-objectives)','(set-info :status unknown)']\nfor which,literal in [('short','a'),('unicode',r'\\u{100}'),('overcap','a'*257)]:\n for expected,extra in [('sat',''),('unsat','(assert false)')]:\n  for place in range(3):\n   for cmd in commands+controls:\n    parts=['(set-logic QF_S)(declare-const x String)',f'(assert (= x \"{literal}\"))'+extra,'(check-sat)']\n    parts.insert(place+1,cmd)\n    src=''.join(parts)\n    try:\n     o=axeyum.smt.solve(src,timeout_ms=3000)\n     actual=o.status\n    except axeyum.SmtLibParseError:\n     actual='error'\n    print(json.dumps(dict(sha256=hashlib.sha256(src.encode()).hexdigest(),literal=which,body=expected,place=place,command=cmd,expected='error' if cmd in commands else expected,actual=actual)))\n",
+    "axe-cmdprobe.rs": "use axeyum_smtlib::parse_script;\nuse std::io::BufRead;\nfn main() {\n    for line in std::io::stdin().lock().lines() {\n        let path = line.unwrap();\n        let src = std::fs::read_to_string(&path).unwrap();\n        let start = std::time::Instant::now();\n        let status = match parse_script(&src) {\n            Ok(s) if s.word_only_fallback.is_some() => \"word\",\n            Ok(_) => \"normal\",\n            Err(_) => \"error\",\n        };\n        println!(\"{status} {} {path}\", start.elapsed().as_nanos());\n    }\n}\n"
+  },
+  "wheels": {
+    "final": "16f033cf20e5dc482a7d69678692d9df4415605615825644f07b174b01f93676",
+    "guard2": "d26a03ee379bab930f9a4dcdb4ee282b82a337554af4e78a918917d04e2f249f"
+  }
+}
