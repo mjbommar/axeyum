@@ -1411,3 +1411,22 @@ models are projection evidence, not a search-discovery claim. Three runtime
 checks added and node fixture updated; runtime execution pending. Portable job
 6318 still running, but overlapped source edits; require frozen final-source
 artifact/runtime evidence. Isolated wire controls and FP arithmetic remain next.
+
+### Frozen parent validation and native FP formula builders, 2026-12-11
+
+Parent8d8823250 release build/target Clippy PASS after crate-only clean; first
+linker failure (missing intermediate object) retained, cause unproven. Release
+22342 Node/22342 Chromium/430 UI PASS with2446 product and24 runtime/UI source
+hashes and independent artifact/log/package verification. Debug build PASS;
+runtime running. Receipts under /var/tmp/axeyum-wasm-fp-variable-runtime-*.
+Wire width-policy control kills exactly one intended focused test; independent
+exact-baseline/mutant/log audit PASS under /var/tmp/axeyum-wasm-fp-wire-controls-v1*.
+
+New worktree wasm-fp-builders-2026-12-11 preserves the parent validation source.
+Native axeyum-fp classification, sign and IEEE comparison builders exposed with
+matching native128-bit format bounds and conservative128-node/32-depth static
+reservation. Predicates Bool; abs/neg stamp back to Float. New test exhausts
+all32 tiny-format classifications and selected NaN/signed-zero IEEE equalities.
+Native binding test/Clippy job57531 running; log /var/tmp/axeyum-wasm-fp-builders-v1-native-gates.log.
+No completed gate or runtime claim for the new builder implementation. Arithmetic,
+conversions and hidden-choice min/max still require admission/replay contracts.

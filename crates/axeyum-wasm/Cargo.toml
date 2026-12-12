@@ -23,6 +23,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 axeyum-arith.workspace = true
+axeyum-fp.workspace = true
 axeyum-cnf = { path = "../axeyum-cnf" }
 axeyum-cas = { path = "../axeyum-cas" }
 axeyum-ir = { path = "../axeyum-ir" }

@@ -359,6 +359,7 @@ dependencies = [
  "axeyum-arith",
  "axeyum-cas",
  "axeyum-cnf",
+ "axeyum-fp",
  "axeyum-ir",
  "axeyum-lean-import",
  "axeyum-query",

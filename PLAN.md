@@ -112,43 +112,34 @@ cannot fail (or is red) is reproduced, root-caused, regressed and repaired
 first. Otherwise work runs in five tracks; within a track, take the first
 unblocked item. Tracks may run in parallel, one lane per item.
 
-**WIP, 2026-12-11.** Full migration across all27 provider roles remains active;
-no coverage percentage, deployment or completion claim.
-Active worktree: wasm-source-functions-2026-12-11. New native FP/rounding scalar
-provider and owning-sort scalar copy reuse native canonicalization/admission;
-native IR/query301/all-target Clippy PASS after owning-sort evaluator extension.
-Provider wasm32 build/Clippy and isolated format control PASS (exactly1/13 dies).
-Evaluator now admits FP/RM terms and symbols, charges canonical copies, and
-checks function interpretations against owning declarations. Evaluator wasm32 build/Clippy PASS. FP/RM function signatures and
-BV-backed interpretations/projection now exposed;283 binding tests PASS,
-Clippy PASS. FP/RM conversion nodes added; final-source285 binding
-tests/Clippy PASS. FP/RM variables, binding canonicalization and model projection added;287
-binding tests PASS, Clippy finishing. Constructed model roundtrip evidence
-is separate from search discovery. Portable/browser/control gates remain.
-Prior browser validation below predates these IR changes.
-Prior direct IR Build supports typed function declarations/applications;
-query signatures, supplied interpretations and solver function-model projection
-feed admitted original query replay. Aliases share one binding; duplicate aliases
-and signature conflicts reject. Nullary applications need interpretations;
-dropped original assertions remain checked. Defaults/rows/output formatting
-share numeric allowances. New FP path retains Real's exact-root comparison;
-legacy APIs/Eq/Hash unchanged.
-Prior native281/all-target Clippy PASS. Actual debug/release WASM builds and
-target Clippy PASS. Each profile22333 Node/22333 Chromium and430 fresh UI PASS.
-Release package restored after debug UI. Independent281 native population and
-both-profile source/artifact/log/package audits PASS. IR/query294 checks passed
-before current FP provider work. Runtime details are in lane notes. Nothing pushed/deployed; main remains2bc.
-Earlier controls are recorded with source frames in lane notes. New
-FP-provider controls and current source broad/runtime gates remain required.
-Limits are logical accounts, not hard heap/time guarantees; finite tests are
-not universal soundness proofs or kernel theorem admission. Failures retained.
+**WIP, 2026-12-11.** Full migration across all27 provider roles remains active.
+Active worktree: wasm-fp-builders-2026-12-11, forked from8d8823250.
+Typed FP/RM signatures, conversions, source variables and owning-sort model
+projection/replay landed locally in the parent. Native287 binding tests/Clippy
+PASS; IR/query301 tests/Clippy and wasm32 provider checks PASS. Parent release
+WASM build/target Clippy PASS after crate-only artifact clean. Earlier missing
+linker object failure retained; cause unproven. Frozen parent release22342
+Node/22342 Chromium/430 UI PASS; independent source/artifact/log/package audit
+PASS. Debug build PASS, debug runtime running. Isolated wire-width control
+kills exactly the intended test (1/1); independent exact-edit/log audit PASS.
+Current new implementation exposes native FP classification, abs/neg and IEEE
+comparisons through axeyum-fp. Formats<=128 bits; conservative128-node/32-depth
+reservation precedes each builder. Predicates Bool, sign results typed Float.
+Tiny-format exhaustive classification and NaN/zero equality tests added; full
+binding compile/test/Clippy running. No current-builder browser evidence yet.
+Prior source functions support typed declarations/applications, supplied tables,
+model export/reimport and admitted original replay under one numeric allowance.
+Aliases share bindings; missing interpretations remain missing. Wide/algebraic
+model roundtrips are projection evidence, not search-discovery evidence.
+No deployment/push or coverage-percentage claim. Logical accounts are not hard
+heap/time bounds; finite tests do not establish universal soundness or kernel
+admission. Broader aggregate/frontend/provider and consumer parity remains open.
 Frozen aac frame:2011 full solver tests/workspace build PASS; kernel809272 still
-live, last observed advancing rat geometry. This old frame does not validate
-current IR changes. Workspace/frontdoor/frontier/repaired-predicate/ledger gates
-remain incomplete; main aggregate failed ledger replay.
-Next: FP/rounding wire/evaluator/models; remaining sorts/aggregate congruence,
-rewrites/lowering, kernel APIs, CAS parity, consumers/search and integration.
-[Evidence and next contracts](docs/plan/notes/wasm-topdown.md).
+live. Workspace/frontdoor/frontier/repaired-predicate/ledger gates incomplete;
+main aggregate failed ledger replay. Old-frame gates do not validate new code.
+Next: finish both-profile audits and FP builders; arithmetic/hidden-choice
+contracts, remaining sorts, rewrites/lifting, kernel/CAS/consumer parity and
+final-source integration. [Evidence](docs/plan/notes/wasm-topdown.md).
 
 **Rules-as-code (`WIP`, rules-as-code, 2026-11-09).** 18 U.S.C. § 1030 is lifted
 from GovInfo (`scripts/uscode_lift.py`: 104 provisions, 49 resolved reference

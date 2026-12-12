@@ -890,3 +890,18 @@ The cold proof search has its own per-search recording limits and independent
 source binding. Analysis scratch space, source copies, allocator overhead and
 checker work are not a hard memory/time budget. A worker can be terminated by
 the application when a hard deadline is needed. No kernel admission is claimed.
+
+### Native floating-point formula builders
+
+Typed nodes `fp_unary` (`kind`, `exp`, `sig`, `arg`) and `fp_binary`
+(`kind`, `exp`, `sig`, `lhs`, `rhs`) reuse the native FP formula builders.
+Unary kinds are `is_nan`, `is_infinite`, `is_zero`, `is_subnormal`, `is_normal`,
+`is_negative`, `is_positive`, `abs`, `neg`; binary kinds are `eq`, `lt`, `leq`,
+`gt`, `geq`. Operands may be BV bits or matching typed FP terms. Formats require
+components greater than one and total width at most128, matching native builder
+support. Wider valid formats return a resource refusal on this route. Sign
+operations return typed FP terms; predicates return Bool. `fp_binary.eq` is
+IEEE equality (NaN unequal, signed zeros equal); generic `binary.eq` retains
+theory equality. Admission reserves128 native nodes and32 depth levels per
+FP builder before construction. These conservative bounds can decline long
+chains. Arithmetic and nondeterministic min/max workflows remain separate.

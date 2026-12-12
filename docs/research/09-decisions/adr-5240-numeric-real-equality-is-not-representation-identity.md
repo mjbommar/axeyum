@@ -219,3 +219,11 @@ before assignment. Native variable models use the same owning-sort projection
 as function models, then reimport into original-query replay. Physical BV storage
 does not determine the source variable's sort. No search-discovery or universal
 soundness claim follows from constructed-model roundtrip tests.
+
+Native FP formula-builder exposure uses axeyum-fp directly for classification,
+sign operations and IEEE comparisons. Format admission enforces native128-bit
+support before any mask construction. Matching typed FP and BV operands retain
+native validation. Sign results are stamped back to Float; predicates are Bool.
+Conservative128-node/32-depth reservations precede each builder. IEEE equality
+and theory equality remain distinct. Arithmetic and hidden-choice min/max
+require their own admission and replay contracts before exposure.
