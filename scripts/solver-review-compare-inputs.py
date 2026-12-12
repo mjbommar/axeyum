@@ -16,11 +16,15 @@ inventory = runpy.run_path(str(Path(__file__).with_name("solver-review-inputs.py
 def compare(files, streams):
     runs = []
     rows = []
+    modes = set()
     for stream in streams:
         data = list(stream)
         summary = inventory["summarize"](files, data)
+        modes.add(summary["coverage"])
         runs.append(summary["revision_binary_jobs_timeout"])
         rows.append({r["path"]: r for r in map(json.loads, data)})
+    if len(modes) != 1:
+        raise ValueError("Different coverage modes")
     if len({tuple(run[2:]) for run in runs}) != 1:
         raise ValueError("Worker counts or timeouts differ")
     transitions = Counter()

@@ -10,6 +10,9 @@ summarize = runpy.run_path(str(Path(__file__).parents[1] / "solver-review-inputs
 compare = runpy.run_path(str(Path(__file__).parents[1] / "solver-review-compare-inputs.py"))["compare"]
 
 
+matrix = runpy.run_path(str(Path(__file__).parents[1] / "solver-review-matrix.py"))["matrix"]
+
+
 class Census(unittest.TestCase):
     def setUp(self):
         self.files = {"a": ["FP", "FP-fullspan"], "b": ["corpus/example"]}
@@ -37,6 +40,21 @@ class Census(unittest.TestCase):
                      [a, dict(b, sha256="abc")], [a, dict(b, parse="invented")]):
             with self.subTest(rows=rows), self.assertRaises(ValueError):
                 self.aggregate(rows)
+
+    def test_matrix_counts_and_rejections(self):
+        members = {"command": {"assert"}, "Sort": {"Bool"}, "Op": {"Eq"}, "TermNode": {"Symbol"}}
+        cell = ["assert", "Bool", "Eq", 1]
+        rows = [dict(r, commands={"assert": 1}, parser_checks=0, coverage=True,
+                     typed_coverage=[cell]) for r in self.rows]
+        self.assertTrue(self.aggregate(rows)["coverage"])
+        self.assertEqual(list(matrix(map(json.dumps, rows), members)),
+                         [("FP", "assert", "Bool", "Eq", 2, 1, 2)])
+        for cells in ([], [cell, cell], [cell[:3] + [0]], [["pop", *cell[1:]]],
+                      [["assert", "Bool", "absent", 1]]):
+            with self.subTest(cells=cells), self.assertRaises(ValueError):
+                list(matrix([json.dumps(dict(rows[0], typed_coverage=cells))], members))
+        with self.assertRaises(ValueError):
+            self.aggregate([rows[0], self.rows[1]])
 
     def test_cross_run_join(self):
         a, b = self.rows

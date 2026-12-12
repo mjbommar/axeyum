@@ -1,7 +1,7 @@
 # Solver review record
 
 Work in progress against [the full checklist](solver-review-checklist.md).
-Baseline `74c93d269`, solver through `c9665a176`. The inventory is a work queue.
+Baseline `74c93d269`, solver through `3f8c149c3`. The inventory is a work queue.
 No whole-system ranking or held-out evaluation has taken place.
 
 ## Scope and coverage
@@ -527,3 +527,107 @@ admitted one typed check each. With two inputs in a three-worker pool,
 3106 took 13.711 seconds and 93493 took 18.050 seconds. Binary and input
 hashes matched the final run. Keep these as separate observations at a
 different budget, retaining both 12-second timeouts in the denominator.
+
+## Ordered command review
+
+At 3f8c149c3 the [single-command matrix](../../../bench-results/solver-review-20261212/commands.tsv)
+covers 32/32 parser keywords. Run scripts/solver-review-commands.py from
+the root with the checkout's Python extension on PYTHONPATH. The checker
+matches the inventory before comparing each script's ordered command tags,
+session responses and incremental verdicts. All 96 observations matched.
+Removing the assert row and substituting unsupported for the get-model error
+each failed the checker. A dash means the API returned no entries. The
+matrix is a behavior baseline, including limitations. It does not test
+every legal mode or certify conformance.
+
+* The parser records no positional entry for the five declaration commands,
+  three definition commands, set-info, exit or either objective. Terms can
+  still enter the arena and objectives vector. A check returning SAT cannot
+  alone establish optimality. Full reset is refused at parse time.
+* At startup get-model, get-proof, get-unsat-core and get-value each drew
+  an error. Get-assertions returned a snapshot. Get-assignment, get-info,
+  get-objectives, get-option and get-unsat-assumptions each drew an explicit
+  unsupported reply. The get-assignment, get-info and get-option direct
+  helpers are separate consumers and need their own mode checks.
+* solve_smtlib_incremental runs the session walk with VerdictsOnly, which
+  suppresses outputs and ignores options. Full sessions apply a timeout
+  capped per query by the caller. The session parse still passes None as its
+  deadline. A session timeout cannot be treated as an end-to-end script cap.
+  Each check clones the active stack and result for the last query, even in
+  verdict-only mode. Assumptions extend a temporary stack. They do not persist.
+* Measured gaps remain. An exit followed by assert false and check-sat gave
+  UNSAT in both session and incremental mode. A Boolean declared inside a
+  pushed scope remained usable after pop. Setting print-success true followed
+  by assert, push, pop and reset-assertions gave just one acknowledgement.
+  A check followed by assert false and get-model gave SAT then an error.
+  Compare the [session decision](../../research/09-decisions/adr-0541-the-smt-lib-front-door-answers-commands-or-says-unsupported.md)
+  and [transaction proposal](../../research/09-decisions/adr-0342-preregister-ordered-smtlib-session.md)
+  before changing the compatibility contract.
+
+### Bulk push, pop and replay
+
+Previously smtlib_single_query, solve_smtlib_get_assertions, run_session
+and Python re-lift each expanded a push count into that many depth entries.
+Pop underflow silently removed every available scope. After asserting not a
+within one scope, checking SAT and trying pop 2, get-value became illegal
+and check-sat-assuming (a) gave SAT. The control failed at c9665a176.
+With the change the full session emits an error for pop, returns a = false,
+answers UNSAT under the assumption and SAT after a valid pop. Helpers with
+no response stream return a parse error. A state error cannot safely become
+a verdict-only training example.
+
+AssertionScopes now keeps a count and depth per nonempty push command.
+A u128 total covers u32 counts across all addressable commands. Underflow
+is checked before mutation. A successful pop traverses only removed runs
+plus at most one partial run. The cost across a session is linear in the
+number of commands plus dropped assertions and labels, independent of
+numeric scope depth. This does not address repeated stack copies on checks.
+Python now obtains the re-lift assertion vector from smtlib_query_assertions,
+sharing the solver's single-query selection and refusal of source-only views.
+
+[Release measurements](../../../bench-results/solver-review-20261212/levels.jsonl)
+used route_pairs at 3000 ms, GNU time peak RSS and a 512 MiB address-space
+limit. The QF_UF script asserts true, pushes one million levels, asserts
+false, pops those levels and checks once. Three before/after/after/before
+blocks compared c9665a176 and the 3f8c149c3 scope code. Across six processes
+per arm, median peak RSS changed from 16,672 to 9,824 KiB. Across 24 calls
+per arm, median solve_ns changed from 2.938 to 0.291 ms. These are correlated
+within process. All SAT replays passed. One new-code-only process also
+passed at 4,294,967,295 levels. Test coverage includes a 10,000-step
+expanded-stack comparison with seed 13, two maximum pushes, 37 full
+session tests and 63 Python SMT tests with the local CLI. The Python error
+versus unsupported test now checks both emitted command-kind pairs.
+
+### Typed command × sort × operator × logic matrix
+
+At 3cf8b76da, build the release input_inventory example then run
+`python3 scripts/solver-review-inputs.py all --coverage --timeout 60`.
+Pass its JSONL to scripts/solver-review-matrix.py on stdin for the
+[observed cells](../../../bench-results/solver-review-20261212/typed.tsv).
+The release executable had SHA-256
+`1666d1b2be3fbd90d4e1ac09431089a491611cd1fafc1a7a437c0aff10d482df`.
+The five-worker run matched all 8,618 baseline input hashes and completed
+with zero worker failures. It admitted 8,386 typed inputs with nonempty
+term coverage. Keep the 87 word-only, 120 unsupported, 18 IR refusals,
+six resource limits and one syntax failure separate. QF_UFC, QF_UFNRAT
+and QF_UFDTLIA contributed no typed cells.
+
+The traversal starts at parsed assertions, assumptions, get-value terms
+and objectives. It deduplicates a shared term by ID within each command
+kind per script. It records the result sort and operator of each application,
+or its leaf variant. Per-cell path and distinct digest counts are separate.
+The checker rejects empty aggregate, unknown categories, duplicate cells,
+nonpositive counts and mismatched coverage modes. The example test checks
+a shared Boolean across three root kinds and rejects coverage on a parse
+failure. Five Python census tests passed.
+
+The 1,312 observed cells contain 78,588,595 nodes across 53 declared
+logics. Assertions cover 1,311 cells and check-sat-assuming contributes
+one QF_LIA cell with two Bool symbols. These scripts exercise 76/82 IR
+operators, all seven leaf variants and 9/10 result sorts. Missing are
+RealIsInt, RealToInt, SeqConcat, SeqEmpty, SeqLen, SeqUnit and result
+sort Seq. The parser can translate a source sequence into a packed bit
+vector. Absence from this table cannot identify an unreachable solver.
+Likewise the counts include popped assertions, exclude unused definitions
+and do not enumerate the active set at each check. Operand sorts, width
+histograms and end-to-end decision and evidence coverage remain open.

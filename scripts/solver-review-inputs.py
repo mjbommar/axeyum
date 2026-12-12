@@ -107,6 +107,7 @@ def summarize(files, stream):
         raise ValueError(f"Expected one run with {len(files)} paths, got {len(runs)} runs and {len(rows)} paths")
     return {
         "revision_binary_jobs_timeout": next(iter(runs)),
+        "coverage": next(iter(coverage_modes)),
         "paths": len(rows),
         "unique_sha256": len(by_hash),
         "duplicates": {h: sorted(paths) for h, paths in by_hash.items() if len(paths) > 1},
