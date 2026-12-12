@@ -31,7 +31,8 @@ use std::collections::{HashMap, HashSet};
 use axeyum_ir::{Op, TermArena, TermId, TermNode, Value, eval};
 use axeyum_rewrite::replace_subterms;
 
-use crate::auto::solve;
+use crate::MonotonicInstant as Instant;
+use crate::auto::{config_with_remaining_timeout, solve};
 use crate::backend::{
     Capabilities, CheckResult, SolveStats, SolverBackend, SolverConfig, SolverError, UnknownKind,
     UnknownReason,
@@ -78,7 +79,7 @@ pub fn check_lazy_bv_abstraction(
 /// The strategy needs to declare fresh abstraction symbols, so this runs it on a
 /// disposable [`TermArena::clone`] (an identical arena where the input
 /// `TermId`s/`SymbolId`s stay valid). The returned model is already restricted
-/// to the original (non-`!lazy_op_*`) symbols, so it replays against the caller's
+/// to the original symbols, so it replays against the caller's
 /// arena unchanged. Sound for the same reasons as the mutable version:
 /// over-approximation for `unsat`, replay-checked `sat`.
 ///
@@ -91,8 +92,13 @@ pub fn check_lazy_bv_abstraction_ro(
     assertions: &[TermId],
     config: &SolverConfig,
 ) -> Result<LazyBvOutcome, SolverError> {
+    let deadline = config.timeout.and_then(|t| Instant::now().checked_add(t));
+    if expired(deadline) {
+        validate_roots(arena, assertions)?;
+        return Ok(timeout(0, 0, 0));
+    }
     let mut scratch = arena.clone();
-    solve_lazy_bv_abstraction(&mut scratch, assertions, config)
+    solve_until(&mut scratch, assertions, config, deadline)
 }
 
 /// Decides `assertions` with the lazy abstraction-refinement strategy, returning
@@ -107,10 +113,52 @@ pub fn solve_lazy_bv_abstraction(
     assertions: &[TermId],
     config: &SolverConfig,
 ) -> Result<LazyBvOutcome, SolverError> {
-    let ops = collect_heavy_ops(arena, assertions, config.lazy_bv_abstract_ite);
+    let deadline = config.timeout.and_then(|t| Instant::now().checked_add(t));
+    solve_until(arena, assertions, config, deadline)
+}
+
+fn validate_roots(arena: &TermArena, assertions: &[TermId]) -> Result<(), SolverError> {
+    for &term in assertions {
+        if arena.sort_of(term) != axeyum_ir::Sort::Bool {
+            return Err(SolverError::NonBooleanAssertion(term));
+        }
+    }
+    Ok(())
+}
+
+fn expired(deadline: Option<Instant>) -> bool {
+    deadline.is_some_and(|limit| Instant::now() >= limit)
+}
+
+fn timeout(ops_total: usize, ops_refined: usize, rounds: usize) -> LazyBvOutcome {
+    LazyBvOutcome {
+        result: CheckResult::Unknown(UnknownReason {
+            kind: UnknownKind::Timeout,
+            detail: "lazy-bv refinement deadline expired".to_owned(),
+        }),
+        ops_total,
+        ops_refined,
+        rounds,
+    }
+}
+
+pub(crate) fn solve_until(
+    arena: &mut TermArena,
+    assertions: &[TermId],
+    config: &SolverConfig,
+    deadline: Option<Instant>,
+) -> Result<LazyBvOutcome, SolverError> {
+    validate_roots(arena, assertions)?;
+    if expired(deadline) {
+        return Ok(timeout(0, 0, 0));
+    }
+    let (ops, source) = collect_heavy_ops(arena, assertions, config.lazy_bv_abstract_ite);
     if ops.is_empty() {
+        let Some(inner) = config_with_remaining_timeout(config, deadline) else {
+            return Ok(timeout(0, 0, 0));
+        };
         // Nothing to abstract; the eager strategy is already minimal here.
-        let result = solve(arena, assertions, config)?;
+        let result = solve(arena, assertions, &inner.with_lazy_bv(false))?;
         return Ok(LazyBvOutcome {
             result,
             ops_total: 0,
@@ -123,13 +171,16 @@ pub fn solve_lazy_bv_abstraction(
     // abstraction variable, `fresh_sym` remembers the symbol for model lookups.
     let mut replacements: HashMap<TermId, TermId> = HashMap::new();
     let mut fresh_sym: HashMap<TermId, axeyum_ir::SymbolId> = HashMap::new();
-    for (i, &op_term) in ops.iter().enumerate() {
-        let sort = arena.sort_of(op_term);
-        let sym = arena.declare_internal(&format!("{FRESH_PREFIX}{i}"), sort)?;
+    let mut hidden = HashSet::with_capacity(ops.len());
+    for &op_term in &ops {
+        let sym = abstraction_symbol(arena, op_term, &source)?;
+        hidden.insert(sym);
         let var = arena.var(sym);
         replacements.insert(op_term, var);
         fresh_sym.insert(op_term, sym);
     }
+
+    drop(source);
 
     // Abstracted assertions (every heavy op replaced by its fresh variable).
     let mut memo: HashMap<TermId, TermId> = HashMap::new();
@@ -143,11 +194,16 @@ pub fn solve_lazy_bv_abstraction(
         )?);
     }
 
-    let mut refined: HashSet<TermId> = HashSet::new();
+    let mut refined = HashMap::new();
+    let base = abstracted.len();
     let max_rounds = ops.len() + 1;
     for round in 1..=max_rounds {
-        let constraints = round_constraints(arena, &abstracted, &ops, &refined, &replacements)?;
-        match solve(arena, &constraints, config)? {
+        abstracted.truncate(base);
+        abstracted.extend(ops.iter().filter_map(|op| refined.get(op).copied()));
+        let Some(remaining) = config_with_remaining_timeout(config, deadline) else {
+            return Ok(timeout(ops.len(), refined.len(), round - 1));
+        };
+        match solve(arena, &abstracted, &remaining.with_lazy_bv(false))? {
             CheckResult::Unsat => {
                 return Ok(outcome(CheckResult::Unsat, &ops, &refined, round));
             }
@@ -157,20 +213,25 @@ pub fn solve_lazy_bv_abstraction(
             CheckResult::Sat(model) => {
                 let assignment = model.to_assignment();
                 if replay_holds(arena, assertions, &assignment)? {
-                    let restricted = restrict_model(arena, &model);
+                    let restricted = restrict_model(&hidden, model);
                     return Ok(outcome(CheckResult::Sat(restricted), &ops, &refined, round));
                 }
                 // Spurious: refine every unrefined op whose abstraction value
                 // disagrees with its real result under this model.
                 let mut progressed = false;
                 for &op_term in &ops {
-                    if refined.contains(&op_term) {
+                    if expired(deadline) {
+                        return Ok(timeout(ops.len(), refined.len(), round));
+                    }
+                    if refined.contains_key(&op_term) {
                         continue;
                     }
                     let fresh_value = model.get(fresh_sym[&op_term]);
                     let real_value = eval(arena, op_term, &assignment)?;
                     if fresh_value.as_ref() != Some(&real_value) {
-                        refined.insert(op_term);
+                        let definition =
+                            exact_definition(arena, op_term, &replacements, &mut memo)?;
+                        refined.insert(op_term, definition);
                         progressed = true;
                     }
                 }
@@ -198,10 +259,28 @@ pub fn solve_lazy_bv_abstraction(
     ))
 }
 
+fn abstraction_symbol(
+    arena: &mut TermArena,
+    op_term: TermId,
+    source: &HashSet<TermId>,
+) -> Result<axeyum_ir::SymbolId, SolverError> {
+    let sort = arena.sort_of(op_term);
+    // Term identity is stable across calls in this arena. A caller can
+    // also supply an internal symbol, so avoid any alias with this DAG.
+    let mut name = format!("{FRESH_PREFIX}{}", op_term.index());
+    while let Some(id) = arena.find_internal_symbol(&name) {
+        if arena.symbol(id).1 == sort && !source.contains(&arena.var(id)) {
+            break;
+        }
+        name.push('_');
+    }
+    Ok(arena.declare_internal(&name, sort)?)
+}
+
 fn outcome(
     result: CheckResult,
     ops: &[TermId],
-    refined: &HashSet<TermId>,
+    refined: &HashMap<TermId, TermId>,
     rounds: usize,
 ) -> LazyBvOutcome {
     LazyBvOutcome {
@@ -212,31 +291,20 @@ fn outcome(
     }
 }
 
-/// The eager problem for one refinement round: the abstraction plus the exact
-/// `fresh == op(args…)` definition of every already-refined heavy op.
-fn round_constraints(
+/// Build once per refined operation. All rounds share the replacement map
+/// and its memo. Emit definitions in traversal order on every eager check.
+fn exact_definition(
     arena: &mut TermArena,
-    abstracted: &[TermId],
-    ops: &[TermId],
-    refined: &HashSet<TermId>,
+    op_term: TermId,
     replacements: &HashMap<TermId, TermId>,
-) -> Result<Vec<TermId>, SolverError> {
-    let mut constraints = abstracted.to_vec();
-    for &op_term in ops {
-        if !refined.contains(&op_term) {
-            continue;
-        }
-        let (op, args) = op_and_args(arena, op_term);
-        let mut rmemo: HashMap<TermId, TermId> = HashMap::new();
-        let mut abs_args = Vec::with_capacity(args.len());
-        for &arg in &args {
-            abs_args.push(replace_subterms(arena, arg, replacements, &mut rmemo)?);
-        }
-        let exact = rebuild_op(arena, op, &abs_args)?;
-        let fresh = replacements[&op_term];
-        constraints.push(arena.eq(fresh, exact)?);
+    memo: &mut HashMap<TermId, TermId>,
+) -> Result<TermId, SolverError> {
+    let (op, mut args) = op_and_args(arena, op_term);
+    for arg in &mut args {
+        *arg = replace_subterms(arena, *arg, replacements, memo)?;
     }
-    Ok(constraints)
+    let exact = rebuild_op(arena, op, &args)?;
+    Ok(arena.eq(replacements[&op_term], exact)?)
 }
 
 /// Whether `op` is a heavy gadget worth abstracting. `include_ite` extends the
@@ -254,14 +322,18 @@ fn is_heavy(op: Op, include_ite: bool) -> bool {
 /// low-memory abstraction strategy. (`ite` is never counted here: it is the
 /// opt-in experimental extension, not an auto-selection trigger.)
 pub(crate) fn has_heavy_ops(arena: &TermArena, assertions: &[TermId]) -> bool {
-    !collect_heavy_ops(arena, assertions, false).is_empty()
+    !collect_heavy_ops(arena, assertions, false).0.is_empty()
 }
 
 /// Distinct heavy-op subterms in `assertions`, in deterministic first-seen order.
 /// Only BV-sorted terms are abstracted (a fresh BV variable stands in for them);
 /// this also keeps `ite` abstraction to the bit-vector branches, never Boolean
 /// `ite` (whose blasting is already cheap).
-fn collect_heavy_ops(arena: &TermArena, assertions: &[TermId], include_ite: bool) -> Vec<TermId> {
+fn collect_heavy_ops(
+    arena: &TermArena,
+    assertions: &[TermId],
+    include_ite: bool,
+) -> (Vec<TermId>, HashSet<TermId>) {
     let mut seen: HashSet<TermId> = HashSet::new();
     let mut ops = Vec::new();
     let mut stack: Vec<TermId> = assertions.iter().rev().copied().collect();
@@ -278,7 +350,7 @@ fn collect_heavy_ops(arena: &TermArena, assertions: &[TermId], include_ite: bool
             }
         }
     }
-    ops
+    (ops, seen)
 }
 
 /// The operator and operands of an abstractable heavy-op term (binary for the
@@ -319,20 +391,11 @@ fn replay_holds(
     Ok(true)
 }
 
-/// Copies `model` without the internal `!lazy_op_*` abstraction variables.
-///
-/// Roadmap 2.11. `replay_holds` above checks the ORIGINAL assertions against
-/// `model.to_assignment()` — the full inner model — and this then emitted a
-/// narrower one: the rebuild carried entries and functions and dropped
-/// `real_div_zero`, `uninterpreted_cardinalities` and the quantified sat
-/// certificates. The last two are invisible to a re-replay through
-/// `to_assignment`, so this narrows through `Model::retain_symbols`, which
-/// cannot drop a component, rather than adding a guard that could not fail on
-/// them.
-fn restrict_model(arena: &TermArena, model: &Model) -> Model {
-    let mut out = model.clone();
-    out.retain_symbols(|symbol| !arena.symbol(symbol).0.starts_with(FRESH_PREFIX));
-    out
+/// Remove only abstraction IDs disjoint from the source DAG. Narrow in
+/// place so certificates and carrier sizes invisible to replay survive.
+fn restrict_model(hidden: &HashSet<axeyum_ir::SymbolId>, mut model: Model) -> Model {
+    model.retain_symbols(|symbol| !hidden.contains(&symbol));
+    model
 }
 
 /// A [`SolverBackend`] that decides via the P2.1 lazy abstraction-refinement
@@ -384,6 +447,8 @@ impl SolverBackend for LazyBvBackend {
         assertions: &[TermId],
         config: &SolverConfig,
     ) -> Result<CheckResult, SolverError> {
+        self.stats = None;
+        let start = Instant::now();
         // Clear the lazy flag on the inner config so the eager sub-solves inside
         // the strategy never re-enter the `auto::solve` lazy dispatch; carry the
         // backend's ite-abstraction choice (OR'd with whatever the config asked).
@@ -393,6 +458,7 @@ impl SolverBackend for LazyBvBackend {
             .with_lazy_bv_abstract_ite(self.abstract_ite || config.lazy_bv_abstract_ite);
         let outcome = check_lazy_bv_abstraction_ro(arena, assertions, &inner)?;
         let mut stats = SolveStats {
+            solve: start.elapsed(),
             assertion_count: usize_to_u64(assertions.len()),
             ..SolveStats::default()
         };
@@ -478,7 +544,7 @@ mod sound2_narrowing_site_tests {
             },
         });
 
-        let restricted = restrict_model(&arena, &inner);
+        let restricted = restrict_model(&[fresh].into_iter().collect(), inner);
 
         // The abstraction variable is the only thing that may be gone.
         assert_eq!(restricted.get(fresh), None, "the `!lazy_op_` variable");

@@ -2878,8 +2878,7 @@ fn solve_inner(
     // abstraction solves run with the flag cleared so this hook is not re-entered,
     // and it is a safe no-op (just the heavy-op scan) when none are present.
     if config.lazy_bv && !has_quantifier(arena, assertions) {
-        let inner = config.clone().with_lazy_bv(false);
-        let result = crate::lazy_bv::solve_lazy_bv_abstraction(arena, assertions, &inner)
+        let result = crate::lazy_bv::solve_until(arena, assertions, config, deadline)
             .map_err(DispatchError::ladder)?
             .result;
         if is_quantified {

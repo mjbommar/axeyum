@@ -328,3 +328,73 @@ fn lazy_ite_sat_agrees_with_eager() {
         lazy.result
     );
 }
+
+fn check_square(arena: &mut TermArena, name: &str, width: u32) {
+    let symbol = arena.declare(name, Sort::BitVec(width)).unwrap();
+    let input = arena.var(symbol);
+    let three = arena.bv_const(width, 3).unwrap();
+    let nine = arena.bv_const(width, 9).unwrap();
+    let square = arena.bv_mul(input, input).unwrap();
+    let roots = [
+        arena.eq(input, three).unwrap(),
+        arena.eq(square, nine).unwrap(),
+    ];
+    let outcome =
+        axeyum_solver::solve_lazy_bv_abstraction(arena, &roots, &SolverConfig::default()).unwrap();
+    let CheckResult::Sat(model) = outcome.result else {
+        panic!("expected square witness")
+    };
+    assert!(model.get(symbol).is_some());
+    assert!(axeyum_solver::check_model(arena, &roots, &model).unwrap());
+}
+
+#[test]
+fn lazy_projection_preserves_user_names() {
+    check_square(&mut TermArena::new(), "!lazy_op_0", 8);
+}
+
+#[test]
+fn lazy_reuses_arena_across_widths() {
+    let mut arena = TermArena::new();
+    check_square(&mut arena, "byte", 8);
+    check_square(&mut arena, "word", 16);
+}
+
+#[test]
+fn probe_backends_clear_stats_after_invalid_input() {
+    use axeyum_solver::{PblsBackend, SolverError, UnknownKind};
+    let mut arena = TermArena::new();
+    let input = arena.bv_const(8, 2).unwrap();
+    let root = arena.eq(input, input).unwrap();
+    let config = SolverConfig::default().with_timeout(std::time::Duration::ZERO);
+    let mut lazy = LazyBvBackend::new();
+    let mut local = PblsBackend::new();
+    for backend in [&mut lazy as &mut dyn SolverBackend, &mut local] {
+        let result = backend.check(&arena, &[root], &config).unwrap();
+        assert!(
+            matches!(result, CheckResult::Unknown(reason) if reason.kind == UnknownKind::Timeout)
+        );
+        assert_eq!(backend.last_stats().unwrap().assertion_count, 1);
+        assert!(
+            matches!(backend.check(&arena, &[input], &SolverConfig::default()), Err(SolverError::NonBooleanAssertion(term)) if term == input)
+        );
+        assert!(backend.last_stats().is_none());
+    }
+}
+
+#[test]
+fn lazy_square_with_hidden_operand_and_direct_flag() {
+    let mut arena = TermArena::new();
+    let symbol = arena.declare("x", Sort::BitVec(8)).unwrap();
+    let input = arena.var(symbol);
+    let nine = arena.bv_const(8, 9).unwrap();
+    let square = arena.bv_mul(input, input).unwrap();
+    let root = arena.eq(square, nine).unwrap();
+    let config = SolverConfig::default().with_lazy_bv(true);
+    let outcome = axeyum_solver::solve_lazy_bv_abstraction(&mut arena, &[root], &config).unwrap();
+    let CheckResult::Sat(model) = outcome.result else {
+        panic!("expected square witness")
+    };
+    assert!(axeyum_solver::check_model(&arena, &[root], &model).unwrap());
+    assert_eq!(outcome.ops_refined, 1);
+}

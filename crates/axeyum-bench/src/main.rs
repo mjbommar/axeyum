@@ -2006,6 +2006,7 @@ mod run {
             assertions: &[TermId],
             config: &SolverConfig,
         ) -> Result<CheckResult, SolverError> {
+            self.stats = None;
             let mut owned = arena.clone();
             let mut solver = IncrementalBvSolver::with_config(config.clone());
             let translate_start = Instant::now();
@@ -2072,6 +2073,7 @@ mod run {
             assertions: &[TermId],
             config: &SolverConfig,
         ) -> Result<CheckResult, SolverError> {
+            self.stats = None;
             let mut raw_config = config.clone();
             raw_config.preprocess = false;
             let mut solver = IncrementalBvSolver::with_config_and_profiling(raw_config);
@@ -2307,6 +2309,14 @@ mod run {
         }
     }
 
+    fn isolate_solve(
+        run: impl FnOnce() -> Result<CheckResult, SolverError>,
+    ) -> Result<CheckResult, SolverError> {
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(run)).unwrap_or_else(|_| {
+            Err(SolverError::Backend("solve panicked on this instance".to_owned()))
+        })
+    }
+
     impl SolverBackend for CheckAutoBackend {
         fn capabilities(&self) -> Capabilities {
             Capabilities {
@@ -2329,26 +2339,9 @@ mod run {
             // for model replay against the caller's original arena.
             let mut owned = arena.clone();
             let start = Instant::now();
-            // `solve` (and the `check_auto` it delegates to for QF queries) is
-            // reached through engines that still panic (rather than
-            // returning a first-class `unknown`) on a few corners of their accepted
-            // fragment — a measurement harness must not let one such instance abort
-            // the whole rayon batch and lose every other verdict. Isolate the call:
-            // a panic becomes a per-instance `Unsupported` (recorded as
-            // `unsupported`, never a fabricated `sat`/`unsat`), so the run stays
-            // soundness-clean and completes. `owned`, `assertions`, and `config` are
-            // not observed after a panic (the clone is dropped), so asserting
-            // unwind-safety is correct.
-            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                solve(&mut owned, assertions, config)
-            }))
-            .unwrap_or_else(|_| {
-                Err(SolverError::Unsupported(
-                    "solve panicked on this instance (engine-internal); recorded \
-                     as unsupported rather than crashing the batch or fabricating a verdict"
-                        .to_owned(),
-                ))
-            });
+            // Drop the private arena after any unwind. Count internal failures
+            // separately from valid queries outside the supported fragment.
+            let result = isolate_solve(|| solve(&mut owned, assertions, config));
             let elapsed = start.elapsed();
             let mut stats = SolveStats::default();
             stats.solve = elapsed;
@@ -7948,6 +7941,34 @@ mod run {
 
         use super::*;
 
+        #[test]
+        fn caught_panics_count_as_solver_errors() {
+            let arena = TermArena::new();
+            let classify = |result| {
+                classify_result(result, &arena, &[], ReplayFailurePolicy::SoundnessAlarm, None).0
+            };
+            let failure = isolate_solve(|| panic!("controlled solver panic"));
+            assert_eq!(classify(failure), "solver-error");
+            let decline = isolate_solve(|| Err(SolverError::Unsupported("unsupported".to_owned())));
+            assert_eq!(classify(decline), "unsupported");
+        }
+
+        #[test]
+        fn incremental_stats_are_scoped_to_one_check() {
+            let mut arena = TermArena::new();
+            let x = arena.bv_var("x", 8).unwrap();
+            let root = arena.eq(x, x).unwrap();
+            let mut batch = IncrementalBvBatchBackend::new();
+            let mut raw = IncrementalBvRawProfileBackend::new();
+            let config = SolverConfig::default();
+            for backend in [&mut batch as &mut dyn SolverBackend, &mut raw] {
+                backend.check(&arena, &[root], &config).unwrap();
+                assert!(backend.last_stats().is_some());
+                assert!(backend.check(&arena, &[x], &config).is_err());
+                assert!(backend.last_stats().is_none());
+            }
+        }
+
         fn micro_corpus_root() -> PathBuf {
             PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../corpus/micro")
         }
@@ -8943,10 +8964,21 @@ mod run {
         fn determinism_profile_reports_the_options_backends_actually_consume() {
             let record = determinism_record();
             assert_eq!(record["profile"], json!(DETERMINISM_PROFILE));
-            assert_eq!(record["sat_bv"]["random_seed"], json!(91_648_253.0));
-            assert_eq!(record["sat_bv"]["random_var_freq"], json!(0.0));
-            assert_eq!(record["sat_bv"]["random_polarity"], json!(false));
-            assert_eq!(record["sat_bv"]["random_initial_activity"], json!(false));
+            let sat = &record["sat_bv"];
+            assert_eq!(sat["engine"], json!("axeyum-native-cdcl-v1"));
+            assert_eq!(
+                sat["randomness"],
+                json!("none: no random seed, no random branching, no randomized initial activity")
+            );
+            assert!(sat["restart_schedule"].as_str().unwrap().starts_with("Luby"));
+            for retired in [
+                "random_seed",
+                "random_var_freq",
+                "random_polarity",
+                "random_initial_activity",
+            ] {
+                assert!(sat.get(retired).is_none());
+            }
             #[cfg(feature = "z3")]
             {
                 assert_eq!(

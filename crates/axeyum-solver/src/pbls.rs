@@ -1211,8 +1211,7 @@ fn past(deadline: Option<Instant>) -> bool {
 ///
 /// # Errors
 ///
-/// Does not currently return [`SolverError`]; the signature matches the solver
-/// family for uniformity.
+/// Returns [`SolverError::NonBooleanAssertion`] for a non-Boolean root.
 pub fn solve_local_search(
     arena: &TermArena,
     assertions: &[TermId],
@@ -1220,17 +1219,26 @@ pub fn solve_local_search(
 ) -> Result<LocalSearchOutcome, SolverError> {
     let deadline = config.timeout.and_then(|t| Instant::now().checked_add(t));
 
-    let unknown = |reason: &str, flips, restarts| LocalSearchOutcome {
+    for &term in assertions {
+        if arena.sort_of(term) != Sort::Bool {
+            return Err(SolverError::NonBooleanAssertion(term));
+        }
+    }
+    let unknown = |kind, reason: &str, flips, restarts| LocalSearchOutcome {
         result: CheckResult::Unknown(UnknownReason {
-            kind: UnknownKind::Incomplete,
+            kind,
             detail: format!("local search: {reason}"),
         }),
         flips,
         restarts,
     };
 
+    if past(deadline) {
+        return Ok(unknown(UnknownKind::Timeout, "timeout", 0, 0));
+    }
     let Some(vars) = collect_vars(arena, assertions) else {
         return Ok(unknown(
+            UnknownKind::Incomplete,
             "query has a sort local search cannot evaluate",
             0,
             0,
@@ -1255,6 +1263,7 @@ pub fn solve_local_search(
         .any(|&t| eval_bool(arena, t, &probe).is_none())
     {
         return Ok(unknown(
+            UnknownKind::Incomplete,
             "query has a construct the evaluator cannot reduce",
             0,
             0,
@@ -1280,7 +1289,7 @@ pub fn solve_local_search(
         search.recompute();
         for _ in 0..max_flips {
             if past(deadline) {
-                return Ok(unknown("timeout", flips, restart));
+                return Ok(unknown(UnknownKind::Timeout, "timeout", flips, restart));
             }
             if search.total_cost == 0 && search.all_satisfied() {
                 return Ok(LocalSearchOutcome {
@@ -1295,7 +1304,12 @@ pub fn solve_local_search(
             }
         }
     }
-    Ok(unknown("flip/restart budget exhausted", flips, max_tries))
+    Ok(unknown(
+        UnknownKind::Incomplete,
+        "flip/restart budget exhausted",
+        flips,
+        max_tries,
+    ))
 }
 
 /// Collects (deduplicated, by membership) the indices into `vars` of the
@@ -1358,8 +1372,14 @@ impl SolverBackend for PblsBackend {
         assertions: &[TermId],
         config: &SolverConfig,
     ) -> Result<CheckResult, SolverError> {
+        self.stats = None;
+        let start = Instant::now();
         let outcome = solve_local_search(arena, assertions, config)?;
-        let mut stats = SolveStats::default();
+        let mut stats = SolveStats {
+            solve: start.elapsed(),
+            assertion_count: u64::try_from(assertions.len()).unwrap_or(u64::MAX),
+            ..SolveStats::default()
+        };
         stats
             .backend
             .push(("pbls_flips".to_owned(), count_f64(outcome.flips)));
@@ -1393,6 +1413,7 @@ mod tests {
         let CheckResult::Unknown(reason) = outcome.result else {
             panic!("contradiction must not produce a local-search model");
         };
+        assert_eq!(reason.kind, UnknownKind::Timeout);
         assert_eq!(reason.detail, "local search: timeout");
         assert_eq!(outcome.flips, 0);
         assert_eq!(outcome.restarts, 0);
