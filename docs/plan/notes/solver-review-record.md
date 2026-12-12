@@ -1788,3 +1788,10 @@ fell from about 1.707 s to 1.001 s. At 3,000 ms they fell from about
 uncertified UNSAT. This comparison concerns the quantified retry on
 one input. The separate Lean reconstruction costs remain.
 See the [raw pairs](../../../bench-results/solver-review-c/joint/stack-abc-evidence/induction-budget-abis.tsv).
+
+The [88-report repeat at `09796a472`](../../../bench-results/solver-review-c/joint/stack-abc-evidence/retry-unsat.jsonl)
+preserved every report kind, fresh verification status, changed
+source rejection status and proof export status. The validation
+summary still reports 73 verified, eight unfaithful and seven bare
+UNSAT results, with 19 exports. The 33 clausal controls in that
+summary are the previous exact-subject run.
