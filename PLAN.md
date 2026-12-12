@@ -122,7 +122,9 @@ promoted components without narrowing. ADR5740. Focused10 and full76/FP Clippy
 PASS. Binding305/Clippy PASS; compiled populations and2449 source hashes audited. Added67 shared
 runtime assertions; JavaScript syntax PASS. Prospective combined29345 (29278+67),
 UI430. Validation ff58de:release57652/debug44328 builds running; runtime authority
-30 files fixed before execution. No rational-conversion WASM claim; control next.
+30 files fixed before execution. Debug build/target Clippy and focused67 PASS;
+full debug28893 live. Focused10 baseline and isolated route-removal death1,
+independent edit/log/population audit PASS. Full portable validation pending.
 Peak/output precision, normalization, invalid inputs and original replay tested.
 
 Frozen efede integer frame:FP75/binding303/Clippy PASS; compiled/listed/executed

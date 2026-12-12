@@ -1839,3 +1839,16 @@ fast-forwarded after prior frame jobs were terminal. New release57652 and
 debug44328 builds running. Preexecution authority has30 runtime/UI sources and
 29345 prospective assertions,UI430. Merge hygiene27564 running. No actual
 rational-conversion WASM runtime pass claimed.
+
+### Rational focused WASM and isolated control passed
+
+Debug44328 build/target Clippy terminal0. Focused8870 terminal0 with67 assertions
+on actual debug WASM; source/raw hashes checked. Full debug28893 started under
+the package-validation lock, with the measured integer release as restoration
+source. Release57652 remains live. Control8415 terminal0:focused10 baseline,
+removing the promoted rounding route kills exactly promoted_rationals_round_to_fp_
+without_narrowing. Independent audit verified exact edit, four command exits,
+log hashes and both ten-test populations. Receipts use
+/var/tmp/axeyum-wasm-fp-rational-controls-v1 prefix. This is not a full76 mutant
+run. Merge hygiene27564 available checks PASS; aggregate exit2 is pinned recount
+no-subject, with unavailable duplicate/projection checks still unverified.
