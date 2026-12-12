@@ -325,3 +325,114 @@ Validation included 404 parser tests, 26 matching solver library tests,
 `model_preference_2140`, four binding tests and 74 Python tests. The
 new cases cover plain and assuming checks, both typed output helpers,
 all preferences, definitions and fresh checks after stale requests.
+
+## Invalid cores after bounded minimization
+
+At `ab360f7e6` this query returned UNSAT and the singleton core `big`.
+
+```smt2
+(set-option :produce-unsat-cores true)
+(set-logic QF_SLIA)
+(declare-const s String)
+(assert (! (= s "a") :named a))
+(assert (! (= s "bb") :named b))
+(assert (! (> (str.len s) 100) :named big))
+(check-sat)
+(get-unsat-core)
+```
+
+The conjunction is contradictory. The singleton has a model of length
+101. The negative control constructs that witness with Axeyum and
+checks the actual returned assignment against its assertions. The
+original implementation checked the full conjunction at the string gate
+and then deleted assertions using only the bounded encoding. Its final
+self-check repeated the same bounded question. **Quarantine prior bounded
+string core records until the selected subsets have been checked.** A
+correct verdict cannot confer evidence status on its explanation.
+
+[ADR-8447](../../research/09-decisions/adr-8447-source-core-confirmation.md)
+records the change at `12dd15c07`. The
+[release comparisons](../../../bench-results/solver-review-20261212/b/string-core.json.gz)
+include both Rust probes, driver, input strings and raw outputs. Link the
+probes with the corresponding release solver rlibs. Each query uses the
+same 3000 ms timeout. Vary the strict lower bound over 13, 100, 150, 254
+and the second string over b and bb. Use all six assertion orders. Every
+singleton is satisfiable and any distinct pair is contradictory. Of
+48 queries, 24 previously produced the invalid singleton and 24 produced
+pairs. All 48 now produce pairs. These are variants of one family.
+
+| Implementation and mode | Caller, control and representation | Cost, result and decision |
+|---|---|---|
+| `smtlib.rs`, `smtlib_core`, string gate active | Both the session and typed accessor confirm the whole set, each deletion and the final subset using the unbounded relaxation. An unknown seed activates only the relaxation. Unknown trials keep the candidate. | For n assertions, up to n+2 confirmations, each with up to three solves. One reusable term buffer, O(n²) copying in the worst case. Check cancellation and remaining wall time across trials. Decline on expiry. A single confirmation can still overrun the remaining time. |
+| Same entry, ordinary | Delegate to `auto.rs::unsat_core` and preserve its defensive re-solve. Typed indices for unnamed entries remain supported. Session output projects onto named labels. | Unnamed assertions and assumptions stay in the background. Unknown trials can leave redundant labels. Check resource use and minimality separately. |
+| `answer_get_proof` and `solve_smtlib_get_proof` | The last check index identifies its assumptions. Even a rechecked refutation using an assumption cannot answer a proof request for the permanent context. Reject before emission. | The session returns an error. The typed helper returns no proof. A later plain or empty-assumption check can authorize a proof. Typed proof and core requests now also reject stale checks. |
+
+The assumption control uses x greater than 5 and a temporary x below 3.
+Previously a proof was emitted and the session core included a synthetic
+name for the temporary assumption. Now the proof request fails, the core
+contains only the permanent assertion label, and the next plain check
+is SAT. Making the second constraint permanent restores a proof on
+both a plain check and an empty assumption check. The expired-budget
+control declines core production and a fresh configuration succeeds.
+All 183 tests across the four solver suites identified above passed.
+The rules for proof and core output are in
+[SMT-LIB 2.7 §4.2.7](https://smt-lib.org/papers/smt-lib-reference-v2.7-r2025-07-07.pdf#page=74).
+
+## Production session versus the proposed transcript contract
+
+The [prototype](../generated/smtlib-session-contract.md) had a stale
+source marker asserting silent pop underflow and another finding that
+overlooked the actual response enum. Updated the implementation findings
+and regenerated the report. No invariant, fixture or expected event
+changed. The reference state machine passes its 14 invariants and 20
+fixtures. That run alone exercises no production solver.
+
+The [production probe](../../../bench-results/solver-review-20261212/b/session-contract.json.gz)
+contains its Rust and Python sources, contract digest, translations,
+response categories and raw answers for `12dd15c07`. Compile the Rust
+probe against the wheel's release solver rlib as `/tmp/axe-contract`.
+The driver feeds every prefix to `solve_smtlib_session` twice. All 107
+prefix responses repeated byte-for-byte on this build. A prefix includes
+all previous commands, so a batch error is counted again on extensions.
+The checker detects changed response prefixes. No earlier responses
+changed on successful extensions.
+
+Only 106 abstract response points exist because the prototype terminates
+on exit before its final command. **62/106 matched in category and only
+2/20 fixtures matched all categories** (print-success-immediate and
+unsat-core-snapshot). The comparison ignores response channels, modes,
+payload identity and error text. It cannot certify conformance. It
+compares response counts, kind, echo text and assertion counts. Query
+IDs are placeholders. Abstract checks were concretized with simple
+formulas, including an extra false assertion for the changing verdict
+on an otherwise identical query. Unknown uses a zero timeout. All
+translations are archived.
+
+| Fixture | Matching points | Remaining discrepancy |
+|---|---:|---|
+| print-success-immediate | 3/3 | Channel and mode comparison open |
+| regular-channel-immediate | 2/3 | Channel option unsupported |
+| get-option-command-point | 2/4 | Unsupported reads |
+| default-declaration-scope | 2/7 | Missing acknowledgements and use after pop |
+| global-declaration-scope | 2/7 | Unsupported option and missing acknowledgements |
+| reset-assertions-default-scope | 2/5 | Name remains visible after reset |
+| reset-assertions-global-scope | 2/6 | Unsupported option and missing acknowledgements |
+| full-reset-epoch | 2/6 | Unsupported channel and batch rejection |
+| pop-underflow-atomic | 3/4 | Error reported, later success missing |
+| model-option-gate | 2/4 | Models enabled by default and info unsupported |
+| ordered-multi-query-snapshots | 8/12 | Four missing acknowledgements |
+| later-check-replaces-query | 6/7 | No proof for the concrete false assertion |
+| proof-after-assumptions | 4/6 | Assumption option and retrieval unsupported |
+| start-only-option-atomic | 2/4 | Option accepted after logic, model returned |
+| unknown-enters-sat-mode | 3/4 | No inspection model on unknown |
+| exit-terminates | 2/3 | Batch exit ignored |
+| unsupported-is-atomic | 2/4 | Batch rejection prevents continued execution |
+| assertion-snapshots | 6/7 | Assertion option unsupported |
+| unsat-core-snapshot | 5/5 | Label and source identity require separate checks |
+| duplicate-declaration-atomic | 2/5 | Duplicate accepted and acknowledgements missing |
+
+Keep the typed session, verdict-only helper and direct option accessor
+distinct in telemetry. In particular, an unsupported response, a batch
+failure and a silent command have different effects. Do not treat a
+missing model after unknown as a negative preference or fabricate an
+assignment to improve transcript agreement.
