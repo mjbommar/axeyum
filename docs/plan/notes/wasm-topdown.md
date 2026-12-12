@@ -1135,3 +1135,17 @@ every stage/log and web/local-package identity:
 `/var/tmp/axeyum-wasm-function-runtime-release-v2-independent-audit.json`.
 Scope is finite release function-wire coverage; debug profile, source function
 symbols, complete model/evidence projection and final broad integration remain.
+
+### Source function declarations, 2026-12-11
+
+New isolated worktree `wasm-source-functions-2026-12-11` at parentdd52fd4e3
+keeps the algebraic-model-wire source frozen for debug build1703. Added optional
+source-owned functions signatures with empty-list canonical omission, shared
+admitted signature import, native declaration/conflict checking, and stable
+request-local identity receipts. Two tests cover native alias identity, source
+binding/empty-list digest compatibility and conflicting signatures. Focused
+native build99353 is running with a fresh private cache; no pass claim.
+Application nodes, typed dependencies and complete model/replay remain next.
+Prepared debug runtime runner `/var/tmp/axeyum-wasm-function-runtime-debug-v1.py`
+checks the measured release package before temporary debug installation and
+restores release files in finally, including on failure; not executed yet.

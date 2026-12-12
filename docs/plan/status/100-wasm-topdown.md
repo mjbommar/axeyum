@@ -4,7 +4,8 @@
 
 **WIP, 2026-12-11.** Full migration across all27 provider roles remains active;
 no coverage percentage, deployment or completion claim.
-Active worktree: wasm-algebraic-model-wire-2026-12-11; product267e7a21e.
+Active worktree: wasm-source-functions-2026-12-11, parentdd52fd4e3.
+Frozen algebraic-model-wire product267e7a21e retains measured release coverage.
 Current function support: admitted Bool/BV/Int/Real table construction and lookup,
 exact numeric keys, independent root checks and bounded evaluator wiring.
 Query apply_function imports typed signatures/defaults/rows and evaluates with
@@ -26,7 +27,9 @@ Frozen aac broad frame:2011 full release solver tests and workspace build PASS;
 workspace kernel809272 remains live. This old frame does not validate current
 IR changes. Whole workspace/frontdoor/frontier/repaired-predicate/ledger gates
 remain incomplete; main2bc aggregate failed ledger replay.
-Next: debug refresh, typed source functions and complete function model replay;
+Source signature declarations now use native identity/conflict checks and enter
+source digests; native build99353 pending. Frozen debug build1703 live.
+Next: debug runtime, application nodes and complete function model replay;
 remaining sorts/aggregate congruence, rewrites/lowering, kernel APIs, CAS parity,
 consumers/search, final-source broad gates and integration. No observed wrong-
 verdict or invalid-certificate claim.

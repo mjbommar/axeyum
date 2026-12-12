@@ -2,7 +2,7 @@
 use super::*;
 use axeyum_ir::poly_big::admitted::{Budget, Error, Limits};
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub(super) enum ScalarSort {
     Bool,
@@ -37,6 +37,46 @@ pub(super) struct Interpretation {
     default: Literal,
     #[serde(default)]
     entries: Vec<Row>,
+}
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Declaration {
+    name: String,
+    params: Vec<ScalarSort>,
+    result: ScalarSort,
+}
+/// Declare source-owned signatures through the native arena's conflict checks.
+pub(super) fn declare(
+    declarations: &[Declaration],
+    arena: &mut TermArena,
+    budget: &mut Budget,
+) -> Result<Vec<axeyum_ir::FuncId>, Failure> {
+    if declarations.len() > MAX_NODES {
+        return Err(Failure::Resource("function_declaration_count_limit"));
+    }
+    charge(declarations.len(), budget)?;
+    let mut slots = 0usize;
+    for declaration in declarations {
+        name(&declaration.name)?;
+        slots = slots
+            .checked_add(declaration.params.len().saturating_add(1))
+            .ok_or(Failure::Resource("function_signature_count_limit"))?;
+        if slots > MAX_NODES {
+            return Err(Failure::Resource("function_signature_count_limit"));
+        }
+    }
+    charge(slots, budget)?;
+    let mut functions = Vec::with_capacity(declarations.len());
+    for declaration in declarations {
+        let params = declaration
+            .params
+            .iter()
+            .map(ScalarSort::native)
+            .collect::<Result<Vec<_>, _>>()?;
+        let result = declaration.result.native()?;
+        functions.push(arena.declare_fun(&declaration.name, &params, result)?);
+    }
+    Ok(functions)
 }
 fn charge(count: usize, budget: &mut Budget) -> Result<(), Failure> {
     let count = u64::try_from(count).map_err(|_| Failure::Resource("function_storage_limit"))?;
@@ -227,5 +267,41 @@ mod tests {
             apply_in(interpretation, arguments, &mut budget),
             Err(Failure::Resource("function_admission_limit"))
         ));
+    }
+}
+
+#[cfg(test)]
+mod declaration_tests {
+    use super::*;
+    fn call(value: Value) -> Value {
+        serde_json::from_str(&query_json(&value.to_string())).unwrap()
+    }
+    #[test]
+    fn source_declarations_share_native_identity_and_bind_source_digest() {
+        let source = json!({"nodes":[{"op":"bool","value":true}],"assertions":[{"node":0}]});
+        let plain = call(json!({"op":"plan","source":source}));
+        let mut empty = source.clone();
+        empty["functions"] = json!([]);
+        assert_eq!(
+            call(json!({"op":"plan","source":empty}))["source_sha256"],
+            plain["source_sha256"]
+        );
+        let mut declared = source;
+        let signature = json!({"name":"f","params":[{"kind":"real"}],"result":{"kind":"bool"}});
+        declared["functions"] = json!([signature, signature]);
+        let result = call(json!({"op":"plan","source":declared}));
+        assert_eq!(result["status"], "ok");
+        assert_eq!(result["function_declarations"], json!([0, 0]));
+        assert_eq!(result["native_functions"], 1);
+        assert_ne!(result["source_sha256"], plain["source_sha256"]);
+    }
+    #[test]
+    fn conflicting_source_signatures_are_rejected_by_native_arena() {
+        let result = call(json!({"op":"plan","source":{"nodes":[],"functions":[
+            {"name":"f","params":[],"result":{"kind":"bool"}},
+            {"name":"f","params":[],"result":{"kind":"integer"}}
+        ]}}));
+        assert_eq!(result["status"], "error");
+        assert!(result["detail"].as_str().unwrap().contains('f'));
     }
 }

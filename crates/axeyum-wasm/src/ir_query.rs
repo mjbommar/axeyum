@@ -19,6 +19,8 @@ const MAX_QUERY_WORK: u64 = 100_000_000;
 #[serde(deny_unknown_fields)]
 struct Source {
     nodes: Vec<Node>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    functions: Vec<function::Declaration>,
     #[serde(default)]
     scopes: Vec<Scope>,
     #[serde(default)]
@@ -591,7 +593,8 @@ fn execute_in(
     if work > MAX_QUERY_WORK {
         return Err(Failure::Resource("query_work_limit"));
     }
-    let dag = construct(&nodes)?;
+    let mut dag = construct(&nodes)?;
+    let declared_functions = function::declare(&source.functions, &mut dag.arena, allowance)?;
     let mut builder = Query::builder(&dag.arena);
     let mut scopes = vec![ROOT_SCOPE];
     for scope in &source.scopes {
@@ -623,6 +626,13 @@ fn execute_in(
         Policy::Exact { .. } => query.slice_exact_targets(&dag.arena, &targets),
     };
     let mut result = json!({"status":"ok","source_sha256":digest,"plan":plan_json(&source,&dag,&query,&plan)?,"native_nodes":dag.arena.len(),"work_estimate":work.to_string(),"deferred_algebraic_nodes":assigned.as_ref().map_or(0,|(_,flags)|flags.iter().filter(|flag|**flag).count()),"assurance":"native_query_planning"});
+    result["function_declarations"] = json!(
+        declared_functions
+            .iter()
+            .map(|id| id.index())
+            .collect::<Vec<_>>()
+    );
+    result["native_functions"] = json!(dag.arena.functions().count());
     if let Some(options) = search {
         return solve::run(source, policy, dag, query, plan, result, options, allowance);
     }

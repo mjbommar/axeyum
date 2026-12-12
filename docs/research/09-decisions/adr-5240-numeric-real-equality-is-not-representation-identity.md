@@ -145,3 +145,11 @@ function declarations and solver model projection remain separate obligations.
 accounting to binding layers. It delegates to the evaluator's existing admission
 implementation; callers charge before boundary copies and formatting. It does
 not relax limits, reset usage, or claim a hard allocation/deadline guarantee.
+
+Structured query sources may carry a `functions` signature list. Empty lists
+are omitted from canonical serialization to preserve prior source digests.
+Nonempty signatures are source-owned, bounded and declared through the native
+arena, which shares same-name/same-signature identities and rejects conflicts.
+Planning reports declaration-to-native identity mapping. This declaration stage
+does not yet supply application nodes or interpretation completeness; those
+remain required before claiming structured function-model replay.
