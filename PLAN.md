@@ -122,7 +122,8 @@ precision is separate from output precision; node/depth reservations precede
 construction. ADR5540 records contracts. Focused7/FP Clippy and full FP73 PASS.
 Binding300 tests/Clippy PASS, including405 structural format-pair/mode cases,
 exact bits, verified/rejected original replay and declines. Compiled populations
-73/300 independently audited. No conversion WASM claim. Remainder/integer/Real/min-max still open.
+73/300 audited. Focused7 baseline; each of2 isolated guard edits kills1 intended
+test; exact source edits/log hashes/populations audited. No conversion WASM claim. Remainder/integer/Real/min-max still open.
 Frozen40d/c9 arithmetic frame:71 FP/296 binding tests/all-target Clippy PASS;
 independent compiled population/source audit PASS. Two isolated rounding edits
 each kill exactly1 intended test within baseline5; exact-edit/log audits PASS.
@@ -140,7 +141,7 @@ Frozen aac baseline:2011 full solver tests/workspace build PASS; kernel2654
 PASS/1 ignored (25322.17s). Workspace terminal FAIL:solver2010 pass/1 timeout-budget failure.
 Workspace/frontdoor/frontier/ledger/final-source gates incomplete; main ledger
 replay failed. Historical gates do not validate current code.
-Conversion runtime55 cases syntax PASS; validation ff be61; both builds/isolated controls live.
+Conversion runtime55 cases syntax PASS; validation ff be61; debug build/target Clippy PASS; release build live.
 Next: conversion/controls/runtime; remaining FP and sorts, rewrites/lifting,
 kernel/CAS/consumers and final integration. [Evidence](docs/plan/notes/wasm-topdown.md).
 

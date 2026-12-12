@@ -1678,3 +1678,16 @@ skips remain explicitly unverified.
 Conversion release build5070, debug build73242 and isolated controls34333 were
 confirmed live. The controls use scratch copies, seven focused native baseline
 tests and two separate guard edits; their outcomes remain pending.
+
+### Conversion controls audited; debug target built
+
+Controls34333 terminal PASS: baseline7, each of two isolated edits kills exactly
+one intended new conversion test. Independent audit verified source edits from
+immutable be61e6f42, six command exits [0,0,0,101,0,101], log hashes and executed
+seven-test populations. Receipts: /var/tmp/axeyum-wasm-fp-conversion-controls-v1-
+receipt.json and -independent-audit.json. This is not a full73 mutant run.
+
+Debug build73242 terminal0: actual wasm32 build and target Clippy PASS. Release
+5070 remains live. Focused debug runtime86664 started for the55 conversion
+assertions using separately generated glue and source/artifact hash checks;
+outcome pending. Full Node/Chromium/UI runtime remains separate.
