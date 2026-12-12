@@ -1121,3 +1121,17 @@ single edit, checked all four command/log hashes/exits and distinct test names:
 Source remains unchanged. Target Clippy49737 is queued behind release build50693
 using Cargo's target-directory lock; neither is restarted. Runtime is still
 pending that successful build. Old kernel809272 remains live (3h28 last poll).
+
+Corrected actual release WASM build50693 and target Clippy49737 both terminated0.
+Refreshed source verification matches all2446 product files in v2 snapshot.
+Fresh runtime runner10320 terminated0:22124 Node checks,22124 Chromium checks,
+430playground checks. New function cases execute actual WASM in both runtimes;
+prior22087 assertions remain included, with the query capability expectation
+updated for apply_function. The runner retained raw/glue artifacts and installed
+the measured release package locally. No push/deploy occurred. Receipt:
+`/var/tmp/axeyum-wasm-function-runtime-release-v2-receipt.json`.
+Independent audit rechecked product/runtime source hashes, retained raw artifact,
+every stage/log and web/local-package identity:
+`/var/tmp/axeyum-wasm-function-runtime-release-v2-independent-audit.json`.
+Scope is finite release function-wire coverage; debug profile, source function
+symbols, complete model/evidence projection and final broad integration remain.

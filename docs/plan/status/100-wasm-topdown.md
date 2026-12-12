@@ -4,36 +4,30 @@
 
 **WIP, 2026-12-11.** Full migration across all27 provider roles remains active;
 no coverage percentage, deployment or completion claim.
-Active worktree: wasm-algebraic-model-wire-2026-12-11; code39134e0f8.
-Current scalar-function provider: admitted Bool/BV/Int/Real lookup, exact numeric
-keys, independent root typing, encoded storage/result-copy admission and bounded
-evaluator wiring. Native IR150unit/existing120integration/query10 PASS; five
-function integration tests/native Clippy PASS. Actual wasm32 IR/query release
-build/Clippy PASS. Comparison-error suppression kills exactly one of five tests;
-independent source/log/population audit PASS. Checked table construction now validates all rows and normalizes numeric
-aliases/defaults; IR/query287 tests+5doctests, native/target Clippy and wasm32
-release build PASS. One isolated row-typing control kills exactly one of seven
-tests. New apply_function wire imports typed tables and evaluates under one
-allowance; native2185 failed private budget access; public admit_boundary added.
-Native focused3/full binding269/scalar-function8 PASS. All-target native Clippy PASS; native269 population independently
-reconciled with retained binary. Boundary precision control: exactly1/8
-tests fails; independent audit PASS. wasm32 build50693/target Clippy49737 live. Old wasm32 build17145 failed stale metadata. Shared runtime
-cases add37 assertions (expected22124 total); syntax checked, not run. Source-level declarations
-and solver function-model projection remain next. Other domains explicitly decline.
-This IR increment has not yet received full binding/package/browser gates.
-Prior algebraic-model code6d87: native binding266/Clippy PASS; actual debug and
-release wasm32 binding builds/Clippy PASS. Each profile:22087 Node checks,
-22087 Chromium checks and430UI PASS. Release artifact/bindings are byte-identical
-after test-only corrections; evidence transfer audited. Debug UI restores the
-measured release package. Three isolated model-resource guards each kill one
-intended test among two; combined independent audit PASS. Failures retained; these metrics predate current IR changes.
-Limits are logical, not hard heap/time bounds; finite tests are not proofs.
+Active worktree: wasm-algebraic-model-wire-2026-12-11; product267e7a21e.
+Current function support: admitted Bool/BV/Int/Real table construction and lookup,
+exact numeric keys, independent root checks and bounded evaluator wiring.
+Query apply_function imports typed signatures/defaults/rows and evaluates with
+one allowance through exact projection. Source declarations and solver function
+models remain pending. Public admit_boundary shares numeric budget accounting.
+Native full binding269/scalar-function8/all-target Clippy PASS; native269 test
+population independently reconciled with a retained binary. Actual release
+wasm32 binding build and target Clippy PASS. Fresh release22124 Node checks,
+22124 Chromium checks and430UI PASS; independent source/artifact/log/local-
+package audit PASS. Package is measured local release; nothing pushed/deployed.
+Boundary precision control kills exactly1/8 tests; exact edit/log/population
+audit PASS. Constructor row-typing control kills exactly1/7 tests. Original
+private-method/stale-metadata compile failures retained. Current debug-profile
+binding/runtime refresh remains pending. Earlier algebraic-model debug22087
+checks per runtime/430UI predate these function changes and do not validate them.
+Limits are cumulative logical allowances, not hard heap/time guarantees;
+finite tests are not universal soundness proofs or kernel theorem admission.
 Frozen aac broad frame:2011 full release solver tests and workspace build PASS;
-workspace kernel process809272 remains live. This older frame does not validate
-current IR changes. Whole workspace/frontdoor/frontier/repaired-predicate/ledger
-gates remain incomplete; main2bc aggregate failed ledger replay.
-Remaining: full typed model/evidence and all other sorts, aggregate/function
-congruence, rewrites/lowering, kernel APIs, CAS parity, consumers/search,
-current-source broad gates and integration. No observed wrong-verdict or
-invalid-certificate claim.
+workspace kernel809272 remains live. This old frame does not validate current
+IR changes. Whole workspace/frontdoor/frontier/repaired-predicate/ledger gates
+remain incomplete; main2bc aggregate failed ledger replay.
+Next: debug refresh, typed source functions and complete function model replay;
+remaining sorts/aggregate congruence, rewrites/lowering, kernel APIs, CAS parity,
+consumers/search, final-source broad gates and integration. No observed wrong-
+verdict or invalid-certificate claim.
 [Evidence and next contracts](../notes/wasm-topdown.md).
