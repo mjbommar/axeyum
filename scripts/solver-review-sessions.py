@@ -88,6 +88,9 @@ def check_contract():
     path = ROOT / "docs/plan/smtlib-session-contract-v1.json"
     archive = load_snapshot("session-contract")
     require(digest(path) == archive["contract_sha256"], "contract changed since observation")
+    # ADR-8449. Both start-mode commands now acknowledge the global option.
+    # Keep the archived Rust run immutable and require the exact two changes.
+    changes = {"global-declaration-scope[1]", "reset-assertions-global-scope[1]"}
     prefixes = compared = gaps = 0
     for row in contract_rows(json.loads(path.read_bytes()), archive):
         prior = []
@@ -105,12 +108,16 @@ def check_contract():
                 require(current[: len(prior)] == prior, f"prefix changed at {key}")
                 observed = ",".join(r[0] for r in current[len(prior) :]) or "none"
                 prior = current
-            require(
-                observed == baseline["response"], f"{key}: {observed} vs {baseline['response']}"
-            )
+            target = baseline["response"]
+            if key in changes:
+                require(target == "unsupported" and row["expected"][index] == "success", key)
+                changes.remove(key)
+                target = "success"
+            require(observed == target, f"{key}: {observed} vs {target}")
             if index < len(row["expected"]):
                 compared += 1
                 gaps += observed != row["expected"][index]
+    require(not changes, "missing option controls")
     require((prefixes, compared) == (107, 106), "incomplete prefix comparison")
     return prefixes, compared, gaps
 
@@ -156,7 +163,8 @@ def main():
         json.dumps(
             {
                 "extension_sha256": digest(Path(axeyum._native.__file__)),
-                "rust_prefix_matches": prefixes,
+                "checked_prefixes": prefixes,
+                "changed_from_archive": 2,
                 "prototype_points": compared,
                 "category_gaps": gaps,
                 "checked_string_cores": check_cores(),

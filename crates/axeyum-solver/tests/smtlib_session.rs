@@ -1141,3 +1141,26 @@ fn typed_evidence_requests_refuse_stale_checks_and_expired_string_budgets() {
             .is_some()
     );
 }
+
+#[test]
+fn global_definitions_are_acknowledged_and_remain_active() {
+    for close in ["(pop 1)", "(reset-assertions)"] {
+        let src = format!(
+            "(set-option :print-success true)(set-option :global-declarations true)
+             (set-option :print-success false)(set-logic QF_UF)
+             (push 1)(define-const p Bool false){close}(assert p)(check-sat)"
+        );
+        let replies = solve_smtlib_session(&src, &SolverConfig::default()).unwrap();
+        assert!(
+            matches!(
+                replies.as_slice(),
+                [
+                    SmtLibResponse::Success,
+                    SmtLibResponse::Success,
+                    SmtLibResponse::CheckSat(CheckResult::Unsat),
+                ]
+            ),
+            "{replies:?}"
+        );
+    }
+}
