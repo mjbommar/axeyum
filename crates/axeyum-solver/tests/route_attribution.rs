@@ -527,3 +527,45 @@ fn bounded_string_retries_do_not_credit_intermediate_decisions() {
             .any(|a| matches!(a.outcome, RouteOutcome::Decided(_)))
     );
 }
+
+#[test]
+fn non_string_decline_is_not_replayed_as_eight_string_attempts() {
+    let _guard = RouteAttributionGuard::enable();
+    let input = include_str!("../../../corpus/regression/uflia_induction/guarded_false_base.smt2");
+    let result = solve_smtlib(
+        input,
+        &SolverConfig::default().with_timeout(Duration::from_secs(1)),
+    )
+    .unwrap();
+    assert!(matches!(result.result, CheckResult::Unknown(_)));
+    let trace = last_route_attribution();
+    assert!(trace.attempts().iter().any(|a| a.route.starts_with("q:")));
+    assert!(
+        trace
+            .attempts()
+            .iter()
+            .all(|a| !a.route.starts_with("fd:") || a.route == "fd:parse"),
+        "{trace}"
+    );
+}
+
+#[test]
+fn exhausted_parser_reports_its_own_budget() {
+    let _guard = RouteAttributionGuard::enable();
+    let config = SolverConfig::default().with_timeout(Duration::ZERO);
+    let result = solve_smtlib("(assert true)(check-sat)", &config).unwrap();
+    assert!(
+        matches!(result.result, CheckResult::Unknown(ref r) if r.kind == axeyum_solver::UnknownKind::Timeout)
+    );
+    let trace = last_route_attribution();
+    assert!(
+        trace.attempts().iter().any(|a| a.route == "fd:parse"
+            && matches!(
+                a.outcome,
+                RouteOutcome::Declined(axeyum_solver::DeclineReason::Budget(
+                    axeyum_solver::Budget::Timeout(_)
+                ))
+            )),
+        "{trace}"
+    );
+}

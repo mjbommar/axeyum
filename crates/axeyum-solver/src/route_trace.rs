@@ -1790,6 +1790,22 @@ fn mirror_attribution() {
     }
 }
 
+/// Gate sub-solves are residual even when the input was already unknown.
+pub(crate) fn record_gate_miss() {
+    if !attribution_collecting() {
+        return;
+    }
+    ATTRIBUTION.with(|a| {
+        if let Ok(mut trace) = a.try_borrow_mut() {
+            trace.demote_residual_decisions(front_door_stage::PARSE);
+        }
+    });
+    record_front_door(
+        front_door_stage::STRING_GATE,
+        RouteOutcome::Probe("no source verdict".into()),
+    );
+}
+
 /// Records a front-door stage's [`CheckResult`], if collection is on: a
 /// `Decided` entry for `sat`/`unsat`, a `Declined` entry preserving the
 /// `Unknown` reason.

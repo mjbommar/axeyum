@@ -2626,43 +2626,31 @@ fn is_string_window_decline(result: &CheckResult) -> bool {
         || detail.contains("bounded-string unsat is an encoding-bound artifact")
 }
 
-/// [`solve_smtlib`] at an explicit declared-string window (`string_bound`); see
-/// [`parse_script_with_string_bound`]. The default rung is byte-identical to the
-/// historical front door.
-/// Whether a front-door stage still has something to decide.
-///
-/// The post-dispatch ladder below is a sequence of *second chances*: each one
-/// may only turn an `unknown` into a verdict, never overturn a decided one. So
-/// a stage is only credited (or charged) when it ran against an `unknown` —
-/// otherwise every file's attribution would name whichever pass-through stage
-/// happened to be last in the ladder, which is precisely the "printed last"
-/// error this instrumentation exists to eliminate.
-fn front_door_undecided(result: &CheckResult) -> bool {
-    matches!(result, CheckResult::Unknown(_))
-}
-
-/// Attributes one front-door second chance (ADR-1760) and returns its result
-/// unchanged.
-///
-/// `had_work` is [`front_door_undecided`] evaluated on the stage's *input*. When
-/// it is false the stage was a pass-through and nothing is recorded. When it is
-/// true the stage's own outcome is recorded: `Decided` if it supplied the
-/// verdict, `Declined` (carrying the `Unknown` reason) if it did not — and
-/// either way the entry carries the wall time the stage spent, which is what
-/// makes `RouteTrace::bound_by` able to name the route that consumed the budget
-/// rather than the route that spoke last.
-///
-/// The result is returned by value and never inspected for a branch, so this is
-/// a pure side effect on the verdict path.
+/// Only record a second chance when it had both an undecided input and
+/// the source representation it checks. An unsuccessful retry keeps the
+/// incoming reason, which says nothing about this stage's resource usage.
 fn record_front_door_stage(
     stage: &'static str,
-    had_work: bool,
+    admitted: bool,
     result: CheckResult,
 ) -> CheckResult {
-    if had_work {
-        record_front_door_result(stage, &result);
+    if admitted && crate::route_trace::attribution_collecting() {
+        if matches!(result, CheckResult::Unknown(_)) {
+            record_source_miss(stage);
+        } else {
+            record_front_door_result(stage, &result);
+        }
     }
     result
+}
+
+fn record_source_miss(stage: &'static str) {
+    if crate::route_trace::attribution_collecting() {
+        crate::route_trace::record_front_door(
+            stage,
+            crate::route_trace::RouteOutcome::Probe("no source verdict".into()),
+        );
+    }
 }
 
 // 142 lines, ~20 of them the ADR-1760 route attribution added on 2026-09-07;
@@ -2731,22 +2719,20 @@ fn solve_smtlib_at_string_bound(
         // hard rule requires, carrying the phase that ran out so a profile can
         // find it.
         Err(axeyum_smtlib::SmtError::DeadlineExceeded(phase)) => {
-            return Ok(SmtLibSolved::without_replay(
-                Script::default(),
-                CheckResult::Unknown(UnknownReason {
-                    kind: UnknownKind::Timeout,
-                    detail: format!("ingest exceeded the configured timeout during {phase}"),
-                }),
+            let result = CheckResult::Unknown(UnknownReason::new(
+                UnknownKind::Timeout,
+                format!("ingest exceeded the configured timeout during {phase}"),
             ));
+            record_front_door_result(front_door_stage::PARSE, &result);
+            return Ok(SmtLibSolved::without_replay(Script::default(), result));
         }
         Err(axeyum_smtlib::SmtError::ResourceLimit(detail)) => {
-            return Ok(SmtLibSolved::without_replay(
-                Script::default(),
-                CheckResult::Unknown(UnknownReason {
-                    kind: UnknownKind::ResourceLimit,
-                    detail: format!("ingest resource limit: {detail}"),
-                }),
+            let result = CheckResult::Unknown(UnknownReason::new(
+                UnknownKind::ResourceLimit,
+                format!("ingest resource limit: {detail}"),
             ));
+            record_front_door_result(front_door_stage::PARSE, &result);
+            return Ok(SmtLibSolved::without_replay(Script::default(), result));
         }
         // An ingest refusal is where the whole `QF_DT` addressable gap actually
         // sits: measured 2026-09-11 over the 81 files `QF_DT.tsv` shows as
@@ -2792,11 +2778,12 @@ fn solve_smtlib_at_string_bound(
     // a decline is not charged the identical route budgets a second time afterward.
     let source_string_routes_tried =
         script.prefer_source_string_routes || !script.word_skeleton.is_empty();
-    if source_string_routes_tried
-        && let Some(result) = source_string_route_verdict(&mut script, config)
-    {
-        record_front_door_result(front_door_stage::SOURCE_STRING, &result);
-        return Ok(SmtLibSolved::without_replay(script, result));
+    if source_string_routes_tried {
+        if let Some(result) = source_string_route_verdict(&mut script, config) {
+            record_front_door_result(front_door_stage::SOURCE_STRING, &result);
+            return Ok(SmtLibSolved::without_replay(script, result));
+        }
+        record_source_miss(front_door_stage::SOURCE_STRING);
     }
     let query = smtlib_single_query(&script)?;
     let gate = StringGate::from_script(&script);
@@ -2805,12 +2792,17 @@ fn solve_smtlib_at_string_bound(
     let result = solve(&mut script.arena, &query.assertions, config)?;
     // Unlike a second chance, the gate can withdraw a bounded refutation.
     let validate = gate.active && !matches!(result, CheckResult::Sat(_));
-    let result = record_front_door_stage(
-        front_door_stage::STRING_GATE,
-        validate,
-        gate.confirm(&mut script.arena, &query.assertions, config, result)?,
-    );
-    let undecided = front_door_undecided(&result);
+    let was_refutation = matches!(result, CheckResult::Unsat);
+    let result = gate.confirm(&mut script.arena, &query.assertions, config, result)?;
+    if validate {
+        if !was_refutation && matches!(result, CheckResult::Unknown(_)) {
+            crate::route_trace::record_gate_miss();
+        } else {
+            record_front_door_result(front_door_stage::STRING_GATE, &result);
+        }
+    }
+    let undecided =
+        matches!(result, CheckResult::Unknown(_)) && script.source_string_semantic_unsat;
     let result = record_front_door_stage(
         front_door_stage::SOURCE_STRING_SEMANTIC_UNSAT,
         undecided,
@@ -2818,7 +2810,7 @@ fn solve_smtlib_at_string_bound(
     );
     // Word-equation second-chance route (ADR-0053, T-B.4b): may only add `sat`
     // where the bounded path + gate left an `unknown`.
-    let undecided = front_door_undecided(&result);
+    let undecided = matches!(result, CheckResult::Unknown(_)) && script.word_problem.is_some();
     let result = if source_string_routes_tried {
         result
     } else {
@@ -2832,7 +2824,7 @@ fn solve_smtlib_at_string_bound(
     // strictly after the flat word route declines — decides the `or`/negated word
     // problems the conjunction side channel cannot represent. Only ever adds `sat`
     // (replay-checked) or a certified `unsat` to an `unknown`.
-    let undecided = front_door_undecided(&result);
+    let undecided = matches!(result, CheckResult::Unknown(_)) && !script.word_skeleton.is_empty();
     let result = if source_string_routes_tried {
         result
     } else {
@@ -2846,7 +2838,8 @@ fn solve_smtlib_at_string_bound(
     // strictly after the word routes decline — decides unbounded membership by
     // symbolic derivatives (witness + matcher replay for `sat`, a re-checked
     // emptiness certificate for `unsat`). Only ever adds a verdict to an `unknown`.
-    let undecided = front_door_undecided(&result);
+    let undecided =
+        matches!(result, CheckResult::Unknown(_)) && script.membership_problem.is_some();
     let result = if source_string_routes_tried {
         result
     } else {
@@ -2860,7 +2853,7 @@ fn solve_smtlib_at_string_bound(
     // strictly after the word/online/membership routes decline — decides the reachable
     // lex fragment (a variable-independent constant fold or a transitivity +
     // first-character clash). Only ever adds a re-checked `unsat` to an `unknown`.
-    let undecided = front_door_undecided(&result);
+    let undecided = matches!(result, CheckResult::Unknown(_)) && script.lex_problem.is_some();
     let result = record_front_door_stage(
         front_door_stage::LEX_ORDER,
         undecided,
@@ -2871,7 +2864,7 @@ fn solve_smtlib_at_string_bound(
     // rows whose `sat` witness exceeds the bounded length cap (e.g. `str.len x = 20`)
     // by linking `str.len` to LIA. Only ever adds a replay-checked `sat` to an
     // `unknown`.
-    let undecided = front_door_undecided(&result);
+    let undecided = matches!(result, CheckResult::Unknown(_)) && !script.length_skeleton.is_empty();
     let result = if source_string_routes_tried {
         result
     } else {
@@ -2887,7 +2880,8 @@ fn solve_smtlib_at_string_bound(
     // source-variable bindings, and accept SAT only after the source evaluator
     // confirms every original assertion. The finite probe never emits UNSAT; a
     // miss or a budget excess preserves the prior Unknown.
-    let undecided = front_door_undecided(&result);
+    let undecided =
+        matches!(result, CheckResult::Unknown(_)) && script.source_string_sat_problem.is_some();
     let result = record_front_door_stage(
         front_door_stage::SOURCE_STRING_SAT_PROBE,
         undecided,
@@ -2903,12 +2897,7 @@ fn solve_smtlib_at_string_bound(
     // the query is bounded-complete (C1∧C2∧C3 — no free Int, every free String
     // length-capped ≤ MAX_LEN, every Int provably < 2^31) and upgrades it to a
     // real `unsat`. Only ever turns that specific `unknown` into `unsat`.
-    let undecided = front_door_undecided(&result);
-    let result = record_front_door_stage(
-        front_door_stage::BOUNDED_COMPLETENESS_UNSAT,
-        undecided,
-        apply_bounded_completeness_unsat(input, result),
-    );
+    let result = apply_bounded_completeness_unsat(input, result);
     // The model is taken from THIS run, not re-derived: `assertions` index
     // `script.arena`, so `check_model(&script.arena, &assertions, &model)` replays
     // exactly what was just decided. Cloned rather than moved because the verdict
@@ -3193,9 +3182,17 @@ fn apply_bounded_completeness_unsat(input: &str, result: CheckResult) -> CheckRe
         && reason
             .detail
             .contains("no model within the bounded integer width")
-        && axeyum_smtlib::is_bounded_complete(input)
     {
-        return CheckResult::Unsat;
+        let verdict = if axeyum_smtlib::is_bounded_complete(input) {
+            CheckResult::Unsat
+        } else {
+            result
+        };
+        return record_front_door_stage(
+            front_door_stage::BOUNDED_COMPLETENESS_UNSAT,
+            true,
+            verdict,
+        );
     }
     result
 }
