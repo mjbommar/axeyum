@@ -6,42 +6,35 @@
 Active: wasm-topdown-implementation-2026-12-11. Stable validation checkout:
 wasm-fp-arithmetic-ops-2026-12-11; update only after all frame jobs close.
 
-Frozen58de rational frame:fp_from_rational maps exact decimal components to
-native constant conversion; shared pool normalization/capacity preserved.
-Native from_real rounds promoted components without narrowing; ADR5740.
-FP76/binding305/Clippy PASS; compiled populations and2449 source hashes audited.
-Focused67 and actual debug/release builds/target Clippy PASS. Both profiles29345
-Node/Chromium plus430 UI PASS; independent2449 product/30 runtime source/raw/
-glue/stage-log/count audit PASS. Local package matches measured rational release.
-Focused10 baseline; route-removal kills1 intended regression, independently
-audited. All frame drivers terminal. Finite tests are not universal parity.
+Native FP-to-BV now reserves source exponent headroom with checked arithmetic,
+preserves source63 and declines64+. Focused12/FP Clippy PASS; full78 suite24168
+running. ADR5940. No FP-to-BV WASM node yet; completion registration next.
 
-Frozen efede integer frame:FP75/binding303/Clippy PASS; compiled/listed/executed
-populations and2449 product hashes audited. Both WASM builds/target Clippy PASS;
-focused52 and both profiles29278 Node/Chromium plus430 UI PASS. Independent2449
-product/29 runtime source/artifact/stage-log audit PASS; local package matches
-measured integer release. Focused9 baseline; each isolated guard edit kills1
-intended test, independently audited. Earlier conversion be61:FP73/binding300;
-both profiles29226/430 plus audits PASS. Arithmetic40d/c9:FP71/binding296;
-both profiles29171/430 plus audits PASS. Construction b8bc:binding292;
-both profiles29117/430 plus focused control PASS. Earlier frames in lane notes.
-Finite tests do not prove IEEE encodings or universal coverage.
+Frozen08d named-model frame:308 binding tests/Clippy PASS; compiled/listed/
+executed population and2449 source hashes audited. Function signatures derive
+from native declarations; named bindings require exclusive selectors, native
+signature checking and alias deduplication. Lookup work admitted before search.
+ADR5840. Focused22 and actual WASM builds/target Clippy PASS. Both profiles29367
+Node/Chromium plus430 UI PASS; independent2449 product/31 runtime source/raw/
+glue/stage-log/count audit PASS; local package matches measured named release.
+Isolated selector/lookup controls95216 still running; baseline population8.
+Keep validation checkout frozen until that controller is terminal.
 
-Merge hygiene PASS available checks; shape-duplicates and kernel projection
+Earlier rational58de:FP76/binding305; both profiles29345/430 plus audits PASS;
+promoted rational rounding control10 baseline/1 death audited. Integer efede:
+FP75/binding303; profiles29278/430 plus audits PASS. Conversion be61:FP73/
+binding300; profiles29226/430 plus audits PASS. Earlier arithmetic/construction/
+scalar/function/model frames are recorded in lane notes. Finite tests do not
+prove IEEE encodings or universal coverage.
+
+Merge hygiene available checks PASS; shape-duplicates/kernel projection
 unavailable, pinned inventory has no subject. Frozen aac full solver2011 PASS,
 kernel2654 PASS/1ignored. Workspace terminalFAIL:solver2010 pass/1 timeout-budget
 failure. Later frontdoor/frontier/ledger stages not run. Main ledger replay
 failed; three timeouts unresolved. Historical gates do not validate current code.
 Final-source aggregate gates remain incomplete.
 
-Next: shared completion model interface. Native function signatures and named
-interpretation targets implemented;308/Clippy PASS; compiled population audited.
-Shared22 runtime assertions added; syntax PASS, prospective29367 (29345+22).
-ADR5840. Validation ff08d:release70355/debug45973 builds and isolated controls
-95216 running; authority31 runtime files/29367 fixed before execution.
-Focused22 actual debug WASM PASS; full profile controller11941 and controls95216
-live. Native FP-to-BV headroom/range correction focused12/FP Clippy PASS;
-full78 suite running. ADR5940. Completion registration/FP routes still pending; remainder and remaining FP,
+Next: shared completion registration/import/replay, remaining FP/remainder,
 sorts, rewrites/lifting, kernel/CAS/consumers and integration. No push/deployment/
 full parity/coverage-percent claim. Resource accounts are logical, not hard
 heap/time guarantees. [Evidence](../notes/wasm-topdown.md).

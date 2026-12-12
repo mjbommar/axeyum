@@ -1922,3 +1922,15 @@ constants. Two new regressions cover signed/unsigned1.5, five modes, exponent
 all-target Clippy82665 PASS. Full78 suite started. ADR5940 records the native
 contract and distinction between resource refusal and semantic completion. No
 FP-to-BV WASM node or observed old wrong solver verdict is claimed.
+
+### Named interpretation full portable runtime passed
+
+Focused18192 terminal0:22 debug assertions. Combined controller11941 terminal0:
+debug and release each29367 Node/29367 Chromium/430 UI. Both actual WASM builds
+and target Clippy previously passed. Independent combined audit verifies2449
+product/31 runtime sources at08d1b5e70, raw/glue hashes, all stage logs/exits/counts
+and current local package matches measured named release. Receipt:
+/var/tmp/axeyum-wasm-named-functions-both-profile-independent-audit.json.
+Isolated selector/lookup controls95216 are still live; keep that validation
+checkout frozen. Full native FP-to-BV78 suite24168 remains live on the active
+checkout's later source. Compacted status under the3000-byte cap.
