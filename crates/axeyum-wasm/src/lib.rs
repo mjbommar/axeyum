@@ -269,6 +269,30 @@ mod tests {
     }
 
     #[test]
+    fn source_limits_and_failed_scope_changes_survive_json() {
+        let text = "(set-logic QF_EIA)(push 2)(assert false)(pop 3)(check-sat)";
+        let session: Value = serde_json::from_str(&solve_smtlib_session_json(text, 2000)).unwrap();
+        let replies = session["responses"].as_array().unwrap();
+        assert_eq!(replies.len(), 2);
+        assert_eq!(replies[0]["kind"], "error");
+        assert_eq!(replies[1]["status"], "unsat");
+
+        let script = "(declare-const s String)(declare-const n Int)(assert (= n (str.to_int s)))
+                      (assert (> n 1000000000))(assert (= (str.len s) 40))
+                      (maximize n)(minimize n)(check-sat)";
+        for (lex, count) in [(true, 1), (false, 2)] {
+            let result: Value =
+                serde_json::from_str(&optimize_smtlib_json(script, 2000, lex)).unwrap();
+            let outcomes = result["objectives"].as_array().unwrap();
+            assert_eq!(outcomes.len(), count);
+            for outcome in outcomes {
+                assert_eq!(outcome["status"], "unknown");
+                assert!(outcome["detail"].as_str().unwrap().contains("Incomplete"));
+            }
+        }
+    }
+
+    #[test]
     fn optimization_modes_and_exact_values() {
         let script = "(declare-const x Int) (declare-const y Int)
                       (assert (<= (+ x y) 10)) (assert (>= x 0)) (assert (>= y 0))

@@ -253,6 +253,19 @@ export function checkRuntime(wasm) {
   equal(proof.responses[1].text.includes('(cl)'), true, 'empty clause');
   const errors = JSON.parse(wasm.solve_smtlib_session_json('(get-model) (set-option :not-an-option true)', 2000));
   equal(errors.responses.map(x => x.kind), ['error', 'unsupported'], 'command errors');
+  const atomic = JSON.parse(wasm.solve_smtlib_session_json(
+    '(set-logic QF_EIA)(push 2)(assert false)(pop 3)(check-sat)', 2000));
+  equal(atomic.responses.map(x => x.status ?? x.kind), ['error', 'unsat'], 'invalid pop preserves scope');
+  const boundedString = `(declare-const s String)(declare-const n Int)(assert (= n (str.to_int s)))
+    (assert (> n 1000000000))(assert (= (str.len s) 40))(maximize n)(minimize n)(check-sat)`;
+  for (const [lex, count] of [[true, 1], [false, 2]]) {
+    const limited = JSON.parse(wasm.optimize_smtlib_json(boundedString, 2000, lex));
+    equal(limited.objectives.length, count, 'bounded lex stops before successor');
+    for (const item of limited.objectives) {
+      equal(item.status, 'unknown', 'finite window cannot certify infeasibility');
+      equal(item.detail.includes('Incomplete'), true, 'bounded objective reason');
+    }
+  }
   const objectives = `(declare-const x Int) (declare-const y Int)
     (assert (<= (+ x y) 10)) (assert (>= x 0)) (assert (>= y 0))
     (maximize y) (maximize x) (check-sat)`;
