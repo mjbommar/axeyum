@@ -3,8 +3,9 @@
 <!-- plan-section: lane-status -->
 
 **WIP, 2026-12-12.** Full migration across all27 provider roles remains active.
-Implementation:wasm-smtlib-export-2026-12-12,branch agent/wasm/smtlib-export-2026-12-12.
-Portable validation:wasm-fp-arithmetic-ops-2026-12-11,frozen4a9697b89.
+Implementation:wasm-sequence-models-2026-12-12,branch agent/wasm/sequence-models-2026-12-12.
+Sequence validation:wasm-smtlib-export-2026-12-12,frozen8215aa4ac.
+Workspace validation:wasm-fp-arithmetic-ops-2026-12-11,frozen4a9697b89.
 Old workspace gate:wasm-topdown-implementation-2026-12-11 atcf60f7a62.
 
 ADR7440 query_json export_smtlib:complete original typed query,assertions and
@@ -37,7 +38,8 @@ workspace/MSRV/fact replay/final integration gates incomplete.
 
 ADR7540 flat scalar sequences:empty/unit/concat/length,six scalar sorts,
 String-alias wire distinction and retained-slot admission. Native338 and
-Clippy PASS;Rust1.88 WASM target check PASS. Portable cases/control pending.
+Clippy PASS;Rust1.88 WASM target check PASS. Portable debug/controller71720+72532 and slot control14136 running.
+ADR7640 proposes owning-sort sequence models;implementation pending.
 
 Next:generic sequence variables/models,arrays,transforms and lifting,kernel/CAS/
 consumers and final gates. No whole-stack parity or coverage-percent claim.
