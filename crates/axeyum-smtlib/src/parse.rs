@@ -7697,6 +7697,36 @@ fn is_builtin_sort_name(name: &str) -> bool {
     )
 }
 
+/// Visible term bindings, with undo records for parallel let, match and
+/// quantifier scopes. A lookup must not visit every enclosing let on a miss.
+/// Macro calls temporarily replace this table after evaluating their actuals.
+#[derive(Default)]
+struct TermScopes<'a> {
+    visible: HashMap<&'a str, TermId>,
+    marks: Vec<usize>,
+    undo: Vec<(&'a str, Option<TermId>)>,
+}
+
+impl<'a> TermScopes<'a> {
+    fn push(&mut self, bindings: impl IntoIterator<Item = (&'a str, TermId)>) {
+        self.marks.push(self.undo.len());
+        for (name, value) in bindings {
+            self.undo.push((name, self.visible.insert(name, value)));
+        }
+    }
+
+    fn pop(&mut self) {
+        let mark = self.marks.pop().expect("paired scope frames");
+        for (name, previous) in self.undo.drain(mark..).rev() {
+            if let Some(value) = previous {
+                self.visible.insert(name, value);
+            } else {
+                self.visible.remove(name);
+            }
+        }
+    }
+}
+
 /// One frame of the iterative term converter.
 enum Frame<'a> {
     /// Evaluate this expression (pushing children first when needed).
@@ -7736,6 +7766,8 @@ enum Frame<'a> {
         mode: Option<RoundingMode>,
         argc: usize,
     },
+    /// Restore the caller after checking the macro body.
+    ReturnMacro(&'a str, Box<TermScopes<'a>>),
     /// Pop `argc` results and expand a parameterized `define-fun` body.
     ApplyMacro { name: &'a str, argc: usize },
     /// Check the sort of the most recent result.
@@ -7796,7 +7828,8 @@ fn parse_term<'a>(
 ) -> Result<TermId, SmtError> {
     let mut frames: Vec<Frame> = vec![Frame::Eval(root)];
     let mut results: Vec<TermId> = Vec::new();
-    let mut scopes: Vec<HashMap<&'a str, TermId>> = Vec::new();
+    let mut scopes = TermScopes::default();
+    let mut active_macros = HashSet::new();
 
     while let Some(frame) = frames.pop() {
         match frame {
@@ -7922,7 +7955,16 @@ fn parse_term<'a>(
                 };
                 results.push(out);
             }
+            Frame::ReturnMacro(name, caller) => {
+                active_macros.remove(name);
+                scopes = *caller;
+            }
             Frame::ApplyMacro { name, argc } => {
+                if !active_macros.insert(name) {
+                    return Err(SmtError::Unsupported(format!(
+                        "recursive define-fun `{name}`"
+                    )));
+                }
                 queue_macro_expansion(
                     arena,
                     macros,
@@ -7948,11 +7990,7 @@ fn parse_term<'a>(
                 body,
                 patterns,
             } => {
-                let mut scope = HashMap::new();
-                for (name, term) in bindings {
-                    scope.insert(name, term);
-                }
-                scopes.push(scope);
+                scopes.push(bindings);
                 frames.push(Frame::ApplyQuantifier {
                     syms,
                     is_forall,
@@ -8022,7 +8060,7 @@ fn queue_eval<'a>(
     named: &HashMap<String, TermId>,
     ff: &FfInfo,
     lenabs: &LenAbs,
-    scopes: &[HashMap<&'a str, TermId>],
+    scopes: &TermScopes<'a>,
     frames: &mut Vec<Frame<'a>>,
     results: &mut Vec<TermId>,
 ) -> Result<(), SmtError> {
@@ -8054,7 +8092,7 @@ fn queue_list_eval<'a>(
     macros: &HashMap<String, MacroDef<'a>>,
     ff: &FfInfo,
     lenabs: &LenAbs,
-    scopes: &[HashMap<&'a str, TermId>],
+    scopes: &TermScopes<'a>,
     frames: &mut Vec<Frame<'a>>,
     results: &mut Vec<TermId>,
 ) -> Result<(), SmtError> {
@@ -8264,7 +8302,7 @@ fn queue_quantifier<'a>(
     sort_aliases: &HashMap<String, Sort>,
     items: &'a [SExpr],
     is_forall: bool,
-    scopes: &[HashMap<&'a str, TermId>],
+    scopes: &TermScopes<'a>,
     frames: &mut Vec<Frame<'a>>,
 ) -> Result<(), SmtError> {
     let keyword = if is_forall { "forall" } else { "exists" };
@@ -8340,7 +8378,7 @@ fn quantifier_trigger_groups(
     arena: &mut TermArena,
     body: &SExpr,
     bindings: &[(&str, TermId)],
-    scopes: &[HashMap<&str, TermId>],
+    scopes: &TermScopes<'_>,
 ) -> Vec<Vec<TermId>> {
     let Some(items) = body.list() else {
         return Vec::new();
@@ -8401,7 +8439,7 @@ fn build_trigger_term(
     arena: &mut TermArena,
     e: &SExpr,
     bindings: &[(&str, TermId)],
-    scopes: &[HashMap<&str, TermId>],
+    scopes: &TermScopes<'_>,
     depth: u32,
 ) -> Option<TermId> {
     if depth > MAX_TRIGGER_DEPTH {
@@ -8414,10 +8452,8 @@ fn build_trigger_term(
             if let Some((_, term)) = bindings.iter().rev().find(|(n, _)| *n == name.as_str()) {
                 return Some(*term);
             }
-            for scope in scopes.iter().rev() {
-                if let Some(&term) = scope.get(name.as_str()) {
-                    return Some(term);
-                }
+            if let Some(&term) = scopes.visible.get(name.as_str()) {
+                return Some(term);
             }
             let sym = arena.find_symbol(name)?;
             Some(arena.var(sym))
@@ -8519,8 +8555,12 @@ fn parse_let_names(bindings: &[SExpr]) -> Result<Vec<&str>, SmtError> {
                 .ok_or_else(|| SmtError::Syntax("let name".to_owned()))?,
         );
     }
-    for (i, name) in names.iter().enumerate() {
-        if names[..i].contains(name) {
+    if names.len() < 2 {
+        return Ok(names);
+    }
+    let mut seen = HashSet::with_capacity(names.len());
+    for &name in &names {
+        if !seen.insert(name) {
             return Err(SmtError::Syntax(format!("duplicate let binding `{name}`")));
         }
     }
@@ -8530,7 +8570,7 @@ fn parse_let_names(bindings: &[SExpr]) -> Result<Vec<&str>, SmtError> {
 fn queue_macro_expansion<'a>(
     arena: &TermArena,
     macros: &HashMap<String, MacroDef<'a>>,
-    scopes: &mut Vec<HashMap<&'a str, TermId>>,
+    scopes: &mut TermScopes<'a>,
     frames: &mut Vec<Frame<'a>>,
     results: &mut Vec<TermId>,
     name: &'a str,
@@ -8557,8 +8597,11 @@ fn queue_macro_expansion<'a>(
         }
         scope.insert(param.name, arg);
     }
-    scopes.push(scope);
-    frames.push(Frame::PopScope);
+    // A definition can see its parameters and globals, never a local
+    // binding from a caller. Actuals are already terms in the caller.
+    let caller = Box::new(std::mem::take(scopes));
+    scopes.visible = scope;
+    frames.push(Frame::ReturnMacro(name, caller));
     frames.push(Frame::CheckSort {
         expected: def.result_sort,
         context: name,
@@ -8587,17 +8630,9 @@ fn check_recent_sort(
     Ok(())
 }
 
-fn bind_let_scope<'a>(
-    scopes: &mut Vec<HashMap<&'a str, TermId>>,
-    results: &mut Vec<TermId>,
-    names: Vec<&'a str>,
-) {
-    let values = results.split_off(results.len() - names.len());
-    let mut scope = HashMap::new();
-    for (name, value) in names.into_iter().zip(values) {
-        scope.insert(name, value);
-    }
-    scopes.push(scope);
+fn bind_let_scope<'a>(scopes: &mut TermScopes<'a>, results: &mut Vec<TermId>, names: Vec<&'a str>) {
+    let values = results.drain(results.len() - names.len()..);
+    scopes.push(names.into_iter().zip(values));
 }
 
 // --- datatype `match` desugaring (parse-time) --------------------------------
@@ -16566,12 +16601,10 @@ fn parse_atom(
     a: &str,
     aliases: &HashMap<String, TermId>,
     named: &HashMap<String, TermId>,
-    scopes: &[HashMap<&str, TermId>],
+    scopes: &TermScopes<'_>,
 ) -> Result<TermId, SmtError> {
-    for scope in scopes.iter().rev() {
-        if let Some(&t) = scope.get(a) {
-            return Ok(t);
-        }
+    if let Some(&t) = scopes.visible.get(a) {
+        return Ok(t);
     }
     match a {
         "true" => return Ok(arena.bool_const(true)),

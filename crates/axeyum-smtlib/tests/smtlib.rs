@@ -6814,3 +6814,45 @@ fn promoted_decimal_admission_rejects_growth_and_normalizes_trailing_zeros() {
         Value::Bool(true)
     );
 }
+
+#[test]
+fn define_fun_preserves_globals_across_callers_and_nested_expansion() {
+    let script = parse_script(
+        "(set-logic QF_UF)
+         (declare-const a Bool)
+         (define-fun f ((z Bool)) Bool (and z a))
+         (define-fun g ((a Bool)) Bool (f a))
+         (assert (let ((a false)) (f true)))
+         (assert (let ((a true)) (f a)))
+         (assert (g true))
+         (assert (let ((a false)) (and (f (not a)) (not a))))
+         (assert (let ((a true)) (let ((a false) (b a)) (and b (not a)))))
+         (assert (f (f true)))",
+    )
+    .unwrap();
+    assert_eq!(script.assertions.len(), 6);
+    for value in [false, true] {
+        let mut assignment = Assignment::new();
+        assignment.set(script.arena.find_symbol("a").unwrap(), Value::Bool(value));
+        for (i, &term) in script.assertions.iter().enumerate() {
+            assert_eq!(
+                eval(&script.arena, term, &assignment).unwrap(),
+                Value::Bool(i == 4 || value),
+                "assertion {i}, global a = {value}"
+            );
+        }
+    }
+}
+
+#[test]
+fn reject_cyclic_define_fun_expansion() {
+    for definitions in [
+        "(define-fun f ((a Bool)) Bool (f a))",
+        "(define-fun f ((a Bool)) Bool (g a))(define-fun g ((a Bool)) Bool (f a))",
+    ] {
+        assert!(matches!(
+            parse_script(&format!("(set-logic QF_UF){definitions}(assert (f true))")),
+            Err(SmtError::Unsupported(message)) if message.contains("recursive define-fun")
+        ));
+    }
+}

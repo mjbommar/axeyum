@@ -5207,6 +5207,38 @@ mod solve_smtlib_with_model_tests {
     use std::path::PathBuf;
     use std::time::Duration;
 
+    #[test]
+    fn macro_global_is_independent_of_call_site_on_both_doors() {
+        use super::{SmtLibResponse, solve_smtlib_session};
+        let config = SolverConfig::new();
+        for (constraint, shadow, expected_sat) in [("a", false, true), ("(not a)", true, false)] {
+            // f(true) is the global a. A replay over a captured term can
+            // succeed even when the original conjunction is contradictory.
+            let input = format!(
+                "(set-logic QF_UF)(declare-const a Bool)
+                 (define-fun f ((z Bool)) Bool (and z a))
+                 (assert {constraint})(assert (let ((a {shadow})) (f true)))(check-sat)"
+            );
+            let solved = solve_smtlib_with_model(&input, &config).unwrap();
+            let session = solve_smtlib_session(&input, &config).unwrap();
+            let [SmtLibResponse::CheckSat(answer)] = session.as_slice() else {
+                panic!("expected a single check");
+            };
+            for result in [&solved.outcome.result, answer] {
+                assert!(matches!(
+                    (result, expected_sat),
+                    (CheckResult::Sat(_), true) | (CheckResult::Unsat, false)
+                ));
+            }
+            if expected_sat {
+                let model = solved.model.unwrap();
+                let global = solved.script.arena.find_symbol("a").unwrap();
+                assert_eq!(model.get(global), Some(axeyum_ir::Value::Bool(true)));
+                assert!(check_model(&solved.script.arena, &solved.assertions, &model).unwrap());
+            }
+        }
+    }
+
     /// Whether `term`'s DAG contains a `forall`/`exists` node.
     fn contains_quantifier(arena: &axeyum_ir::TermArena, term: axeyum_ir::TermId) -> bool {
         let mut stack = vec![term];
