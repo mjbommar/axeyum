@@ -268,3 +268,153 @@ fn scalar_defaults_are_copied_under_admission_without_application() {
         Err(IrError::AdmissionLimited(Error::Work))
     ));
 }
+
+fn fp32(bits: u128) -> Value {
+    Value::Bv {
+        width: 32,
+        value: bits,
+    }
+}
+#[test]
+fn floating_function_keys_use_native_nan_classes_and_preserve_signed_zero() {
+    let sort = Sort::Float { exp: 8, sig: 24 };
+    let a = fp32(0x7f80_0001);
+    assert_eq!(
+        a.scalar_at_sort_admitted(sort, &mut allowance()).unwrap(),
+        fp32(0x7fc0_0000)
+    );
+    let b = fp32(0xffc0_0017);
+    let rows = vec![
+        (vec![a.clone()], Value::Bool(true)),
+        (vec![b.clone()], Value::Bool(false)),
+    ];
+    let removed = FuncValue::from_scalar_entries_admitted(
+        &[sort],
+        Sort::Bool,
+        &Value::Bool(false),
+        &rows,
+        &mut allowance(),
+    )
+    .unwrap();
+    assert_eq!(removed.value_entries().count(), 0);
+    let function = FuncValue::from_scalar_entries_admitted(
+        &[sort],
+        Sort::Bool,
+        &Value::Bool(false),
+        &rows[..1],
+        &mut allowance(),
+    )
+    .unwrap();
+    assert_eq!(
+        function
+            .apply_scalar_admitted(&[b], &mut allowance())
+            .unwrap(),
+        Value::Bool(true)
+    );
+    let zeros = FuncValue::from_scalar_entries_admitted(
+        &[sort],
+        Sort::Bool,
+        &Value::Bool(false),
+        &[(vec![fp32(0)], Value::Bool(true))],
+        &mut allowance(),
+    )
+    .unwrap();
+    assert_eq!(
+        zeros
+            .apply_scalar_admitted(&[fp32(0x8000_0000)], &mut allowance())
+            .unwrap(),
+        Value::Bool(false)
+    );
+    assert_eq!(
+        zeros
+            .apply_scalar_admitted(&[fp32(0)], &mut allowance())
+            .unwrap(),
+        Value::Bool(true)
+    );
+    let default =
+        FuncValue::from_scalar_entries_admitted(&[], sort, &a, &[], &mut allowance()).unwrap();
+    assert_eq!(
+        default.default_scalar_admitted(&mut allowance()).unwrap(),
+        fp32(0x7fc0_0000)
+    );
+    let mut denied = Budget::new(Limits {
+        component_bits: 31,
+        ..Limits::default()
+    });
+    assert!(matches!(
+        function.apply_scalar_admitted(&[a], &mut denied),
+        Err(IrError::AdmissionLimited(Error::Precision))
+    ));
+}
+#[test]
+fn wide_floating_keys_canonicalize_under_the_shared_allowance() {
+    let sort = Sort::Float { exp: 15, sig: 116 };
+    let nan = |fraction: usize, sign: bool| {
+        let mut bits = vec![false; 131];
+        bits[115..130].fill(true);
+        bits[fraction] = true;
+        bits[130] = sign;
+        Value::WideBv(axeyum_ir::WideUint::from_lsb_bits(&bits))
+    };
+    let function = FuncValue::from_scalar_entries_admitted(
+        &[sort],
+        Sort::Bool,
+        &Value::Bool(false),
+        &[(vec![nan(0, false)], Value::Bool(true))],
+        &mut allowance(),
+    )
+    .unwrap();
+    let mut budget = allowance();
+    assert_eq!(
+        function
+            .apply_scalar_admitted(&[nan(19, true)], &mut budget)
+            .unwrap(),
+        Value::Bool(true)
+    );
+    assert!(budget.usage().bytes > 0);
+}
+#[test]
+fn rounding_function_keys_follow_native_bit_completion_in_both_stores() {
+    let value = |code| Value::Bv {
+        width: 3,
+        value: code,
+    };
+    let function = FuncValue::from_scalar_entries_admitted(
+        &[Sort::RoundingMode],
+        Sort::Bool,
+        &Value::Bool(false),
+        &[(vec![value(4)], Value::Bool(true))],
+        &mut allowance(),
+    )
+    .unwrap();
+    let encoded = FuncValue::constant(vec![Sort::RoundingMode], Sort::Bool, 0).define(&[4], 1);
+    for function in [function, encoded] {
+        assert_eq!(
+            function
+                .apply_scalar_admitted(&[value(7)], &mut allowance())
+                .unwrap(),
+            Value::Bool(true)
+        );
+        assert_eq!(
+            function
+                .apply_scalar_admitted(&[value(0)], &mut allowance())
+                .unwrap(),
+            Value::Bool(false)
+        );
+    }
+}
+#[test]
+fn invalid_floating_formats_decline_before_bit_canonicalization() {
+    for (exp, sig) in [(1, 24), (8, 1), (u32::MAX, u32::MAX), (65536, 2)] {
+        assert!(matches!(
+            FuncValue::from_scalar_entries_admitted(
+                &[Sort::Float { exp, sig }],
+                Sort::Bool,
+                &Value::Bool(false),
+                &[],
+                &mut allowance()
+            ),
+            Err(IrError::Unsupported(_))
+        ));
+    }
+}

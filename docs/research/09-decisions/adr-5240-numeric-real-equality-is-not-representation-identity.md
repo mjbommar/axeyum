@@ -183,3 +183,16 @@ allowance; SAT publication still requires that replay. Defaults use the native
 admitted scalar-default copy API. Scalar literals format borrowed exact values
 under admission; there is no unadmitted clone/JSON conversion intermediate.
 Output-copy allowances scale with admitted component bits before serialization.
+
+Admitted scalar values/functions also support native valid Float formats and
+RoundingMode. Their values reuse BV payloads, so matching and equality use the
+owning signature. Reuse native canonicalization: one NaN theory representative,
+signed zeros remain distinct under theory equality, and rounding-bit completion
+matches the existing native conversion. This does not implement fp.eq by BV Eq.
+Copies and canonicalization are charged before traversal/allocation, including
+wide FP encodings. Formats require valid exponent/significand widths and checked
+total width before canonicalization. Numeric Real equality retains its existing
+exact-root path. `Value::scalar_at_sort_admitted` provides this validated context-
+aware copy for binding layers. Aggregate/uninterpreted domains remain declined.
+WASM FP schema, evaluator admission and model projection are separate remaining
+obligations; provider support alone is not a WASM functionality claim.

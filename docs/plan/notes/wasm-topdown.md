@@ -1326,3 +1326,20 @@ and release package identity. Native281 retained binary/listing reconciles with
 This validates the direct IR construction/scalar query workflows at the current
 product hash, with finite cases only. Broader native/WASM/provider integration
 and remaining sorts/families remain unfinished; nothing deployed.
+
+### FP/rounding scalar provider, 2026-12-11
+
+Inspected native BV-backed Float/RoundingMode matching and canonicalization;
+reuse these helpers rather than infer semantic sort from Value::sort. Admitted
+scalar tables now match/copy/equate at their declared sorts: canonical native NaN
+classes, distinct signed zeros and native rounding-bit completion. Checked format
+sum/native width bounds precede canonicalization. Added pre-admission for wide
+canonicalization copies and public Value::scalar_at_sort_admitted for the wire
+layer. Nonquotient Bool/BV/Int/Real comparison/copy path is unchanged.
+Four tests cover narrow FP alias/default normalization, signed zero, wide131-bit
+FP keys, rounding in encoded/full stores, invalid formats and precision refusal.
+First IR/query suite/Clippy passed before adding the final public copy assertion;
+current native v2 run95764 repeats IR/query, full WASM bindings and Clippy on the
+final provider source. No pass claim for this newest frame yet. Actual WASM FP/
+rounding schema and evaluator/model support remain next. Prior281/both-profile
+22333 evidence predates these IR provider changes. Legacy APIs/Eq/Hash unchanged.
