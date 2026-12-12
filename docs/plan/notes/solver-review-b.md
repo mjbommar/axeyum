@@ -731,3 +731,29 @@ gain, checked UNSAT, preference or training approval. The strings crate
 passed 175 tests, including an expired leaf and rejection of early candidates.
 Python passed 76 tests, all 42 scope controls passed and all 96 command
 observations were stable. The session prototype still has 42 category gaps.
+
+### Declaration lifetime matrix
+
+Reproduced at `cd809953a` with the locked release wheel used for the
+word-leaf measurements. The [driver](../../../scripts/solver-review-declaration-scopes.py)
+crosses constant and unary function declarations, pop and reset-assertions,
+all three option settings, and queries with and without a reference to
+the declaration. The [48 observations](../../../bench-results/solver-review-20261212/b/declaration-scopes.json)
+include the native extension digest and the full responses. Both repetitions
+agreed for every script.
+
+| Option | Matched the expected session response and model |
+|---|---:|
+| Default | 2/8 |
+| Explicit false | 0/8 |
+| Explicit true | 6/8 |
+
+Default mode accepts all four references to retired declarations. It also
+prints both retired constants on queries without a reference. Its two
+passes are the unreferenced function queries. In explicit true mode the
+same unreferenced functions are absent from the model, even though their
+referenced counterparts remain usable. Model absence alone therefore
+cannot establish that a declaration was retired. Explicit false still
+returns an unsupported command response. These observations identify
+distinct failures in active name lookup, command handling and model
+projection. They carry no training approval.

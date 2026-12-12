@@ -1,0 +1,686 @@
+{
+  "extension_sha256": "954a6972bd2a0cc60344675319783bcae6a13db09ed76d9fa5a087db387416af",
+  "training_approved": false,
+  "trials": [
+    {
+      "source": "(set-logic QF_UF)(push 1)(declare-const retired Bool)(pop 1)(check-sat)(get-model)",
+      "mode": "default",
+      "expected_error": false,
+      "expected_binding": false,
+      "runs": [
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired () Bool false)\n)"
+          ],
+          "other": []
+        },
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired () Bool false)\n)"
+          ],
+          "other": []
+        }
+      ],
+      "matched": false
+    },
+    {
+      "source": "(set-logic QF_UF)(push 1)(declare-const retired Bool)(pop 1)(assert retired)(check-sat)(get-model)",
+      "mode": "default",
+      "expected_error": true,
+      "expected_binding": false,
+      "runs": [
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired () Bool true)\n)"
+          ],
+          "other": []
+        },
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired () Bool true)\n)"
+          ],
+          "other": []
+        }
+      ],
+      "matched": false
+    },
+    {
+      "source": "(set-option :global-declarations true)(set-logic QF_UF)(push 1)(declare-const retired Bool)(pop 1)(check-sat)(get-model)",
+      "mode": "true",
+      "expected_error": false,
+      "expected_binding": true,
+      "runs": [
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired () Bool false)\n)"
+          ],
+          "other": []
+        },
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired () Bool false)\n)"
+          ],
+          "other": []
+        }
+      ],
+      "matched": true
+    },
+    {
+      "source": "(set-option :global-declarations true)(set-logic QF_UF)(push 1)(declare-const retired Bool)(pop 1)(assert retired)(check-sat)(get-model)",
+      "mode": "true",
+      "expected_error": false,
+      "expected_binding": true,
+      "runs": [
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired () Bool true)\n)"
+          ],
+          "other": []
+        },
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired () Bool true)\n)"
+          ],
+          "other": []
+        }
+      ],
+      "matched": true
+    },
+    {
+      "source": "(set-option :global-declarations false)(set-logic QF_UF)(push 1)(declare-const retired Bool)(pop 1)(check-sat)(get-model)",
+      "mode": "false",
+      "expected_error": false,
+      "expected_binding": false,
+      "runs": [
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired () Bool false)\n)"
+          ],
+          "other": [
+            "unsupported"
+          ]
+        },
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired () Bool false)\n)"
+          ],
+          "other": [
+            "unsupported"
+          ]
+        }
+      ],
+      "matched": false
+    },
+    {
+      "source": "(set-option :global-declarations false)(set-logic QF_UF)(push 1)(declare-const retired Bool)(pop 1)(assert retired)(check-sat)(get-model)",
+      "mode": "false",
+      "expected_error": true,
+      "expected_binding": false,
+      "runs": [
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired () Bool true)\n)"
+          ],
+          "other": [
+            "unsupported"
+          ]
+        },
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired () Bool true)\n)"
+          ],
+          "other": [
+            "unsupported"
+          ]
+        }
+      ],
+      "matched": false
+    },
+    {
+      "source": "(set-logic QF_UF)(push 1)(declare-const retired Bool)(reset-assertions)(check-sat)(get-model)",
+      "mode": "default",
+      "expected_error": false,
+      "expected_binding": false,
+      "runs": [
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired () Bool false)\n)"
+          ],
+          "other": []
+        },
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired () Bool false)\n)"
+          ],
+          "other": []
+        }
+      ],
+      "matched": false
+    },
+    {
+      "source": "(set-logic QF_UF)(push 1)(declare-const retired Bool)(reset-assertions)(assert retired)(check-sat)(get-model)",
+      "mode": "default",
+      "expected_error": true,
+      "expected_binding": false,
+      "runs": [
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired () Bool true)\n)"
+          ],
+          "other": []
+        },
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired () Bool true)\n)"
+          ],
+          "other": []
+        }
+      ],
+      "matched": false
+    },
+    {
+      "source": "(set-option :global-declarations true)(set-logic QF_UF)(push 1)(declare-const retired Bool)(reset-assertions)(check-sat)(get-model)",
+      "mode": "true",
+      "expected_error": false,
+      "expected_binding": true,
+      "runs": [
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired () Bool false)\n)"
+          ],
+          "other": []
+        },
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired () Bool false)\n)"
+          ],
+          "other": []
+        }
+      ],
+      "matched": true
+    },
+    {
+      "source": "(set-option :global-declarations true)(set-logic QF_UF)(push 1)(declare-const retired Bool)(reset-assertions)(assert retired)(check-sat)(get-model)",
+      "mode": "true",
+      "expected_error": false,
+      "expected_binding": true,
+      "runs": [
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired () Bool true)\n)"
+          ],
+          "other": []
+        },
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired () Bool true)\n)"
+          ],
+          "other": []
+        }
+      ],
+      "matched": true
+    },
+    {
+      "source": "(set-option :global-declarations false)(set-logic QF_UF)(push 1)(declare-const retired Bool)(reset-assertions)(check-sat)(get-model)",
+      "mode": "false",
+      "expected_error": false,
+      "expected_binding": false,
+      "runs": [
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired () Bool false)\n)"
+          ],
+          "other": [
+            "unsupported"
+          ]
+        },
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired () Bool false)\n)"
+          ],
+          "other": [
+            "unsupported"
+          ]
+        }
+      ],
+      "matched": false
+    },
+    {
+      "source": "(set-option :global-declarations false)(set-logic QF_UF)(push 1)(declare-const retired Bool)(reset-assertions)(assert retired)(check-sat)(get-model)",
+      "mode": "false",
+      "expected_error": true,
+      "expected_binding": false,
+      "runs": [
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired () Bool true)\n)"
+          ],
+          "other": [
+            "unsupported"
+          ]
+        },
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired () Bool true)\n)"
+          ],
+          "other": [
+            "unsupported"
+          ]
+        }
+      ],
+      "matched": false
+    },
+    {
+      "source": "(set-logic QF_UF)(push 1)(declare-fun retired (Bool) Bool)(pop 1)(check-sat)(get-model)",
+      "mode": "default",
+      "expected_error": false,
+      "expected_binding": false,
+      "runs": [
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n)"
+          ],
+          "other": []
+        },
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n)"
+          ],
+          "other": []
+        }
+      ],
+      "matched": true
+    },
+    {
+      "source": "(set-logic QF_UF)(push 1)(declare-fun retired (Bool) Bool)(pop 1)(assert (retired true))(check-sat)(get-model)",
+      "mode": "default",
+      "expected_error": true,
+      "expected_binding": false,
+      "runs": [
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired ((x!0 Bool)) Bool (ite (= x!0 true) true false))\n)"
+          ],
+          "other": []
+        },
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired ((x!0 Bool)) Bool (ite (= x!0 true) true false))\n)"
+          ],
+          "other": []
+        }
+      ],
+      "matched": false
+    },
+    {
+      "source": "(set-option :global-declarations true)(set-logic QF_UF)(push 1)(declare-fun retired (Bool) Bool)(pop 1)(check-sat)(get-model)",
+      "mode": "true",
+      "expected_error": false,
+      "expected_binding": true,
+      "runs": [
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n)"
+          ],
+          "other": []
+        },
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n)"
+          ],
+          "other": []
+        }
+      ],
+      "matched": false
+    },
+    {
+      "source": "(set-option :global-declarations true)(set-logic QF_UF)(push 1)(declare-fun retired (Bool) Bool)(pop 1)(assert (retired true))(check-sat)(get-model)",
+      "mode": "true",
+      "expected_error": false,
+      "expected_binding": true,
+      "runs": [
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired ((x!0 Bool)) Bool (ite (= x!0 true) true false))\n)"
+          ],
+          "other": []
+        },
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired ((x!0 Bool)) Bool (ite (= x!0 true) true false))\n)"
+          ],
+          "other": []
+        }
+      ],
+      "matched": true
+    },
+    {
+      "source": "(set-option :global-declarations false)(set-logic QF_UF)(push 1)(declare-fun retired (Bool) Bool)(pop 1)(check-sat)(get-model)",
+      "mode": "false",
+      "expected_error": false,
+      "expected_binding": false,
+      "runs": [
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n)"
+          ],
+          "other": [
+            "unsupported"
+          ]
+        },
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n)"
+          ],
+          "other": [
+            "unsupported"
+          ]
+        }
+      ],
+      "matched": false
+    },
+    {
+      "source": "(set-option :global-declarations false)(set-logic QF_UF)(push 1)(declare-fun retired (Bool) Bool)(pop 1)(assert (retired true))(check-sat)(get-model)",
+      "mode": "false",
+      "expected_error": true,
+      "expected_binding": false,
+      "runs": [
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired ((x!0 Bool)) Bool (ite (= x!0 true) true false))\n)"
+          ],
+          "other": [
+            "unsupported"
+          ]
+        },
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired ((x!0 Bool)) Bool (ite (= x!0 true) true false))\n)"
+          ],
+          "other": [
+            "unsupported"
+          ]
+        }
+      ],
+      "matched": false
+    },
+    {
+      "source": "(set-logic QF_UF)(push 1)(declare-fun retired (Bool) Bool)(reset-assertions)(check-sat)(get-model)",
+      "mode": "default",
+      "expected_error": false,
+      "expected_binding": false,
+      "runs": [
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n)"
+          ],
+          "other": []
+        },
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n)"
+          ],
+          "other": []
+        }
+      ],
+      "matched": true
+    },
+    {
+      "source": "(set-logic QF_UF)(push 1)(declare-fun retired (Bool) Bool)(reset-assertions)(assert (retired true))(check-sat)(get-model)",
+      "mode": "default",
+      "expected_error": true,
+      "expected_binding": false,
+      "runs": [
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired ((x!0 Bool)) Bool (ite (= x!0 true) true false))\n)"
+          ],
+          "other": []
+        },
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired ((x!0 Bool)) Bool (ite (= x!0 true) true false))\n)"
+          ],
+          "other": []
+        }
+      ],
+      "matched": false
+    },
+    {
+      "source": "(set-option :global-declarations true)(set-logic QF_UF)(push 1)(declare-fun retired (Bool) Bool)(reset-assertions)(check-sat)(get-model)",
+      "mode": "true",
+      "expected_error": false,
+      "expected_binding": true,
+      "runs": [
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n)"
+          ],
+          "other": []
+        },
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n)"
+          ],
+          "other": []
+        }
+      ],
+      "matched": false
+    },
+    {
+      "source": "(set-option :global-declarations true)(set-logic QF_UF)(push 1)(declare-fun retired (Bool) Bool)(reset-assertions)(assert (retired true))(check-sat)(get-model)",
+      "mode": "true",
+      "expected_error": false,
+      "expected_binding": true,
+      "runs": [
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired ((x!0 Bool)) Bool (ite (= x!0 true) true false))\n)"
+          ],
+          "other": []
+        },
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired ((x!0 Bool)) Bool (ite (= x!0 true) true false))\n)"
+          ],
+          "other": []
+        }
+      ],
+      "matched": true
+    },
+    {
+      "source": "(set-option :global-declarations false)(set-logic QF_UF)(push 1)(declare-fun retired (Bool) Bool)(reset-assertions)(check-sat)(get-model)",
+      "mode": "false",
+      "expected_error": false,
+      "expected_binding": false,
+      "runs": [
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n)"
+          ],
+          "other": [
+            "unsupported"
+          ]
+        },
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n)"
+          ],
+          "other": [
+            "unsupported"
+          ]
+        }
+      ],
+      "matched": false
+    },
+    {
+      "source": "(set-option :global-declarations false)(set-logic QF_UF)(push 1)(declare-fun retired (Bool) Bool)(reset-assertions)(assert (retired true))(check-sat)(get-model)",
+      "mode": "false",
+      "expected_error": true,
+      "expected_binding": false,
+      "runs": [
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired ((x!0 Bool)) Bool (ite (= x!0 true) true false))\n)"
+          ],
+          "other": [
+            "unsupported"
+          ]
+        },
+        {
+          "statuses": [
+            "sat"
+          ],
+          "models": [
+            "(\n  (define-fun retired ((x!0 Bool)) Bool (ite (= x!0 true) true false))\n)"
+          ],
+          "other": [
+            "unsupported"
+          ]
+        }
+      ],
+      "matched": false
+    }
+  ]
+}
