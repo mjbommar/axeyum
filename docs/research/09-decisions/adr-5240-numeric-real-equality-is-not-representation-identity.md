@@ -162,3 +162,12 @@ and their dependents dynamic and incomplete until a function interpretation is
 supplied. An omitted interpretation yields unknown, including for zero-argument
 functions; it must never count as a closed ground expression. The plain IR build
 route has no declaration environment and explicitly declines such references.
+
+Replay accepts supplied function bindings by declaration index. Interpretation
+signatures must match native source declarations; duplicate bindings to aliases
+of the same native FuncId are rejected. Numeric import/normalization and original
+replay consume one allowance. Application closure requires both a supplied native
+interpretation and complete argument dependencies. Source aliases share that
+completeness through native identity. Original dropped assertions remain checked.
+Empty declaration/binding lists perform no numeric admission so requests without
+functions retain their prior evaluation-budget behavior.

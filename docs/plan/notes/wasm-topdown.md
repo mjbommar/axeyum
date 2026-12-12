@@ -1164,3 +1164,21 @@ required and no earlier declaration-only pass is claimed.
 Frozen debug WASM build succeeded; separate target Clippy1703 remains live.
 Debug runtime3441 now runs with source verification and finally release-package
 restoration. This validates the frozen function-wire source, not new source apps.
+
+Supplied function replay: Request::Replay now accepts functions by source
+signature index, each with a complete scalar interpretation. Shared import
+normalizes numeric keys and validates every row; signatures are checked against
+native declarations, and duplicate aliases are rejected by native FuncId.
+Completeness follows supplied identities plus argument dependencies; admitted
+interpretations move into the original replay Assignment without uncharged
+cloning. Added positive/negative replay, dropped-original-assertion, alias,
+duplicate and independently valid signature-mismatch cases. Empty signature/
+binding lists now return without consuming numeric work, preserving the existing
+zero-budget original-replay contract. V1 pre-binding run completed7tests PASS;
+current full-suite/Clippy run62769 is pending and required for this source.
+Frozen debug build/target Clippy1703 and runtime3441 completed0:22124 checks per
+Node/Chromium and430UI. Independent audit checked raw artifact, product/log hashes
+and restoration of measured release package:
+`/var/tmp/axeyum-wasm-function-runtime-debug-v1-independent-audit.json`.
+These debug results cover frozen standalone function-wire code, not this new
+source declaration/application/binding increment. Model projection remains next.

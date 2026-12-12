@@ -213,6 +213,7 @@ pub(super) fn run(
                 divisions,
                 Some(digest),
                 None,
+                vec![],
                 allowance,
             )?;
             if replay["status"] == "verified" {
@@ -411,7 +412,16 @@ mod tests {
             wire["real_div_zero"][0]["quotient"]["denominator"],
             value.to_big_rational().denom().to_string()
         );
-        let replay = execute(source, Policy::Full, Some(bindings), divisions, None, None).unwrap();
+        let replay = execute(
+            source,
+            Policy::Full,
+            Some(bindings),
+            divisions,
+            None,
+            None,
+            vec![],
+        )
+        .unwrap();
         assert_eq!(replay["status"], "unknown");
         assert_eq!(replay["reason"], "unassigned_query_dependency");
     }

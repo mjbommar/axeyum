@@ -128,8 +128,8 @@ wasm32 binding build and target Clippy PASS. Fresh release22124 Node checks,
 package audit PASS. Package is measured local release; nothing pushed/deployed.
 Boundary precision control kills exactly1/8 tests; exact edit/log/population
 audit PASS. Constructor row-typing control kills exactly1/7 tests. Original
-private-method/stale-metadata compile failures retained. Current debug-profile
-binding/runtime refresh remains pending. Earlier algebraic-model debug22087
+private-method/stale-metadata compile failures retained. Frozen debug build/Clippy and22124 checks per runtime/430UI PASS;
+release package restoration independently audited. Earlier algebraic-model debug22087
 checks per runtime/430UI predate these function changes and do not validate them.
 Limits are cumulative logical allowances, not hard heap/time guarantees;
 finite tests are not universal soundness proofs or kernel theorem admission.
@@ -139,9 +139,9 @@ IR changes. Whole workspace/frontdoor/frontier/repaired-predicate/ledger gates
 remain incomplete; main2bc aggregate failed ledger replay.
 Source signature declarations now use native identity/conflict checks and enter
 source digests. Apply nodes now use native type/arity checks and dynamic
-replay admission; missing interpretations yield unknown. Native99353 pending.
-Frozen debug build PASS; Clippy1703 and runtime3441 live.
-Next: final-source gates, supplied function bindings and complete model replay;
+replay admission; missing interpretations yield unknown. Supplied function bindings now track native aliases and complete dependencies;
+full native/Clippy62769 pending. Frozen debug runtime passed.
+Next: final-source gates, function model projection and complete replay;
 remaining sorts/aggregate congruence, rewrites/lowering, kernel APIs, CAS parity,
 consumers/search, final-source broad gates and integration. No observed wrong-
 verdict or invalid-certificate claim.

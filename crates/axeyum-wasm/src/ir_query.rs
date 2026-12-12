@@ -171,6 +171,8 @@ enum Request {
         #[serde(default)]
         bindings: Vec<Binding>,
         #[serde(default)]
+        functions: Vec<function::Binding>,
+        #[serde(default)]
         real_div_zero: Vec<DivisionChoice>,
         #[serde(default)]
         expected_source_sha256: Option<String>,
@@ -313,6 +315,7 @@ fn assigned_shapes(
     roots: &[usize],
     division_bound: Option<RealBound>,
     original_shapes: &[Shape],
+    functions: &[bool],
 ) -> Result<(Vec<Shape>, Vec<bool>), Failure> {
     let mut live = vec![false; source.nodes.len()];
     let mut stack = roots.to_vec();
@@ -347,8 +350,12 @@ fn assigned_shapes(
                 .any(|reference| deferred[*reference]);
         let mut shape = if dynamic {
             let mut shape = original_shapes[index];
-            shape.closed = if matches!(node, Node::Apply { .. }) {
-                false
+            shape.closed = if let Node::Apply { function, .. } = node {
+                functions.get(*function).copied().unwrap_or(false)
+                    && node
+                        .references()
+                        .iter()
+                        .all(|reference| shapes[*reference].closed)
             } else if variable_name(node).is_some() {
                 binding.is_some()
             } else {
@@ -472,6 +479,7 @@ fn execute(
     divisions: Vec<DivisionChoice>,
     expected: Option<String>,
     search: Option<solve::Options>,
+    functions: Vec<function::Binding>,
 ) -> Result<Value, Failure> {
     let mut allowance = axeyum_ir::poly_big::admitted::Budget::new(
         axeyum_ir::poly_big::admitted::Limits::default(),
@@ -483,6 +491,7 @@ fn execute(
         divisions,
         expected,
         search,
+        functions,
         &mut allowance,
     )
 }
@@ -494,6 +503,7 @@ fn execute_in(
     divisions: Vec<DivisionChoice>,
     expected: Option<String>,
     search: Option<solve::Options>,
+    functions: Vec<function::Binding>,
     allowance: &mut axeyum_ir::poly_big::admitted::Budget,
 ) -> Result<Value, Failure> {
     if let Some(options) = &search {
@@ -531,6 +541,12 @@ fn execute_in(
     }
     let mut arena = TermArena::new();
     let declared_functions = function::declare(&source.functions, &mut arena, allowance)?;
+    let imported_functions =
+        function::import_bindings(&functions, &declared_functions, &arena, allowance)?;
+    let complete_functions = declared_functions
+        .iter()
+        .map(|id| imported_functions.iter().any(|(bound, _)| bound == id))
+        .collect::<Vec<_>>();
     let function_sorts = declared_functions
         .iter()
         .map(|id| arena.function(*id).2)
@@ -584,6 +600,7 @@ fn execute_in(
             &original_roots,
             division_bound,
             &shapes[..source.nodes.len()],
+            &complete_functions,
         )?)
     } else {
         None
@@ -665,6 +682,9 @@ fn execute_in(
         return Ok(result);
     }
     let mut assignment = Assignment::new();
+    for (id, value) in imported_functions {
+        assignment.set_function(id, value);
+    }
     let empty = Assignment::new();
     for (index, binding) in bindings.iter().enumerate() {
         let TermNode::Symbol(symbol) = dag.arena.node(dag.terms[binding.node]) else {
@@ -750,11 +770,11 @@ pub fn query_json(request: &str) -> String {
     } else {
         let parsed = serde_json::from_str::<Request>(request).map_err(|e| input(&e.to_string()));
         let value = parsed.and_then(|r|match r {
-            Request::Capabilities=>Ok(json!({"status":"ok","methods":["plan","replay","solve","apply_function"],"plans":["full","support","exact"],"empty_target_policy":"full plan; support without target symbols also uses a full plan","term_schema":"axeyum.ir.v1","binding_kinds":["bool","bit_vector","integer","real","algebraic_real"],"references":"source node indices and request-local scope creation indices","scope_semantics":"provenance; every assertion and assumption is active","source_digest":"SHA256 of canonical serialized source object","evaluation_limits":evaluation_limits_json(),"algebraic_semantics":"exact low-first integer polynomial and strict rational interval; independent unique-root checking; computed analysis, no kernel proof","assignment_semantics":"explicit typed bindings and rational division-by-zero interpretations; complete original dependencies required","search_limits":{"timeout_ms_max":60000,"conflicts_max":1000000,"native_nodes_max":MAX_NATIVE_NODES,"cnf_variables_max":262144,"cnf_clauses_max":1000000,"projected_value_bits_max":MAX_WIDTH,"projected_total_bits_max":MAX_BITS,"result_bytes_max":4194304},"search_semantics":"native scalar dispatch; SAT requires admitted original model replay; UNSAT is a native solver verdict without exported proof","limits":{"request_bytes":MAX_BYTES,"term_and_binding_nodes":MAX_NODES,"scopes":MAX_SCOPES,"label_bytes":MAX_LABEL_BYTES,"work_estimate":MAX_QUERY_WORK}})),
+            Request::Capabilities=>Ok(json!({"status":"ok","methods":["plan","replay","solve","apply_function"],"plans":["full","support","exact"],"empty_target_policy":"full plan; support without target symbols also uses a full plan","term_schema":"axeyum.ir.v1","binding_kinds":["bool","bit_vector","integer","real","algebraic_real"],"references":"source node indices and request-local scope creation indices","scope_semantics":"provenance; every assertion and assumption is active","source_digest":"SHA256 of canonical serialized source object","evaluation_limits":evaluation_limits_json(),"algebraic_semantics":"exact low-first integer polynomial and strict rational interval; independent unique-root checking; computed analysis, no kernel proof","assignment_semantics":"explicit typed variable/function bindings and rational division-by-zero interpretations; complete original dependencies required","search_limits":{"timeout_ms_max":60000,"conflicts_max":1000000,"native_nodes_max":MAX_NATIVE_NODES,"cnf_variables_max":262144,"cnf_clauses_max":1000000,"projected_value_bits_max":MAX_WIDTH,"projected_total_bits_max":MAX_BITS,"result_bytes_max":4194304},"search_semantics":"native scalar dispatch; SAT requires admitted original model replay; UNSAT is a native solver verdict without exported proof","limits":{"request_bytes":MAX_BYTES,"term_and_binding_nodes":MAX_NODES,"scopes":MAX_SCOPES,"label_bytes":MAX_LABEL_BYTES,"work_estimate":MAX_QUERY_WORK}})),
             Request::ApplyFunction{interpretation,arguments}=>function::apply(interpretation,arguments),
-            Request::Solve{source,plan,limits,expected_source_sha256}=>execute(source,plan,None,vec![],expected_source_sha256,Some(limits)),
-            Request::Plan{source,plan}=>execute(source,plan,None,vec![],None,None),
-            Request::Replay{source,plan,bindings,real_div_zero,expected_source_sha256}=>execute(source,plan,Some(bindings),real_div_zero,expected_source_sha256,None),
+            Request::Solve{source,plan,limits,expected_source_sha256}=>execute(source,plan,None,vec![],expected_source_sha256,Some(limits),vec![]),
+            Request::Plan{source,plan}=>execute(source,plan,None,vec![],None,None,vec![]),
+            Request::Replay{source,plan,bindings,functions,real_div_zero,expected_source_sha256}=>execute(source,plan,Some(bindings),real_div_zero,expected_source_sha256,None,functions),
         });
         value.unwrap_or_else(Failure::json)
     };
@@ -827,6 +847,7 @@ mod tests {
             vec![],
             None,
             None,
+            vec![],
             &mut denied,
         )
         .unwrap();
@@ -841,6 +862,7 @@ mod tests {
                 vec![],
                 None,
                 None,
+                vec![],
                 &mut positive
             )
             .unwrap()["status"],

@@ -51,6 +51,9 @@ pub(super) fn declare(
     arena: &mut TermArena,
     budget: &mut Budget,
 ) -> Result<Vec<axeyum_ir::FuncId>, Failure> {
+    if declarations.is_empty() {
+        return Ok(Vec::new());
+    }
     if declarations.len() > MAX_NODES {
         return Err(Failure::Resource("function_declaration_count_limit"));
     }
@@ -150,9 +153,38 @@ fn apply_in(
     arguments: Vec<Literal>,
     budget: &mut Budget,
 ) -> Result<Value, Failure> {
+    let function = import_in(&interpretation, arguments.len(), budget)?;
+    let arguments = arguments
+        .iter()
+        .map(|value| parse(value, budget))
+        .collect::<Result<Vec<_>, _>>()?;
+    let value = function
+        .apply_scalar_admitted(&arguments, budget)
+        .map_err(replay_error)?;
+    // The model projector caps total component bits. Admit its bounded scalar
+    // cloning/formatting allowance before it creates output values or strings.
+    charge(MAX_BITS as usize, budget)?;
+    let value = solve::literal(&value, &mut 0, budget)?;
+    Ok(
+        json!({"status":"ok","value":value,"normalized_entries":function.value_entries().count(),
+        "semantics":"exact scalar interpretation evaluation; numeric aliases use last definition; no theorem admission"}),
+    )
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Binding {
+    function: usize,
+    interpretation: Interpretation,
+}
+fn import_in(
+    interpretation: &Interpretation,
+    extra: usize,
+    budget: &mut Budget,
+) -> Result<axeyum_ir::FuncValue, Failure> {
     if interpretation.entries.len() > MAX_NODES
         || interpretation.params.len() > MAX_NODES
-        || arguments.len() > MAX_NODES
+        || extra > MAX_NODES
     {
         return Err(Failure::Resource("function_value_count_limit"));
     }
@@ -161,7 +193,7 @@ fn apply_in(
         interpretation
             .params
             .len()
-            .saturating_add(arguments.len())
+            .saturating_add(extra)
             .saturating_add(1),
         |count, row| {
             count
@@ -193,21 +225,44 @@ fn apply_in(
         &params, result, &default, &rows, budget,
     )
     .map_err(replay_error)?;
-    let arguments = arguments
-        .iter()
-        .map(|value| parse(value, budget))
-        .collect::<Result<Vec<_>, _>>()?;
-    let value = function
-        .apply_scalar_admitted(&arguments, budget)
-        .map_err(replay_error)?;
-    // The model projector caps total component bits. Admit its bounded scalar
-    // cloning/formatting allowance before it creates output values or strings.
-    charge(MAX_BITS as usize, budget)?;
-    let value = solve::literal(&value, &mut 0, budget)?;
-    Ok(
-        json!({"status":"ok","value":value,"normalized_entries":function.value_entries().count(),
-        "semantics":"exact scalar interpretation evaluation; numeric aliases use last definition; no theorem admission"}),
-    )
+    Ok(function)
+}
+pub(super) fn import_bindings(
+    bindings: &[Binding],
+    declarations: &[axeyum_ir::FuncId],
+    arena: &TermArena,
+    budget: &mut Budget,
+) -> Result<Vec<(axeyum_ir::FuncId, axeyum_ir::FuncValue)>, Failure> {
+    if bindings.is_empty() {
+        return Ok(Vec::new());
+    }
+    if bindings.len() > MAX_NODES {
+        return Err(Failure::Resource("function_binding_count_limit"));
+    }
+    charge(bindings.len(), budget)?;
+    let work = (declarations.len() as u64)
+        .saturating_mul(bindings.len() as u64)
+        .saturating_mul(3);
+    budget.admit_boundary(work, 0, 0).map_err(import_error)?;
+    let mut imported: Vec<(axeyum_ir::FuncId, axeyum_ir::FuncValue)> =
+        Vec::with_capacity(bindings.len());
+    for binding in bindings {
+        let id = *declarations
+            .get(binding.function)
+            .ok_or_else(|| input("function binding target outside source declarations"))?;
+        if imported.iter().any(|(existing, _)| *existing == id) {
+            return Err(input("duplicate interpretation for a native function"));
+        }
+        let value = import_in(&binding.interpretation, 0, budget)?;
+        let (_, params, result) = arena.function(id);
+        if value.params() != params || value.result() != result {
+            return Err(input(
+                "function interpretation signature differs from source declaration",
+            ));
+        }
+        imported.push((id, value));
+    }
+    Ok(imported)
 }
 
 #[cfg(test)]
@@ -339,5 +394,69 @@ mod application_tests {
         let mut value = source();
         value["nodes"][1]["arguments"] = json!([1]);
         assert_eq!(call(value, "plan")["status"], "error");
+    }
+}
+
+#[cfg(test)]
+mod replay_tests {
+    use super::*;
+    fn call(request: Value) -> Value {
+        serde_json::from_str(&query_json(&request.to_string())).unwrap()
+    }
+    fn request(value: bool) -> Value {
+        json!({"op":"replay","source":{
+        "functions":[{"name":"f","params":[{"kind":"integer"}],"result":{"kind":"bool"}}],
+        "nodes":[{"op":"integer","value":"7"},{"op":"apply","function":0,"arguments":[0]}],
+        "assertions":[{"node":1}]},"functions":[{"function":0,"interpretation":{
+            "params":[{"kind":"integer"}],"result":{"kind":"bool"},
+            "default":{"kind":"bool","value":false},"entries":[{
+                "arguments":[{"kind":"integer","value":"7"}],"value":{"kind":"bool","value":value}}]
+        }}]})
+    }
+    #[test]
+    fn supplied_interpretations_replay_every_original_application() {
+        let accepted = call(request(true));
+        assert_eq!(accepted["status"], "verified");
+        assert_eq!(accepted["original_terms_checked"], 1);
+        assert_eq!(call(request(false))["status"], "rejected");
+        let mut value = request(true);
+        value["source"]["nodes"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!({"op":"bool","value":false}));
+        value["source"]["assertions"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!({"node":2}));
+        value["plan"] = json!({"kind":"exact","targets":[1]});
+        assert_eq!(call(value)["status"], "rejected");
+    }
+    #[test]
+    fn declaration_aliases_share_binding_and_duplicate_bindings_are_rejected() {
+        let mut value = request(true);
+        let declaration = value["source"]["functions"][0].clone();
+        value["source"]["functions"]
+            .as_array_mut()
+            .unwrap()
+            .push(declaration);
+        value["source"]["nodes"][1]["function"] = json!(1);
+        assert_eq!(call(value.clone())["status"], "verified");
+        let mut duplicate = value["functions"][0].clone();
+        duplicate["function"] = json!(1);
+        value["functions"].as_array_mut().unwrap().push(duplicate);
+        assert_eq!(call(value)["status"], "error");
+        let mut value = request(true);
+        value["functions"][0]["interpretation"] = json!({
+            "params":[{"kind":"integer"}],"result":{"kind":"integer"},
+            "default":{"kind":"integer","value":"0"},"entries":[]
+        });
+        let mismatch = call(value);
+        assert_eq!(mismatch["status"], "error");
+        assert!(
+            mismatch["detail"]
+                .as_str()
+                .unwrap()
+                .contains("signature differs")
+        );
     }
 }
