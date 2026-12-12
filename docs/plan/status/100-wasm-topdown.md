@@ -3,48 +3,40 @@
 <!-- plan-section: lane-status -->
 
 **WIP, 2026-12-12.** Full migration across all27 provider roles remains active.
-Active: wasm-topdown-implementation-2026-12-11. Stable validation checkout:
-wasm-fp-arithmetic-ops-2026-12-11; update only after all frame jobs close.
+Active: wasm-topdown-implementation-2026-12-11. Validation checkout:
+wasm-fp-arithmetic-ops-2026-12-11; frozen e0a9 until frame jobs close.
 
-FP-to-Real a486:FP81/binding317/Clippy PASS. Both portable profiles29529
-Node/Chromium and430 UI PASS; independent2449 product/33 runtime source,
-artifact, stage-log and local release package consistency audit PASS. Controls
-completed; independent control audit pending. ADR6140/6240.
+Typed strings cdc/e0a9:exact code points,balanced literals,concat,length,
+variables,assignment/native-model replay. Corrected debug/release each29859
+Node/Chromium+430UI PASS. Independent2486 selected product/36runtime source,
+raw/glue/stage-log/count/package audit PASS. First debug run failed an object-key
+order assertion; returned values were correct, field comparison fixed, logs kept.
+Cost preflight baseline1/removal1 intended death and independent audit PASS.
+ADR6840/6940. Earlier sequence copy/concat controls eachkill1, audited at5459.
 
-Remainder cf70 both29609 Node/Chromium+430 UI and independent source/artifact
-audit PASS; native FP84/binding320/Clippy and parity control PASS. ADR6340/6440/6540.
+Native export preparation ADR7040:exact promoted decimal ingest/serialization,
+checked division fold fallback,wide floor/integrality/error paths,qualified
+empty sequences and nullary identifiers. SMT380,IR155,binding328 PASS; current
+IR/SMT/WASM all-target Clippy PASS; stronger writer round-trip5 PASS. Numeric
+admission/pool exhaustion uses ResourceLimit and reaches unknown. Wide IntToReal
+already declines Unsupported; production behavior unchanged, regression added.
+Native work uncommitted; no WASM export API yet. Output/work/storage admission
+and namespace review remain required before exposure.
 
-Min/max9027 both29711 Node/Chromium+430 UI PASS; independent2484 selected
-product/35 runtime/artifact/log/package audit PASS. Native FP86/binding323/Clippy
-PASS. Sequence5459 full153 IR/Clippy PASS; two removed reservations eachkill1,
-independent exact-edit/population audit PASS.
-Typed strings (ADR6840):exact code points,balanced literals,concat,length,
-variables,assigned/model replay. Current IR154 and binding327 PASS; IR/solver/
-WASM all-target Clippy PASS. Native search found a Seq panic in optional encoding
-cost measurement; canonical sort preflight fixes it (ADR6940), focused1 PASS.
-Full solver/frontier v1 terminated143 without summary; v2 82110 running.
-Frontdoor/workspace gates remain required.
-Shared148 string runtime assertions syntax PASS; prospective29859/430.
-Frozen cdc debug/release builds and target Clippy PASS. First debug Node run
-failed JSON object-order assertion; exact returned model/replay verified. Fixed
-field comparison, focused148 PASS; corrected full runtime pending. Cost control
-baseline1 and one intended death PASS; independent audit pending.
-Native writer/parser preparation (ADR7040) uncommitted:wide rationals,nullary
-applications,typed empties; focused5 PASS. Full native31009 running. No export
-WASM route yet; output admission remains required.
+Broad debug full solver v1/v2 hit8G cgroup OOM (journal confirmed); no final
+summary/frontier. V2 also marked one policy test FAILED before termination;
+isolated same binary/test1 PASS (10.86s),parallel failure cause unresolved.
+Serial release full solver/frontier84323 running with16G. Final ResourceLimit
+classification changed after that gate began: current-source scope needs audit
+or rerun. Required frontdoor/workspace/MSRV/final gates remain incomplete.
 
+Earlier FP-to-Real,rational/integer/FP conversions,remainder,min/max and scalar/
+function/model frames and finite test populations are recorded in lane notes.
+Merge hygiene available checks PASS; shape duplicates/kernel projection lacked
+subjects, pinned inventory has no subject. Older workspace failure and fact-ledger
+replay failures/three timeouts remain unresolved; historical gates are not current.
 
-Earlier scalar/function/model and FP portable frames are recorded in lane notes.
-Finite tests do not establish universal coverage.
-
-Merge hygiene available checks PASS; shape-duplicates/kernel projection
-unavailable, pinned inventory has no subject. Frozen aac full solver2011 PASS,
-kernel2654 PASS/1ignored. Workspace terminalFAIL:solver2010 pass/1 timeout-budget
-failure. Later frontdoor/frontier/ledger stages not run. Main ledger replay
-failed; three timeouts unresolved. Historical gates do not validate current code.
-Final-source aggregate gates remain incomplete.
-
-Next: strings portable/solver gates; remaining sorts, rewrites/lifting,
-kernel/CAS/consumers and integration. No push/deployment/full parity/coverage-
-percent claim. Resource accounts are logical, not hard heap/time guarantees.
+Next: native export checkpoint/control/bounds; remaining sorts,transformations/
+lifting,kernel/CAS/consumers and integration. No push/deployment/full parity or
+coverage-percent claim. Resource accounts are logical,not hard heap/time guarantees.
 [Evidence](../notes/wasm-topdown.md).

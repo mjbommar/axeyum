@@ -2370,9 +2370,10 @@ ADR7040/new code addresses these. New ordinary wide test first found decimal
 parser unsupported above i128; added bounded exact decimal promotion through
 shared pool, then constant-fold division panic observed. Checked fold falls back
 to native RealDiv when it cannot represent result. Removed narrowing accessors
-from floor/integrality/error text. Native IntToReal wide legitimate Int value
-previously reached expect(); now checked ArithmeticOverflow, preserves supported
-reference range. New IR regression pending full155. Existing writer focused5
+from floor/integrality/error text. Correction: the initial hypothesis that wide IntToReal reaches expect() was
+not reproduced. The existing wide-operand dispatch returns Unsupported first.
+Reverted the redundant production change; new regression preserves that explicit
+decline. No IntToReal panic was observed. Existing writer focused5
 PASS at v4,252filtered,0.07s. Earlier v1/v2/v3 failures retained:unsupported
 initial decimal,division panic,then test misclassified negative i128 boundary
 as necessarily promoted. Expanded to both2^127/2^128 signs/boundaries; tests use
@@ -2382,3 +2383,44 @@ Clippy31009 running (export-full-native-v2.log), prior fullv1 failed two test
 expectations. New native work remains uncommitted, separate from string test fix.
 Native export route needs output/work/storage admission and namespace review
 before public exposure; no new WASM writer claim.
+
+### 2026-12-12 corrected string frame audited; native export foundations
+
+Corrected stable e0a9 debug72557/release57777 terminal0:29859 Node/Chromium and
+430UI in each. Independent strings-runtime-independent-audit-v2.json PASS binds
+2486 selected product/36runtime hashes,raw/glue/stage logs/counts/local measured
+release package. Only selected change from cdc was JS object-field comparison;
+failedv1 kept. Cost-control independent audit PASS,exactremoved sortguard and
+baseline1/mutant1 one intended death atcdc.
+
+Debug full82110 also terminated143 without summary. Scope-specific journal
+confirmed both original full scopes hit8G MemoryMax and OOMPolicy stopped them:
+run-p1636471-i5831023 and run-p1653615-i5844164,oom-kill,8Gpeak. Second log also
+marked pathological_overbound_stays_terminal_under_every_policy FAILED before
+termination; captured details lost with aborted summary. Isolated exact oldcdf
+binary64999 passed1test/2011filtered,10.86s. This does not explain or erase the
+parallel failure. Full population serial release16G84323 started; same assertions,
+no tests skipped; frontier follows only on success. Source changed ResourceLimit
+classification after gate began, so current-source applicability needs recheck.
+
+Native export foundations:all SMT package suites380 PASS (96+16+5+5+257+1doc),
+IR155 PASS; latest current SMT380/binding328 and IR/SMT/WASM all-targetClippy49583
+PASS. Writer focused90114 5PASS/252filtered,0.05s includes correct owning empty
+sorts and both0/1 nullary interpretations. Full328 covers ordinary large decimal
+front-door cases with valid verdict or explicit unknown. New numeric resource
+case first exposed prototype's Unsupported->error classification; changed to
+existing SmtError::ResourceLimit, preserving unknown, then passed. No new error
+variant needed. Clippy explicitLimits::default fixes applied. Common small writer
+path keeps small accessors behind !is_big; promoted values use shared exact pool.
+IR final-current155 rerun started for style-clean source, log export-ir-final-v6.
+Native writer/parser/test/ADR work still uncommitted, separate from string frame.
+No bounded WASM export API yet:output/work/storage admission and namespace review
+remain before exposure. Required broader/frontdoor/workspace gates remain.
+
+### 2026-12-12 native serialization checkpoint verified
+
+Current native package v6 passed SMT380 (96+16+5+5+257+1doc),binding328 and
+IR/SMT/WASM all-targetClippy;49583 terminal0. Strong writer5/252filtered PASS,
+90114 terminal0. Final-current IR155/0failed/ignored/filtered PASS,9.20s,67167
+terminal0. Native writer/parser and ordinary front-door regression ready for
+checkpoint; bounded WASM export and namespace review still pending.

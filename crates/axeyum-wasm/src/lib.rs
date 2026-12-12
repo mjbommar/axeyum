@@ -173,6 +173,28 @@ mod tests {
     use super::*;
 
     #[test]
+    fn promoted_decimal_front_door_preserves_verdicts_or_explicit_unknown() {
+        const HUGE: &str = "340282366920938463463374607431768211456.0";
+        for (assertion, forbidden) in [
+            (format!("(= r {HUGE})"), "unsat"),
+            (format!("(> r {HUGE})"), "unsat"),
+            (format!("(and (> r {HUGE}) (< r {HUGE}))"), "sat"),
+        ] {
+            let script = format!(
+                "(set-logic QF_LRA) (declare-const r Real) (assert {assertion}) (check-sat)"
+            );
+            let result: Value = serde_json::from_str(&solve_smtlib_json(&script, 1000)).unwrap();
+            let status = result["status"].as_str().unwrap();
+            assert!(matches!(status, "sat" | "unsat" | "unknown"), "{result}");
+            assert_ne!(status, forbidden, "{assertion}: {result}");
+        }
+        let decimal = format!("{}.0", "9".repeat(6000));
+        let script = format!("(set-logic QF_LRA) (assert (= {decimal} 0.0)) (check-sat)");
+        let refused: Value = serde_json::from_str(&solve_smtlib_json(&script, 1000)).unwrap();
+        assert_eq!(refused["status"], "unknown", "{refused}");
+    }
+
+    #[test]
     fn multi_theory_decisions_and_metadata() {
         for (logic, declarations, constraints) in [
             ("QF_BV", "(declare-const x (_ BitVec 8))", "(= x #x2a)"),

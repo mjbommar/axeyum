@@ -1758,6 +1758,29 @@ mod overflow_tests {
     }
 
     #[test]
+    fn wide_integer_to_real_preserves_explicit_unsupported_decline() {
+        let mut arena = TermArena::new();
+        let integer = crate::WideInt::parse("170141183460469231731687303715884105728").unwrap();
+        let input = arena.int_const_big(integer);
+        let term = arena.int_to_real(input).unwrap();
+        assert!(matches!(
+            eval(&arena, term, &Assignment::new()),
+            Err(IrError::Unsupported(_))
+        ));
+        assert!(matches!(
+            super::eval_scalar_admitted(
+                &arena,
+                term,
+                &Assignment::new(),
+                &mut crate::poly_big::admitted::Budget::new(
+                    crate::poly_big::admitted::Limits::default()
+                )
+            ),
+            Err(IrError::Unsupported(_))
+        ));
+    }
+
+    #[test]
     fn bv2nat_128bit_high_bit_set_is_graceful_overflow() {
         // value = 2^127: a 128-bit BV with the high bit set. As a non-negative
         // integer this is > i128::MAX, so there is no i128 representation —

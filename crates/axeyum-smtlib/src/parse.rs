@@ -16539,7 +16539,7 @@ fn parse_atom(
         return Ok(arena.int_const_big(wide));
     }
     // A decimal literal `d.ddd` is a non-negative real (ADR-0015).
-    if let Some(rational) = parse_decimal(a) {
+    if let Some(rational) = parse_decimal(a)? {
         return Ok(arena.real_const(rational));
     }
     // A nullary datatype constructor (e.g. an enum value `red`) used as a term.
@@ -16725,8 +16725,8 @@ fn apply_fp_rounded_indexed(
                     let bv = axeyum_fp::from_real(arena, dst, mode, r)?.ok_or_else(|| {
                         SmtError::Unsupported(format!(
                             "(_ to_fp {eb} {sb}) exact rational {}/{} exceeds the current integer rounder",
-                            r.numerator(),
-                            r.denominator()
+                            r.numerator_big(),
+                            r.denominator_big()
                         ))
                     })?;
                     as_float(arena, dst, bv)?
@@ -21017,16 +21017,19 @@ fn apply_op(
         "to_int" => {
             need(1)?;
             match *arena.node(args[0]) {
-                TermNode::RealConst(r) => {
-                    arena.int_const(r.numerator().div_euclid(r.denominator()))
-                }
+                TermNode::RealConst(r) => match (r.checked_numerator(), r.checked_denominator()) {
+                    (Some(numerator), Some(denominator)) => {
+                        arena.int_const(numerator.div_euclid(denominator))
+                    }
+                    _ => arena.real_to_int(args[0])?,
+                },
                 _ => arena.real_to_int(args[0])?,
             }
         }
         "is_int" => {
             need(1)?;
             match *arena.node(args[0]) {
-                TermNode::RealConst(r) => arena.bool_const(r.denominator() == 1),
+                TermNode::RealConst(r) => arena.bool_const(r.is_integer()),
                 _ => arena.real_is_int(args[0])?,
             }
         }
@@ -21112,22 +21115,55 @@ fn find_selector(arena: &TermArena, name: &str) -> Option<(axeyum_ir::Constructo
 
 /// Parses a non-negative decimal literal `d.ddd` into an exact rational, or
 /// `None` if `a` is not a decimal numeral.
-fn parse_decimal(a: &str) -> Option<Rational> {
-    let (int_part, frac_part) = a.split_once('.')?;
+fn parse_decimal(a: &str) -> Result<Option<Rational>, SmtError> {
+    let Some((int_part, frac_part)) = a.split_once('.') else {
+        return Ok(None);
+    };
     if int_part.is_empty() && frac_part.is_empty() {
-        return None;
+        return Ok(None);
     }
     let digits = |s: &str| s.bytes().all(|b| b.is_ascii_digit());
     if !digits(int_part) || !digits(frac_part) {
-        return None;
+        return Ok(None);
     }
+    let frac_part = frac_part.trim_end_matches('0');
     let combined = format!("{int_part}{frac_part}");
-    let num: i128 = combined.parse().ok()?;
-    let mut den: i128 = 1;
-    for _ in 0..frac_part.len() {
-        den = den.checked_mul(10)?;
+    if combined.bytes().all(|byte| byte == b'0') {
+        return Ok(Some(Rational::zero()));
     }
-    Some(Rational::new(num, den))
+    let small_denominator = (0..frac_part.len()).try_fold(1_i128, |den, _| den.checked_mul(10));
+    if let (Ok(num), Some(den)) = (combined.parse::<i128>(), small_denominator) {
+        return Ok(Some(Rational::new(num, den)));
+    }
+    // Use the common exact numeric allowance before constructing the power-of-
+    // ten denominator and normalizing a promoted value in the shared pool.
+    let refusal = |error: String| {
+        SmtError::ResourceLimit(format!("decimal literal numeric admission: {error}"))
+    };
+    let count = u64::try_from(frac_part.len().max(combined.len()))
+        .map_err(|_| refusal("address space".to_owned()))?;
+    let bits = count
+        .checked_mul(4)
+        .and_then(|n| n.checked_add(1))
+        .ok_or_else(|| refusal("precision".to_owned()))?;
+    let bytes = count
+        .checked_mul(16)
+        .ok_or_else(|| refusal("storage".to_owned()))?;
+    let mut budget = axeyum_ir::poly_big::admitted::Budget::new(
+        axeyum_ir::poly_big::admitted::Limits::default(),
+    );
+    budget
+        .admit_boundary(count, bytes, bits)
+        .map_err(|error| refusal(format!("{error:?}")))?;
+    let denominator = format!("1{}", "0".repeat(frac_part.len()));
+    let exact = budget
+        .parse_rational_decimal(&combined, &denominator)
+        .map_err(|error| refusal(format!("{error:?}")))?;
+    Rational::from_big_rational(&exact)
+        .map(Some)
+        .ok_or_else(|| {
+            SmtError::ResourceLimit("decimal literal exact rational pool exhausted".to_owned())
+        })
 }
 
 /// Classifies numeric `args` as real (any operand `Real`) and, if real, coerces
@@ -21229,7 +21265,14 @@ fn real_division(arena: &mut TermArena, args: &[TermId]) -> Result<TermId, SmtEr
         let mut all_const = true;
         for &next in &args[1..] {
             match value(arena, next) {
-                Some(divisor) if !divisor.is_zero() => acc = acc / divisor,
+                Some(divisor) if !divisor.is_zero() => {
+                    if let Some(folded) = acc.checked_div(divisor) {
+                        acc = folded;
+                    } else {
+                        all_const = false;
+                        break;
+                    }
+                }
                 _ => {
                     all_const = false;
                     break;

@@ -402,14 +402,23 @@ fn render_node(arena: &TermArena, root: TermId, names: &HashMap<TermId, String>)
                 // Render so the literal re-parses as `Real` (never `Int`):
                 // an integer value as `n.0`, otherwise `(/ n d)`; `(- ...)` for
                 // negatives.
-                let num = value.numerator();
-                let den = value.denominator();
-                let magnitude = if den == 1 {
-                    format!("{}.0", num.unsigned_abs())
+                let (numerator, denominator) = if value.is_big() {
+                    let exact = value.to_big_rational();
+                    (exact.numer().to_string(), exact.denom().to_string())
                 } else {
-                    format!("(/ {}.0 {den}.0)", num.unsigned_abs())
+                    (
+                        value.numerator().to_string(),
+                        value.denominator().to_string(),
+                    )
                 };
-                if num < 0 {
+                let negative = numerator.starts_with('-');
+                let unsigned = numerator.strip_prefix('-').unwrap_or(&numerator);
+                let magnitude = if denominator == "1" {
+                    format!("{unsigned}.0")
+                } else {
+                    format!("(/ {unsigned}.0 {denominator}.0)")
+                };
+                if negative {
                     memo.insert(t, format!("(- {magnitude})"));
                 } else {
                     memo.insert(t, magnitude);
@@ -420,6 +429,19 @@ fn render_node(arena: &TermArena, root: TermId, names: &HashMap<TermId, String>)
             }
             TermNode::App { op, args } => {
                 if ready {
+                    if matches!(op, Op::SeqEmpty(_)) {
+                        memo.insert(
+                            t,
+                            format!("(as seq.empty {})", sort_str(arena, arena.sort_of(t))),
+                        );
+                        continue;
+                    }
+                    if let Op::Apply(function) = op
+                        && args.is_empty()
+                    {
+                        memo.insert(t, symbol_syntax(arena.function(*function).0));
+                        continue;
+                    }
                     // Quantifiers render in SMT-LIB binder form:
                     // `(forall ((x Sort)) body)`.
                     if let Op::Forall(var) | Op::Exists(var) = op {

@@ -6632,3 +6632,165 @@ fn a_numeral_that_is_not_a_numeral_is_still_rejected() {
         "expected a parse-level rejection, got {error:?}"
     );
 }
+
+#[test]
+fn writer_round_trips_promoted_rational_components_without_small_accessors() {
+    const HUGE: &str = "170141183460469231731687303715884105728";
+    const LARGER: &str = "340282366920938463463374607431768211456";
+    for (term, needle, promoted) in [
+        (format!("{HUGE}.0"), HUGE, true),
+        (format!("(/ 1.0 {HUGE}.0)"), HUGE, true),
+        // The negative i128 boundary can demote even though +HUGE cannot.
+        (format!("(- (/ {HUGE}.0 3.0))"), HUGE, false),
+        (format!("{LARGER}.0"), LARGER, true),
+        (format!("(/ 1.0 {LARGER}.0)"), LARGER, true),
+        (format!("(- (/ {LARGER}.0 3.0))"), LARGER, true),
+    ] {
+        let text =
+            format!("(set-logic QF_LRA) (declare-const r Real) (assert (= r {term})) (check-sat)");
+        let first = parse_script(&text).unwrap();
+        let TermNode::App { args, .. } = first.arena.node(first.assertions[0]) else {
+            panic!("equality")
+        };
+        let expected = axeyum_ir::eval_scalar_admitted(
+            &first.arena,
+            args[1],
+            &Assignment::new(),
+            &mut axeyum_ir::poly_big::admitted::Budget::new(
+                axeyum_ir::poly_big::admitted::Limits::default(),
+            ),
+        )
+        .unwrap();
+        let Value::Real(value) = &expected else {
+            panic!("exact rational")
+        };
+        assert_eq!(value.is_big(), promoted, "{term}");
+        let rendered = write_script(&first.arena, &first.assertions);
+        assert!(rendered.contains(needle));
+        let second = parse_script(&rendered).unwrap();
+        for script in [&first, &second] {
+            let mut assignment = Assignment::new();
+            assignment.set(script.arena.find_symbol("r").unwrap(), expected.clone());
+            assert_eq!(
+                axeyum_ir::eval_scalar_admitted(
+                    &script.arena,
+                    script.assertions[0],
+                    &assignment,
+                    &mut axeyum_ir::poly_big::admitted::Budget::new(
+                        axeyum_ir::poly_big::admitted::Limits::default()
+                    )
+                )
+                .unwrap(),
+                Value::Bool(true)
+            );
+        }
+    }
+}
+
+#[test]
+fn writer_qualifies_empty_sequences_with_their_owning_element_sort() {
+    for (element, expected_sort) in [
+        (ArraySortKey::Bool, "(Seq Bool)"),
+        (ArraySortKey::BitVec(18), "(Seq (_ BitVec 18))"),
+    ] {
+        let mut arena = axeyum_ir::TermArena::new();
+        let empty = arena.seq_empty(element);
+        let assertion = arena.eq(empty, empty).unwrap();
+        let rendered = write_script(&arena, &[assertion]);
+        assert!(rendered.contains(&format!("(as seq.empty {expected_sort})")));
+        assert!(!rendered.contains("(seq.empty)"));
+        let parsed = parse_script(&rendered).unwrap();
+        assert_eq!(
+            eval(&parsed.arena, parsed.assertions[0], &Assignment::new()).unwrap(),
+            Value::Bool(true)
+        );
+    }
+}
+
+#[test]
+fn writer_emits_nullary_applications_as_identifiers() {
+    let mut arena = axeyum_ir::TermArena::new();
+    let function = arena
+        .declare_fun("zero choice", &[], Sort::BitVec(1))
+        .unwrap();
+    let application = arena.apply(function, &[]).unwrap();
+    let zero = arena.bv_const(1, 0).unwrap();
+    let assertion = arena.eq(application, zero).unwrap();
+    let rendered = write_script(&arena, &[assertion]);
+    assert!(rendered.contains("(= |zero choice| (_ bv0 1))"));
+    assert!(!rendered.contains("(|zero choice|)"));
+    let parsed = parse_script(&rendered).unwrap();
+    assert_eq!(parsed.assertions.len(), 1);
+    for value in [0_u128, 1] {
+        let mut original = Assignment::new();
+        original.set_function(
+            function,
+            axeyum_ir::FuncValue::constant(vec![], Sort::BitVec(1), value),
+        );
+        let mut round_trip = Assignment::new();
+        if let Some(function) = parsed.arena.find_function("zero choice") {
+            round_trip.set_function(
+                function,
+                axeyum_ir::FuncValue::constant(vec![], Sort::BitVec(1), value),
+            );
+        } else {
+            round_trip.set(
+                parsed.arena.find_symbol("zero choice").unwrap(),
+                Value::Bv { width: 1, value },
+            );
+        }
+        let expected = Value::Bool(value == 0);
+        assert_eq!(eval(&arena, assertion, &original).unwrap(), expected);
+        assert_eq!(
+            eval(&parsed.arena, parsed.assertions[0], &round_trip).unwrap(),
+            expected
+        );
+    }
+}
+
+#[test]
+fn promoted_decimal_observations_and_zero_divisor_terms_remain_exact() {
+    const HUGE: &str = "170141183460469231731687303715884105728";
+    for assertion in [
+        format!("(is_int {HUGE}.0)"),
+        format!("(= (to_int {HUGE}.0) {HUGE})"),
+        format!("(= (to_int (- (/ 1.0 {HUGE}.0))) (- 1))"),
+        format!("(not (is_int (/ 1.0 {HUGE}.0)))"),
+        format!("(= (/ {HUGE}.0 0.0) (/ {HUGE}.0 0.0))"),
+    ] {
+        let script = parse_script(&format!("(assert {assertion})")).unwrap();
+        let value = axeyum_ir::eval_scalar_admitted(
+            &script.arena,
+            script.assertions[0],
+            &Assignment::new(),
+            &mut axeyum_ir::poly_big::admitted::Budget::new(
+                axeyum_ir::poly_big::admitted::Limits::default(),
+            ),
+        )
+        .unwrap();
+        assert_eq!(value, Value::Bool(true));
+    }
+    let decline = parse_script(&format!(
+        "(assert (= ((_ to_fp 63 3) RNE {HUGE}.0) ((_ to_fp 63 3) RNE {HUGE}.0)))"
+    ));
+    assert!(matches!(decline, Err(SmtError::Unsupported(_))));
+}
+
+#[test]
+fn promoted_decimal_admission_rejects_growth_and_normalizes_trailing_zeros() {
+    for decimal in [
+        format!("{}.0", "9".repeat(6000)),
+        format!("0.{}1", "0".repeat(6000)),
+    ] {
+        let result = parse_script(&format!("(assert (= {decimal} 0.0))"));
+        assert!(
+            matches!(result, Err(SmtError::ResourceLimit(ref reason)) if reason.contains("decimal literal numeric admission"))
+        );
+    }
+    let decimal = format!("0.{}", "0".repeat(6000));
+    let script = parse_script(&format!("(assert (= {decimal} 0.0))")).unwrap();
+    assert_eq!(
+        eval(&script.arena, script.assertions[0], &Assignment::new()).unwrap(),
+        Value::Bool(true)
+    );
+}
