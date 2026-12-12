@@ -142,6 +142,24 @@ fn timeout(ops_total: usize, ops_refined: usize, rounds: usize) -> LazyBvOutcome
     }
 }
 
+fn solve_without_abstraction(
+    arena: &mut TermArena,
+    assertions: &[TermId],
+    config: &SolverConfig,
+    deadline: Option<Instant>,
+) -> Result<LazyBvOutcome, SolverError> {
+    let Some(inner) = config_with_remaining_timeout(config, deadline) else {
+        return Ok(timeout(0, 0, 0));
+    };
+    let result = solve(arena, assertions, &inner.with_lazy_bv(false))?;
+    Ok(LazyBvOutcome {
+        result,
+        ops_total: 0,
+        ops_refined: 0,
+        rounds: 1,
+    })
+}
+
 pub(crate) fn solve_until(
     arena: &mut TermArena,
     assertions: &[TermId],
@@ -149,9 +167,6 @@ pub(crate) fn solve_until(
     deadline: Option<Instant>,
 ) -> Result<LazyBvOutcome, SolverError> {
     validate_roots(arena, assertions)?;
-    if expired(deadline) {
-        return Ok(timeout(0, 0, 0));
-    }
     let Some((ops, source)) = collect_heavy_ops(
         arena,
         assertions,
@@ -162,17 +177,7 @@ pub(crate) fn solve_until(
         return Ok(timeout(0, 0, 0));
     };
     if ops.is_empty() {
-        let Some(inner) = config_with_remaining_timeout(config, deadline) else {
-            return Ok(timeout(0, 0, 0));
-        };
-        // Nothing to abstract; the eager strategy is already minimal here.
-        let result = solve(arena, assertions, &inner.with_lazy_bv(false))?;
-        return Ok(LazyBvOutcome {
-            result,
-            ops_total: 0,
-            ops_refined: 0,
-            rounds: 1,
-        });
+        return solve_without_abstraction(arena, assertions, config, deadline);
     }
 
     // Fresh variable per heavy op; `replacements` maps each op term to its

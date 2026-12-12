@@ -5518,7 +5518,11 @@ fn dispatch_int_linear_refuters(
     // `bv2nat(b)` finite-range refutation (G2): abstract each distinct `bv2nat(b)`
     // to a fresh range-bounded `Int` var and try the exact refuters; an `unsat` of
     // the relaxation transfers soundly. Only ever turns `unknown` into `unsat`.
-    if refute_bv2nat_out_of_range(arena, assertions, config)? {
+    if refute_bv2nat_out_of_range(
+        arena,
+        assertions,
+        &config_with_remaining_deadline(config, dispatch_deadline),
+    )? {
         with_recorder(rec, |t| t.record_decided("bv2nat-range", Verdict::Unsat));
         return Ok(Some(CheckResult::Unsat));
     }
@@ -5553,11 +5557,7 @@ fn dispatch_int_linear_refuters(
     // Deadline-aware: branch-and-bound on an unbounded integer difference
     // constraint (`c > y ∧ c < y+1`) grinds toward the node budget, so honor
     // `config.timeout` here rather than spinning past it.
-    match check_with_lia_simplex_within(
-        arena,
-        &lin,
-        config.timeout.and_then(|t| Instant::now().checked_add(t)),
-    ) {
+    match check_with_lia_simplex_within(arena, &lin, dispatch_deadline) {
         Ok(result) => {
             let result = replay_int_linear_sat(arena, &sat_guard, result);
             with_recorder(rec, |t| t.record_result("lia-simplex", &result));
@@ -5589,34 +5589,12 @@ fn dispatch_int_linear_refuters(
         return Ok(None);
     }
     let mut group: Option<IntLinearGroup> = None;
-    // The integer-linear ladder's fused group (`crate::portfolio`). At one
-    // worker this branch is not taken at all: the call below is the same call
-    // this function has always made, on the caller's arena, with the caller's
-    // config. That is the strongest available form of the degeneracy property --
-    // the sequential path is not merely equivalent to a one-worker group, it
-    // does not construct one.
+    // Both modes share the dispatch deadline. A difference-logic probe
+    // can spend 21 s of a 24 s budget before either mode starts.
+    let remaining = config_with_remaining_deadline(config, dispatch_deadline);
     if int_linear_portfolio_workers() > 1 {
-        // The group's clock is what is LEFT of the dispatcher's entry deadline,
-        // not a fresh `config.timeout`. Measured 2026-09-09, and it is the
-        // difference between a portfolio and a budget overrun: on
-        // `QF_IDL/.../super_queen83-1.smt2` the difference-logic probe above
-        // spends 21 s of the 24 s budget, so an unclamped group would run its
-        // arms for a further 24 s and answer at 45 s -- past a wall the
-        // competition harness enforces by killing the process, which scores as
-        // a loss whatever the arms found.
-        //
-        // The sequential call below is deliberately NOT clamped: it takes
-        // `config` exactly as it always has. Clamping it would be a behaviour
-        // change to the shipped path, which is the one thing this wiring must
-        // not do -- and `lia-dpll` does not have the same exposure, because it
-        // is the route the ladder was going to run either way.
-        let group_config = config_with_remaining_deadline(config, dispatch_deadline);
         group = Some(run_int_linear_group(
-            arena,
-            &lin,
-            &group_config,
-            &sat_guard,
-            rec,
+            arena, &lin, &remaining, &sat_guard, rec,
         )?);
         if let Some(group) = &mut group
             && let Some(decided) = group.decided_by_a_later_arm.take()
@@ -5632,11 +5610,12 @@ fn dispatch_int_linear_refuters(
     let already_recorded = group.is_some();
     let lia_result = match group {
         Some(group) => group.first_arm,
-        None => check_with_lia_dpll(arena, &lin, config),
+        None => check_with_lia_dpll(arena, &lin, &remaining)
+            .map(|result| replay_int_linear_sat(arena, &sat_guard, result)),
     };
     match lia_result {
         Ok(mut result) => {
-            result = replay_int_linear_sat(arena, &sat_guard, result);
+            // The group already projected and replayed every SAT arm.
             if let CheckResult::Unknown(reason) = &result
                 && features.has_function
                 && is_budget_unknown_kind(reason.kind)

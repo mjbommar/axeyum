@@ -228,6 +228,18 @@ pub(crate) struct ArmOutcome {
 }
 
 impl ArmOutcome {
+    fn expired(route: &'static str) -> Self {
+        Self {
+            route,
+            result: Ok(CheckResult::Unknown(crate::UnknownReason {
+                kind: crate::UnknownKind::Timeout,
+                detail: format!("portfolio deadline expired before {route} started"),
+            })),
+            elapsed: Duration::ZERO,
+            stopped: false,
+        }
+    }
+
     /// Whether this arm reached a `sat`/`unsat`.
     fn decisive(&self) -> bool {
         matches!(self.result, Ok(CheckResult::Sat(_) | CheckResult::Unsat))
@@ -309,8 +321,8 @@ impl<'a> FusedGroup<'a> {
     ///
     /// # Errors
     ///
-    /// Propagates a [`SolverError`] from the winning arm, and raises
-    /// [`SolverError::Backend`] when two arms return **different** decisive
+    /// Raises [`SolverError::Backend`] if a worker fails to deliver its
+    /// outcome or when two arms return **different** decisive
     /// verdicts (see the module docs on soundness).
     pub(crate) fn run(
         self,
@@ -328,7 +340,7 @@ impl<'a> FusedGroup<'a> {
         let outcomes = if self.workers == 1 {
             self.run_reserved(arena, assertions, config)
         } else {
-            self.run_raced(arena, assertions, config)
+            self.run_raced(arena, assertions, config)?
         };
         let winner = pick_winner(&outcomes)?;
         Ok(GroupOutcome {
@@ -357,24 +369,32 @@ impl<'a> FusedGroup<'a> {
             .timeout
             .map(|t| u64::try_from(t.as_nanos()).unwrap_or(u64::MAX));
         let started = Instant::now();
-        let mut meter = WorkMeter::new();
+        let meter = WorkMeter::new();
         let mut split =
             share_nanos.map(|nanos| Budget::until(nanos).split(&meter).weights(weight_sum));
 
         let mut outcomes = Vec::with_capacity(self.arms.len());
         for arm in self.arms {
-            let mut arm_config = config.clone();
-            if let Some(split) = split.as_mut() {
-                let cumulative = split.take(arm.weight).limit();
-                arm_config.timeout = Some(Duration::from_nanos(
-                    cumulative.saturating_sub(meter.spent()),
-                ));
+            let limit = split
+                .as_mut()
+                .map(|s| Duration::from_nanos(s.take(arm.weight).limit()));
+            if limit.is_some_and(|slice| started.elapsed() >= slice) {
+                outcomes.push(ArmOutcome::expired(arm.route));
+                continue;
             }
             let mut scratch = arena.clone();
+            let mut arm_config = config.clone();
+            if let Some(slice) = limit {
+                let remaining = slice.saturating_sub(started.elapsed());
+                if remaining.is_zero() {
+                    outcomes.push(ArmOutcome::expired(arm.route));
+                    continue;
+                }
+                arm_config.timeout = Some(remaining);
+            }
             let arm_started = Instant::now();
             let result = (arm.run)(&mut scratch, assertions, &arm_config);
             let elapsed = arm_started.elapsed();
-            meter.advance_to(u64::try_from(started.elapsed().as_nanos()).unwrap_or(u64::MAX));
             let decided = matches!(result, Ok(CheckResult::Sat(_) | CheckResult::Unsat));
             outcomes.push(ArmOutcome {
                 route: arm.route,
@@ -396,12 +416,13 @@ impl<'a> FusedGroup<'a> {
         arena: &TermArena,
         assertions: &[TermId],
         config: &SolverConfig,
-    ) -> Vec<ArmOutcome> {
+    ) -> Result<Vec<ArmOutcome>, SolverError> {
         // The CDCL core is in `axeyum-cnf`, which must not depend on the term
         // IR for one `bool`, so it consults an embedder hook instead. Installing
         // it here rather than at crate init keeps a solver that never races
         // exactly as it was: no hook, and the core's check is its deadline.
         static INSTALL_CNF_STOP_HOOK: std::sync::Once = std::sync::Once::new();
+        let group_start = Instant::now();
         INSTALL_CNF_STOP_HOOK.call_once(|| {
             axeyum_cnf::interrupt::set_stop_hook(axeyum_ir::stop::stop_requested);
         });
@@ -413,17 +434,29 @@ impl<'a> FusedGroup<'a> {
             let (tx, rx) = mpsc::channel::<(usize, ArmOutcome)>();
             let mut handles = Vec::with_capacity(self.arms.len());
             for (index, arm) in self.arms.iter().enumerate() {
+                if config.timeout.is_some_and(|t| group_start.elapsed() >= t) {
+                    outcomes[index] = Some(ArmOutcome::expired(arm.route));
+                    continue;
+                }
                 let tx = tx.clone();
                 let spawn_failure_tx = tx.clone();
                 let token = tokens[index].clone();
                 let mut scratch = arena.clone();
-                let arm_config = arm_config.clone();
+                let mut arm_config = arm_config.clone();
                 let arm = *arm;
                 let spawned = std::thread::Builder::new()
                     .name(format!("portfolio-arm-{}", arm.route))
                     .stack_size(ARM_STACK_BYTES)
                     .spawn_scoped(scope, move || {
                         let _installed = StopScope::install(&token);
+                        if let Some(budget) = arm_config.timeout {
+                            let left = budget.saturating_sub(group_start.elapsed());
+                            if left.is_zero() {
+                                drop(tx.send((index, ArmOutcome::expired(arm.route))));
+                                return;
+                            }
+                            arm_config.timeout = Some(left);
+                        }
                         let started = Instant::now();
                         let result = (arm.run)(&mut scratch, assertions, &arm_config);
                         let outcome = ArmOutcome {
@@ -469,7 +502,7 @@ impl<'a> FusedGroup<'a> {
             // disconnect and a group whose arms all panicked would block here.
             drop(tx);
 
-            let mut remaining = self.arms.len();
+            let mut remaining = outcomes.iter().filter(|slot| slot.is_none()).count();
             while remaining > 0 {
                 let Ok((index, outcome)) = rx.recv() else {
                     break;
@@ -500,17 +533,13 @@ impl<'a> FusedGroup<'a> {
             .into_iter()
             .zip(self.arms)
             .map(|(outcome, arm)| {
-                outcome.unwrap_or_else(|| ArmOutcome {
-                    // A worker that panicked never sends; report it as an arm
-                    // that produced nothing rather than silently shortening the
-                    // group.
-                    route: arm.route,
-                    result: Ok(CheckResult::Unknown(crate::UnknownReason {
-                        kind: crate::UnknownKind::Other,
-                        detail: format!("portfolio arm {} produced no outcome", arm.route),
-                    })),
-                    elapsed: Duration::ZERO,
-                    stopped: true,
+                // A panic cannot become a spurious cancellation or be
+                // hidden behind a successful answer from a sibling.
+                outcome.ok_or_else(|| {
+                    SolverError::Backend(format!(
+                        "portfolio arm {} exited without an outcome",
+                        arm.route
+                    ))
                 })
             })
             .collect()
@@ -893,6 +922,53 @@ mod tests {
                 route, "first-declared",
                 "the winner is chosen by declared order at {workers} worker(s)"
             );
+        }
+    }
+
+    #[test]
+    fn panicked_worker_cannot_be_reported_as_cancelled_or_outvoted() {
+        let arms = [
+            Arm {
+                route: "bug",
+                weight: 1,
+                run: |_, _, _| panic!("injected worker panic"),
+            },
+            Arm {
+                route: "decider",
+                weight: 1,
+                run: says_unsat,
+            },
+        ];
+        let result = FusedGroup::new(&arms, 2).run(&TermArena::new(), &[], &config_with(5_000));
+        assert!(matches!(result, Err(SolverError::Backend(message)) if message.contains("bug")));
+    }
+
+    #[test]
+    fn exhausted_group_never_calls_an_arm_with_zero_time() {
+        let arms = [
+            Arm {
+                route: "a",
+                weight: 1,
+                run: says_sat,
+            },
+            Arm {
+                route: "b",
+                weight: 1,
+                run: says_sat,
+            },
+        ];
+        for workers in [1, 2] {
+            let result = FusedGroup::new(&arms, workers)
+                .run(&TermArena::new(), &[], &config_with(0))
+                .unwrap();
+            assert!(result.winner.is_none());
+            assert_eq!(result.arms.len(), 2);
+            for arm in result.arms {
+                assert!(!arm.stopped);
+                assert!(
+                    matches!(arm.result, Ok(CheckResult::Unknown(reason)) if reason.kind == UnknownKind::Timeout)
+                );
+            }
         }
     }
 
