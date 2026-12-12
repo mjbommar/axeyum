@@ -43,7 +43,7 @@ fn build_query(rng: &mut Lcg, arena: &mut TermArena) -> Vec<TermId> {
         3 => build_qf_lra(rng, arena),
         4 => build_qf_uf(rng, arena),
         5 => build_mixed_bv_int(rng, arena),
-        6 => build_unsupported(arena),
+        6 => build_sum_of_squares(arena),
         _ => build_qf_bv_unsat(rng, arena),
     }
 }
@@ -153,11 +153,8 @@ fn build_mixed_bv_int(rng: &mut Lcg, arena: &mut TermArena) -> Vec<TermId> {
     q
 }
 
-fn build_unsupported(arena: &mut TermArena) -> Vec<TermId> {
-    // A two-variable nonlinear integer goal (`x*x + y*y = 3`): the exact refuters
-    // and the bit-blast width ladder all report Unknown (no integer root, but no
-    // cheap sign/relaxation refutation either) — exercises the terminal
-    // `Declined`/`Incomplete` trace shape.
+fn build_sum_of_squares(arena: &mut TermArena) -> Vec<TermId> {
+    // No two squares sum to 3 modulo 4.
     let x = {
         let s = arena.declare("ns_x", Sort::Int).unwrap();
         arena.var(s)
@@ -509,55 +506,46 @@ fn qf_aufbv_front_door_uses_online_combination() {
 fn unsupported_fragment_ends_in_terminal_unknown() {
     let cfg = SolverConfig::default();
     let mut arena = TermArena::new();
-    let q = build_unsupported(&mut arena);
+    let x = arena.declare("x", Sort::Int).unwrap();
+    let x = arena.var(x);
+    let max = axeyum_ir::WideInt::from_i128(i128::MAX);
+    let wide = arena.int_const_big(max.mul(&max));
+    let q = [arena.int_gt(x, wide).unwrap()];
     let (result, trace) = check_auto_explained(&mut arena, &q, &cfg).unwrap();
-    assert!(
-        matches!(result, CheckResult::Unknown(_)),
-        "x*x = 2 has no integer model and is undecided: {result:?}"
-    );
+    let CheckResult::Unknown(reason) = result else {
+        panic!("expected wide integer refusal: {result:?}");
+    };
+    assert_eq!(reason.kind, axeyum_solver::UnknownKind::Incomplete);
     let last = trace.last().expect("non-empty trace");
-    assert!(
-        matches!(last.outcome, RouteOutcome::Declined(_)),
-        "an undecided result must end in a Declined entry, got {:?}",
-        last.outcome
-    );
+    assert_eq!(last.route, "wide-int-admission");
+    assert!(matches!(
+        last.outcome,
+        RouteOutcome::Declined(DeclineReason::Incomplete(_))
+    ));
 }
 
 #[test]
-fn resource_capped_lia_records_budget() {
-    // A nonlinear/unbounded integer goal under a tiny wall-clock timeout should
-    // surface a budget-style decline somewhere in the trail (the int-blast ladder
-    // / MBQI bound report ResourceLimit). We assert the trace records at least one
-    // Budget decline and the result is a (resource-limited) Unknown.
-    let cfg = SolverConfig::default().with_timeout(std::time::Duration::from_millis(1));
+fn sum_of_squares_refutation_and_expired_budget_are_distinct() {
     let mut arena = TermArena::new();
-    // The two-variable nonlinear goal is undecided; under a tiny timeout the
-    // int-blast ladder is cut short and surfaces a budget (ResourceLimit) decline.
-    // The verdict stays Unknown either way.
-    let q = build_unsupported(&mut arena);
+    let q = build_sum_of_squares(&mut arena);
+    let (result, trace) = check_auto_explained(&mut arena, &q, &SolverConfig::default()).unwrap();
+    assert!(matches!(result, CheckResult::Unsat));
+    assert!(matches!(
+        trace.last().unwrap().outcome,
+        RouteOutcome::Decided(Verdict::Unsat)
+    ));
+
+    let cfg = SolverConfig::default().with_timeout(std::time::Duration::ZERO);
     let (result, trace) = check_auto_explained(&mut arena, &q, &cfg).unwrap();
-    assert!(matches!(result, CheckResult::Unknown(_)));
-    // The terminal entry is a decline; for the timeout path it is budget-classed.
-    let has_decline = trace
-        .attempts()
-        .iter()
-        .any(|a| matches!(a.outcome, RouteOutcome::Declined(_)));
-    assert!(
-        has_decline,
-        "expected at least one Declined entry:\n{trace}"
-    );
-    // Best-effort: if any decline is budget-classed, confirm it carries detail.
-    // `Budget` is a typed enum (ADR-2104): every variant renders real text, so
-    // this also catches an `Other(String)` pass-through that somehow lost its
-    // `UnknownReason::detail`.
-    for a in trace.attempts() {
-        if let RouteOutcome::Declined(DeclineReason::Budget(detail)) = &a.outcome {
-            assert!(
-                !detail.to_string().is_empty(),
-                "budget decline must carry detail"
-            );
-        }
-    }
+    let CheckResult::Unknown(reason) = result else {
+        panic!("expected exhausted budget: {result:?}");
+    };
+    assert_eq!(reason.kind, axeyum_solver::UnknownKind::Timeout);
+    let RouteOutcome::Declined(DeclineReason::Budget(detail)) = &trace.last().unwrap().outcome
+    else {
+        panic!("expected terminal budget decline: {trace}");
+    };
+    assert!(!detail.to_string().is_empty());
 }
 
 /// First-writer-wins for `RouteTrace::features` (ADR-2105), proven end to end
