@@ -2198,11 +2198,17 @@ fn quant_rung_or_decline<T>(
     }
 }
 
+fn pending_quantified_timeout(stage: &str) -> CheckResult {
+    CheckResult::Unknown(timeout_reason(format!(
+        "quantified solve time budget exhausted after {stage}"
+    )))
+}
+
 fn quantified_timeout(stage: &str) -> CheckResult {
-    let result = CheckResult::Unknown(UnknownReason {
-        kind: UnknownKind::ResourceLimit,
-        detail: format!("quantified solve time budget exhausted after {stage}"),
-    });
+    record_quantified_timeout(pending_quantified_timeout(stage))
+}
+
+fn record_quantified_timeout(result: CheckResult) -> CheckResult {
     // One sink for every budget exit of the ladder, so a file whose whole
     // budget went to the quantified rungs is attributed to them rather than to
     // whichever quantifier-free sub-route a probe last touched.
@@ -2231,7 +2237,7 @@ fn run_egraph_quantified_fallback(
     started: Instant,
 ) -> Result<Option<CheckResult>, DispatchError> {
     let Some(remaining_config) = config_with_remaining_timeout(config, deadline) else {
-        return Ok(Some(quantified_timeout("finite quantifier expansion")));
+        return Ok(Some(pending_quantified_timeout("finite quantifier expansion")));
     };
     let egraph_config = quant_egraph_budget(&remaining_config);
     match prove_quantified_unsat_via_egraph(arena, assertions, &egraph_config) {
@@ -2368,7 +2374,7 @@ fn finish_quantified_solve(
 ) -> Result<CheckResult, DispatchError> {
     let t0 = Instant::now();
     let Some(witness_config) = config_with_remaining_timeout(config, deadline) else {
-        return Ok(quantified_timeout("quantifier normalization"));
+        return Ok(pending_quantified_timeout("quantifier normalization"));
     };
     if let Some(result) = quant_rung_or_decline(
         QuantRoute::ForallExistsWitness,
@@ -2395,7 +2401,7 @@ fn finish_quantified_solve(
     );
 
     let Some(finite_config) = config_with_remaining_timeout(config, deadline) else {
-        return Ok(quantified_timeout("forall-exists witness search"));
+        return Ok(pending_quantified_timeout("forall-exists witness search"));
     };
     match check_with_quantifiers(arena, assertions, &finite_config) {
         finite_result @ (Ok(CheckResult::Unknown(_)) | Err(SolverError::Unsupported(_))) => {
@@ -2492,7 +2498,7 @@ fn finish_quantified_solve(
                 return Ok(result);
             }
             let Some(mbqi_config) = config_with_remaining_timeout(config, deadline) else {
-                return Ok(quantified_timeout("e-matching"));
+                return Ok(pending_quantified_timeout("e-matching"));
             };
             // `refused_fragment` is the TYPED half of `retained_finite_unknown`'s
             // job (ADR-2103). That helper exists so "a narrower quantified
@@ -3310,7 +3316,12 @@ fn finish_quantified_solve_or_induct(
         // were at the 24 s budget (24,015-24,950 ms of trail time). That is
         // 11 % of the population and 48 of `UF`'s 108 — a census keyed on
         // `q:timeout` under-reported the ladder's budget exits by that much.
-        return Ok(quantified_timeout("MBQI and the finite-model finder"));
+        // The inner ladder may already have identified the expiring
+        // stage. Publish once here and never credit stages it did not run.
+        if matches!(&result, CheckResult::Unknown(reason) if reason.kind == UnknownKind::Timeout) {
+            return Ok(record_quantified_timeout(result));
+        }
+        return Ok(quantified_timeout("quantified search before induction"));
     };
     let t0 = Instant::now();
     // The route's only verdict is `unsat`, and it is spelled out here rather
@@ -14641,6 +14652,26 @@ mod tests {
 
     use super::route_ownership::constructs;
     use super::*;
+
+    #[test]
+    fn expired_quantified_ladder_preserves_the_first_stage_once() {
+        let _routes = crate::RouteAttributionGuard::enable();
+        let result = finish_quantified_solve_or_induct(
+            &mut TermArena::new(),
+            &[],
+            &[],
+            &SolverConfig::new(),
+            ConstructSet::EMPTY,
+            Some(Instant::now()),
+        ).expect("deadline is an unknown");
+        assert!(matches!(result, CheckResult::Unknown(ref reason)
+            if reason.kind == UnknownKind::Timeout
+                && reason.detail.ends_with("after quantifier normalization")));
+        let trace = crate::last_route_attribution();
+        assert_eq!(trace.attempts().len(), 1);
+        assert_eq!(trace.attempts()[0].route, route_trace::quant_rung::TIMEOUT);
+        assert!(trace.decided_by().is_none());
+    }
 
     #[test]
     fn encoding_cost_probe_uses_native_sort_preflight() {
