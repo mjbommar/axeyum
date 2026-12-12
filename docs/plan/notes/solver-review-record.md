@@ -1741,3 +1741,12 @@ Classification after warming the prelude took 200–597 ms and still
 selected LRA. Cold and warm classification therefore need separate
 telemetry. The direct phase timings do not add up to the independent
 classifier call and support no change to its acceptance checks.
+
+Across all 88 integrated report workers, measured wall time summed to
+100.51 s. The classifier accounted for 73.87 s, production for 24.33 s,
+and retained checking for 0.70 s. The remaining 1.61 s includes both
+source checks and process overhead. Twelve workers exceeded the 3 s
+solver setting. Seven classifier spans and five production spans
+exceeded it. This budget therefore cannot be used as a wall-time cap
+for evidence collection, even if the classifier is removed from the
+measurement. The prior sweep had the same coverage and 13 overruns.
