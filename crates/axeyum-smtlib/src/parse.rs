@@ -5554,6 +5554,9 @@ impl DefinitionMode {
 struct Definitions<T> {
     values: HashMap<String, T>,
     undo: Vec<(u128, String, Option<T>)>,
+    // All entries disappear together below the first populated level.
+    // No individual undo records or key copies are needed at that level.
+    first_depth: u128,
     depth: u128,
 }
 
@@ -5562,6 +5565,7 @@ impl<T> Default for Definitions<T> {
         Self {
             values: HashMap::new(),
             undo: Vec::new(),
+            first_depth: 0,
             depth: 0,
         }
     }
@@ -5569,7 +5573,10 @@ impl<T> Default for Definitions<T> {
 
 impl<T> Definitions<T> {
     fn insert(&mut self, key: String, value: T) {
-        if self.depth == 0 {
+        if self.values.is_empty() {
+            self.first_depth = self.depth;
+        }
+        if self.depth == self.first_depth {
             self.values.insert(key, value);
         } else {
             let old = self.values.insert(key.clone(), value);
@@ -5586,6 +5593,10 @@ impl<T> Definitions<T> {
                     return;
                 };
                 self.depth = depth;
+                if depth < self.first_depth {
+                    self.clear();
+                    return;
+                }
                 while self.undo.last().is_some_and(|entry| entry.0 > depth) {
                     let (_, key, old) = self.undo.pop().expect("nonempty undo log");
                     if let Some(value) = old {
@@ -5597,11 +5608,16 @@ impl<T> Definitions<T> {
             }
             ScopeEffect::ResetAssertions => {
                 self.depth = 0;
-                self.values.clear();
-                self.undo.clear();
+                self.clear();
             }
             ScopeEffect::CheckSat | ScopeEffect::Other => {}
         }
+    }
+
+    fn clear(&mut self) {
+        self.first_depth = 0;
+        self.values.clear();
+        self.undo.clear();
     }
 }
 
@@ -25578,5 +25594,52 @@ mod term_deadline_tests {
             convert(Some(Instant::now())),
             Err(SmtError::DeadlineExceeded(phase)) if phase == "parse_term_frames"
         ));
+    }
+}
+
+#[cfg(test)]
+mod definition_scope_tests {
+    use super::*;
+
+    #[test]
+    fn compact_scopes_match_full_map_snapshots() {
+        // All six-step traces, including underflow (execution rejects it),
+        // overwrites, resets and pushes spanning two levels.
+        for mut trace in 0..6_u32.pow(6) {
+            let mut compact = Definitions::default();
+            let mut snapshots = vec![HashMap::new()];
+            for step in 0..6 {
+                let action = trace % 6;
+                trace /= 6;
+                match action {
+                    0 | 1 => {
+                        let key = action.to_string();
+                        compact.insert(key.clone(), step);
+                        snapshots.last_mut().unwrap().insert(key, step);
+                    }
+                    2 | 3 => {
+                        compact.apply(&ScopeEffect::Push(action - 1));
+                        for _ in 1..action {
+                            snapshots.push(snapshots.last().unwrap().clone());
+                        }
+                    }
+                    4 => {
+                        compact.apply(&ScopeEffect::Pop(1));
+                        if snapshots.len() > 1 {
+                            snapshots.pop();
+                        }
+                    }
+                    _ => {
+                        compact.apply(&ScopeEffect::ResetAssertions);
+                        snapshots = vec![HashMap::new()];
+                    }
+                }
+                assert_eq!(&compact.values, snapshots.last().unwrap());
+                assert_eq!(compact.depth, (snapshots.len() - 1) as u128);
+                if compact.first_depth == compact.depth {
+                    assert!(compact.undo.is_empty());
+                }
+            }
+        }
     }
 }

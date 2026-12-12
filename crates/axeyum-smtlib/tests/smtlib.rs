@@ -6973,3 +6973,28 @@ fn global_declarations_is_a_boolean_start_option() {
         assert!(parse_script(src).is_err(), "{src}");
     }
 }
+
+#[test]
+fn whole_level_clear_and_nested_undo_preserve_the_same_scope_rules() {
+    for (src, visible) in [
+        ("(pop 1)(assert outer)", true),
+        ("(pop 1)(assert inner)", false),
+        ("(pop 2)(assert outer)", false),
+        ("(pop 2)(assert inner)", false),
+        (
+            "(pop 3)(push 1)(define-const fresh Bool true)(pop 1)(assert fresh)",
+            false,
+        ),
+        (
+            "(pop 3)(define-const fresh Bool true)(push 1)(pop 1)(assert fresh)",
+            true,
+        ),
+        ("(reset-assertions)(assert outer)", false),
+    ] {
+        let input = format!(
+            "(push 2)(define-const outer Bool true)(push 1)
+                            (define-const inner Bool outer){src}"
+        );
+        assert_eq!(parse_script(&input).is_ok(), visible, "{input}");
+    }
+}
