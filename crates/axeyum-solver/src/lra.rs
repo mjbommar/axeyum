@@ -2851,10 +2851,9 @@ pub(crate) fn atom_in_lia_opaque_fragment(
 ) -> Result<(), SolverError> {
     let mut ctx = IntCollector::new(true);
     ctx.current_origin = 0;
-    // `Ok(false)` is collection's deadline decline; with no deadline it cannot
-    // fire, and it is "supported" either way — `lia_simplex_capped` maps it to
-    // `Ok(lia_collection_timeout())`.
-    ctx.collect_within(arena, atom, false, None).map(|_| ())
+    // A fragment probe must inspect the whole atom, even if the racing
+    // solver has already been asked to stop.
+    ctx.collect(arena, atom, false)
 }
 
 /// Conjunctive LIA oracle that treats integer-valued uninterpreted-function
@@ -3223,7 +3222,7 @@ fn lp_relaxation_feasibility_with_options(
     let mut ctx = IntCollector::new(allow_opaque_apps);
     for (index, &assertion) in assertions.iter().enumerate() {
         ctx.current_origin = index;
-        if ctx.collect(arena, assertion, false).is_err() {
+        if !matches!(ctx.collect_within(arena, assertion, false, None), Ok(true)) {
             return LpRelaxation::Unknown;
         }
     }
@@ -3257,7 +3256,9 @@ pub(crate) fn lia_lp_relaxation_unsat_core(
     let mut ctx = IntCollector::new(allow_opaque_apps);
     for (index, &assertion) in assertions.iter().enumerate() {
         ctx.current_origin = index;
-        ctx.collect(arena, assertion, false)?;
+        if !ctx.collect_within(arena, assertion, false, None)? {
+            return Ok(None);
+        }
     }
     if ctx.overflow || ctx.trivially_unsat || ctx.constraints.is_empty() {
         return Ok(None);
@@ -4045,9 +4046,7 @@ impl IntCollector {
         term: TermId,
         negated: bool,
     ) -> Result<(), SolverError> {
-        let completed = self.collect_within(arena, term, negated, None)?;
-        debug_assert!(completed, "a deadline-free collection cannot time out");
-        Ok(())
+        self.collect_until(arena, term, negated, || false).map(|_| ())
     }
 
     /// Collects one assertion with an explicit worklist and optional deadline.
@@ -4064,9 +4063,21 @@ impl IntCollector {
         negated: bool,
         deadline: Option<Instant>,
     ) -> Result<bool, SolverError> {
+        // A portfolio stop token can interrupt even a deadline-free
+        // relaxation. Only callers that handle an incomplete walk poll it.
+        self.collect_until(arena, term, negated, || past_deadline(deadline))
+    }
+
+    fn collect_until(
+        &mut self,
+        arena: &TermArena,
+        term: TermId,
+        negated: bool,
+        interrupted: impl Fn() -> bool,
+    ) -> Result<bool, SolverError> {
         let mut work = vec![(term, negated)];
         while let Some((current, current_negated)) = work.pop() {
-            if past_deadline(deadline) {
+            if interrupted() {
                 return Ok(false);
             }
             match arena.node(current) {
@@ -4819,6 +4830,29 @@ mod gomory_internal_tests {
                 LiaBnb::Unsat => "Unsat",
                 LiaBnb::Unknown(_) => "Unknown",
             })
+        );
+    }
+
+    #[test]
+    fn cancelled_relaxation_never_uses_an_incomplete_collection() {
+        use axeyum_ir::stop::{StopScope, StopToken};
+        let mut arena = TermArena::new();
+        let contradiction = arena.bool_const(false);
+        let token = StopToken::new();
+        token.request();
+        let scope = StopScope::install(&token);
+        assert_eq!(
+            lp_relaxation_feasibility_with_options(&arena, &[contradiction], false),
+            LpRelaxation::Unknown
+        );
+        assert_eq!(
+            lia_lp_relaxation_unsat_core(&arena, &[contradiction], false).unwrap(),
+            None
+        );
+        drop(scope);
+        assert_eq!(
+            lp_relaxation_feasibility_with_options(&arena, &[contradiction], false),
+            LpRelaxation::Infeasible
         );
     }
 
