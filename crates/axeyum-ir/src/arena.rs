@@ -85,6 +85,7 @@ struct FuncDecl {
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct DatatypeInfo {
     name: String,
+    active: bool,
     constructors: Vec<ConstructorId>,
 }
 
@@ -280,6 +281,20 @@ impl TermArena {
         self.uninterpreted_sort_lookup.get(name).copied()
     }
 
+    /// Retires the active name while preserving all terms that refer to its ID.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the ID is out of bounds in this arena.
+    pub fn unbind_uninterpreted_sort(&mut self, id: SortId) -> bool {
+        let name = &self.uninterpreted_sorts[id.index()];
+        if self.uninterpreted_sort_lookup.get(name) != Some(&id) {
+            return false;
+        }
+        self.uninterpreted_sort_lookup.remove(name);
+        true
+    }
+
     /// The declared name of an uninterpreted sort.
     ///
     /// # Panics
@@ -294,7 +309,7 @@ impl TermArena {
     /// # Panics
     ///
     /// Panics only if more than `u32::MAX` uninterpreted sorts have been declared.
-    pub fn uninterpreted_sort_ids(&self) -> impl Iterator<Item = SortId> + '_ {
+    pub fn uninterpreted_sort_ids(&self) -> impl ExactSizeIterator<Item = SortId> + '_ {
         (0..self.uninterpreted_sorts.len())
             .map(|i| SortId(u32::try_from(i).expect("uninterpreted sort index fits u32")))
     }
@@ -680,6 +695,7 @@ impl TermArena {
         let id = DatatypeId(u32::try_from(self.datatypes.len()).expect("datatype count fits u32"));
         self.datatypes.push(DatatypeInfo {
             name: name.to_owned(),
+            active: true,
             constructors: Vec::new(),
         });
         id
@@ -724,6 +740,22 @@ impl TermArena {
             .map(|i| DatatypeId(u32::try_from(i).expect("datatype index fits u32")))
     }
 
+    /// Retire the datatype and its constructor names from lookup.
+    /// Existing terms and historical declaration IDs remain valid.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the ID is out of bounds in this arena.
+    pub fn unbind_datatype(&mut self, id: DatatypeId) {
+        self.datatypes[id.index()].active = false;
+    }
+
+    /// Datatypes still available for name resolution.
+    pub fn active_datatype_ids(&self) -> impl Iterator<Item = DatatypeId> + '_ {
+        self.datatype_ids()
+            .filter(|id| self.datatypes[id.index()].active)
+    }
+
     /// Looks up a declared datatype by name (e.g. for resolving a sort name in a
     /// front-end), or `None` if no datatype has that name.
     ///
@@ -733,7 +765,7 @@ impl TermArena {
     pub fn find_datatype(&self, name: &str) -> Option<DatatypeId> {
         self.datatypes
             .iter()
-            .position(|d| d.name == name)
+            .position(|d| d.active && d.name == name)
             .map(|i| DatatypeId(u32::try_from(i).expect("datatype index fits u32")))
     }
 
@@ -746,7 +778,7 @@ impl TermArena {
     pub fn find_constructor(&self, name: &str) -> Option<ConstructorId> {
         self.constructors
             .iter()
-            .position(|c| c.name == name)
+            .position(|c| self.datatypes[c.datatype.index()].active && c.name == name)
             .map(|i| ConstructorId(u32::try_from(i).expect("constructor index fits u32")))
     }
 

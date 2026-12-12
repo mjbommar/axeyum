@@ -500,6 +500,25 @@ impl FpUsage {
 }
 
 impl Script {
+    fn shift_declaration_positions(&mut self, at: usize) {
+        // Inserted before the first check, hence before every saved boundary.
+        for (position, _, _) in &mut self.declaration_changes {
+            *position += 1;
+        }
+        for end in self
+            .retired_constants
+            .values_mut()
+            .chain(self.retired_functions.values_mut())
+        {
+            if *end >= at {
+                *end += 1;
+            }
+        }
+        if let Some(index) = &mut self.first_declaration_query {
+            *index += 1;
+        }
+    }
+
     fn declaration_index(&self, index: usize) -> usize {
         if index == 0 {
             self.first_declaration_query.unwrap_or(self.commands.len())
@@ -1151,7 +1170,7 @@ fn parse_script_bounded_inner(
             check_deadline(deadline, "parse_command_loop")?;
         }
         definitions.advance(command)?;
-        let counts = (script.model_symbols.len(), script.model_functions.len());
+        let counts = DeclarationWatermark::from_script(&script);
         parse_command(
             deadline,
             &mut script,
@@ -1201,22 +1220,7 @@ fn parse_script_bounded_inner(
             })
             .unwrap_or(script.commands.len());
         script.commands.insert(at, ScriptCommand::Assert(cong));
-        // Inserted before the first check, hence before every saved boundary.
-        for (position, _, _) in &mut script.declaration_changes {
-            *position += 1;
-        }
-        for end in script
-            .retired_constants
-            .values_mut()
-            .chain(script.retired_functions.values_mut())
-        {
-            if *end >= at {
-                *end += 1;
-            }
-        }
-        if let Some(index) = &mut script.first_declaration_query {
-            *index += 1;
-        }
+        script.shift_declaration_positions(at);
     }
     // Parser-side word-equation dual build (ADR-0053, T-B.4b). A minimal,
     // all-or-nothing side channel: only populated for the pure word-equation
@@ -5630,11 +5634,32 @@ fn visible_declarations<'a, T: Copy + Ord>(
     )
 }
 
+#[derive(Clone, Copy)]
+struct DeclarationWatermark {
+    constants: usize,
+    functions: usize,
+    sorts: usize,
+    datatypes: usize,
+}
+
+impl DeclarationWatermark {
+    fn from_script(script: &Script) -> Self {
+        Self {
+            constants: script.model_symbols.len(),
+            functions: script.model_functions.len(),
+            sorts: script.arena.uninterpreted_sort_ids().len(),
+            datatypes: script.arena.num_datatypes(),
+        }
+    }
+}
+
 #[derive(Default)]
 struct DeclarationScopes {
     depth: u128,
     constants: Vec<(u128, SymbolId)>,
     functions: Vec<(u128, FuncId)>,
+    sorts: Vec<(u128, axeyum_ir::SortId)>,
+    datatypes: Vec<(u128, axeyum_ir::DatatypeId)>,
 }
 
 impl DeclarationScopes {
@@ -5642,7 +5667,7 @@ impl DeclarationScopes {
         &mut self,
         script: &mut Script,
         command: &SExpr,
-        counts: (usize, usize),
+        counts: DeclarationWatermark,
         global: bool,
     ) {
         match command_scope_effect(command) {
@@ -5666,14 +5691,28 @@ impl DeclarationScopes {
         }
         if !global {
             self.constants.extend(
-                script.model_symbols[counts.0..]
+                script.model_symbols[counts.constants..]
                     .iter()
                     .map(|&id| (self.depth, id)),
             );
             self.functions.extend(
-                script.model_functions[counts.1..]
+                script.model_functions[counts.functions..]
                     .iter()
                     .map(|&id| (self.depth, id)),
+            );
+            self.sorts.extend(
+                script
+                    .arena
+                    .uninterpreted_sort_ids()
+                    .skip(counts.sorts)
+                    .map(|id| (self.depth, id)),
+            );
+            self.datatypes.extend(
+                script
+                    .arena
+                    .datatype_ids()
+                    .skip(counts.datatypes)
+                    .map(|id| (self.depth, id)),
             );
         }
     }
@@ -5689,6 +5728,14 @@ impl DeclarationScopes {
             let (_, id) = self.functions.pop().expect("nonempty declaration stack");
             script.arena.unbind_function(id);
             script.retired_functions.insert(id, end);
+        }
+        while self.sorts.last().is_some_and(|&(at, _)| expired(at)) {
+            let (_, id) = self.sorts.pop().expect("nonempty declaration stack");
+            script.arena.unbind_uninterpreted_sort(id);
+        }
+        while self.datatypes.last().is_some_and(|&(at, _)| expired(at)) {
+            let (_, id) = self.datatypes.pop().expect("nonempty declaration stack");
+            script.arena.unbind_datatype(id);
         }
     }
 }
@@ -22035,7 +22082,7 @@ fn apply_op(
 /// scanning the constructors' field lists. `None` if no constructor has a field
 /// with that name.
 fn find_selector(arena: &TermArena, name: &str) -> Option<(axeyum_ir::ConstructorId, u32)> {
-    for dt in arena.datatype_ids() {
+    for dt in arena.active_datatype_ids() {
         for &ctor in arena.datatype_constructors(dt) {
             if let Some(field) = arena
                 .constructor_fields(ctor)

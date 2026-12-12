@@ -53,3 +53,12 @@ retired binding does not appear in the second model. This increment
 covers the ordinary constant and function registries. Scope for
 uninterpreted sort and datatype names, source-lowering side channels,
 and acknowledgement of explicit false remain adoption work.
+
+Uninterpreted sorts now unbind their lookup names while keeping
+historical IDs. A retired datatype remains available by ID for earlier
+queries. Name lookup for its sort, constructors and selectors uses
+the active datatype set. Redeclaring a name after scope exit creates
+a separate sort and constructors, including when field types change.
+The session acknowledges explicit false and applies the same rule as
+the default local mode. Some specialized source-only lowerings still
+have separate symbol tables and require parity checks.

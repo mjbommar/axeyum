@@ -4841,9 +4841,8 @@ fn apply_set_option(
         }
     }
     let set = match key {
-        // The parser already kept definitions and arena declarations global.
-        // Do not acknowledge false until arena names can also be retired.
-        ":global-declarations" if value == "true" => Ok(()),
+        // Parsing applies the declaration scope policy before execution.
+        ":global-declarations" if matches!(value, "true" | "false") => Ok(()),
         ":produce-models" => flag(&mut options.produce_models, key, value),
         ":produce-unsat-cores" => flag(&mut options.produce_unsat_cores, key, value),
         ":produce-proofs" => flag(&mut options.produce_proofs, key, value),

@@ -1269,3 +1269,37 @@ fn scoped_redeclarations_keep_historical_models_and_hide_retired_names() {
         assert!(out[3].contains("Int)) Int"), "{}", out[3]);
     }
 }
+
+#[test]
+fn datatype_scopes_keep_historical_terms_and_rebind_constructor_names() {
+    for close in ["(pop 1)", "(reset-assertions)"] {
+        let out = lines(&format!(
+            "(set-logic QF_DT)
+             (push 1)(declare-datatype D ((c (field Int))))
+             (assert (not (= (field (c 1)) 1)))(check-sat)
+             {close}(declare-datatype D ((c (field Bool))))
+             (assert (field (c true)))(check-sat)"
+        ));
+        assert_eq!(out, ["unsat", "sat"]);
+    }
+}
+
+#[test]
+fn explicit_local_declarations_are_acknowledged_and_retire() {
+    let src = "(set-option :print-success true)(set-option :global-declarations false)
+               (set-option :print-success false)(set-logic QF_UFLIA)
+               (push 1)(declare-const x Bool)(pop 1)
+               (declare-const x Int)(assert (= x 17))(check-sat)";
+    let replies = solve_smtlib_session(src, &SolverConfig::default()).unwrap();
+    assert!(
+        matches!(
+            replies.as_slice(),
+            [
+                SmtLibResponse::Success,
+                SmtLibResponse::Success,
+                SmtLibResponse::CheckSat(CheckResult::Sat(_)),
+            ]
+        ),
+        "{replies:?}"
+    );
+}
