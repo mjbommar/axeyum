@@ -1664,3 +1664,17 @@ case returned Unknown(boolean skeleton undecided) instead of expected Unsat.
 This is a failed gate, not evidence of an incorrect SAT/UNSAT verdict. Cause is
 not established. Kernel2654 pass/1ignored remains a completed subresult; later
 frontdoor/frontier/ledger stages did not run after the workspace failure.
+
+### Refresh stale census metadata
+
+Merge hygiene62214 failed on frontier census staleness. Regeneration followed
+by --check PASS changes exactly two hashes (frontier and ledger), with no
+population, bucket or fact changes. Refreshed the generated artifact in the
+active checkout; frozen validation checkout remains unchanged. Log:
+/var/tmp/axeyum-wasm-frontier-census-refresh-v1.log. Pinned inventory recount
+returned2/no subject for creal/inventory.rs, not a count pass. Other hygiene
+skips remain explicitly unverified.
+
+Conversion release build5070, debug build73242 and isolated controls34333 were
+confirmed live. The controls use scratch copies, seven focused native baseline
+tests and two separate guard edits; their outcomes remain pending.

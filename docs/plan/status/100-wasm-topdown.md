@@ -30,6 +30,6 @@ Frozen aac baseline:2011 full solver tests/workspace build PASS; kernel2654
 PASS/1 ignored (25322.17s). Workspace terminal FAIL:solver2010 pass/1 timeout-budget failure.
 Workspace/frontdoor/frontier/ledger/final-source gates incomplete; main ledger
 replay failed. Historical gates do not validate current code.
-Conversion runtime55 cases syntax PASS; validation ff be61, release build live.
+Conversion runtime55 cases syntax PASS; validation ff be61; both builds/isolated controls live.
 Next: conversion/controls/runtime; remaining FP and sorts, rewrites/lifting,
 kernel/CAS/consumers and final integration. [Evidence](../notes/wasm-topdown.md).

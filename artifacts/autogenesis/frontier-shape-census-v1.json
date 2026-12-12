@@ -1743,12 +1743,12 @@
         "proof-route-only": 250
       }
     },
-    "frontier_sha256": "ec0ac7c59aec93f2f9c6855e93a2f3eb7d1a124cf5b948d44fded9a6fef5556b"
+    "frontier_sha256": "f7c12a4b8d1299eaad8425a71e75f92972fd1a0c9130ebfcd4810bed1ebe8baa"
   },
   "kind": "axeyum-frontier-shape-census",
   "ledger": {
     "fact_count": 2971,
-    "ledger_sha256": "6e853483c2c54f667832851ef107fd86e393b847cfd418a29a9fe29319ecb87b"
+    "ledger_sha256": "b5d0946bb3dd4b20f9223017e144b46239bd9e4532fd2ca34702d6999bebfc7f"
   },
   "other": [
     {
