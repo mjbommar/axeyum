@@ -1,0 +1,1225 @@
+{
+  "commands_by_declarations": {
+    "[\"ABV\"]": {
+      "assert": 1062,
+      "check-sat": 200,
+      "declare-fun": 2391,
+      "exit": 200,
+      "set-info": 1000,
+      "set-logic": 200
+    },
+    "[\"ALIA\"]": {
+      "assert": 1388,
+      "check-sat": 200,
+      "declare-fun": 2612,
+      "exit": 200,
+      "set-info": 997,
+      "set-logic": 200
+    },
+    "[\"ALL\"]": {
+      "assert": 56,
+      "check-sat": 32,
+      "declare-const": 18,
+      "declare-fun": 48,
+      "declare-sort": 2,
+      "set-info": 32,
+      "set-logic": 32,
+      "set-option": 7
+    },
+    "[\"AUFBV\"]": {
+      "assert": 232,
+      "check-sat": 200,
+      "declare-const": 49,
+      "declare-fun": 28931,
+      "define-fun": 5,
+      "exit": 200,
+      "set-info": 1000,
+      "set-logic": 200
+    },
+    "[\"AUFDTLIRA\"]": {
+      "assert": 7920,
+      "check-sat": 200,
+      "declare-const": 6965,
+      "declare-datatypes": 4176,
+      "declare-fun": 8929,
+      "declare-sort": 1924,
+      "define-fun": 8645,
+      "exit": 200,
+      "set-info": 1000,
+      "set-logic": 200
+    },
+    "[\"AUFLIA\"]": {
+      "assert": 7218,
+      "check-sat": 200,
+      "declare-fun": 2669,
+      "declare-sort": 680,
+      "exit": 200,
+      "set-info": 999,
+      "set-logic": 200
+    },
+    "[\"AUFLIRA\"]": {
+      "assert": 4062,
+      "check-sat": 200,
+      "declare-fun": 6830,
+      "declare-sort": 99,
+      "exit": 200,
+      "set-info": 800,
+      "set-logic": 200
+    },
+    "[\"AUFNIRA\"]": {
+      "assert": 21299,
+      "check-sat": 200,
+      "declare-fun": 9950,
+      "declare-sort": 2665,
+      "exit": 200,
+      "set-info": 800,
+      "set-logic": 200
+    },
+    "[\"BV\"]": {
+      "assert": 325,
+      "check-sat": 259,
+      "declare-const": 32,
+      "declare-fun": 3004,
+      "define-fun": 181,
+      "define-sort": 4,
+      "exit": 213,
+      "set-info": 1057,
+      "set-logic": 259,
+      "set-option": 7
+    },
+    "[\"FP\"]": {
+      "assert": 386,
+      "check-sat": 383,
+      "declare-const": 427,
+      "declare-fun": 125,
+      "define-fun": 3861,
+      "define-sort": 351,
+      "exit": 383,
+      "set-info": 1915,
+      "set-logic": 383
+    },
+    "[\"LIA\"]": {
+      "assert": 38,
+      "check-sat": 13,
+      "declare-fun": 83,
+      "exit": 1,
+      "set-info": 14,
+      "set-logic": 13,
+      "set-option": 3
+    },
+    "[\"LRA\"]": {
+      "assert": 200,
+      "check-sat": 200,
+      "declare-const": 62,
+      "declare-fun": 486,
+      "exit": 200,
+      "set-info": 802,
+      "set-logic": 200
+    },
+    "[\"NRA\"]": {
+      "assert": 200,
+      "check-sat": 200,
+      "declare-fun": 3729,
+      "exit": 200,
+      "set-info": 801,
+      "set-logic": 200
+    },
+    "[\"QF_ABV\"]": {
+      "assert": 19882,
+      "check-sat": 420,
+      "declare-const": 953,
+      "declare-fun": 16553,
+      "define-fun": 16093,
+      "define-sort": 4,
+      "exit": 212,
+      "set-info": 1032,
+      "set-logic": 417,
+      "set-option": 35
+    },
+    "[\"QF_ABVFP\"]": {
+      "assert": 1160,
+      "check-sat": 200,
+      "declare-fun": 303,
+      "exit": 200,
+      "set-info": 1000,
+      "set-logic": 200
+    },
+    "[\"QF_ALIA\"]": {
+      "assert": 34,
+      "check-sat": 6,
+      "declare-const": 16,
+      "declare-fun": 24,
+      "define-sort": 2,
+      "exit": 2,
+      "set-info": 9,
+      "set-logic": 6,
+      "set-option": 2
+    },
+    "[\"QF_AUFBV\"]": {
+      "assert": 164,
+      "check-sat": 53,
+      "declare-const": 4,
+      "declare-fun": 421,
+      "declare-sort": 5,
+      "define-fun": 6,
+      "exit": 8,
+      "set-info": 86,
+      "set-logic": 53,
+      "set-option": 2
+    },
+    "[\"QF_AUFLIA\"]": {
+      "assert": 28812,
+      "check-sat": 208,
+      "declare-fun": 11329,
+      "declare-sort": 12,
+      "exit": 206,
+      "set-info": 867,
+      "set-logic": 208,
+      "set-option": 2
+    },
+    "[\"QF_AX\"]": {
+      "assert": 12,
+      "check-sat": 8,
+      "declare-const": 2,
+      "declare-fun": 22,
+      "declare-sort": 12,
+      "exit": 5,
+      "set-info": 23,
+      "set-logic": 8
+    },
+    "[\"QF_BV\"]": {
+      "assert": 73943,
+      "check-sat": 352,
+      "declare-const": 189,
+      "declare-fun": 832395,
+      "define-fun": 16231,
+      "exit": 334,
+      "set-info": 1301,
+      "set-logic": 352
+    },
+    "[\"QF_BVFP\"]": {
+      "assert": 1126,
+      "check-sat": 208,
+      "declare-const": 2,
+      "declare-fun": 532,
+      "define-fun": 7,
+      "exit": 204,
+      "set-info": 1007,
+      "set-logic": 208
+    },
+    "[\"QF_DT\"]": {
+      "assert": 336874,
+      "check-sat": 205,
+      "declare-const": 2,
+      "declare-datatype": 4,
+      "declare-datatypes": 228,
+      "declare-fun": 4457,
+      "exit": 200,
+      "set-info": 1003,
+      "set-logic": 205
+    },
+    "[\"QF_FF\"]": {
+      "assert": 45,
+      "check-sat": 31,
+      "declare-const": 46,
+      "declare-fun": 92,
+      "define-fun": 12,
+      "define-sort": 12,
+      "set-info": 49,
+      "set-logic": 30
+    },
+    "[\"QF_FP\"]": {
+      "assert": 796,
+      "check-sat": 223,
+      "declare-const": 16,
+      "declare-fun": 547,
+      "define-fun": 94,
+      "define-sort": 197,
+      "exit": 201,
+      "set-info": 829,
+      "set-logic": 223,
+      "set-option": 2
+    },
+    "[\"QF_IDL\"]": {
+      "assert": 1204174,
+      "check-sat": 200,
+      "declare-fun": 2699062,
+      "exit": 200,
+      "set-info": 787,
+      "set-logic": 200
+    },
+    "[\"QF_LIA\"]": {
+      "assert": 889711,
+      "check-sat": 266,
+      "check-sat-assuming": 3,
+      "declare-const": 675667,
+      "declare-fun": 128317,
+      "define-fun": 8,
+      "exit": 215,
+      "pop": 13,
+      "push": 15,
+      "reset-assertions": 2,
+      "set-info": 943,
+      "set-logic": 240,
+      "set-option": 4
+    },
+    "[\"QF_LRA\"]": {
+      "assert": 691345,
+      "check-sat": 224,
+      "declare-const": 1,
+      "declare-fun": 771872,
+      "define-fun": 27,
+      "exit": 206,
+      "pop": 2,
+      "push": 2,
+      "set-info": 852,
+      "set-logic": 222,
+      "set-option": 2
+    },
+    "[\"QF_NIA\"]": {
+      "assert": 4055,
+      "check-sat": 277,
+      "declare-const": 16,
+      "declare-fun": 241512,
+      "define-fun": 2,
+      "exit": 202,
+      "set-info": 1132,
+      "set-logic": 277,
+      "set-option": 1
+    },
+    "[\"QF_NRA\"]": {
+      "assert": 118547,
+      "check-sat": 273,
+      "declare-const": 48,
+      "declare-fun": 95439,
+      "define-fun": 26,
+      "exit": 210,
+      "set-info": 1013,
+      "set-logic": 273,
+      "set-option": 2
+    },
+    "[\"QF_RDL\"]": {
+      "assert": 200,
+      "check-sat": 200,
+      "declare-fun": 74618,
+      "exit": 200,
+      "set-info": 802,
+      "set-logic": 200
+    },
+    "[\"QF_S\"]": {
+      "assert": 746,
+      "check-sat": 279,
+      "declare-const": 192,
+      "declare-fun": 395,
+      "exit": 200,
+      "set-info": 1102,
+      "set-logic": 279,
+      "set-option": 3
+    },
+    "[\"QF_SEQ\"]": {
+      "assert": 13,
+      "check-sat": 6,
+      "declare-fun": 8,
+      "set-info": 6,
+      "set-logic": 6
+    },
+    "[\"QF_SLIA\"]": {
+      "assert": 5556,
+      "check-sat": 383,
+      "declare-const": 131,
+      "declare-fun": 2335,
+      "define-fun": 2,
+      "exit": 214,
+      "set-info": 1219,
+      "set-logic": 383,
+      "set-option": 6
+    },
+    "[\"QF_UF\"]": {
+      "assert": 94115,
+      "check-sat": 231,
+      "declare-const": 4,
+      "declare-fun": 91590,
+      "declare-sort": 441,
+      "define-const": 1,
+      "define-fun": 26,
+      "exit": 215,
+      "set-info": 875,
+      "set-logic": 231,
+      "set-option": 1
+    },
+    "[\"QF_UFBV\"]": {
+      "assert": 1256709,
+      "check-sat": 210,
+      "declare-const": 5,
+      "declare-fun": 375778,
+      "declare-sort": 4,
+      "define-fun": 4204,
+      "exit": 202,
+      "set-info": 1009,
+      "set-logic": 210
+    },
+    "[\"QF_UFBVFS\"]": {
+      "assert": 1,
+      "check-sat": 1,
+      "declare-fun": 2,
+      "set-info": 1,
+      "set-logic": 1
+    },
+    "[\"QF_UFBVLIA\"]": {
+      "assert": 10,
+      "check-sat": 6,
+      "declare-const": 5,
+      "declare-fun": 7,
+      "exit": 1,
+      "set-info": 7,
+      "set-logic": 6
+    },
+    "[\"QF_UFC\"]": {
+      "assert": 10,
+      "check-sat": 3,
+      "declare-const": 1,
+      "declare-fun": 7,
+      "declare-sort": 3,
+      "set-info": 3,
+      "set-logic": 3
+    },
+    "[\"QF_UFDTLIA\"]": {
+      "assert": 1,
+      "check-sat": 1,
+      "declare-datatype": 1,
+      "declare-fun": 1,
+      "set-info": 1,
+      "set-logic": 1
+    },
+    "[\"QF_UFFF\"]": {
+      "assert": 42,
+      "check-sat": 8,
+      "declare-fun": 40,
+      "define-sort": 8,
+      "set-info": 16,
+      "set-logic": 8
+    },
+    "[\"QF_UFLIA\"]": {
+      "assert": 591352,
+      "check-sat": 219,
+      "declare-const": 4,
+      "declare-fun": 44718,
+      "declare-sort": 13,
+      "define-fun": 6393,
+      "exit": 209,
+      "set-info": 875,
+      "set-logic": 219
+    },
+    "[\"QF_UFLIAFS\"]": {
+      "assert": 43,
+      "check-sat": 13,
+      "declare-fun": 83,
+      "declare-sort": 8,
+      "define-sort": 3,
+      "set-info": 23,
+      "set-logic": 13
+    },
+    "[\"QF_UFLIRAFS\"]": {
+      "assert": 10,
+      "check-sat": 2,
+      "declare-fun": 11,
+      "set-info": 2,
+      "set-logic": 2
+    },
+    "[\"QF_UFLRA\"]": {
+      "assert": 255,
+      "check-sat": 200,
+      "declare-fun": 35680,
+      "declare-sort": 2,
+      "define-fun": 4893250,
+      "exit": 200,
+      "set-info": 800,
+      "set-logic": 200
+    },
+    "[\"QF_UFLRAFS\"]": {
+      "assert": 1,
+      "check-sat": 1,
+      "declare-fun": 2,
+      "set-info": 1,
+      "set-logic": 1
+    },
+    "[\"QF_UFNIA\"]": {
+      "assert": 11,
+      "check-sat": 5,
+      "declare-const": 16,
+      "declare-fun": 11,
+      "declare-sort": 1,
+      "exit": 1,
+      "set-info": 5,
+      "set-logic": 5,
+      "set-option": 6
+    },
+    "[\"QF_UFNIRA\"]": {
+      "assert": 1,
+      "check-sat": 1,
+      "declare-fun": 2,
+      "set-info": 1,
+      "set-logic": 1
+    },
+    "[\"QF_UFNRA\"]": {
+      "assert": 17,
+      "check-sat": 4,
+      "declare-const": 23,
+      "declare-fun": 8,
+      "set-info": 4,
+      "set-logic": 4,
+      "set-option": 2
+    },
+    "[\"QF_UFNRAT\"]": {
+      "assert": 21,
+      "check-sat": 10,
+      "declare-fun": 15,
+      "set-info": 10,
+      "set-logic": 10
+    },
+    "[\"QF_UFSLIA\"]": {
+      "assert": 18,
+      "check-sat": 9,
+      "declare-const": 5,
+      "declare-fun": 23,
+      "declare-sort": 3,
+      "set-info": 9,
+      "set-logic": 9
+    },
+    "[\"UF\"]": {
+      "assert": 56626,
+      "check-sat": 206,
+      "declare-fun": 30608,
+      "declare-sort": 14317,
+      "define-fun": 16,
+      "exit": 201,
+      "set-info": 892,
+      "set-logic": 206
+    },
+    "[\"UFDT\"]": {
+      "assert": 63159,
+      "check-sat": 200,
+      "declare-datatypes": 337,
+      "declare-fun": 29825,
+      "declare-sort": 11604,
+      "exit": 200,
+      "set-info": 1000,
+      "set-logic": 200
+    },
+    "[\"UFDTLIRA\"]": {
+      "assert": 4633,
+      "check-sat": 200,
+      "declare-const": 4513,
+      "declare-datatypes": 3194,
+      "declare-fun": 6238,
+      "declare-sort": 1637,
+      "define-fun": 5926,
+      "exit": 200,
+      "set-info": 1000,
+      "set-logic": 200
+    },
+    "[\"UFDTNIRA\"]": {
+      "assert": 7940,
+      "check-sat": 200,
+      "declare-const": 4763,
+      "declare-datatypes": 3911,
+      "declare-fun": 11548,
+      "declare-sort": 2706,
+      "define-fun": 9880,
+      "exit": 200,
+      "set-info": 1000,
+      "set-logic": 200
+    },
+    "[\"UFLIA\"]": {
+      "assert": 50465,
+      "check-sat": 209,
+      "declare-fun": 53717,
+      "declare-sort": 5750,
+      "define-fun": 113,
+      "exit": 200,
+      "set-info": 810,
+      "set-logic": 209
+    },
+    "[\"UFNIA\"]": {
+      "assert": 6915,
+      "check-sat": 202,
+      "declare-fun": 38693,
+      "declare-sort": 949,
+      "define-fun": 7378,
+      "exit": 200,
+      "set-info": 953,
+      "set-logic": 202
+    }
+  },
+  "counts": {
+    "resource_limit": 6,
+    "syntax": 1,
+    "term_error": 18,
+    "timeout": 30,
+    "typed": 8356,
+    "unsupported": 120,
+    "word_only": 87
+  },
+  "duplicates": {
+    "01fcda0e9d34c21c0e8bc7df422403e5694b9b6c349265ae80317171467bbf95": [
+      "corpus/public-curated/non-incremental/QF_ABV/cvc5-regress-clean/cli__regress0__arrays__bug637.delta.smt2",
+      "corpus/regression/cvc5/qf_abv/cvc5__cli__regress0__arrays__bug637.delta.smt2"
+    ],
+    "031a8beb9c8e52d1d552c8061e2ceb63de80ff9a354b618df0266ec78389653c": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r1_QF_SLIA_issue6337-replace-re.smt2",
+      "corpus/public-curated/non-incremental/QF_SLIA/cvc5-regress-clean/cli__regress1__strings__issue6337-replace-re.smt2"
+    ],
+    "06bf9cfdcf3176c8c737ae4ea5d018c4cd173e74b1ce3ee594af911d694924c8": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r1_QF_SLIA_slent-re-pos-eager.smt2",
+      "corpus/public-curated/non-incremental/QF_SLIA/cvc5-regress-clean/cli__regress1__strings__slent-re-pos-eager.smt2"
+    ],
+    "07ae2261517cca3c940afededbbf18053d97be44793917441f2308d064be19a5": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r0_QF_S_issue4674-recomp-nf.smt2",
+      "corpus/regression/cvc5/qf_s/cvc5__cli__regress0__strings__issue4674-recomp-nf.smt2"
+    ],
+    "08ab2a3b94ee300c66804b40cb9f572f1009acd38c25b336ed8c79ea965c070d": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r0_QF_S_escchar.smt2",
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r0_QF_S_escchar_25.smt2",
+      "corpus/regression/cvc5/qf_s/cvc5__cli__regress0__strings__escchar.smt2",
+      "corpus/regression/cvc5/qf_s/cvc5__cli__regress0__strings__escchar_25.smt2"
+    ],
+    "09e8ad83158b754a50eed46933a590fa4f77e1f35b4697b953733d5c95745790": [
+      "corpus/public-curated/non-incremental/QF_UF/cvc5-regress-clean-bounded/cli__regress0__bt-test-00.smt2",
+      "corpus/regression/cvc5/qf_uf/cvc5__cli__regress0__bt-test-00.smt2"
+    ],
+    "0db37c05949d282129258208eae99e5a1f7d0e18dabf7eb50efaf1faf43f9e49": [
+      "corpus/public-curated/non-incremental/QF_UF/cvc5-regress-clean-overbound/cli__regress2__uflia-error0.smt2",
+      "corpus/public-curated/non-incremental/QF_UFLIA/cvc5-regress-clean-overbound/cli__regress2__uflia-error0.smt2"
+    ],
+    "1092a2fd33e90d9e96adc07423a08e8c3c7057734b7c18a1879b18ac2d571a85": [
+      "corpus/public-curated/non-incremental/QF_LIA/cvc5-regress-clean-bounded/cli__regress0__dump-unsat-core-full.smt2",
+      "corpus/regression/cvc5/qf_lia/cvc5__cli__regress0__dump-unsat-core-full.smt2"
+    ],
+    "12d74e4aa0ea41722bacb52027c766e164e2c3e9e9029d430115bf99f78f0d88": [
+      "corpus/public-curated/non-incremental/QF_LRA/cvc5-regress-clean/cli__regress0__bug339.smt2",
+      "corpus/regression/cvc5/qf_lra/cvc5__cli__regress0__bug339.smt2"
+    ],
+    "12defffd96e7021421015a308da1792accd5d035652f9276f2441baa12f378fd": [
+      "corpus/public-curated/non-incremental/QF_UF/cvc5-regress-clean-bounded/cli__regress0__bv__ackermann2.smt2",
+      "corpus/public-curated/non-incremental/QF_UFBV/cvc5-regress-clean/cli__regress0__bv__ackermann2.smt2"
+    ],
+    "19e14266d04f538661431fc7a2fd9bb428e212022777b25aa8470bd22d6f7c28": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r1_QF_S_bug615.smt2",
+      "corpus/regression/cvc5/qf_s/cvc5__cli__regress1__strings__bug615.smt2"
+    ],
+    "2085c12d25a5c862288df8829f0734cdddf1c142f15a72b23bce42acfe5b66c0": [
+      "corpus/public-curated/iand/cvc5__iand-native-1.smt2",
+      "corpus/public-curated/non-incremental/QF_NIA/cvc5-regress-clean/cli__regress3__nl__iand-native-1.smt2"
+    ],
+    "265b43120af5ef778e9da15146a68c75e77d5a7e4bbaf04f5dd64272665d1a1c": [
+      "corpus/public-curated/non-incremental/QF_UF/cvc5-regress-clean-bounded/cli__regress1__sym__sb-wrong.smt2",
+      "corpus/public-curated/non-incremental/QF_UFLIA/cvc5-regress-clean-bounded/cli__regress1__sym__sb-wrong.smt2"
+    ],
+    "26c93afbccada0cbae8d1dbcd2c1dab6aa1373626a42acd6ebee3c45a2ba329d": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r1_QF_SLIA_issue4701_substr_splice.smt2",
+      "corpus/public-curated/non-incremental/QF_SLIA/cvc5-regress-clean/cli__regress1__strings__issue4701_substr_splice.smt2"
+    ],
+    "275e9c59eaea06cdeb475a778ecb2e7a1111a3718f445e92658be3fe0482d416": [
+      "corpus/public-curated/non-incremental/QF_ABV/bitwuzla-regress-clean/rewrite__array__rwpropindexpluszero1.btor.smt2",
+      "corpus/public-curated/non-incremental/QF_ABV/bitwuzla-regress-clean/rewrite__array__rwpropindexpluszero2.btor.smt2"
+    ],
+    "29a2c1d1b0e50f00f2df477456261d24142a1a870f830d8ef6df4a8a61d5aed6": [
+      "corpus/public-curated/non-incremental/QF_LIA/cvc5-regress-clean-bounded/cli__regress1__arith__problem__003.smt2",
+      "corpus/regression/cvc5/qf_lia/cvc5__cli__regress1__arith__problem__003.smt2"
+    ],
+    "2e82f58936b9878f981a2103b1cecaf1827a40efac8e83ef53c2acf2c654382a": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r0_QF_S_str003.smt2",
+      "corpus/regression/cvc5/qf_s/cvc5__cli__regress0__strings__str003.smt2"
+    ],
+    "30e0f1969e09fa33f091e106ee8a0c36b1892e7f1155d8c9f6a0fce8c7de5a42": [
+      "corpus/public-curated/non-incremental/QF_LIA/cvc5-regress-clean-bounded/cli__regress0__bug365.smt2",
+      "corpus/regression/cvc5/qf_lia/cvc5__cli__regress0__bug365.smt2"
+    ],
+    "3286e654c5c1dcd2ff8c314d5101766a50abca0f5b6e552b256fc32eaa77e1df": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r0_QF_SLIA_replace-find-base.smt2",
+      "corpus/public-curated/non-incremental/QF_SLIA/cvc5-regress-clean/cli__regress0__strings__replace-find-base.smt2"
+    ],
+    "330d5a850b55f21eec6155aa9ad7673caa19dfa7f8fccbc020879889784ea661": [
+      "corpus/public-curated/non-incremental/QF_LRA/cvc5-regress-clean/cli__regress0__arith__ite-lift.smt2",
+      "corpus/regression/cvc5/qf_lra/cvc5__cli__regress0__arith__ite-lift.smt2"
+    ],
+    "330ef68540fadc96a1de52ba91c0a3a2f5ba0e71151b929bb6b7ef64b3c51dc5": [
+      "corpus/public-curated/non-incremental/QF_ABV/cvc5-regress-clean/cli__regress0__bv__issue8274.smt2",
+      "corpus/regression/cvc5/qf_abv/cvc5__cli__regress0__bv__issue8274.smt2"
+    ],
+    "33d46e8c2291c10685fd9c2e0ba58c2e1d2567d03aeec063f5ae509a1533bd9e": [
+      "corpus/public-curated/non-incremental/QF_ABV/cvc5-regress-clean/cli__regress0__bv__issue8106_2.smt2",
+      "corpus/regression/cvc5/qf_abv/cvc5__cli__regress0__bv__issue8106_2.smt2"
+    ],
+    "3633db609fa5d5b902f24fdd0337d01dfe0dd5631e6ef96c038d8f87359f817d": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r0_QF_S_issue9784.smt2",
+      "corpus/regression/cvc5/qf_s/cvc5__cli__regress0__strings__issue9784.smt2"
+    ],
+    "374214a40d91087a40f6e1a4244a6957a29e3f8c3b2b98b9384d8a3488895baf": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r0_QF_SLIA_issue6643-ctn-decompose-conflict.smt2",
+      "corpus/public-curated/non-incremental/QF_SLIA/cvc5-regress-clean/cli__regress0__strings__issue6643-ctn-decompose-conflict.smt2"
+    ],
+    "37e9d59787975ee7ab3514d80f0b1442d4b430ffe7a765a5ba9155bfb5365f10": [
+      "corpus/public-curated/non-incremental/QF_LIA/cvc5-regress-clean-bounded/cli__regress0__opt-abd-no-use.smt2",
+      "corpus/regression/cvc5/qf_lia/cvc5__cli__regress0__opt-abd-no-use.smt2"
+    ],
+    "3858eff8892766754e5e8e2e041897df4ddea7009f81194e744e221abd1bf9f1": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r1_QF_SLIA_norn-re-inter-none.smt2",
+      "corpus/public-curated/non-incremental/QF_SLIA/cvc5-regress-clean/cli__regress1__strings__norn-re-inter-none.smt2"
+    ],
+    "3abb39f3beb3b8da8543f37785e3a9f531ffebbec01acfcbb02800b13534c4e6": [
+      "corpus/public-curated/named/cvc5__named-expr-use.smt2",
+      "corpus/public-curated/non-incremental/QF_LIA/cvc5-regress-clean-bounded/cli__regress0__named-expr-use.smt2",
+      "corpus/regression/cvc5/qf_lia/cvc5__cli__regress0__named-expr-use.smt2"
+    ],
+    "3b02804db5919517484d031e6e474b4e7a96e930655fc2bca393c6a40d05a782": [
+      "corpus/public-curated/non-incremental/QF_UF/cvc5-regress-clean-bounded/cli__regress0__uf__issue2947.smt2",
+      "corpus/regression/cvc5/qf_uf/cvc5__cli__regress0__uf__issue2947.smt2"
+    ],
+    "3cdb92785d28af0bf6486c83001c5caecfffaceb90f2deff3bcf2b6a8dd94bbe": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r0_QF_SLIA_quad-138-4-2-unsat.smt2",
+      "corpus/public-curated/non-incremental/QF_SLIA/cvc5-regress-clean/cli__regress0__strings__quad-138-4-2-unsat.smt2"
+    ],
+    "3cf772b70cb412672269797663c8ca8ef454eb4fd5814238c2509731dfc680d6": [
+      "corpus/public-curated/non-incremental/QF_AUFBV/bitwuzla-regress-clean/solver__array__smtextarrayaxiom2uf.smt2",
+      "corpus/public-curated/non-incremental/QF_AUFBV/bitwuzla-regress-clean/solver__array__smtextarrayaxiom4uf.smt2"
+    ],
+    "3d01f8699475ebd59a4e334673e7480515cba4851b0c41851b633c512b48ac2c": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r1_QF_SLIA_issue7677-test-const-rv.smt2",
+      "corpus/public-curated/non-incremental/QF_SLIA/cvc5-regress-clean/cli__regress1__strings__issue7677-test-const-rv.smt2"
+    ],
+    "3e88caaadbec049de2a566923eb301d8a4282d9aff6ee591e7edfd9bc0edc8fa": [
+      "corpus/public-curated/non-incremental/QF_LRA/cvc5-regress-clean/cli__regress0__ite_arith.smt2",
+      "corpus/regression/cvc5/qf_lra/cvc5__cli__regress0__ite_arith.smt2"
+    ],
+    "4670758491b8857d27c05765740ff16ea93b2914fd57b52fdd0f32b79feeeea0": [
+      "corpus/public-curated/non-incremental/QF_ABV/cvc5-regress-clean/cli__regress0__bv__bvproof2.smt2",
+      "corpus/regression/cvc5/qf_abv/cvc5__cli__regress0__bv__bvproof2.smt2"
+    ],
+    "4795b7cb01604a0ea820ea3d596544770fcb791dd5a60b593640d12cac663894": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r0_QF_SLIA_bug613.smt2",
+      "corpus/public-curated/non-incremental/QF_SLIA/cvc5-regress-clean/cli__regress0__strings__bug613.smt2"
+    ],
+    "48253d42317f7a5cf053f212db5922a2df861ffdeb3f8bccff383c0fa7ad3eef": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r0_QF_SLIA_unsound-0908.smt2",
+      "corpus/public-curated/non-incremental/QF_SLIA/cvc5-regress-clean/cli__regress0__strings__unsound-0908.smt2"
+    ],
+    "4ae19288a395d548e179e956f5d87c484cde4f1b9b4a64e76e4f76ee564c3f02": [
+      "corpus/public-curated/non-incremental/QF_ABV/cvc5-regress-clean/cli__regress0__arrays__issue4780-3.smt2",
+      "corpus/regression/cvc5/qf_abv/cvc5__cli__regress0__arrays__issue4780-3.smt2"
+    ],
+    "4ca58eddc87fa801d865f334e03447df074dece9bd6b68bf4f85072189dc9ead": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r1_QF_SLIA_loop008.smt2",
+      "corpus/public-curated/non-incremental/QF_SLIA/cvc5-regress-clean/cli__regress1__strings__loop008.smt2"
+    ],
+    "50b06eb8d0f5ba03f01ac3a2214f52da16e31f34cc43cab5eaf0f092953588f5": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r0_QF_S_issue5428-re-diff-assoc.smt2",
+      "corpus/regression/cvc5/qf_s/cvc5__cli__regress0__strings__issue5428-re-diff-assoc.smt2"
+    ],
+    "514d7ad53367c0c5ed582611f7a2b2ced487d13ffde8bdb8927c8f02b294b825": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r1_QF_SLIA_strings-leq-trans-unsat.smt2",
+      "corpus/public-curated/non-incremental/QF_SLIA/cvc5-regress-clean/cli__regress1__strings__strings-leq-trans-unsat.smt2"
+    ],
+    "51afd1c76c25613dfd618281f0fef0d890fe45bafdeea1a077c297d79a515374": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r0_QF_SLIA_norn-simp-rew.smt2",
+      "corpus/public-curated/non-incremental/QF_SLIA/cvc5-regress-clean/cli__regress0__strings__norn-simp-rew.smt2"
+    ],
+    "52f377cbd3d99e576fd2a34b77062c945803288b0d2625fb8111f097c8b4e705": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r0_QF_SLIA_re-in-rewrite.smt2",
+      "corpus/public-curated/non-incremental/QF_SLIA/cvc5-regress-clean/cli__regress0__strings__re-in-rewrite.smt2"
+    ],
+    "58418fb3fa2b80a76e7633f6b27329799e9c253e447a94a9aca2f2ac2f855bd3": [
+      "corpus/public-curated/non-incremental/QF_ABV/cvc5-regress-clean/cli__regress0__arrays__bug3020.smt2",
+      "corpus/regression/cvc5/qf_abv/cvc5__cli__regress0__arrays__bug3020.smt2"
+    ],
+    "5d13f4d371f07875336ccfd5c336a04ee67bfbf206a1bc5a1da35b7a56df6e5f": [
+      "corpus/public-curated/non-incremental/QF_ABV/bitwuzla-regress-clean/rewrite__array__rwpropindexplusconst1.btor.smt2",
+      "corpus/public-curated/non-incremental/QF_ABV/bitwuzla-regress-clean/rewrite__array__rwpropindexplusconst2.btor.smt2"
+    ],
+    "5d96e0f203eb4dc57fe5ebd718d02372e73e73a369cae040a6f1069fe3d3fb29": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r1_QF_SLIA_re-agg-total1.smt2",
+      "corpus/public-curated/non-incremental/QF_SLIA/cvc5-regress-clean/cli__regress1__strings__re-agg-total1.smt2"
+    ],
+    "5f291f6e6a5f190abbcf632f27981e43646266a664d98111ed15308f9c8bad35": [
+      "corpus/public-curated/iand/cvc5__iand-native-granularities.smt2",
+      "corpus/public-curated/non-incremental/QF_NIA/cvc5-regress-clean/cli__regress1__nl__iand-native-granularities.smt2"
+    ],
+    "60ad651e1ad667c6bc3ce2caf2a365432ca5ba7cc0fc9b41fcdecfc522bbf2fb": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r0_QF_SLIA_issue5508-multiple-conflicts.smt2",
+      "corpus/public-curated/non-incremental/QF_SLIA/cvc5-regress-clean/cli__regress0__strings__issue5508-multiple-conflicts.smt2"
+    ],
+    "65259f0b46f9701bd9f9a8556cbc4f9c5d5891fc14d9df60d49970932dd5fe74": [
+      "corpus/public-curated/non-incremental/QF_ABV/bitwuzla-regress-clean/preprocess__array__regrembeddedconstraint10.btor.smt2",
+      "corpus/public-curated/non-incremental/QF_ABV/bitwuzla-regress-clean/preprocess__array__regrembeddedconstraint8.btor.smt2"
+    ],
+    "652850ba6bff3d42bc6306972b8a52ac9f9cb77eae5431ce9ccd762015a9bb17": [
+      "corpus/public-curated/non-incremental/QF_LIA/cvc5-regress-clean-bounded/cli__regress1__sym__sym4.smt2",
+      "corpus/regression/cvc5/qf_lia/cvc5__cli__regress1__sym__sym4.smt2"
+    ],
+    "65cb02f5d5f1d3669c928bdab2e388193d81fbb4365588a397044d9f0a2b8205": [
+      "corpus/public-curated/non-incremental/QF_ABV/bitwuzla-regress-clean/rewrite__array__rwpropindexplusconst3.btor.smt2",
+      "corpus/public-curated/non-incremental/QF_ABV/bitwuzla-regress-clean/rewrite__array__rwpropindexplusconst4.btor.smt2"
+    ],
+    "6809a362e81792fe8c6903ceecf46660522e219038c91518c0f5107b667cd7c7": [
+      "corpus/public-curated/non-incremental/QF_ABV/bitwuzla-regress-clean/rewrite__array__rwpropindexpluszero3.btor.smt2",
+      "corpus/public-curated/non-incremental/QF_ABV/bitwuzla-regress-clean/rewrite__array__rwpropindexpluszero4.btor.smt2"
+    ],
+    "6b115fd8f451c6d82e817ce21676ca59fa6740b8844428d51fb80abc55db2771": [
+      "corpus/public-curated/non-incremental/QF_LIA/cvc5-regress-clean-bounded/cli__regress0__unconstrained__mult1.smt2",
+      "corpus/regression/cvc5/qf_lia/cvc5__cli__regress0__unconstrained__mult1.smt2"
+    ],
+    "6c139cdeba911ef4add218858d71e5fee43c4454f20840686e1c9f0188d015dd": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r1_QF_S_fmf001.smt2",
+      "corpus/regression/cvc5/qf_s/cvc5__cli__regress1__strings__fmf001.smt2"
+    ],
+    "6d155c569dd1d697fa5d584f384ba0b5e15db177b2cd5db61d0d1af7c1728911": [
+      "corpus/public-curated/non-incremental/QF_ABV/cvc5-regress-clean/cli__regress0__aufbv__early-ite-removal-bv-pp-assert.smt2",
+      "corpus/regression/cvc5/qf_abv/cvc5__cli__regress0__aufbv__early-ite-removal-bv-pp-assert.smt2"
+    ],
+    "70be5bfe1be5b2bfcdc6ae60166f79cabea92a80ed8ad2d50148c406477fc9c1": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r0_QF_S_leadingzero001.smt2",
+      "corpus/regression/cvc5/qf_s/cvc5__cli__regress0__strings__leadingzero001.smt2"
+    ],
+    "71c63e144944201b9771357468b36c0175f7a9124f7b04008e45935ca66b077d": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r0_QF_SLIA_issue2958.smt2",
+      "corpus/public-curated/non-incremental/QF_SLIA/cvc5-regress-clean/cli__regress0__strings__issue2958.smt2"
+    ],
+    "73785f9ab2e27499c11351e75db654354c1e331b08e1cce433eefea0e2144535": [
+      "corpus/public-curated/non-incremental/QF_UF/cvc5-regress-clean-bounded/cli__regress0__use_approx__error0_approx.smt2",
+      "corpus/public-curated/non-incremental/QF_UFLIA/cvc5-regress-clean-bounded/cli__regress0__use_approx__error0_approx.smt2"
+    ],
+    "77f238b673f0a0b4894380b7806158630df1df05e79bbe8f75d69f9f576e8b04": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r0_QF_S_bug612.smt2",
+      "corpus/regression/cvc5/qf_s/cvc5__cli__regress0__strings__bug612.smt2"
+    ],
+    "7a231baac81c92ec0db74055ac288a2fc25fb6930817e80b4e6fe4be75e692e7": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r1_QF_SLIA_at001.smt2",
+      "corpus/public-curated/non-incremental/QF_SLIA/cvc5-regress-clean/cli__regress1__strings__at001.smt2"
+    ],
+    "822b779e50b271b0e16bdedac825d20e5401d101f5140eb80013bf4b5bc3ff3e": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r1_QF_S_bug768.smt2",
+      "corpus/regression/cvc5/qf_s/cvc5__cli__regress1__strings__bug768.smt2"
+    ],
+    "8431d03a8477f074713d363a5ad7b45a69a44a302f33ed8f1f64264ff0b9be15": [
+      "corpus/public-curated/named/cvc5__use-name-in-same-command.smt2",
+      "corpus/public-curated/non-incremental/QF_UF/cvc5-regress-clean-bounded/cli__regress0__parser__use-name-in-same-command.smt2",
+      "corpus/public-curated/non-incremental/QF_UFLIA/cvc5-regress-clean-bounded/cli__regress0__parser__use-name-in-same-command.smt2"
+    ],
+    "8a6bacd88bd9084aac83d56a189ba330a159ba0ed5a7335c46241ff21545f9cd": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r0_QF_S_str005.smt2",
+      "corpus/regression/cvc5/qf_s/cvc5__cli__regress0__strings__str005.smt2"
+    ],
+    "8a7dfe132607eca40a69e35f9c3ba9a2656112d4250285ec2c85fe51dd138bb4": [
+      "corpus/public-curated/non-incremental/QF_ABV/cvc5-regress-clean/cli__regress0__arrays__issue9041.smt2",
+      "corpus/regression/cvc5/qf_abv/cvc5__cli__regress0__arrays__issue9041.smt2"
+    ],
+    "8b1cfc61221e5937981504c3e843b83687ed54e2dec6572be55a7708ce2af3c3": [
+      "corpus/public-curated/non-incremental/QF_ABV/cvc5-regress-clean/cli__regress1__sygus__qf_abv.smt2",
+      "corpus/regression/cvc5/qf_abv/cvc5__cli__regress1__sygus__qf_abv.smt2"
+    ],
+    "8d90226dc4fc3c2ace7215427a559c0a1011bd9aafa09b1a460b045651d5243e": [
+      "corpus/public-curated/non-incremental/QF_ABV/cvc5-regress-clean/cli__regress0__arrays__issue5925.smt2",
+      "corpus/regression/cvc5/qf_abv/cvc5__cli__regress0__arrays__issue5925.smt2"
+    ],
+    "8e330d15df4692b70f7071a5948f9cb19464817a910b30c4b6dda0fdd92d35d7": [
+      "corpus/public-curated/non-incremental/QF_UF/cvc5-regress-clean-bounded/cli__regress0__bug303.smt2",
+      "corpus/public-curated/non-incremental/QF_UFLIA/cvc5-regress-clean-bounded/cli__regress0__bug303.smt2"
+    ],
+    "92ff4c3aa6aea015f67e55fc8dc1197f0be159e7e6ae356f1a3f68fb4fd5f970": [
+      "corpus/public-curated/iand/cvc5__iand-native-2.smt2",
+      "corpus/public-curated/non-incremental/QF_NIA/cvc5-regress-clean/cli__regress1__nl__iand-native-2.smt2"
+    ],
+    "94a3c9410d81409511e6980cd884aafc9f2177759881753008c29761f7d7cc3d": [
+      "corpus/public-curated/non-incremental/QF_ABV/cvc5-regress-clean/cli__regress0__arrays__issue9043_1.smt2",
+      "corpus/regression/cvc5/qf_abv/cvc5__cli__regress0__arrays__issue9043_1.smt2"
+    ],
+    "960bfbbfc6134e61e1762431814e566af56abd05136ec391fd7a507bea3f6c79": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r0_QF_S_issue3440.smt2",
+      "corpus/regression/cvc5/qf_s/cvc5__cli__regress0__strings__issue3440.smt2"
+    ],
+    "96b50cdc7a13c105ad8420cbf9f0825b0bf2fc534b6f91ba7aee228cf307d4e5": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r1_QF_SLIA_kaluza-fl.smt2",
+      "corpus/public-curated/non-incremental/QF_SLIA/cvc5-regress-clean/cli__regress1__strings__kaluza-fl.smt2"
+    ],
+    "9c3057bc825ee3735d981608f8a22827a8bcbd4b418a05722ecc6b189c3a26b6": [
+      "corpus/public-curated/non-incremental/QF_ABV/cvc5-regress-clean/cli__regress0__arrays__issue9043_2.smt2",
+      "corpus/regression/cvc5/qf_abv/cvc5__cli__regress0__arrays__issue9043_2.smt2"
+    ],
+    "9cb2b652661ad1ed37f44b6e06083314b5f07b665be86d86aa8b8aa247c9b3e9": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r1_QF_S_instance1079-re-loop-cong.smt2",
+      "corpus/regression/cvc5/qf_s/cvc5__cli__regress1__strings__instance1079-re-loop-cong.smt2"
+    ],
+    "9dada3c0a7fff018352df09ff0ebf7e8b2b4fb778f8ec4f60cea54230a99458f": [
+      "corpus/public-curated/non-incremental/QF_ABV/cvc5-regress-clean/cli__regress0__bv__issue8106.smt2",
+      "corpus/regression/cvc5/qf_abv/cvc5__cli__regress0__bv__issue8106.smt2"
+    ],
+    "9dee4d036077a9fc7fffa26f48dd5aa7d10e121e7c5d23d139c69fc3a5b0f31c": [
+      "corpus/public-curated/non-incremental/QF_LRA/cvc5-regress-clean/cli__regress0__ite2.smt2",
+      "corpus/regression/cvc5/qf_lra/cvc5__cli__regress0__ite2.smt2"
+    ],
+    "9e4b10ec1e77d0a5ff5493540264873325cbac8cfae81d34f0b3b4e368f50dde": [
+      "corpus/public-curated/non-incremental/QF_UF/cvc5-regress-clean-bounded/cli__regress1__bug520.smt2",
+      "corpus/public-curated/non-incremental/QF_UFBV/cvc5-regress-clean/cli__regress1__bug520.smt2"
+    ],
+    "9e937a1d3b36c5f80276cb3bb414f88d456e32aa49750f49ccebf642f3297572": [
+      "corpus/public-curated/non-incremental/QF_ABV/cvc5-regress-clean/cli__regress0__bv__issue9518_2.smt2",
+      "corpus/regression/cvc5/qf_abv/cvc5__cli__regress0__bv__issue9518_2.smt2"
+    ],
+    "a21b5b718018a7f15bee2cce1cd121b90cfcc0e90b029b829fd26e05d5b87aae": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r1_QF_SLIA_type002.smt2",
+      "corpus/public-curated/non-incremental/QF_SLIA/cvc5-regress-clean/cli__regress1__strings__type002.smt2"
+    ],
+    "a747fb2f01fea326ca362463c37fdce312647a9d8ee6d56fd2b49efd8305c4f1": [
+      "corpus/public-curated/non-incremental/QF_ABV/cvc5-regress-clean/cli__regress0__bv__proj-issue321.smt2",
+      "corpus/regression/cvc5/qf_abv/cvc5__cli__regress0__bv__proj-issue321.smt2"
+    ],
+    "a8630fa15a0ae3eb78f992a4c7aabec414063fc2a51b19a44607b9d6210b05a3": [
+      "corpus/public-curated/non-incremental/QF_ABV/cvc5-regress-clean/cli__regress0__bv__issue9519.smt2",
+      "corpus/regression/cvc5/qf_abv/cvc5__cli__regress0__bv__issue9519.smt2"
+    ],
+    "acc657ff733a1f003c253c59956a9ca8abee03c2f5927dc4c14a4d3424011e6d": [
+      "corpus/public-curated/non-incremental/QF_ABV/bitwuzla-regress-clean/solver__array__read10.btor.smt2",
+      "corpus/public-curated/non-incremental/QF_ABV/bitwuzla-regress-clean/solver__array__read11.btor.smt2"
+    ],
+    "accbba5823615856f0c1de165cfd25b87ed5b2b41cae65dc0aa67d6ef16ac25d": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r1_QF_SLIA_update-ex2.smt2",
+      "corpus/public-curated/non-incremental/QF_SLIA/cvc5-regress-clean/cli__regress1__strings__update-ex2.smt2"
+    ],
+    "b2b7d6849f17556875160e4b0802da447188256c07a02d62e287eede924a8481": [
+      "corpus/public-curated/non-incremental/QF_LIA/cvc5-regress-clean-bounded/cli__regress1__arith__issue789.smt2",
+      "corpus/regression/cvc5/qf_lia/cvc5__cli__regress1__arith__issue789.smt2"
+    ],
+    "b539c2e10dcb7a99ec9e981f9e3c2c449505aa023903ab8e65a5259220ae2c8b": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r0_QF_S_issue5384-double-conflict.smt2",
+      "corpus/regression/cvc5/qf_s/cvc5__cli__regress0__strings__issue5384-double-conflict.smt2"
+    ],
+    "b68abc3340f93275d9c0ec16b81766f24c54787216958c1fb92e80a8a6472607": [
+      "corpus/public-curated/non-incremental/QF_ABV/bitwuzla-regress-clean/rewrite__array__rwpropindexpluszero5.btor.smt2",
+      "corpus/public-curated/non-incremental/QF_ABV/bitwuzla-regress-clean/rewrite__array__rwpropindexpluszero6.btor.smt2"
+    ],
+    "b7e9d383f0f57a8d0f40809871d478005944692d86706a573d277816648c292b": [
+      "corpus/public-curated/non-incremental/QF_LIA/cvc5-regress-clean-bounded/cli__regress0__bug383.smt2",
+      "corpus/regression/cvc5/qf_lia/cvc5__cli__regress0__bug383.smt2"
+    ],
+    "bb557a55c2c5d74b30d7ba552ad4cdfece0180c378e53cb405df6cc71e999ad0": [
+      "corpus/public-curated/non-incremental/QF_UF/cvc5-regress-clean-bounded/cli__regress0__uf__bool-pred-nested.smt2",
+      "corpus/regression/cvc5/qf_uf/cvc5__cli__regress0__uf__bool-pred-nested.smt2"
+    ],
+    "bd2b1b50bc56e76dd3a7f09cce635c6a8fe5cfce3bfa66b03d7f507cbb319c16": [
+      "corpus/public-curated/non-incremental/QF_UF/cvc5-regress-clean-bounded/cli__regress0__use_approx__issue2429_approx.smt2",
+      "corpus/public-curated/non-incremental/QF_UFLIA/cvc5-regress-clean-bounded/cli__regress0__use_approx__issue2429_approx.smt2"
+    ],
+    "bdbb1ba453e649a2b02379c9824ec9362de8bfc5cf76654033ceb2b52101f566": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r1_QF_SLIA_str-code-unsat-3.smt2",
+      "corpus/public-curated/non-incremental/QF_SLIA/cvc5-regress-clean/cli__regress1__strings__str-code-unsat-3.smt2"
+    ],
+    "be0547485c612bbe6fb66e799bc4fbc069c9dcaeea816dcd88f1f01152aedb63": [
+      "corpus/public-curated/non-incremental/QF_ABV/cvc5-regress-clean/cli__regress0__bv__ackermann3.smt2",
+      "corpus/regression/cvc5/qf_abv/cvc5__cli__regress0__bv__ackermann3.smt2"
+    ],
+    "bed85dc60a05b5cac4b5ae7c1894cdee8369c6af7c5e11b58a1652da875c7f57": [
+      "corpus/public-curated/non-incremental/QF_UF/cvc5-regress-clean-overbound/cli__regress3__error0.smt2",
+      "corpus/public-curated/non-incremental/QF_UFLIA/cvc5-regress-clean-overbound/cli__regress3__error0.smt2"
+    ],
+    "c2214b92ce53226377a10cbe227a5b8a3faa95896d6804d67343a0a72bdafd93": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r0_QF_SLIA_strip-endpoint-itos.smt2",
+      "corpus/public-curated/non-incremental/QF_SLIA/cvc5-regress-clean/cli__regress0__strings__strip-endpoint-itos.smt2"
+    ],
+    "c317cf2e24343e865f6c81d9a7d3f1f806e2f135ac3f7cc63526a4b08eb54386": [
+      "corpus/public-curated/non-incremental/QF_SEQ/cvc5-regress-clean/sat__regress0__seq__seq-ex5-dd.smt2",
+      "corpus/public-curated/non-incremental/QF_SLIA/cvc5-regress-clean/cli__regress0__seq__seq-ex5-dd.smt2"
+    ],
+    "c79f2b2b180d45b0db0aaf051363494dd311aa43efe2fdac83844fda13ca73e6": [
+      "corpus/public-curated/non-incremental/QF_SEQ/cvc5-regress-clean/sat__regress0__seq__seq-ex1.smt2",
+      "corpus/public-curated/non-incremental/QF_UF/cvc5-regress-clean-bounded/cli__regress0__seq__seq-ex1.smt2"
+    ],
+    "c95a4fc4712145460e73d5cc31c0daab9fea906020cdca0ca4b8c18054786635": [
+      "corpus/public-curated/non-incremental/QF_UF/cvc5-regress-clean-bounded/cli__regress0__bt-test-01.smt2",
+      "corpus/regression/cvc5/qf_uf/cvc5__cli__regress0__bt-test-01.smt2"
+    ],
+    "c9f6a640f8d3545ed9696bd3e189a33391a9352f3b25161b10a2b858ad74203f": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r1_QF_SLIA_str-pred-small-rw_392.smt2",
+      "corpus/public-curated/non-incremental/QF_SLIA/cvc5-regress-clean/cli__regress1__strings__str-pred-small-rw_392.smt2"
+    ],
+    "cdb403e6f6fdcff1a5261797efde7650360590006aede18f400d876561d60ed0": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r0_QF_SLIA_leq.smt2",
+      "corpus/public-curated/non-incremental/QF_SLIA/cvc5-regress-clean/cli__regress0__strings__leq.smt2"
+    ],
+    "ce239468ab15ca23b6fdec83b3e7a2245b4c4b9b0338f80457e7ca9e7b37b14b": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r0_QF_S_bug001.smt2",
+      "corpus/regression/cvc5/qf_s/cvc5__cli__regress0__strings__bug001.smt2"
+    ],
+    "ce5d38fc1dbe10ae37a4fd58475b76d2e5cf7c93708c2c628eac31412b27c34f": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r1_QF_SLIA_issue6203-6-replace-re.smt2",
+      "corpus/public-curated/non-incremental/QF_SLIA/cvc5-regress-clean/cli__regress1__strings__issue6203-6-replace-re.smt2"
+    ],
+    "cf07066b240163a32649456567cf5f5de59f73db24c04bf37cffbd950f8d5cfa": [
+      "corpus/public-curated/non-incremental/QF_UF/cvc5-regress-clean-bounded/cli__regress1__sym__qf-function.smt2",
+      "corpus/public-curated/non-incremental/QF_UFLIA/cvc5-regress-clean-bounded/cli__regress1__sym__qf-function.smt2"
+    ],
+    "d32630c9fffc685391efc86ace5d9525b6b55f15eab959580c11a3aa360804db": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r0_QF_S_re-include-union.smt2",
+      "corpus/regression/cvc5/qf_s/cvc5__cli__regress0__strings__re-include-union.smt2"
+    ],
+    "d44979bcd4d77a6a0caf803a47e43dc7fe515bbaf509e21cd8899056cac6750e": [
+      "corpus/public-curated/non-incremental/QF_ABV/cvc5-regress-clean/cli__regress0__bv__issue8809.smt2",
+      "corpus/regression/cvc5/qf_abv/cvc5__cli__regress0__bv__issue8809.smt2"
+    ],
+    "d4e3fd82652b15e70fec7bc3dde623ebb0e0593b347b28d2d91f3b8d53331f0d": [
+      "corpus/public-curated/non-incremental/QF_LIA/cvc5-regress-clean-bounded/cli__regress0__proofs__RF-11-aci-norm-ndet.smt2",
+      "corpus/regression/cvc5/qf_lia/cvc5__cli__regress0__proofs__RF-11-aci-norm-ndet.smt2"
+    ],
+    "d722416f69fbcb21c4dbd485d1cca49fced11606efe6943aca66f8959806d07c": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r1_QF_SLIA_re-mod-eq.smt2",
+      "corpus/public-curated/non-incremental/QF_SLIA/cvc5-regress-clean/cli__regress1__strings__re-mod-eq.smt2"
+    ],
+    "dc7f8f51be688669321c8a9a15f2543fc070bc3a4c55b81c763604c34fa73bde": [
+      "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_AUFLIA/array_benchmarks/misc/pipeline-invalid.smt2",
+      "corpus/public-curated/non-incremental/QF_AUFLIA/cvc5-regress-clean/smtlib2024__array_benchmarks__misc__pipeline-invalid.smt2"
+    ],
+    "de342e44acbcd21c04cb7f0b462aa59437a3910b3fdc9774b5f88786aa7f493a": [
+      "corpus/public-curated/non-incremental/QF_ABV/bitwuzla-regress-clean/solver__array__verbose2.btor.smt2",
+      "corpus/public-curated/non-incremental/QF_ABV/bitwuzla-regress-clean/solver__array__write10.btor.smt2"
+    ],
+    "de375f4b971fe2de936372db000667bca4dd4aafb08121d7a4c71852ca457522": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r1_QF_SLIA_issue10195.smt2",
+      "corpus/public-curated/non-incremental/QF_SLIA/cvc5-regress-clean/cli__regress1__strings__issue10195.smt2"
+    ],
+    "df323878b6fae03006b3d7bcf70a5390dca0b65cd52d0a25cf39ac0d9d42212f": [
+      "corpus/public-curated/non-incremental/QF_LRA/cvc5-regress-clean/cli__regress0__bug187.smt2",
+      "corpus/regression/cvc5/qf_lra/cvc5__cli__regress0__bug187.smt2"
+    ],
+    "e9339ad9ad292aa51ff978523d3d1dfe05400ba7f9bb18a793ed3589b04ae964": [
+      "corpus/public-curated/non-incremental/QF_LRA/cvc5-regress-clean/cli__regress0__simple-lra.smt2",
+      "corpus/regression/cvc5/qf_lra/cvc5__cli__regress0__simple-lra.smt2"
+    ],
+    "ed891aecf9f701ba5bed404d217cd3e414ad78673e0e8ac604efb120521e7625": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r0_QF_S_loop001.smt2",
+      "corpus/regression/cvc5/qf_s/cvc5__cli__regress0__strings__loop001.smt2"
+    ],
+    "edd6af7457887946d5e23caaf4ed3c8b571b36e4da8a5033884dc7d9b96f198e": [
+      "corpus/public-curated/non-incremental/QF_UF/cvc5-regress-clean-bounded/cli__regress0__aufbv__issue3737.smt2",
+      "corpus/public-curated/non-incremental/QF_UFBV/cvc5-regress-clean/cli__regress0__aufbv__issue3737.smt2"
+    ],
+    "ee7f4fe0fd6475f4886d6d4a95eae2689dbde1c645a164f2a58fff4ee83d9558": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r1_QF_S_goodAI.smt2",
+      "corpus/regression/cvc5/qf_s/cvc5__cli__regress1__strings__goodAI.smt2"
+    ],
+    "f11ce4616c4737e920ca54412e3d5898ecca9735aef6827b11b6258769fe3013": [
+      "corpus/public-curated/non-incremental/QF_UF/cvc5-regress-clean-bounded/cli__regress1__bug593.smt2",
+      "corpus/public-curated/non-incremental/QF_UFBV/cvc5-regress-clean/cli__regress1__bug593.smt2"
+    ],
+    "f2e1624bf6dfa59b152d74b0ee55790a5ecef08898181b39e560544403eb339f": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r0_QF_SLIA_indexof_re.smt2",
+      "corpus/public-curated/non-incremental/QF_SLIA/cvc5-regress-clean/cli__regress0__strings__indexof_re.smt2"
+    ],
+    "f5fd4bc45637173849f6f72c00b552a33d30749b8807c8aeff04137ba5332071": [
+      "corpus/public-curated/non-incremental/QF_ABV/cvc5-regress-clean/cli__regress0__bv__proj-issue320.smt2",
+      "corpus/regression/cvc5/qf_abv/cvc5__cli__regress0__bv__proj-issue320.smt2"
+    ],
+    "f789448cd2dbe04a3c0b91dc6d916bdfadb1b56486178bc95abd3005dc9f3617": [
+      "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/UF/sledgehammer/Hoare/smtlib.1116374.smt2",
+      "corpus/public-curated/quantified/UF/smtlib-sledgehammer-clean/smtlib__UF__sledgehammer__Hoare__smtlib.1116374.smt2"
+    ],
+    "f84595c8103f7b9cd551aeacbb30cb2cd514b65ecf63fafcf9acf13ad0b5eb97": [
+      "corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r1_QF_S_csp-prefix-exp-bug.smt2",
+      "corpus/regression/cvc5/qf_s/cvc5__cli__regress1__strings__csp-prefix-exp-bug.smt2"
+    ],
+    "fed4d797cdfc10f0582ab30b204c042c7f602494f0b59fb333a4cdb36ccded31": [
+      "corpus/public-curated/non-incremental/QF_ABV/bitwuzla-regress-clean/rewrite__array__rwpropindexpluszero7.btor.smt2",
+      "corpus/public-curated/non-incremental/QF_ABV/bitwuzla-regress-clean/rewrite__array__rwpropindexpluszero8.btor.smt2"
+    ]
+  },
+  "paths": 8618,
+  "populations": {
+    "ABV": {
+      "typed": 200
+    },
+    "ALIA": {
+      "typed": 200
+    },
+    "AUFBV": {
+      "timeout": 9,
+      "typed": 191
+    },
+    "AUFDTLIRA": {
+      "typed": 200
+    },
+    "AUFLIA": {
+      "typed": 199,
+      "unsupported": 1
+    },
+    "AUFLIRA": {
+      "typed": 200
+    },
+    "AUFNIRA": {
+      "typed": 200
+    },
+    "BV": {
+      "typed": 200
+    },
+    "FP": {
+      "term_error": 7,
+      "typed": 193
+    },
+    "FP-fullspan": {
+      "term_error": 10,
+      "typed": 190
+    },
+    "LRA": {
+      "typed": 200
+    },
+    "NRA": {
+      "typed": 200
+    },
+    "QF_ABV": {
+      "typed": 200
+    },
+    "QF_ABVFP": {
+      "typed": 200
+    },
+    "QF_AUFLIA": {
+      "typed": 200
+    },
+    "QF_BV": {
+      "timeout": 1,
+      "typed": 199
+    },
+    "QF_BVFP": {
+      "typed": 200
+    },
+    "QF_DT": {
+      "typed": 200
+    },
+    "QF_FP": {
+      "typed": 200
+    },
+    "QF_IDL": {
+      "typed": 200
+    },
+    "QF_LIA": {
+      "timeout": 2,
+      "typed": 198
+    },
+    "QF_LRA": {
+      "timeout": 2,
+      "typed": 198
+    },
+    "QF_NIA": {
+      "resource_limit": 1,
+      "typed": 199
+    },
+    "QF_NRA": {
+      "typed": 200
+    },
+    "QF_RDL": {
+      "timeout": 2,
+      "typed": 198
+    },
+    "QF_S": {
+      "typed": 132,
+      "unsupported": 3,
+      "word_only": 65
+    },
+    "QF_SLIA": {
+      "timeout": 1,
+      "typed": 182,
+      "unsupported": 1,
+      "word_only": 16
+    },
+    "QF_UF": {
+      "typed": 200
+    },
+    "QF_UFBV": {
+      "timeout": 4,
+      "typed": 196
+    },
+    "QF_UFLIA": {
+      "timeout": 8,
+      "typed": 192
+    },
+    "QF_UFLRA": {
+      "timeout": 1,
+      "typed": 199
+    },
+    "UF": {
+      "typed": 200
+    },
+    "UFDT": {
+      "typed": 200
+    },
+    "UFDTLIRA": {
+      "typed": 200
+    },
+    "UFDTNIRA": {
+      "typed": 200
+    },
+    "UFLIA": {
+      "typed": 200
+    },
+    "UFNIA": {
+      "resource_limit": 5,
+      "typed": 195
+    },
+    "corpus/incremental": {
+      "typed": 14
+    },
+    "corpus/micro": {
+      "typed": 3
+    },
+    "corpus/public-curated": {
+      "syntax": 1,
+      "term_error": 1,
+      "typed": 883,
+      "unsupported": 65,
+      "word_only": 4
+    },
+    "corpus/qfbv-curated": {
+      "typed": 43
+    },
+    "corpus/regression": {
+      "typed": 169,
+      "unsupported": 50,
+      "word_only": 2
+    }
+  },
+  "revision_binary_jobs_timeout": [
+    "a58e693d822a729216521c827eb4aa3f167f0298",
+    "7e71ead13bc60504b91c29ee0674b21fa067c2eec05ad72a51e528e52044db3c",
+    5,
+    12
+  ],
+  "unique_sha256": 8498,
+  "worker_failures": [
+    "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/AUFBV/20210301-Alive2-partial-undef/gcc/064_gcc.smt2",
+    "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/AUFBV/20210301-Alive2-partial-undef/gcc/099_gcc.smt2",
+    "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/AUFBV/20210301-Alive2-partial-undef/gcc/278_gcc.smt2",
+    "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/AUFBV/20210301-Alive2/gcc/063_gcc.smt2",
+    "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/AUFBV/20210301-Alive2/gcc/180_gcc.smt2",
+    "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/AUFBV/20210301-Alive2/gcc/201_gcc.smt2",
+    "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/AUFBV/20210301-Alive2/oggenc/314_oggenc.smt2",
+    "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/AUFBV/20210301-Alive2/ph7/617_ph7.smt2",
+    "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/AUFBV/20210301-Alive2/ph7/636_ph7.smt2",
+    "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_BV/sage/app7/bench_1903.smt2",
+    "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_LIA/20210219-Dartagnan/ReachSafety-Loops/apache-get-tag-O0.smt2",
+    "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_LIA/20210219-Dartagnan/ReachSafety-Loops/jm2006_variant-O0.smt2",
+    "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_LRA/LassoRanker/Ultimate/bound-scaled600.bpl_Iteration1_Loop_7-phaseTemplate.smt2",
+    "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_LRA/LassoRanker/Ultimate/simple-scaled250.bpl_Iteration1_Lasso_6-phaseTemplate.smt2",
+    "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_RDL/SMT-Temporal-Planning-Benchmarks/tempo-matrix2x2.pddl.smt2",
+    "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_RDL/SMT-Temporal-Planning-Benchmarks/tempo-width-6.smt2",
+    "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-full_str_int/py-conbyte_trauc/lib_int-ipaddress__ip_int_from_string/390.smt2",
+    "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_UFBV/2019-Wolf-fmbench/2018E/ponylink-slaveTXlen-sat-compact-nomem.smt2",
+    "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_UFBV/20230314-Jaroslav-Bendik-Certora/39657_1c7158801cd59dc13f05_45_QF_UFBV.smt2",
+    "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_UFBV/20230314-Jaroslav-Bendik-Certora/66603_accdadf23a1cf70ae043_72_QF_UFBV.smt2",
+    "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_UFBV/20230314-Jaroslav-Bendik-Certora/93493_4ea6163ed03941199c785278ccc42812_49_QF_UFBV.smt2",
+    "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/3106_1c933134166dbad31f79_38_QF_UFLIA.smt2",
+    "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/39657_1c7158801cd59dc13f05_46_QF_UFLIA.smt2",
+    "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/66603_accdadf23a1cf70ae043_73_QF_UFLIA.smt2",
+    "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/66603_accdadf23a1cf70ae043_76_QF_UFLIA.smt2",
+    "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/83314_a702bf8b823398c9e37a_2_UFLIA.smt2",
+    "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/93493_5990a6bf5f2740164f77_50_QF_UFLIA.smt2",
+    "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/940_590f27b1c3c800d3243e_30_QF_UFLIA.smt2",
+    "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/940_590f27b1c3c800d3243e_33_QF_UFLIA.smt2",
+    "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.cs_fib_longer_false-unreach-call.i.smt2"
+  ]
+}

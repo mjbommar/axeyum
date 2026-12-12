@@ -60,15 +60,73 @@ def attempt(binary, path, timeout, reader_only=False):
     return row
 
 
+def summarize(files, stream):
+    """Validate the population join before counting any path as observed."""
+    rows = {}
+    runs = set()
+    groups = defaultdict(Counter)
+    by_hash = defaultdict(list)
+    logic_commands = defaultdict(Counter)
+    statuses = ("typed", "word_only", "unsupported", "term_error", "syntax",
+                "resource_limit", "reader_error", "deadline", "timeout", "process_error")
+    for line in stream:
+        row = json.loads(line)
+        path = row["path"]
+        if path in rows or files.get(path) != row["populations"]:
+            raise ValueError(f"Duplicate path or membership mismatch for {path}")
+        runs.add(tuple(row[k] for k in ("revision", "binary_sha256", "jobs", "timeout_s")))
+        status = row["parse"]
+        if status not in statuses:
+            raise ValueError(f"Unhandled outcome {status} for {path}")
+        if status in ("typed", "word_only"):
+            checks = sum(row["commands"].get(c, 0) for c in ("check-sat", "check-sat-assuming"))
+            if checks != row["parser_checks"]:
+                raise ValueError(f"Check count mismatch for {path}")
+        if status in ("timeout", "process_error"):
+            retry = row["reader_retry"]
+            if retry["path"] != path or retry.get("sha256") != row.get("sha256"):
+                raise ValueError(f"Reader retry mismatch for {path}")
+        if "commands" in row:
+            # Keep absent and repeated declarations separate from real names.
+            logic = json.dumps(row["logics"], ensure_ascii=False)
+            logic_commands[logic].update(row["commands"])
+        digest = row["sha256"]
+        if len(digest) != 64 or len(bytes.fromhex(digest)) != 32:
+            raise ValueError(f"Invalid digest for {path}")
+        by_hash[digest].append(path)
+        rows[path] = row
+        for name in files[path]:
+            groups[name][status] += 1
+    if len(runs) != 1 or rows.keys() != files.keys():
+        raise ValueError(f"Expected one run with {len(files)} paths, got {len(runs)} runs and {len(rows)} paths")
+    return {
+        "revision_binary_jobs_timeout": next(iter(runs)),
+        "paths": len(rows),
+        "unique_sha256": len(by_hash),
+        "duplicates": {h: sorted(paths) for h, paths in by_hash.items() if len(paths) > 1},
+        "commands_by_declarations": logic_commands,
+        "counts": Counter(r["parse"] for r in rows.values()),
+        "populations": groups,
+        "worker_failures": sorted(p for p, r in rows.items()
+                                  if r["parse"] in ("timeout", "process_error")),
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("population", choices=["all", "tracked", "pinned"])
     parser.add_argument("--jobs", type=int, default=5)
     parser.add_argument("--timeout", type=int, default=12)
+    parser.add_argument("--summarize", type=argparse.FileType("r"),
+                        help="validate and aggregate an existing scan instead of running workers")
     args = parser.parse_args()
     if args.jobs < 1 or args.timeout < 1:
         parser.error("jobs and timeout must be positive")
     files = sources(args.population)
+    if args.summarize:
+        summary = summarize(files, args.summarize)
+        print(json.dumps(summary, sort_keys=True, indent=2))
+        return int(bool(summary["worker_failures"]))
     binary = Path("target/release/examples/input_inventory")
     with binary.open("rb") as stream:
         digest = hashlib.file_digest(stream, "sha256").hexdigest()
