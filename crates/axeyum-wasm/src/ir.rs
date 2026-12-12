@@ -202,6 +202,15 @@ impl Binary {
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Node {
+    FpConvert {
+        arg: usize,
+        source_exp: u32,
+        source_sig: u32,
+        exp: u32,
+        sig: u32,
+        #[serde(default)]
+        rounding: arithmetic::Rounding,
+    },
     FpArithmetic {
         kind: arithmetic::Kind,
         exp: u32,
@@ -438,7 +447,8 @@ impl Node {
             Self::Apply { arguments, .. } | Self::FpArithmetic { arguments, .. } => {
                 arguments.clone()
             }
-            Self::FpUnary { arg, .. }
+            Self::FpConvert { arg, .. }
+            | Self::FpUnary { arg, .. }
             | Self::FloatFromBits { arg, .. }
             | Self::RoundingModeFromBits { arg }
             | Self::Unary { arg, .. }
@@ -610,136 +620,146 @@ impl Node {
         }
         let maximum = deps.iter().map(|s| s.precision).max().unwrap_or(1);
         let real_shape = self.real_shape(&deps)?;
-        let width =
-            match self {
-                Self::Real { .. }
-                | Self::Unary {
-                    kind: Unary::RealNeg | Unary::IntToReal,
-                    ..
-                }
-                | Self::Binary {
-                    kind: Binary::RealAdd | Binary::RealSub | Binary::RealMul | Binary::RealDiv,
-                    ..
-                } => real_shape.map_or(1, |(_, peak)| peak),
-                Self::Unary {
-                    kind: Unary::RealToInt | Unary::RealIsInt,
-                    ..
-                }
-                | Self::Binary {
-                    kind: Binary::RealLt | Binary::RealLe | Binary::RealGt | Binary::RealGe,
-                    ..
-                } => {
-                    if deps.iter().all(|s| s.closed) {
-                        maximum
-                    } else {
-                        1
-                    }
-                }
-                Self::FpArithmetic { kind, exp, sig, .. } => {
-                    maximum.max(kind.expansion(*exp, *sig)?.peak)
-                }
-                Self::FpUnary { exp, sig, .. } | Self::FpBinary { exp, sig, .. } => {
-                    maximum.max(fp::width(*exp, *sig)?)
-                }
-                Self::FloatVariable { name: n, exp, sig } => {
-                    name(n)?;
-                    if *exp <= 1 || *sig <= 1 {
-                        return Err(input("invalid floating-point format"));
-                    }
-                    exp.checked_add(*sig)
-                        .ok_or(Failure::Resource("ir_width_limit"))?
-                }
-                Self::RoundingModeVariable { name: n } => {
-                    name(n)?;
-                    3
-                }
-                Self::FloatFromBits { exp, sig, .. } => {
-                    if *exp <= 1 || *sig <= 1 {
-                        return Err(input("invalid floating-point format"));
-                    }
-                    let width = exp
-                        .checked_add(*sig)
-                        .ok_or(Failure::Resource("ir_width_limit"))?;
-                    maximum.max(width)
-                }
-                Self::RoundingModeFromBits { .. } => maximum.max(3),
-                Self::Apply { .. } => return Err(input("function shape invariant")),
-                Self::Bool { .. } => 1,
-                Self::Integer { value } => integer_width(value)?,
-                Self::BitVector { bits } => {
-                    if bits.is_empty() || !bits.bytes().all(|b| b == b'0' || b == b'1') {
-                        return Err(input("bit-vector literals require nonempty binary strings"));
-                    }
-                    u32::try_from(bits.len()).map_err(|_| Failure::Resource("ir_width_limit"))?
-                }
-                Self::BoolVariable { name: n }
-                | Self::IntegerVariable { name: n }
-                | Self::RealVariable { name: n } => {
-                    name(n)?;
+        let width = match self {
+            Self::Real { .. }
+            | Self::Unary {
+                kind: Unary::RealNeg | Unary::IntToReal,
+                ..
+            }
+            | Self::Binary {
+                kind: Binary::RealAdd | Binary::RealSub | Binary::RealMul | Binary::RealDiv,
+                ..
+            } => real_shape.map_or(1, |(_, peak)| peak),
+            Self::Unary {
+                kind: Unary::RealToInt | Unary::RealIsInt,
+                ..
+            }
+            | Self::Binary {
+                kind: Binary::RealLt | Binary::RealLe | Binary::RealGt | Binary::RealGe,
+                ..
+            } => {
+                if deps.iter().all(|s| s.closed) {
+                    maximum
+                } else {
                     1
                 }
-                Self::BitVectorVariable { name: n, width } => {
-                    name(n)?;
-                    *width
+            }
+            Self::FpConvert {
+                source_exp,
+                source_sig,
+                exp,
+                sig,
+                ..
+            } => maximum.max(
+                arithmetic::conversion_expansion((*source_exp, *source_sig), (*exp, *sig))?.peak,
+            ),
+            Self::FpArithmetic { kind, exp, sig, .. } => {
+                maximum.max(kind.expansion(*exp, *sig)?.peak)
+            }
+            Self::FpUnary { exp, sig, .. } | Self::FpBinary { exp, sig, .. } => {
+                maximum.max(fp::width(*exp, *sig)?)
+            }
+            Self::FloatVariable { name: n, exp, sig } => {
+                name(n)?;
+                if *exp <= 1 || *sig <= 1 {
+                    return Err(input("invalid floating-point format"));
                 }
-                // Keep source precision while reserving the entire output. The
-                // squared maximum bounds the input/output product used by exact
-                // signed-bit extraction; a narrow result cannot erase its cost.
-                Self::IntToBitVector { width, .. } | Self::CoerceBitVector { width, .. } => {
-                    if *width == 0 {
-                        return Err(input("bit-vector width must be positive"));
-                    }
-                    maximum.max(*width)
+                exp.checked_add(*sig)
+                    .ok_or(Failure::Resource("ir_width_limit"))?
+            }
+            Self::RoundingModeVariable { name: n } => {
+                name(n)?;
+                3
+            }
+            Self::FloatFromBits { exp, sig, .. } => {
+                if *exp <= 1 || *sig <= 1 {
+                    return Err(input("invalid floating-point format"));
                 }
-                Self::ZeroExtend { by, .. } | Self::SignExtend { by, .. } => maximum
+                let width = exp
+                    .checked_add(*sig)
+                    .ok_or(Failure::Resource("ir_width_limit"))?;
+                maximum.max(width)
+            }
+            Self::RoundingModeFromBits { .. } => maximum.max(3),
+            Self::Apply { .. } => return Err(input("function shape invariant")),
+            Self::Bool { .. } => 1,
+            Self::Integer { value } => integer_width(value)?,
+            Self::BitVector { bits } => {
+                if bits.is_empty() || !bits.bytes().all(|b| b == b'0' || b == b'1') {
+                    return Err(input("bit-vector literals require nonempty binary strings"));
+                }
+                u32::try_from(bits.len()).map_err(|_| Failure::Resource("ir_width_limit"))?
+            }
+            Self::BoolVariable { name: n }
+            | Self::IntegerVariable { name: n }
+            | Self::RealVariable { name: n } => {
+                name(n)?;
+                1
+            }
+            Self::BitVectorVariable { name: n, width } => {
+                name(n)?;
+                *width
+            }
+            // Keep source precision while reserving the entire output. The
+            // squared maximum bounds the input/output product used by exact
+            // signed-bit extraction; a narrow result cannot erase its cost.
+            Self::IntToBitVector { width, .. } | Self::CoerceBitVector { width, .. } => {
+                if *width == 0 {
+                    return Err(input("bit-vector width must be positive"));
+                }
+                maximum.max(*width)
+            }
+            Self::ZeroExtend { by, .. } | Self::SignExtend { by, .. } => {
+                maximum
                     .checked_add(*by)
-                    .ok_or(Failure::Resource("ir_width_limit"))?,
-                Self::Repeat { count, .. } => {
-                    if *count == 0 {
-                        return Err(input("repeat count must be positive"));
-                    }
-                    maximum
-                        .checked_mul(*count)
-                        .ok_or(Failure::Resource("ir_width_limit"))?
+                    .ok_or(Failure::Resource("ir_width_limit"))?
+            }
+            Self::Repeat { count, .. } => {
+                if *count == 0 {
+                    return Err(input("repeat count must be positive"));
                 }
-                Self::Binary {
-                    kind: Binary::BvUaddo,
-                    ..
-                } => maximum
-                    .checked_add(1)
-                    .ok_or(Failure::Resource("ir_width_limit"))?,
-                Self::Binary {
-                    kind: Binary::BvSmulo,
-                    ..
-                } => maximum
-                    .checked_mul(2)
-                    .ok_or(Failure::Resource("ir_width_limit"))?,
-                Self::Unary {
-                    kind: Unary::IntNeg | Unary::IntAbs,
-                    ..
-                } => maximum
-                    .checked_add(1)
-                    .ok_or(Failure::Resource("ir_width_limit"))?,
-                Self::Unary {
-                    kind: Unary::IntPow2,
-                    ..
-                } => maximum.max(127),
-                Self::Binary {
-                    kind: Binary::IntAdd | Binary::IntSub | Binary::IntDiv | Binary::IntMod,
-                    ..
-                } => maximum
-                    .checked_add(1)
-                    .ok_or(Failure::Resource("ir_width_limit"))?,
-                Self::Binary {
-                    kind: Binary::IntMul,
-                    ..
-                }
-                | Self::Concat { .. } => deps[0]
-                    .width
-                    .checked_add(deps[1].width)
-                    .ok_or(Failure::Resource("ir_width_limit"))?,
-                _ => maximum,
-            };
+                maximum
+                    .checked_mul(*count)
+                    .ok_or(Failure::Resource("ir_width_limit"))?
+            }
+            Self::Binary {
+                kind: Binary::BvUaddo,
+                ..
+            } => maximum
+                .checked_add(1)
+                .ok_or(Failure::Resource("ir_width_limit"))?,
+            Self::Binary {
+                kind: Binary::BvSmulo,
+                ..
+            } => maximum
+                .checked_mul(2)
+                .ok_or(Failure::Resource("ir_width_limit"))?,
+            Self::Unary {
+                kind: Unary::IntNeg | Unary::IntAbs,
+                ..
+            } => maximum
+                .checked_add(1)
+                .ok_or(Failure::Resource("ir_width_limit"))?,
+            Self::Unary {
+                kind: Unary::IntPow2,
+                ..
+            } => maximum.max(127),
+            Self::Binary {
+                kind: Binary::IntAdd | Binary::IntSub | Binary::IntDiv | Binary::IntMod,
+                ..
+            } => maximum
+                .checked_add(1)
+                .ok_or(Failure::Resource("ir_width_limit"))?,
+            Self::Binary {
+                kind: Binary::IntMul,
+                ..
+            }
+            | Self::Concat { .. } => deps[0]
+                .width
+                .checked_add(deps[1].width)
+                .ok_or(Failure::Resource("ir_width_limit"))?,
+            _ => maximum,
+        };
         let variable = matches!(
             self,
             Self::FloatVariable { .. }
@@ -775,6 +795,17 @@ impl Node {
         // Native derived builders allocate several applications/constants and
         // can deepen the DAG by more than a single request edge (ADR-5203).
         let (allocations, added_depth) = match self {
+            Self::FpConvert {
+                source_exp,
+                source_sig,
+                exp,
+                sig,
+                ..
+            } => {
+                let bounds =
+                    arithmetic::conversion_expansion((*source_exp, *source_sig), (*exp, *sig))?;
+                (bounds.allocations, bounds.depth)
+            }
             Self::FpArithmetic { kind, exp, sig, .. } => {
                 let expansion = kind.expansion(*exp, *sig)?;
                 (expansion.allocations, expansion.depth)
@@ -811,6 +842,16 @@ impl Node {
             bounds.total()?
         } else {
             match self {
+                Self::FpConvert {
+                    source_exp,
+                    source_sig,
+                    exp,
+                    sig,
+                    ..
+                } => {
+                    arithmetic::conversion_expansion((*source_exp, *source_sig), (*exp, *sig))?
+                        .output
+                }
                 Self::FpArithmetic { kind, exp, sig, .. } => kind.expansion(*exp, *sig)?.output,
                 Self::IntToBitVector { width, .. } | Self::CoerceBitVector { width, .. } => *width,
                 Self::Extract { high, low, .. } => high
@@ -965,6 +1006,20 @@ impl Node {
         functions: &[axeyum_ir::FuncId],
     ) -> Result<TermId, Failure> {
         Ok(match self {
+            Node::FpConvert {
+                arg,
+                source_exp,
+                source_sig,
+                exp,
+                sig,
+                rounding,
+            } => arithmetic::convert(
+                arena,
+                (source_exp, source_sig),
+                (exp, sig),
+                rounding,
+                terms[arg],
+            )?,
             Node::FpArithmetic {
                 kind,
                 exp,
@@ -1167,7 +1222,7 @@ fn response(request: &str) -> Value {
     };
     let result = match parsed {
         Request::Capabilities => Ok(
-            json!({"status":"ok","construction_limits":ConstructionLimits::capabilities(),"sorts":["bool","bit_vector","integer","real","float","rounding_mode"],"unary":Unary::NAMES,"binary":Binary::NAMES,"nodes":["integer","integer_variable","bool","bit_vector","bool_variable","bit_vector_variable","unary","binary","ite","extract","concat","int_to_bit_vector","bit_vector_to_integer","zero_extend","sign_extend","rotate_left","rotate_right","repeat","coerce_bit_vector","real","real_variable","apply","float_from_bits","rounding_mode_from_bits","float_variable","rounding_mode_variable","fp_unary","fp_binary","fp_arithmetic"],"fp_arithmetic":arithmetic::Kind::NAMES,"fp_rounding":arithmetic::Rounding::NAMES,"fp_unary":fp::Unary::NAMES,"fp_binary":fp::Binary::NAMES,"function_semantics":"request-owned typed declarations; application function indices name declarations, arguments name earlier nodes; interpretations require query replay","references":"earlier request node indices; native indices are diagnostic only","bit_encoding":"full-width MSB-first binary strings","integer_encoding":"signed decimal strings","real_encoding":"normalized numerator/positive denominator decimal strings","real_arithmetic":"native checked i128 fraction results; overflow remains unknown; division by zero follows the evaluator completion","real_integer_observations":"rational floor and integrality are exact; integer-to-real retains native checked input support","rational_pool_capacity":Rational::big_pool_capacity(),"integer_to_bit_vector":"exact modulo 2^width for admitted closed integers","bit_vector_to_integer":"native nonnegative conversion; values outside the checked reference range remain unknown","integer_arithmetic":"native checked range; overflow and unsupported wide combinations remain unknown; zero-divisor values follow the evaluator completion","evaluation":"closed terms only; symbol dependencies remain unknown","limits":{"input_bytes":MAX_BYTES,"nodes":MAX_NODES,"native_nodes":MAX_NATIVE_NODES,"width":MAX_WIDTH,"depth":MAX_DEPTH,"cumulative_bits":MAX_BITS,"cumulative_work_estimate":MAX_WORK}}),
+            json!({"status":"ok","construction_limits":ConstructionLimits::capabilities(),"sorts":["bool","bit_vector","integer","real","float","rounding_mode"],"unary":Unary::NAMES,"binary":Binary::NAMES,"nodes":["integer","integer_variable","bool","bit_vector","bool_variable","bit_vector_variable","unary","binary","ite","extract","concat","int_to_bit_vector","bit_vector_to_integer","zero_extend","sign_extend","rotate_left","rotate_right","repeat","coerce_bit_vector","real","real_variable","apply","float_from_bits","rounding_mode_from_bits","float_variable","rounding_mode_variable","fp_unary","fp_binary","fp_arithmetic","fp_convert"],"fp_arithmetic":arithmetic::Kind::NAMES,"fp_rounding":arithmetic::Rounding::NAMES,"fp_unary":fp::Unary::NAMES,"fp_binary":fp::Binary::NAMES,"function_semantics":"request-owned typed declarations; application function indices name declarations, arguments name earlier nodes; interpretations require query replay","references":"earlier request node indices; native indices are diagnostic only","bit_encoding":"full-width MSB-first binary strings","integer_encoding":"signed decimal strings","real_encoding":"normalized numerator/positive denominator decimal strings","real_arithmetic":"native checked i128 fraction results; overflow remains unknown; division by zero follows the evaluator completion","real_integer_observations":"rational floor and integrality are exact; integer-to-real retains native checked input support","rational_pool_capacity":Rational::big_pool_capacity(),"integer_to_bit_vector":"exact modulo 2^width for admitted closed integers","bit_vector_to_integer":"native nonnegative conversion; values outside the checked reference range remain unknown","integer_arithmetic":"native checked range; overflow and unsupported wide combinations remain unknown; zero-divisor values follow the evaluator completion","evaluation":"closed terms only; symbol dependencies remain unknown","limits":{"input_bytes":MAX_BYTES,"nodes":MAX_NODES,"native_nodes":MAX_NATIVE_NODES,"width":MAX_WIDTH,"depth":MAX_DEPTH,"cumulative_bits":MAX_BITS,"cumulative_work_estimate":MAX_WORK}}),
         ),
         Request::Build {
             nodes,

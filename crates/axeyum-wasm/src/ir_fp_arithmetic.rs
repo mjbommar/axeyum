@@ -156,6 +156,55 @@ fn raw(arena: &mut TermArena, term: TermId, exp: u32, sig: u32) -> Result<TermId
     Ok(arena.extract(exp + sig - 1, 0, term)?)
 }
 
+pub(super) fn conversion_expansion(
+    source: (u32, u32),
+    target: (u32, u32),
+) -> Result<Expansion, Failure> {
+    let source_width = fp::width(source.0, source.1)?;
+    let output = fp::width(target.0, target.1)?;
+    if source.0 > 63 || target.0 >= 63 {
+        return Err(Failure::Resource("native_fp_conversion_exponent_limit"));
+    }
+    let working = source.0.max(source.1).max(target.0).max(target.1) + 4;
+    if working > 128 {
+        return Err(Failure::Resource("native_fp_conversion_declined"));
+    }
+    Ok(Expansion {
+        peak: working.max(source_width).max(output),
+        allocations: 1024 + 64 * working,
+        depth: 128 + 8 * working,
+        output,
+    })
+}
+pub(super) fn convert(
+    arena: &mut TermArena,
+    source: (u32, u32),
+    target: (u32, u32),
+    rounding: Rounding,
+    arg: TermId,
+) -> Result<TermId, Failure> {
+    conversion_expansion(source, target)?;
+    let bits = raw(arena, arg, source.0, source.1)?;
+    let src = axeyum_fp::FloatFormat {
+        exp_bits: source.0,
+        sig_bits: source.1,
+    };
+    let dst = axeyum_fp::FloatFormat {
+        exp_bits: target.0,
+        sig_bits: target.1,
+    };
+    let result =
+        axeyum_fp::to_fp(arena, src, dst, rounding.native(), bits).map_err(
+            |error| match error {
+                IrError::Unsupported(_) | IrError::InvalidWidth(_) => {
+                    Failure::Resource("native_fp_conversion_declined")
+                }
+                _ => Failure::from(error),
+            },
+        )?;
+    Ok(arena.fp_from_bits(result, target.0, target.1)?)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -167,6 +216,171 @@ mod tests {
             &json!({"op":"build","nodes":nodes,"limits":allowance()}).to_string(),
         ))
         .unwrap()
+    }
+    #[test]
+    fn conversion_shapes_preserve_peak_and_output_precision() {
+        for (source, target) in [
+            ((8, 24), (11, 53)),
+            ((63, 3), (10, 2)),
+            ((15, 113), (10, 2)),
+        ] {
+            let node = Node::FpConvert {
+                arg: 0,
+                source_exp: source.0,
+                source_sig: source.1,
+                exp: target.0,
+                sig: target.1,
+                rounding: Rounding::NearestEven,
+            };
+            let input = Node::BitVectorVariable {
+                name: "x".into(),
+                width: source.0 + source.1,
+            };
+            let first = input.shape(&[]).unwrap();
+            let shape = node.shape(&[first]).unwrap();
+            let bounds = conversion_expansion(source, target).unwrap();
+            assert!(shape.width >= bounds.peak);
+            assert_eq!(shape.precision, target.0 + target.1);
+            let mut arena = TermArena::new();
+            let arg = input.native(&mut arena, &[]).unwrap();
+            let before = arena.len();
+            let term = node.native(&mut arena, &[arg]).unwrap();
+            assert!(arena.len() - before <= shape.allocations as usize);
+            assert!(
+                axeyum_ir::TermStats::compute(&arena, &[term]).max_depth <= u64::from(shape.depth)
+            );
+            for index in before..arena.len() {
+                if let Sort::BitVec(width) = arena.sort_of(arena.term_by_index(index).unwrap()) {
+                    assert!(width <= shape.width);
+                }
+            }
+            let consumer = Node::FpUnary {
+                kind: fp::Unary::IsZero,
+                exp: target.0,
+                sig: target.1,
+                arg: 1,
+            };
+            assert_eq!(
+                consumer.shape(&[first, shape]).unwrap().width,
+                target.0 + target.1
+            );
+        }
+    }
+    #[test]
+    fn conversion_reservations_cover_format_pairs_and_modes() {
+        let sources = [
+            (2, 3),
+            (5, 11),
+            (8, 24),
+            (11, 53),
+            (15, 64),
+            (15, 113),
+            (10, 2),
+            (15, 2),
+            (63, 3),
+        ];
+        let targets = [
+            (2, 3),
+            (5, 11),
+            (8, 24),
+            (11, 53),
+            (15, 64),
+            (15, 113),
+            (10, 2),
+            (15, 2),
+            (62, 2),
+        ];
+        for source in sources {
+            for target in targets {
+                for mode in [
+                    Rounding::NearestEven,
+                    Rounding::NearestAway,
+                    Rounding::TowardZero,
+                    Rounding::TowardPositive,
+                    Rounding::TowardNegative,
+                ] {
+                    let bounds = conversion_expansion(source, target).unwrap();
+                    let mut arena = TermArena::new();
+                    let arg = arena.bv_var("x", source.0 + source.1).unwrap();
+                    let before = arena.len();
+                    let term = convert(&mut arena, source, target, mode, arg).unwrap();
+                    assert!(
+                        arena.len() - before <= bounds.allocations as usize,
+                        "{source:?}->{target:?}"
+                    );
+                    assert!(
+                        axeyum_ir::TermStats::compute(&arena, &[term]).max_depth
+                            <= u64::from(bounds.depth) + 1
+                    );
+                    for index in before..arena.len() {
+                        if let Sort::BitVec(width) =
+                            arena.sort_of(arena.term_by_index(index).unwrap())
+                        {
+                            assert!(width <= bounds.peak);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    #[test]
+    fn conversion_values_and_original_replay_preserve_exact_bits() {
+        for (source, target, value, expected) in [
+            ((8, 24), (11, 53), 0x3fc00000_u128, 0x3ff8000000000000_u128),
+            ((11, 53), (8, 24), 0x3ff8000000000000, 0x3fc00000),
+            ((15, 113), (11, 53), 16383_u128 << 112, 0x3ff0000000000000),
+            ((63, 3), (10, 2), (((1_u128 << 62) - 1) << 2) | 1, 511 << 1),
+        ] {
+            let result = build(
+                json!([{"op":"bit_vector","bits":format!("{value:0width$b}",width=(source.0+source.1) as usize)},
+                {"op":"fp_convert","arg":0,"source_exp":source.0,"source_sig":source.1,"exp":target.0,"sig":target.1}]),
+            );
+            assert_eq!(result["status"], "ok", "{result}");
+            assert_eq!(
+                result["nodes"][1]["sort"],
+                json!({"kind":"float","exp":target.0,"sig":target.1})
+            );
+            assert_eq!(
+                result["nodes"][1]["evaluation"]["value"]["bits"],
+                format!(
+                    "{expected:0width$b}",
+                    width = (target.0 + target.1) as usize
+                )
+            );
+        }
+        let source = json!({"construction_limits":allowance(),"nodes":[
+            {"op":"float_variable","name":"x","exp":8,"sig":24},
+            {"op":"fp_convert","arg":0,"source_exp":8,"source_sig":24,"exp":11,"sig":53},
+            {"op":"bit_vector","bits":format!("{:064b}",0x3ff8000000000000_u64)},
+            {"op":"float_from_bits","arg":2,"exp":11,"sig":53},
+            {"op":"binary","kind":"eq","lhs":1,"rhs":3}],"assertions":[{"node":4}]});
+        for (bits, status) in [(0x3fc00000_u32, "verified"), (0x40000000, "rejected")] {
+            let result: Value = serde_json::from_str(&query_json(
+                &json!({"op":"replay","source":source,"bindings":[
+                {"node":0,"value":{"kind":"bit_vector","bits":format!("{bits:032b}")}}]})
+                .to_string(),
+            ))
+            .unwrap();
+            assert_eq!(result["status"], status, "{result}");
+        }
+    }
+    #[test]
+    fn conversion_format_and_operand_declines_are_explicit() {
+        for (source_exp, source_sig, exp, sig, status) in [
+            (1, 3, 8, 24, "error"),
+            (8, 24, 2, 1, "error"),
+            (64, 2, 8, 24, "unknown"),
+            (8, 24, 63, 2, "unknown"),
+            (2, 126, 8, 24, "unknown"),
+        ] {
+            let bits = "0".repeat((source_exp + source_sig) as usize);
+            let result = build(json!([{"op":"bit_vector","bits":bits},
+                {"op":"fp_convert","arg":0,"source_exp":source_exp,"source_sig":source_sig,"exp":exp,"sig":sig}]));
+            assert_eq!(result["status"], status, "{result}");
+        }
+        let mismatch = build(json!([{"op":"bit_vector","bits":"0000"},
+            {"op":"fp_convert","arg":0,"source_exp":8,"source_sig":24,"exp":11,"sig":53}]));
+        assert_eq!(mismatch["status"], "error", "{mismatch}");
     }
     #[test]
     fn arithmetic_arity_formats_and_native_declines_are_explicit() {

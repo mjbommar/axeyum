@@ -1132,3 +1132,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [5240](adr-5240-numeric-real-equality-is-not-representation-identity.md) | Numeric real equality is not representation identity | accepted |
 | [5340](adr-5340-wasm-construction-accounts-are-explicit-and-bounded.md) | WASM construction accounts are explicit and bounded | accepted |
 | [5440](adr-5440-wasm-fp-arithmetic-reserves-native-circuits.md) | WASM FP arithmetic reserves native circuits | accepted |
+| [5540](adr-5540-wasm-fp-format-conversion-preserves-exponent-headroom.md) | WASM FP format conversion preserves exponent headroom | accepted |

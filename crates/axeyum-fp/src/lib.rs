@@ -97,6 +97,70 @@ mod fp_p0_regressions {
             Err(IrError::Unsupported(_))
         ));
     }
+    #[test]
+    fn format_conversion_reserves_both_exponent_widths() {
+        for (source_exp, source_sig, target_exp, target_sig) in
+            [(10, 3, 15, 2), (15, 3, 10, 2), (63, 3, 10, 2)]
+        {
+            let src = FloatFormat {
+                exp_bits: source_exp,
+                sig_bits: source_sig,
+            };
+            let dst = FloatFormat {
+                exp_bits: target_exp,
+                sig_bits: target_sig,
+            };
+            let source_one = ((1_u128 << (source_exp - 1)) - 1) << (source_sig - 1);
+            let target_one = ((1_u128 << (target_exp - 1)) - 1) << (target_sig - 1);
+            let source_quarter = source_one | 1;
+            let target_half = target_one | 1;
+            let source_sign = 1_u128 << (src.width() - 1);
+            let target_sign = 1_u128 << (dst.width() - 1);
+            let mut arena = TermArena::new();
+            for (mode, positive_up, negative_up) in [
+                (RoundingMode::NearestEven, false, false),
+                (RoundingMode::NearestAway, true, true),
+                (RoundingMode::TowardZero, false, false),
+                (RoundingMode::TowardPositive, true, false),
+                (RoundingMode::TowardNegative, false, true),
+            ] {
+                for (bits, expected) in [
+                    (source_one, target_one),
+                    (
+                        source_quarter,
+                        if positive_up { target_half } else { target_one },
+                    ),
+                    (
+                        source_sign | source_quarter,
+                        target_sign | if negative_up { target_half } else { target_one },
+                    ),
+                ] {
+                    let value = arena.bv_const(src.width(), bits).unwrap();
+                    let converted = to_fp(&mut arena, src, dst, mode, value).unwrap();
+                    assert_eq!(ground_bits(&arena, converted), expected);
+                }
+            }
+        }
+    }
+    #[test]
+    fn format_conversion_declines_unrepresentable_exponent_constants() {
+        for (source_exp, target_exp) in [(64, 2), (2, 63)] {
+            let src = FloatFormat {
+                exp_bits: source_exp,
+                sig_bits: 2,
+            };
+            let dst = FloatFormat {
+                exp_bits: target_exp,
+                sig_bits: 2,
+            };
+            let mut arena = TermArena::new();
+            let value = arena.bv_const(src.width(), 0).unwrap();
+            assert!(matches!(
+                to_fp(&mut arena, src, dst, RoundingMode::NearestEven, value),
+                Err(IrError::Unsupported(_))
+            ));
+        }
+    }
     fn ground_bits(arena: &TermArena, term: TermId) -> u128 {
         match eval(arena, term, &Assignment::new()).expect("ground FP term evaluates") {
             Value::Bv { value, .. } => value,
@@ -1207,7 +1271,20 @@ pub fn to_fp(
     x: TermId,
 ) -> Result<TermId, IrError> {
     src.check(arena, x)?;
-    let w = src.sig_bits.max(dst.sig_bits) + 4;
+    // Unpacking uses 2^(source_exp-1); packing also uses 2^target_exp.
+    // Keep both signed-constant calculations representable, without excluding
+    // the source exponent width63 that the unpacker can represent.
+    if src.exp_bits > 63 || dst.exp_bits >= 63 {
+        return Err(IrError::Unsupported(
+            "fp.to_fp: exponent exceeds signed constant range",
+        ));
+    }
+    let w = src
+        .sig_bits
+        .max(dst.sig_bits)
+        .max(src.exp_bits)
+        .max(dst.exp_bits)
+        + 4;
     if w > 128 {
         return Err(IrError::InvalidWidth(w));
     }

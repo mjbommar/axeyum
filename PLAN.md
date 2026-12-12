@@ -113,41 +113,35 @@ first. Otherwise work runs in five tracks; within a track, take the first
 unblocked item. Tracks may run in parallel, one lane per item.
 
 **WIP, 2026-12-11.** Full migration across all27 provider roles remains active.
-Active: wasm-topdown-implementation-2026-12-11, base c9f5b690b.
-Validation: wasm-fp-arithmetic-ops-2026-12-11; keep fixed until jobs finish.
-Seven native FP arithmetic kinds/five rounding modes added with typed/BV input
-validation, native constant canonicalization, native declines as unknown and
-pre-expansion precision/node/depth reservations. ADR5440 records contracts.
-71 FP/296 binding tests and all-target Clippy PASS; independent compiled
-populations/source-hash audit PASS. Structural/replay/decline cases ran.
-Arithmetic release29171 Node/29171 Chromium/430 UI and target Clippy PASS;
-independent2449 product/27 runtime source, artifact/log/package audit PASS.
-Strict false-assignment rejection ran. Debug build50598 running.
-Rem/conversions/min-max remain next.
-Native round-to-integral now reserves exponent as well as significand headroom
-and declines unrepresentable signed exponent constants. Unchanged baseline69
-FP tests/Clippy PASS; corrected five focused tests/Clippy PASS. Two isolated controls (baseline5, each mutant1 death) and independent exact
-source/edit/log audit PASS. Initial edit failure retained, not validation.
-Frozen b8bc construction-policy frame:292 native tests/all-target Clippy PASS;
-independent compiled population/source-hash audit PASS. Focused depth-ceiling
-control baseline1/mutant1 death, exact edit/log audit PASS. Release29117 Node/29117 Chromium/430 UI PASS; independent source/artifact/
-log/package audit PASS and target Clippy PASS. Debug29117 Node/Chromium/
-430 UI PASS; both-profile audit PASS, release package restored. Explicit bounded
-construction policy preserves defaults; numeric/search limits independent.
-Frozen3b28 FP builder frame:290 native tests/Clippy PASS, actual debug/release
-WASM builds/target Clippy PASS. Each profile29096 Node/29096 Chromium/430 UI
-PASS; independent2447 product/25 runtime source, artifact/log/package audits
-PASS; release restored. Width-guard focused control/audit PASS. Finite small-
-format cases are not universal soundness proofs or kernel admission.
-Source functions and FP/RM variables/models use admitted owning-sort projection
-and original replay. Constructed model roundtrips are projection evidence,
-not search discovery. No push/deployment/full parity/coverage-percent claim.
-Frozen aac:2011 full solver tests/workspace build PASS; kernel2654 PASS/
-1 ignored (25322.17s). Old workspace driver73396 still live, now later crates.
-Workspace/frontdoor/frontier/repaired ledger and final-source gates incomplete;
-main aggregate failed ledger replay. Historical gates do not validate new code.
-Next: arithmetic/controls/runtime; remaining sorts, rewrites/lifting, kernel/
-CAS/consumers and final integration. [Evidence](docs/plan/notes/wasm-topdown.md).
+Active: wasm-topdown-implementation-2026-12-11. Stable validation checkout:
+wasm-fp-arithmetic-ops-2026-12-11; update only after all frame jobs close.
+New fp_convert accepts typed/BV inputs, source/target formats and five rounding
+modes. Native to_fp now reserves both exponent widths, preserves source63 and
+declines source64+/target63+ before signed-constant helpers. Peak/source/target
+precision is separate from output precision; node/depth reservations precede
+construction. ADR5540 records contracts. Focused7/FP Clippy and full FP73 PASS.
+Four binding tests add405 format-pair/mode structural cases, exact bits,
+original positive/explicitly rejected replay and declines. Binding/Clippy53717
+running; no conversion WASM claim. Remainder/integer/Real/min-max still open.
+Frozen40d/c9 arithmetic frame:71 FP/296 binding tests/all-target Clippy PASS;
+independent compiled population/source audit PASS. Two isolated rounding edits
+each kill exactly1 intended test within baseline5; exact-edit/log audits PASS.
+Both actual WASM profiles29171 Node/29171 Chromium/430 UI and target Clippy
+PASS; independent2449 product/27 runtime source/artifact/log/package audits
+PASS, release restored. Strict false-assignment rejection ran. Not conversion
+validation. Full arithmetic examples remain finite evidence, no kernel theorem.
+Frozen b8bc construction policy:292 native tests/Clippy, focused ceiling control
+and both profiles29117 Node/Chromium/430 UI plus independent audits PASS.
+Earlier scalar/functions/models and builder frames are recorded in lane notes.
+Constructed model roundtrips prove projection/replay, not search discovery.
+No push/deployment/full parity/coverage-percent claim. Accounts are logical,
+not hard heap/time guarantees; native replay does not prove IEEE encodings.
+Frozen aac baseline:2011 full solver tests/workspace build PASS; kernel2654
+PASS/1 ignored (25322.17s). Driver73396 still live in later workspace crates.
+Workspace/frontdoor/frontier/ledger/final-source gates incomplete; main ledger
+replay failed. Historical gates do not validate current code.
+Next: conversion/controls/runtime; remaining FP and sorts, rewrites/lifting,
+kernel/CAS/consumers and final integration. [Evidence](docs/plan/notes/wasm-topdown.md).
 
 **Rules-as-code (`WIP`, rules-as-code, 2026-11-09).** 18 U.S.C. § 1030 is lifted
 from GovInfo (`scripts/uscode_lift.py`: 104 provisions, 49 resolved reference

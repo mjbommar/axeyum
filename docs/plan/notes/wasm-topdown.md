@@ -1611,3 +1611,22 @@ This avoids rebuilding unchanged dependencies merely because checkout paths diff
 Older frozen aac workspace kernel completed2654 passed/1 ignored,25322.17s.
 Driver73396 confirmed live and advanced through later workspace crates; this is
 not a completed workspace gate and does not validate current IR/FP changes.
+
+### Typed FP format conversion and exponent precision, 2026-12-11
+
+Added fp_convert with source/target format fields, static native rounding,
+typed/BV checks and native result stamp. Native to_fp working width includes
+both exponent widths; source63 allowed, source64+/target63+ decline for signed
+constant range. Seven focused regressions/FP Clippy and full FP73 PASS. Tests
+include signed quarter ties in five modes with wide exponents. Shape reserves
+peak/source/target precision separately from output precision. Four tests cover
+exact bits, verified/explicitly rejected original replay, format/operand declines
+and405 symbolic format-pair/mode structural cases. Binding/Clippy53717 running;
+no conversion WASM claim. Initial insertion missed the shape-width arm; source
+review caught it before binding validation. Explicit peak/output tests protect
+that account. ADR5540 records decisions.
+
+Arithmetic40d/c9 both debug/release29171 Node/29171 Chromium/430 UI PASS;
+independent2449 product/27 runtime source/artifact/log/package audit PASS and
+release restored. Combined /var/tmp/axeyum-wasm-fp-arithmetic-both-profile-independent-audit.json.
+These frames do not validate the newly added format-conversion slice.

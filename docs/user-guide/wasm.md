@@ -945,3 +945,21 @@ No host floating-point parser or conversion is used at the binding boundary.
 Original-query replay evaluates these native circuits. It does not independently
 prove the FP encoding or admit a kernel theorem. Remainder, conversions and
 min/max workflows remain separate work.
+
+### FP format conversion
+
+`fp_convert` takes `arg` (an earlier node), `source_exp`, `source_sig`, `exp`,
+`sig`, and optional `rounding` using the existing five FP rounding names. It
+accepts source-width BV bits or a matching typed FP term and produces a typed
+FP term in the target format. Evaluated payloads remain exact bit strings.
+
+The native circuit unpacks and repacks under the selected mode. Working width
+reserves both formats' exponent and significand space. Source exponent width63
+remains supported; target exponent widths63 or greater, source widths above63,
+and native working widths above128 decline as `unknown`. Invalid formats and
+operand sort/width mismatches are input errors. Explicit construction allowances
+may be needed, and independent numeric/replay limits still apply.
+
+Peak intermediate precision is reserved separately from the target result
+precision. Original-query replay retains typed source assignments and checks
+conversion assertions; computed results do not constitute kernel admission.
