@@ -216,3 +216,81 @@ fn an_unrecognised_guard_is_declined_rather_than_assumed_equivalent() {
                   (check-sat)";
     assert_eq!(induction_verdict(script), None);
 }
+
+#[test]
+fn zero_budget_does_not_dispatch_an_induction_obligation() {
+    use std::time::Duration;
+
+    let mut parsed = parse_script(&recurrence("(= (f n) (* 2 n))")).unwrap();
+    let config = SolverConfig::default().with_timeout(Duration::ZERO);
+    let verdict =
+        prove_by_nat_induction(&mut parsed.arena, &parsed.assertions, &config, |_, _, _| {
+            panic!("an expired request must not dispatch")
+        })
+        .unwrap();
+    assert_eq!(verdict, None);
+}
+
+#[test]
+fn induction_step_uses_the_remaining_budget() {
+    use std::cell::Cell;
+    use std::time::Duration;
+
+    thread_local! {
+        static BASE_BUDGET: Cell<Option<Duration>> = const { Cell::new(None) };
+    }
+
+    let mut parsed = parse_script(&recurrence("(= (f n) (* 2 n))")).unwrap();
+    let budget = Duration::from_secs(5);
+    let config = SolverConfig::default().with_timeout(budget);
+    let verdict = prove_by_nat_induction(
+        &mut parsed.arena,
+        &parsed.assertions,
+        &config,
+        |arena, assertions, config| {
+            let remaining = config.timeout.expect("timed obligation");
+            if let Some(base) = BASE_BUDGET.replace(Some(remaining)) {
+                assert!(remaining < base, "the step must use the remaining time");
+            } else {
+                std::thread::sleep(Duration::from_millis(1));
+            }
+            check_auto(arena, assertions, config)
+        },
+    )
+    .unwrap();
+    assert_eq!(verdict, Some(CheckResult::Unsat));
+    assert!(BASE_BUDGET.get().unwrap() < budget);
+}
+
+#[test]
+fn induction_recognition_walks_shared_terms_once() {
+    use axeyum_ir::{Sort, TermArena};
+    use axeyum_solver::SolverError;
+
+    std::thread::Builder::new()
+        .stack_size(256 * 1024)
+        .spawn(|| {
+            let mut arena = TermArena::new();
+            let n = arena.declare("n", Sort::Int).unwrap();
+            let variable = arena.var(n);
+            let zero = arena.int_const(0);
+            let nonnegative = arena.int_ge(variable, zero).unwrap();
+            let mut conclusion = arena.bool_var("atom").unwrap();
+            for _ in 0..20_000 {
+                conclusion = arena.and(conclusion, conclusion).unwrap();
+            }
+            let guarded = arena.implies(nonnegative, conclusion).unwrap();
+            let universal = arena.forall(n, guarded).unwrap();
+            let goal = arena.not(universal).unwrap();
+            let result = prove_by_nat_induction(
+                &mut arena,
+                &[goal],
+                &SolverConfig::default(),
+                |_, _, _| Err(SolverError::Backend("discharge reached".into())),
+            );
+            assert!(matches!(result, Err(SolverError::Backend(message)) if message == "discharge reached"));
+        })
+        .unwrap()
+        .join()
+        .unwrap();
+}

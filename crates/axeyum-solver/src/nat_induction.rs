@@ -51,7 +51,8 @@
 //! variable supplies the instantiation points, which is the whole reason this
 //! route can be a single bounded pass instead of a saturation loop.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::time::Instant;
 
 use axeyum_ir::{Op, Sort, TermArena, TermId, TermNode};
 use axeyum_rewrite::replace_subterms;
@@ -188,13 +189,20 @@ fn is_nonneg_guard(arena: &TermArena, guard: TermId, var: axeyum_ir::SymbolId) -
 }
 
 fn contains_quantifier(arena: &TermArena, term: TermId) -> bool {
-    match arena.node(term) {
-        TermNode::App { op, args } => {
-            matches!(op, Op::Forall(_) | Op::Exists(_))
-                || args.iter().any(|&a| contains_quantifier(arena, a))
+    let mut pending = vec![term];
+    let mut seen = HashSet::new();
+    while let Some(term) = pending.pop() {
+        if !seen.insert(term) {
+            continue;
         }
-        _ => false,
+        if let TermNode::App { op, args } = arena.node(term) {
+            if matches!(op, Op::Forall(_) | Op::Exists(_)) {
+                return true;
+            }
+            pending.extend(args.iter().copied());
+        }
     }
+    false
 }
 
 /// Substitute `var := value` throughout `term`.
@@ -258,15 +266,32 @@ fn hypotheses(
 }
 
 /// Decide `query` with the quantifier-free dispatch; `true` only on a
-/// definitive `unsat`.
+/// definitive `unsat` returned within the shared budget.
 fn refuted(
     arena: &mut TermArena,
     query: &[TermId],
     config: &SolverConfig,
+    deadline: Option<Instant>,
     discharge: Discharge,
 ) -> Result<bool, SolverError> {
+    if axeyum_ir::stop::past_deadline(deadline) {
+        return Ok(false);
+    }
+    let remaining;
+    let config = if let Some(deadline) = deadline {
+        let Some(timeout) = deadline.checked_duration_since(Instant::now()) else {
+            return Ok(false);
+        };
+        if timeout.is_zero() {
+            return Ok(false);
+        }
+        remaining = config.clone().with_timeout(timeout);
+        &remaining
+    } else {
+        config
+    };
     match discharge(arena, query, config) {
-        Ok(CheckResult::Unsat) => Ok(true),
+        Ok(CheckResult::Unsat) => Ok(!axeyum_ir::stop::past_deadline(deadline)),
         // Sat, unknown, and an unsupported sub-query are all "this route does
         // not apply" — never evidence of satisfiability, only of not proving.
         Ok(CheckResult::Sat(_) | CheckResult::Unknown(_)) | Err(SolverError::Unsupported(_)) => {
@@ -291,6 +316,12 @@ pub fn prove_by_nat_induction(
     config: &SolverConfig,
     discharge: Discharge,
 ) -> Result<Option<CheckResult>, SolverError> {
+    let deadline = config
+        .timeout
+        .and_then(|timeout| Instant::now().checked_add(timeout));
+    if axeyum_ir::stop::past_deadline(deadline) {
+        return Ok(None);
+    }
     let Some(goal) = recognise(arena, assertions) else {
         return Ok(None);
     };
@@ -303,7 +334,7 @@ pub fn prove_by_nat_induction(
         .map_err(|e| SolverError::Backend(e.to_string()))?;
     let mut base_query = hypotheses(arena, assertions, &goal, &[zero])?;
     base_query.push(negated_base);
-    if !refuted(arena, &base_query, config, discharge)? {
+    if !refuted(arena, &base_query, config, deadline, discharge)? {
         return Ok(None);
     }
 
@@ -323,7 +354,7 @@ pub fn prove_by_nat_induction(
     step_query.push(k_nonneg);
     step_query.push(at_k);
     step_query.push(negated_step);
-    if !refuted(arena, &step_query, config, discharge)? {
+    if !refuted(arena, &step_query, config, deadline, discharge)? {
         return Ok(None);
     }
 

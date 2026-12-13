@@ -2801,3 +2801,23 @@ is a coverage check using a three-second configuration.
 
 [Paired timings](../../../bench-results/solver-review-c/joint/diophantine-budget/paired.jsonl)
 and [source rerun](../../../bench-results/solver-review-c/joint/diophantine-budget/unsat.jsonl).
+
+### Natural induction dispatch budget
+
+Four fresh report processes on the guarded parity source alternated tracing
+off, on, on, and off. Each returned uncertified UNSAT in 3.007–3.009 s.
+In the traced runs e-graph search declined after 0.862–1.096 s, MBQI
+returned after 1.236–1.473 s, and induction itself committed UNSAT in
+4 ms. The report still attempted the generic certificate search with
+the remaining time. The dominant cost is the quantified dispatch and
+certificate retry. A source-bound induction certificate remains the
+next evidence task.
+
+The induction route now shares a single timeout between recognition,
+base, and step. Each ground solver receives the remaining budget, and
+the route declines if a ground answer arrives after the deadline. The
+quantifier scan visits each shared term once without recursing through
+the DAG. The source audit still records uncertified UNSAT on this fixture and
+the generic quantified retry remains the evidence fallback.
+
+[Handoff trace observations](../../../bench-results/solver-review-c/joint/induction-obligation-budget/handoff.jsonl).
