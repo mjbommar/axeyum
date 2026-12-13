@@ -153,7 +153,8 @@ class FeedbackAudit(unittest.TestCase):
         category = "sat-flat-passed" if verdict == "sat" else "unsat-unchecked"
         decision = dict(outcome="decided", route="qf-bv", verdict=verdict, elapsed_ns=3)
         return dict(path=path, sha256="a"*64, category=category,
-                    rows=[dict(verdict=verdict, trace=dict(attempts=[decision])) for _ in range(4)])
+                    rows=[dict(verdict=verdict, solve_ns=3, timeout_ms=1,
+                               trace=dict(attempts=[decision])) for _ in range(4)])
 
     def test_source_word_success_is_not_flat_replay_or_a_preference(self):
         source = dict(self.block(), category="sat-source-word-passed")
@@ -203,6 +204,16 @@ class FeedbackAudit(unittest.TestCase):
         self.assertEqual(result["counts"]["reused_trial_block"], 1)
         self.assertEqual(result["counts"]["stable_single_route_replay"], 1)
         self.assertEqual(result["exceptions"][0]["paths"], ["a"])
+
+    def test_late_replay_keeps_correctness_but_loses_stable_route_credit(self):
+        baseline = self.block()
+        repeat = deepcopy(baseline)
+        repeat["rows"][0]["solve_ns"] = 1_000_001
+        counts = self.report([baseline], [repeat])["counts"]
+        self.assertEqual(counts, {"always_replayed_sat": 1, "late_decision": 1})
+        repeat["rows"][0]["solve_ns"] = 1_000_000
+        counts = self.report([baseline], [repeat])["counts"]
+        self.assertEqual(counts, {"always_replayed_sat": 1, "stable_single_route_replay": 1})
 
     def test_missing_subjects_do_not_count_as_stable_across_runs(self):
         base = self.block()

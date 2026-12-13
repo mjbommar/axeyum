@@ -53,6 +53,12 @@ def summarize(runs):
             flags.append("reused_trial_block")
         if len(sequences) > 1:
             flags.append("attempt_sequence_changed")
+        if any(
+            trial["verdict"] in {"sat", "unsat"}
+            and trial["solve_ns"] > trial["timeout_ms"] * 1_000_000
+            for block in group for trial in block["rows"]
+        ):
+            flags.append("late_decision")
         if {"sat", "unsat"} <= decisions:
             flags.append("contradiction")
         else:
