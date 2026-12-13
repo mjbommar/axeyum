@@ -1205,3 +1205,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [8485](adr-8485-share-the-evidence-fallback-deadline.md) | Share the deadline with evidence fallback search | proposed |
 | [8486](adr-8486-replay-affine-differences-of-induction-products.md) | Replay affine differences of induction products | proposed |
 | [8487](adr-8487-retain-oversized-arithmetic-probe-outcomes.md) | Retain oversized arithmetic probe outcomes | proposed |
+| [8488](adr-8488-reuse-the-admitted-arithmetic-skeleton.md) | Reuse the admitted arithmetic skeleton | proposed |

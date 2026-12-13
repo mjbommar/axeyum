@@ -3982,3 +3982,15 @@ over four trials each on one input.
 preserves the bounded online probe's unknown reason alongside the
 preflight refusal. The old trace's refusal alone could not account
 for the seconds spent by the subsequent probe.
+
+The [release trace at `eb67ee71d`](../../../bench-results/solver-review-c/joint/small-array-source-replay/large-lia-probe-outcome-release.jsonl.gz)
+preserves both the preflight refusal and the online driver timeout
+on the two traced trials. All four ordinary trials remain unknown.
+
+[ADR-8488](../../research/09-decisions/adr-8488-reuse-the-admitted-arithmetic-skeleton.md)
+passes the admitted skeleton and its initial theory lemmas directly
+to fallback when the online probe declines. The focused phase
+control counts one build and one fallback solve. All 55 arithmetic
+DPLL unit tests passed. Retaining the skeleton during the online
+probe can raise its peak memory; a paired release measurement
+remains open.

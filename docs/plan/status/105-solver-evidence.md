@@ -2,6 +2,8 @@
 
 <!-- plan-section: lane-status -->
 
+Arithmetic fallback reuses the admitted Boolean skeleton. The phase control requires one build and one fallback solve. All 55 arithmetic DPLL tests pass; release peak RSS and verdict comparison are pending.
+
 Widening arithmetic admission for the large LIA regression leaves all 16 paired trials unknown. The oversized-arithmetic trace now preserves the bounded probe outcome alongside the initial admission refusal.
 
 The Gauss release matches all 221 ordinary solve classifications and all 110 prior replay controls. Two of the 17 ordinary unknowns have checked source refutations through the evidence API. The remaining 15 evidence reports are unknown.
