@@ -5,6 +5,7 @@ from collections import Counter
 import hashlib
 import json
 from pathlib import Path
+import re
 import statistics
 
 
@@ -17,6 +18,18 @@ VERDICTS = {"sat", "unsat"}
 def require(condition, reason):
     if not condition:
         raise ValueError(reason)
+
+
+def process_failure(row, trial_directory):
+    if row["watchdog"]:
+        return "watchdog", None
+    stderr = (trial_directory / "stderr.log").read_bytes()
+    match = re.search(rb"(?m)^memory allocation of (\d+) bytes failed$", stderr)
+    if match is not None:
+        return "allocation-failure", f"allocator failed requesting {int(match[1])} bytes"
+    if b"has overflowed its stack" in stderr:
+        return "stack-overflow", None
+    return "process-error", None
 
 
 def observation(row, trial_directory):
@@ -49,8 +62,7 @@ def observation(row, trial_directory):
         detail = instance.get("detail")
     else:
         require(row["artifact_sha256"] is None, "missing artifact with recorded digest")
-        outcome = "watchdog" if row["watchdog"] else "process-error"
-        detail = None
+        outcome, detail = process_failure(row, trial_directory)
     decided = (row["exit_code"] == 0 and outcome in VERDICTS
                and elapsed_ms is not None and 0 <= elapsed_ms <= BUDGET_MS)
     return dict(arm=row["arm"], outcome=outcome, detail=detail, expected=expected,
