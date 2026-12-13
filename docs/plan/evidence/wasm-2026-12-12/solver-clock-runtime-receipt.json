@@ -1,0 +1,18 @@
+{
+  "chromium": {
+    "checks": 30408,
+    "status": "passed",
+    "version": "Google Chrome for Testing 153.0.8010.12"
+  },
+  "node": {
+    "checks": 30408,
+    "version": "v24.22.1"
+  },
+  "profile": "debug",
+  "revision": "0f35d554f0ae029a165580f6db71a8b818a9deed",
+  "runtime_suite_sha256": "53f14f23e07ed188b804e7257152a24d6bbca2ab61bf5c3c6d73bda6844ca8f0",
+  "rustc": "rustc 1.97.0-nightly (f53b654a8 2026-04-30)",
+  "target": "wasm32-unknown-unknown",
+  "wasm_bindgen": "wasm-bindgen 0.2.123",
+  "wasm_sha256": "a8e2aa4996056a28018f9e0e49e331ab15e5279707a879c7063c017c26c2f5e9"
+}

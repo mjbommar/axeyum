@@ -46,7 +46,7 @@ Finite-set operator validation and cardinality sizing now use iterative scans wi
 
 The pure-BV set-cardinality lowering now preserves the source order when a literal precedes the cardinality expression. The regression demonstrated a wrong ground result before the fix and checks all five comparisons in both orders afterward. All 446 SMT-LIB tests and one doctest pass. The solver front door returns UNSAT for the false literal-first comparison and SAT for the true comparison on the same singleton.
 
-The published checkpoint's Wasm build exposed deadline type mismatches at the S-expression reader, finite-array enumeration and natural induction. The reader now shares the parser's platform clock, and both solver routes use the existing solver clock alias. All 446 native parser tests and one doctest pass. Node and Chromium validation is running with both literal-first cardinality cases in the shared suite.
+The published checkpoint's Wasm build exposed deadline type mismatches at the S-expression reader, finite-array enumeration and natural induction. The reader now shares the parser's platform clock, and both solver routes use the existing solver clock alias. All 446 native parser tests and one doctest pass. The same Wasm binary passed 30,408 checks in both Node and Chromium, including both literal-first cardinality cases. See the [runtime receipt](../evidence/wasm-2026-12-12/solver-clock-runtime-receipt.json).
 
 <!-- plan-section: landed-changes -->
 | 2026-12-13 | Wasm clock compatibility | Share the target clock across ingress and evidence deadline boundaries. |
