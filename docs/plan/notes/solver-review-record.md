@@ -3502,3 +3502,13 @@ The separate full-feature unit sweep with the lazy UF deadline follow-up
 at `a5ffc1932` passed all 1,746 selected tests. The invocation excluded
 321 tests with the reconstruction selector and exercises the tested
 native feature set.
+
+The [published-revision route census](../../../bench-results/solver-review-c/joint/small-array-source-replay/cardinality-release-routes.tsv)
+again observes 30 of 45 registered names and 20 additional runtime
+names. Twenty-eight are final deciders. Its transition table is
+byte-identical to the preceding 122-row table. The [repeat feedback
+audit](../../../bench-results/solver-review-c/joint/small-array-source-replay/cardinality-release-repeat-feedback.json)
+retains 69 stable flat replay subjects and seven source-word replay
+subjects. It records one path with a changed attempt sequence and one
+with a changed unknown reason. These remain inspected diagnostics, with
+zero human preferences and no training approval.
