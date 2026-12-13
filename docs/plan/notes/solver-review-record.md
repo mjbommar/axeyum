@@ -2244,3 +2244,54 @@ verdict or replay failure. These runs do not establish a wall-time
 speedup or supply human preferences.
 [Paired observations](../../../bench-results/solver-review-c/joint/explicit-seq-literal/regression-pairs.jsonl.gz)
 and [feedback audit](../../../bench-results/solver-review-c/joint/explicit-seq-literal/feedback.json).
+
+### First blocking diagnostics across the 43 remaining errors
+
+All four observations agree on the first diagnostic for each error input in
+the 221-file run at `4bd4859cd`. The table groups each affected file once by
+that diagnostic. A file can encounter additional blockers once the first one
+is removed. The trailing fixture names below identify entries in the
+[raw run](../../../bench-results/solver-review-c/joint/explicit-seq-literal/regression-pairs.jsonl.gz),
+which has full paths and source hashes.
+
+| First diagnostic | Files | Original fixture names (without `.smt2`) |
+| --- | ---: | --- |
+| Single-result API received multiple checks | 3 | issue9043_3, issue9043_4, issue10057 |
+| Sequence element sort has no packing | 10 | issue5543-unit-cmv, nested-const-unsat, proj-issue559-unit-inj, proj-issue665-nested-const, query0-subtype-skel, query1-subtype, query2-subtype, seqa-model-unsound-dd, update-eq, wrong-model-020322 |
+| Sequence intermediate exceeds packed length | 5 | issue5547-seq-len-unit, seq-ex5, issue5547-small-seq-len-unit, proj-issue747-cmi-len-split, proj-issue733-mbqi-w |
+| Nonliteral operand of `str.to_re` | 5 | issue4674-recomp-nf, issue6057-replace-re-all-jiwonparc, issue6057-replace-re, issue9269-rei-nconst, issue6639-replace-re-all |
+| Nonconstant replacement operand | 4 | repl-all-non-const-range, issue6203-6-replace-re, issue6636-replace-re-all, issue6637-replace-re-all |
+| Byte alphabet excludes literal or symbolic code point | 3 | issue5384-double-conflict, simple-nth-fail, issue8944-sygus-inst |
+| `str.indexof_re` unsupported | 2 | indexof_re-start-index, issue10195 |
+| `str.to_upper` or `str.rev` unsupported | 2 | to_upper_12, issue8926-sygus-inst |
+| `re.diff` arity | 1 | issue5428-re-diff-assoc |
+| `:global-declarations` outside start mode | 1 | proj-issue384-subtypes |
+| Unsupported `seq.unit` | 1 | proj-issue586-nth-update-no-fact-2 |
+| Unsupported `(Bag String)` sort | 1 | proj-issue586-nth-update-no-fact |
+| Unsupported `set.choose` | 1 | proj-issue653 |
+| Bool versus packed BV operand mismatch | 1 | proj-issue708-explain |
+| Unresolved `-1` atom | 1 | seq-eval-extract |
+| String operator rejected packed sequence operand | 1 | update-eq-unsat |
+| Unresolved unqualified `seq.empty` | 1 | issue8148-const-mv |
+| **Total** | **43** | |
+
+The 40 parser and lowering diagnostics include five packed-length refusals,
+one protocol-mode error and two operand-type failures. The remaining 35 rows'
+files reached an unsupported syntax or representation diagnostic. All 43
+remain in the single-result diagnostic's error denominator. A fresh Axeyum
+session CLI run returned `sat, sat` for each array script and `unsat, unsat`
+for the BV script. Those command-level verdicts are separate observations.
+The CLI also emitted `unsupported` for one option in each array script and
+two options in the BV script. Those replies remain part of the protocol record.
+
+The ten sequence-sort cases cover nested sequences, strings, reals and
+declared elements. The five sequence-length cases exercise concat and replace
+with an intermediate wider than the packed bound. These are distinct design
+problems. Raising a length cap cannot establish semantics for another element
+sort. For the five regex cases, the failing converter checks for a literal
+pattern string. A membership identity alone would leave replacement cases
+open, so test the membership and replacement consumers independently when
+reviewing symbolic patterns. For syntax extensions such as the unresolved
+`-1` atom, first check dialect and symbol binding rules. Keep this census as
+diagnostic telemetry and require source replay or checked proof before
+crediting a newly admitted answer.
