@@ -4289,3 +4289,15 @@ pass. The [targeted repeat](../../../bench-results/solver-review-c/joint/small-a
 still finds no export, at 3.18–3.21 seconds versus 3.18–3.22 before.
 This establishes an interruption point but shows no material
 end-to-end speedup on this input.
+
+At ed6b65988, all [110 release evidence reports](../../../bench-results/solver-review-c/joint/small-array-source-replay/lrat-deadline-release-unsat.jsonl.gz)
+retain their replay, certificate, trust and Alethe availability.
+
+The [export debugger controls](../../../bench-results/solver-review-c/joint/small-array-source-replay/export-deadline-emitter-stacks.log.gz)
+show the BV input reaching the array/EUF emitter in the previous
+build and exiting without reaching that emitter after the
+[export deadline change](../../research/09-decisions/adr-8499-share-the-smtlib-proof-export-deadline.md).
+The [eight matched export probes](../../../bench-results/solver-review-c/joint/small-array-source-replay/proof-export-stage-deadline-targeted.json)
+return absent in both arms. Wall time is 3.19–3.22 seconds before and
+3.18–3.20 after. The stage admission change removes the late attempt.
+The main residual cost remains unresolved.

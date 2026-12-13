@@ -1,0 +1,76 @@
+{
+  "path": "corpus/regression/cvc5/qf_bv/cvc5__cli__regress0__bv__bv-term-small-rw-228.smt2",
+  "sha256": "7ec494f22c9f89d9cbd0297240d7e8835532a63c2e926ba32845a9c0099f2d04",
+  "base_revision": "ed6b6598832705dcd5f067d39909af8da92c170e",
+  "solver_budget_ms": 3000,
+  "binary_sha256": {
+    "before": "7fc2702a4577f2dc4e32e9078c8f62f4d62079e91a376f6b48bba4176799090a",
+    "after": "8c115061d86fa8ad10e3a0a849a15f366bd178a49bf2744ce12a84a342730f7f"
+  },
+  "runs": [
+    {
+      "index": 1,
+      "arm": "before",
+      "rss_kib": 745560,
+      "wall_seconds": 3.19,
+      "process_exit": 0,
+      "export": "absent"
+    },
+    {
+      "index": 2,
+      "arm": "after",
+      "rss_kib": 745848,
+      "wall_seconds": 3.18,
+      "process_exit": 0,
+      "export": "absent"
+    },
+    {
+      "index": 3,
+      "arm": "after",
+      "rss_kib": 745072,
+      "wall_seconds": 3.2,
+      "process_exit": 0,
+      "export": "absent"
+    },
+    {
+      "index": 4,
+      "arm": "before",
+      "rss_kib": 745752,
+      "wall_seconds": 3.22,
+      "process_exit": 0,
+      "export": "absent"
+    },
+    {
+      "index": 5,
+      "arm": "before",
+      "rss_kib": 745676,
+      "wall_seconds": 3.2,
+      "process_exit": 0,
+      "export": "absent"
+    },
+    {
+      "index": 6,
+      "arm": "after",
+      "rss_kib": 745388,
+      "wall_seconds": 3.19,
+      "process_exit": 0,
+      "export": "absent"
+    },
+    {
+      "index": 7,
+      "arm": "after",
+      "rss_kib": 745800,
+      "wall_seconds": 3.2,
+      "process_exit": 0,
+      "export": "absent"
+    },
+    {
+      "index": 8,
+      "arm": "before",
+      "rss_kib": 745600,
+      "wall_seconds": 3.19,
+      "process_exit": 0,
+      "export": "absent"
+    }
+  ]
+}

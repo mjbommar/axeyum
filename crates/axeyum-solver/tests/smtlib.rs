@@ -1859,6 +1859,11 @@ fn get_proof_returns_a_checkable_alethe_proof() {
 (check-sat)
 (get-proof)
 ";
+    assert!(
+        solve_smtlib_get_proof(text, &config().with_timeout(std::time::Duration::ZERO))
+            .expect("an expired proof request is a normal decline")
+            .is_none()
+    );
     let proof = solve_smtlib_get_proof(text, &config())
         .expect("decides")
         .expect("an Alethe proof for the unsat QF_BV script");

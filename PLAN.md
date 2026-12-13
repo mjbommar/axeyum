@@ -123,6 +123,7 @@ measured after it are **not ledger entries** and are listed separately:
 | 2026-12-13 | Session source verdict | Reuse the exact active-prefix decision and check the proof and scope responses. |
 | 2026-12-13 | Sequence update semantics | Check an in-bounds singleton overwrite from source and retain satisfiable controls. |
 | 2026-12-13 | Sequence length spelling | Preserve declaration provenance and run the original sequence update and two controls. |
+| 2026-12-13 | SMT-LIB export deadline | Bind ingest and proof-stage admission to one deadline and retain the residual overrun measurement. |
 | 2026-12-13 | LRAT interruption | Poll inside clause scans and retain a reproduction of the remaining export overrun. |
 | 2026-12-13 | Feedback timing reconciliation | Join same-revision solve and proof reports, validate stage costs, and preserve the historical replay path. |
 | 2026-12-13 | Historical and instrumented evidence replay | Verify both archive formats and archive the pre-solve deadline coverage repeat. |
@@ -347,6 +348,8 @@ The pure-BV set-cardinality lowering now preserves the source order when a liter
 The published checkpoint's Wasm build exposed deadline type mismatches at the S-expression reader, finite-array enumeration and natural induction. The reader now shares the parser's platform clock, and both solver routes use the existing solver clock alias. All 446 native parser tests and one doctest pass. The same Wasm binary passed 30,408 checks in both Node and Chromium, including both literal-first cardinality cases. See the [runtime receipt](docs/plan/evidence/wasm-2026-12-12/solver-clock-runtime-receipt.json).
 
 Contextual `seq.empty` now performs its pattern check inside the list arm, where Rust 1.88 supports it. The locked workspace check, all 446 SMT-LIB tests and one doctest pass on Rust 1.88. The focused peer-sort regression also passes on the local nightly toolchain. The regression covers both operand positions, local shadowing and an invalid same-width bit-vector comparison.
+
+The LRAT release audit preserves all 110 replay and export controls. SMT-LIB proof export shares its ingest deadline and declines late emitter starts. The targeted BV export no longer reaches the array/EUF emitter after expiry, while its wall time stays near 3.2 seconds.
 
 LRAT elaboration checks the deadline within RUP and RAT clause scans. All 26 LRAT tests pass. The matched BV proof export still returns absent with similar wall time in the targeted repeat. The end-to-end overrun remains open.
 

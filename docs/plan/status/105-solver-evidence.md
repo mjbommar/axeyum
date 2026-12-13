@@ -2,6 +2,8 @@
 
 <!-- plan-section: lane-status -->
 
+The LRAT release audit preserves all 110 replay and export controls. SMT-LIB proof export shares its ingest deadline and declines late emitter starts. The targeted BV export no longer reaches the array/EUF emitter after expiry, while its wall time stays near 3.2 seconds.
+
 LRAT elaboration checks the deadline within RUP and RAT clause scans. All 26 LRAT tests pass. The matched BV proof export still returns absent with similar wall time in the targeted repeat. The end-to-end overrun remains open.
 
 The exact 221-input release join preserves all classifications and replay records, with no disagreements in 756 joint decisions. The feedback report reconciles evidence-stage timing for all 110 instrumented reports and retains the separate export worker cost. Legacy archives still validate without attributing unmeasured stages.
@@ -117,6 +119,7 @@ The published `b9afe7998` release sweep and same-revision evidence join verify a
 The trust-ledger derivation test exposed a missing entry for the store-value array evidence route. The ledger now records checked array elimination for that route and partial coverage for the reduction overall. Both ledger suites pass and are named in the integration gate.
 
 <!-- plan-section: landed-changes -->
+| 2026-12-13 | SMT-LIB export deadline | Bind ingest and proof-stage admission to one deadline and retain the residual overrun measurement. |
 | 2026-12-13 | LRAT interruption | Poll inside clause scans and retain a reproduction of the remaining export overrun. |
 | 2026-12-13 | Feedback timing reconciliation | Join same-revision solve and proof reports, validate stage costs, and preserve the historical replay path. |
 | 2026-12-13 | Historical and instrumented evidence replay | Verify both archive formats and archive the pre-solve deadline coverage repeat. |

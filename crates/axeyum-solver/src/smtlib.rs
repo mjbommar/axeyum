@@ -4241,6 +4241,8 @@ pub fn solve_smtlib_unsat_core(
 /// is outside all supported fragments (e.g. `QF_BV`
 /// with shifts/division/remainder, or a theory with no Alethe emitter yet).
 ///
+/// An exhausted timeout returns `Ok(None)` before starting another stage.
+///
 /// # Errors
 ///
 /// [`SolverError::Parse`] for malformed/unsupported text.
@@ -4255,7 +4257,12 @@ pub fn solve_smtlib_get_proof(
     let deadline = config
         .timeout
         .and_then(|budget| Instant::now().checked_add(budget));
-    let mut script = parse_script(input).map_err(|error| SolverError::Parse(error.to_string()))?;
+    let budget_expired = || deadline.is_some_and(|end| Instant::now() >= end);
+    let mut script = match axeyum_smtlib::parse_script_within(input, deadline) {
+        Ok(script) => script,
+        Err(axeyum_smtlib::SmtError::DeadlineExceeded(_)) => return Ok(None),
+        Err(error) => return Err(SolverError::Parse(error.to_string())),
+    };
     validate_query_requests(&script, "get-proof")?;
     // An exact source refutation has no packed assertion stack. Its proof
     // belongs to the evidence API, so the textual Alethe emitter has no output.
@@ -4272,9 +4279,15 @@ pub fn solve_smtlib_get_proof(
     // against the encoding bound proves nothing about the real string theory).
     let gate = StringGate::from_script(&script);
     if gate.active {
-        let result = solve(&mut script.arena, &query.assertions, config)?;
+        let Some(remaining) = crate::auto::config_with_remaining_timeout(config, deadline) else {
+            return Ok(None);
+        };
+        let result = solve(&mut script.arena, &query.assertions, &remaining)?;
+        let Some(remaining) = crate::auto::config_with_remaining_timeout(config, deadline) else {
+            return Ok(None);
+        };
         if !matches!(
-            gate.confirm(&mut script.arena, &query.assertions, config, result)?,
+            gate.confirm(&mut script.arena, &query.assertions, &remaining, result)?,
             CheckResult::Unsat
         ) {
             return Ok(None);
@@ -4283,11 +4296,18 @@ pub fn solve_smtlib_get_proof(
     let arena = &script.arena;
     let assertions = &query.assertions;
 
+    if budget_expired() {
+        return Ok(None);
+    }
     // QF_BV: the bitblast→CNF→resolution driver (re-checked by check_alethe).
     if let Some(proof) = crate::qfbv_alethe::prove_within(arena, assertions, deadline)
+        && !budget_expired()
         && matches!(check_alethe(&proof), Ok(true))
     {
         return Ok(Some(write_alethe(&proof)));
+    }
+    if budget_expired() {
+        return Ok(None);
     }
     // QF_UF (EUF) and QF_ABV: the array emitter handles a read-over-write-same
     // disequality and otherwise falls back to the EUF congruence/transitivity
@@ -4296,16 +4316,24 @@ pub fn solve_smtlib_get_proof(
     // `read_over_write_same` step (array path) is checkable only *internally*
     // (Carcara has no array rules — see the array-proof design note).
     if let Some(proof) = crate::prove_qf_abv_unsat_alethe(arena, assertions)
+        && !budget_expired()
         && matches!(check_alethe(&proof), Ok(true))
     {
         return Ok(Some(write_alethe(&proof)));
     }
+    if budget_expired() {
+        return Ok(None);
+    }
     // QF_LRA: a Farkas la_generic refutation (re-checked by check_alethe_lra, which
     // owns the arithmetic la_generic decision the plain check_alethe lacks).
     if let Some(proof) = crate::prove_lra_unsat_alethe(arena, assertions)
+        && !budget_expired()
         && matches!(crate::check_alethe_lra(&proof), Ok(true))
     {
         return Ok(Some(write_alethe(&proof)));
+    }
+    if budget_expired() {
+        return Ok(None);
     }
     // QF_LIA: an integer `lia_generic` refutation, re-checked by check_alethe_lra
     // (which honors integrality). NOTE: unlike the other three fragments, this proof
@@ -4313,6 +4341,7 @@ pub fn solve_smtlib_get_proof(
     // treats the step as a hole. Tried last so a problem also expressible over the
     // reals takes the Carcara-valid LRA route first.
     if let Some(proof) = crate::prove_lia_unsat_alethe(arena, assertions)
+        && !budget_expired()
         && matches!(crate::check_alethe_lra(&proof), Ok(true))
     {
         return Ok(Some(write_alethe(&proof)));
