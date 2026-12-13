@@ -1082,6 +1082,201 @@ fn nfa_language_empty(nfa: &Nfa) -> bool {
     true
 }
 
+/// Postorder instructions for the bounded symbolic substring matcher.
+pub(crate) enum IntervalOp<'a> {
+    Word,
+    Closed(&'a SExpr),
+    Apply(&'a str, usize),
+}
+
+type MatchTable = Vec<Vec<TermId>>;
+
+/// Each entry [i][j] tests the byte slice i..j. Consumers constrain the end
+/// to the actual input length, or use a known concrete input length.
+pub(crate) fn symbolic_intervals(
+    arena: &mut TermArena,
+    s: TermId,
+    program: &[IntervalOp<'_>],
+    words: &[TermId],
+) -> Result<MatchTable, SmtError> {
+    let capacity = packed_string_max_len(arena, s)?;
+    if capacity > 24 {
+        return Err(SmtError::ResourceLimit(
+            "symbolic regex interval capacity exceeds 24 bytes".to_owned(),
+        ));
+    }
+    let m = capacity as usize;
+    let no = arena.bool_const(false);
+    let yes = arena.bool_const(true);
+    let mut tables: Vec<MatchTable> = Vec::new();
+    let mut words = words.iter();
+    let bytes = (0..capacity)
+        .map(|pos| packed_byte(arena, s, pos, capacity))
+        .collect::<Result<Vec<_>, _>>()?;
+    for op in program {
+        let mut output = vec![vec![no; m + 1]; m + 1];
+        match *op {
+            IntervalOp::Word => {
+                let word = *words.next().expect("evaluated singleton");
+                let bound = packed_string_max_len(arena, word)?;
+                let width = crate::parse::len_width(bound);
+                let len = arena.extract(width - 1, 0, word)?;
+                let word_bytes = (0..bound.min(capacity))
+                    .map(|pos| packed_byte(arena, word, pos, bound))
+                    .collect::<Result<Vec<_>, _>>()?;
+                for (i, row) in output.iter_mut().enumerate() {
+                    let mut same = yes;
+                    for (offset, entry) in
+                        row[i..].iter_mut().take(word_bytes.len() + 1).enumerate()
+                    {
+                        if offset != 0 {
+                            let equal = arena.eq(bytes[i + offset - 1], word_bytes[offset - 1])?;
+                            same = arena.and(same, equal)?;
+                        }
+                        let expected = arena.bv_const(width, offset as u128)?;
+                        let right_len = arena.eq(len, expected)?;
+                        *entry = arena.and(same, right_len)?;
+                    }
+                }
+            }
+            IntervalOp::Closed(expr) => match expr.atom() {
+                Some("re.all") => {
+                    for (i, row) in output.iter_mut().enumerate() {
+                        row[i..].fill(yes);
+                    }
+                }
+                _ => match parse_interval_leaf(expr)? {
+                    Regex::None => {}
+                    Regex::Empty => {
+                        for (i, row) in output.iter_mut().enumerate() {
+                            row[i] = yes;
+                        }
+                    }
+                    Regex::Char(class) => {
+                        for (i, &byte) in bytes.iter().enumerate() {
+                            output[i][i + 1] = class.predicate(arena, byte)?;
+                        }
+                    }
+                    _ => {
+                        return Err(SmtError::Unsupported(
+                            "indexed or expanded leaf in a symbolic regex".to_owned(),
+                        ));
+                    }
+                },
+            },
+            IntervalOp::Apply(op, count) => {
+                let children = tables.split_off(tables.len() - count);
+                output = combine_intervals(arena, op, children, output)?;
+            }
+        }
+        tables.push(output);
+    }
+    Ok(tables.pop().expect("root interval table"))
+}
+
+fn parse_interval_leaf(expr: &SExpr) -> Result<Regex, SmtError> {
+    if let Some([head, lo, hi]) = expr.list()
+        && head.atom() == Some("re.range")
+        && ![lo, hi]
+            .iter()
+            .all(|arg| arg.atom().is_some_and(|atom| atom.starts_with('"')))
+    {
+        return Err(SmtError::Unsupported(
+            "symbolic regex range endpoints".to_owned(),
+        ));
+    }
+    parse_regex(&from_sexpr(expr))
+}
+
+fn combine_intervals(
+    arena: &mut TermArena,
+    op: &str,
+    mut children: Vec<MatchTable>,
+    mut output: MatchTable,
+) -> Result<MatchTable, SmtError> {
+    let n = output.len();
+    if op == "re.++" {
+        let mut children = children.into_iter();
+        let mut left = children.next().expect("nonempty concatenation");
+        for right in children {
+            for (i, row) in output.iter_mut().enumerate() {
+                for (j, entry) in row.iter_mut().enumerate().skip(i) {
+                    let candidates = (i..=j)
+                        .map(|k| arena.and(left[i][k], right[k][j]))
+                        .collect::<Result<Vec<_>, _>>()?;
+                    *entry = balanced_or(arena, &candidates)?;
+                }
+            }
+            std::mem::swap(&mut left, &mut output);
+        }
+        return Ok(left);
+    }
+    if matches!(op, "re.*" | "re.+") {
+        let part = children.pop().expect("unary repetition");
+        for i in (0..n).rev() {
+            output[i][i] = arena.bool_const(true);
+            for j in i + 1..n {
+                let candidates = (i + 1..=j)
+                    .map(|k| arena.and(part[i][k], output[k][j]))
+                    .collect::<Result<Vec<_>, _>>()?;
+                output[i][j] = balanced_or(arena, &candidates)?;
+            }
+        }
+        if op == "re.+" {
+            // Every nonempty star witness already uses at least one copy.
+            // The only remaining distinction is acceptance of the empty word.
+            for i in 0..n {
+                output[i][i] = part[i][i];
+            }
+        }
+        return Ok(output);
+    }
+    for (i, row) in output.iter_mut().enumerate() {
+        for (j, entry) in row.iter_mut().enumerate().skip(i) {
+            let first = children[0][i][j];
+            *entry = match op {
+                "re.comp" => arena.not(first)?,
+                "re.diff" => {
+                    let excluded = arena.not(children[1][i][j])?;
+                    arena.and(first, excluded)?
+                }
+                "re.opt" if i == j => arena.bool_const(true),
+                "re.opt" => first,
+                "re.union" => {
+                    let terms = children.iter().map(|table| table[i][j]).collect::<Vec<_>>();
+                    balanced_or(arena, &terms)?
+                }
+                "re.inter" => children
+                    .iter()
+                    .skip(1)
+                    .try_fold(first, |acc, table| arena.and(acc, table[i][j]))?,
+                _ => unreachable!("validated interval operator"),
+            };
+        }
+    }
+    Ok(output)
+}
+
+pub(crate) fn interval_membership(
+    arena: &mut TermArena,
+    s: TermId,
+    table: &MatchTable,
+) -> Result<TermId, SmtError> {
+    let m = packed_string_max_len(arena, s)?;
+    let width = crate::parse::len_width(m);
+    let len = arena.extract(width - 1, 0, s)?;
+    let terms = table[0]
+        .iter()
+        .enumerate()
+        .map(|(end, &accept)| {
+            let end = arena.bv_const(width, end as u128)?;
+            let valid = arena.eq(len, end)?;
+            arena.and(valid, accept)
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    balanced_or(arena, &terms)
+}
+
 /// A compiled regex over the byte alphabet, ready for **concrete** simulation on
 /// a known byte string. Used by the ground `str.replace_re`/`str.replace_re_all`
 /// path (where `s` is a literal): a compiled regex is matched against each

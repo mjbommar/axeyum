@@ -8649,6 +8649,11 @@ enum Frame<'a> {
     },
     /// Evaluate a regular language predicate on the empty word.
     EvalNullableRegex(&'a SExpr),
+    ApplyRegexIntervals {
+        program: Vec<crate::regex::IntervalOp<'a>>,
+        words: usize,
+        replace_all: bool,
+    },
     ApplyNullableRegex {
         op: &'a str,
         count: usize,
@@ -8944,6 +8949,26 @@ fn parse_term<'a>(
                 // singleton predicates free in the unbounded relaxation.
                 lenabs.note_atom_free(arena, equal)?;
                 results.push(equal);
+            }
+            Frame::ApplyRegexIntervals {
+                program,
+                words,
+                replace_all,
+            } => {
+                let replacement = replace_all.then(|| results.pop().expect("replacement value"));
+                let words = results.split_off(results.len() - words);
+                let subject = results.pop().expect("regex subject");
+                lenabs.mark_used();
+                let table = crate::regex::symbolic_intervals(arena, subject, &program, &words)?;
+                let result = if let Some(replacement) = replacement {
+                    lenabs.coarse.set(true);
+                    replace_all_with_intervals(arena, subject, replacement, &table)?
+                } else {
+                    let matched = crate::regex::interval_membership(arena, subject, &table)?;
+                    lenabs.note_atom_free(arena, matched)?;
+                    matched
+                };
+                results.push(result);
             }
             Frame::ApplyInRe { re_expr } => {
                 let s = results
@@ -9285,6 +9310,10 @@ fn queue_list_eval<'a>(
             frames.push(Frame::EvalNullableRegex(&items[2]));
             return Ok(());
         }
+        if contains_symbolic_regex_word(&items[2]) {
+            queue_regex_intervals(&items[1], &items[2], None, frames)?;
+            return Ok(());
+        }
         // `(str.in_re s R)`: the second argument `R` is a `RegLan` regex, which
         // has no term sort — it must be **compiled** (Thompson NFA → bounded
         // match), not evaluated as a term. Queue only the string operand for
@@ -9295,6 +9324,10 @@ fn queue_list_eval<'a>(
     } else if let Some(name @ ("str.replace_re" | "str.replace_re_all")) = head.atom()
         && items.len() == 4
     {
+        if name == "str.replace_re_all" && contains_symbolic_regex_word(&items[2]) {
+            queue_regex_intervals(&items[1], &items[2], Some(&items[3]), frames)?;
+            return Ok(());
+        }
         // `(str.replace_re s R t)` / `(str.replace_re_all s R t)`: the middle
         // argument `R` is a `RegLan` regex (no term sort) — compiled, not
         // evaluated. Queue the string operands `s` (items[1]) and `t` (items[3]),
@@ -9534,6 +9567,68 @@ fn contains_symbolic_regex_word(expr: &SExpr) -> bool {
     false
 }
 
+fn regex_boolean_operator(op: &str, count: usize) -> bool {
+    match op {
+        "re.++" | "re.union" | "re.inter" => count != 0,
+        "re.*" | "re.+" | "re.opt" | "re.comp" => count == 1,
+        "re.diff" => count == 2,
+        _ => false,
+    }
+}
+
+fn queue_regex_intervals<'a>(
+    subject: &'a SExpr,
+    expr: &'a SExpr,
+    replacement: Option<&'a SExpr>,
+    frames: &mut Vec<Frame<'a>>,
+) -> Result<(), SmtError> {
+    use crate::regex::IntervalOp;
+    if crate::regex::regex_sexpr_too_deep(expr) {
+        return Err(SmtError::ResourceLimit(
+            "symbolic regex depth limit".to_owned(),
+        ));
+    }
+    let mut words = Vec::new();
+    let mut reverse_program = Vec::new();
+    let mut pending = vec![expr];
+    while let Some(expr) = pending.pop() {
+        if reverse_program.len() >= 64 {
+            return Err(SmtError::ResourceLimit(
+                "symbolic regex has more than 64 nodes".to_owned(),
+            ));
+        }
+        if let Some([head, word]) = expr.list()
+            && head.atom() == Some("str.to_re")
+        {
+            words.push(word);
+            reverse_program.push(IntervalOp::Word);
+        } else if let Some((head, args)) = expr.list().and_then(<[SExpr]>::split_first)
+            && let Some(op) = head.atom()
+            && regex_boolean_operator(op, args.len())
+        {
+            if args.len() + pending.len() + reverse_program.len() > 64 {
+                return Err(SmtError::ResourceLimit(
+                    "symbolic regex has more than 64 nodes".to_owned(),
+                ));
+            }
+            reverse_program.push(IntervalOp::Apply(op, args.len()));
+            pending.extend(args);
+        } else {
+            reverse_program.push(IntervalOp::Closed(expr));
+        }
+    }
+    reverse_program.reverse();
+    frames.push(Frame::ApplyRegexIntervals {
+        program: reverse_program,
+        words: words.len(),
+        replace_all: replacement.is_some(),
+    });
+    frames.extend(replacement.map(Frame::Eval));
+    frames.extend(words.into_iter().map(Frame::Eval));
+    frames.push(Frame::Eval(subject));
+    Ok(())
+}
+
 fn queue_nullable_regex<'a>(
     arena: &mut TermArena,
     expr: &'a SExpr,
@@ -9551,13 +9646,7 @@ fn queue_nullable_regex<'a>(
     if let Some((head, args)) = expr.list().and_then(<[SExpr]>::split_first)
         && let Some(op) = head.atom()
     {
-        let supported = match op {
-            "re.++" | "re.union" | "re.inter" => !args.is_empty(),
-            "re.*" | "re.+" | "re.opt" | "re.comp" => args.len() == 1,
-            "re.diff" => args.len() == 2,
-            _ => false,
-        };
-        if supported {
+        if regex_boolean_operator(op, args.len()) {
             frames.push(Frame::ApplyNullableRegex {
                 op,
                 count: args.len(),
@@ -11861,6 +11950,56 @@ fn string_replace_re(
     // No substring matched → `s` unchanged.
     let out = spliced.unwrap_or(sb);
     pack_string_literal(arena, &out)
+}
+
+/// A ground subject with a zero- or one-byte replacement cannot grow.
+fn replace_all_with_intervals(
+    arena: &mut TermArena,
+    subject: TermId,
+    replacement: TermId,
+    table: &[Vec<TermId>],
+) -> Result<TermId, SmtError> {
+    let bytes = string_const_bytes(arena, subject).ok_or_else(|| {
+        SmtError::Unsupported("symbolic regex replacement requires a ground subject".to_owned())
+    })?;
+    let repl = string_const_bytes(arena, replacement)
+        .filter(|bytes| bytes.len() <= 1)
+        .ok_or_else(|| {
+            SmtError::Unsupported(
+                "symbolic regex replacement requires a ground zero- or one-byte replacement"
+                    .to_owned(),
+            )
+        })?;
+    let capacity = string_max_len(arena, subject)?;
+    let lw = len_width(capacity);
+    let width = string_total(capacity);
+    let one = arena.bv_const(lw, 1)?;
+    let shift = arena.bv_const(width - lw, 8)?;
+    let empty = arena.bv_const(width, 0)?;
+    let mut tails = vec![empty; bytes.len() + 1];
+    let prepend = |arena: &mut TermArena, byte: u8, tail| -> Result<TermId, SmtError> {
+        let length = string_len_field(arena, tail, capacity)?;
+        let length = arena.bv_add(length, one)?;
+        let content = arena.extract(width - 1, lw, tail)?;
+        let shifted = arena.bv_shl(content, shift)?;
+        let head = arena.bv_const(width - lw, u128::from(byte))?;
+        let content = arena.bv_or(head, shifted)?;
+        Ok(arena.concat(content, length)?)
+    };
+    for start in (0..bytes.len()).rev() {
+        let mut result = prepend(arena, bytes[start], tails[start + 1])?;
+        // Visiting longest first lets the shortest accepted match take precedence.
+        for end in (start + 1..=bytes.len()).rev() {
+            let tail = tails[end];
+            let replaced = match repl.first() {
+                Some(&byte) => prepend(arena, byte, tail)?,
+                None => tail,
+            };
+            result = arena.ite(table[start][end], replaced, result)?;
+        }
+        tails[start] = result;
+    }
+    Ok(tails[0])
 }
 
 /// `(str.replace_re_all s R t)` — replace **all** non-overlapping, left-to-right

@@ -2480,7 +2480,7 @@ fn regex_membership_ground_false_refutes_unsupported_dynamic_regex() {
 (set-logic QF_SLIA)
 (declare-const x String)
 (declare-const y String)
-(assert (str.in_re x (re.++ (str.to_re (str.++ x y)) re.allchar)))
+(assert (str.in_re x ((_ re.loop 1 2) (str.to_re (str.++ x y)))))
 (assert (= 0 6))
 (check-sat)
 ";
@@ -2495,7 +2495,7 @@ fn regex_membership_ground_false_refutes_unsupported_dynamic_regex() {
 (set-logic QF_SLIA)
 (declare-const x String)
 (declare-const y String)
-(assert (str.in_re x (re.++ (str.to_re (str.++ x y)) re.allchar)))
+(assert (str.in_re x ((_ re.loop 1 2) (str.to_re (str.++ x y)))))
 (assert (= 6 6))
 (check-sat)
 ";

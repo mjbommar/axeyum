@@ -251,3 +251,23 @@ and retains the regex depth limit. Packed singleton tests are opaque in
 the unbounded relaxation, because the operand may depend on the packing
 bound. Composite symbolic matching on a general subject and the regex
 replacement consumers need their own encodings.
+
+### Interval matching for composite symbolic regexes
+
+For composite symbolic membership, compute one Boolean predicate per
+substring and language subexpression. Singleton predicates compare
+length and bytes, concatenation enumerates split points, and Boolean
+language operators combine the same intervals. Repetition considers
+positive-length steps, with the empty case handled separately. Thus
+a nullable repeated expression cannot produce an epsilon cycle.
+Membership selects the entry ending at the actual subject length.
+
+The same predicates guide `str.replace_re_all` on a ground subject
+with a ground zero- or one-byte replacement. Each step chooses the
+shortest nonempty match at the current start or copies one character.
+Already-computed suffixes preserve left-to-right, nonoverlapping
+replacement. The output cannot grow. The matcher admits up to 24
+subject slots and 64 regex nodes and retains the existing depth check.
+Indexed symbolic repetition and symbolic ranges are declined. The
+bounded verdict gate still applies, and composite membership atoms
+remain opaque in the unbounded abstraction.

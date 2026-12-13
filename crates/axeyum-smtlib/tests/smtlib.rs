@@ -5042,11 +5042,11 @@ fn regex_declined_constructs_are_clean_unsupported() {
     )
     .expect("re.loop decided by the membership route");
     assert!(re_loop.membership_problem.is_some());
-    // Nonempty-subject matching of a composite symbolic regex still declines.
+    // Indexed repetition over symbolic regexes still declines.
     assert!(matches!(
         parse_script(
             "(declare-fun s () String)\n(declare-fun t () String)\n\
-             (assert (str.in_re s (re.++ (str.to_re t) re.allchar)))\n(check-sat)\n"
+             (assert (str.in_re s ((_ re.loop 1 2) (str.to_re t))))\n(check-sat)\n"
         ),
         Err(SmtError::Unsupported(_))
     ));
@@ -5085,6 +5085,33 @@ fn symbolic_regex_singleton_and_empty_word_membership_replay() {
 
     let ill_typed = "(assert (str.in_re \"\" (re.* (str.to_re 1))))(check-sat)";
     assert!(parse_script(ill_typed).is_err());
+}
+
+#[test]
+fn symbolic_regex_intervals_preserve_repetition_and_shortest_matches() {
+    let membership = r#"
+        (declare-const s String)(declare-const t String)
+        (assert (str.in_re s (re.++ (re.* (str.to_re t)) (str.to_re "b"))))
+        (check-sat)"#;
+    assert!(eval_string_script_vars(
+        membership,
+        &[("s", b"aab"), ("t", b"a")]
+    ));
+    assert!(eval_string_script_vars(
+        membership,
+        &[("s", b"b"), ("t", b"")]
+    ));
+    assert!(!eval_string_script_vars(
+        membership,
+        &[("s", b"ab"), ("t", b"b")]
+    ));
+
+    let replacement = r#"
+        (declare-const s String)
+        (assert (= (str.replace_re_all "ab" (re.union (str.to_re s) re.allchar) "x") "xx"))
+        (check-sat)"#;
+    assert!(eval_string_script(replacement, pack_str(b"ab")));
+    assert!(eval_string_script(replacement, pack_str(b"")));
 }
 
 /// The `ReDoS` corpus defines regexes through 0-ary `RegLan` aliases and finishes
