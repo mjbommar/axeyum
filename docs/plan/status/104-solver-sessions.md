@@ -42,7 +42,10 @@ The rebuilt Python SMT suite passes 47 tests, with 28 CLI differential cases ski
 
 Finite-set and constant-array syntax discovery now polls by S-expression node count, including within one command. The phase-specific timeout controls pass, as do 444 SMT-LIB tests, one doctest and strict all-target parser Clippy. The theory rewrites after discovery and the cost of reclaiming the partial tree still need measurement.
 
+Finite-set operator validation and cardinality sizing now use iterative scans with the ingest deadline. A 32,768-level synthetic tree preserves the expected cardinality count and both scans return distinct timeout phases when expired. The finite-set rewrite and constant-array rewrites retain separate depth and deadline risks.
+
 <!-- plan-section: landed-changes -->
+| 2026-12-13 | Iterative finite-set prepasses | Remove recursion from operator validation and cardinality sizing and verify deep syntax with the existing ingest clock. |
 | 2026-12-13 | Deadline-aware syntax discovery | Poll the ingest budget during finite-set and constant-array scans. |
 | 2026-12-13 | Sequence self-update congruence | Recheck both read operands over the original opaque sort. |
 | 2026-12-13 | Nested Boolean suffixes | Check source nesting and the active length-one premise. |

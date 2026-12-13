@@ -6592,7 +6592,7 @@ fn desugar_sets(exprs: &mut [SExpr], deadline: Option<Instant>) -> Result<(), Sm
     // Collect the distinct (literal) element terms, in first-appearance order, and
     // validate the sound-subset conditions.
     let mut element_keys: Vec<String> = Vec::new();
-    scan_set_ops(exprs, &mut element_keys)?;
+    scan_set_ops(exprs, &mut element_keys, deadline)?;
     let d = u32::try_from(element_keys.len()).unwrap_or(u32::MAX);
     // Cardinality mode: if the script uses `set.card`, widen to a *slack universe*
     // large enough to realize any model the cardinality constants demand (see the
@@ -6604,7 +6604,7 @@ fn desugar_sets(exprs: &mut [SExpr], deadline: Option<Instant>) -> Result<(), Sm
     // an `N`-way `distinct` over free sets is refuted by pigeonhole.
     let witnesses = set_relation_witness_demand(exprs);
     let width = if exprs.iter().any(uses_set_card) {
-        set_card_universe_width(exprs, d, witnesses)?
+        set_card_universe_width(exprs, d, witnesses, deadline)?
     } else {
         let demand = u64::from(d)
             .saturating_add(witnesses)
@@ -6665,11 +6665,29 @@ fn uses_set_card(e: &SExpr) -> bool {
 ///
 /// [`SmtError::Unsupported`] if the demanded universe exceeds [`MAX_SET_WIDTH`]
 /// (the popcount stays exact but the singleton one-hot constant must fit `u128`).
-fn set_card_universe_width(exprs: &[SExpr], d: u32, witnesses: u64) -> Result<u32, SmtError> {
+fn set_card_universe_width(
+    exprs: &[SExpr],
+    d: u32,
+    witnesses: u64,
+    deadline: Option<Instant>,
+) -> Result<u32, SmtError> {
     let mut literal_sum: u64 = 0;
     let mut card_count: u64 = 0;
-    for e in exprs {
-        accumulate_card_budget(e, &mut literal_sum, &mut card_count);
+    for (index, node) in exprs.iter().flat_map(SExpr::descendants).enumerate() {
+        if index.is_multiple_of(4096) {
+            check_deadline(deadline, "finite-set cardinality scan")?;
+        }
+        match node {
+            SExpr::Atom(text)
+                if !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit()) =>
+            {
+                literal_sum = literal_sum.saturating_add(text.parse::<u64>().unwrap_or(u64::MAX));
+            }
+            SExpr::List(items) if items.first().and_then(SExpr::atom) == Some("set.card") => {
+                card_count = card_count.saturating_add(1);
+            }
+            _ => {}
+        }
     }
     let demand = u64::from(d)
         .saturating_add(literal_sum)
@@ -6771,29 +6789,6 @@ fn is_set_valued(e: &SExpr, set_symbols: &HashSet<String>) -> bool {
     }
 }
 
-/// Sums every non-negative integer numeric literal in `e` into `literal_sum` and
-/// counts `set.card` occurrences into `card_count` (both saturating). Decimals and
-/// bit-vector literals do not contribute to the cardinality budget (only integer
-/// cardinality bounds drive element demand).
-fn accumulate_card_budget(e: &SExpr, literal_sum: &mut u64, card_count: &mut u64) {
-    match e {
-        SExpr::Atom(a) => {
-            // A bare non-negative integer numeral.
-            if !a.is_empty() && a.bytes().all(|c| c.is_ascii_digit()) {
-                *literal_sum = literal_sum.saturating_add(a.parse::<u64>().unwrap_or(u64::MAX));
-            }
-        }
-        SExpr::List(items) => {
-            if items.first().and_then(SExpr::atom) == Some("set.card") {
-                *card_count = card_count.saturating_add(1);
-            }
-            for child in items {
-                accumulate_card_budget(child, literal_sum, card_count);
-            }
-        }
-    }
-}
-
 /// Validates the sound-subset conditions and collects the distinct literal element
 /// terms (first-appearance order) into `element_keys`.
 ///
@@ -6801,33 +6796,38 @@ fn accumulate_card_budget(e: &SExpr, literal_sum: &mut u64, card_count: &mut u64
 ///
 /// [`SmtError::Unsupported`] for an [`UNSUPPORTED_SET_OPS`] operator or a
 /// non-literal `set.singleton`/`set.member` element term.
-fn scan_set_ops(exprs: &[SExpr], element_keys: &mut Vec<String>) -> Result<(), SmtError> {
-    for e in exprs {
-        if let SExpr::List(items) = e {
-            if let Some(head) = items.first().and_then(SExpr::atom) {
-                if UNSUPPORTED_SET_OPS.contains(&head) {
-                    return Err(SmtError::Unsupported(format!(
-                        "finite-set operator `{head}` is outside the sound BitVec subset \
-                         (it ranges over the whole element sort, not the named finite domain)"
-                    )));
-                }
-                if (head == "set.singleton" || head == "set.member") && items.len() >= 2 {
-                    // The element is the LAST argument: `(set.singleton e)` and
-                    // `(set.member e S)`.
-                    let elem = &items[items.len() - if head == "set.member" { 2 } else { 1 }];
-                    let key = set_element_key(elem).ok_or_else(|| {
-                        SmtError::Unsupported(format!(
-                            "finite-set element `{elem:?}` is not a constant literal; only \
-                             literal elements are soundly modeled (non-literal elements may \
-                             alias and need congruence — a later slice)"
-                        ))
-                    })?;
-                    if !element_keys.contains(&key) {
-                        element_keys.push(key);
-                    }
-                }
+fn scan_set_ops(
+    exprs: &[SExpr],
+    element_keys: &mut Vec<String>,
+    deadline: Option<Instant>,
+) -> Result<(), SmtError> {
+    for (index, node) in exprs.iter().flat_map(SExpr::descendants).enumerate() {
+        if index.is_multiple_of(4096) {
+            check_deadline(deadline, "finite-set operator scan")?;
+        }
+        let Some(items) = node.list() else { continue };
+        let Some(head) = items.first().and_then(SExpr::atom) else {
+            continue;
+        };
+        if UNSUPPORTED_SET_OPS.contains(&head) {
+            return Err(SmtError::Unsupported(format!(
+                "finite-set operator `{head}` is outside the sound BitVec subset \
+                 (it ranges over the whole element sort, not the named finite domain)"
+            )));
+        }
+        if (head == "set.singleton" || head == "set.member") && items.len() >= 2 {
+            let elem = &items[items.len() - if head == "set.member" { 2 } else { 1 }];
+            let key = set_element_key(elem).ok_or_else(|| {
+                SmtError::Unsupported(format!(
+                    "finite-set element `{}` is not a constant literal; only \
+                     literal elements are soundly modeled (non-literal elements may \
+                     alias and need congruence — a later slice)",
+                    elem.to_text()
+                ))
+            })?;
+            if !element_keys.contains(&key) {
+                element_keys.push(key);
             }
-            scan_set_ops(items, element_keys)?;
         }
     }
     Ok(())
@@ -28818,6 +28818,31 @@ mod declared_name_wins_tests {
 #[cfg(test)]
 mod term_deadline_tests {
     use super::*;
+
+    #[test]
+    fn finite_set_prepasses_walk_deep_syntax_iteratively() {
+        let mut node = SExpr::List(vec![atom("set.card"), atom("s")]);
+        for _ in 0..32_768 {
+            node = SExpr::List(vec![atom("not"), node]);
+        }
+        let forms = [node];
+        let mut elements = Vec::new();
+        scan_set_ops(&forms, &mut elements, None).unwrap();
+        assert!(elements.is_empty());
+        assert_eq!(
+            set_card_universe_width(&forms, 0, 0, None).unwrap(),
+            1 + SET_MARGIN_BITS
+        );
+        let expired = Some(Instant::now());
+        assert!(matches!(
+            scan_set_ops(&forms, &mut elements, expired),
+            Err(SmtError::DeadlineExceeded(site)) if site == "finite-set operator scan"
+        ));
+        assert!(matches!(
+            set_card_universe_width(&forms, 0, 0, expired),
+            Err(SmtError::DeadlineExceeded(site)) if site == "finite-set cardinality scan"
+        ));
+    }
 
     #[test]
     fn syntax_scans_report_their_own_deadline() {
