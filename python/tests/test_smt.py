@@ -468,14 +468,6 @@ def test_no_script_ever_yields_an_empty_solvable_flat_view() -> None:
     ``checked_flat_view`` sibling ``debug_assert!``s and is silently wrong in
     release, which is why it is not bound at all.
 
-    **Not-done note.** A parse that actually takes the word-first fallback
-    could not be constructed from ``smt.parse`` in this slice: every over-cap
-    string script tried (literals from 60 to 4096 characters, 2 to 10-way
-    concatenations, and all 152 committed corpus files) either parses normally
-    or raises ``SmtLibParseError``, and zero committed benchmarks set
-    ``word_only_fallback``. So the ``None`` branch is asserted structurally
-    here rather than by a fixture, and the invariant it protects is checked
-    over the whole corpus.
     """
     from pathlib import Path as _Path
 
@@ -494,14 +486,13 @@ def test_no_script_ever_yields_an_empty_solvable_flat_view() -> None:
     assert checked >= 100, f"only {checked} corpus scripts parsed -- did the corpus shrink?"
 
 
-def test_an_over_cap_string_script_refuses_rather_than_returning_an_empty_view() -> None:
-    # The other side of the same invariant: when nothing can represent the
-    # script, the answer is an exception, not a solvable-looking empty view.
-    with pytest.raises(axeyum.SmtLibParseError):
-        smt.parse(
-            "(set-logic QF_S)\n(declare-fun s () String)\n"
-            f'(assert (= s "{"a" * 4096}"))\n(check-sat)'
-        )
+def test_an_over_cap_string_script_exposes_only_a_source_view() -> None:
+    script = smt.parse(
+        "(set-logic QF_S)\n(declare-fun s () String)\n"
+        f'(assert (= s "{"a" * 4096}"))\n(check-sat)'
+    )
+    assert script.word_only_fallback is not None
+    assert script.flat_view() is None
 
 
 def test_write_script_round_trips_through_parse() -> None:

@@ -1363,3 +1363,10 @@ the active original assertions, and never invokes the solver for
 replay. Python keeps the source expressions and witness, so it can
 release the bounded arena. The benchmark measures this check in
 the source replay interval.
+
+The rebuilt Python module passed 47 SMT tests. The 28 CLI
+differential cases were skipped because no matching CLI executable
+was configured. The run used the test module without the shared
+configuration, whose optional Hypothesis dependency was unavailable.
+The over-cap parse control now exercises the current word-only
+fallback and requires its flat view to be unavailable.

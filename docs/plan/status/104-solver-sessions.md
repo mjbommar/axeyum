@@ -38,6 +38,8 @@ The pinned singleton-prefix run resolves only its target fixture. The remaining 
 
 The Rust and Python length-route replay paths evaluate original string and integer expressions using the witness from the same solve. The packed view remains reserved for faithful packed assignments.
 
+The rebuilt Python SMT suite passes 47 tests, with 28 CLI differential cases skipped. The over-cap parse control now asserts the word-only fallback and withheld flat view.
+
 <!-- plan-section: landed-changes -->
 | 2026-12-13 | Sequence self-update congruence | Recheck both read operands over the original opaque sort. |
 | 2026-12-13 | Nested Boolean suffixes | Check source nesting and the active length-one premise. |
