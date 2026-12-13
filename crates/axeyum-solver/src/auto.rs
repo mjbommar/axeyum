@@ -4357,8 +4357,15 @@ fn check_auto_with_recorder(
     if features.has_int && !has_quantifier {
         let _phase = crate::phase_breadcrumb::enter("int-box:early-probe");
         if !contains_smtlib_unspecified_arith(arena, assertions)
-            && let Some(result) = decide_bounded_int_box_by_evaluation(arena, assertions)
+            && let Some(result) = decide_bounded_int_box_by_evaluation(arena, assertions, deadline)
         {
+            with_recorder(rec, |t| t.record_result("int-box-eval", &result));
+            return Ok(result);
+        }
+        if axeyum_ir::stop::past_deadline(deadline) {
+            let result = CheckResult::Unknown(timeout_reason(
+                "integer-box bound proving exceeded the deadline",
+            ));
             with_recorder(rec, |t| t.record_result("int-box-eval", &result));
             return Ok(result);
         }
@@ -5332,6 +5339,7 @@ fn refute_bv2nat_out_of_range(
     assertions: &[TermId],
     config: &SolverConfig,
 ) -> Result<bool, SolverError> {
+    let deadline = config.timeout.and_then(|limit| Instant::now().checked_add(limit));
     let mut scratch = arena.clone();
     let Some(relaxed) =
         crate::bv2nat_bound::abstract_bv2nat_for_refutation(&mut scratch, assertions)?
@@ -5344,12 +5352,12 @@ fn refute_bv2nat_out_of_range(
         .map_err(|e| SolverError::Backend(e.to_string()))?
         .into_assertions();
     Ok(
-        crate::lia_gcd::prove_lia_unsat_by_diophantine(&scratch, &lin)
+        crate::lia_gcd::prove_lia_unsat_by_diophantine_within(&scratch, &lin, deadline)
             || matches!(
                 check_with_lia_simplex_within(
                     &scratch,
                     &lin,
-                    config.timeout.and_then(|t| Instant::now().checked_add(t)),
+                    deadline,
                 ),
                 Ok(CheckResult::Unsat)
             )
@@ -5516,6 +5524,7 @@ fn replay_int_linear_sat(
 /// anything outside it declines (`Unsupported`) and `Ok(None)` is returned so the
 /// dispatcher falls through to the nonlinear/bit-blasting tail. Verdict logic is
 /// verbatim the inlined original; `rec` only annotates the existing sites.
+#[allow(clippy::too_many_lines)]
 fn dispatch_int_linear_refuters(
     arena: &mut TermArena,
     assertions: &[TermId],
@@ -5560,9 +5569,16 @@ fn dispatch_int_linear_refuters(
     // Diophantine system refutation: integer (fraction-free) row reduction of the
     // *system* of top-level integer equalities — a sound refutation that decides
     // even *unbounded* systems the simplex/B&B cannot terminate on.
-    if crate::lia_gcd::prove_lia_unsat_by_diophantine(arena, &lin) {
+    if crate::lia_gcd::prove_lia_unsat_by_diophantine_within(arena, &lin, dispatch_deadline) {
         with_recorder(rec, |t| t.record_decided("lia-diophantine", Verdict::Unsat));
         return Ok(Some(CheckResult::Unsat));
+    }
+    if axeyum_ir::stop::past_deadline(dispatch_deadline) {
+        let result = CheckResult::Unknown(timeout_reason(
+            "Diophantine elimination exceeded the deadline",
+        ));
+        with_recorder(rec, |t| t.record_result("lia-diophantine", &result));
+        return Ok(Some(result));
     }
     // Deadline-aware: branch-and-bound on an unbounded integer difference
     // constraint (`c > y ∧ c < y+1`) grinds toward the node budget, so honor
@@ -10203,12 +10219,19 @@ fn decide_bounded_int_blast_explained(
 ) -> Result<Option<CheckResult>, SolverError> {
     // Steps 1–6: prove a finite, exactly-encodable box for every free Int
     // variable (shared with the certificate emitter `certify_bounded_int_blast`).
-    let proven = match prove_int_box(arena, assertions) {
+    let deadline = config
+        .timeout
+        .and_then(|limit| Instant::now().checked_add(limit));
+    let proven = match prove_int_box_within(arena, assertions, deadline) {
         IntBoxProof::Box(b) => b,
         // Contradictory direct bounds (`lo > hi`): UNSAT on these literals alone.
         IntBoxProof::TriviallyUnsat => return Ok(Some(CheckResult::Unsat)),
         IntBoxProof::Decline => {
-            *why = Some(DeclineReason::NotApplicable);
+            *why = Some(if axeyum_ir::stop::past_deadline(deadline) {
+                DeclineReason::Budget(Budget::Timeout)
+            } else {
+                DeclineReason::NotApplicable
+            });
             return Ok(None);
         }
     };
@@ -10259,10 +10282,11 @@ fn decide_bounded_int_blast_explained(
 fn decide_bounded_int_box_by_evaluation(
     arena: &TermArena,
     assertions: &[TermId],
+    deadline: Option<Instant>,
 ) -> Option<CheckResult> {
     let proven = {
         let _phase = crate::phase_breadcrumb::enter("int-box:prove-bounds");
-        prove_int_box(arena, assertions)
+        prove_int_box_within(arena, assertions, deadline)
     };
     match proven {
         // The early-dispatch probe uses the FAST cap: larger boxes fall
@@ -10448,10 +10472,21 @@ enum IntBoxProof {
 /// bounded interval), so each `lo_v ≤ v ≤ hi_v` holds in every model; the width
 /// strictly contains every Int subterm's interval, so the blast is faithful.
 fn prove_int_box(arena: &TermArena, assertions: &[TermId]) -> IntBoxProof {
+    prove_int_box_within(arena, assertions, None)
+}
+
+fn prove_int_box_within(
+    arena: &TermArena,
+    assertions: &[TermId],
+    deadline: Option<Instant>,
+) -> IntBoxProof {
     // 1. Free Int variables and the unconditional top-level conjuncts.
     let mut int_vars = BTreeSet::new();
     let mut conjuncts = Vec::new();
     for &a in assertions {
+        if axeyum_ir::stop::past_deadline(deadline) {
+            return IntBoxProof::Decline;
+        }
         collect_int_vars(arena, a, &mut int_vars);
         collect_top_conjuncts(arena, a, &mut conjuncts);
     }
@@ -10466,6 +10501,9 @@ fn prove_int_box(arena: &TermArena, assertions: &[TermId]) -> IntBoxProof {
     //    top-level conjuncts, so each half-bound is a fact about every model.
     let mut raw_bounds: Vec<(SymbolId, BoundKind)> = Vec::new();
     for &c in &conjuncts {
+        if axeyum_ir::stop::past_deadline(deadline) {
+            return IntBoxProof::Decline;
+        }
         atom_bounds(arena, c, &mut raw_bounds);
         disjunctive_value_set_bounds(arena, c, &mut raw_bounds);
     }
@@ -10494,10 +10532,15 @@ fn prove_int_box(arena: &TermArena, assertions: &[TermId]) -> IntBoxProof {
     //     `clamp_to_box` is equisatisfiability-preserving. It only tightens the
     //     half-bound maps; a resulting `lo > hi` is caught by the existing
     //     contradiction check below (→ `TriviallyUnsat`).
-    propagate_linear_bounds(arena, &conjuncts, &mut lo, &mut hi);
+    if !propagate_linear_bounds(arena, &conjuncts, &mut lo, &mut hi, deadline) {
+        return IntBoxProof::Decline;
+    }
 
     let mut bounds: BTreeMap<SymbolId, IntInterval> = BTreeMap::new();
     for &v in &int_vars {
+        if axeyum_ir::stop::past_deadline(deadline) {
+            return IntBoxProof::Decline;
+        }
         if let (Some(&l), Some(&h)) = (lo.get(&v), hi.get(&v)) {
             if l <= h {
                 bounds.insert(v, IntInterval { lo: l, hi: h });
@@ -10513,36 +10556,8 @@ fn prove_int_box(arena: &TermArena, assertions: &[TermId]) -> IntBoxProof {
     //    to a fixpoint. For an `Int` equality `e₁ = e₂` with exactly one
     //    still-unbounded variable `v` appearing AFFINELY (coefficient `k ≠ 0`),
     //    we have `k·v = interval(e₂ − e₁ with v dropped)`, so `v` is bounded.
-    let int_eqs: Vec<(TermId, TermId)> = conjuncts
-        .iter()
-        .filter_map(|&c| match arena.node(c) {
-            TermNode::App { op: Op::Eq, args } if args.len() == 2 => {
-                let (a, b) = (args[0], args[1]);
-                if arena.sort_of(a) == Sort::Int && arena.sort_of(b) == Sort::Int {
-                    Some((a, b))
-                } else {
-                    None
-                }
-            }
-            _ => None,
-        })
-        .collect();
-
-    let mut changed = true;
-    while changed {
-        changed = false;
-        for &v in &int_vars {
-            if bounds.contains_key(&v) {
-                continue;
-            }
-            for &(e1, e2) in &int_eqs {
-                if let Some(iv) = derive_var_bound(arena, v, e1, e2, &bounds) {
-                    bounds.insert(v, iv);
-                    changed = true;
-                    break;
-                }
-            }
-        }
+    if !derive_int_box_equality_bounds(arena, &int_vars, &conjuncts, &mut bounds, deadline) {
+        return IntBoxProof::Decline;
     }
 
     // 4. Every free Int variable must now be bounded; otherwise decline.
@@ -10560,6 +10575,9 @@ fn prove_int_box(arena: &TermArena, assertions: &[TermId]) -> IntBoxProof {
     // and the assertions of one script share most of their term DAG.
     let mut walk = MaxAbsWalk::default();
     for &a in assertions {
+        if axeyum_ir::stop::past_deadline(deadline) {
+            return IntBoxProof::Decline;
+        }
         if !accumulate_max_abs(arena, a, &bounds, &mut max_abs, 0, &mut walk) {
             return IntBoxProof::Decline;
         }
@@ -10578,6 +10596,53 @@ fn prove_int_box(arena: &TermArena, assertions: &[TermId]) -> IntBoxProof {
         width,
         max_abs,
     })
+}
+
+fn derive_int_box_equality_bounds(
+    arena: &TermArena,
+    int_vars: &BTreeSet<SymbolId>,
+    conjuncts: &[TermId],
+    bounds: &mut BTreeMap<SymbolId, IntInterval>,
+    deadline: Option<Instant>,
+) -> bool {
+    let int_eqs: Vec<(TermId, TermId)> = conjuncts
+        .iter()
+        .filter_map(|&c| match arena.node(c) {
+            TermNode::App { op: Op::Eq, args } if args.len() == 2 => {
+                let (a, b) = (args[0], args[1]);
+                if arena.sort_of(a) == Sort::Int && arena.sort_of(b) == Sort::Int {
+                    Some((a, b))
+                } else {
+                    None
+                }
+            }
+            _ => None,
+        })
+        .collect();
+
+    let mut changed = true;
+    while changed {
+        changed = false;
+        for &v in int_vars {
+            if axeyum_ir::stop::past_deadline(deadline) {
+                return false;
+            }
+            if bounds.contains_key(&v) {
+                continue;
+            }
+            for &(e1, e2) in &int_eqs {
+                if axeyum_ir::stop::past_deadline(deadline) {
+                    return false;
+                }
+                if let Some(iv) = derive_var_bound(arena, v, e1, e2, bounds) {
+                    bounds.insert(v, iv);
+                    changed = true;
+                    break;
+                }
+            }
+        }
+    }
+    true
 }
 
 /// Conjoins the explicit clamp `lo ≤ v ≤ hi` for every proven variable onto
@@ -11371,21 +11436,28 @@ fn propagate_linear_bounds(
     conjuncts: &[TermId],
     lo: &mut HashMap<SymbolId, i128>,
     hi: &mut HashMap<SymbolId, i128>,
-) {
+    deadline: Option<Instant>,
+) -> bool {
     let mut constraints: Vec<LinForm> = Vec::new();
     // ONE memo across every conjunct: `let`-sharing in an SMT-LIB file is
     // typically shared BETWEEN atoms as well as within one, and a per-atom memo
     // would re-expand the common spine once per atom.
     let mut memo = LinFormMemo::default();
     for &c in conjuncts {
+        if axeyum_ir::stop::past_deadline(deadline) {
+            return false;
+        }
         collect_le_zero_forms(arena, c, &mut constraints, &mut memo);
     }
     if constraints.is_empty() {
-        return;
+        return true;
     }
     for _ in 0..MAX_BOUND_PROP_ROUNDS {
         let mut changed = false;
         for form in &constraints {
+            if axeyum_ir::stop::past_deadline(deadline) {
+                return false;
+            }
             for (&v, &cv) in &form.coeffs {
                 if cv == 0 {
                     continue;
@@ -11422,6 +11494,7 @@ fn propagate_linear_bounds(
             break;
         }
     }
+    true
 }
 
 /// Scratch state for [`accumulate_max_abs`]: the nodes already folded in, and
@@ -17323,7 +17396,9 @@ mod tests {
         let mut hi = HashMap::new();
         lo.insert(x, 0);
         lo.insert(y, 0); // x ≥ 0, y ≥ 0
-        propagate_linear_bounds(&arena, &conjuncts, &mut lo, &mut hi);
+        assert!(propagate_linear_bounds(
+            &arena, &conjuncts, &mut lo, &mut hi, None
+        ));
         assert_eq!(hi.get(&x).copied(), Some(32), "x ≤ 32 from x+y≤32, y≥0");
         assert_eq!(hi.get(&y).copied(), Some(32), "y ≤ 32 symmetric");
     }
@@ -17432,12 +17507,34 @@ mod tests {
         let mut hi = HashMap::new();
         lo.insert(y, 0);
         hi.insert(y, 10);
-        propagate_linear_bounds(&arena, &[le], &mut lo, &mut hi);
+        assert!(propagate_linear_bounds(
+            &arena,
+            &[le],
+            &mut lo,
+            &mut hi,
+            None
+        ));
         assert_eq!(
             lo.get(&x).copied(),
             Some(-4),
             "x ≥ 2·y_lo − 4 = −4 (negative-coeff isolation gives a LOWER bound)"
         );
+    }
+
+    #[test]
+    fn expired_integer_box_bound_proof_declines() {
+        let mut arena = TermArena::new();
+        let x = arena.int_var("bound_x").unwrap();
+        let zero = arena.int_const(0);
+        let one = arena.int_const(1);
+        let lower = arena.int_le(one, x).unwrap();
+        let upper = arena.int_le(x, zero).unwrap();
+        let assertions = [lower, upper];
+        assert!(matches!(prove_int_box(&arena, &assertions), IntBoxProof::TriviallyUnsat));
+        assert!(matches!(
+            prove_int_box_within(&arena, &assertions, Some(Instant::now())),
+            IntBoxProof::Decline
+        ));
     }
 
     #[test]

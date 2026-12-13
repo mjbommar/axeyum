@@ -4046,3 +4046,11 @@ The [watchdog phase traces](../../../bench-results/solver-review-c/joint/small-a
 locate RC-09 and RC-11 inside integer-box bound proving and
 RC-15 inside Diophantine elimination. These are partial snapshots.
 They identify phases to make deadline-aware.
+
+[ADR-8490](../../research/09-decisions/adr-8490-bound-integer-box-and-diophantine-work.md)
+threads the current deadline into integer-box bound proof discovery and
+Diophantine row reduction. The verdict-only path omits the dense
+provenance vectors, which remain available to the certificate producer.
+Expired controls decline even on inputs with a contradiction. The
+untimed controls still refute them. The release rerun of RC-09,
+RC-11 and RC-15 is pending.

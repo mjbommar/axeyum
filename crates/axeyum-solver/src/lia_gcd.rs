@@ -30,7 +30,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use axeyum_ir::{Op, Sort, SymbolId, TermArena, TermId, TermNode};
+use axeyum_ir::{Op, Sort, SymbolId, TermArena, TermId, TermNode, stop::past_deadline};
+
+use crate::MonotonicInstant as Instant;
 
 /// Tries to prove `assertions` `unsat` by the GCD test on a top-level integer
 /// equation. Returns `true` only on a divisibility-infeasible equation (a sound
@@ -64,21 +66,32 @@ pub fn prove_lia_unsat_by_gcd(arena: &TermArena, assertions: &[TermId]) -> bool 
 /// spurious `unsat`.
 #[must_use]
 pub fn prove_lia_unsat_by_diophantine(arena: &TermArena, assertions: &[TermId]) -> bool {
+    prove_lia_unsat_by_diophantine_within(arena, assertions, None)
+}
+
+pub(crate) fn prove_lia_unsat_by_diophantine_within(
+    arena: &TermArena,
+    assertions: &[TermId],
+    deadline: Option<Instant>,
+) -> bool {
     let _phase = crate::phase_breadcrumb::enter("int-linear:diophantine");
-    // Collect the linear form of every top-level integer equality, normalized to
-    // `Σ coeffs·x = rhs` (constants moved to the right). Non-equalities,
-    // non-integer, and non-linear assertions are skipped.
-    // Two indexings: `pending` holds the eligible integer equalities (term sides);
-    // `m` is their count so each row's provenance vector has the right length.
-    let pending = integer_equations(arena, assertions);
-    let m = pending.len();
-    let mut rows: Vec<Row> = Vec::new();
-    for (idx, &(a, b)) in pending.iter().enumerate() {
-        if let Some(row) = equality_row(arena, a, b, idx, m) {
-            rows.push(row);
+    let mut rows = Vec::new();
+    for &assertion in assertions {
+        if past_deadline(deadline) {
+            return false;
+        }
+        if let Some((a, b)) = integer_equation(arena, assertion)
+            && let Some(Equality { coeffs, rhs }) = equality_of(arena, a, b)
+        {
+            // Only the certificate-producing path needs a combination vector.
+            rows.push(Row {
+                coeffs,
+                rhs,
+                combo: Vec::new(),
+            });
         }
     }
-    system_is_infeasible(rows).is_some()
+    system_is_infeasible(rows, deadline).is_some()
 }
 
 /// Like [`prove_lia_unsat_by_diophantine`], but on a genuine refutation returns an
@@ -100,6 +113,18 @@ pub fn prove_lia_unsat_by_diophantine_certified(
     arena: &TermArena,
     assertions: &[TermId],
 ) -> Option<(Vec<Equality>, DiophantineCertificate)> {
+    prove_lia_unsat_by_diophantine_certified_within(arena, assertions, None)
+}
+
+pub(crate) fn prove_lia_unsat_by_diophantine_certified_within(
+    arena: &TermArena,
+    assertions: &[TermId],
+    deadline: Option<Instant>,
+) -> Option<(Vec<Equality>, DiophantineCertificate)> {
+    let _phase = crate::phase_breadcrumb::enter("int-linear:diophantine-certificate");
+    if past_deadline(deadline) {
+        return None;
+    }
     let pending = integer_equations(arena, assertions);
     let m = pending.len();
 
@@ -110,13 +135,22 @@ pub fn prove_lia_unsat_by_diophantine_certified(
     let mut equalities: Vec<Equality> = Vec::with_capacity(m);
     let mut rows: Vec<Row> = Vec::with_capacity(m);
     for (idx, &(a, b)) in pending.iter().enumerate() {
+        if past_deadline(deadline) {
+            return None;
+        }
         let eq = equality_of(arena, a, b)?;
-        let row = equality_row(arena, a, b, idx, m)?;
+        let mut combo = vec![0; m];
+        combo[idx] = 1;
+        let row = Row {
+            coeffs: eq.coeffs.clone(),
+            rhs: eq.rhs,
+            combo,
+        };
         equalities.push(eq);
         rows.push(row);
     }
 
-    let contradiction = system_is_infeasible(rows)?;
+    let contradiction = system_is_infeasible(rows, deadline)?;
     debug_assert_eq!(contradiction.combo.len(), m);
 
     let mut combined: Vec<(SymbolId, i128)> =
@@ -129,7 +163,7 @@ pub fn prove_lia_unsat_by_diophantine_certified(
     };
 
     // Self-validate: only bless a certificate the independent checker accepts.
-    if check_diophantine_certificate(&equalities, &cert) {
+    if !past_deadline(deadline) && check_diophantine_certificate(&equalities, &cert) {
         Some((equalities, cert))
     } else {
         None
@@ -248,17 +282,21 @@ struct Row {
     combo: Vec<i128>,
 }
 
+fn integer_equation(arena: &TermArena, assertion: TermId) -> Option<(TermId, TermId)> {
+    match arena.node(assertion) {
+        TermNode::App { op: Op::Eq, args }
+            if args.len() == 2 && arena.sort_of(args[0]) == Sort::Int =>
+        {
+            Some((args[0], args[1]))
+        }
+        _ => None,
+    }
+}
+
 fn integer_equations(arena: &TermArena, assertions: &[TermId]) -> Vec<(TermId, TermId)> {
     assertions
         .iter()
-        .filter_map(|&assertion| match arena.node(assertion) {
-            TermNode::App { op: Op::Eq, args }
-                if args.len() == 2 && arena.sort_of(args[0]) == Sort::Int =>
-            {
-                Some((args[0], args[1]))
-            }
-            _ => None,
-        })
+        .filter_map(|&assertion| integer_equation(arena, assertion))
         .collect()
 }
 
@@ -276,30 +314,7 @@ pub(crate) fn matches_equalities(
             .all(|((a, b), expected)| equality_of(arena, a, b).as_ref() == Some(expected))
 }
 
-/// Builds the normalized [`Row`] for the integer equality `a = b`, or `None` if
-/// either side is non-linear or an `i128` overflow occurs while normalizing. The
-/// row's provenance `combo` is the unit vector `eᵢ` of length `m` selecting
-/// equality `idx` among the `m` originals.
-fn equality_row(arena: &TermArena, a: TermId, b: TermId, idx: usize, m: usize) -> Option<Row> {
-    let (mut coeffs, ka) = int_linear(arena, a)?;
-    let (cb, kb) = int_linear(arena, b)?;
-    // Move `b` to the left: `Σ (ca-cb)·x = -(ka-kb)`, then flip to RHS form below.
-    for (sym, c) in cb {
-        let entry = coeffs.entry(sym).or_insert(0);
-        *entry = entry.checked_sub(c)?;
-    }
-    coeffs.retain(|_, c| *c != 0);
-    // `Σ coeffs·x = -(ka - kb) = kb - ka`.
-    let rhs = kb.checked_sub(ka)?;
-    let mut combo = vec![0i128; m];
-    combo[idx] = 1;
-    Some(Row { coeffs, rhs, combo })
-}
-
-/// The public, self-contained [`Equality`] for the integer equality `a = b`, or
-/// `None` if either side is non-linear or an `i128` overflow occurs. Same
-/// normalization as [`equality_row`] but without provenance — this is what the
-/// certificate's `equalities` and the checker re-derive against.
+/// Normalize `a = b` to its integer coefficient map and right-hand side.
 fn equality_of(arena: &TermArena, a: TermId, b: TermId) -> Option<Equality> {
     let (mut coeffs, ka) = int_linear(arena, a)?;
     let (cb, kb) = int_linear(arena, b)?;
@@ -316,7 +331,7 @@ fn equality_of(arena: &TermArena, a: TermId, b: TermId) -> Option<Equality> {
 /// fraction-free GCD-based row reduction. Returns `Some(contradiction_row)` — a
 /// genuine integer-infeasible row carrying its provenance `combo` — on a
 /// refutation; `None` on satisfiability-undetermined or `i128` overflow.
-fn system_is_infeasible(mut rows: Vec<Row>) -> Option<Row> {
+fn system_is_infeasible(mut rows: Vec<Row>, deadline: Option<Instant>) -> Option<Row> {
     // An empty system is trivially feasible.
     if rows.is_empty() {
         return None;
@@ -324,31 +339,43 @@ fn system_is_infeasible(mut rows: Vec<Row>) -> Option<Row> {
     // Per-row check first: a single row already infeasible (constant row `0 = c`
     // with `c ≠ 0`, or `gcd(coeffs) ∤ rhs`) refutes the whole system. This also
     // exactly reproduces the single-equation GCD test, so no regression.
-    if let Some(i) = rows.iter().position(row_is_infeasible) {
-        return Some(rows.swap_remove(i));
+    for (i, row) in rows.iter().enumerate() {
+        if past_deadline(deadline) {
+            return None;
+        }
+        if row_is_infeasible(row) {
+            return Some(rows.swap_remove(i));
+        }
     }
 
     // Deterministic pivot order: columns are symbol ids in ascending order. A
     // `BTreeSet` gives sorted, de-duplicated symbols so the elimination order is
     // stable (no hash-map iteration in the result).
-    let columns: Vec<SymbolId> = rows
-        .iter()
-        .flat_map(|r| r.coeffs.keys().copied())
-        .collect::<BTreeSet<SymbolId>>()
-        .into_iter()
-        .collect();
+    let mut columns = BTreeSet::new();
+    for row in &rows {
+        if past_deadline(deadline) {
+            return None;
+        }
+        columns.extend(row.coeffs.keys().copied());
+    }
 
     // Fraction-free Gaussian / Hermite-style elimination. For each pivot column,
     // pick a pivot row (one with the smallest nonzero |coeff| in that column,
     // among rows not yet used as a pivot), then integer-eliminate that column from
     // every other unpivoted row using cross-multiplication by the gcd's cofactors.
     let mut pivoted = vec![false; rows.len()];
-    for &col in &columns {
+    for col in columns {
+        if past_deadline(deadline) {
+            return None;
+        }
         // Find an unpivoted row with a nonzero entry in this column, preferring the
         // smallest magnitude to keep coefficients small (deterministic by index on
         // ties).
         let mut pivot: Option<usize> = None;
         for (i, used) in pivoted.iter().enumerate() {
+            if i % 256 == 0 && past_deadline(deadline) {
+                return None;
+            }
             if *used {
                 continue;
             }
@@ -381,6 +408,9 @@ fn system_is_infeasible(mut rows: Vec<Row>) -> Option<Row> {
 
         // Eliminate `col` from every other unpivoted row.
         for i in 0..rows.len() {
+            if i % 256 == 0 && past_deadline(deadline) {
+                return None;
+            }
             if i == p || pivoted[i] {
                 continue;
             }
@@ -408,7 +438,15 @@ fn system_is_infeasible(mut rows: Vec<Row>) -> Option<Row> {
     }
 
     // Final sweep: any surviving row that is now a contradiction.
-    rows.into_iter().find(row_is_infeasible)
+    for row in rows {
+        if past_deadline(deadline) {
+            return None;
+        }
+        if row_is_infeasible(&row) {
+            return Some(row);
+        }
+    }
+    None
 }
 
 /// In place: `Row_i := fi·Row_i − fp·Row_p`. Returns `false` on any `i128`
@@ -616,6 +654,27 @@ mod tests {
     fn term(arena: &mut TermArena, coeff: i128, var: TermId) -> TermId {
         let c = arena.int_const(coeff);
         arena.int_mul(c, var).unwrap()
+    }
+
+    #[test]
+    fn expired_diophantine_budget_declines_verdict_and_certificate() {
+        let mut arena = TermArena::new();
+        let x = arena.int_var("deadline_x").unwrap();
+        let two = arena.int_const(2);
+        let one = arena.int_const(1);
+        let product = arena.int_mul(two, x).unwrap();
+        let assertion = arena.eq(product, one).unwrap();
+        let deadline = Some(super::Instant::now());
+        assert!(super::prove_lia_unsat_by_diophantine(&arena, &[assertion]));
+        assert!(!super::prove_lia_unsat_by_diophantine_within(
+            &arena,
+            &[assertion],
+            deadline
+        ));
+        assert!(
+            super::prove_lia_unsat_by_diophantine_certified_within(&arena, &[assertion], deadline)
+                .is_none()
+        );
     }
 
     #[test]

@@ -340,6 +340,8 @@ The published checkpoint's Wasm build exposed deadline type mismatches at the S-
 
 Contextual `seq.empty` now performs its pattern check inside the list arm, where Rust 1.88 supports it. The locked workspace check, all 446 SMT-LIB tests and one doctest pass on Rust 1.88. The focused peer-sort regression also passes on the local nightly toolchain. The regression covers both operand positions, local shadowing and an invalid same-width bit-vector comparison.
 
+Integer-box bound proving and Diophantine row reduction now poll the existing deadline. Verdict-only row reduction omits certificate provenance. Expired-deadline tests pass; the three original release inputs are queued for replay.
+
 The 27-input historical LIA comparison, with three matched watchdog exits, shows higher peak RSS in 20 of 24 completed pairs. Restored the earlier admission-state lifetime. New phase breadcrumbs locate the three deadline overruns in integer-box bound proving and Diophantine elimination.
 
 All 110 arithmetic-reuse release evidence reports pass retained and fresh replay plus changed-query controls at the documentation descendant. Evidence kinds, trust records and Alethe availability match the prior release.

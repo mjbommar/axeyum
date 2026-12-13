@@ -1207,3 +1207,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [8487](adr-8487-retain-oversized-arithmetic-probe-outcomes.md) | Retain oversized arithmetic probe outcomes | proposed |
 | [8488](adr-8488-reuse-the-admitted-arithmetic-skeleton.md) | Reuse the admitted arithmetic skeleton | proposed |
 | [8489](adr-8489-dont-retain-the-arithmetic-skeleton-during-online-search.md) | Release the admission skeleton before online search | proposed |
+| [8490](adr-8490-bound-integer-box-and-diophantine-work.md) | Apply the solver deadline to arithmetic prechecks | proposed |

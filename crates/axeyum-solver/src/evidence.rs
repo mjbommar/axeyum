@@ -93,10 +93,7 @@ use crate::counterexample::ModelMinimizeOutcome;
 use crate::datatype_acyclicity::DatatypeStructuralRefutationCertificate;
 use crate::dpll_lia::{ArithDpllOutcome, ArithDpllRefutation, certify_arith_dpll_unsat};
 use crate::dpll_t::{LraDpllOutcome, LraDpllRefutation, certify_lra_dpll_unsat};
-use crate::lia_gcd::{
-    DiophantineCertificate, Equality, check_diophantine_certificate,
-    prove_lia_unsat_by_diophantine_certified,
-};
+use crate::lia_gcd::{DiophantineCertificate, Equality, check_diophantine_certificate};
 use crate::lra::{FarkasCertificate, lra_farkas_certificate};
 use crate::model::Model;
 use crate::nia_square::IntQuadraticNegativeDiscriminantCertificate;
@@ -3872,7 +3869,10 @@ fn diophantine_evidence(
     if !contains_arithmetic_content(arena, assertions) {
         return None;
     }
-    let (equalities, certificate) = prove_lia_unsat_by_diophantine_certified(arena, assertions)?;
+    let (equalities, certificate) =
+        crate::lia_gcd::prove_lia_unsat_by_diophantine_certified_within(
+            arena, assertions, deadline,
+        )?;
     // Best-effort Lean-backed evidence (ADR-0043): when the Diophantine→Lean
     // reconstruction covers this query's shape, carry the kernel-checked module.
     // `None` keeps the (still self-checked) certificate evidence for shapes the
@@ -5774,7 +5774,7 @@ mod tests {
         let impossible = a.eq(twice, one).unwrap();
         let possible = a.eq(twice, two).unwrap();
         let (equalities, certificate) =
-            prove_lia_unsat_by_diophantine_certified(&a, &[impossible]).unwrap();
+            crate::lia_gcd::prove_lia_unsat_by_diophantine_certified(&a, &[impossible]).unwrap();
         let proof = Evidence::UnsatDiophantine {
             equalities,
             certificate,
