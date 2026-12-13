@@ -2731,3 +2731,40 @@ python3 scripts/solver-review-evidence-summary.py bench-results/solver-review-c/
   --archive bench-results/solver-review-c/joint/cold-string-evidence/regression-pairs.jsonl.gz \
   --expected-unsat 101
 ```
+
+### Separate replay from the reconstruction classifier
+
+The report worker now accepts a mode that skips the optional Lean fragment
+scan. It still produces the same evidence, checks the retained report,
+reparses the original source and repeats the changed-query control. A
+faithful source view is labeled `unscanned` when the scan is skipped.
+An unfaithful view retains the `source` label. Both use a zero scan time.
+This leaves the original classifier available for reconstruction audits
+and gives the timing campaign a worker that measures evidence directly.
+
+The classifier is allowed to trial-build a Lean proof. In particular,
+the conjunctive LRA Farkas branch checks its arithmetic certificate,
+builds the constructed-real context and asks the kernel to infer the
+trial refutation before selecting the Lean route. That work is outside
+the evidence producer timing and can also warm the process before
+replay. The report-only mode avoids this intervention.
+
+At `2705ecf53`, the second full audit matched all 101 report kinds, trust
+entries, retained and fresh checks, changed-query checks and Alethe export
+availability from the original audit. The number of report workers over
+three seconds fell from ten to three. The remaining workers spent
+3.275 s and 3.590 s producing two Diophantine reports, and 3.001 s
+producing an uncertified induction report. These are subsequent budget
+targets. The 15 certificate gaps remain recorded by subject.
+
+[Unscanned report observations](../../../bench-results/solver-review-c/joint/report-scan-budget/unsat.jsonl).
+
+Fresh processes with the same executable ran scan, skip, skip, scan on
+each of three subjects. The two LRA fixtures took 28.25–32.18 s with the
+scan and 4.27–7.27 ms without it. Their scanned runs spent 28.09–32.00 s
+in classification. The Diophantine parity control took 3.47–3.78 s
+with the scan and 3.64–3.73 s without it, with production accounting
+for the delay. All twelve reports passed retained and fresh replay
+and rejected the changed query. These are two LRA fixtures and one
+negative timing control, run while other validation work was active.
+[Paired process timings](../../../bench-results/solver-review-c/joint/report-scan-budget/paired.jsonl).
