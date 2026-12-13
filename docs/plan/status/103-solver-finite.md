@@ -22,7 +22,10 @@ The shared CDCL(T) interface extraction passes nine focused unit tests and full-
 
 The over-cap UF pre-LIA unit control now checks route selection and the refutation without a wall clock. The separate budget-inversion control still verifies the timed slice. Both pass on the same full-feature test build.
 
+Lazy UF refinement now checks its inherited deadline before abstraction, pre-seeding and refinement, and samples it during the congruence-pair scan. Unsupported arithmetic attempts recalculate the remaining budget before falling back. The expired-deadline control and strict library Clippy passed. Individual abstraction and replay calls can still overrun their surrounding checks.
+
 <!-- plan-section: landed-changes -->
+| 2026-12-13 | Lazy UF refinement deadline | Share one deadline across preparation checkpoints, pair scanning and arithmetic fallbacks. |
 | 2026-12-13 | Over-cap UF probe control | Verify dispatch and refutation independently of scheduler contention. |
 | 2026-12-13 | Shared CDCL(T) interface | Move the common protocol out of EUF and measure the resulting dependency cycle. |
 | 2026-12-12 | Nested array scaling | Measure insertion and typed admission through depth 16,384 and verify the shared solver feature scan. |

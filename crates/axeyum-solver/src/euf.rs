@@ -696,7 +696,7 @@ pub fn check_qf_ufbv_lazy_with_pair_bound<B: SolverBackend>(
     // refinement count, as before.
     let deadline = config.timeout.and_then(|t| Instant::now().checked_add(t));
     let mut encoded_uninterpreted_sorts = false;
-    let result = check_with_function_consistency(arena, assertions, |a, asserts| {
+    let result = check_with_function_consistency(arena, assertions, deadline, |a, asserts| {
         let round_config = match deadline {
             Some(d) => {
                 let now = Instant::now();
@@ -864,20 +864,20 @@ pub fn check_with_uf_arithmetic_lazy(
     let mut incremental_arith: Option<IncrementalArithDpll> = None;
     let mut incremental_assertions = 0usize;
     let mut reusable_arith_lemmas = ReusableArithLemmas::default();
-    check_with_function_consistency(arena, assertions, |a, asserts| {
-        if let Some(d) = deadline {
-            let now = Instant::now();
-            if now >= d {
-                return Ok(CheckResult::Unknown(UnknownReason {
+    check_with_function_consistency(arena, assertions, deadline, |a, asserts| {
+        if deadline.is_some() {
+            let timeout = || {
+                Ok(CheckResult::Unknown(UnknownReason {
                     kind: UnknownKind::Timeout,
                     detail: "lazy UF+arithmetic exhausted the configured timeout before \
                              converging"
                         .to_string(),
-                }));
-            }
-            // Give this round only the remaining budget, so the aggregate loop stays
-            // within `config.timeout`.
-            let round_config = config.clone().with_timeout(d - now);
+                }))
+            };
+            let Some(round_config) = crate::auto::config_with_remaining_timeout(config, deadline)
+            else {
+                return timeout();
+            };
             let incremental = {
                 let _phase = crate::phase_breadcrumb::enter("euf:round-incremental-arith");
                 check_with_incremental_arith(
@@ -891,6 +891,11 @@ pub fn check_with_uf_arithmetic_lazy(
             match incremental {
                 Ok(result) => Ok(result),
                 Err(SolverError::Unsupported(_)) => {
+                    let Some(round_config) =
+                        crate::auto::config_with_remaining_timeout(config, deadline)
+                    else {
+                        return timeout();
+                    };
                     let reusing = {
                         let _phase = crate::phase_breadcrumb::enter("euf:round-arith-dpll");
                         check_with_arith_dpll_reusing_lemmas(
@@ -903,6 +908,11 @@ pub fn check_with_uf_arithmetic_lazy(
                     match reusing {
                         Ok(result) => Ok(result),
                         Err(SolverError::Unsupported(_)) => {
+                            let Some(round_config) =
+                                crate::auto::config_with_remaining_timeout(config, deadline)
+                            else {
+                                return timeout();
+                            };
                             let _phase = crate::phase_breadcrumb::enter("euf:round-check-auto");
                             crate::check_auto(a, asserts, &round_config)
                         }
@@ -994,12 +1004,19 @@ fn check_with_incremental_arith(
 fn check_with_function_consistency<F>(
     arena: &mut TermArena,
     assertions: &[TermId],
+    deadline: Option<Instant>,
     mut solve: F,
 ) -> Result<CheckResult, SolverError>
 where
     F: FnMut(&mut TermArena, &[TermId]) -> Result<CheckResult, SolverError>,
 {
     let _phase = crate::phase_breadcrumb::enter("euf:fc-loop");
+    let expired = || deadline.is_some_and(|deadline| Instant::now() >= deadline);
+    if expired() {
+        return Ok(CheckResult::Unknown(UnknownReason::interrupted(
+            "lazy UF deadline expired before function abstraction",
+        )));
+    }
     let elim = {
         let _phase = crate::phase_breadcrumb::enter("euf:fc-abstract");
         abstract_functions(arena, assertions).map_err(map_elim_error)?
@@ -1032,6 +1049,12 @@ where
     // Index pairs whose congruence lemma has already been asserted; bounds the
     // loop and prevents re-adding the same lemma.
     let mut added: HashSet<(usize, usize)> = HashSet::new();
+    if expired() {
+        note_fc_exit("unknown", &stats);
+        return Ok(CheckResult::Unknown(stats.wrap_unknown(
+            &UnknownReason::interrupted("lazy UF deadline expired before congruence pre-seeding"),
+        )));
+    }
     let preseeded = {
         let _phase = crate::phase_breadcrumb::enter("euf:fc-preseed");
         preseed_function_consistency_lemmas(
@@ -1047,6 +1070,12 @@ where
     stats.lemmas_added += preseeded;
 
     loop {
+        if expired() {
+            note_fc_exit("unknown", &stats);
+            return Ok(CheckResult::Unknown(stats.wrap_unknown(
+                &UnknownReason::interrupted("lazy UF deadline expired before a refinement round"),
+            )));
+        }
         stats.solve_rounds += 1;
         let round = {
             let _phase = crate::phase_breadcrumb::enter("euf:fc-round-solve");
@@ -1073,9 +1102,21 @@ where
         let mut equal_arg_lemmas: Vec<(usize, usize)> = Vec::new();
         let mut violated_lemmas: Vec<(usize, usize)> = Vec::new();
         let pair_scan = crate::phase_breadcrumb::enter("euf:fc-pair-scan");
+        let mut pairs_visited = 0usize;
         for (_func, members) in &groups {
             for a in 0..members.len() {
                 for b in (a + 1)..members.len() {
+                    if deadline.is_some() {
+                        pairs_visited += 1;
+                        if pairs_visited.is_multiple_of(1024) && expired() {
+                            note_fc_exit("unknown", &stats);
+                            return Ok(CheckResult::Unknown(stats.wrap_unknown(
+                                &UnknownReason::interrupted(
+                                    "lazy UF deadline expired during pair scanning",
+                                ),
+                            )));
+                        }
+                    }
                     let i = members[a];
                     let j = members[b];
                     let (_fi, args_i, fresh_i) = &applications[i];
@@ -1100,6 +1141,14 @@ where
         }
 
         drop(pair_scan);
+        if expired() {
+            note_fc_exit("unknown", &stats);
+            return Ok(CheckResult::Unknown(stats.wrap_unknown(
+                &UnknownReason::interrupted(
+                    "lazy UF deadline expired before congruence refinement",
+                ),
+            )));
+        }
         let new_lemmas = {
             let _phase = crate::phase_breadcrumb::enter("euf:fc-candidates");
             candidate_function_consistency_lemmas(
@@ -2800,13 +2849,14 @@ mod tests {
         let fb = arena.apply(f, &[b]).unwrap();
         let assertion = arena.eq(fa, fb).unwrap();
 
-        let result = super::check_with_function_consistency(&mut arena, &[assertion], |_a, _q| {
-            Ok(CheckResult::Unknown(UnknownReason {
-                kind: UnknownKind::ResourceLimit,
-                detail: "inner timeout".to_string(),
-            }))
-        })
-        .unwrap();
+        let result =
+            super::check_with_function_consistency(&mut arena, &[assertion], None, |_a, _q| {
+                Ok(CheckResult::Unknown(UnknownReason {
+                    kind: UnknownKind::ResourceLimit,
+                    detail: "inner timeout".to_string(),
+                }))
+            })
+            .unwrap();
 
         let CheckResult::Unknown(reason) = result else {
             panic!("expected wrapped unknown, got {result:?}");
@@ -2837,13 +2887,14 @@ mod tests {
         let x_ge_zero = arena.int_ge(x, zero).unwrap();
         let assertions = [same_result, x_le_zero, x_ge_zero];
 
-        let result = super::check_with_function_consistency(&mut arena, &assertions, |_a, _q| {
-            Ok(CheckResult::Unknown(UnknownReason {
-                kind: UnknownKind::ResourceLimit,
-                detail: "inner timeout".to_string(),
-            }))
-        })
-        .unwrap();
+        let result =
+            super::check_with_function_consistency(&mut arena, &assertions, None, |_a, _q| {
+                Ok(CheckResult::Unknown(UnknownReason {
+                    kind: UnknownKind::ResourceLimit,
+                    detail: "inner timeout".to_string(),
+                }))
+            })
+            .unwrap();
 
         let CheckResult::Unknown(reason) = result else {
             panic!("expected wrapped unknown, got {result:?}");
@@ -2875,13 +2926,14 @@ mod tests {
         let affine_ge = arena.int_ge(x_minus_y, minus_three).unwrap();
         let assertions = [same_result, y_le_five, y_ge_five, affine_le, affine_ge];
 
-        let result = super::check_with_function_consistency(&mut arena, &assertions, |_a, _q| {
-            Ok(CheckResult::Unknown(UnknownReason {
-                kind: UnknownKind::ResourceLimit,
-                detail: "inner timeout".to_string(),
-            }))
-        })
-        .unwrap();
+        let result =
+            super::check_with_function_consistency(&mut arena, &assertions, None, |_a, _q| {
+                Ok(CheckResult::Unknown(UnknownReason {
+                    kind: UnknownKind::ResourceLimit,
+                    detail: "inner timeout".to_string(),
+                }))
+            })
+            .unwrap();
 
         let CheckResult::Unknown(reason) = result else {
             panic!("expected wrapped unknown, got {result:?}");
@@ -2912,13 +2964,14 @@ mod tests {
         let affine_le = arena.int_le(x_minus_y, minus_three).unwrap();
         let assertions = [same_result, y_le_five, y_ge_five, affine_le];
 
-        let result = super::check_with_function_consistency(&mut arena, &assertions, |_a, _q| {
-            Ok(CheckResult::Unknown(UnknownReason {
-                kind: UnknownKind::ResourceLimit,
-                detail: "inner timeout".to_string(),
-            }))
-        })
-        .unwrap();
+        let result =
+            super::check_with_function_consistency(&mut arena, &assertions, None, |_a, _q| {
+                Ok(CheckResult::Unknown(UnknownReason {
+                    kind: UnknownKind::ResourceLimit,
+                    detail: "inner timeout".to_string(),
+                }))
+            })
+            .unwrap();
 
         let CheckResult::Unknown(reason) = result else {
             panic!("expected wrapped unknown, got {result:?}");
@@ -2952,36 +3005,37 @@ mod tests {
         let assertion = arena.and(first_pair, second_pair).unwrap();
 
         let mut calls = 0usize;
-        let result = super::check_with_function_consistency(&mut arena, &[assertion], |a, _q| {
-            calls += 1;
-            if calls == 1 {
-                let mut model = Model::new();
-                model.set(a_sym, Value::Bv { width: 2, value: 0 });
-                model.set(b_sym, Value::Bv { width: 2, value: 0 });
-                model.set(c_sym, Value::Bv { width: 2, value: 1 });
-                model.set(d_sym, Value::Bv { width: 2, value: 1 });
+        let result =
+            super::check_with_function_consistency(&mut arena, &[assertion], None, |a, _q| {
+                calls += 1;
+                if calls == 1 {
+                    let mut model = Model::new();
+                    model.set(a_sym, Value::Bv { width: 2, value: 0 });
+                    model.set(b_sym, Value::Bv { width: 2, value: 0 });
+                    model.set(c_sym, Value::Bv { width: 2, value: 1 });
+                    model.set(d_sym, Value::Bv { width: 2, value: 1 });
 
-                let mut fresh = a
-                    .symbols()
-                    .filter_map(|(symbol, name, sort)| {
-                        (name.starts_with("!fn_app_") && sort == Sort::BitVec(2))
-                            .then_some((name.to_owned(), symbol))
-                    })
-                    .collect::<Vec<_>>();
-                fresh.sort_by(|lhs, rhs| lhs.0.cmp(&rhs.0));
-                assert_eq!(fresh.len(), 4);
-                for ((_, symbol), value) in fresh.into_iter().zip([0, 1, 1, 1]) {
-                    model.set(symbol, Value::Bv { width: 2, value });
+                    let mut fresh = a
+                        .symbols()
+                        .filter_map(|(symbol, name, sort)| {
+                            (name.starts_with("!fn_app_") && sort == Sort::BitVec(2))
+                                .then_some((name.to_owned(), symbol))
+                        })
+                        .collect::<Vec<_>>();
+                    fresh.sort_by(|lhs, rhs| lhs.0.cmp(&rhs.0));
+                    assert_eq!(fresh.len(), 4);
+                    for ((_, symbol), value) in fresh.into_iter().zip([0, 1, 1, 1]) {
+                        model.set(symbol, Value::Bv { width: 2, value });
+                    }
+                    Ok(CheckResult::Sat(model))
+                } else {
+                    Ok(CheckResult::Unknown(UnknownReason {
+                        kind: UnknownKind::ResourceLimit,
+                        detail: "stop after first refinement".to_string(),
+                    }))
                 }
-                Ok(CheckResult::Sat(model))
-            } else {
-                Ok(CheckResult::Unknown(UnknownReason {
-                    kind: UnknownKind::ResourceLimit,
-                    detail: "stop after first refinement".to_string(),
-                }))
-            }
-        })
-        .unwrap();
+            })
+            .unwrap();
 
         let CheckResult::Unknown(reason) = result else {
             panic!("expected wrapped unknown, got {result:?}");
@@ -3011,33 +3065,34 @@ mod tests {
         let assertion = arena.and(dynamic_pair, const_pair).unwrap();
 
         let mut calls = 0usize;
-        let result = super::check_with_function_consistency(&mut arena, &[assertion], |a, _q| {
-            calls += 1;
-            if calls == 1 {
-                let mut model = Model::new();
-                model.set(x_sym, Value::Int(1));
+        let result =
+            super::check_with_function_consistency(&mut arena, &[assertion], None, |a, _q| {
+                calls += 1;
+                if calls == 1 {
+                    let mut model = Model::new();
+                    model.set(x_sym, Value::Int(1));
 
-                let mut fresh = a
-                    .symbols()
-                    .filter_map(|(symbol, name, sort)| {
-                        (name.starts_with("!fn_app_") && sort == Sort::Int)
-                            .then_some((name.to_owned(), symbol))
-                    })
-                    .collect::<Vec<_>>();
-                fresh.sort_by(|lhs, rhs| lhs.0.cmp(&rhs.0));
-                assert_eq!(fresh.len(), 4);
-                for ((_, symbol), value) in fresh.into_iter().zip([0, 7, 1, 7]) {
-                    model.set(symbol, Value::Int(value));
+                    let mut fresh = a
+                        .symbols()
+                        .filter_map(|(symbol, name, sort)| {
+                            (name.starts_with("!fn_app_") && sort == Sort::Int)
+                                .then_some((name.to_owned(), symbol))
+                        })
+                        .collect::<Vec<_>>();
+                    fresh.sort_by(|lhs, rhs| lhs.0.cmp(&rhs.0));
+                    assert_eq!(fresh.len(), 4);
+                    for ((_, symbol), value) in fresh.into_iter().zip([0, 7, 1, 7]) {
+                        model.set(symbol, Value::Int(value));
+                    }
+                    Ok(CheckResult::Sat(model))
+                } else {
+                    Ok(CheckResult::Unknown(UnknownReason {
+                        kind: UnknownKind::ResourceLimit,
+                        detail: "stop after sibling scheduling".to_string(),
+                    }))
                 }
-                Ok(CheckResult::Sat(model))
-            } else {
-                Ok(CheckResult::Unknown(UnknownReason {
-                    kind: UnknownKind::ResourceLimit,
-                    detail: "stop after sibling scheduling".to_string(),
-                }))
-            }
-        })
-        .unwrap();
+            })
+            .unwrap();
 
         let CheckResult::Unknown(reason) = result else {
             panic!("expected wrapped unknown, got {result:?}");
@@ -3337,6 +3392,25 @@ mod tests {
         assertions.push(ne);
         assertions.push(a_eq_b);
         assertions
+    }
+
+    #[test]
+    fn exhausted_lazy_uf_budget_stops_before_the_solver() {
+        let mut arena = TermArena::new();
+        let assertion = arena.bool_const(true);
+        let result = super::check_with_function_consistency(
+            &mut arena,
+            &[assertion],
+            Some(super::Instant::now()),
+            |_, _| panic!("an expired deadline must not start the solver"),
+        )
+        .unwrap();
+        assert!(matches!(
+            result,
+            CheckResult::Unknown(reason)
+                if reason.kind == UnknownKind::Timeout
+                    && reason.detail.contains("before function abstraction")
+        ));
     }
 
     #[test]
