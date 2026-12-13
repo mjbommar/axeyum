@@ -177,3 +177,16 @@ the sum to exceed the content ceiling. The unbounded length abstraction
 uses the sum of the operand abstractions. Bounds on declared operands and
 the source verdict gate continue to apply. User-defined heads and consumers
 that require concatenated contents follow the existing term parser.
+
+### Suffix of a two-part packed sequence
+
+For a builtin two-part concatenation in the suffix position of
+`seq.suffixof`, match the operands against adjacent intervals ending at the
+haystack's actual length. Both intervals may be empty. The matcher grows
+a shared comparison prefix for each interval start and records where the
+left operand can end. This takes quadratic work in the maximum haystack
+length and stores one accumulated predicate per split. It validates all
+three packed operand widths and avoids an intermediate packed sequence.
+The source length abstraction retains the necessary condition that the
+sum of the two suffix lengths is at most the haystack length. The
+declared operand bounds and the existing verdict gate continue to apply.

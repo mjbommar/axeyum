@@ -8621,6 +8621,8 @@ enum Frame<'a> {
     ApplyExactSeqContains { count: usize, needle_start: usize },
     /// Sum the evaluated lengths of a source sequence concatenation.
     ApplySeqConcatLength { count: usize },
+    /// Check a two-part suffix without packing the joined part.
+    ApplySeqConcatSuffix,
     /// Pop the evaluated string operand of `(str.in_re s R)` and encode the
     /// bounded regex match against the regex s-expression `re_expr` (which is
     /// **not** a term and so is compiled, not evaluated, by [`crate::regex`]).
@@ -8798,6 +8800,10 @@ fn parse_term<'a>(
             Frame::ApplySeqConcatLength { count } => {
                 let operands = results.split_off(results.len() - count);
                 results.push(seq_concat_length(arena, seq, lenabs, &operands)?);
+            }
+            Frame::ApplySeqConcatSuffix => {
+                let operands = results.split_off(results.len() - 3);
+                results.push(seq_concat_suffix(arena, seq, lenabs, &operands)?);
             }
             Frame::ApplyInRe { re_expr } => {
                 let s = results
@@ -9236,6 +9242,17 @@ fn queue_list_eval<'a>(
             count: operands.len(),
         });
         frames.extend(operands.iter().rev().map(Frame::Eval));
+    } else if head.atom() == Some("seq.suffixof")
+        && !no_packed_sequences
+        && items.len() == 3
+        && arena.find_function("seq.suffixof").is_none()
+        && let Some([concat, left, right]) = items[1].list()
+        && let Some(name @ ("seq.++" | "seq.concat")) = concat.atom()
+        && !macros.contains_key(name)
+        && arena.find_function(name).is_none()
+    {
+        frames.push(Frame::ApplySeqConcatSuffix);
+        frames.extend([&items[2], right, left].into_iter().map(Frame::Eval));
     } else if let Some(name @ ("seq.contains" | "str.contains")) = head.atom()
         && no_packed_sequences
         && items.len() == 3
@@ -19552,6 +19569,76 @@ fn seq_suffixof(
         any = arena.or(any, matched)?;
     }
     Ok(any)
+}
+
+/// Match the left part ending at each split and the right part running from
+/// that split to the actual end. Each comparison prefix is shared as its
+/// candidate interval grows, so there are at most quadratic many candidates.
+fn seq_concat_suffix(
+    arena: &mut TermArena,
+    seq: &SeqInfo,
+    lenabs: &LenAbs,
+    operands: &[TermId],
+) -> Result<TermId, SmtError> {
+    let (left, right, haystack) = (operands[0], operands[1], operands[2]);
+    let (ew, ml) = seq_max_len(arena, seq, left)?;
+    let (ewr, mr) = seq_max_len(arena, seq, right)?;
+    let (ewh, mh) = seq_max_len(arena, seq, haystack)?;
+    if ew != ewr || ew != ewh {
+        return Err(SmtError::Unsupported(
+            "seq.suffixof of a concatenation requires matching element widths".to_owned(),
+        ));
+    }
+    let left_len = seq_len_field(arena, left, ml)?;
+    let right_len = seq_len_field(arena, right, mr)?;
+    let haystack_len = seq_len_field(arena, haystack, mh)?;
+    let mut left_at_split = vec![arena.bool_const(false); mh as usize + 1];
+    for start in 0..=mh {
+        let mut prefix = arena.bool_const(true);
+        for length in 0..=ml.min(mh - start) {
+            if length != 0 {
+                let offset = length - 1;
+                let a = seq_elem_m(arena, left, offset, ml, ew)?;
+                let b = seq_elem_m(arena, haystack, start + offset, mh, ew)?;
+                let same = arena.eq(a, b)?;
+                prefix = arena.and(prefix, same)?;
+            }
+            let expected = arena.bv_const(len_width(ml), u128::from(length))?;
+            let length_ok = arena.eq(left_len, expected)?;
+            let matches = arena.and(prefix, length_ok)?;
+            let slot = &mut left_at_split[(start + length) as usize];
+            *slot = arena.or(*slot, matches)?;
+        }
+    }
+    let mut result = arena.bool_const(false);
+    for (split, left_matches) in (0..=mh).zip(left_at_split) {
+        let mut prefix = left_matches;
+        for length in 0..=mr.min(mh - split) {
+            if length != 0 {
+                let offset = length - 1;
+                let a = seq_elem_m(arena, right, offset, mr, ew)?;
+                let b = seq_elem_m(arena, haystack, split + offset, mh, ew)?;
+                let same = arena.eq(a, b)?;
+                prefix = arena.and(prefix, same)?;
+            }
+            let expected = arena.bv_const(len_width(mr), u128::from(length))?;
+            let right_ok = arena.eq(right_len, expected)?;
+            let end = arena.bv_const(len_width(mh), u128::from(split + length))?;
+            let end_ok = arena.eq(haystack_len, end)?;
+            let aligned = arena.and(right_ok, end_ok)?;
+            let matches = arena.and(prefix, aligned)?;
+            result = arena.or(result, matches)?;
+        }
+    }
+
+    lenabs.mark_used();
+    let left_len = lenabs.len_expr_seq(arena, left)?;
+    let right_len = lenabs.len_expr_seq(arena, right)?;
+    let haystack_len = lenabs.len_expr_seq(arena, haystack)?;
+    let total = arena.int_add(left_len, right_len)?;
+    let fits = arena.int_le(total, haystack_len)?;
+    lenabs.note_atom_fact(arena, result, fits)?;
+    Ok(result)
 }
 
 /// `(seq.contains x y)` — `y` occurs in `x` as a contiguous sub-sequence. Mirrors
