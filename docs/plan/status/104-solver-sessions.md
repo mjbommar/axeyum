@@ -10,7 +10,7 @@ Finite-set discovery now indexes canonical literals in first-appearance order, c
 
 The pinned release returns false UNSAT for five distinct integer sets after simultaneous let-binding. The direct assertion returns SAT with flat replay. The interim witness estimator now budgets for the local names and gives both forms equal width. Exact operand sorts remain open.
 
-The homogeneous Bool and one-bit BV set fragment now uses exactly two element slots. The exact route recognizes explicit domains with a restricted command and term vocabulary. Full typing, mixed sorts, aliases and wider domains remain open.
+The homogeneous Bool and small BV set fragment now uses exactly the source domain cardinality, up to 128 slots for BV7. The exact route recognizes explicit domains with a restricted command and term vocabulary. Full typing, mixed sorts, aliases and wider domains remain open.
 
 The packed parser now honors the cvc5 sequence length spelling on declared sequences. The original update-equality case reaches the solver and returns unknown. Both satisfiable controls decide, and the same-width bit-vector control is rejected.
 

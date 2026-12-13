@@ -262,6 +262,28 @@ fn two_element_set_domains_have_exact_cardinality_and_distinctness() {
 }
 
 #[test]
+fn four_element_set_domain_has_exact_capacity_and_literal_positions() {
+    let declaration = "(declare-const s (Set (_ BitVec 2)))";
+    assert_sat(
+        "four elements fit",
+        &format!("{declaration} (assert (= (set.card s) 4))"),
+    );
+    assert_unsat(
+        "five elements do not fit",
+        &format!("{declaration} (assert (>= (set.card s) 5))"),
+    );
+    assert_sat(
+        "both literal spellings name the same element",
+        &format!(
+            "{declaration} (assert (and (= s (set.singleton #b01))
+                                             (set.member (_ bv1 2) s)
+                                             (not (set.member #b11 s))))"
+        ),
+    );
+    assert!(parse_script(&format!("{declaration} (assert (set.member #b1 s))")).is_err());
+}
+
+#[test]
 fn boolean_set_width_preserves_both_values_and_rejects_a_wrong_member_sort() {
     let declaration = "(declare-const s (Set Bool))";
     assert_sat(

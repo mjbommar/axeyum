@@ -3550,3 +3550,18 @@ The build stopped in `axeyum-smtlib`. The corrected local candidate
 built the full target and ran the shared suite on both hosts.
 [Hosted failure](https://github.com/mjbommar/axeyum/actions/runs/49094522724/job/151018348515)
 and [local runtime receipt](../evidence/wasm-2026-12-12/solver-clock-runtime-receipt.json).
+
+The [hosted docs run on `0f45ed483`](https://github.com/mjbommar/axeyum/actions/runs/49095958989)
+failed in `scripts.tests.test_lean_u2_native_dependency`. The frozen
+execution authority binds earlier bytes of `scripts/mem-run.sh`,
+which was changed by `b548367ff` to preserve inherited lower hard
+limits. The authority check rejects the drift before the negative
+controls reach their targeted checks. The failed run cannot establish
+Lean U2 authority for the current runner. A new authority receipt
+requires an execution bound to the current runner bytes.
+
+The [hosted CI run on the same commit](https://github.com/mjbommar/axeyum/actions/runs/49095959019)
+passed the wasm32 multi-theory runtime, the micro benchmark, and the
+real Lean kernel and solver-proof cross-check. The overall run still
+had failed jobs, including MSRV and L0 trust closure, whose local
+repair commits were still awaiting publication at this observation.

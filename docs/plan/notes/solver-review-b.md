@@ -1496,3 +1496,13 @@ replay, mixed domains, aliases and wider finite domains remain open.
 
 All 24 full-feature verdict tests, 449 SMT-LIB tests, one doctest and
 strict parser Clippy passed with the exact route enabled.
+
+The same exact encoding now covers homogeneous BV element widths
+one through seven. Each canonical literal indexes the slot for its
+unsigned value. The parser still declines this route if the script
+can construct a non-set bit-vector of the packed set width.
+The BV2 controls require cardinality four to be SAT and cardinality
+five to be UNSAT. Binary and indexed spellings of a named element
+share the same slot, while an element of the wrong width is refused.
+The full-feature verdict suite passed all 25 tests. The SMT-LIB
+suite passed 449 tests and the doctest, and strict parser Clippy passed.

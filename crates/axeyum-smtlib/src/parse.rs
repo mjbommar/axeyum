@@ -6587,15 +6587,16 @@ fn desugar_sets(exprs: &mut [SExpr], deadline: Option<Instant>) -> Result<(), Sm
     // validate the sound-subset conditions.
     let mut bit_index = HashMap::new();
     let has_cardinality = scan_set_ops(exprs, &mut bit_index, deadline)?;
-    if let Some([first, second]) = two_element_set_domain(exprs, deadline)? {
-        if !bit_index.keys().all(|key| key == first || key == second) {
-            return Err(SmtError::Unsupported(
-                "finite-set literal does not belong to the explicit two-element domain".to_owned(),
-            ));
+    if let Some(domain) = small_set_domain(exprs, deadline)? {
+        for (key, position) in &mut bit_index {
+            *position = domain.position(key).ok_or_else(|| {
+                SmtError::Unsupported(
+                    "finite-set literal does not belong to the explicit element domain".to_owned(),
+                )
+            })?;
         }
-        let index = HashMap::from([(first.to_owned(), 0), (second.to_owned(), 1)]);
         for e in exprs {
-            rewrite_set_sexpr(e, 2, &index);
+            rewrite_set_sexpr(e, domain.cardinality(), &bit_index);
         }
         return Ok(());
     }
@@ -6634,24 +6635,58 @@ fn desugar_sets(exprs: &mut [SExpr], deadline: Option<Instant>) -> Result<(), Sm
     Ok(())
 }
 
-/// Recognize homogeneous Bool or BV1 sets in the fragment whose other
-/// expressions cannot have the packed set width. The downstream type checker
-/// then distinguishes set terms from the source Bool, Int and BV1 terms.
-fn two_element_set_domain(
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum SmallSetDomain {
+    Bool,
+    BitVec(u32),
+}
+
+impl SmallSetDomain {
+    fn cardinality(self) -> u32 {
+        match self {
+            Self::Bool => 2,
+            Self::BitVec(width) => 1 << width,
+        }
+    }
+
+    fn position(self, key: &str) -> Option<u32> {
+        match self {
+            Self::Bool => match key {
+                "b:false" => Some(0),
+                "b:true" => Some(1),
+                _ => None,
+            },
+            Self::BitVec(width) => {
+                let (key_width, bits) = key.strip_prefix("bv:")?.split_once(':')?;
+                (key_width.parse::<u32>().ok()? == width)
+                    .then(|| u32::from_str_radix(bits, 2).ok())
+                    .flatten()
+            }
+        }
+    }
+}
+
+/// Recognize homogeneous Boolean or small bit-vector sets in a fragment
+/// whose non-set expressions cannot have the packed set width.
+fn small_set_domain(
     exprs: &[SExpr],
     deadline: Option<Instant>,
-) -> Result<Option<[&'static str; 2]>, SmtError> {
+) -> Result<Option<SmallSetDomain>, SmtError> {
     let mut domain = None;
+    let mut source_bv_width = 0;
     for (index, node) in exprs.iter().flat_map(SExpr::descendants).enumerate() {
         if index.is_multiple_of(4096) {
-            check_deadline(deadline, "two-element set domain scan")?;
+            check_deadline(deadline, "small set domain scan")?;
         }
         let Some(items) = node.list() else {
-            if let Some(atom) = node.atom()
-                && atom.starts_with('#')
-                && !matches!(atom, "#b0" | "#b1")
-            {
-                return Ok(None);
+            if let Some(atom) = node.atom() {
+                let bits = atom.strip_prefix("#b").map(str::len).or_else(|| {
+                    atom.strip_prefix("#x")
+                        .map(|digits| digits.len().saturating_mul(4))
+                });
+                if let Some(bits) = bits {
+                    source_bv_width = source_bv_width.max(u32::try_from(bits).unwrap_or(u32::MAX));
+                }
             }
             continue;
         };
@@ -6660,34 +6695,39 @@ fn two_element_set_domain(
         };
         match head {
             "Set" => {
-                let keys = match items {
-                    [_, element] if element.atom() == Some("Bool") => ["b:false", "b:true"],
-                    [_, element] if is_one_bit_sort(element) => ["bv:1:0", "bv:1:1"],
+                let element_domain = match items {
+                    [_, element] if element.atom() == Some("Bool") => SmallSetDomain::Bool,
+                    [_, element] => match indexed_set_bv_width(element, "BitVec") {
+                        Some(width) if width > 0 && width <= MAX_SET_WIDTH.ilog2() => {
+                            SmallSetDomain::BitVec(width)
+                        }
+                        _ => return Ok(None),
+                    },
                     _ => return Ok(None),
                 };
-                if domain.is_some_and(|previous| previous != keys) {
+                if domain.is_some_and(|previous| previous != element_domain) {
                     return Ok(None);
                 }
-                domain = Some(keys);
+                domain = Some(element_domain);
             }
             "declare-const" => {
-                let Some([_, _, sort]) = node.list() else {
-                    return Ok(None);
-                };
+                let [_, _, sort] = items else { return Ok(None) };
                 if !matches!(sort.atom(), Some("Bool" | "Int"))
-                    && !is_one_bit_sort(sort)
-                    && !sort
-                        .list()
-                        .is_some_and(|s| matches!(s, [head, _] if head.atom() == Some("Set")))
+                    && indexed_set_bv_width(sort, "BitVec").is_none()
+                    && !matches!(sort.list(), Some([head, _]) if head.atom() == Some("Set"))
                 {
                     return Ok(None);
                 }
             }
             "as" if matches!(items, [_, name, sort] if name.atom() == Some("set.empty")
                 && matches!(sort.list(), Some([head, _]) if head.atom() == Some("Set"))) => {}
-            "_" if is_one_bit_sort(node)
-                || matches!(items, [_, value, width]
-                    if matches!(value.atom(), Some("bv0" | "bv1")) && width.atom() == Some("1")) => {
+            "_" => {
+                let Some(width) = indexed_set_bv_width(node, "BitVec")
+                    .or_else(|| indexed_set_bv_width(node, "bv"))
+                else {
+                    return Ok(None);
+                };
+                source_bv_width = source_bv_width.max(width);
             }
             "set-logic" | "assert" | "check-sat" | "push" | "pop" | "reset"
             | "reset-assertions" | "and" | "or" | "xor" | "not" | "=>" | "ite" | "="
@@ -6697,12 +6737,25 @@ fn two_element_set_domain(
             _ => return Ok(None),
         }
     }
-    Ok(domain)
+    Ok(domain.filter(|domain| source_bv_width < domain.cardinality()))
 }
 
-fn is_one_bit_sort(expr: &SExpr) -> bool {
-    matches!(expr.list(), Some([head, name, width]) if head.atom() == Some("_")
-        && name.atom() == Some("BitVec") && width.atom() == Some("1"))
+fn indexed_set_bv_width(expr: &SExpr, head: &str) -> Option<u32> {
+    let [marker, name, width] = expr.list()? else {
+        return None;
+    };
+    let name = name.atom()?;
+    let matches = if head == "BitVec" {
+        name == head
+    } else {
+        name.strip_prefix("bv").is_some_and(|value| {
+            !value.is_empty() && value.bytes().all(|digit| digit.is_ascii_digit())
+        })
+    };
+    if marker.atom()? != "_" || !matches {
+        return None;
+    }
+    width.atom()?.parse().ok()
 }
 
 /// Whether this node mentions the `Set` sort head or a `set.*` operator.
