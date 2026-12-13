@@ -341,6 +341,8 @@ The evidence join checks each observed trust ID against the registry at the pinn
 
 The paired sweep can record source replay for a retained length-route model, including long strings and integer bindings. Wrong values fail replay and ill-typed bindings are unavailable.
 
+Supported length-route SAT evidence now carries the original query and symbol mapping. The text evidence checker binds the certificate to retained or fresh source premises and evaluates the current model.
+
 **Rules-as-code (`WIP`, rules-as-code, 2026-11-09).** 18 U.S.C. § 1030 is lifted
 from GovInfo (`scripts/uscode_lift.py`: 104 provisions, 49 resolved reference
 targets) and compiled through the provision-keyed rule IR (`scripts/rules_ir.py`:

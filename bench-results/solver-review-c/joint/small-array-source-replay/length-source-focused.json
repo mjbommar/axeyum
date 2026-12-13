@@ -1,0 +1,710 @@
+[
+  {
+    "binary_sha256": "a4bef9df4be4404c1259ea26b7194c8bcd0411c02b2d11fa2191d84ba25558b7",
+    "category": "sat-source-word-passed",
+    "name": "length-lia",
+    "revision": "b3d680cbe7f3be8a6a10b066b77730b1ee452863",
+    "rows": [
+      {
+        "attribution": false,
+        "block": 0,
+        "decider_verdict": null,
+        "flat_model_replay": "unavailable",
+        "index": 0,
+        "path": "/tmp/axe-extra-route-controls/length-lia.smt2",
+        "reason": null,
+        "replay_ns": null,
+        "sha256": "e690d9dae590f2c0c51889c6a04c946409f457a42c44cbd5621091d7b0757caf",
+        "solve_ns": 5832931,
+        "source_word_replay": "passed",
+        "source_word_replay_ns": 9919,
+        "timeout_ms": 3000,
+        "trace": null,
+        "verdict": "sat"
+      },
+      {
+        "attribution": true,
+        "block": 0,
+        "decider_verdict": "sat",
+        "flat_model_replay": "unavailable",
+        "index": 1,
+        "path": "/tmp/axe-extra-route-controls/length-lia.smt2",
+        "reason": null,
+        "replay_ns": null,
+        "sha256": "e690d9dae590f2c0c51889c6a04c946409f457a42c44cbd5621091d7b0757caf",
+        "solve_ns": 5442569,
+        "source_word_replay": "passed",
+        "source_word_replay_ns": 10685,
+        "timeout_ms": 3000,
+        "trace": {
+          "attempts": [
+            {
+              "detail": "string_bound=12",
+              "elapsed_ns": 100240,
+              "outcome": "probe",
+              "route": "fd:parse"
+            },
+            {
+              "detail": "fragment {int}",
+              "elapsed_ns": 17676,
+              "outcome": "probe",
+              "route": "probe"
+            },
+            {
+              "detail": "normalized to k\u00b7m = c, but no asserted bound puts a factor of m outside the divisors of c/k",
+              "elapsed_ns": 6717,
+              "kind": "incomplete",
+              "outcome": "declined",
+              "reason": "incomplete",
+              "route": "cas-int-units"
+            },
+            {
+              "elapsed_ns": 617782,
+              "outcome": "declined",
+              "reason": "not-applicable",
+              "route": "dl-online"
+            },
+            {
+              "detail": "residual Unsat only, source decision unavailable",
+              "elapsed_ns": 3311182,
+              "outcome": "probe",
+              "route": "bv2nat-blast"
+            },
+            {
+              "detail": "fragment {int}",
+              "elapsed_ns": 6556,
+              "outcome": "probe",
+              "route": "probe"
+            },
+            {
+              "detail": "normalized to k\u00b7m = c, but no asserted bound puts a factor of m outside the divisors of c/k",
+              "elapsed_ns": 15764,
+              "kind": "incomplete",
+              "outcome": "declined",
+              "reason": "incomplete",
+              "route": "cas-int-units"
+            },
+            {
+              "detail": "residual Sat only, source decision unavailable",
+              "elapsed_ns": 27952,
+              "outcome": "probe",
+              "route": "int-box-eval"
+            },
+            {
+              "detail": "fragment {int}",
+              "elapsed_ns": 1547,
+              "outcome": "probe",
+              "route": "probe"
+            },
+            {
+              "detail": "normalized to k\u00b7m = c, but no asserted bound puts a factor of m outside the divisors of c/k",
+              "elapsed_ns": 1832,
+              "kind": "incomplete",
+              "outcome": "declined",
+              "reason": "incomplete",
+              "route": "cas-int-units"
+            },
+            {
+              "detail": "residual Sat only, source decision unavailable",
+              "elapsed_ns": 4381,
+              "outcome": "probe",
+              "route": "int-box-eval"
+            },
+            {
+              "detail": "fragment {int}",
+              "elapsed_ns": 17002,
+              "outcome": "probe",
+              "route": "probe"
+            },
+            {
+              "detail": "normalized to k\u00b7m = c, but no asserted bound puts a factor of m outside the divisors of c/k",
+              "elapsed_ns": 4391,
+              "kind": "incomplete",
+              "outcome": "declined",
+              "reason": "incomplete",
+              "route": "cas-int-units"
+            },
+            {
+              "elapsed_ns": 625691,
+              "outcome": "declined",
+              "reason": "not-applicable",
+              "route": "dl-online"
+            },
+            {
+              "detail": "residual Sat only, source decision unavailable",
+              "elapsed_ns": 335334,
+              "outcome": "probe",
+              "route": "qf-bv"
+            },
+            {
+              "detail": "fragment {int}",
+              "elapsed_ns": 19004,
+              "outcome": "probe",
+              "route": "probe"
+            },
+            {
+              "detail": "normalized to k\u00b7m = c, but no asserted bound puts a factor of m outside the divisors of c/k",
+              "elapsed_ns": 7290,
+              "kind": "incomplete",
+              "outcome": "declined",
+              "reason": "incomplete",
+              "route": "cas-int-units"
+            },
+            {
+              "detail": "residual Unsat only, source decision unavailable",
+              "elapsed_ns": 15308,
+              "outcome": "probe",
+              "route": "int-box-eval"
+            },
+            {
+              "detail": "bounded-string unsat is an encoding-bound artifact: the                                  recorded length facts force a length past the bound                                  (P2.7 A.2 bite detector)",
+              "elapsed_ns": 7399,
+              "kind": "incomplete",
+              "outcome": "declined",
+              "reason": "incomplete",
+              "route": "fd:string-gate"
+            },
+            {
+              "elapsed_ns": 153733,
+              "outcome": "decided",
+              "route": "fd:length-lia",
+              "verdict": "sat"
+            }
+          ],
+          "features": "Int|BvOrFloat",
+          "partial": false,
+          "schema_version": 3
+        },
+        "verdict": "sat"
+      },
+      {
+        "attribution": true,
+        "block": 0,
+        "decider_verdict": "sat",
+        "flat_model_replay": "unavailable",
+        "index": 2,
+        "path": "/tmp/axe-extra-route-controls/length-lia.smt2",
+        "reason": null,
+        "replay_ns": null,
+        "sha256": "e690d9dae590f2c0c51889c6a04c946409f457a42c44cbd5621091d7b0757caf",
+        "solve_ns": 5549981,
+        "source_word_replay": "passed",
+        "source_word_replay_ns": 9226,
+        "timeout_ms": 3000,
+        "trace": {
+          "attempts": [
+            {
+              "detail": "string_bound=12",
+              "elapsed_ns": 97661,
+              "outcome": "probe",
+              "route": "fd:parse"
+            },
+            {
+              "detail": "fragment {int}",
+              "elapsed_ns": 17660,
+              "outcome": "probe",
+              "route": "probe"
+            },
+            {
+              "detail": "normalized to k\u00b7m = c, but no asserted bound puts a factor of m outside the divisors of c/k",
+              "elapsed_ns": 5947,
+              "kind": "incomplete",
+              "outcome": "declined",
+              "reason": "incomplete",
+              "route": "cas-int-units"
+            },
+            {
+              "elapsed_ns": 617941,
+              "outcome": "declined",
+              "reason": "not-applicable",
+              "route": "dl-online"
+            },
+            {
+              "detail": "residual Unsat only, source decision unavailable",
+              "elapsed_ns": 329417,
+              "outcome": "probe",
+              "route": "bv2nat-blast"
+            },
+            {
+              "detail": "fragment {int}",
+              "elapsed_ns": 2334,
+              "outcome": "probe",
+              "route": "probe"
+            },
+            {
+              "detail": "normalized to k\u00b7m = c, but no asserted bound puts a factor of m outside the divisors of c/k",
+              "elapsed_ns": 4498,
+              "kind": "incomplete",
+              "outcome": "declined",
+              "reason": "incomplete",
+              "route": "cas-int-units"
+            },
+            {
+              "detail": "residual Sat only, source decision unavailable",
+              "elapsed_ns": 14607,
+              "outcome": "probe",
+              "route": "int-box-eval"
+            },
+            {
+              "detail": "fragment {int}",
+              "elapsed_ns": 1531,
+              "outcome": "probe",
+              "route": "probe"
+            },
+            {
+              "detail": "normalized to k\u00b7m = c, but no asserted bound puts a factor of m outside the divisors of c/k",
+              "elapsed_ns": 2013,
+              "kind": "incomplete",
+              "outcome": "declined",
+              "reason": "incomplete",
+              "route": "cas-int-units"
+            },
+            {
+              "detail": "residual Sat only, source decision unavailable",
+              "elapsed_ns": 5277,
+              "outcome": "probe",
+              "route": "int-box-eval"
+            },
+            {
+              "detail": "fragment {int}",
+              "elapsed_ns": 16792,
+              "outcome": "probe",
+              "route": "probe"
+            },
+            {
+              "detail": "normalized to k\u00b7m = c, but no asserted bound puts a factor of m outside the divisors of c/k",
+              "elapsed_ns": 4494,
+              "kind": "incomplete",
+              "outcome": "declined",
+              "reason": "incomplete",
+              "route": "cas-int-units"
+            },
+            {
+              "elapsed_ns": 3715619,
+              "outcome": "declined",
+              "reason": "not-applicable",
+              "route": "dl-online"
+            },
+            {
+              "detail": "residual Sat only, source decision unavailable",
+              "elapsed_ns": 360064,
+              "outcome": "probe",
+              "route": "qf-bv"
+            },
+            {
+              "detail": "fragment {int}",
+              "elapsed_ns": 20414,
+              "outcome": "probe",
+              "route": "probe"
+            },
+            {
+              "detail": "normalized to k\u00b7m = c, but no asserted bound puts a factor of m outside the divisors of c/k",
+              "elapsed_ns": 15381,
+              "kind": "incomplete",
+              "outcome": "declined",
+              "reason": "incomplete",
+              "route": "cas-int-units"
+            },
+            {
+              "detail": "residual Unsat only, source decision unavailable",
+              "elapsed_ns": 21163,
+              "outcome": "probe",
+              "route": "int-box-eval"
+            },
+            {
+              "detail": "bounded-string unsat is an encoding-bound artifact: the                                  recorded length facts force a length past the bound                                  (P2.7 A.2 bite detector)",
+              "elapsed_ns": 3006,
+              "kind": "incomplete",
+              "outcome": "declined",
+              "reason": "incomplete",
+              "route": "fd:string-gate"
+            },
+            {
+              "elapsed_ns": 165440,
+              "outcome": "decided",
+              "route": "fd:length-lia",
+              "verdict": "sat"
+            }
+          ],
+          "features": "Int|BvOrFloat",
+          "partial": false,
+          "schema_version": 3
+        },
+        "verdict": "sat"
+      },
+      {
+        "attribution": false,
+        "block": 0,
+        "decider_verdict": null,
+        "flat_model_replay": "unavailable",
+        "index": 3,
+        "path": "/tmp/axe-extra-route-controls/length-lia.smt2",
+        "reason": null,
+        "replay_ns": null,
+        "sha256": "e690d9dae590f2c0c51889c6a04c946409f457a42c44cbd5621091d7b0757caf",
+        "solve_ns": 5429390,
+        "source_word_replay": "passed",
+        "source_word_replay_ns": 9638,
+        "timeout_ms": 3000,
+        "trace": null,
+        "verdict": "sat"
+      }
+    ],
+    "sha256": "e690d9dae590f2c0c51889c6a04c946409f457a42c44cbd5621091d7b0757caf",
+    "source": "(set-logic QF_SLIA)\n(declare-const x String)\n(assert (= (str.len x) 20))\n(check-sat)\n"
+  },
+  {
+    "binary_sha256": "a4bef9df4be4404c1259ea26b7194c8bcd0411c02b2d11fa2191d84ba25558b7",
+    "category": "sat-source-word-passed",
+    "name": "length-lia-int",
+    "revision": "b3d680cbe7f3be8a6a10b066b77730b1ee452863",
+    "rows": [
+      {
+        "attribution": false,
+        "block": 0,
+        "decider_verdict": null,
+        "flat_model_replay": "unavailable",
+        "index": 0,
+        "path": "/tmp/axe-extra-route-controls/length-lia-int.smt2",
+        "reason": null,
+        "replay_ns": null,
+        "sha256": "4511801af8e7496d11d22c4083b5c272085f63fca94de0c6b7ea5fc487d61976",
+        "solve_ns": 5801611,
+        "source_word_replay": "passed",
+        "source_word_replay_ns": 9635,
+        "timeout_ms": 3000,
+        "trace": null,
+        "verdict": "sat"
+      },
+      {
+        "attribution": true,
+        "block": 0,
+        "decider_verdict": "sat",
+        "flat_model_replay": "unavailable",
+        "index": 1,
+        "path": "/tmp/axe-extra-route-controls/length-lia-int.smt2",
+        "reason": null,
+        "replay_ns": null,
+        "sha256": "4511801af8e7496d11d22c4083b5c272085f63fca94de0c6b7ea5fc487d61976",
+        "solve_ns": 2576452,
+        "source_word_replay": "passed",
+        "source_word_replay_ns": 8673,
+        "timeout_ms": 3000,
+        "trace": {
+          "attempts": [
+            {
+              "detail": "string_bound=12",
+              "elapsed_ns": 139857,
+              "outcome": "probe",
+              "route": "fd:parse"
+            },
+            {
+              "detail": "fragment {int}",
+              "elapsed_ns": 21414,
+              "outcome": "probe",
+              "route": "probe"
+            },
+            {
+              "detail": "normalized to k\u00b7m = c, but no asserted bound puts a factor of m outside the divisors of c/k",
+              "elapsed_ns": 20862,
+              "kind": "incomplete",
+              "outcome": "declined",
+              "reason": "incomplete",
+              "route": "cas-int-units"
+            },
+            {
+              "elapsed_ns": 686900,
+              "outcome": "declined",
+              "reason": "not-applicable",
+              "route": "dl-online"
+            },
+            {
+              "detail": "residual Unsat only, source decision unavailable",
+              "elapsed_ns": 327782,
+              "outcome": "probe",
+              "route": "bv2nat-blast"
+            },
+            {
+              "detail": "fragment {int}",
+              "elapsed_ns": 3564,
+              "outcome": "probe",
+              "route": "probe"
+            },
+            {
+              "detail": "normalized to k\u00b7m = c, but no asserted bound puts a factor of m outside the divisors of c/k",
+              "elapsed_ns": 8415,
+              "kind": "incomplete",
+              "outcome": "declined",
+              "reason": "incomplete",
+              "route": "cas-int-units"
+            },
+            {
+              "detail": "residual Sat only, source decision unavailable",
+              "elapsed_ns": 18754,
+              "outcome": "probe",
+              "route": "int-box-eval"
+            },
+            {
+              "detail": "fragment {int}",
+              "elapsed_ns": 2028,
+              "outcome": "probe",
+              "route": "probe"
+            },
+            {
+              "detail": "normalized to k\u00b7m = c, but no asserted bound puts a factor of m outside the divisors of c/k",
+              "elapsed_ns": 3340,
+              "kind": "incomplete",
+              "outcome": "declined",
+              "reason": "incomplete",
+              "route": "cas-int-units"
+            },
+            {
+              "detail": "residual Sat only, source decision unavailable",
+              "elapsed_ns": 8520,
+              "outcome": "probe",
+              "route": "int-box-eval"
+            },
+            {
+              "detail": "fragment {int}",
+              "elapsed_ns": 18579,
+              "outcome": "probe",
+              "route": "probe"
+            },
+            {
+              "detail": "normalized to k\u00b7m = c, but no asserted bound puts a factor of m outside the divisors of c/k",
+              "elapsed_ns": 5853,
+              "kind": "incomplete",
+              "outcome": "declined",
+              "reason": "incomplete",
+              "route": "cas-int-units"
+            },
+            {
+              "elapsed_ns": 634329,
+              "outcome": "declined",
+              "reason": "not-applicable",
+              "route": "dl-online"
+            },
+            {
+              "detail": "residual Sat only, source decision unavailable",
+              "elapsed_ns": 317859,
+              "outcome": "probe",
+              "route": "qf-bv"
+            },
+            {
+              "detail": "fragment {int}",
+              "elapsed_ns": 19909,
+              "outcome": "probe",
+              "route": "probe"
+            },
+            {
+              "detail": "normalized to k\u00b7m = c, but no asserted bound puts a factor of m outside the divisors of c/k",
+              "elapsed_ns": 7838,
+              "kind": "incomplete",
+              "outcome": "declined",
+              "reason": "incomplete",
+              "route": "cas-int-units"
+            },
+            {
+              "detail": "residual Unsat only, source decision unavailable",
+              "elapsed_ns": 16407,
+              "outcome": "probe",
+              "route": "int-box-eval"
+            },
+            {
+              "detail": "bounded-string unsat is an encoding-bound artifact: the                                  recorded length facts force a length past the bound                                  (P2.7 A.2 bite detector)",
+              "elapsed_ns": 2679,
+              "kind": "incomplete",
+              "outcome": "declined",
+              "reason": "incomplete",
+              "route": "fd:string-gate"
+            },
+            {
+              "elapsed_ns": 173161,
+              "outcome": "decided",
+              "route": "fd:length-lia",
+              "verdict": "sat"
+            }
+          ],
+          "features": "Int|BvOrFloat",
+          "partial": false,
+          "schema_version": 3
+        },
+        "verdict": "sat"
+      },
+      {
+        "attribution": true,
+        "block": 0,
+        "decider_verdict": "sat",
+        "flat_model_replay": "unavailable",
+        "index": 2,
+        "path": "/tmp/axe-extra-route-controls/length-lia-int.smt2",
+        "reason": null,
+        "replay_ns": null,
+        "sha256": "4511801af8e7496d11d22c4083b5c272085f63fca94de0c6b7ea5fc487d61976",
+        "solve_ns": 5736709,
+        "source_word_replay": "passed",
+        "source_word_replay_ns": 9037,
+        "timeout_ms": 3000,
+        "trace": {
+          "attempts": [
+            {
+              "detail": "string_bound=12",
+              "elapsed_ns": 98291,
+              "outcome": "probe",
+              "route": "fd:parse"
+            },
+            {
+              "detail": "fragment {int}",
+              "elapsed_ns": 18663,
+              "outcome": "probe",
+              "route": "probe"
+            },
+            {
+              "detail": "normalized to k\u00b7m = c, but no asserted bound puts a factor of m outside the divisors of c/k",
+              "elapsed_ns": 9066,
+              "kind": "incomplete",
+              "outcome": "declined",
+              "reason": "incomplete",
+              "route": "cas-int-units"
+            },
+            {
+              "elapsed_ns": 663438,
+              "outcome": "declined",
+              "reason": "not-applicable",
+              "route": "dl-online"
+            },
+            {
+              "detail": "residual Unsat only, source decision unavailable",
+              "elapsed_ns": 299304,
+              "outcome": "probe",
+              "route": "bv2nat-blast"
+            },
+            {
+              "detail": "fragment {int}",
+              "elapsed_ns": 3130,
+              "outcome": "probe",
+              "route": "probe"
+            },
+            {
+              "detail": "normalized to k\u00b7m = c, but no asserted bound puts a factor of m outside the divisors of c/k",
+              "elapsed_ns": 6618,
+              "kind": "incomplete",
+              "outcome": "declined",
+              "reason": "incomplete",
+              "route": "cas-int-units"
+            },
+            {
+              "detail": "residual Sat only, source decision unavailable",
+              "elapsed_ns": 16276,
+              "outcome": "probe",
+              "route": "int-box-eval"
+            },
+            {
+              "detail": "fragment {int}",
+              "elapsed_ns": 2144,
+              "outcome": "probe",
+              "route": "probe"
+            },
+            {
+              "detail": "normalized to k\u00b7m = c, but no asserted bound puts a factor of m outside the divisors of c/k",
+              "elapsed_ns": 3246,
+              "kind": "incomplete",
+              "outcome": "declined",
+              "reason": "incomplete",
+              "route": "cas-int-units"
+            },
+            {
+              "detail": "residual Sat only, source decision unavailable",
+              "elapsed_ns": 8667,
+              "outcome": "probe",
+              "route": "int-box-eval"
+            },
+            {
+              "detail": "fragment {int}",
+              "elapsed_ns": 18230,
+              "outcome": "probe",
+              "route": "probe"
+            },
+            {
+              "detail": "normalized to k\u00b7m = c, but no asserted bound puts a factor of m outside the divisors of c/k",
+              "elapsed_ns": 3041224,
+              "kind": "incomplete",
+              "outcome": "declined",
+              "reason": "incomplete",
+              "route": "cas-int-units"
+            },
+            {
+              "elapsed_ns": 751859,
+              "outcome": "declined",
+              "reason": "not-applicable",
+              "route": "dl-online"
+            },
+            {
+              "detail": "residual Sat only, source decision unavailable",
+              "elapsed_ns": 404618,
+              "outcome": "probe",
+              "route": "qf-bv"
+            },
+            {
+              "detail": "fragment {int}",
+              "elapsed_ns": 21564,
+              "outcome": "probe",
+              "route": "probe"
+            },
+            {
+              "detail": "normalized to k\u00b7m = c, but no asserted bound puts a factor of m outside the divisors of c/k",
+              "elapsed_ns": 12130,
+              "kind": "incomplete",
+              "outcome": "declined",
+              "reason": "incomplete",
+              "route": "cas-int-units"
+            },
+            {
+              "detail": "residual Unsat only, source decision unavailable",
+              "elapsed_ns": 21162,
+              "outcome": "probe",
+              "route": "int-box-eval"
+            },
+            {
+              "detail": "bounded-string unsat is an encoding-bound artifact: the                                  recorded length facts force a length past the bound                                  (P2.7 A.2 bite detector)",
+              "elapsed_ns": 3825,
+              "kind": "incomplete",
+              "outcome": "declined",
+              "reason": "incomplete",
+              "route": "fd:string-gate"
+            },
+            {
+              "elapsed_ns": 200845,
+              "outcome": "decided",
+              "route": "fd:length-lia",
+              "verdict": "sat"
+            }
+          ],
+          "features": "Int|BvOrFloat",
+          "partial": false,
+          "schema_version": 3
+        },
+        "verdict": "sat"
+      },
+      {
+        "attribution": false,
+        "block": 0,
+        "decider_verdict": null,
+        "flat_model_replay": "unavailable",
+        "index": 3,
+        "path": "/tmp/axe-extra-route-controls/length-lia-int.smt2",
+        "reason": null,
+        "replay_ns": null,
+        "sha256": "4511801af8e7496d11d22c4083b5c272085f63fca94de0c6b7ea5fc487d61976",
+        "solve_ns": 2478147,
+        "source_word_replay": "passed",
+        "source_word_replay_ns": 8065,
+        "timeout_ms": 3000,
+        "trace": null,
+        "verdict": "sat"
+      }
+    ],
+    "sha256": "4511801af8e7496d11d22c4083b5c272085f63fca94de0c6b7ea5fc487d61976",
+    "source": "(set-logic QF_SLIA)\n(declare-const x String)\n(declare-const n Int)\n(assert (= n 19))\n(assert (= (str.len x) (+ n 1)))\n(check-sat)\n"
+  }
+]

@@ -2038,6 +2038,22 @@ impl SourceStringSatProblem {
         Some(valid)
     }
 
+    /// Whether the other parse retains the same assertions and declarations
+    /// for source replay. Local arena symbol IDs can differ between parses.
+    pub fn same_source_subject(&self, other: &Self) -> bool {
+        self.assertions == other.assertions
+            && self
+                .strings
+                .iter()
+                .map(|var| &var.name)
+                .eq(other.strings.iter().map(|var| &var.name))
+            && self
+                .integers
+                .iter()
+                .map(|var| &var.name)
+                .eq(other.integers.iter().map(|var| &var.name))
+    }
+
     /// The original integer bindings expected by this source problem.
     pub fn integer_symbols(&self) -> impl Iterator<Item = SymbolId> + '_ {
         self.integers.iter().map(|var| var.symbol)

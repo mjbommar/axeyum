@@ -1405,6 +1405,27 @@ pub struct SmtLibOutcome {
     pub expected_status: Option<String>,
 }
 
+pub(crate) fn length_model_witness(
+    model: &Model,
+    problem: &axeyum_smtlib::SourceStringSatProblem,
+    bindings: &[(SymbolId, SymbolId)],
+) -> Option<axeyum_smtlib::SourceStringWitness> {
+    let strings = bindings.iter().map(|&(source, model_symbol)| {
+        Some((source, SmtLibSolved::checked_word(model.get_ref(model_symbol)?)?))
+    }).collect::<Option<Vec<_>>>()?;
+    let mut integers = Vec::new();
+    for symbol in problem.integer_symbols() {
+        if integers.len() >= 32 {
+            return None;
+        }
+        let Value::Int(value) = model.get_ref(symbol)? else {
+            return None;
+        };
+        integers.push((symbol, *value));
+    }
+    Some(axeyum_smtlib::SourceStringWitness { strings, integers })
+}
+
 /// A Rust-facing result for SMT-LIB `(get-model)`.
 ///
 /// Constants and functions are reported in user declaration order. Values are
@@ -1484,32 +1505,28 @@ impl SmtLibSolved {
     /// Keeping the witness and source expressions is sufficient for replay.
     #[must_use]
     pub fn source_length_witness(&self) -> Option<axeyum_smtlib::SourceStringWitness> {
-        if self.model.is_some() || self.script.length_skeleton.is_empty() {
-            return None;
-        }
         let CheckResult::Sat(model) = &self.outcome.result else {
             return None;
         };
         let problem = self.script.source_string_sat_problem.as_ref()?;
-        let mut strings = Vec::new();
+        let strings = self.source_length_bindings()?;
+        length_model_witness(model, problem, &strings)
+    }
+
+    pub(crate) fn source_length_bindings(&self) -> Option<Vec<(SymbolId, SymbolId)>> {
+        if self.model.is_some() || self.script.length_skeleton.is_empty() {
+            return None;
+        }
+        let problem = self.script.source_string_sat_problem.as_ref()?;
+        let mut bindings = Vec::new();
         for (name, source_symbol) in problem.string_variables() {
-            if strings.len() >= 32 {
+            if bindings.len() >= 32 {
                 return None;
             }
             let symbol = self.script.arena.find_internal_symbol(&format!("!weq!{name}"))?;
-            strings.push((source_symbol, Self::checked_word(model.get_ref(symbol)?)?));
+            bindings.push((source_symbol, symbol));
         }
-        let mut integers = Vec::new();
-        for symbol in problem.integer_symbols() {
-            if integers.len() >= 32 {
-                return None;
-            }
-            let Value::Int(value) = model.get_ref(symbol)? else {
-                return None;
-            };
-            integers.push((symbol, *value));
-        }
-        Some(axeyum_smtlib::SourceStringWitness { strings, integers })
+        Some(bindings)
     }
 
     /// Recover the exact word assignments used by [`Self::replay_source_words`].

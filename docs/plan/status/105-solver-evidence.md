@@ -48,6 +48,8 @@ The evidence join checks each observed trust ID against the registry at the pinn
 
 The paired sweep can record source replay for a retained length-route model, including long strings and integer bindings. Wrong values fail replay and ill-typed bindings are unavailable.
 
+Supported length-route SAT evidence now carries the original query and symbol mapping. The text evidence checker binds the certificate to retained or fresh source premises and evaluates the current model.
+
 <!-- plan-section: landed-changes -->
 | 2026-12-13 | Source-only proof availability | Preserve verified source evidence and report absence through the Alethe API. |
 | 2026-12-13 | Nested suffix source evidence | Check the source premises and reject incompatible or missing lengths. |

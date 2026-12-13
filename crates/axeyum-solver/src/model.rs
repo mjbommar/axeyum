@@ -17,11 +17,13 @@ use axeyum_ir::{
 use crate::quant_sat_certificates::{
     QuantifiedBoolModelSatCertificate, QuantifiedBvModelSatCertificate,
     QuantifiedGuardSatCertificate, QuantifiedSkolemSatCertificate, QuantifiedUfModelSatCertificate,
+    SourceLengthSatCertificate,
 };
 
 #[cfg(feature = "full")]
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-struct QuantifiedSatCertificates {
+struct SatCertificates {
+    source_length: Option<Box<SourceLengthSatCertificate>>,
     skolem: Vec<QuantifiedSkolemSatCertificate>,
     bool_model: Vec<QuantifiedBoolModelSatCertificate>,
     guard: Vec<QuantifiedGuardSatCertificate>,
@@ -76,16 +78,31 @@ pub struct Model {
     /// fails closed otherwise). Kept sorted by [`SortId`] for deterministic
     /// iteration.
     uninterpreted_cardinalities: Vec<(SortId, u32)>,
-    /// Lazily allocated checked quantified certificates, grouped behind one
+    /// Lazily allocated SAT certificates, grouped behind one
     /// pointer so adding a certificate family does not inflate every model.
     #[cfg(feature = "full")]
-    quantified: Option<Box<QuantifiedSatCertificates>>,
+    certificates: Option<Box<SatCertificates>>,
 }
 
 impl Model {
     /// Creates an empty model.
     pub fn new() -> Self {
         Self::default()
+    }
+
+    #[cfg(feature = "full")]
+    pub(crate) fn set_source_length_certificate(
+        &mut self,
+        certificate: SourceLengthSatCertificate,
+    ) {
+        self.certificates
+            .get_or_insert_with(Default::default)
+            .source_length = Some(Box::new(certificate));
+    }
+
+    #[cfg(feature = "full")]
+    pub(crate) fn source_length_certificate(&self) -> Option<&SourceLengthSatCertificate> {
+        self.certificates.as_ref()?.source_length.as_deref()
     }
 
     /// Inserts or replaces the value for `symbol`.
@@ -237,7 +254,10 @@ impl Model {
     /// quantified assertion. Entries stay in assertion-ID order.
     #[cfg(feature = "full")]
     pub fn set_quantified_sat_certificate(&mut self, cert: QuantifiedSkolemSatCertificate) {
-        let certificates = &mut self.quantified.get_or_insert_with(Default::default).skolem;
+        let certificates = &mut self
+            .certificates
+            .get_or_insert_with(Default::default)
+            .skolem;
         match certificates.binary_search_by_key(&cert.assertion, |candidate| candidate.assertion) {
             Ok(index) => certificates[index] = cert,
             Err(index) => certificates.insert(index, cert),
@@ -251,7 +271,7 @@ impl Model {
         assertion: axeyum_ir::TermId,
     ) -> Option<&QuantifiedSkolemSatCertificate> {
         let certificates = self
-            .quantified
+            .certificates
             .as_deref()
             .map_or(&[][..], |certificates| certificates.skolem.as_slice());
         certificates
@@ -265,7 +285,7 @@ impl Model {
     pub fn quantified_sat_certificates(
         &self,
     ) -> impl Iterator<Item = &QuantifiedSkolemSatCertificate> {
-        self.quantified
+        self.certificates
             .as_deref()
             .into_iter()
             .flat_map(|certificates| &certificates.skolem)
@@ -278,7 +298,7 @@ impl Model {
         cert: QuantifiedBoolModelSatCertificate,
     ) {
         let certificates = &mut self
-            .quantified
+            .certificates
             .get_or_insert_with(Default::default)
             .bool_model;
         match certificates.binary_search_by_key(&cert.assertion, |candidate| candidate.assertion) {
@@ -294,7 +314,7 @@ impl Model {
         assertion: axeyum_ir::TermId,
     ) -> Option<&QuantifiedBoolModelSatCertificate> {
         let certificates = self
-            .quantified
+            .certificates
             .as_deref()
             .map_or(&[][..], |certificates| certificates.bool_model.as_slice());
         certificates
@@ -308,7 +328,7 @@ impl Model {
     pub fn quantified_bool_model_sat_certificates(
         &self,
     ) -> impl Iterator<Item = &QuantifiedBoolModelSatCertificate> {
-        self.quantified
+        self.certificates
             .as_deref()
             .into_iter()
             .flat_map(|certificates| &certificates.bool_model)
@@ -317,7 +337,7 @@ impl Model {
     /// Inserts or replaces a checked outer-BV guard certificate.
     #[cfg(feature = "full")]
     pub fn set_quantified_guard_sat_certificate(&mut self, cert: QuantifiedGuardSatCertificate) {
-        let certificates = &mut self.quantified.get_or_insert_with(Default::default).guard;
+        let certificates = &mut self.certificates.get_or_insert_with(Default::default).guard;
         match certificates.binary_search_by_key(&cert.assertion, |candidate| candidate.assertion) {
             Ok(index) => certificates[index] = cert,
             Err(index) => certificates.insert(index, cert),
@@ -331,7 +351,7 @@ impl Model {
         assertion: axeyum_ir::TermId,
     ) -> Option<&QuantifiedGuardSatCertificate> {
         let certificates = self
-            .quantified
+            .certificates
             .as_deref()
             .map_or(&[][..], |certificates| certificates.guard.as_slice());
         certificates
@@ -345,7 +365,7 @@ impl Model {
     pub fn quantified_guard_sat_certificates(
         &self,
     ) -> impl Iterator<Item = &QuantifiedGuardSatCertificate> {
-        self.quantified
+        self.certificates
             .as_deref()
             .into_iter()
             .flat_map(|certificates| &certificates.guard)
@@ -358,7 +378,7 @@ impl Model {
         cert: QuantifiedBvModelSatCertificate,
     ) {
         let certificates = &mut self
-            .quantified
+            .certificates
             .get_or_insert_with(Default::default)
             .bv_model;
         match certificates.binary_search_by_key(&cert.assertion, |candidate| candidate.assertion) {
@@ -374,7 +394,7 @@ impl Model {
         assertion: axeyum_ir::TermId,
     ) -> Option<&QuantifiedBvModelSatCertificate> {
         let certificates = self
-            .quantified
+            .certificates
             .as_deref()
             .map_or(&[][..], |certificates| certificates.bv_model.as_slice());
         certificates
@@ -388,7 +408,7 @@ impl Model {
     pub fn quantified_bv_model_sat_certificates(
         &self,
     ) -> impl Iterator<Item = &QuantifiedBvModelSatCertificate> {
-        self.quantified
+        self.certificates
             .as_deref()
             .into_iter()
             .flat_map(|certificates| &certificates.bv_model)
@@ -401,7 +421,7 @@ impl Model {
         cert: QuantifiedUfModelSatCertificate,
     ) {
         let certificates = &mut self
-            .quantified
+            .certificates
             .get_or_insert_with(Default::default)
             .uf_model;
         match certificates.binary_search_by_key(&cert.assertion, |candidate| candidate.assertion) {
@@ -417,7 +437,7 @@ impl Model {
         assertion: axeyum_ir::TermId,
     ) -> Option<&QuantifiedUfModelSatCertificate> {
         let certificates = self
-            .quantified
+            .certificates
             .as_deref()
             .map_or(&[][..], |certificates| certificates.uf_model.as_slice());
         certificates
@@ -431,7 +451,7 @@ impl Model {
     pub fn quantified_uf_model_sat_certificates(
         &self,
     ) -> impl Iterator<Item = &QuantifiedUfModelSatCertificate> {
-        self.quantified
+        self.certificates
             .as_deref()
             .into_iter()
             .flat_map(|certificates| &certificates.uf_model)

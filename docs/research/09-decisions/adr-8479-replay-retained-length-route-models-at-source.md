@@ -22,3 +22,11 @@ for packed models.
 Rust callers can explicitly request the length replay. Python retains
 the same solve and model for its replay operation. The paired diagnostic
 records the source result and its duration separately from flat replay.
+
+A length-route evidence report can also retain its source subject
+and the source-to-model symbol mapping. The certificate lives in
+the model's optional SAT certificate storage. The text evidence
+checker binds the certificate to the supplied script by original
+assertions and declarations, then re-decodes the returned model
+and evaluates the bound source. An arena-only evidence check
+reports that the source subject is unavailable.

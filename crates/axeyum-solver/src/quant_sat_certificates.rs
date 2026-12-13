@@ -1,4 +1,4 @@
-//! Certificate *data* for satisfiable quantifiers, separated from its checkers.
+//! Certificate *data* for satisfiable queries, separated from its checkers.
 //!
 //! [`Model`](crate::Model) carries these certificates so a `sat` verdict on a
 //! quantified query can be replayed. Because each type was defined next to its
@@ -11,8 +11,8 @@
 //!
 //! The rule this module exists to enforce: a value type may depend on the
 //! *shape* of a certificate, never on the search or the checker that produces
-//! it. So the plain data lives here, depending only on `axeyum-ir` and
-//! [`UnsatProof`](crate::proof::UnsatProof), and each checker module re-exports
+//! it. The data here refers to IR, parsed source expressions, and
+//! [`UnsatProof`](crate::proof::UnsatProof). Each checker module re-exports
 //! its own types from here. Every historical path -- `crate::quant_sat_cert::X`,
 //! `crate::quant_bool_model_sat::X`, and the crate-root facade -- resolves
 //! unchanged, which is what makes the move invisible to consumers.
@@ -26,6 +26,14 @@
 use axeyum_ir::{Rational, SymbolId, TermId, Value};
 
 use crate::proof::UnsatProof;
+
+/// The exact source query and the correspondence between its String symbols
+/// and the sequence symbols bound by the solver model.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct SourceLengthSatCertificate {
+    pub(crate) problem: axeyum_smtlib::SourceStringSatProblem,
+    pub(crate) strings: Vec<(SymbolId, SymbolId)>,
+}
 
 /// A checked Skolem witness for one supported universally closed assertion.
 ///

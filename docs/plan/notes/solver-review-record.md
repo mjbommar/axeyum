@@ -3379,3 +3379,24 @@ All [110 exact source refutations](../../../bench-results/solver-review-c/joint/
 passed retained and fresh replay and rejected a changed source. The
 same-revision join matches every prior classification, proof export
 status, and trust field.
+
+### Retained length-route SAT evidence
+
+The length route can retain a model certificate with the original
+expressions and the correspondence from source variables to sequence
+bindings. The text evidence checker confirms the subject and evaluates
+the model currently carried by the report. Both retained and fresh
+checks use the source expressions. A changed subject or a changed
+integer binding fails. An arena-only check reports an unavailable
+faithful subject.
+
+The [paired source-length controls](../../../bench-results/solver-review-c/joint/small-array-source-replay/length-source-focused.json)
+at `b3d680cbe` replay both 20-character assignments on all four
+trials, with and without an integer binding. Source replay took
+8–11 µs per trial. The [paired corpus comparison](../../../bench-results/solver-review-c/joint/small-array-source-replay/length-source-paired-delta.json.gz)
+preserves all 884 verdict and replay fields, and the
+[exact source audit](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-length-source-unsat.jsonl.gz)
+verifies 110 UNSAT reports and rejects every changed query. The
+[raw 221-input run](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-length-source-pairs.jsonl.gz)
+has the same source classifications, trust and export fields as the
+preceding run.

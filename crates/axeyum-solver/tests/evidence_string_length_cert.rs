@@ -295,6 +295,58 @@ fn the_certificate_re_validates_against_an_unrelated_arena() {
 }
 
 #[test]
+fn length_sat_evidence_replays_only_its_bound_source_model() {
+    use axeyum_ir::Value;
+
+    let source = "(set-logic QF_SLIA)
+        (declare-const x String)
+        (declare-const n Int)
+        (assert (= n 19))
+        (assert (= (str.len x) (+ n 1)))
+        (check-sat)";
+    let mut report = produce_evidence_smtlib_with_script(source, &cfg()).unwrap();
+    assert!(!report.arena_view_faithful);
+    assert_eq!(report.check_outcome().unwrap(), EvidenceCheck::Verified);
+    assert_eq!(
+        report.report.evidence.check_smtlib_outcome(source).unwrap(),
+        EvidenceCheck::Verified
+    );
+    // The same assignment satisfies this different subject. The certificate
+    // still requires its own original assertions.
+    let changed = source.replace("(= n 19)", "(>= n 19)");
+    assert_eq!(
+        report
+            .report
+            .evidence
+            .check_smtlib_outcome(&changed)
+            .unwrap(),
+        EvidenceCheck::Failed
+    );
+    assert_eq!(
+        report
+            .report
+            .evidence
+            .check_outcome(&report.script.arena, &[])
+            .unwrap(),
+        EvidenceCheck::NothingToCheck(axeyum_solver::NoCheckReason::UnfaithfulSubject)
+    );
+
+    let Evidence::Sat(model) = &mut report.report.evidence else {
+        panic!("expected the concrete length-route model");
+    };
+    let (integer, _) = model
+        .iter()
+        .find(|(_, value)| *value == Value::Int(19))
+        .unwrap();
+    model.set(integer, Value::Int(18));
+    assert_eq!(report.check_outcome().unwrap(), EvidenceCheck::Failed);
+    assert_eq!(
+        report.report.evidence.check_smtlib_outcome(source).unwrap(),
+        EvidenceCheck::Failed
+    );
+}
+
+#[test]
 fn script_wrapper_rejects_transplanted_string_evidence_and_tampered_artifacts() {
     let target = r#"(set-logic QF_S)(declare-const x String)(assert (= x "a"))(check-sat)"#;
     let regex = r#"(set-logic QF_S)(declare-const x String)

@@ -1101,6 +1101,9 @@ impl Evidence {
             Evidence::Unknown(_) => {
                 return Ok(EvidenceCheck::NothingToCheck(NoCheckReason::Undecided));
             }
+            Evidence::Sat(model) if model.source_length_certificate().is_some() => {
+                return Ok(EvidenceCheck::NothingToCheck(NoCheckReason::UnfaithfulSubject));
+            }
             // A model replayed against zero assertions passes vacuously — the
             // bounded/empty-view hazard ADR-0061 caught for string scripts. It is
             // reported as nothing-checked, never as a verification.
@@ -4320,8 +4323,7 @@ impl EvidenceWithScript {
 
 impl Evidence {
     /// Checks against a fresh parse of the original single-query SMT-LIB input.
-    /// Uses source premises for string refutations. A bounded string model
-    /// cannot be revalidated as a source witness through the flat arena.
+    /// Uses source premises for string refutations and length-route SAT evidence.
     ///
     /// # Errors
     ///
@@ -4349,6 +4351,19 @@ impl Evidence {
         faithful: bool,
     ) -> Result<EvidenceCheck, SolverError> {
         let string_script = script.uses_bounded_strings || script.word_only_fallback.is_some();
+        if let Evidence::Sat(model) = self
+            && let Some(certificate) = model.source_length_certificate()
+        {
+            let matches = string_script
+                && !script.length_skeleton.is_empty()
+                && script.source_string_sat_problem.as_ref().is_some_and(|problem| {
+                    certificate.problem.same_source_subject(problem)
+                });
+            let checked = matches && crate::smtlib::length_model_witness(
+                model, &certificate.problem, &certificate.strings,
+            ).is_some_and(|witness| certificate.problem.check_length_witness(&witness) == Some(true));
+            return Ok(if checked { EvidenceCheck::Verified } else { EvidenceCheck::Failed });
+        }
         if is_subject_independent_evidence(self) {
             if !string_script || !string_subject_matches(script, self) {
                 return Ok(EvidenceCheck::Failed);
@@ -4487,31 +4502,35 @@ pub fn produce_evidence_smtlib_with_script(
         });
     }
 
-    // String script: delegate the DECISION to the string-capable text front door.
-    // `solve_smtlib`'s `sat` is Seq-level replay-checked inside the string routes and
-    // its `unsat` is a re-checked theory conflict, so the verdict is already sound;
-    // we wrap it without inventing a bounded model. The bounded/word side channels
-    // are not re-expressible as a checkable in-tree certificate object here, so the
-    // report is the CORRECT verdict recorded honestly (no spurious `checked = true`
-    // sat) — a correct-verdict-uncertified report, never a wrong-verdict-certified
-    // one.
+    // Decide through the text front door so source string routes are eligible.
+    // A supported length-route model can carry its replay subject, independent
+    // of the bounded arena view used for the other solver routes.
     let solve_config = match deadline {
         Some(at) => config
             .clone()
             .with_timeout(at.saturating_duration_since(Instant::now())),
         None => config.clone(),
     };
-    let outcome = crate::solve_smtlib(input, &solve_config)?;
+    let mut solved = crate::smtlib::solve_smtlib_with_model(input, &solve_config)?;
+    let source_length = if solved.replay_source_length() == Some(true) {
+        solved.source_length_bindings().zip(solved.script.source_string_sat_problem.take())
+    } else {
+        None
+    };
     let provenance = Provenance::for_query(
         config,
         "smtlib-string-front-door".to_owned(),
         script.assertions.len(),
     );
-    let evidence = match outcome.result {
-        // The model is the string routes' Seq-level replay-checked witness; wrap it
-        // as-is (its faithful re-check is the Seq-level evaluation the route already
-        // ran, not an arena replay against the bounded/empty view).
-        CheckResult::Sat(model) => Evidence::Sat(model),
+    let evidence = match solved.outcome.result {
+        CheckResult::Sat(mut model) => {
+            if let Some((strings, problem)) = source_length {
+                model.set_source_length_certificate(
+                    crate::quant_sat_certificates::SourceLengthSatCertificate { problem, strings },
+                );
+            }
+            Evidence::Sat(model)
+        },
         // A word-clash / regex-emptiness / concat-emptiness / length conflict decided
         // the `unsat`; upgrade it to a transferable certified variant where one exists,
         // else a correct bare-but-sound `Evidence::Unsat(None)`.
