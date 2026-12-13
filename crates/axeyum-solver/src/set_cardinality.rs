@@ -124,7 +124,7 @@ fn collect_bitvec_terms(
         return;
     }
     if matches!(arena.sort_of(term), Sort::BitVec(_)) {
-        out.insert(term);
+        out.insert(strip_zero_union(arena, term));
     }
     if let TermNode::App { args, .. } = arena.node(term) {
         for &arg in &**args {
@@ -239,6 +239,7 @@ fn parse_popcount(arena: &TermArena, term: TermId) -> Option<Popcount> {
     let mut set_width = None;
     let mut bits = BTreeSet::new();
     for (bit, bit_set) in leaves {
+        let bit_set = strip_zero_union(arena, bit_set);
         let Sort::BitVec(width) = arena.sort_of(bit_set) else {
             return None;
         };
@@ -318,6 +319,8 @@ fn subset_side(
     maybe_subset: TermId,
     maybe_intersection: TermId,
 ) -> Option<(TermId, TermId)> {
+    let maybe_subset = strip_zero_union(arena, maybe_subset);
+    let maybe_intersection = strip_zero_union(arena, maybe_intersection);
     let TermNode::App {
         op: Op::BvAnd,
         args,
@@ -328,10 +331,12 @@ fn subset_side(
     let [a, b] = &**args else {
         return None;
     };
-    if *a == maybe_subset && same_bv_width(arena, maybe_subset, *b) {
-        Some((maybe_subset, *b))
-    } else if *b == maybe_subset && same_bv_width(arena, maybe_subset, *a) {
-        Some((maybe_subset, *a))
+    let a = strip_zero_union(arena, *a);
+    let b = strip_zero_union(arena, *b);
+    if a == maybe_subset && same_bv_width(arena, maybe_subset, b) {
+        Some((maybe_subset, b))
+    } else if b == maybe_subset && same_bv_width(arena, maybe_subset, a) {
+        Some((maybe_subset, a))
     } else {
         None
     }
@@ -354,6 +359,8 @@ fn is_subset_of_inner(
     edges: &[(TermId, TermId)],
     seen: &mut BTreeSet<(TermId, TermId)>,
 ) -> bool {
+    let subset = strip_zero_union(arena, subset);
+    let superset = strip_zero_union(arena, superset);
     if subset == superset {
         return true;
     }
@@ -389,6 +396,7 @@ fn upper_bound_for_expr(
     facts: &Facts,
     memo: &mut BTreeMap<TermId, Option<u32>>,
 ) -> Option<u32> {
+    let term = strip_zero_union(arena, term);
     if let Some(cached) = memo.get(&term) {
         return *cached;
     }
@@ -431,6 +439,22 @@ fn upper_bound_for_expr(
     best
 }
 
+/// A typed OR with an all-zero word preserves the entire set. The parser
+/// emits this identity to check the width before consuming a packed operand.
+fn strip_zero_union(arena: &TermArena, mut term: TermId) -> TermId {
+    while let TermNode::App { op: Op::BvOr, args } = arena.node(term) {
+        let [left, right] = &**args else { break };
+        if matches!(arena.node(*right), TermNode::BvConst { value: 0, .. }) {
+            term = *left;
+        } else if matches!(arena.node(*left), TermNode::BvConst { value: 0, .. }) {
+            term = *right;
+        } else {
+            break;
+        }
+    }
+    term
+}
+
 fn same_bv_width(arena: &TermArena, lhs: TermId, rhs: TermId) -> bool {
     matches!(
         (arena.sort_of(lhs), arena.sort_of(rhs)),
@@ -465,6 +489,9 @@ mod tests {
             .expect("card-6 has a local cardinality contradiction");
         assert_eq!(cert.lower_bound, 5);
         assert_eq!(cert.upper_bound, 4);
+        let control = text.replace("(<= (set.card B) 2)", "(<= (set.card B) 3)");
+        let script = parse_script(&control).expect("parse cardinality control");
+        assert!(set_cardinality_refutation(&script.arena, &script.assertions).is_none());
     }
 
     #[test]

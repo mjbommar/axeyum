@@ -3581,3 +3581,39 @@ current runner and propagation through the frozen dependent contracts.
 The [hosted CI run at `cfbe2df4f`](https://github.com/mjbommar/axeyum/actions/runs/49097312121)
 passed both Rust 1.88 and the wasm32 runtime. Trust closure was still
 running at this observation.
+
+### Finite-set release comparison
+
+The [interleaved release comparison](../../../bench-results/solver-review-c/joint/small-array-source-replay/finite-set-interleaved-release.jsonl.gz)
+compared `b9afe7998` against `fa331cbab`. The two locked release
+`route_pairs` binaries had SHA-256
+`c35492969da7cac04af67cf19de5227f4806b1fe704b933974527f0275a46182`
+and
+`29ab582c49fc00478fa76e484b12ef86edf86e227eaccdbbce4144d88345b588`.
+All 221 input hashes agree with the archived baseline. Four workers
+alternated which build ran first for each input and applied the
+same 3 s budget, environment policy and ABBA block validator.
+Each build recorded 884 trials. All verdict and replay fields agree.
+The two builds each report 72 flat-replayed SAT inputs, seven
+source-word replay SAT inputs, 110 UNSAT inputs, 17 unknowns and
+15 input errors. PAR-2 was 0.9140 s and 0.9132 s. This run establishes
+agreement and gives no evidence of a material performance change.
+
+Nine separate finite-set probes each ran four trials per arm. The
+candidate refuted the two-point cardinality overflows and the
+five-Boolean-set pigeonhole case. It recovered SAT for the five
+let-bound integer sets and retained SAT for both valid controls.
+It declined the mixed-sort equalities, wrong member sort, and
+coupled cardinality arithmetic. The focused probes are diagnostics
+and the candidate comparison predates the width-wrapper checker
+repair. It does not establish current proof coverage.
+
+The `44159cfb9` pre-push stopped on the original `card-6` proof
+recognizer test. The parser's type-checking zero-union wrappers change
+term identity without changing any bits. The checker now strips that
+identity when matching popcount sources and subset edges and when
+traversing union bounds. The original certificate again has lower
+bound five and upper bound four. Relaxing one upper bound removes
+the refutation. All three checker tests, all 1,746 selected native
+solver unit tests, and all 30 parser verdict tests passed after the
+repair.
