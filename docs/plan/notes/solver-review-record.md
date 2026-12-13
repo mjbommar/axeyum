@@ -3543,3 +3543,10 @@ subject. Verification on the lowered subject leaves the rounding
 translation assumption in place. Measure bit-blast and floating-point
 checking separately before giving these eight reports stronger
 assurance in feedback.
+
+The hosted Wasm job on `6dfff83d5` reproduced the lexer/parser clock
+mismatch with compiler error E0308 at the call to `read_all_with_depth`.
+The build stopped in `axeyum-smtlib`. The corrected local candidate
+built the full target and ran the shared suite on both hosts.
+[Hosted failure](https://github.com/mjbommar/axeyum/actions/runs/49094522724/job/151018348515)
+and [local runtime receipt](../evidence/wasm-2026-12-12/solver-clock-runtime-receipt.json).
