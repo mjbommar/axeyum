@@ -3446,3 +3446,13 @@ The [paired delta](../../../bench-results/solver-review-c/joint/small-array-sour
 includes the timing spread and route changes. The revision includes the
 shared CDCL(T) interface extraction, so the timings do not isolate the
 admission change.
+
+The [route census](../../../bench-results/solver-review-c/joint/small-array-source-replay/qinst-admission-routes.tsv)
+observes 50 labels across 442 attributed trials. Thirty of the 45
+registered labels appear, along with 20 additional runtime labels.
+Twenty-eight labels make a final decision. The 122
+[transition pairs](../../../bench-results/solver-review-c/joint/small-array-source-replay/qinst-admission-transitions.tsv)
+match the preceding length-evidence run in both source counts and
+occurrence counts. Aggregate parity still permits a change in the order
+of attempts on an individual source. The older route census remains
+bound to its original revision.
