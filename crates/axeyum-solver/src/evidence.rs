@@ -1210,7 +1210,9 @@ impl Evidence {
             Evidence::UnsatArithDpll(refutation) => refutation.verify_for(arena, assertions),
             Evidence::UnsatBoolArrayEnum => Ok(crate::array_finite::bool_array_enumeration_refutes(arena, assertions, None)),
             Evidence::UnsatStoreValue { conjunct, proof } => {
-                if !crate::array_finite::array_equality_conjuncts(arena, assertions).contains(conjunct) {
+                if !assertion_dag_within(arena, assertions, 256)
+                    || !crate::array_finite::array_equality_conjuncts(arena, assertions).contains(conjunct)
+                {
                     return Ok(false);
                 }
                 let Some((left, right)) = crate::array_finite::equal_store_values(arena, *conjunct) else {

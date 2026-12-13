@@ -2998,3 +2998,36 @@ diagnostic.
 [Repeated solve sweep](../../../bench-results/solver-review-c/joint/exact-string-rewrite-replay/regression-pairs.jsonl.gz),
 [feedback audit](../../../bench-results/solver-review-c/joint/exact-string-rewrite-replay/feedback.json),
 and [unstable first block](../../../bench-results/solver-review-c/joint/exact-string-rewrite-replay/unstable-bug615.jsonl).
+
+### Close the three remaining array certificate gaps
+
+The [small-array evidence decision](../../research/09-decisions/adr-8465-small-array-refutation-evidence.md)
+adds two source checks after an existing UNSAT decision. For the small
+Boolean-array input, the checker evaluates each original assertion over
+every assignment of scalar Booleans and the two cells of each array.
+For each wide-BV input, the checker finds the cited positive equality
+of stores, verifies the same last-write index, and checks the clausal
+proof against the equality forced between the two stored values. The
+bit-blast trust step is recorded separately from the array read rule.
+
+At `c4fcb71a9`, all 101 original UNSAT subjects passed both retained
+and fresh source replay. The three array upgrades are the only changes
+from the previous source audit. No production stage measured over
+three seconds in this run. The paired cold reports on the three arrays
+took 10.8–54.0 ms before and 7.7–29.6 ms after. These ranges span three
+different fixtures and the primary result is the coverage gain. The
+six new reports rejected changed source. The focused test also rejects
+a mismatched clausal payload.
+
+[Full source audit](../../../bench-results/solver-review-c/joint/small-array-source-replay/unsat.jsonl)
+and [paired array reports](../../../bench-results/solver-review-c/joint/small-array-source-replay/paired.jsonl).
+
+The corresponding 221-input solve sweep matched every prior result
+category. It recorded 65 flat SAT replays, seven source-word SAT
+replays, 101 UNSAT verdicts in the solve-only diagnostic, 17 unknowns
+and 31 errors. The paired feedback audit found no contradiction or
+replay failure. It remains diagnostic and contains zero human
+preference labels.
+
+[Paired solve sweep](../../../bench-results/solver-review-c/joint/small-array-source-replay/regression-pairs.jsonl.gz)
+and [feedback audit](../../../bench-results/solver-review-c/joint/small-array-source-replay/feedback.json).

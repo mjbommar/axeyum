@@ -108,7 +108,7 @@ pub(crate) fn array_equality_conjuncts(arena: &TermArena, assertions: &[TermId])
             match *op {
                 Op::BoolAnd => pending.extend(args.iter().copied()),
                 Op::Eq if matches!(arena.sort_of(args[0]), Sort::Array { .. }) => {
-                    equalities.push(term)
+                    equalities.push(term);
                 }
                 _ => {}
             }

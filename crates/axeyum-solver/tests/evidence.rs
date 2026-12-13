@@ -2950,6 +2950,11 @@ fn array_certificate_gaps_replay_original_sources() {
             evidence.check_smtlib_outcome(&changed).unwrap(),
             EvidenceCheck::Failed
         );
+        if let Evidence::UnsatStoreValue { conjunct, .. } = &evidence {
+            let mut arena = produced.script.arena.clone();
+            let negated = arena.not(*conjunct).unwrap();
+            assert!(!evidence.check(&arena, &[negated]).unwrap());
+        }
         if let Evidence::UnsatStoreValue { proof, .. } = &mut evidence {
             proof.dimacs = "p cnf 0 0\n".into();
             assert_eq!(
