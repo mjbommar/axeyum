@@ -2211,3 +2211,36 @@ simplification certificate verified. Join the evidence reports to the
 diagnostics by hash. See the
 [raw paired diagnostics](../../../bench-results/solver-review-c/joint/explicit-seq-native/regression-pairs.jsonl.gz)
 and [independent replay results](../../../bench-results/solver-review-c/joint/explicit-seq-native/source-replay.json.gz).
+
+### Literal sequence containment and clausal replay
+
+At `4bd4859cd` the explicit containment path emits a Boolean constant
+when both operands consist entirely of scalar literals. It compares
+canonical interned values over the same bounded contiguous windows.
+Symbolic scalar elements still produce typed comparisons. The constant
+path avoids allocating a term for each equality and leaves no integer
+operand for bit blasting. Controls include unequal wide integers,
+equivalent decimal fractions, a Boolean match and an absent integer.
+
+Both original sequence sources now produce direct two-byte DRAT and
+eight-byte LRAT traces. The independent checker accepted each on the
+parsed query, rejected each against an empty assertion set, and rejected
+the damaged DRAT and LRAT controls. Before the change the direct exporter
+declined the literal `seq-eval-contains` input because a lowered equality
+still contained an Int. Scoped sessions and the typed symbolic replay
+tests still pass. The parser suite passed 280 tests, the solver text
+suite 109 and the session suite 54.
+[Clausal proof checks](../../../bench-results/solver-review-c/joint/explicit-seq-literal/clausal-replay.json.gz)
+and [test logs](../../../bench-results/solver-review-c/joint/explicit-seq-literal/controls.log.gz).
+
+The 221-file ABBA run preserved every source hash and result category
+from the previous explicit sequence audit. It still reports 43 errors,
+14 unknown, 57 flat SAT replays, seven source-word SAT replays and
+100 UNSAT verdicts. Proof replay remains separate from the ABBA
+verdicts. The feedback audit found three changed attempt sequences,
+including one unchanged verdict whose final route moved between
+`abv-online-cdclt` and `array-fast-path`. It found no contradictory
+verdict or replay failure. These runs do not establish a wall-time
+speedup or supply human preferences.
+[Paired observations](../../../bench-results/solver-review-c/joint/explicit-seq-literal/regression-pairs.jsonl.gz)
+and [feedback audit](../../../bench-results/solver-review-c/joint/explicit-seq-literal/feedback.json).

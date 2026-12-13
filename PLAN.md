@@ -124,6 +124,7 @@ measured after it are **not ledger entries** and are listed separately:
 | 2026-12-12 | `5c6f9ee1d`, `53a6a0c5c`, `17d0f8061`, `d353b1c94` | Check objective rays and remaining budgets, cardinality sorts and MaxSAT witnesses. Require original Horn clauses for multi-predicate refutations. |
 | 2026-12-12 | `49b88464b`, `10da56954`, `837a50d60` | Check interpolant syntax, scan shared sort components once and replay offline cover proofs even for rows marked passed. |
 | 2026-12-12 | `4da8fc5a6` | Compare four native linear arithmetic paths over 1,296 formulas and retain 496 ground regression outcomes. |
+| 2026-12-12 | Literal sequence evidence comparison | Verify both clausal traces and audit matched verdict, replay and route telemetry across 221 sources. |
 | 2026-12-12 | Literal sequence proofs | Fold typed literal containment before clausal lowering and check DRAT and LRAT on the original assertions. |
 | 2026-12-12 | Explicit sequence evidence | Compare all 221 regression subjects and recheck both newly admitted refutations on retained and fresh source queries. |
 | 2026-12-12 | Explicit sequence containment | Lower source constructor trees to exact scalar comparisons and guard packed unit element sorts. |
