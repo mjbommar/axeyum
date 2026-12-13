@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "seed_revision": "45274d0d4",
+  "solver_timeout_ms": 3000,
+  "watchdog_ms": 20000,
+  "mode": "report-unscanned",
+  "runs": [
+    {
+      "phase": "baseline",
+      "binary_sha256": "493417d87ef6f484409a7a8adf6c4858c522cba480f0342c0f9651c6227c7bea",
+      "cases": [
+        {
+          "source_path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/BV/2017-Preiner-keymaera/intersection-example-simple.proof-node136847.smt2",
+          "source_sha256": "036dd413f16bc033b58507ab7c6e3162d9b36daf4572a44952571555f09a6ac2",
+          "process_exit": 1,
+          "wall_seconds": 0.02,
+          "peak_rss_kib": 20412,
+          "report_tsv": [],
+          "stderr": "Error: Unsupported(\"term #96 uses unsupported pure-Rust BV operator Exists(SymbolId(19))\")\n"
+        },
+        {
+          "source_path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_RDL/scheduling/orb06_1000.smt2",
+          "source_sha256": "00cd888d4293e13d6a425ecfc1a24641d477c00b3c13e4b551dd91bd6fdd980f",
+          "process_exit": 124,
+          "wall_seconds": 20.0,
+          "peak_rss_kib": 29260,
+          "report_tsv": [],
+          "stderr": ""
+        },
+        {
+          "source_path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/AUFLIRA/nasa/fol_simplify_array_only/thruster_symm_0769.fof.smt2",
+          "source_sha256": "000489fc9daa8d55780ab619ea869cc49f6cf5125a6fce55204b0746f4ec433a",
+          "process_exit": 0,
+          "wall_seconds": 0.06,
+          "peak_rss_kib": 26964,
+          "report_tsv": [
+            "unsat-uncertified\tunscanned\t58410128\t0\t4665\tOk(NothingToCheck(UncertifiedUnsat))\tOk(NothingToCheck(UncertifiedUnsat))\tOk(NothingToCheck(UncertifiedUnsat))\t[]"
+          ],
+          "stderr": ""
+        }
+      ]
+    },
+    {
+      "phase": "absolute-report-deadline",
+      "binary_sha256": "99ed59b95e580422da7e78269fb324cf31a4ce5b6aa42696684116c26ebf926c",
+      "cases": [
+        {
+          "source_path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/BV/2017-Preiner-keymaera/intersection-example-simple.proof-node136847.smt2",
+          "source_sha256": "036dd413f16bc033b58507ab7c6e3162d9b36daf4572a44952571555f09a6ac2",
+          "process_exit": 0,
+          "wall_seconds": 0.03,
+          "peak_rss_kib": 19936,
+          "report_tsv": [
+            "unsat-uncertified\tunscanned\t25378017\t0\t2393\tOk(NothingToCheck(UncertifiedUnsat))\tOk(NothingToCheck(UncertifiedUnsat))\tOk(NothingToCheck(UncertifiedUnsat))\t[]"
+          ],
+          "stderr": ""
+        },
+        {
+          "source_path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_RDL/scheduling/orb06_1000.smt2",
+          "source_sha256": "00cd888d4293e13d6a425ecfc1a24641d477c00b3c13e4b551dd91bd6fdd980f",
+          "process_exit": 0,
+          "wall_seconds": 3.01,
+          "peak_rss_kib": 21584,
+          "report_tsv": [
+            "unknown\tunscanned\t3001150107\t0\t3627\tOk(NothingToCheck(Undecided))\tOk(NothingToCheck(Undecided))\tOk(NothingToCheck(Undecided))\t[]"
+          ],
+          "stderr": ""
+        },
+        {
+          "source_path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/AUFLIRA/nasa/fol_simplify_array_only/thruster_symm_0769.fof.smt2",
+          "source_sha256": "000489fc9daa8d55780ab619ea869cc49f6cf5125a6fce55204b0746f4ec433a",
+          "process_exit": 0,
+          "wall_seconds": 0.06,
+          "peak_rss_kib": 26712,
+          "report_tsv": [
+            "unsat-uncertified\tunscanned\t58878773\t0\t4139\tOk(NothingToCheck(UncertifiedUnsat))\tOk(NothingToCheck(UncertifiedUnsat))\tOk(NothingToCheck(UncertifiedUnsat))\t[]"
+          ],
+          "stderr": ""
+        }
+      ],
+      "sha256_git_diff_solver_sources": "6481af6be2d1f2779d0f62bbf1c820fb6c1d8f5d4f74dce86649067a3bd6de99"
+    }
+  ]
+}

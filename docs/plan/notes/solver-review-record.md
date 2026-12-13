@@ -4128,6 +4128,15 @@ places the watchdog in combined model replay.
 
 [ADR-8493](../../research/09-decisions/adr-8493-isolate-integer-blast-bindings-and-share-model-replay.md)
 avoids reusing occupied integer-blast helpers and shares the fixed
-projected assignment's memo across original assertions. The quantified
-BV error is separate and remains open. Release controls on the two
-original inputs are pending.
+projected assignment's memo across original assertions. The baseline
+release rerun clears the AUFLIRA error. The RDL input still exceeds
+a 20-second watchdog.
+
+[ADR-8494](../../research/09-decisions/adr-8494-bound-lra-certificate-refinement-and-decline-unsupported-quantifier-probes.md)
+carries the original deadline through LRA proof refinement and gives the
+optional quantified certificate search a scoped unsupported fallback.
+The [matched release controls](../../../bench-results/solver-review-c/joint/small-array-source-replay/pinned-proof-targeted-release-controls.json)
+report uncertified UNSAT for the quantified BV and AUFLIRA inputs in
+25 and 59 ms, respectively. The RDL input returns unknown in 3.01 seconds
+of wall time under the 3-second report budget. These controls produce
+no additional certified refutations or human preference labels.

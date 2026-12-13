@@ -49,7 +49,7 @@ use crate::lazy_smt_counters::WarmCubeBuild;
 use crate::lazy_smt_counters::{CoreSource, LazySmtLoop, RoundOutcome};
 use crate::lia::DEFAULT_INT_WIDTH;
 use crate::lra::{
-    FarkasCertificate, check_with_lra, check_with_lra_within_certified,
+    FarkasCertificate, check_with_lra_within, check_with_lra_within_certified,
     lra_farkas_certificate_within,
 };
 use crate::lra_online::{CubeVerdict, LraTheory, LraTheoryBuildStop};
@@ -786,6 +786,16 @@ pub fn certify_lra_dpll_unsat(
     assertions: &[TermId],
     config: &SolverConfig,
 ) -> Result<LraDpllOutcome, SolverError> {
+    let deadline = config.timeout.and_then(|t| Instant::now().checked_add(t));
+    certify_lra_dpll_unsat_within(arena, assertions, config, deadline)
+}
+
+pub(crate) fn certify_lra_dpll_unsat_within(
+    arena: &mut TermArena,
+    assertions: &[TermId],
+    config: &SolverConfig,
+    deadline: Option<Instant>,
+) -> Result<LraDpllOutcome, SolverError> {
     for &assertion in assertions {
         if !is_pure_bool_real(arena, assertion) {
             return Err(SolverError::Unsupported(
@@ -794,11 +804,6 @@ pub fn certify_lra_dpll_unsat(
         }
     }
 
-    // The certificate route's own budget for the abstraction. It is derived
-    // here rather than taken as a parameter because this entry point has no
-    // caller-owned clock; `config.timeout == None` leaves the walk unbounded,
-    // exactly as before.
-    let deadline = config.timeout.and_then(|t| Instant::now().checked_add(t));
     let mut ctx = Abstractor::with_deadline(deadline);
     let Some(skeleton) = ctx.abstract_assertions(arena, assertions)? else {
         return Ok(LraDpllOutcome::Unknown(UnknownReason::interrupted(
@@ -814,12 +819,17 @@ pub fn certify_lra_dpll_unsat(
     for _ in 0..MAX_ROUNDS {
         let mut sat_assertions = skeleton.clone();
         sat_assertions.extend(blocking.iter().copied());
+        let Some(remaining) = crate::auto::config_with_remaining_timeout(config, deadline) else {
+            return Ok(LraDpllOutcome::Unknown(UnknownReason::interrupted(
+                "lra-dpll certificate: wall-clock timeout during refinement",
+            )));
+        };
         let propositional = match check_with_all_theories(
             &mut backend,
             arena,
             &sat_assertions,
             DEFAULT_INT_WIDTH,
-            config,
+            &remaining,
         )? {
             CheckResult::Sat(model) => model,
             CheckResult::Unsat => {
@@ -829,7 +839,7 @@ pub fn certify_lra_dpll_unsat(
                     skeleton: skeleton.clone(),
                     lemmas,
                 };
-                return finish_certified_unsat(arena, refutation);
+                return finish_certified_unsat(arena, refutation, deadline);
             }
             CheckResult::Unknown(reason) => return Ok(LraDpllOutcome::Unknown(reason)),
         };
@@ -852,7 +862,7 @@ pub fn certify_lra_dpll_unsat(
         // Same reuse as the refinement loop above: the decision that refutes
         // the cube is the only place the Farkas multipliers exist without a
         // second `QF_LRA` solve.
-        let (verdict, evidence) = check_with_lra_within_certified(arena, &theory_lits, None)?;
+        let (verdict, evidence) = check_with_lra_within_certified(arena, &theory_lits, deadline)?;
         let carried = evidence.map(|certificate| CarriedCertificate {
             lits: theory_lits.clone(),
             certificate,
@@ -867,7 +877,7 @@ pub fn certify_lra_dpll_unsat(
             CheckResult::Unsat => {
                 // Record the infeasible core as a lemma (the same minimized core
                 // used for the blocking clause), then block it.
-                let core = conflict_core(arena, &theory_lits, &assignment, carried.as_ref(), None)?;
+                let core = conflict_core(arena, &theory_lits, &assignment, carried.as_ref(), deadline)?;
                 let mut lemma = Vec::with_capacity(core.len());
                 for &(prop, truth) in &core {
                     let atom_term = ctx
@@ -908,6 +918,7 @@ pub fn certify_lra_dpll_unsat(
 fn finish_certified_unsat(
     arena: &TermArena,
     refutation: LraDpllRefutation,
+    deadline: Option<Instant>,
 ) -> Result<LraDpllOutcome, SolverError> {
     let bools = refutation.bool_symbols(arena);
     if bools.len() > MAX_CERTIFIABLE_BOOLS {
@@ -919,7 +930,12 @@ fn finish_certified_unsat(
             ),
         }));
     }
-    if !refutation.verify(arena)? {
+    let Some(verified) = refutation.verify_within(arena, deadline)? else {
+        return Ok(LraDpllOutcome::Unknown(UnknownReason::interrupted(
+            "lra-dpll certificate: wall-clock timeout during self-check",
+        )));
+    };
+    if !verified {
         return Err(SolverError::Backend(
             "lra-dpll refutation failed its own self-check (lazy-SMT bug)".to_owned(),
         ));
@@ -988,11 +1004,29 @@ impl LraDpllRefutation {
     /// symbols to enumerate, or [`SolverError`] from the theory re-check or an
     /// evaluation error.
     pub fn verify(&self, arena: &TermArena) -> Result<bool, SolverError> {
+        Ok(self.verify_within(arena, None)?.unwrap_or(false))
+    }
+
+    fn verify_within(
+        &self,
+        arena: &TermArena,
+        deadline: Option<Instant>,
+    ) -> Result<Option<bool>, SolverError> {
         // (1) Every lemma's core must be a genuine theory contradiction.
         for lemma in &self.lemmas {
             let lits: Vec<TermId> = lemma.iter().map(|l| l.literal).collect();
-            if lits.is_empty() || !matches!(check_with_lra(arena, &lits)?, CheckResult::Unsat) {
-                return Ok(false);
+            if deadline.is_some_and(|limit| Instant::now() >= limit) {
+                return Ok(None);
+            }
+            if lits.is_empty() {
+                return Ok(Some(false));
+            }
+            let result = check_with_lra_within(arena, &lits, deadline)?;
+            if deadline.is_some_and(|limit| Instant::now() >= limit) {
+                return Ok(None);
+            }
+            if !matches!(result, CheckResult::Unsat) {
+                return Ok(Some(false));
             }
         }
 
@@ -1009,6 +1043,9 @@ impl LraDpllRefutation {
             bools.iter().enumerate().map(|(i, &s)| (s, i)).collect();
         let n = bools.len();
         for mask in 0u64..(1u64 << n) {
+            if mask % 256 == 0 && deadline.is_some_and(|limit| Instant::now() >= limit) {
+                return Ok(None);
+            }
             let mut assignment = Assignment::new();
             for (i, &symbol) in bools.iter().enumerate() {
                 assignment.set(symbol, Value::Bool((mask >> i) & 1 == 1));
@@ -1043,10 +1080,10 @@ impl LraDpllRefutation {
             });
             if all_clauses_hold {
                 // A model of skeleton AND all clauses exists: not a refutation.
-                return Ok(false);
+                return Ok(Some(false));
             }
         }
-        Ok(true)
+        Ok(Some(true))
     }
 }
 

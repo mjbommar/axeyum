@@ -2,6 +2,8 @@
 
 <!-- plan-section: lane-status -->
 
+Three pinned release controls confirm that RDL returns unknown in 3.01 seconds under a 3-second deadline. The former quantified BV and AUFLIRA worker errors now return uncertified UNSAT in 25 and 59 ms. The full pinned proof sweep and certificate coverage follow-up remain open.
+
 The pinned proof diagnostic returns 26 checked refutations, six with uncertified steps, plus 20 bare UNSAT, 17 unknown, two errors and one watchdog. Integer blast helper freshness and combined replay sharing address two observed failures; quantified BV lowering is still open.
 
 The final RC release returns six solver timeouts with zero watchdog exits. A frozen pinned proof diagnostic adds 66 subjects across 34 existing lists for fresh replay and trust measurement.
@@ -101,6 +103,7 @@ The published `b9afe7998` release sweep and same-revision evidence join verify a
 The trust-ledger derivation test exposed a missing entry for the store-value array evidence route. The ledger now records checked array elimination for that route and partial coverage for the reduction overall. Both ledger suites pass and are named in the integration gate.
 
 <!-- plan-section: landed-changes -->
+| 2026-12-13 | Pinned proof failure controls | Carry the report deadline across LRA refinement and self-check, preserve the quantified BV verdict, and archive all three original reruns. |
 | 2026-12-13 | Store-value trust ledger | Register the checked array reduction and gate both ledger suites. |
 | 2026-12-13 | Published source evidence | Recheck and join the 110 UNSAT reports at the published solver revision. |
 | 2026-12-13 | Feedback deadline accounting | Preserve replay evidence and flag late decisions before counting stable routes. |

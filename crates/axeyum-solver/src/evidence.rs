@@ -92,7 +92,7 @@ use crate::certify::{
 use crate::counterexample::ModelMinimizeOutcome;
 use crate::datatype_acyclicity::DatatypeStructuralRefutationCertificate;
 use crate::dpll_lia::{ArithDpllOutcome, ArithDpllRefutation, certify_arith_dpll_unsat};
-use crate::dpll_t::{LraDpllOutcome, LraDpllRefutation, certify_lra_dpll_unsat};
+use crate::dpll_t::{LraDpllOutcome, LraDpllRefutation, certify_lra_dpll_unsat_within};
 use crate::lia_gcd::{DiophantineCertificate, Equality, check_diophantine_certificate};
 use crate::lra::{FarkasCertificate, lra_farkas_certificate};
 use crate::model::Model;
@@ -2753,6 +2753,18 @@ pub fn produce_lra_dpll_evidence(
     assertions: &[TermId],
     config: &SolverConfig,
 ) -> Result<EvidenceReport, SolverError> {
+    let deadline = config
+        .timeout
+        .and_then(|timeout| Instant::now().checked_add(timeout));
+    produce_lra_dpll_evidence_within(arena, assertions, config, deadline)
+}
+
+fn produce_lra_dpll_evidence_within(
+    arena: &mut TermArena,
+    assertions: &[TermId],
+    config: &SolverConfig,
+    deadline: Option<Instant>,
+) -> Result<EvidenceReport, SolverError> {
     let provenance = Provenance {
         semantics_version: SEMANTICS_VERSION,
         layers: LayerVersions::CURRENT,
@@ -2765,7 +2777,7 @@ pub fn produce_lra_dpll_evidence(
         cnf_clause_budget: config.cnf_clause_budget,
         prove_unsat: true,
     };
-    let (evidence, trusted_steps) = match certify_lra_dpll_unsat(arena, assertions, config)? {
+    let (evidence, trusted_steps) = match certify_lra_dpll_unsat_within(arena, assertions, config, deadline)? {
         LraDpllOutcome::Sat(model) => (Evidence::Sat(model), Vec::new()),
         LraDpllOutcome::Unsat(refutation) => (
             Evidence::UnsatLraDpll(refutation),
@@ -3167,12 +3179,16 @@ fn quant_instance_set_certificate(
         config
     };
     let mut derivations = None;
-    let result = crate::qinst_egraph::prove_quantified_unsat_via_egraph_with_instances(
+    let result = match crate::qinst_egraph::prove_quantified_unsat_via_egraph_with_instances(
         arena,
         &elimination.assertions,
         config,
         &mut derivations,
-    )?;
+    ) {
+        Ok(result) => result,
+        Err(SolverError::Unsupported(_)) => return Ok(None),
+        Err(error) => return Err(error),
+    };
     if !matches!(result, CheckResult::Unsat) {
         return Ok(None);
     }
@@ -4052,7 +4068,7 @@ fn produce_evidence_with_deadline(
             if let Some(report) = produce_handelman_evidence(arena, assertions) {
                 return Ok(report);
             }
-            match produce_lra_dpll_evidence(arena, assertions, config) {
+            match produce_lra_dpll_evidence_within(arena, assertions, config, evidence_deadline) {
                 Ok(report) => return Ok(report),
                 Err(SolverError::Unsupported(msg))
                     if msg.contains("nonlinear") || msg.contains("non-linear") =>
