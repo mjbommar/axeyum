@@ -2821,3 +2821,45 @@ fn arithmetic_lemmas_replay_independently_of_search_allocation_order() {
         EvidenceCheck::Failed
     );
 }
+
+#[test]
+fn arith_dpll_evidence_replays_parity_obligations_in_a_fresh_source_arena() {
+    const BASE: &str = "
+        (set-logic QF_UFLIA)
+        (declare-fun p (Int) Int)
+        (assert (= (p 0) 0))
+        (assert (not (or (= (p 0) 0) (= (p 0) 1))))
+        (check-sat)";
+    const STEP: &str = "
+        (set-logic QF_UFLIA)
+        (declare-fun p (Int) Int)
+        (declare-const k Int)
+        (assert (>= k 0))
+        (assert (= (p (+ k 1)) (- 1 (p k))))
+        (assert (or (= (p k) 0) (= (p k) 1)))
+        (assert (not (or (= (p (+ k 1)) 0) (= (p (+ k 1)) 1))))
+        (check-sat)";
+    for source in [BASE, STEP] {
+        let report = axeyum_solver::produce_evidence_smtlib_with_script(source, &config()).unwrap();
+        assert!(matches!(
+            report.report.evidence,
+            Evidence::UnsatArithDpll(_)
+        ));
+        assert_eq!(report.check_outcome().unwrap(), EvidenceCheck::Verified);
+        assert_eq!(
+            report.report.evidence.check_smtlib_outcome(source).unwrap(),
+            EvidenceCheck::Verified,
+            "{source}"
+        );
+        let changed = source.replace(") 0)", ") 2)");
+        assert_ne!(source, changed);
+        assert_eq!(
+            report
+                .report
+                .evidence
+                .check_smtlib_outcome(&changed)
+                .unwrap(),
+            EvidenceCheck::Failed
+        );
+    }
+}

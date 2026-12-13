@@ -3571,8 +3571,7 @@ fn diophantine_evidence(
     if !contains_arithmetic_content(arena, assertions) {
         return None;
     }
-    let (equalities, certificate) =
-        prove_lia_unsat_by_diophantine_certified(arena, assertions)?;
+    let (equalities, certificate) = prove_lia_unsat_by_diophantine_certified(arena, assertions)?;
     // Best-effort Lean-backed evidence (ADR-0043): when the Diophantine→Lean
     // reconstruction covers this query's shape, carry the kernel-checked module.
     // `None` keeps the (still self-checked) certificate evidence for shapes the
@@ -3614,7 +3613,9 @@ fn optional_integer_lean_module<E>(
     {
         return None;
     }
-    reconstruct().ok().filter(|_| !axeyum_ir::stop::past_deadline(deadline))
+    reconstruct()
+        .ok()
+        .filter(|_| !axeyum_ir::stop::past_deadline(deadline))
 }
 
 /// The unified evidence front door: decides any supported query with [`solve`]'s
@@ -3766,7 +3767,8 @@ fn produce_evidence_with_deadline(
     // route (a Carcara hole for integer systems), it is independently checkable in-tree
     // AND reconstructs to a real-`lean`-checked proof. Declines (`None`) for
     // non-integer-equality-systems, falling through to the unified engine below.
-    if let Some(report) = diophantine_evidence(arena, assertions, config.timeout, evidence_deadline) {
+    if let Some(report) = diophantine_evidence(arena, assertions, config.timeout, evidence_deadline)
+    {
         return Ok(report);
     }
     if let Some(report) = produce_int_quadratic_negative_discriminant_evidence(arena, assertions) {
@@ -4209,7 +4211,9 @@ pub fn produce_evidence_smtlib_with_script(
     input: &str,
     config: &SolverConfig,
 ) -> Result<EvidenceWithScript, SolverError> {
-    let deadline = config.timeout.and_then(|budget| Instant::now().checked_add(budget));
+    let deadline = config
+        .timeout
+        .and_then(|budget| Instant::now().checked_add(budget));
     let mut script = axeyum_smtlib::parse_script(input)
         .map_err(|error| SolverError::Parse(error.to_string()))?;
     // A string script is one that used the bounded string/sequence encoding, or one
@@ -4221,7 +4225,8 @@ pub fn produce_evidence_smtlib_with_script(
     let is_string_script = script.uses_bounded_strings || script.word_only_fallback.is_some();
     if !is_string_script {
         let assertions = crate::smtlib::smtlib_query_assertions(&script)?;
-        let mut report = produce_evidence_with_deadline(&mut script.arena, &assertions, config, deadline)?;
+        let mut report =
+            produce_evidence_with_deadline(&mut script.arena, &assertions, config, deadline)?;
         // Fpa2Bv per-query trust step (task #69). FP → BV lowering happened eagerly
         // during parsing, so `produce_evidence` (which sees only the bit-vector
         // assertions) cannot record it. The parser preserved the FP op-set on the
@@ -4251,7 +4256,9 @@ pub fn produce_evidence_smtlib_with_script(
     // sat) — a correct-verdict-uncertified report, never a wrong-verdict-certified
     // one.
     let solve_config = match deadline {
-        Some(at) => config.clone().with_timeout(at.saturating_duration_since(Instant::now())),
+        Some(at) => config
+            .clone()
+            .with_timeout(at.saturating_duration_since(Instant::now())),
         None => config.clone(),
     };
     let outcome = crate::solve_smtlib(input, &solve_config)?;
@@ -4324,7 +4331,9 @@ fn string_unsat_evidence(
     }
     // (1) Regex derivative-emptiness (kernel-checked Lean).
     let remaining_config = match deadline {
-        Some(at) => config.clone().with_timeout(at.saturating_duration_since(Instant::now())),
+        Some(at) => config
+            .clone()
+            .with_timeout(at.saturating_duration_since(Instant::now())),
         None => config.clone(),
     };
     if let Some((membership, lean_module)) =
@@ -4437,7 +4446,7 @@ pub fn produce_evidence_minimized_with_objectives(
 }
 
 fn uflia_alethe_evidence_report(
-    arena: &mut TermArena,
+    arena: &TermArena,
     assertions: &[TermId],
     provenance: &Provenance,
 ) -> Option<EvidenceReport> {
@@ -4640,7 +4649,7 @@ fn direct_structural_unsat_evidence(
 /// Ackermann / array-elimination reductions. The defensive `check_alethe` re-gate
 /// mirrors the historical call site (a belt-and-braces re-validation).
 fn zero_trust_alethe_certificate(
-    arena: &mut TermArena,
+    arena: &TermArena,
     assertions: &[TermId],
 ) -> Option<Vec<AletheCommand>> {
     if let Some(proof) = crate::prove_qf_abv_unsat_alethe(arena, assertions)
@@ -4653,6 +4662,9 @@ fn zero_trust_alethe_certificate(
     {
         return Some(proof);
     }
+    // These emitters can intern lowering terms even when no proof is returned.
+    // Their output owns its terms, so never keep scratch IDs in the source arena.
+    let arena = &mut arena.clone();
     if let Some(proof) = crate::prove_qf_ufbv_unsat_alethe(arena, assertions)
         && matches!(check_alethe(&proof), Ok(true))
     {
@@ -4675,10 +4687,7 @@ fn zero_trust_alethe_certificate(
 /// Alethe emitter ([`crate::prove_qf_uflia_unsat_alethe`]), returning a
 /// [`crate::check_alethe_lra`]-validated refutation for a `QF_UFLIA`/`QF_UFLRA`
 /// `unsat` whose conflict is congruence-then-arithmetic (e.g. `f(x)=1 ∧ f(y)=2 ∧
-/// x=y`). It needs `&mut TermArena` because the Ackermann reduction interns fresh
-/// abstraction symbols, so it sits between [`zero_trust_alethe_certificate`] (the
-/// `&mut` array/UF-bitvector path) and [`arith_alethe_certificate`] (the `&` pure
-/// LIA/LRA path).
+/// x=y`). The Ackermann reduction interns its fresh symbols in a scratch arena.
 ///
 /// The emitter is self-validating (returns `Some` only after `check_alethe_lra`
 /// accepts) and declines cheaply outside its fragment — BV-sorted UF (owned by the
@@ -4687,9 +4696,16 @@ fn zero_trust_alethe_certificate(
 /// zero-trust cert, and the defensive `check_alethe_lra` re-gate mirrors the other
 /// arithmetic call sites. A returned proof carries **no trusted reduction step**.
 fn uflia_alethe_certificate(
-    arena: &mut TermArena,
+    arena: &TermArena,
     assertions: &[TermId],
 ) -> Option<Vec<AletheCommand>> {
+    // No elimination is needed for a query with no function declarations.
+    if arena.functions().next().is_none() {
+        return crate::prove_lra_unsat_alethe(arena, assertions);
+    }
+    // The emitters intern abstraction terms even when they decline. A subsequent
+    // arena-relative certificate must be allocated from the original query.
+    let arena = &mut arena.clone();
     if let Some(proof) = crate::prove_qf_uflia_unsat_alethe(arena, assertions)
         && matches!(crate::check_alethe_lra(&proof), Ok(true))
     {
