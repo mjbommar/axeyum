@@ -26,6 +26,8 @@ The nested suffix audit verified 107 source refutations. Its Alethe availability
 
 The exact self-update audit verifies 108 retained and fresh refutations, rejects all changed-query controls, and records absent Alethe for both source-only sequence cases. The singleton-read fixture also passes retained and fresh source replay.
 
+The self-update feedback join records Alethe export availability separately for all 108 checked UNSAT cases. It retains eight uncertified trust entries and zero preferences. The repeat timing audit locates six over-budget trials across three inputs.
+
 <!-- plan-section: landed-changes -->
 | 2026-12-13 | Source-only proof availability | Preserve verified source evidence and report absence through the Alethe API. |
 | 2026-12-13 | Nested suffix source evidence | Check the source premises and reject incompatible or missing lengths. |

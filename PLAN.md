@@ -299,6 +299,8 @@ The nested suffix audit verified 107 source refutations. Its Alethe availability
 
 The exact self-update audit verifies 108 retained and fresh refutations, rejects all changed-query controls, and records absent Alethe for both source-only sequence cases. The singleton-read fixture also passes retained and fresh source replay.
 
+The self-update feedback join records Alethe export availability separately for all 108 checked UNSAT cases. It retains eight uncertified trust entries and zero preferences. The repeat timing audit locates six over-budget trials across three inputs.
+
 **Rules-as-code (`WIP`, rules-as-code, 2026-11-09).** 18 U.S.C. § 1030 is lifted
 from GovInfo (`scripts/uscode_lift.py`: 104 provisions, 49 resolved reference
 targets) and compiled through the provision-keyed rule IR (`scripts/rules_ir.py`:

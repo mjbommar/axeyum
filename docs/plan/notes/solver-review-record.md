@@ -3194,3 +3194,26 @@ the recorded stopping reason and can span multiple attempts.
 | Cost and memory | Repeated shape scans, unpolled phases and parser cleanup can consume the budget before solving. | Ridecore demonstrates ingest allocation failure and improvement with a bounded reader. Difference-logic counters show one avoided call on a BV control. Separate parsing, search and cleanup in any throughput claim. |
 | Proof coverage | A checked certificate can rely on an uncertified lowering. Portable proof and kernel admission cover different boundaries. | Preserve the eight flagged trust records. Expand external replay, including the unresolved conjunctive BV export, before assigning proof-level credit. |
 | Policy validation | Lazy routing did not meet the registered hardware or synthetic criteria. | The observed results justify retaining the default. Broader evaluation needs independent industrial families and causal measurements of route selection. |
+
+### Self-update replay and route timing
+
+The [same-revision feedback join](../../../bench-results/solver-review-c/joint/small-array-source-replay/self-update-feedback-join.json.gz)
+at `9247606d4` records 108 source-replayed UNSAT cases, 79 SAT cases
+with replayed models, 17 unknowns, and 17 errors. Among UNSAT cases,
+19 returned an Alethe export and 89 reported it absent. Eight carry an
+uncertified trust step. The join records zero alarms and zero human
+preferences. It grants neither route credit nor training approval.
+
+The [route timing audit](../../../bench-results/solver-review-c/joint/small-array-source-replay/self-update-trace-timing.json.gz)
+covers 442 traced trials. Of 374 traced decisions, 284 identify
+different routes for the decision and the longest recorded segment.
+The fixed-order comparison under four workers has a median traced
+minus untraced difference of −0.158 ms, ranging from −132.127 ms to
++72.574 ms. This schedule cannot establish recorder overhead.
+
+Six traced solves crossed the 3 s budget. Two attempts on
+`arith_prp-13-24` ran for 3.033–3.035 s and spent 3.016–3.017 s in the
+linear arithmetic route. Two attempts each on `guarded_product_factorial_bound`
+and `guarded_sum_gauss` ran for 3.001–3.002 s before returning the
+e-matching timeout. These lead to separate admission and cancellation
+checks.

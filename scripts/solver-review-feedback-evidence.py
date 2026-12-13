@@ -37,6 +37,7 @@ def summarize(solve_archive, evidence_population, reports):
     if {row["revision"] for row in evidence.values()} != {revision}:
         raise ValueError("solve and certificate revisions disagree")
     counts = Counter()
+    alethe_counts = Counter()
     records = []
     alarms = 0
     replay_with_uncertified_trust = 0
@@ -44,9 +45,13 @@ def summarize(solve_archive, evidence_population, reports):
         path = block["path"]
         category = block["category"]
         proof_kind = None
+        alethe = None
         trust = None
         if category == "unsat-unchecked":
-            report = evidence[path]["report"]
+            row = evidence[path]
+            report = row["report"]
+            alethe = row["proof"]["status"]
+            alethe_counts[alethe] += 1
             proof_kind = report["kind"]
             trust = trust_steps(report["trust"])
             if (report["retained"], report["fresh"], report["changed"]) == (
@@ -61,14 +66,16 @@ def summarize(solve_archive, evidence_population, reports):
         alarms += alarm
         counts[category] += 1
         records.append(dict(path=path, sha256=block["sha256"], classification=category,
-                            certificate_kind=proof_kind, trust_steps=trust, alarm=alarm))
+                            certificate_kind=proof_kind, alethe_export_status=alethe,
+                            trust_steps=trust, alarm=alarm))
     return dict(
         revision=revision, solve_binary_sha256=solve[0]["binary_sha256"],
         evidence_binary_sha256=next(iter(evidence.values()))["binary_sha256"],
         inputs={name: sha256(path.read_bytes()).hexdigest() for name, path in
                 (("solve", solve_archive), ("evidence_population", evidence_population),
                  ("evidence_reports", reports))},
-        counts=dict(counts), alarms=alarms, source_granularity="whole-script",
+        counts=dict(counts), alethe_export_counts=dict(alethe_counts), alarms=alarms,
+        source_granularity="whole-script",
         unsat_replays_with_uncertified_trust=replay_with_uncertified_trust,
         route_credit=False, human_preferences=0, training_approved=False, records=records,
     )
