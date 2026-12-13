@@ -219,6 +219,13 @@ PAR-2 of 11.2910 versus 10.6334 seconds. The result qualifies this patch for
 review on the measured workload. The trace watchdogs and source replay
 admission limits remain relevant to any default routing decision.
 
+A [221-input mixed-theory CLI repeat](../../../bench-results/solver-review-c/joint/small-array-source-replay/qfslia-retry-mixed-release-summary.json)
+used the same two instrumented binaries and a three-second solver budget.
+All paired verdicts matched: 110 UNSAT, 79 SAT and 32 unknown. Neither
+arm gained or lost an in-budget decision. Strict PAR-2 was 0.9282 versus
+0.9294 seconds. The [pair capture](../../../bench-results/solver-review-c/joint/small-array-source-replay/qfslia-retry-mixed-release-pairs.jsonl.gz)
+contains CLI verdicts and wall timing without model or proof replay.
+
 The [24-input Woorpje holdout](../../../bench-results/solver-review-c/joint/small-array-source-replay/qfslia-woorpje-budget-holdout.json)
 returned 23 matching SAT decisions and one matching unknown. The
 [paired output](../../../bench-results/solver-review-c/joint/small-array-source-replay/qfslia-woorpje-budget-pairs.jsonl.gz)

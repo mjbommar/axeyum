@@ -1,0 +1,16 @@
+{
+  "pairs": 221,
+  "paired_verdicts": {
+    "sat": 79,
+    "unsat": 110,
+    "unknown": 32
+  },
+  "solver_timeout_ms": 3000,
+  "mean_par2_seconds": {
+    "baseline": 0.928218606162896,
+    "diagnostic": 0.9294231181990951
+  },
+  "lost_in_budget_decisions": [],
+  "new_in_budget_decisions": [],
+  "evidence_scope": "CLI verdicts and caller-wall measurements; no model or proof replay was requested."
+}
