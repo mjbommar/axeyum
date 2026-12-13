@@ -1943,55 +1943,67 @@ pub fn prove_quantified_unsat_via_egraph_with_instances(
     config: &SolverConfig,
     certificate: &mut Option<Vec<QuantifierGroundDerivation>>,
 ) -> Result<CheckResult, SolverError> {
-    let deadline = config
-        .timeout
-        .and_then(|timeout| Instant::now().checked_add(timeout));
+    prove_quantified_unsat_with_derivations(arena, assertions, config, certificate, false)
+}
+
+/// Search only when the initial ground set can be replayed from the anchor.
+pub(crate) fn prove_quantified_unsat_for_portable_instances(
+    arena: &mut TermArena,
+    assertions: &[TermId],
+    config: &SolverConfig,
+    certificate: &mut Option<Vec<QuantifierGroundDerivation>>,
+) -> Result<CheckResult, SolverError> {
+    prove_quantified_unsat_with_derivations(arena, assertions, config, certificate, true)
+}
+
+fn prove_quantified_unsat_with_derivations(
+    arena: &mut TermArena,
+    assertions: &[TermId],
+    config: &SolverConfig,
+    certificate: &mut Option<Vec<QuantifierGroundDerivation>>,
+    require_portable_ground: bool,
+) -> Result<CheckResult, SolverError> {
+    let start = Instant::now();
+    let deadline = config.timeout.and_then(|timeout| start.checked_add(timeout));
     if deadline.is_some_and(|deadline| Instant::now() >= deadline) {
         return Ok(egraph_timeout(InstantiationTimeoutSite::Admission));
     }
-    let anchor: Vec<TermId> = assertions.to_vec();
-    let mut stats = QuantifierLoopStats::default();
-    // Distribute top-level universals over conjunctions when that shrinks a
-    // binder prefix (`∀x⃗.(A ∧ B)` ⟺ `(∀x⃗∩vars(A). A) ∧ (∀x⃗∩vars(B). B)` — a
-    // logical equivalence, so unsat transfers exactly). The prenexed chains
-    // the skolemizer produces glue INDEPENDENT conjunct universals into one
-    // wide prefix (measured on `Arrow_Order/uf.616692`: a 6-var chain that is
-    // really a 3-var + 1-var + 2-var conjunction), and every schedule
-    // downstream — trigger cover, join products, staged tuple enumeration —
-    // pays the cartesian price of the glued prefix. The split assertions are
-    // the loop's trust anchor exactly as the skolemized assertions already
-    // are: instance certificates bind to them syntactically.
-    if crate::quant_skolemize::nested_quantifiers_enabled() {
-        // Slice 2: the nesting-preserving layout needs a nesting-aware
-        // decomposition. `split_universal_conjunctions` only reaches conjuncts
-        // directly under one top-level prefix; `extract_nested_universals`
-        // descends the whole conjunctive skeleton and additionally *registers*
-        // the universals sitting in non-entailed (disjunctive) positions.
-        let extraction = extract_nested_universals(arena, assertions);
-        return prove_quantified_unsat_via_egraph_impl(
-            arena,
-            &extraction.assertions,
-            &extraction.nested,
-            config,
-            deadline,
-            true,
-            true,
-            &mut stats,
-            &anchor,
-            certificate,
-        );
+    // Split independent universal conjuncts to reduce the binder width paid
+    // by scheduling, trigger covers and tuple enumeration.
+    let extraction = if crate::quant_skolemize::nested_quantifiers_enabled() {
+        extract_nested_universals(arena, assertions)
+    } else {
+        UniversalExtraction {
+            assertions: split_universal_conjunctions(arena, assertions),
+            nested: Vec::new(),
+        }
+    };
+    if require_portable_ground && extraction.assertions != assertions {
+        let asserted: HashSet<_> = assertions.iter().copied().collect();
+        if extraction.assertions.iter().any(|&term| {
+            !asserted.contains(&term)
+                && !matches!(arena.node(term), TermNode::App { op: Op::Forall(_), .. })
+        }) {
+            // The initial ground set stores no derivations. Admission already
+            // marks these terms seen, so none receives an instance derivation
+            // later, and eviction only removes terms with such derivations.
+            crate::auto::qtrace("evidence-quant-instances", start, "unbound initial ground");
+            return Ok(CheckResult::Unknown(UnknownReason::new(
+                UnknownKind::Incomplete,
+                "quantifier instance evidence cannot replay an extracted ground assertion",
+            )));
+        }
     }
-    let split = split_universal_conjunctions(arena, assertions);
     prove_quantified_unsat_via_egraph_impl(
         arena,
-        &split,
-        &[],
+        &extraction.assertions,
+        &extraction.nested,
         config,
         deadline,
         true,
         true,
-        &mut stats,
-        &anchor,
+        &mut QuantifierLoopStats::default(),
+        assertions,
         certificate,
     )
 }

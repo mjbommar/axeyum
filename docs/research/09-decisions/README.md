@@ -1212,3 +1212,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [8492](adr-8492-budget-integer-polynomial-identity-refutation.md) | Budget integer polynomial identity refutation | proposed |
 | [8493](adr-8493-isolate-integer-blast-bindings-and-share-model-replay.md) | Isolate integer blast bindings and share model replay | proposed |
 | [8494](adr-8494-bound-lra-certificate-refinement-and-decline-unsupported-quantifier-probes.md) | Bound LRA certificate refinement and decline unsupported quantifier probes | proposed |
+| [8495](adr-8495-skip-quantifier-instance-search-with-unbound-ground-assertions.md) | Skip quantifier instance search with unbound ground assertions | proposed |

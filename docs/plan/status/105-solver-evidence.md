@@ -2,6 +2,8 @@
 
 <!-- plan-section: lane-status -->
 
+The portable instance retry now declines when extraction inserts a ground assertion absent from its source anchor. On the pinned UF input, an ABBA repeat reduces median report production from 2.978 to 2.300 seconds. One of six candidate reports is unknown. The scoped ordinary solve and certificate tests pass, and the release proof coverage sweep remains pending.
+
 The 221-input matched release repeat preserves all classification, proof and trust records, and all 110 UNSAT reports pass retained, fresh and changed-source controls. Deadline and BV/FP evidence suites now enter the integration gate. The full sweep caught two integer-probe registry rows out of order and the rows are now sorted.
 
 Three pinned release controls confirm that RDL returns unknown in 3.01 seconds under a 3-second deadline. The former quantified BV and AUFLIRA worker errors now return uncertified UNSAT in 25 and 59 ms. The 66-input repeat preserves all 26 checked refutations with zero worker alarms. One earlier uncertified UNSAT returns unknown under the shared budget. Certificate coverage follow-up remains open.
@@ -105,6 +107,7 @@ The published `b9afe7998` release sweep and same-revision evidence join verify a
 The trust-ledger derivation test exposed a missing entry for the store-value array evidence route. The ledger now records checked array elimination for that route and partial coverage for the reduction overall. Both ledger suites pass and are named in the integration gate.
 
 <!-- plan-section: landed-changes -->
+| 2026-12-13 | Portable quantifier proof admission | Skip matching on an initial ground set that the source-bound instance certificate cannot replay. |
 | 2026-12-13 | Matched LRA evidence release | Retain all 221 solve records and 110 replay controls, and gate deadline plus BV/FP certification suites. |
 | 2026-12-13 | Pinned proof failure controls | Carry the report deadline across LRA refinement and self-check, preserve the quantified BV verdict, and archive all three original reruns. |
 | 2026-12-13 | Store-value trust ledger | Register the checked array reduction and gate both ledger suites. |

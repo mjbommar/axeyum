@@ -4175,3 +4175,20 @@ the census to 85 gated solver suites out of 358, with 272 unreviewed.
 The joint push's unit sweep also found two new integer-probe registry
 rows out of lexicographic order. Reorder the rows without changing
 their values or solver behavior.
+
+[ADR-8495](../../research/09-decisions/adr-8495-skip-quantifier-instance-search-with-unbound-ground-assertions.md)
+identifies a proof search that cannot bind its initial ground premises
+to the source. The UF case above decides UNSAT in four ordinary calls
+at `42694bc7a`, with two traces selecting `q:mbqi-quick`. Six reports
+on that build return uncertified UNSAT near the budget. A traced report
+shows a fresh e-matching pass after the decision. On the candidate,
+the source-anchor check declines that proof pass before matching.
+
+The [12-run ABBA control](../../../bench-results/solver-review-c/joint/small-array-source-replay/quant-portable-probe-paired.json)
+compares the candidate binary with `d84109d96`. Median report production
+is 2.978 seconds before and 2.300 after, and median peak RSS is about
+374 MiB in both arms. All six baseline reports are uncertified UNSAT.
+Five candidate reports are uncertified UNSAT and one is unknown at
+3.029 seconds. The new condition runs only after the initial decision
+and cannot turn an UNSAT result into unknown. Treat the outcome
+variation as unresolved. These runs provide no training preference.

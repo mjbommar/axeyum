@@ -3179,7 +3179,7 @@ fn quant_instance_set_certificate(
         config
     };
     let mut derivations = None;
-    let result = match crate::qinst_egraph::prove_quantified_unsat_via_egraph_with_instances(
+    let result = match crate::qinst_egraph::prove_quantified_unsat_for_portable_instances(
         arena,
         &elimination.assertions,
         config,
@@ -5822,6 +5822,43 @@ mod tests {
         .unwrap();
         assert!(result.is_none());
         assert_eq!(script.arena.symbols().count(), symbols);
+    }
+
+    #[test]
+    fn extracted_ground_term_declines_only_the_portable_probe() {
+        let mut script = axeyum_smtlib::parse_script(
+            "(declare-fun p (Int) Bool)
+             (declare-const q Bool)
+             (assert (forall ((x Int)) (and (p x) q)))
+             (assert (not q))
+             (check-sat)",
+        )
+        .unwrap();
+        let assertions = crate::smtlib::smtlib_query_assertions(&script).unwrap();
+        let config = SolverConfig::default();
+        let mut derivations = None;
+        let portable = crate::qinst_egraph::prove_quantified_unsat_for_portable_instances(
+            &mut script.arena,
+            &assertions,
+            &config,
+            &mut derivations,
+        )
+        .unwrap();
+        let CheckResult::Unknown(reason) = portable else {
+            panic!("expected the portable search to decline before ground solving");
+        };
+        assert_eq!(reason.kind, UnknownKind::Incomplete);
+        assert!(reason.detail.contains("extracted ground assertion"));
+        assert!(derivations.is_none());
+        assert!(matches!(
+            crate::qinst_egraph::prove_quantified_unsat_via_egraph(
+                &mut script.arena,
+                &assertions,
+                &config,
+            )
+            .unwrap(),
+            CheckResult::Unsat
+        ));
     }
 
     fn test_query_drat(evidence: &Evidence) -> Option<&UnsatProof> {

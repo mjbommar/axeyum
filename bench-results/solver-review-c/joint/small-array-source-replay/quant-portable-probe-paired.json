@@ -1,0 +1,121 @@
+{
+  "base_revision": "d84109d96",
+  "source_sha256": "060ad47422f13c814fb768b725fc4c89173a5cb6b7dbb978800382400520e4eb",
+  "source_path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/UF/20170428-Barrett/cdt-cade2015/nada/afp/coinductive_list/x2015_09_10_17_05_03_974_2039882.smt_in.smt2",
+  "budget_ms": 3000,
+  "watchdog_ms": 12000,
+  "binary_sha256": {
+    "before": "2793d4c3dcf4d5ead7d953178f3b090ee8c1a081d032f97b9e50f9ac9ded66c5",
+    "after": "1f08e610acf8280c8bf6cf4aa4214c1fbe863fdc7f7fa9172a8e91e34c5dcd16"
+  },
+  "runs": [
+    {
+      "index": 1,
+      "arm": "before",
+      "peak_rss_kib": 383576,
+      "wall_seconds": 2.99,
+      "exit": 0,
+      "tsv": "unsat-uncertified\tunscanned\t2970110542\t0\t75153\tOk(NothingToCheck(UncertifiedUnsat))\tOk(NothingToCheck(UncertifiedUnsat))\tOk(NothingToCheck(UncertifiedUnsat))\t[]",
+      "stderr": ""
+    },
+    {
+      "index": 2,
+      "arm": "after",
+      "peak_rss_kib": 382660,
+      "wall_seconds": 2.28,
+      "exit": 0,
+      "tsv": "unsat-uncertified\tunscanned\t2264763538\t0\t49704\tOk(NothingToCheck(UncertifiedUnsat))\tOk(NothingToCheck(UncertifiedUnsat))\tOk(NothingToCheck(UncertifiedUnsat))\t[]",
+      "stderr": ""
+    },
+    {
+      "index": 3,
+      "arm": "after",
+      "peak_rss_kib": 383208,
+      "wall_seconds": 2.67,
+      "exit": 0,
+      "tsv": "unsat-uncertified\tunscanned\t2648134740\t0\t48950\tOk(NothingToCheck(UncertifiedUnsat))\tOk(NothingToCheck(UncertifiedUnsat))\tOk(NothingToCheck(UncertifiedUnsat))\t[]",
+      "stderr": ""
+    },
+    {
+      "index": 4,
+      "arm": "before",
+      "peak_rss_kib": 382436,
+      "wall_seconds": 3.0,
+      "exit": 0,
+      "tsv": "unsat-uncertified\tunscanned\t2978537687\t0\t66361\tOk(NothingToCheck(UncertifiedUnsat))\tOk(NothingToCheck(UncertifiedUnsat))\tOk(NothingToCheck(UncertifiedUnsat))\t[]",
+      "stderr": ""
+    },
+    {
+      "index": 5,
+      "arm": "before",
+      "peak_rss_kib": 382964,
+      "wall_seconds": 2.95,
+      "exit": 0,
+      "tsv": "unsat-uncertified\tunscanned\t2924446021\t0\t69020\tOk(NothingToCheck(UncertifiedUnsat))\tOk(NothingToCheck(UncertifiedUnsat))\tOk(NothingToCheck(UncertifiedUnsat))\t[]",
+      "stderr": ""
+    },
+    {
+      "index": 6,
+      "arm": "after",
+      "peak_rss_kib": 382440,
+      "wall_seconds": 2.32,
+      "exit": 0,
+      "tsv": "unsat-uncertified\tunscanned\t2298775920\t0\t48958\tOk(NothingToCheck(UncertifiedUnsat))\tOk(NothingToCheck(UncertifiedUnsat))\tOk(NothingToCheck(UncertifiedUnsat))\t[]",
+      "stderr": ""
+    },
+    {
+      "index": 7,
+      "arm": "after",
+      "peak_rss_kib": 382976,
+      "wall_seconds": 2.32,
+      "exit": 0,
+      "tsv": "unsat-uncertified\tunscanned\t2301823795\t0\t48946\tOk(NothingToCheck(UncertifiedUnsat))\tOk(NothingToCheck(UncertifiedUnsat))\tOk(NothingToCheck(UncertifiedUnsat))\t[]",
+      "stderr": ""
+    },
+    {
+      "index": 8,
+      "arm": "before",
+      "peak_rss_kib": 382604,
+      "wall_seconds": 3.03,
+      "exit": 0,
+      "tsv": "unsat-uncertified\tunscanned\t3008395819\t0\t76687\tOk(NothingToCheck(UncertifiedUnsat))\tOk(NothingToCheck(UncertifiedUnsat))\tOk(NothingToCheck(UncertifiedUnsat))\t[]",
+      "stderr": ""
+    },
+    {
+      "index": 9,
+      "arm": "before",
+      "peak_rss_kib": 381640,
+      "wall_seconds": 3.0,
+      "exit": 0,
+      "tsv": "unsat-uncertified\tunscanned\t2977574289\t0\t72266\tOk(NothingToCheck(UncertifiedUnsat))\tOk(NothingToCheck(UncertifiedUnsat))\tOk(NothingToCheck(UncertifiedUnsat))\t[]",
+      "stderr": ""
+    },
+    {
+      "index": 10,
+      "arm": "after",
+      "peak_rss_kib": 382624,
+      "wall_seconds": 3.05,
+      "exit": 0,
+      "tsv": "unknown\tunscanned\t3029043687\t0\t126787\tOk(NothingToCheck(Undecided))\tOk(NothingToCheck(Undecided))\tOk(NothingToCheck(Undecided))\t[]",
+      "stderr": ""
+    },
+    {
+      "index": 11,
+      "arm": "after",
+      "peak_rss_kib": 382616,
+      "wall_seconds": 2.23,
+      "exit": 0,
+      "tsv": "unsat-uncertified\tunscanned\t2209525751\t0\t48047\tOk(NothingToCheck(UncertifiedUnsat))\tOk(NothingToCheck(UncertifiedUnsat))\tOk(NothingToCheck(UncertifiedUnsat))\t[]",
+      "stderr": ""
+    },
+    {
+      "index": 12,
+      "arm": "before",
+      "peak_rss_kib": 382556,
+      "wall_seconds": 3.0,
+      "exit": 0,
+      "tsv": "unsat-uncertified\tunscanned\t2978315150\t0\t83550\tOk(NothingToCheck(UncertifiedUnsat))\tOk(NothingToCheck(UncertifiedUnsat))\tOk(NothingToCheck(UncertifiedUnsat))\t[]",
+      "stderr": ""
+    }
+  ]
+}
