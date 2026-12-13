@@ -32,15 +32,13 @@ use web_time::Instant;
 use axeyum_aig::{Aig, AigInputId, AigLit, AigNode};
 use axeyum_bv::{first_unsupported_op, first_unsupported_sort, lower_terms};
 use axeyum_cnf::{
-    CnfEncoding, ProofSolveOutcome, check_drat, solve_with_drat_proof_within, tseitin_encode,
-    write_drat,
+    CnfEncoding, ProofSolveOutcome, check_drat, parse_drat, solve_with_drat_proof_within,
+    tseitin_encode, write_drat,
 };
 use axeyum_ir::{Op, Sort, SymbolId, TermArena, TermId, TermNode};
 
 use crate::backend::SolverError;
-use crate::proof::{
-    UnsatProof, UnsatProofOutcome, export_qf_bv_unsat_proof_within, qf_bv_cnf_encoding,
-};
+use crate::proof::{UnsatProof, UnsatProofOutcome, export_qf_bv_unsat_proof_within};
 
 /// The outcome of [`certify_bitblast_by_miter`].
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -251,22 +249,44 @@ impl EndToEndUnsatOutcome {
     ) -> Result<bool, SolverError> {
         let Self::Certified {
             faithfulness_dimacs,
+            faithfulness_drat,
             unsat,
-            ..
         } = self
         else {
             return Ok(false);
         };
-        let MiterEncoding::Encoded(miter) = miter_encoding(arena, assertions)? else {
-            return Ok(false);
-        };
-        if miter.formula().to_dimacs() != *faithfulness_dimacs
-            || qf_bv_cnf_encoding(arena, assertions)?.formula().to_dimacs() != unsat.dimacs
-        {
-            return Ok(false);
-        }
-        self.recheck()
+        recheck_bv_miter_against(
+            arena,
+            assertions,
+            faithfulness_dimacs,
+            faithfulness_drat,
+            unsat,
+        )
     }
+}
+
+pub(crate) fn recheck_bv_miter_against(
+    arena: &TermArena,
+    assertions: &[TermId],
+    faithfulness_dimacs: &str,
+    faithfulness_drat: &str,
+    unsat: &UnsatProof,
+) -> Result<bool, SolverError> {
+    let MiterEncoding::Encoded(miter) = miter_encoding(arena, assertions)? else {
+        return Ok(false);
+    };
+    if miter.formula().to_dimacs() != faithfulness_dimacs {
+        return Ok(false);
+    }
+    let proof = parse_drat(faithfulness_drat)
+        .map_err(|error| SolverError::Backend(format!("invalid miter DRAT: {error}")))?;
+    if !check_drat(miter.formula(), &proof)
+        .map_err(|error| SolverError::Backend(format!("miter proof failed to check: {error}")))?
+    {
+        return Ok(false);
+    }
+    drop(miter);
+    unsat.recheck_for_bool_terms(arena, assertions)
 }
 
 /// Produces an end-to-end `QF_BV` `unsat` certificate by composing the

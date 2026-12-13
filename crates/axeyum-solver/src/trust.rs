@@ -264,8 +264,14 @@ pub const EVIDENCE_ROUTES: &[EvidenceRoute] = &[
         checker: "check_alethe",
         // The Alethe proof carries a `bitblast_<op>` step per lowered operator
         // and `check_alethe` structurally re-derives each one, so bit-blasting
-        // itself is checked on this route. NOT the miter: `bitblast_miter.rs`
-        // has no caller inside `axeyum-solver`.
+        // itself is checked on this route.
+        certifies: true,
+    },
+    EvidenceRoute {
+        id: TrustId::BitBlast,
+        producer: "attach_bv_miter",
+        evidence: "Evidence::UnsatBvMiter",
+        checker: "recheck_bv_miter_against",
         certifies: true,
     },
     EvidenceRoute {

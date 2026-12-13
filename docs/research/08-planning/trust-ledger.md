@@ -34,6 +34,7 @@ Of the 10 trust hole(s), **7** are *partially certified* — at least one eviden
 | Reduction | Coverage | Producer | Artifact | Checker | Re-derives it |
 |---|---|---|---|---|---|
 | bit-blast | partially certified | `prove_qf_bv_unsat_alethe` | Evidence::UnsatAletheProof | `check_alethe` | yes |
+| bit-blast | partially certified | `attach_bv_miter` | Evidence::UnsatBvMiter | `recheck_bv_miter_against` | yes |
 | bit-blast | partially certified | `drat_qf_bv_evidence` | Evidence::Unsat(Some(UnsatProof)) | `UnsatProof` | no |
 | tseitin | partially certified | `prove_qf_bv_unsat_alethe` | Evidence::UnsatAletheProof | `check_alethe` | yes |
 | tseitin | partially certified | `pure_gauss_xor_unsat_certificate_for_query` | Evidence::Unsat(Some(UnsatProof)) | `check_drat` | no |

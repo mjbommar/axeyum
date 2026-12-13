@@ -2,7 +2,7 @@
 
 <!-- plan-section: lane-status -->
 
-End-to-end benchmark replay now regenerates both CNFs for the active query and rejects independently valid proofs substituted from a different query. The general evidence report still needs the bound miter route.
+End-to-end benchmark replay now regenerates both CNFs for the active query and rejects independently valid proofs substituted from a different query. The plain BV DRAT fallback now retains a query-bound miter when the bounded attempt succeeds. The array store-value reports still need a miter over their lifted obligation.
 
 Hosted Wasm and MSRV passed on `cfbe2df4f`. An isolated historical-byte control restored the Lean U2 contract check and all 12 dependency tests. The live runner differs from the frozen contract and remains unqualified by it.
 

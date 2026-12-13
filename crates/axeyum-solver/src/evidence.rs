@@ -78,6 +78,9 @@ use crate::auto::{BoundedIntBlastCertificate, certify_bounded_int_blast, solve};
 use crate::backend::{
     CheckResult, SolverBackend, SolverConfig, SolverError, UnknownKind, UnknownReason,
 };
+use crate::bitblast_miter::{
+    BitblastMiterOutcome, certify_bitblast_by_miter_within, recheck_bv_miter_against,
+};
 use crate::bool_euf::{BoolEufExhaustiveCertificate, BoolEufOnlineCertificate};
 use crate::bool_simplify::BoolSimplificationRefutationCertificate;
 use crate::bv_defined_enum::BvDefinedEnumRefutationCertificate;
@@ -379,6 +382,15 @@ pub enum Evidence {
     /// Unsatisfiable: a DRAT certificate over the bit-blasted CNF, or `None`
     /// when only a lower-assurance adapter result is available.
     Unsat(Option<UnsatProof>),
+    /// A query-bound BV refutation with an independent bit-blast miter.
+    UnsatBvMiter {
+        /// DIMACS of the independently re-derived bit-blast miter.
+        faithfulness_dimacs: String,
+        /// DRAT refutation of the miter.
+        faithfulness_drat: String,
+        /// DRAT refutation of the full bit-blasted query.
+        unsat: Box<UnsatProof>,
+    },
     /// Unsatisfiable (`QF_BV`), certified by a complete Alethe bitblast→CNF→
     /// resolution proof whose [`check_alethe`] re-validation is the evidence —
     /// the bit-blast *reduction itself* is checked (every `bitblast_*` step), not
@@ -909,6 +921,7 @@ impl Evidence {
             // `drat-trim` out of tree (verified with a negative control — a
             // tampered proof is rejected).
             Evidence::Unsat(Some(_))
+            | Evidence::UnsatBvMiter { .. }
             | Evidence::UnsatBoundedIntBlast(_)
             | Evidence::UnsatBvAlternationCounterexample(_)
             | Evidence::UnsatBvConjunctiveUniversalInstance(_)
@@ -956,6 +969,7 @@ impl Evidence {
             // `kind=unsat-drat certified=0`: self-contradictory, since a DRAT
             // proof is by definition a certificate.
             Evidence::Unsat(Some(_)) => "unsat-drat",
+            Evidence::UnsatBvMiter { .. } => "unsat-bv-miter",
             Evidence::Unsat(None) => "unsat-uncertified",
             Evidence::UnsatAletheProof(_) => "unsat-alethe",
             Evidence::UnsatArithAletheProof(_) => "unsat-arith-alethe",
@@ -1102,7 +1116,9 @@ impl Evidence {
                 return Ok(EvidenceCheck::NothingToCheck(NoCheckReason::Undecided));
             }
             Evidence::Sat(model) if model.source_length_certificate().is_some() => {
-                return Ok(EvidenceCheck::NothingToCheck(NoCheckReason::UnfaithfulSubject));
+                return Ok(EvidenceCheck::NothingToCheck(
+                    NoCheckReason::UnfaithfulSubject,
+                ));
             }
             // A model replayed against zero assertions passes vacuously — the
             // bounded/empty-view hazard ADR-0061 caught for string scripts. It is
@@ -1142,6 +1158,8 @@ impl Evidence {
             // consumer path silently kept the superlinear checker after the
             // producer stopped using it.
             Evidence::Unsat(Some(proof)) => check_clausal_evidence(arena, assertions, proof),
+            Evidence::UnsatBvMiter { faithfulness_dimacs, faithfulness_drat, unsat } =>
+                recheck_bv_miter_against(arena, assertions, faithfulness_dimacs, faithfulness_drat, unsat),
             Evidence::UnsatTermLevel { max_total_bits, .. } => {
                 // Re-run the reduction-free enumeration; it must again find no
                 // satisfying assignment.
@@ -1440,6 +1458,7 @@ impl Evidence {
             self,
             Evidence::Sat(_)
                 | Evidence::Unsat(Some(_))
+                | Evidence::UnsatBvMiter { .. }
                 | Evidence::UnsatAletheProof(_)
                 | Evidence::UnsatArithAletheProof(_)
                 | Evidence::UnsatGuardedQuantAletheProof { .. }
@@ -2553,17 +2572,7 @@ fn drat_qf_bv_evidence(
         }
     };
     Ok(match outcome {
-        // Bit-blast is recorded (a miter route exists, but this plain DRAT export
-        // does not run it → certified:false); Tseitin + the SAT refutation are
-        // DRAT-checked here.
-        UnsatProofOutcome::Proved(proof) => (
-            Evidence::Unsat(Some(proof)),
-            trust_steps(&[
-                (TrustId::BitBlast, false),
-                (TrustId::Tseitin, true),
-                (TrustId::SatRefutation, true),
-            ]),
-        ),
+        UnsatProofOutcome::Proved(proof) => attach_bv_miter(arena, assertions, proof, deadline)?,
         UnsatProofOutcome::Inconclusive => (
             Evidence::Unsat(None),
             trust_steps(&[
@@ -2579,6 +2588,56 @@ fn drat_qf_bv_evidence(
             ));
         }
     })
+}
+
+/// Add reduction assurance to an already verified clausal result without
+/// repeating the proof-producing query search.
+fn attach_bv_miter(
+    arena: &TermArena,
+    assertions: &[TermId],
+    proof: UnsatProof,
+    deadline: Option<Instant>,
+) -> Result<(Evidence, Vec<TrustStep>), SolverError> {
+    const METERED_CLAUSE_ESTIMATE: u64 = 20_000;
+    const METERED_PROOF_SEARCH: Duration = Duration::from_millis(25);
+    let now = Instant::now();
+    let search_deadline = now + METERED_PROOF_SEARCH;
+    let limit = deadline.map_or(search_deadline, |caller| caller.min(search_deadline));
+    let miter = if now < limit
+        && crate::sat_bv_backend::estimate_blast_clauses(arena, assertions)
+            <= METERED_CLAUSE_ESTIMATE
+        && Instant::now() < limit
+    {
+        match certify_bitblast_by_miter_within(arena, assertions, Some(limit))? {
+            BitblastMiterOutcome::Certified { dimacs, drat } => Some((dimacs, drat)),
+            BitblastMiterOutcome::Diverged => {
+                return Err(SolverError::Backend(
+                    "soundness alarm: production bit-blasting diverges from the independent reference"
+                        .to_owned(),
+                ));
+            }
+            BitblastMiterOutcome::Inconclusive | BitblastMiterOutcome::NotCertifiable => None,
+        }
+    } else {
+        None
+    };
+    let certified = miter.is_some();
+    let evidence = match miter {
+        Some((faithfulness_dimacs, faithfulness_drat)) => Evidence::UnsatBvMiter {
+            faithfulness_dimacs,
+            faithfulness_drat,
+            unsat: Box::new(proof),
+        },
+        None => Evidence::Unsat(Some(proof)),
+    };
+    Ok((
+        evidence,
+        trust_steps(&[
+            (TrustId::BitBlast, certified),
+            (TrustId::Tseitin, true),
+            (TrustId::SatRefutation, true),
+        ]),
+    ))
 }
 
 /// Runs the exact-rational conjunctive `QF_LRA` pipeline on `assertions` and
@@ -4356,13 +4415,24 @@ impl Evidence {
         {
             let matches = string_script
                 && !script.length_skeleton.is_empty()
-                && script.source_string_sat_problem.as_ref().is_some_and(|problem| {
-                    certificate.problem.same_source_subject(problem)
+                && script
+                    .source_string_sat_problem
+                    .as_ref()
+                    .is_some_and(|problem| certificate.problem.same_source_subject(problem));
+            let checked = matches
+                && crate::smtlib::length_model_witness(
+                    model,
+                    &certificate.problem,
+                    &certificate.strings,
+                )
+                .is_some_and(|witness| {
+                    certificate.problem.check_length_witness(&witness) == Some(true)
                 });
-            let checked = matches && crate::smtlib::length_model_witness(
-                model, &certificate.problem, &certificate.strings,
-            ).is_some_and(|witness| certificate.problem.check_length_witness(&witness) == Some(true));
-            return Ok(if checked { EvidenceCheck::Verified } else { EvidenceCheck::Failed });
+            return Ok(if checked {
+                EvidenceCheck::Verified
+            } else {
+                EvidenceCheck::Failed
+            });
         }
         if is_subject_independent_evidence(self) {
             if !string_script || !string_subject_matches(script, self) {
@@ -4513,7 +4583,9 @@ pub fn produce_evidence_smtlib_with_script(
     };
     let mut solved = crate::smtlib::solve_smtlib_with_model(input, &solve_config)?;
     let source_length = if solved.replay_source_length() == Some(true) {
-        solved.source_length_bindings().zip(solved.script.source_string_sat_problem.take())
+        solved
+            .source_length_bindings()
+            .zip(solved.script.source_string_sat_problem.take())
     } else {
         None
     };
@@ -4528,7 +4600,7 @@ pub fn produce_evidence_smtlib_with_script(
                 model.set_source_length_certificate(problem, strings);
             }
             Evidence::Sat(model)
-        },
+        }
         // A word-clash / regex-emptiness / concat-emptiness / length conflict decided
         // the `unsat`; upgrade it to a transferable certified variant where one exists,
         // else a correct bare-but-sound `Evidence::Unsat(None)`.
@@ -5264,6 +5336,7 @@ pub fn prove(
         // Any `unsat` evidence variant means the negation is impossible: a proof.
         // Re-check the certificate before declaring `Proved`.
         Evidence::Unsat(_)
+        | Evidence::UnsatBvMiter { .. }
         | Evidence::UnsatAletheProof(_)
         | Evidence::UnsatArithAletheProof(_)
         | Evidence::UnsatGuardedQuantAletheProof { .. }
@@ -5590,6 +5663,14 @@ mod tests {
         assert_eq!(script.arena.symbols().count(), symbols);
     }
 
+    fn test_query_drat(evidence: &Evidence) -> Option<&UnsatProof> {
+        match evidence {
+            Evidence::Unsat(Some(proof)) => Some(proof),
+            Evidence::UnsatBvMiter { unsat, .. } => Some(unsat),
+            _ => None,
+        }
+    }
+
     /// A `QF_BV` query that is unsatisfiable and small enough that the whole
     /// certificate ladder is available: `a = a + 1` over 8 bits.
     fn unsat_bv_query() -> (TermArena, Vec<TermId>) {
@@ -5681,8 +5762,11 @@ mod tests {
         let (without_progress, _) = drat_qf_bv_evidence(&arena, &assertions, None, None, None)
             .expect("evidence with no progress sink");
 
-        match (&with_progress, &without_progress) {
-            (Evidence::Unsat(Some(a)), Evidence::Unsat(Some(b))) => {
+        match (
+            test_query_drat(&with_progress),
+            test_query_drat(&without_progress),
+        ) {
+            (Some(a), Some(b)) => {
                 assert_eq!(
                     a, b,
                     "installing a progress sink must not change the exported DRAT certificate"
@@ -5720,8 +5804,11 @@ mod tests {
         let (without_progress, _) = drat_qf_bv_evidence(&arena, &assertions, None, None, None)
             .expect("evidence with no checking-progress sink");
 
-        match (&with_progress, &without_progress) {
-            (Evidence::Unsat(Some(a)), Evidence::Unsat(Some(b))) => {
+        match (
+            test_query_drat(&with_progress),
+            test_query_drat(&without_progress),
+        ) {
+            (Some(a), Some(b)) => {
                 assert_eq!(
                     a, b,
                     "installing a checking-progress sink must not change the exported certificate"

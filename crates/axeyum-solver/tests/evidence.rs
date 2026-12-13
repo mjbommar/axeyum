@@ -71,7 +71,7 @@ fn unsat_evidence_carries_a_recheckable_drat_certificate() {
     let assertions = [is_one, is_zero];
 
     let report = produce_qf_bv_evidence(&arena, &assertions, &config()).unwrap();
-    let Evidence::Unsat(Some(_)) = &report.evidence else {
+    let Evidence::UnsatBvMiter { .. } = &report.evidence else {
         panic!("expected a DRAT-certified unsat, got {:?}", report.evidence);
     };
     assert!(report.evidence.is_certified());
@@ -783,10 +783,10 @@ fn qf_dt_read_over_construct_unsat_carries_a_zero_trust_alethe_certificate() {
 }
 
 #[test]
-fn large_out_of_fragment_qf_bv_unsat_falls_back_to_drat() {
+fn qf_bv_unsat_outside_alethe_uses_the_reference_miter() {
     // (= (bvshl x one) zero) ∧ (= x mask) style: a `bvshl` subterm is outside
-    // the Alethe driver's fragment, so the >20-bit unsat falls back to the plain
-    // DRAT route, where bit-blast is recorded but not certified. We use a
+    // the Alethe driver's fragment, so the >20-bit unsat uses the clausal
+    // route and a separate bit-blast miter. We use a
     // shift-by-zero conflict: x << 0 == x, asserted both == x and != x.
     let mut arena = TermArena::new();
     let x = arena.bv_var("x", 24).unwrap();
@@ -800,17 +800,50 @@ fn large_out_of_fragment_qf_bv_unsat_falls_back_to_drat() {
     let assertions = [is_one, is_zero];
 
     let report = produce_qf_bv_evidence(&arena, &assertions, &config()).unwrap();
-    let Evidence::Unsat(Some(_)) = &report.evidence else {
+    let Evidence::UnsatBvMiter { .. } = &report.evidence else {
         panic!("expected a DRAT fallback unsat, got {:?}", report.evidence);
     };
     assert!(report.evidence.check(&arena, &assertions).unwrap());
-    // On the DRAT route the bit-blast is trusted, not certified.
+    // The miter certifies bit lowering on this clausal route.
     let bitblast = report
         .trusted_steps
         .iter()
         .find(|s| s.id == TrustId::BitBlast)
         .unwrap();
-    assert!(!bitblast.certified, "DRAT route does not certify bit-blast");
+    assert!(bitblast.certified);
+}
+
+#[test]
+fn plain_bv_report_keeps_the_query_bound_miter() {
+    let source = include_str!(
+        "../../../corpus/regression/cvc5/qf_bv/cvc5__cli__regress0__bv__holes__extract-concat.smt2"
+    );
+    let produced = axeyum_solver::produce_evidence_smtlib_with_script(source, &config()).unwrap();
+    let evidence = &produced.report.evidence;
+    assert!(
+        matches!(evidence, Evidence::UnsatBvMiter { .. }),
+        "{evidence:?}"
+    );
+    assert!(
+        produced
+            .report
+            .trusted_steps
+            .iter()
+            .any(|step| step.id == TrustId::BitBlast && step.certified)
+    );
+    assert_eq!(produced.check_outcome().unwrap(), EvidenceCheck::Verified);
+    assert_eq!(
+        evidence.check_smtlib_outcome(source).unwrap(),
+        EvidenceCheck::Verified
+    );
+    assert_eq!(
+        evidence
+            .check_smtlib_outcome(
+                "(declare-const y (_ BitVec 4)) (assert (= y #b0000)) (check-sat)"
+            )
+            .unwrap(),
+        EvidenceCheck::Failed
+    );
 }
 
 #[test]
@@ -1198,7 +1231,7 @@ fn unified_front_door_routes_qf_bv_to_a_checkable_unsat() {
     let assertions = [is_one, is_zero];
 
     let report = axeyum_solver::produce_evidence(&mut arena, &assertions, &config()).unwrap();
-    assert!(matches!(report.evidence, Evidence::Unsat(Some(_))));
+    assert!(matches!(report.evidence, Evidence::UnsatBvMiter { .. }));
     assert!(report.evidence.is_certified());
     assert!(report.evidence.check(&arena, &assertions).unwrap());
 }
@@ -2611,8 +2644,8 @@ fn qf_bv_drat_unsat_reports_bitblast_tseitin_sat_steps() {
         !ids.contains(&TrustId::ArrayElim),
         "no array reduction here"
     );
-    // Tseitin + SAT refutation are certified this run; bit-blast is recorded but
-    // not miter-certified on the plain DRAT route.
+    // The clausal proof checks Tseitin and SAT refutation. The attached
+    // miter also checks bit-blast.
     let tseitin = report
         .trusted_steps
         .iter()
@@ -2624,7 +2657,7 @@ fn qf_bv_drat_unsat_reports_bitblast_tseitin_sat_steps() {
         .iter()
         .find(|s| s.id == TrustId::BitBlast)
         .unwrap();
-    assert!(!bitblast.certified);
+    assert!(bitblast.certified);
 }
 
 #[test]

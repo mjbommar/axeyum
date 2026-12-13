@@ -3688,3 +3688,18 @@ contradiction and requires rejection of each substitution. The
 general solver evidence report has yet to adopt the bound miter.
 All five end-to-end checker tests, three worker unit tests, two
 process-isolation tests, and strict full-feature solver Clippy passed.
+
+The general plain-BV clausal path now retains the bound miter under
+[ADR-8480](../../research/09-decisions/adr-8480-bind-and-attach-bv-miter-evidence.md).
+It reuses the query proof and adds the checked bit-blast trust step
+only when the separate miter certifies. Both original and fresh
+replay bind the two CNFs to the active terms. A changed satisfiable
+query is rejected. Equivalent queries that regenerate the same two
+CNFs can share a valid certificate. The two store-value reports,
+which certify a separately reduced obligation, remain outside
+this route.
+The workspace all-targets and all-features check, strict solver
+Clippy, 84 selected evidence integration tests, 35 evidence unit
+tests, five standalone miter tests and both trust-ledger tests
+passed. The integration invocation excluded the external Lean
+module wrapper, as the native pre-push evidence gate does.

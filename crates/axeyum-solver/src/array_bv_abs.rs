@@ -75,6 +75,7 @@ fn abstract_unsat_evidence(evidence: &Evidence) -> bool {
     matches!(
         evidence,
         Evidence::Unsat(Some(_))
+            | Evidence::UnsatBvMiter { .. }
             | Evidence::UnsatAletheProof(_)
             | Evidence::UnsatTermLevel { .. }
             | Evidence::UnsatFiniteDomainEnum { .. }
