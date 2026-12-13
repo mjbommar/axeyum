@@ -1,6 +1,6 @@
 # ADR-8466: Check one layer of bit-vector distributivity
 
-Status: proposed
+Status: accepted
 Date: 2026-12-13
 
 The generated routing comparison found three multiplication-distribution
@@ -30,3 +30,9 @@ at their fixed deadline, fresh and retained checks agree, a changed
 factor yields SAT and rejects the certificate, and the pinned
 regression audit finds no correctness regressions. A more general
 ring normalizer would need independent work limits and proof coverage.
+
+At `ca3198008`, all three original sources decided with fresh and
+retained replay. The changed-factor control returned SAT and rejected
+the original refutation. All 101 prior UNSAT reports retained their
+evidence kinds and trust flags, and the 221-source solve categories
+and model replay outcomes matched the previous archive.

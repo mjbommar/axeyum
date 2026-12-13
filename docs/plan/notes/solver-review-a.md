@@ -591,3 +591,14 @@ wall-time estimate. The archive separates the new source admission
 from the older translation records. See the
 [native finite matrix](../../../bench-results/solver-review-c/joint/bvite-native/bv.json)
 and [mode and proof evidence log](../../../bench-results/solver-review-c/joint/bvite-native/bv.tsv.gz).
+
+### Checked modular distributivity
+
+[ADR-8466](../../research/09-decisions/adr-8466-check-one-layer-bit-vector-distributivity.md)
+adds a single-layer term identity for typed BV multiplication and
+addition. The [release repeat](../../../bench-results/solver-review-c/joint/generated-routing-holdout/distributivity-replay.json)
+decided all three original timeouts and checked the original sources.
+The 101 pinned UNSAT replays retained their proof kinds and trust
+flags. The 221-input solve sweep matched all verdict and replay
+dispositions. The comparison covers the measured distributivity
+shape and leaves the default eager versus lazy routing policy intact.
