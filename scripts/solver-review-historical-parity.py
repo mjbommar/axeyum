@@ -29,6 +29,8 @@ revisions = {
 }
 counts = Counter()
 par2_seconds = Counter()
+wall_overruns = Counter()
+late_decisions = Counter()
 peak_rss = {arm: [] for arm in arms}
 cpu_seconds = Counter()
 changes = []
@@ -58,10 +60,12 @@ for i, source in enumerate(sources):
             peak_rss[arm].append(row["peak_rss_kib"])
             cpu_seconds[arm] += row["user_cpu_seconds"] + row["system_cpu_seconds"]
         seconds = row["elapsed_ns"] / 1_000_000_000
-        if row["exit"] == 0 and row["verdict"] in {"sat", "unsat"} and seconds <= 24:
-            par2_seconds[arm] += seconds
-        else:
-            par2_seconds[arm] += 48
+        decision = row["exit"] == 0 and row["verdict"] in {"sat", "unsat"}
+        if seconds > 24:
+            wall_overruns[arm] += 1
+            if decision:
+                late_decisions[arm] += 1
+        par2_seconds[arm] += seconds if decision and seconds <= 24 else 48
         if (row["exit"] == 0 and row["verdict"] in {"sat", "unsat"}
                 and len(tags) == 1 and row["verdict"] not in tags):
             annotation_conflicts.append((i, arm, next(iter(tags)), row["verdict"]))
@@ -80,6 +84,8 @@ for key, count in sorted(counts.items(), key=lambda item: repr(item[0])):
     print(key, count)
 for arm in arms:
     print(f"{arm} strict 24-second PAR-2 (wall seconds): {par2_seconds[arm] / len(sources):.4f}")
+    print(f"{arm} caller-wall overruns: {wall_overruns[arm]} "
+          f"({late_decisions[arm]} late decisions)")
     if peak_rss[arm]:
         if len(peak_rss[arm]) != len(sources):
             raise SystemExit(f"incomplete resource accounting for {arm}")
