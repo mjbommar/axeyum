@@ -2774,3 +2774,30 @@ The nonlinear query could finish with an incomplete result within its
 1 ms budget, leaving no timeout to attribute. The suite now retains its
 driven expired-query check and tests conversion of a typed timeout
 directly, including the original detail. All seven suite tests passed.
+
+### Timed Diophantine evidence
+
+At `fa5c1ae3b`, timed Diophantine reports use the checked arithmetic
+certificate immediately. Optional Lean backing uses the same deadline
+and warmed integer-template requirement as string length evidence. The
+text evidence entry point starts that deadline before parsing. Standalone
+production and untimed requests can initialize the template. Any optional
+module completed after the deadline is dropped. Synchronous reconstruction
+can still overrun a deadline during the work itself.
+
+Fresh-process ABBA on the two previously late Diophantine sources measured
+3.283–3.573 s before and 3.676–6.442 ms after. The same release executable
+hashes appear in the corresponding full source sweeps. All eight reports
+had verified retained and fresh replay and rejected the changed query.
+The fresh-process test verifies the cold certificate with the template
+still uninitialized, followed by untimed and warm timed Lean replay.
+
+The 101-subject rerun matched every certificate kind, trust entry, retained
+and fresh replay status, changed-query check and proof-export availability.
+One producer exceeded three seconds at 3.001 s
+(`guarded_parity_range.smt2`). The 15 certificate gaps are still present.
+These timings cover two paired Diophantine fixtures, and the full rerun
+is a coverage check using a three-second configuration.
+
+[Paired timings](../../../bench-results/solver-review-c/joint/diophantine-budget/paired.jsonl)
+and [source rerun](../../../bench-results/solver-review-c/joint/diophantine-budget/unsat.jsonl).
