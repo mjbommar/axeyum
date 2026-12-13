@@ -1,0 +1,43 @@
+{
+  "revision": "35f0565c87ac730e6f53c3600280658e40c003c0",
+  "binary_sha256": "aa4479d37bed65eb9be5ae48d138765ef089c9ba2fba30199a56e59b9f69ea75",
+  "input": "corpus/micro/sat-add.smt2",
+  "input_sha256": "9f19b538d7d38c0862edfc28d2f29893093c2aa966f1b178dd968a255df12ec3",
+  "controls": [
+    {
+      "flag": "--parse-timeout-ms",
+      "outcome": "unknown",
+      "reason": "timeout",
+      "detail": "Timeout: deadline exceeded during ingest: s-expression reader",
+      "blocker_buckets": {
+        "unknown:Timeout": 1
+      }
+    },
+    {
+      "flag": "--node-budget",
+      "outcome": "unknown",
+      "reason": "node-budget",
+      "detail": "NodeBudget: query has 5 DAG nodes, budget 0",
+      "blocker_buckets": {
+        "unknown:NodeBudget": 1
+      }
+    },
+    {
+      "flag": "--cnf-var-budget",
+      "outcome": "unknown",
+      "reason": "encoding-budget",
+      "detail": "EncodingBudget: CNF has 15 variables, budget 0",
+      "blocker_buckets": {
+        "unknown:EncodingBudget": 1
+      }
+    }
+  ],
+  "corpus_sha256": "b69125c20b1019aff8681e0c6c2e3dcea8832086d2a017c38a6cee4c7250d8a4",
+  "corpus_exit_code": 1,
+  "corpus_unknowns": {
+    "timeout": 3,
+    "incomplete": 14
+  },
+  "address_limit_bytes": 17179869184,
+  "watchdog_seconds": 240
+}

@@ -1013,3 +1013,14 @@ exhaustion travel through their respective branches. The audit
 carries this field when present and accepts older artifacts without
 it. Process watchdogs, allocation failures, unsupported inputs and
 solver errors retain separate outcomes.
+
+The [release controls](../../../bench-results/solver-review-c/joint/small-array-source-replay/benchmark-unknown-wire-controls.json)
+produced `timeout`, `node-budget` and `encoding-budget` with distinct
+blocker buckets. All 50 benchmark tests and targeted Clippy passed.
+The [221-input benchmark artifact](../../../bench-results/solver-review-c/joint/small-array-source-replay/benchmark-unknown-wire.json.gz)
+matched the pinned text solver outcomes after grouping its 30
+unsupported inputs and one operational parse error into the
+text sweep's 31 error rows. All 17 unknown reasons also matched.
+The parse error, on `proj-issue384-subtypes`, rejects a
+`:global-declarations` option outside start mode and makes the
+benchmark exit nonzero.
