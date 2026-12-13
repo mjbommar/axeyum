@@ -8058,7 +8058,7 @@ mod run {
             assert_eq!(summary.unknown, 1);
             assert_eq!(summary.errors, 0);
             assert_eq!(summary.blocker_buckets["unknown:Timeout"], 1);
-            assert_eq!(summary.par2_seconds, 10.0);
+            assert!((summary.par2_seconds - 10.0).abs() < f64::EPSILON);
         }
 
         fn micro_manifest_value() -> JsonValue {
