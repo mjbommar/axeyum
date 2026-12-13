@@ -1,0 +1,340 @@
+{
+  "revision": "c60bd9ba235102b5db015cd2ee4a6bb4806593eb",
+  "native_session_tests": 60,
+  "targeted_clippy": "passed",
+  "python_contract": {
+    "archive_deltas": [
+      {
+        "archived": "unsupported",
+        "current": "option=true",
+        "fixture": "get-option-command-point",
+        "index": 1
+      },
+      {
+        "archived": "unsupported",
+        "current": "option=false",
+        "fixture": "get-option-command-point",
+        "index": 3
+      },
+      {
+        "archived": "none",
+        "current": "success",
+        "fixture": "default-declaration-scope",
+        "index": 2
+      },
+      {
+        "archived": "none",
+        "current": "success",
+        "fixture": "default-declaration-scope",
+        "index": 3
+      },
+      {
+        "archived": "none",
+        "current": "success",
+        "fixture": "default-declaration-scope",
+        "index": 4
+      },
+      {
+        "archived": "none",
+        "current": "batch-error",
+        "fixture": "default-declaration-scope",
+        "index": 5
+      },
+      {
+        "archived": "none",
+        "current": "batch-error",
+        "fixture": "default-declaration-scope",
+        "index": 6
+      },
+      {
+        "archived": "unsupported",
+        "current": "success",
+        "fixture": "global-declaration-scope",
+        "index": 1
+      },
+      {
+        "archived": "none",
+        "current": "success",
+        "fixture": "global-declaration-scope",
+        "index": 3
+      },
+      {
+        "archived": "none",
+        "current": "success",
+        "fixture": "global-declaration-scope",
+        "index": 4
+      },
+      {
+        "archived": "none",
+        "current": "success",
+        "fixture": "global-declaration-scope",
+        "index": 5
+      },
+      {
+        "archived": "none",
+        "current": "success",
+        "fixture": "global-declaration-scope",
+        "index": 6
+      },
+      {
+        "archived": "none",
+        "current": "success",
+        "fixture": "reset-assertions-default-scope",
+        "index": 2
+      },
+      {
+        "archived": "none",
+        "current": "success",
+        "fixture": "reset-assertions-default-scope",
+        "index": 3
+      },
+      {
+        "archived": "none",
+        "current": "batch-error",
+        "fixture": "reset-assertions-default-scope",
+        "index": 4
+      },
+      {
+        "archived": "unsupported",
+        "current": "success",
+        "fixture": "reset-assertions-global-scope",
+        "index": 1
+      },
+      {
+        "archived": "none",
+        "current": "success",
+        "fixture": "reset-assertions-global-scope",
+        "index": 3
+      },
+      {
+        "archived": "none",
+        "current": "success",
+        "fixture": "reset-assertions-global-scope",
+        "index": 4
+      },
+      {
+        "archived": "none",
+        "current": "success",
+        "fixture": "reset-assertions-global-scope",
+        "index": 5
+      },
+      {
+        "archived": "none",
+        "current": "success",
+        "fixture": "pop-underflow-atomic",
+        "index": 3
+      },
+      {
+        "archived": "none",
+        "current": "success",
+        "fixture": "ordered-multi-query-snapshots",
+        "index": 3
+      },
+      {
+        "archived": "none",
+        "current": "success",
+        "fixture": "ordered-multi-query-snapshots",
+        "index": 6
+      },
+      {
+        "archived": "none",
+        "current": "success",
+        "fixture": "ordered-multi-query-snapshots",
+        "index": 7
+      },
+      {
+        "archived": "none",
+        "current": "success",
+        "fixture": "ordered-multi-query-snapshots",
+        "index": 9
+      },
+      {
+        "archived": "none",
+        "current": "success",
+        "fixture": "duplicate-declaration-atomic",
+        "index": 2
+      },
+      {
+        "archived": "none",
+        "current": "success",
+        "fixture": "duplicate-declaration-atomic",
+        "index": 4
+      }
+    ],
+    "category_gaps": 21,
+    "changed_from_archive": 26,
+    "checked_prefixes": 107,
+    "checked_string_cores": 48,
+    "extension_sha256": "65c8ca3d38b06ea1beb6b6d83ca4b107bfdbd987a7a082f6178d587292353497",
+    "prototype_points": 106,
+    "remaining_contract_gaps": [
+      {
+        "command": "(set-option :regular-output-channel \"stderr\")",
+        "expected": "success",
+        "fixture": "regular-channel-immediate",
+        "index": 1,
+        "observed": "unsupported"
+      },
+      {
+        "command": "(assert x)",
+        "expected": "error",
+        "fixture": "default-declaration-scope",
+        "index": 5,
+        "observed": "batch-error"
+      },
+      {
+        "command": "(assert true)",
+        "expected": "success",
+        "fixture": "default-declaration-scope",
+        "index": 6,
+        "observed": "batch-error"
+      },
+      {
+        "command": "(assert x)",
+        "expected": "error",
+        "fixture": "reset-assertions-default-scope",
+        "index": 4,
+        "observed": "batch-error"
+      },
+      {
+        "command": "(set-option :regular-output-channel \"stderr\")",
+        "expected": "success",
+        "fixture": "full-reset-epoch",
+        "index": 1,
+        "observed": "unsupported"
+      },
+      {
+        "command": "(reset)",
+        "expected": "success",
+        "fixture": "full-reset-epoch",
+        "index": 3,
+        "observed": "batch-error"
+      },
+      {
+        "command": "(get-option :print-success)",
+        "expected": "option=false",
+        "fixture": "full-reset-epoch",
+        "index": 4,
+        "observed": "batch-error"
+      },
+      {
+        "command": "(get-option :regular-output-channel)",
+        "expected": "option=\"stdout\"",
+        "fixture": "full-reset-epoch",
+        "index": 5,
+        "observed": "batch-error"
+      },
+      {
+        "command": "(get-model)",
+        "expected": "error",
+        "fixture": "model-option-gate",
+        "index": 2,
+        "observed": "model"
+      },
+      {
+        "command": "(get-info :error-behavior)",
+        "expected": "info=continued-execution",
+        "fixture": "model-option-gate",
+        "index": 3,
+        "observed": "unsupported"
+      },
+      {
+        "command": "(get-proof)",
+        "expected": "proof",
+        "fixture": "later-check-replaces-query",
+        "index": 6,
+        "observed": "unsupported"
+      },
+      {
+        "command": "(set-option :produce-unsat-assumptions true)",
+        "expected": "none",
+        "fixture": "proof-after-assumptions",
+        "index": 1,
+        "observed": "unsupported"
+      },
+      {
+        "command": "(get-unsat-assumptions)",
+        "expected": "unsat-assumptions",
+        "fixture": "proof-after-assumptions",
+        "index": 5,
+        "observed": "unsupported"
+      },
+      {
+        "command": "(set-option :produce-models true)",
+        "expected": "error",
+        "fixture": "start-only-option-atomic",
+        "index": 1,
+        "observed": "none"
+      },
+      {
+        "command": "(get-model)",
+        "expected": "error",
+        "fixture": "start-only-option-atomic",
+        "index": 3,
+        "observed": "model"
+      },
+      {
+        "command": "(get-value (x))",
+        "expected": "values",
+        "fixture": "unknown-enters-sat-mode",
+        "index": 3,
+        "observed": "error"
+      },
+      {
+        "command": "(exit)",
+        "expected": "success",
+        "fixture": "exit-terminates",
+        "index": 2,
+        "observed": "none"
+      },
+      {
+        "command": "(future-command)",
+        "expected": "unsupported",
+        "fixture": "unsupported-is-atomic",
+        "index": 2,
+        "observed": "batch-error"
+      },
+      {
+        "command": "(assert true)",
+        "expected": "success",
+        "fixture": "unsupported-is-atomic",
+        "index": 3,
+        "observed": "batch-error"
+      },
+      {
+        "command": "(set-option :produce-assertions true)",
+        "expected": "none",
+        "fixture": "assertion-snapshots",
+        "index": 0,
+        "observed": "unsupported"
+      },
+      {
+        "command": "(declare-const x Bool)",
+        "expected": "error",
+        "fixture": "duplicate-declaration-atomic",
+        "index": 3,
+        "observed": "none"
+      }
+    ],
+    "training_approved": false
+  },
+  "python_strict_exit": 1,
+  "wheel_sha256": "b7c1969e92f04caba8a6f5266bac984db8a5dbc00b79fab8dff77cf9b225142e",
+  "wasm_sha256": "da1340b40ae51efcfe714bf8b632390fffd4be6094c09d2a83010bf52a4ea631",
+  "wasm_runtime_node_checks": 32935,
+  "wasm_browser": {
+    "browser": "Chrome/148.0.7778.97",
+    "results": [
+      {
+        "suite": "runtime",
+        "status": "passed",
+        "checks": 32935
+      },
+      {
+        "suite": "playground",
+        "status": "passed",
+        "checks": 430
+      }
+    ]
+  }
+}

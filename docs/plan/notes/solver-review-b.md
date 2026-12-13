@@ -1637,4 +1637,4 @@ The first Python audit after the parser change checked 107 prefixes and
 48 string cores. Eleven acknowledgement gaps closed, leaving 21.
 The Python response adapter subsequently reused one constructor for
 text-only payloads to address the workspace Clippy length gate.
-Final wheel and Wasm repeats are in progress.
+The [release receipt](../../../bench-results/solver-review-c/joint/small-array-source-replay/session-source-ack-runtime.json) records the final wheel and Wasm binary. Node and Chromium each pass 32,935 runtime checks. The local playground passes 430 checks. All 60 native session tests and targeted all-feature Clippy pass at the receipt revision.
