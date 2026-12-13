@@ -669,3 +669,23 @@ The arithmetic fixture overshoots by 6.76–12.00 ms across its four
 trials. Across all inputs, 16 trials exceed the deadline versus 13
 before. Diagnostic PAR-2 changes from 0.932 to 0.938 s. This measurement
 does not establish an overall speed improvement.
+
+## Shared CDCL(T) protocol and remaining cycles
+
+At `533c86240`, moving the shared theory protocol out of EUF reduced the
+largest production module cycle from 43 modules and 141,526 lines at
+`b3d680cbe` to 31 modules and 97,137 lines. The interface itself has no
+outgoing solver-module edges in the scan. The module graph ratchet still
+exceeds its 58,215-line baseline. The [graph summary](../../../bench-results/solver-review-c/joint/small-array-source-replay/cdclt-interface-graph.json)
+records the component membership and evidence-layer dependencies.
+
+Removing one directed edge at a time from the measured graph ranks
+`auto -> qinst_egraph` first by lines removed from the largest component.
+Its simulated removal leaves 29 modules and 78,095 lines. Removing the
+reverse edge alone leaves the current component intact. This is a graph
+sensitivity result. The forward edge represents real portfolio calls to
+quantifier instantiation, so work on this boundary needs to preserve
+both retry sites, their inherited budget, and source-derived certificates.
+Moving a helper or hiding an import would leave the dispatch relationship
+intact. Use the quantified retry-share, ground-session soundness and
+decision/evidence parity controls when evaluating a candidate.
