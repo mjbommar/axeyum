@@ -130,6 +130,7 @@ use crate::quant_residue_cert::IntEuclideanResidueRefutationCertificate;
 use crate::quant_vacuous_exists_counterexample_cert::VacuousExistsUniversalCounterexampleCertificate;
 use crate::sat_bv_backend::SatBvBackend;
 use crate::set_cardinality::SetCardinalityRefutationCertificate;
+use crate::source_fp_evidence::SourceFpRule;
 use crate::string_length_cert::StringLengthRefutationCertificate;
 use crate::term_identity::TermIdentityRefutationCertificate;
 use crate::trust::{TrustId, TrustStep};
@@ -393,6 +394,8 @@ pub enum Evidence {
     Unsat(Option<UnsatProof>),
     /// Source-level refutation of a negative absolute-value assertion.
     UnsatSourceFpAbs,
+    /// Source-level contradiction from rounding an already rounded Float.
+    UnsatSourceFpIntegral,
     /// A query-bound BV refutation with an independent bit-blast miter.
     UnsatBvMiter {
         /// DIMACS of the independently re-derived bit-blast miter.
@@ -983,6 +986,7 @@ impl Evidence {
             // proof is by definition a certificate.
             Evidence::Unsat(Some(_)) => "unsat-drat",
             Evidence::UnsatSourceFpAbs => "unsat-source-fp-abs",
+            Evidence::UnsatSourceFpIntegral => "unsat-source-fp-integral",
             Evidence::UnsatBvMiter { .. } => "unsat-bv-miter",
             Evidence::Unsat(None) => "unsat-uncertified",
             Evidence::UnsatAletheProof(_) => "unsat-alethe",
@@ -1126,7 +1130,7 @@ impl Evidence {
                     NoCheckReason::UncertifiedUnsat,
                 ));
             }
-            Evidence::UnsatSourceFpAbs => {
+            Evidence::UnsatSourceFpAbs | Evidence::UnsatSourceFpIntegral => {
                 return Ok(EvidenceCheck::NothingToCheck(
                     NoCheckReason::UnfaithfulSubject,
                 ));
@@ -1471,7 +1475,7 @@ impl Evidence {
             // calling here; `false` (never `true`) is the conservative value if
             // that guard is ever bypassed, so no route can resurrect the
             // "vacuously checked" behavior ADR-0384 removed.
-            Evidence::Unsat(None) | Evidence::UnsatSourceFpAbs | Evidence::Unknown(_) => Ok(false),
+            Evidence::Unsat(None) | Evidence::UnsatSourceFpAbs | Evidence::UnsatSourceFpIntegral | Evidence::Unknown(_) => Ok(false),
         }
     }
 
@@ -1484,6 +1488,7 @@ impl Evidence {
             Evidence::Sat(_)
                 | Evidence::Unsat(Some(_))
                 | Evidence::UnsatSourceFpAbs
+                | Evidence::UnsatSourceFpIntegral
                 | Evidence::UnsatBvMiter { .. }
                 | Evidence::UnsatAletheProof(_)
                 | Evidence::UnsatArithAletheProof(_)
@@ -4438,10 +4443,18 @@ impl Evidence {
                 .map_err(|error| SolverError::Parse(error.to_string()))?;
             script.string_rewrite_subject = Some(commands.into_boxed_slice());
         }
-        if matches!(self, Evidence::UnsatSourceFpAbs) {
-            script.source_fp_evidence_subject = source_fp_abs_subject(input);
+        if let Some(rule) = self.source_fp_rule() {
+            script.source_fp_evidence_subject = source_fp_subject(input, rule);
         }
         self.check_script_subject(&script, true)
+    }
+
+    fn source_fp_rule(&self) -> Option<SourceFpRule> {
+        match self {
+            Self::UnsatSourceFpAbs => Some(SourceFpRule::NegativeAbs),
+            Self::UnsatSourceFpIntegral => Some(SourceFpRule::IntegralIdempotence),
+            _ => None,
+        }
     }
 
     fn check_script_subject(
@@ -4449,12 +4462,12 @@ impl Evidence {
         script: &axeyum_smtlib::Script,
         faithful: bool,
     ) -> Result<EvidenceCheck, SolverError> {
-        if matches!(self, Evidence::UnsatSourceFpAbs) {
+        if let Some(rule) = self.source_fp_rule() {
             return Ok(
                 if script
                     .source_fp_evidence_subject
                     .as_deref()
-                    .is_some_and(crate::source_fp_evidence::refutes_negative_absolute_value)
+                    .is_some_and(|commands| crate::source_fp_evidence::refutes(commands, rule))
                 {
                     EvidenceCheck::Verified
                 } else {
@@ -4504,14 +4517,44 @@ impl Evidence {
     }
 }
 
-fn source_fp_abs_subject(input: &str) -> Option<Box<[axeyum_smtlib::SExpr]>> {
+fn produce_source_fp_evidence(
+    script: &mut axeyum_smtlib::Script,
+    input: &str,
+    config: &SolverConfig,
+    deadline: Option<Instant>,
+) -> Result<Option<EvidenceReport>, SolverError> {
+    if !script.fp_usage.uses_fp || axeyum_ir::stop::past_deadline(deadline) {
+        return Ok(None);
+    }
+    for evidence in [Evidence::UnsatSourceFpAbs, Evidence::UnsatSourceFpIntegral] {
+        let Some(rule) = evidence.source_fp_rule() else {
+            continue;
+        };
+        let Some(subject) = source_fp_subject(input, rule) else {
+            continue;
+        };
+        let assertions = crate::smtlib::smtlib_query_assertions(script)?;
+        script.source_fp_evidence_subject = Some(subject);
+        return Ok(Some(EvidenceReport {
+            evidence,
+            provenance: Provenance::for_query(
+                config,
+                "smtlib-source-fp".to_owned(),
+                assertions.len(),
+            ),
+            trusted_steps: Vec::new(),
+        }));
+    }
+    Ok(None)
+}
+
+fn source_fp_subject(input: &str, rule: SourceFpRule) -> Option<Box<[axeyum_smtlib::SExpr]>> {
     // Keep the optional re-read small. Larger inputs retain normal evidence.
-    if input.len() > 64 * 1024 || !input.contains("fp.abs") {
+    if input.len() > 64 * 1024 || !input.contains(rule.token()) {
         return None;
     }
     let commands = axeyum_smtlib::read_all(input).ok()?;
-    crate::source_fp_evidence::refutes_negative_absolute_value(&commands)
-        .then(|| commands.into_boxed_slice())
+    crate::source_fp_evidence::refutes(&commands, rule).then(|| commands.into_boxed_slice())
 }
 
 /// Require an actual premise of this script. An empty intersection for
@@ -4611,26 +4654,14 @@ pub fn produce_evidence_smtlib_with_script(
     // real query. Everything else is faithfully represented by the flat view and
     // keeps the full arena certificate ladder.
     let is_string_script = script.uses_bounded_strings || script.word_only_fallback.is_some();
-    if !is_string_script && script.fp_usage.uses_fp && !axeyum_ir::stop::past_deadline(deadline) {
-        script.source_fp_evidence_subject = source_fp_abs_subject(input);
-        if script.source_fp_evidence_subject.is_some() {
-            let assertions = crate::smtlib::smtlib_query_assertions(&script)?;
+    if !is_string_script {
+        if let Some(report) = produce_source_fp_evidence(&mut script, input, config, deadline)? {
             return Ok(EvidenceWithScript {
-                report: EvidenceReport {
-                    evidence: Evidence::UnsatSourceFpAbs,
-                    provenance: Provenance::for_query(
-                        config,
-                        "smtlib-source-fp-abs".to_owned(),
-                        assertions.len(),
-                    ),
-                    trusted_steps: Vec::new(),
-                },
+                report,
                 script,
                 arena_view_faithful: false,
             });
         }
-    }
-    if !is_string_script {
         let assertions = crate::smtlib::smtlib_query_assertions(&script)?;
         let mut report =
             produce_evidence_with_deadline(&mut script.arena, &assertions, config, deadline)?;
@@ -5419,6 +5450,7 @@ pub fn prove(
         // Re-check the certificate before declaring `Proved`.
         Evidence::Unsat(_)
         | Evidence::UnsatSourceFpAbs
+        | Evidence::UnsatSourceFpIntegral
         | Evidence::UnsatBvMiter { .. }
         | Evidence::UnsatAletheProof(_)
         | Evidence::UnsatArithAletheProof(_)

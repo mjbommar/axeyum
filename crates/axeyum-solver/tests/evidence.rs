@@ -917,6 +917,38 @@ fn negative_float_absolute_value_checks_original_source() {
 }
 
 #[test]
+fn repeated_float_round_to_integral_checks_original_source() {
+    let source = include_str!(
+        "../../../corpus/regression/cvc5/qf_fp/cvc5__cli__regress0__fp__rti_3_5_bug.smt2"
+    );
+    let result = axeyum_solver::produce_evidence_smtlib_with_script(source, &config()).unwrap();
+    let evidence = &result.report.evidence;
+    assert!(matches!(evidence, Evidence::UnsatSourceFpIntegral));
+    assert!(result.report.trusted_steps.is_empty());
+    assert_eq!(result.check_outcome().unwrap(), EvidenceCheck::Verified);
+    assert_eq!(
+        evidence.check_smtlib_outcome(source).unwrap(),
+        EvidenceCheck::Verified
+    );
+    let other_mode = source.replace("(fp.roundToIntegral RNE xx)", "(fp.roundToIntegral RTN xx)");
+    assert_eq!(
+        evidence.check_smtlib_outcome(&other_mode).unwrap(),
+        EvidenceCheck::Verified
+    );
+
+    let different_operation = source.replace("(fp.roundToIntegral RNE xx)", "(fp.neg xx)");
+    let no_second_round = source.replace("(assert (= xxx (fp.roundToIntegral RNE xx)))", "");
+    for changed in [different_operation, no_second_round] {
+        assert_eq!(
+            evidence.check_smtlib_outcome(&changed).unwrap(),
+            EvidenceCheck::Failed
+        );
+        let solved = axeyum_solver::solve_smtlib(&changed, &config()).unwrap();
+        assert!(matches!(solved.result, axeyum_solver::CheckResult::Sat(_)));
+    }
+}
+
+#[test]
 fn tampered_sat_evidence_fails_its_own_check() {
     // A model that does not satisfy the query must fail `check` (the replay
     // guard catches a bogus "sat" certificate).

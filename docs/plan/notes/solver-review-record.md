@@ -3770,3 +3770,17 @@ and exact-cancellation cases still require separate source evidence.
 The two focused FP evidence tests, all eight Fpa2Bv trust
 tests, workspace all-targets and all-features check, and strict
 solver Clippy passed.
+
+The [release replay at `62f0b41f0`](../../../bench-results/solver-review-c/joint/small-array-source-replay/fp-source-abs-release-unsat.jsonl.gz)
+passed all 110 retained, fresh and changed-query controls. The
+negative absolute-value report now has no translation trust step.
+Two Fpa2Bv steps remain in that release population.
+
+[ADR-8482](../../research/09-decisions/adr-8482-check-round-to-integral-idempotence-at-source.md)
+adds a source proof of the round-to-integral case. It checks two
+well-typed rounding equations and the asserted disequality. The
+second rounding mode can differ because the first result is
+already integral or a fixed special value. The exact-cancellation
+case still needs its own source proof.
+The three focused FP evidence tests, the workspace all-targets
+and all-features check, and strict solver Clippy passed.

@@ -1199,3 +1199,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [8479](adr-8479-replay-retained-length-route-models-at-source.md) | Replay retained length-route models at source | accepted |
 | [8480](adr-8480-bind-and-attach-bv-miter-evidence.md) | Attach query-bound miter evidence to BV clausal refutations | proposed |
 | [8481](adr-8481-check-negative-absolute-value-at-fp-source.md) | Check negative absolute value directly in FP source | proposed |
+| [8482](adr-8482-check-round-to-integral-idempotence-at-source.md) | Check round-to-integral idempotence directly in FP source | proposed |
