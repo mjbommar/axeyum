@@ -2768,3 +2768,9 @@ for the delay. All twelve reports passed retained and fresh replay
 and rejected the changed query. These are two LRA fixtures and one
 negative timing control, run while other validation work was active.
 [Paired process timings](../../../bench-results/solver-review-c/joint/report-scan-budget/paired.jsonl).
+
+The pre-push timeout-attribution suite exposed a nondeterministic control.
+The nonlinear query could finish with an incomplete result within its
+1 ms budget, leaving no timeout to attribute. The suite now retains its
+driven expired-query check and tests conversion of a typed timeout
+directly, including the original detail. All seven suite tests passed.

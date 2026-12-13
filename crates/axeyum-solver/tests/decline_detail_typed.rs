@@ -19,8 +19,8 @@ use std::time::Duration;
 use axeyum_ir::{Sort, TermArena};
 use axeyum_solver::{
     Budget, CheckResult, DeclineReason, RouteAttributionGuard, RouteOutcome, RouteTrace,
-    SolverConfig, UnsupportedDetail, VerifierRejected, check_auto_explained,
-    last_route_attribution, solve_smtlib,
+    SolverConfig, UnknownKind, UnknownReason, UnsupportedDetail, VerifierRejected,
+    check_auto_explained, last_route_attribution, solve_smtlib,
 };
 
 fn config() -> SolverConfig {
@@ -164,32 +164,15 @@ fn expired_nonlinear_query_reports_timeout() {
     );
 }
 
-/// A tiny wall clock budget on an undecided nonlinear goal survives
-/// conversion from the solver's typed unknown to a traced decline.
+/// The expired nonlinear query above drives the timeout path end to end.
+/// This control checks that conversion preserves the typed reason and detail.
 #[test]
-fn budget_timeout_is_driven_by_a_resource_capped_query() {
-    let mut arena = TermArena::new();
-    let sx = arena.declare("ns_x", Sort::Int).unwrap();
-    let sy = arena.declare("ns_y", Sort::Int).unwrap();
-    let x = arena.var(sx);
-    let y = arena.var(sy);
-    let xx = arena.int_mul(x, x).unwrap();
-    let yy = arena.int_mul(y, y).unwrap();
-    let sum = arena.int_add(xx, yy).unwrap();
-    let three = arena.int_const(3);
-    let eq = arena.eq(sum, three).unwrap();
-    let cfg = SolverConfig {
-        timeout: Some(Duration::from_millis(1)),
-        ..SolverConfig::default()
-    };
-    let (result, trace) = check_auto_explained(&mut arena, &[eq], &cfg).unwrap();
-    assert!(matches!(result, CheckResult::Unknown(_)));
-    let hit = declined_reasons(&trace)
-        .into_iter()
-        .any(|(_, reason)| matches!(reason, DeclineReason::Budget(Budget::Timeout(_))));
-    assert!(
-        hit,
-        "expected at least one Budget::Timeout decline: {trace}"
+fn timeout_decline_preserves_unknown_detail() {
+    let detail = "nonlinear search deadline";
+    let reason = UnknownReason::new(UnknownKind::Timeout, detail);
+    assert_eq!(
+        DeclineReason::from_unknown(&reason),
+        DeclineReason::Budget(Budget::Timeout(detail.to_owned())),
     );
 }
 

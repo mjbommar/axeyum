@@ -164,7 +164,7 @@ measured after it are **not ledger entries** and are listed separately:
 | 2026-12-12 | `ebc27f46a` | Validate the full command sequence and declaration order on word recovery. Record 621 paired parses and 3320 timed fallback parses. |
 | 2026-12-12 | `6691ee697` | Keep Python replay tied to the first SAT assignment and check Boolean membership definitions. |
 | 2026-12-12 | `62a93a5cb`, `d66540f51` | Replay active string assertions on the returned words and distinguish source coverage from flat coverage in the benchmark and audit. |
-| 2026-12-12 | Evidence timing without reconstruction scan | Measure cold source replay independently of optional fragment classification and compare all 101 outcomes. |
+| 2026-12-12 | Evidence timing without reconstruction scan | Measure cold source replay independently of optional fragment classification, compare all 101 outcomes and stabilize the typed timeout conversion control. |
 | 2026-12-12 | Pinned UNSAT population | Reuse the certificate audit against a specified regression archive, with source hashes and an explicit population count. |
 | 2026-12-12 | Cold string evidence budget | Verify arithmetic replay on cold requests, optional Lean replay on warm requests and matched cold production latency. |
 | 2026-12-12 | External Lean memory comparison | Check 78 representative modules and measure acceptance and axiom footprint of a diagnostic positive-instance variant. |
