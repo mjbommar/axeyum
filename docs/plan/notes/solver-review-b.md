@@ -1370,3 +1370,27 @@ was configured. The run used the test module without the shared
 configuration, whose optional Hypothesis dependency was unavailable.
 The over-cap parse control now exercises the current word-only
 fallback and requires its flat view to be unavailable.
+
+### Finite-set element sorts before packed lowering
+
+At published revision `b9afe7998`, the pinned release front door
+returned SAT with passing flat replay in all four trials for two
+ill-sorted scripts. The first declares `ints : Set Int` and
+`flags : Set Bool`, then asserts `(= ints flags)`. The second
+declares `ints : Set Int` and asserts `(set.member true ints)`.
+The valid control `(set.member 1 ints)` also returns SAT and
+replays. All three use `QF_UFLIAFS` and a three-second budget.
+
+`prepare_forms` calls `desugar_sets` before typed term construction.
+That pass assigns one bit-vector width to the modeled set expressions
+and rewrites membership using the literal's bit index. The later IR
+checker and flat replay see bit-vectors, so they cannot reject either
+source sort mismatch. This is an input-contract defect and a
+source-replay coverage gap.
+
+A source-sort check needs to validate set-valued operands and members
+before the rewrite, with the same declaration and binding scope as
+term conversion. Regression controls need both malformed assertions
+and valid scripts using separate element sorts, including scoped
+declarations. Treat these observations as diagnostics rather than
+positive source-level solver feedback.
