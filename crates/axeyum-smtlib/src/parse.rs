@@ -12036,7 +12036,8 @@ fn replace_with_intervals(
         .map(|&b| arena.bv_const(8, u128::from(b)))
         .transpose()?;
     for start in (0..span).rev() {
-        let byte = string_byte_m(arena, subject, start as u32, capacity)?;
+        let offset = u32::try_from(start).expect("start is within the packed capacity");
+        let byte = string_byte_m(arena, subject, offset, capacity)?;
         let start_pos = arena.bv_const(lw, start as u128)?;
         let active = arena.bv_ult(start_pos, subject_len)?;
         if !all {

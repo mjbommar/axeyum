@@ -225,9 +225,13 @@ fn original_symbolic_splice_models_replay_on_source_words() {
     let all = include_str!(
         "../../../corpus/regression/cvc5/qf_slia/cvc5__cli__regress1__strings__issue9269-rei-nconst.smt2"
     );
+    let delete = include_str!(
+        "../../../corpus/regression/cvc5/qf_slia/cvc5__cli__regress1__strings__issue6203-6-replace-re.smt2"
+    );
+    let solved_delete = solve_smtlib_with_model(delete, &config()).unwrap();
     let solved_first = solve_smtlib_with_model(first, &config()).unwrap();
     let solved_all = solve_smtlib_with_model(all, &config()).unwrap();
-    for solved in [&solved_first, &solved_all] {
+    for solved in [&solved_first, &solved_all, &solved_delete] {
         assert!(matches!(solved.outcome.result, CheckResult::Sat(_)));
         let model = solved.model.as_ref().expect("packed string model");
         assert!(check_model(&solved.script.arena, &solved.assertions, model).unwrap());
@@ -267,6 +271,21 @@ fn original_symbolic_splice_models_replay_on_source_words() {
     let joined = [left.as_slice(), b"z", right.as_slice()].concat();
     let suffix = joined.strip_prefix(b"b").expect("leading b");
     assert!(suffix.iter().all(|&byte| byte == b'z'));
+
+    let word = decode(&solved_delete, "a");
+    let mut spliced = word.clone();
+    if let Some(end) = word.iter().position(|&byte| byte == b'b') {
+        let mut start = end;
+        while start > 0 && word[start - 1] == b'a' {
+            start -= 1;
+        }
+        spliced.drain(start..=end);
+    }
+    assert!(!spliced.is_empty());
+    // The second assertion accepts the difference language outright,
+    // and otherwise checks the lexicographic upper bound.
+    let in_difference = word.len() != 1 && word.iter().all(|&byte| matches!(byte, b'a' | b'b'));
+    assert!(in_difference || word.as_slice() <= b"b");
 }
 
 #[test]
