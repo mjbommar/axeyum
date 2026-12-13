@@ -1,0 +1,35 @@
+{
+  "revision": "f99feadcb840e51c777f2bbb6bff5b9cee3ab271",
+  "python_contract": {
+    "category_gaps": 34,
+    "changed_from_archive": 13,
+    "checked_prefixes": 107,
+    "checked_string_cores": 48,
+    "extension_sha256": "db5a15394328a999bc497f9d3bf7e35f5859abf40e6be60385a6ac542a3dd0fc",
+    "prototype_points": 106,
+    "training_approved": false
+  },
+  "python_strict_exit": 1,
+  "wheel_sha256": "1a09c27a85b817702d8a6c4291fdd078d0d75ff6a058ee6cc973cd60173f789e",
+  "wasm_runtime_node_checks": 32933,
+  "wasm_browser": {
+    "browser": "Chrome/148.0.7778.97",
+    "results": [
+      {
+        "suite": "runtime",
+        "status": "passed",
+        "checks": 32933
+      },
+      {
+        "suite": "playground",
+        "status": "passed",
+        "checks": 430
+      }
+    ]
+  },
+  "wasm_digests": {
+    "wasm-node/axeyum_wasm.js": "97331c0125f162c790903a9a968575661b35f83ada6255a2e147efd9f2be0c13",
+    "wasm-node/axeyum_wasm_bg.wasm": "1615377de1408819b35152f177cff671fba6fc2eee8d8f9d81e1e1e85d2a363f",
+    "pkg/axeyum_wasm.js": "2ebaf574de502117fb69183b3db47faea5f093f6e679bb1848dc93db8707f999"
+  }
+}

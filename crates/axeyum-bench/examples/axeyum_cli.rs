@@ -119,6 +119,10 @@ fn emit(response: &SmtLibResponse) -> bool {
             println!("{text}");
             false
         }
+        SmtLibResponse::OptionValue { value, .. } => {
+            println!("{value}");
+            false
+        }
         SmtLibResponse::Values(pairs) => {
             let body: Vec<String> = pairs
                 .iter()

@@ -44,6 +44,7 @@ fn session(text: &str) -> Vec<SmtLibResponse> {
 /// actually sees rather than on the shape of an enum.
 fn line(response: &SmtLibResponse) -> String {
     match response {
+        SmtLibResponse::OptionValue { value, .. } => value.clone(),
         SmtLibResponse::CheckSat(CheckResult::Sat(_)) => "sat".to_owned(),
         SmtLibResponse::CheckSat(CheckResult::Unsat) => "unsat".to_owned(),
         SmtLibResponse::CheckSat(CheckResult::Unknown(_)) => "unknown".to_owned(),
@@ -478,6 +479,39 @@ fn print_success_acknowledges_subsequent_commands() {
 }
 
 #[test]
+fn get_option_observes_session_state_and_the_caller_ceiling() {
+    use SmtLibResponse::{Error, OptionValue, Success, Unsupported};
+    let config = SolverConfig::new().with_timeout(std::time::Duration::from_millis(80));
+    let out = solve_smtlib_session(
+        "(get-option :print-success) (set-option :print-success true)
+         (get-option :print-success) (set-option :print-success bogus)
+         (get-option :print-success) (set-option :print-success false)
+         (get-option :print-success) (set-option :timeout 500)
+         (get-option :timeout) (get-option :regular-output-channel)",
+        &config,
+    )
+    .unwrap();
+    assert!(
+        matches!(
+            out.as_slice(),
+            [
+                OptionValue { key, value: initial },
+                Success,
+                OptionValue { value: enabled, .. },
+                Error { .. },
+                OptionValue { value: still_enabled, .. },
+                OptionValue { value: disabled, .. },
+                OptionValue { key: timeout_key, value: timeout },
+                Unsupported { command, .. },
+            ] if key == ":print-success" && initial == "false" && enabled == "true"
+                && still_enabled == "true" && disabled == "false" && timeout_key == ":timeout"
+                && timeout == "80" && command == "get-option"
+        ),
+        "{out:?}"
+    );
+}
+
+#[test]
 fn print_success_acknowledges_only_successful_scope_changes() {
     use SmtLibResponse::{CheckSat, Error, Success};
 
@@ -768,7 +802,7 @@ fn echo_prints_its_argument_verbatim() {
 fn unanswered_output_commands_say_unsupported() {
     for command in [
         "(get-info :name)",
-        "(get-option :produce-models)",
+        "(get-option :review-unsupported-option)",
         "(get-assignment)",
         "(get-objectives)",
         "(get-unsat-assumptions)",

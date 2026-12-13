@@ -293,11 +293,11 @@ Check all explicit `parse_command` branches, including refusals, against source-
 - [ ] `declare-fun`, `declare-const`, `declare-datatype`, `declare-datatypes`, `declare-sort`
 - [ ] `define-fun`, `define-const`, `define-sort`
 
-### ScriptCommand (15) in `axeyum-smtlib/src/parse.rs`
+### ScriptCommand (16) in `axeyum-smtlib/src/parse.rs`
 
 - [ ] `Assert`, `Push`, `Pop`, `CheckSat`, `CheckSatAssuming`, `ResetAssertions`
 - [ ] `GetAssertions`, `SetLogic`, `SetOption`, `GetModel`, `GetValue`, `GetUnsatCore`
-- [ ] `GetProof`, `Echo`, `UnansweredOutput`
+- [ ] `GetProof`, `GetOption`, `Echo`, `UnansweredOutput`
 
 ### Sort (10) in `axeyum-ir/src/sort.rs`
 

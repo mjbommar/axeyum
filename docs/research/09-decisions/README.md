@@ -1219,3 +1219,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [8499](adr-8499-share-the-smtlib-proof-export-deadline.md) | Share the SMT-LIB proof export deadline | proposed |
 | [8500](adr-8500-apply-the-session-timeout-to-get-proof.md) | Apply the session timeout to get-proof | proposed |
 | [8501](adr-8501-acknowledge-successful-session-scope-changes.md) | Acknowledge successful session scope changes | proposed |
+| [8502](adr-8502-read-session-options-at-the-command-point.md) | Read session options at the command point | proposed |

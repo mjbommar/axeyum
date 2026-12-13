@@ -2129,6 +2129,7 @@ fn smtlib_single_query(script: &Script) -> Result<SmtLibSingleQuery, SolverError
             | ScriptCommand::GetUnsatCore
             | ScriptCommand::GetProof
             | ScriptCommand::Echo(_)
+            | ScriptCommand::GetOption(_)
             | ScriptCommand::UnansweredOutput(_) => {}
         }
     }
@@ -3855,6 +3856,7 @@ pub fn solve_smtlib_get_assertions(
             | ScriptCommand::GetUnsatCore
             | ScriptCommand::GetProof
             | ScriptCommand::Echo(_)
+            | ScriptCommand::GetOption(_)
             | ScriptCommand::UnansweredOutput(_) => {}
         }
     }
@@ -4383,6 +4385,13 @@ pub enum SmtLibResponse {
     /// in-tree checker before it is returned (same emitters and same
     /// re-validation as [`solve_smtlib_get_proof`]).
     Proof(String),
+    /// The value of a supported option at its request point.
+    OptionValue {
+        /// The requested SMT-LIB option keyword.
+        key: String,
+        /// The active value rendered in SMT-LIB syntax.
+        value: String,
+    },
     /// `(echo "…")`.
     Echo(String),
     /// `(get-assertions)`: the currently-active assertion stack at that command
@@ -4426,7 +4435,7 @@ enum SessionPolicy {
 /// which is the whole point: an option that is accepted and ignored is a lie the
 /// consumer cannot see.
 #[derive(Debug, Clone)]
-// Six independent options, not one state machine: `:produce-models` does not
+// Independent options rather than one state machine: `:produce-models` does not
 // constrain `:produce-proofs`, and folding any pair into an enum would invent a
 // relationship the standard does not have.
 #[allow(clippy::struct_excessive_bools)]
@@ -4443,6 +4452,8 @@ struct SessionOptions {
     produce_proofs: bool,
     /// `:print-success`. Defaults to **false** (both references).
     print_success: bool,
+    /// The parser has already applied this scope policy.
+    global_declarations: bool,
     /// `:timeout`, in milliseconds.
     timeout_ms: Option<u64>,
     /// `:model-preference` (ADR-2140): `any`, `zero` or `least-unsigned`.
@@ -4459,6 +4470,7 @@ impl Default for SessionOptions {
             produce_unsat_cores: false,
             produce_proofs: false,
             print_success: false,
+            global_declarations: false,
             timeout_ms: None,
             model_preference: None,
         }
@@ -4823,6 +4835,11 @@ fn run_session(
                     responses.push(SmtLibResponse::Echo(text.clone()));
                 }
             }
+            ScriptCommand::GetOption(key) => {
+                if full {
+                    responses.push(answer_get_option(&options, &effective, key));
+                }
+            }
             ScriptCommand::UnansweredOutput(keyword) => {
                 if full {
                     responses.push(SmtLibResponse::Unsupported {
@@ -4887,6 +4904,27 @@ fn session_ack(options: &SessionOptions) -> Option<SmtLibResponse> {
     options.print_success.then_some(SmtLibResponse::Success)
 }
 
+fn answer_get_option(
+    options: &SessionOptions,
+    effective: &SolverConfig,
+    key: &str,
+) -> SmtLibResponse {
+    let value = match key {
+        ":global-declarations" => options.global_declarations.to_string(),
+        ":produce-models" => options.produce_models.to_string(),
+        ":produce-unsat-cores" => options.produce_unsat_cores.to_string(),
+        ":produce-proofs" => options.produce_proofs.to_string(),
+        ":print-success" => options.print_success.to_string(),
+        ":timeout" => effective.timeout.map_or(0, |timeout| timeout.as_millis()).to_string(),
+        ":model-preference" => effective.model_preference.as_str().to_owned(),
+        other => return SmtLibResponse::Unsupported {
+            command: "get-option".to_owned(),
+            detail: format!("`{other}` is not honored by this solver"),
+        },
+    };
+    SmtLibResponse::OptionValue { key: key.to_owned(), value }
+}
+
 /// Applies one `(set-option :key value)`.
 ///
 /// The honored set is closed on purpose. An option outside it draws
@@ -4912,7 +4950,7 @@ fn apply_set_option(
     }
     let set = match key {
         // Parsing applies the declaration scope policy before execution.
-        ":global-declarations" if matches!(value, "true" | "false") => Ok(()),
+        ":global-declarations" => flag(&mut options.global_declarations, key, value),
         ":produce-models" => flag(&mut options.produce_models, key, value),
         ":produce-unsat-cores" => flag(&mut options.produce_unsat_cores, key, value),
         ":produce-proofs" => flag(&mut options.produce_proofs, key, value),

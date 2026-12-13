@@ -156,6 +156,7 @@ fn is_flat(command: &ScriptCommand) -> bool {
         | ScriptCommand::GetValue(_)
         | ScriptCommand::GetUnsatCore
         | ScriptCommand::GetProof
+        | ScriptCommand::GetOption(_)
         | ScriptCommand::UnansweredOutput(_) => true,
         // These move the assertion stack, or decide something other than the
         // conjunction of every assertion in the file. A DRAT proof over the flat
@@ -184,6 +185,7 @@ fn command_name(command: &ScriptCommand) -> &'static str {
         ScriptCommand::GetValue(_) => "get-value",
         ScriptCommand::GetUnsatCore => "get-unsat-core",
         ScriptCommand::GetProof => "get-proof",
+        ScriptCommand::GetOption(_) => "get-option",
         ScriptCommand::Echo(_) => "echo",
         ScriptCommand::UnansweredOutput(keyword) => {
             // Borrowed as `&'static` is impossible here; the keyword is only

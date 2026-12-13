@@ -1590,3 +1590,24 @@ cohort. The native session gate passes 58 tests. The new control
 completes a push and pop, rejects a second pop, then confirms the
 active assertions before and after reset. It also disables
 print-success and exercises all three scope commands again.
+
+The [scope acknowledgement receipt](../../../bench-results/solver-review-c/joint/small-array-source-replay/session-scope-acks-runtime.json)
+binds the f99feadcb wheel and Wasm bundle. The 107-prefix Python
+comparison and all 48 string-core controls pass. Strict comparison
+still exits 1, with 34 prototype category gaps versus 42 before.
+Node and Chromium each pass 32,933 runtime checks. The local
+playground passes 430.
+
+### Command-point option reads
+
+[ADR-8502](../../research/09-decisions/adr-8502-read-session-options-at-the-command-point.md)
+records get-option in the session command stream. It exposes the current
+five Boolean flags, effective timeout, and effective model preference.
+The CLI prints the value. Python returns an option response with the
+requested key as its sole list item and the value as text. Wasm returns
+an option response with separate key and value fields.
+
+All 59 native session tests pass, including a timeout ceiling control and
+an unknown key. The rebuilt Python audit checks 107 prefixes and 48
+string cores. Two historical unsupported responses now return the active
+produce-models values. Strict comparison exits 1 with 32 category gaps.

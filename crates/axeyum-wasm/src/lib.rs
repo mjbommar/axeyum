@@ -158,6 +158,9 @@ fn session_response(response: &SmtLibResponse) -> Value {
         SmtLibResponse::Values(values) => json!({"kind": "values", "values": values}),
         SmtLibResponse::UnsatCore(labels) => json!({"kind": "unsat-core", "labels": labels}),
         SmtLibResponse::Proof(text) => json!({"kind": "proof", "text": text}),
+        SmtLibResponse::OptionValue { key, value } => {
+            json!({"kind": "option", "key": key, "value": value})
+        }
         SmtLibResponse::Echo(text) => json!({"kind": "echo", "text": text}),
         SmtLibResponse::Assertions(assertions) => {
             json!({"kind": "assertions", "assertions": assertions})

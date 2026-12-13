@@ -51,7 +51,7 @@ These are inspected development inputs. Keep fresh evaluation families separate.
   result, retain the original assertions and the returned witness. Report
   missing, rejected and errored checks separately. Never replay an empty
   lowered view as evidence for a nonempty source.
-- Own 32 command keywords, 15 ScriptCommand entries and 3 ModelPreference
+- Own 32 command keywords, 16 ScriptCommand entries and 3 ModelPreference
   entries. Send A the lowered reproducer and C the source and active scope.
 
 ## C. Quantifiers, evidence, telemetry and integration

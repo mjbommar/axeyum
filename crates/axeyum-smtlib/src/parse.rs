@@ -84,9 +84,11 @@ pub enum ScriptCommand {
     /// `(echo "…")` — echoes its argument verbatim (SMT-LIB §4.2.5), including
     /// the quotes.
     Echo(String),
+    /// `(get-option :key)` — read the option at this command point.
+    GetOption(String),
     /// An output command this parser accepts syntactically and no driver here
     /// answers, carrying its keyword (`get-assignment`, `get-info`,
-    /// `get-option`, `get-objectives`, `get-unsat-assumptions`).
+    /// `get-objectives`, `get-unsat-assumptions`).
     ///
     /// Recorded rather than dropped so a driver can emit the SMT-LIB
     /// `unsupported` response instead of staying silent — silence is
@@ -1690,6 +1692,7 @@ fn record_source_commands(
             "set-logic" | "set-info" | "set-option" | "echo" => {
                 parse_metadata_command(script, items, head)?;
             }
+            "get-option" => record_get_option(script, items)?,
             "get-model"
             | "get-unsat-core"
             | "get-proof"
@@ -1698,9 +1701,8 @@ fn record_source_commands(
             | "get-objectives"
             | "get-assertions"
             | "get-value"
-            | "get-option"
             | "get-info" => {
-                let arity = if matches!(head, "get-value" | "get-option" | "get-info") {
+                let arity = if matches!(head, "get-value" | "get-info") {
                     2
                 } else {
                     1
@@ -1709,7 +1711,7 @@ fn record_source_commands(
                 if head == "get-value" && items[1].list().is_none() {
                     return Err(SmtError::Syntax("get-value expects (t …)".to_owned()));
                 }
-                if matches!(head, "get-option" | "get-info") && items[1].atom().is_none() {
+                if head == "get-info" && items[1].atom().is_none() {
                     return Err(SmtError::Syntax(format!("{head} key")));
                 }
                 script
@@ -7875,6 +7877,17 @@ fn reject_new_encoding_guards(
     }
 }
 
+fn record_get_option(script: &mut Script, items: &[SExpr]) -> Result<(), SmtError> {
+    exact_len(items, 2, "get-option")?;
+    let key = sexpr_at(items, 1)?
+        .atom()
+        .ok_or_else(|| SmtError::Syntax("get-option key".to_owned()))?
+        .to_owned();
+    script.get_option_keys.push(key.clone());
+    script.commands.push(ScriptCommand::GetOption(key));
+    Ok(())
+}
+
 fn parse_metadata_command(
     script: &mut Script,
     items: &[SExpr],
@@ -8057,18 +8070,7 @@ fn parse_command<'a>(
         // `(get-option k)` and `(get-info k)` record the requested key;
         // `(echo "string")` is accepted as a well-formed output command and
         // otherwise ignored.
-        "get-option" => {
-            exact_len(items, 2, head)?;
-            script.get_option_keys.push(
-                sexpr_at(items, 1)?
-                    .atom()
-                    .ok_or_else(|| SmtError::Syntax("get-option key".to_owned()))?
-                    .to_owned(),
-            );
-            script
-                .commands
-                .push(ScriptCommand::UnansweredOutput(head.to_owned()));
-        }
+        "get-option" => record_get_option(script, items)?,
         "get-info" => {
             exact_len(items, 2, head)?;
             script.get_info_keys.push(

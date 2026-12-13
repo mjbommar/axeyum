@@ -906,7 +906,7 @@ pub struct Response {
 #[pymethods]
 impl Response {
     /// `"check-sat"`, `"model"`, `"values"`, `"unsat-core"`, `"proof"`,
-    /// `"echo"`, `"assertions"`, `"unsupported"`, `"error"` or `"success"`.
+    /// `"echo"`, `"assertions"`, `"option"`, `"unsupported"`, `"error"` or `"success"`.
     #[getter]
     fn kind(&self) -> &'static str {
         self.kind
@@ -930,19 +930,19 @@ impl Response {
         self.reason.as_ref().map(|reason| reason.detail.as_str())
     }
 
-    /// The response payload as text, when it has one.
+    /// The response payload as text, including the value of an option.
     #[getter]
     fn text(&self) -> Option<&str> {
         self.text.as_deref()
     }
 
-    /// The command this response answers, for `"unsupported"` / `"error"`.
+    /// The command this response answers, for `"option"`, `"unsupported"` or `"error"`.
     #[getter]
     fn command(&self) -> Option<&str> {
         self.command.as_deref()
     }
 
-    /// The list payload, for `"values"`, `"unsat-core"` and `"assertions"`.
+    /// The list payload, or the single requested key for an `"option"` response.
     #[getter]
     fn values<'py>(&self, py: Python<'py>) -> Option<Bound<'py, PyList>> {
         self.values.as_ref().map(|values| values.bind(py).clone())
@@ -1031,6 +1031,14 @@ fn session(py: Python<'_>, script: &str, timeout_ms: u64) -> PyResult<Vec<Respon
                     status: None,
                     values: None,
                     command: None,
+                    reason: None,
+                },
+                SmtLibResponse::OptionValue { key, value } => Response {
+                    kind: "option",
+                    text: Some(value),
+                    status: None,
+                    values: Some(PyList::new(py, [key])?.unbind()),
+                    command: Some("get-option".to_owned()),
                     reason: None,
                 },
                 SmtLibResponse::Echo(text) => Response {
@@ -1351,6 +1359,10 @@ impl PyScript {
                 ScriptCommand::Echo(text) => {
                     entry.set_item("kind", "echo")?;
                     entry.set_item("text", text)?;
+                }
+                ScriptCommand::GetOption(key) => {
+                    entry.set_item("kind", "get-option")?;
+                    entry.set_item("key", key)?;
                 }
                 ScriptCommand::UnansweredOutput(text) => {
                     entry.set_item("kind", "unanswered-output")?;

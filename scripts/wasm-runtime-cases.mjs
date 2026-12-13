@@ -299,6 +299,16 @@ export function checkRuntime(wasm) {
   equal(proofRetry.responses[2], proof.responses[1], 'proof retry uses the same active assertions');
   const errors = JSON.parse(wasm.solve_smtlib_session_json('(get-model) (set-option :not-an-option true)', 2000));
   equal(errors.responses.map(x => x.kind), ['error', 'unsupported'], 'command errors');
+  const optionSnapshots = JSON.parse(wasm.solve_smtlib_session_json(`
+    (get-option :print-success) (set-option :print-success true)
+    (get-option :print-success) (set-option :print-success false)
+    (get-option :print-success)`, 2000));
+  equal(optionSnapshots.responses, [
+    {kind: 'option', key: ':print-success', value: 'false'},
+    {kind: 'success'},
+    {kind: 'option', key: ':print-success', value: 'true'},
+    {kind: 'option', key: ':print-success', value: 'false'},
+  ], 'get-option observes the current option binding');
   const scopeAcks = JSON.parse(wasm.solve_smtlib_session_json(`
     (set-option :print-success true) (push 1) (assert false) (pop 1)
     (pop 1) (check-sat) (assert false) (reset-assertions) (check-sat)

@@ -123,7 +123,7 @@ class Response:
     def kind(self) -> builtins.str:
         r"""
         `"check-sat"`, `"model"`, `"values"`, `"unsat-core"`, `"proof"`,
-        `"echo"`, `"assertions"`, `"unsupported"`, `"error"` or `"success"`.
+        `"echo"`, `"assertions"`, `"option"`, `"unsupported"`, `"error"` or `"success"`.
         """
     @property
     def status(self) -> typing.Optional[builtins.str]:
@@ -143,17 +143,17 @@ class Response:
     @property
     def text(self) -> typing.Optional[builtins.str]:
         r"""
-        The response payload as text, when it has one.
+        The response payload as text, including the value of an option.
         """
     @property
     def command(self) -> typing.Optional[builtins.str]:
         r"""
-        The command this response answers, for `"unsupported"` / `"error"`.
+        The command this response answers, for `"option"`, `"unsupported"` or `"error"`.
         """
     @property
     def values(self) -> typing.Optional[list]:
         r"""
-        The list payload, for `"values"`, `"unsat-core"` and `"assertions"`.
+        The list payload, or the single requested key for an `"option"` response.
         """
     def __repr__(self) -> builtins.str: ...
 

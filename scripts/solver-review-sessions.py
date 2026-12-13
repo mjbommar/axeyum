@@ -37,6 +37,8 @@ def load_snapshot(name):
 def category(response):
     if response.kind == "check-sat":
         return response.status
+    if response.kind == "option":
+        return f"option={response.text}"
     if response.kind == "echo":
         return f"echo={response.text}"
     if response.kind == "assertions":
@@ -104,6 +106,8 @@ def check_contract():
         "reset-assertions-global-scope[4]": ("none", "success"),
         "ordered-multi-query-snapshots[6]": ("none", "success"),
         "ordered-multi-query-snapshots[9]": ("none", "success"),
+        "get-option-command-point[1]": ("unsupported", "option=true"),
+        "get-option-command-point[3]": ("unsupported", "option=false"),
     }
     changed_from_archive = len(changes)
     prefixes = compared = gaps = 0
