@@ -4199,6 +4199,11 @@ pub fn solve_smtlib_get_proof(
         .and_then(|budget| Instant::now().checked_add(budget));
     let mut script = parse_script(input).map_err(|error| SolverError::Parse(error.to_string()))?;
     validate_query_requests(&script, "get-proof")?;
+    // An exact source refutation has no packed assertion stack. Its proof
+    // belongs to the evidence API, so the textual Alethe emitter has no output.
+    if script.word_only_fallback.is_some() {
+        return Ok(None);
+    }
     let query = smtlib_single_query(&script)?;
     if script.commands.iter().any(nonempty_assumptions) {
         return Ok(None);

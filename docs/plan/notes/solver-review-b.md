@@ -1268,3 +1268,33 @@ The parser rejects the certificate when the element sorts differ. A
 supported shallow sequence with a length-zero common suffix returns
 SAT. The deadline-aware evidence parser now uses the same source
 fallback as the normal parser, with deadline checks around recovery.
+
+The [221-input nested suffix sweep](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-nested-suffix-pairs.jsonl.gz)
+at `fb6a1109d` changed only the original nested suffix fixture from an
+error to UNSAT. Its four trials took 14–101 µs and all 220 other
+inputs matched their prior solve and replay outcomes. The run retained
+18 errors and 17 unknowns.
+
+The [107-source nested suffix replay audit](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-nested-suffix-unsat.jsonl.gz)
+verified every retained and fresh refutation and rejected every changed
+query. It exited nonzero because the Alethe emitter returned a packed-view
+error for the source-only suffix case. The other 106 controls passed.
+All 81 tests in the full-feature evidence suite passed at the suffix revision.
+
+## Reading after a sequence self-update
+
+The original `update-eq` case now returns UNSAT over its declared
+opaque sort. A singleton update that writes the element already at
+that index preserves the whole sequence, including when the update
+index is out of bounds. Applying the same read to equal sequences
+therefore cannot distinguish them. Session and evidence entry points
+use the checked source fallback without a packed element encoding.
+
+Retained and fresh replay check both source conjuncts. The checker
+declines different read or write indices, mismatched sort declarations,
+and multiple checks. A changed write on a supported Boolean sequence
+returns SAT.
+
+The Alethe API now returns an absent proof for both source-only cases.
+The evidence API continues to verify the source certificates. This
+corrects the proof-availability result surfaced by the preceding audit.

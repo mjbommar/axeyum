@@ -3134,6 +3134,11 @@ fn nested_boolean_suffix_conflict_replays_with_the_length_premise() {
         "../../../corpus/regression/cvc5/seq/cvc5__cli__regress0__seq__nested-const-unsat.smt2"
     );
     let report = axeyum_solver::produce_evidence_smtlib_with_script(source, &config()).unwrap();
+    assert!(
+        axeyum_solver::solve_smtlib_get_proof(source, &config())
+            .unwrap()
+            .is_none()
+    );
     assert!(!report.arena_view_faithful);
     assert_eq!(report.check_outcome().unwrap(), EvidenceCheck::Verified);
     assert_eq!(
@@ -3166,6 +3171,68 @@ fn nested_boolean_suffix_conflict_replays_with_the_length_premise() {
         (check-sat)";
     assert!(matches!(
         axeyum_solver::solve_smtlib(shallow, &config())
+            .unwrap()
+            .result,
+        axeyum_solver::CheckResult::Sat(_)
+    ));
+}
+
+#[test]
+fn self_update_over_opaque_elements_replays_by_read_congruence() {
+    let source = include_str!(
+        "../../../corpus/regression/cvc5/seq/cvc5__cli__regress0__seq__update-eq.smt2"
+    );
+    let report = axeyum_solver::produce_evidence_smtlib_with_script(source, &config()).unwrap();
+    assert!(
+        axeyum_solver::solve_smtlib_get_proof(source, &config())
+            .unwrap()
+            .is_none()
+    );
+    assert!(!report.arena_view_faithful);
+    assert_eq!(report.check_outcome().unwrap(), EvidenceCheck::Verified);
+    assert_eq!(
+        report.report.evidence.check_smtlib_outcome(source).unwrap(),
+        EvidenceCheck::Verified
+    );
+    assert!(matches!(
+        axeyum_solver::solve_smtlib_incremental(source, &config())
+            .unwrap()
+            .as_slice(),
+        [axeyum_solver::CheckResult::Unsat]
+    ));
+    for changed in [
+        source.replace("(seq.nth y 1)", "(seq.nth y 2)"),
+        source.replace("(seq.unit (seq.nth x 0))", "(seq.unit (seq.nth x 1))"),
+        source.replace(
+            "(Seq E))
+(assert",
+            "(Seq Bool))
+(assert",
+        ),
+        source.replace(
+            "(declare-fun y () (Seq E))",
+            "(declare-sort F 0) (declare-fun y () (Seq F))",
+        ),
+        source.replace("(check-sat)", "(check-sat) (check-sat)"),
+    ] {
+        assert_ne!(source, changed);
+        assert!(
+            axeyum_smtlib::string_rewrite_refutation(axeyum_smtlib::read_all(&changed).unwrap())
+                .is_none(),
+            "{changed}"
+        );
+    }
+
+    // Updating just index zero of [false, true] with its other element can
+    // change the value read at that index.
+    let changed_write = "(declare-const x (Seq Bool))
+        (declare-const y (Seq Bool))
+        (assert (= x (seq.++ (seq.unit false) (seq.unit true))))
+        (assert (= y (seq.update x 0 (seq.unit (seq.nth x 1)))))
+        (assert (distinct (seq.nth x 0) (seq.nth y 0)))
+        (check-sat)";
+    assert!(matches!(
+        axeyum_solver::solve_smtlib(changed_write, &config())
             .unwrap()
             .result,
         axeyum_solver::CheckResult::Sat(_)

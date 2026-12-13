@@ -22,7 +22,10 @@ The replacement sweep now verifies 106 original UNSAT reports in retained and fr
 
 The Unicode replay audit preserves all 106 refutations. The nested Boolean suffix fixture passes retained and fresh replay through the same source fallback on both timed and untimed ingestion.
 
+The nested suffix audit verified 107 source refutations. Its Alethe availability control found a packed-view error, now handled as an absent Alethe proof. All 81 full-feature evidence tests passed at the suffix revision.
+
 <!-- plan-section: landed-changes -->
+| 2026-12-13 | Source-only proof availability | Preserve verified source evidence and report absence through the Alethe API. |
 | 2026-12-13 | Nested suffix source evidence | Check the source premises and reject incompatible or missing lengths. |
 | 2026-12-13 | Replacement corpus audit | Retain 106 verified refutations with changed-subject controls. |
 | 2026-12-13 | Regex-search corpus audit | Verify the 105-source evidence population and compare the prior 104 subjects. |

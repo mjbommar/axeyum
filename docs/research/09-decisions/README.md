@@ -1193,3 +1193,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [8473](adr-8473-lower-fixed-match-replacements.md) | Lower replacements with a fixed match schedule | accepted |
 | [8474](adr-8474-guard-symbolic-string-code-points.md) | Guard symbolic string code points | accepted |
 | [8475](adr-8475-check-nested-boolean-suffix-conflicts.md) | Check nested Boolean suffix conflicts | accepted |
+| [8476](adr-8476-check-self-updates-by-sequence-read-congruence.md) | Check self-updates by sequence read congruence | accepted |

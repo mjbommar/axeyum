@@ -26,7 +26,10 @@ The replacement sweep recovered two inputs with the prior 219 verdict and replay
 
 The Unicode sweep recovered two SAT fixtures with 219 prior outcomes preserved. The original nested Boolean suffix contradiction now reaches a source-only session verdict.
 
+The nested suffix sweep recovered one source UNSAT outcome and preserved the other 220 records. The self-update fixture now also decides through typed source admission.
+
 <!-- plan-section: landed-changes -->
+| 2026-12-13 | Sequence self-update congruence | Recheck both read operands over the original opaque sort. |
 | 2026-12-13 | Nested Boolean suffixes | Check source nesting and the active length-one premise. |
 | 2026-12-13 | Symbolic code points | Check exact decimal observation, guarded packed conversion and scope rollback. |
 | 2026-12-13 | Fixed replacement matches | Replay the original symbolic replacement witness and whole-word self-replacement refutation. |

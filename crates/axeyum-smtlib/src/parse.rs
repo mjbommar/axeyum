@@ -1028,10 +1028,10 @@ fn lower_query(
         // The fallback has recursive consumers, so bound its source nesting.
         Err(error @ (SmtError::Unsupported(_) | SmtError::Ir(_))) if source_depth <= MAX_DEPTH => {
             check_deadline(deadline, "before source fallback")?;
-            let suffix_refutation = matches!(&error, SmtError::Unsupported(message)
+            let sequence_refutation = matches!(&error, SmtError::Unsupported(message)
                 if message.contains("has no sound fixed-width element packing"))
-                && single_query_forms(forms).is_some_and(source_bool_suffix_conflict);
-            let source_script = if suffix_refutation {
+                && single_query_forms(forms).is_some_and(source_sequence_identity_conflict);
+            let source_script = if sequence_refutation {
                 Some(Script {
                     source_string_semantic_unsat: true,
                     uses_bounded_strings: true,
@@ -1042,7 +1042,7 @@ fn lower_query(
                     .and_then(|query| parse_word_only(query, bounded_capacity_decline(&error)))
             };
             if let Some(mut script) = source_script {
-                record_source_commands(&mut script, forms, suffix_refutation)?;
+                record_source_commands(&mut script, forms, sequence_refutation)?;
                 check_deadline(deadline, "after source fallback")?;
                 script.word_only_fallback = Some(error.to_string());
                 Ok(script)
@@ -1566,7 +1566,20 @@ fn fallback_membership_symbols(
 /// they cannot resolve a reference with a later declaration or merge two
 /// declarations. The fallback supports only nullary `String`, `Bool`, `RegLan` and `Int`
 /// symbols. Decline ambiguous uses conservatively, including local shadowing.
-fn check_word_declarations(forms: &[SExpr], admit_boolean_sequences: bool) -> Result<(), SmtError> {
+fn check_word_declarations(
+    forms: &[SExpr],
+    admit_sequence_refutation: bool,
+) -> Result<(), SmtError> {
+    let opaque_sorts: BTreeSet<_> = forms
+        .iter()
+        .filter_map(|form| {
+            let [head, name, arity] = form.list()? else {
+                return None;
+            };
+            (head.atom() == Some("declare-sort") && arity.atom() == Some("0"))
+                .then_some(name.atom()?)
+        })
+        .collect();
     let mut later = BTreeSet::new();
     for form in forms.iter().rev() {
         let Some(items) = form.list() else { continue };
@@ -1577,7 +1590,7 @@ fn check_word_declarations(forms: &[SExpr], admit_boolean_sequences: bool) -> Re
                     .or_else(|| declared_int_var(form))
                     .or_else(|| crate::regex_membership::declared_regex_var(form))
                     .or_else(|| {
-                        if !admit_boolean_sequences {
+                        if !admit_sequence_refutation {
                             return None;
                         }
                         let (name, sort) = match items {
@@ -1585,7 +1598,16 @@ fn check_word_declarations(forms: &[SExpr], admit_boolean_sequences: bool) -> Re
                             [_, name, params, sort] if params.list()?.is_empty() => (name, sort),
                             _ => return None,
                         };
-                        nested_bool_sequence_depth(sort)?;
+                        let supported_opaque = match (sort.atom(), sort.list()) {
+                            (Some(scalar), _) => opaque_sorts.contains(scalar),
+                            (_, Some([family, element])) if family.atom() == Some("Seq") => element
+                                .atom()
+                                .is_some_and(|scalar| opaque_sorts.contains(scalar)),
+                            _ => false,
+                        };
+                        if !supported_opaque {
+                            nested_bool_sequence_depth(sort)?;
+                        }
                         name.atom()
                     })
                     .ok_or_else(|| SmtError::Unsupported("word-only declaration".to_owned()))?;
@@ -1619,9 +1641,9 @@ fn check_word_declarations(forms: &[SExpr], admit_boolean_sequences: bool) -> Re
 fn record_source_commands(
     script: &mut Script,
     forms: &[SExpr],
-    admit_boolean_sequences: bool,
+    admit_sequence_refutation: bool,
 ) -> Result<(), SmtError> {
-    check_word_declarations(forms, admit_boolean_sequences)?;
+    check_word_declarations(forms, admit_sequence_refutation)?;
     let mut mode = DefinitionMode::default();
     for form in forms {
         let items = form
@@ -1634,6 +1656,10 @@ fn record_source_commands(
         mode.observe(items)?;
         match head {
             "declare-fun" | "declare-const" => {}
+            "declare-sort"
+                if admit_sequence_refutation
+                    && matches!(items, [_, name, arity] if name.atom().is_some() && arity.atom() == Some("0")) =>
+                {}
             "assert" => exact_len(items, 2, head)?,
             "exit" => exact_len(items, 1, head)?,
             "check-sat" => {
@@ -17788,6 +17814,10 @@ enum StringRewriteWitness {
         positive: usize,
         negative: usize,
     },
+    UpdateReadCongruence {
+        equality: usize,
+        distinct: usize,
+    },
     RegexStart {
         equality: usize,
         lower: usize,
@@ -17856,6 +17886,17 @@ impl StringRewriteRefutation {
                         .and_then(|part| bool_singleton_suffix(part))
                         == Some((subject, depth, false))
             }
+            StringRewriteWitness::UpdateReadCongruence { equality, distinct } if has_sequence => {
+                conjuncts
+                    .get(equality)
+                    .and_then(|part| self_update_equality(part))
+                    .zip(
+                        conjuncts
+                            .get(distinct)
+                            .and_then(|part| distinct_sequence_reads(part)),
+                    )
+                    .is_some_and(|(equal, unequal)| equal == unequal)
+            }
             StringRewriteWitness::RegexStart {
                 equality,
                 lower,
@@ -17888,7 +17929,9 @@ pub fn string_rewrite_refutation(commands: Vec<SExpr>) -> Option<StringRewriteRe
     let (forms, has_sequence) = string_rewrite_context(&commands)?;
     let conjuncts = guaranteed_top_level_conjuncts(forms);
     let witness = if has_sequence {
-        sequence_update_witness(&conjuncts).or_else(|| bool_suffix_witness(&conjuncts))
+        sequence_update_witness(&conjuncts)
+            .or_else(|| bool_suffix_witness(&conjuncts))
+            .or_else(|| update_read_congruence_witness(&conjuncts))
     } else {
         conjuncts
             .iter()
@@ -18102,9 +18145,78 @@ fn bool_suffix_witness(conjuncts: &[&SExpr]) -> Option<StringRewriteWitness> {
     None
 }
 
-fn source_bool_suffix_conflict(commands: &[SExpr]) -> bool {
+fn self_update_equality(term: &SExpr) -> Option<(&str, &str)> {
+    let [head, left, right] = term.list()? else {
+        return None;
+    };
+    (head.atom() == Some("=")).then_some(())?;
+    for (binding, update) in [(left, right), (right, left)] {
+        let Some([op, word, index, replacement]) = update.list() else {
+            continue;
+        };
+        let Some([unit, read]) = replacement.list() else {
+            continue;
+        };
+        let Some([nth, source, read_index]) = read.list() else {
+            continue;
+        };
+        if op.atom() == Some("seq.update")
+            && unit.atom() == Some("seq.unit")
+            && nth.atom() == Some("seq.nth")
+            && word == source
+            && index == read_index
+        {
+            return Some(ordered_sequence_names(binding.atom()?, word.atom()?));
+        }
+    }
+    None
+}
+
+fn distinct_sequence_reads(term: &SExpr) -> Option<(&str, &str)> {
+    let [head, left, right] = term.list()? else {
+        return None;
+    };
+    let [nth_l, sequence_l, index_l] = left.list()? else {
+        return None;
+    };
+    let [nth_r, sequence_r, index_r] = right.list()? else {
+        return None;
+    };
+    (head.atom() == Some("distinct")
+        && nth_l.atom() == Some("seq.nth")
+        && nth_r.atom() == Some("seq.nth")
+        && index_l == index_r)
+        .then_some(())?;
+    Some(ordered_sequence_names(
+        sequence_l.atom()?,
+        sequence_r.atom()?,
+    ))
+}
+
+fn ordered_sequence_names<'a>(left: &'a str, right: &'a str) -> (&'a str, &'a str) {
+    (left.min(right), left.max(right))
+}
+
+fn update_read_congruence_witness(conjuncts: &[&SExpr]) -> Option<StringRewriteWitness> {
+    let equalities: HashMap<_, _> = conjuncts
+        .iter()
+        .enumerate()
+        .filter_map(|(index, term)| Some((self_update_equality(term)?, index)))
+        .collect();
+    conjuncts.iter().enumerate().find_map(|(distinct, term)| {
+        let equality = *equalities.get(&distinct_sequence_reads(term)?)?;
+        Some(StringRewriteWitness::UpdateReadCongruence { equality, distinct })
+    })
+}
+
+fn source_sequence_identity_conflict(commands: &[SExpr]) -> bool {
     string_rewrite_context(commands).is_some_and(|(forms, has_sequence)| {
-        has_sequence && bool_suffix_witness(&guaranteed_top_level_conjuncts(forms)).is_some()
+        if !has_sequence {
+            return false;
+        }
+        let conjuncts = guaranteed_top_level_conjuncts(forms);
+        bool_suffix_witness(&conjuncts).is_some()
+            || update_read_congruence_witness(&conjuncts).is_some()
     })
 }
 
@@ -18249,11 +18361,36 @@ enum StringRewriteSort {
     String,
     IntSequence,
     BoolSequence(u8),
+    Opaque(usize),
+    OpaqueSequence(usize),
     Regex,
 }
 
+fn source_rewrite_declared_sort(
+    sort: &SExpr,
+    opaque_sorts: &HashMap<&str, usize>,
+) -> Option<StringRewriteSort> {
+    use StringRewriteSort::{
+        Bool, BoolSequence, Int, IntSequence, Opaque, OpaqueSequence, String as Word,
+    };
+    match (sort.atom(), sort.list()) {
+        (Some("Bool"), _) => Some(Bool),
+        (Some("Int"), _) => Some(Int),
+        (Some("String"), _) => Some(Word),
+        (Some(name), _) => Some(Opaque(*opaque_sorts.get(name.trim_matches('|'))?)),
+        (_, Some([head, element])) if head.atom() == Some("Seq") => {
+            match element.atom().map(|name| name.trim_matches('|')) {
+                Some("Int") => Some(IntSequence),
+                Some("Bool") | None => Some(BoolSequence(nested_bool_sequence_depth(sort)?)),
+                Some(name) => Some(OpaqueSequence(*opaque_sorts.get(name)?)),
+            }
+        }
+        _ => None,
+    }
+}
+
 fn string_rewrite_context(commands: &[SExpr]) -> Option<(&[SExpr], bool)> {
-    use StringRewriteSort::{Bool, Int, String as Word};
+    use StringRewriteSort::{Bool, BoolSequence, IntSequence, OpaqueSequence};
 
     // Bound the retained subject and check its depth before any structural
     // equality or recursive normalization of an attacker-controlled premise.
@@ -18279,11 +18416,23 @@ fn string_rewrite_context(commands: &[SExpr]) -> Option<(&[SExpr], bool)> {
     }
     let forms = single_query_forms(commands)?;
     let mut sorts = HashMap::new();
+    let mut opaque_sorts = HashMap::new();
     let mut seen_assert = false;
     let mut has_sequence = false;
     for form in forms {
         let (head, args) = form.list()?.split_first()?;
         let (name, sort) = match (head.atom()?, args) {
+            ("declare-sort", [name, arity]) if !seen_assert && arity.atom() == Some("0") => {
+                let name = name.atom()?.trim_matches('|');
+                if matches!(name, "Bool" | "Int" | "Real" | "String" | "Seq" | "RegLan") {
+                    return None;
+                }
+                let ordinal = opaque_sorts.len();
+                if opaque_sorts.insert(name, ordinal).is_some() {
+                    return None;
+                }
+                continue;
+            }
             ("declare-const", [name, sort]) if !seen_assert => (name, sort),
             ("declare-fun", [name, params, sort]) if !seen_assert && params.list()?.is_empty() => {
                 (name, sort)
@@ -18306,7 +18455,7 @@ fn string_rewrite_context(commands: &[SExpr]) -> Option<(&[SExpr], bool)> {
             || unquoted.starts_with("re.")
             || matches!(
                 unquoted,
-                "seq.len" | "seq.unit" | "seq.update" | "seq.suffixof"
+                "seq.len" | "seq.unit" | "seq.update" | "seq.suffixof" | "seq.nth"
             )
             || matches!(
                 unquoted,
@@ -18325,24 +18474,9 @@ fn string_rewrite_context(commands: &[SExpr]) -> Option<(&[SExpr], bool)> {
         {
             return None;
         }
-        sorts.insert(
-            name,
-            match (sort.atom(), sort.list()) {
-                (Some("Bool"), _) => Bool,
-                (Some("Int"), _) => Int,
-                (Some("String"), _) => Word,
-                (_, Some([head, element]))
-                    if head.atom() == Some("Seq") && element.atom() == Some("Int") =>
-                {
-                    has_sequence = true;
-                    StringRewriteSort::IntSequence
-                }
-                _ => {
-                    has_sequence = true;
-                    StringRewriteSort::BoolSequence(nested_bool_sequence_depth(sort)?)
-                }
-            },
-        );
+        let sort = source_rewrite_declared_sort(sort, &opaque_sorts)?;
+        has_sequence |= matches!(sort, IntSequence | BoolSequence(_) | OpaqueSequence(_));
+        sorts.insert(name, sort);
     }
     Some((forms, has_sequence))
 }
@@ -18360,7 +18494,9 @@ fn string_rewrite_sort(
     expression: &SExpr,
     sorts: &HashMap<&str, StringRewriteSort>,
 ) -> Option<StringRewriteSort> {
-    use StringRewriteSort::{Bool, BoolSequence, Int, IntSequence, Regex, String as Word};
+    use StringRewriteSort::{
+        Bool, BoolSequence, Int, IntSequence, Opaque, OpaqueSequence, Regex, String as Word,
+    };
 
     if let Some(atom) = expression.atom() {
         return match atom {
@@ -18388,6 +18524,11 @@ fn string_rewrite_sort(
         ("str.indexof_re", [Word, Regex, Int])
         | ("str.indexof", [Word, Word, Int])
         | ("str.len" | "seq.len", [IntSequence | BoolSequence(_)]) => Some(Int),
+        ("seq.unit", [Opaque(ordinal)]) => Some(OpaqueSequence(*ordinal)),
+        ("seq.nth", [OpaqueSequence(ordinal), Int]) => Some(Opaque(*ordinal)),
+        ("seq.update", [OpaqueSequence(left), Int, OpaqueSequence(right)]) if left == right => {
+            Some(OpaqueSequence(*left))
+        }
         ("seq.unit", [Bool]) => Some(BoolSequence(1)),
         ("seq.unit", [BoolSequence(depth)]) => Some(BoolSequence(depth.checked_add(1)?)),
         ("seq.suffixof", [BoolSequence(left), BoolSequence(right)]) if left == right => Some(Bool),
