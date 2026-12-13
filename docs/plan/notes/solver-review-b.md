@@ -1696,3 +1696,18 @@ assertion, symbol and sort totals to ingest telemetry. A regression
 checks that one parsed script contributes its final lowered counts
 once even when array validation uses a second arena. All 304 parser
 integration tests pass.
+
+The [three-build comparison](../../../bench-results/solver-review-c/joint/small-array-source-replay/constant-array-validation-cost.json)
+confirms the four parse errors, the well-typed SAT control, and the
+unchanged response categories on eight tracked inputs. It also records
+61 native session tests, targeted Clippy, 32,937 checks in each Wasm
+runtime and 430 playground checks.
+
+Across twelve interleaved batches, median parse CPU per call for four
+non-BV inputs was 7.27 microseconds in the original rewrite, 12.52
+with full typed preflight and 11.65 with command-only preflight.
+The native BV group measured 6.07, 6.21 and 6.17 microseconds,
+respectively. The non-array control measured 1.70, 1.79 and 1.75.
+These are matched measurements of the Python parse entry point on
+the fixed inputs. The command-only preflight recovers some of the
+validation overhead in the affected group.

@@ -2,7 +2,7 @@
 
 <!-- plan-section: lane-status -->
 
-Constant-array validation stops after typed command lowering. It skips execution-only route construction and records final ingest counts once per script. All 304 parser integration tests pass, including the new ingest counter regression.
+Constant-array validation stops after typed command lowering. It skips execution-only route construction and records final ingest counts once per script. All 304 parser integration tests pass, including the new ingest counter regression. Release Python and Wasm preserve the source typing controls. In the three-build repeat, the four non-BV inputs take 11.65 microseconds of median parse CPU per call, down from 12.52 with full preflight and up from 7.27 before validation.
 
 The constant-array front door checks source operands before a rewrite can erase them. All 303 parser integration tests and 61 native session tests pass. The rebuilt Python wheel rejects all four malformed controls and preserves eight tracked input outcomes. Node and Chromium each pass 32,937 Wasm checks. The four non-BV inputs take 23.41 microseconds of median parse CPU time per call, up from 13.09.
 
