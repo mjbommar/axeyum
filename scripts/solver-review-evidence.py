@@ -19,10 +19,11 @@ FIELDS = {
 }
 
 
-def probe(binary, mode, source):
+def probe(binary, mode, source, *, skip_fragment_scan=False):
+    worker_mode = "report-unscanned" if mode == "report" and skip_fragment_scan else mode
     start = time.monotonic_ns()
     try:
-        run = subprocess.run(["prlimit", f"--as={ADDRESS_LIMIT}", "--", binary, mode], input=source, capture_output=True,
+        run = subprocess.run(["prlimit", f"--as={ADDRESS_LIMIT}", "--", binary, worker_mode], input=source, capture_output=True,
                              env=PAIRS["worker_environment"](), timeout=WATCHDOG)
     except subprocess.TimeoutExpired:
         return dict(status="timeout", elapsed_ns=time.monotonic_ns() - start)
@@ -34,6 +35,9 @@ def probe(binary, mode, source):
     if mode == "proof" and values == ["absent"]:
         return dict(status="absent", elapsed_ns=elapsed)
     data = dict(zip(FIELDS[mode].split(), values, strict=True))
+    if worker_mode == "report-unscanned" and (data["fragment"] not in ("source", "unscanned")
+                                               or data["scan_ns"] != "0"):
+        raise ValueError("unexpected fragment scan in unscanned report")
     for key in ("produce_ns", "scan_ns", "retained_ns", "bytes", "check_ns", "drat_bytes", "lrat_bytes"):
         if key in data:
             data[key] = int(data[key])
@@ -70,7 +74,9 @@ def clausal_ok(clausal):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--clausal", action="store_true")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--clausal", action="store_true")
+    modes.add_argument("--skip-fragment-scan", action="store_true")
     parser.add_argument("--archive", type=Path)
     parser.add_argument("--expected-unsat", type=int)
     args = parser.parse_args()
@@ -114,7 +120,8 @@ def main():
         source = Path(path).read_bytes()
         if sha256(source).hexdigest() != block["sha256"]:
             raise ValueError(path)
-        results = {mode: probe(binary, mode, source) for mode in modes}
+        results = {mode: probe(binary, mode, source, skip_fragment_scan=args.skip_fragment_scan)
+                   for mode in modes}
         ok = clausal_ok(**results) if clausal else acceptable(**results)
         failures += not ok
         print(json.dumps(dict(path=path, sha256=block["sha256"], revision=revision,

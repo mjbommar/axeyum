@@ -17,7 +17,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ..Default::default()
     };
     let start = Instant::now();
-    match std::env::args().nth(1).as_deref() {
+    let mode = std::env::args().nth(1);
+    match mode.as_deref() {
         Some("proof") => {
             let Some(text) = solve_smtlib_get_proof(&source, &config)? else {
                 println!("absent");
@@ -36,23 +37,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 text.len()
             );
         }
-        Some("report") => {
+        Some("report" | "report-unscanned") => {
             let result = produce_evidence_smtlib_with_script(&source, &config)?;
             let produced = start.elapsed().as_nanos();
             let ev = &result.report.evidence;
-            let scan = Instant::now();
-            let fragment = if result.arena_view_faithful {
-                format!(
-                    "{:?}",
-                    scan_proof_fragment(
-                        &result.script.arena,
-                        &smtlib_query_assertions(&result.script)?
-                    )
-                )
+            let (fragment, scan_ns) = if !result.arena_view_faithful {
+                ("source".into(), 0)
+            } else if mode.as_deref() == Some("report-unscanned") {
+                ("unscanned".into(), 0)
             } else {
-                "source".into()
+                let scan = Instant::now();
+                let fragment = scan_proof_fragment(
+                    &result.script.arena,
+                    &smtlib_query_assertions(&result.script)?,
+                );
+                (format!("{fragment:?}"), scan.elapsed().as_nanos())
             };
-            let scan_ns = scan.elapsed().as_nanos();
             let check = Instant::now();
             let retained = result.check_outcome();
             let check_ns = check.elapsed().as_nanos();
@@ -64,7 +64,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 result.report.trusted_steps
             );
         }
-        _ => return Err("expected report or proof".into()),
+        _ => return Err("expected report, report-unscanned or proof".into()),
     }
     Ok(())
 }
