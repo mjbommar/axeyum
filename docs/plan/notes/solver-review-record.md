@@ -1869,3 +1869,13 @@ partial target. The native tests have no external oracle dependencies.
 The two remaining newly identified suites, `differential` and `z3`,
 require a separate oracle comparison profile. See the
 [execution log](../../../bench-results/solver-review-c/joint/suite-gate-audit.log.gz).
+
+The incremental and proof boundary audit ran six formerly ungated suites
+on `cfc4f4f99`. Each of the `full` and all-features runs passed all 33
+tests. Incremental, incremental BV, incremental stats and incremental
+trait accounted for 22 tests. Proof export and proof step grading
+accounted for 11, including rejection of a missing final proof step.
+The six suites are now in the full-feature hook, bringing the census
+to 60 of 358 named targets, including the focused attribution subset.
+There are 298 excuses and 297 unreviewed entries. See the
+[full-feature execution log](../../../bench-results/solver-review-c/joint/cross-lane-gate-audit.log.gz).

@@ -104,10 +104,6 @@ horn_lia: unreviewed
 imc: unreviewed
 imc_lia: unreviewed
 imc_lra: unreviewed
-incremental: unreviewed
-incremental_bv: unreviewed
-incremental_stats: unreviewed
-incremental_trait: unreviewed
 induction_obligations_reconstruct: unreviewed
 instantiation: unreviewed
 int_array_sort: unreviewed
@@ -191,8 +187,6 @@ portfolio_fused_group: unreviewed
 preprocess: unreviewed
 preprocessed_timeout_carries_the_reason: unreviewed
 progress_frontier: unreviewed
-proof_export: unreviewed
-proof_step_grading: unreviewed
 prove: unreviewed
 qf_bvfp_budgeted_reduction_certificate: unreviewed
 qf_dt_differential_fuzz: unreviewed

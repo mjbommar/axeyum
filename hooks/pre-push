@@ -991,6 +991,8 @@ export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$GATE_ROOT/target}"
                quant_valid_universal_reserve_row qinst_egraph_retry_share_row \
                distinct_linear_soundness parser_desugar_soundness smtlib_session \
                distinct records smtlib strings \
+               incremental incremental_bv incremental_stats incremental_trait \
+               proof_export proof_step_grading \
                replay_pairing_soundness \
                additive_no_overflow_never_becomes_unsat \
                lra_opaque_real_apps decline_detail_typed \

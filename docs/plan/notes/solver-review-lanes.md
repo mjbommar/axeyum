@@ -5,6 +5,11 @@ Use this split with the [review checklist](solver-review-checklist.md) and
 solver revision `20c0cbec1`. Record the actual revision of every experiment.
 Ownership assigns work. Only the checklist's required records establish coverage.
 
+A single maintainer carries all three lanes. Use the lane worktrees to keep
+changes attributable and carry cross-lane findings into one integration run.
+For changes that span lanes, follow the same original query through input
+scope, search, model or proof checking, and telemetry before publishing.
+
 | Lane | Question | Branch | Sibling worktree | First deliverable |
 |---|---|---|---|---|
 | **A** | How does search reach a decision, and what does it cost? | `review/solver-finite` | `axeyum-finite` | Compare direct, eager, lazy and automatic BV on the same formulas. Trace a model and a refutation through preprocessing. |
@@ -113,6 +118,8 @@ changes so paired runs can distinguish their effects.
 5. C integrates reviewed changes on `review/solver-stack`, reruns joint
    controls and recounts inventories with `scripts/solver-review-inventory.py`.
    Keep missing records open. A successful run alone closes no checklist item.
+6. Publish the integrated revision to `main` with the affected topic tips.
+   Verify that the remote `main` contains the published A, B and C tips.
 
 ### Feedback and RLHF safeguards
 
