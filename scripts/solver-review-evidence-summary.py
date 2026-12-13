@@ -14,6 +14,7 @@ archive = driver["ARCHIVE"]
 def read(path, expected, clausal, source_archive=archive):
     rows = {}
     builds = set()
+    report_formats = set()
     digest = sha256(source_archive.read_bytes()).hexdigest()
     for line in path.read_text().splitlines():
         row = json.loads(line, object_pairs_hook=driver["PAIRS"]["unique_fields"])
@@ -31,7 +32,19 @@ def read(path, expected, clausal, source_archive=archive):
             result = row[mode]
             keys = {"status", "elapsed_ns"}
             if result["status"] == "returned":
-                keys.update(driver["FIELDS"][mode].split())
+                if mode == "report":
+                    keys.update(driver["LEGACY_REPORT_FIELDS"].split())
+                    telemetry = set(driver["REPORT_TELEMETRY_FIELDS"].split())
+                    if telemetry & result.keys():
+                        if not telemetry <= result.keys():
+                            raise ValueError(f"incomplete report telemetry for {subject}")
+                        keys.update(telemetry)
+                        driver["validate_report_telemetry"](result)
+                        report_formats.add("instrumented")
+                    else:
+                        report_formats.add("legacy")
+                else:
+                    keys.update(driver["FIELDS"][mode].split())
             elif mode != "proof" or result["status"] != "absent":
                 raise ValueError(f"incomplete {mode} for {subject}")
             if set(result) != keys or any(type(result[k]) is not int or result[k] < 0
@@ -42,7 +55,7 @@ def read(path, expected, clausal, source_archive=archive):
         if not passed or row["controls_ok"] is not True:
             raise ValueError(f"failed control: {subject}")
         rows[subject] = row
-    if len(builds) != 1 or rows.keys() != expected.keys():
+    if len(builds) != 1 or len(report_formats) > 1 or rows.keys() != expected.keys():
         raise ValueError(f"incomplete or mixed sweep: {path}")
     return rows
 

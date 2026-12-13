@@ -12,10 +12,11 @@ ARCHIVE = Path("bench-results/solver-review-20261212/literals.jsonl.gz")
 PAIRS = runpy.run_path(str(Path(__file__).with_name("solver-review-pairs.py")))
 WATCHDOG = 90
 ADDRESS_LIMIT = 8 * 1024**3
+LEGACY_REPORT_FIELDS = "kind fragment produce_ns scan_ns retained_ns retained fresh changed trust"
+REPORT_TELEMETRY_FIELDS = "fresh_ns changed_ns producer unknown_kind unknown_detail"
 FIELDS = {
     "clausal": "produce_ns check_ns drat_bytes lrat_bytes verified changed lrat gutted damaged",
-    "report": ("kind fragment produce_ns scan_ns retained_ns retained fresh changed trust "
-               "fresh_ns changed_ns producer unknown_kind unknown_detail"),
+    "report": LEGACY_REPORT_FIELDS + " " + REPORT_TELEMETRY_FIELDS,
     "proof": "availability produce_ns bytes plain arithmetic damaged",
 }
 
@@ -46,16 +47,22 @@ def probe(binary, mode, source, *, skip_fragment_scan=False):
             if data[key] < 0:
                 raise ValueError(f"negative evidence measurement: {key}")
     if mode == "report":
-        if not data["producer"] or bool(data["unknown_kind"]) != (data["kind"] == "unknown"):
-            raise ValueError("inconsistent evidence decision telemetry")
-        if data["kind"] == "unknown":
-            if data["unknown_kind"] not in PAIRS["WIRE_KINDS"]:
-                raise ValueError("unregistered unknown reason")
-        else:
-            if data["unknown_detail"]:
-                raise ValueError("unknown detail on a decided report")
+        if data["kind"] != "unknown" and data["unknown_kind"] == data["unknown_detail"] == "":
             data["unknown_kind"] = data["unknown_detail"] = None
+        validate_report_telemetry(data)
     return dict(status="returned", elapsed_ns=elapsed, **data)
+
+
+def validate_report_telemetry(report):
+    if not isinstance(report["producer"], str) or not report["producer"].strip():
+        raise ValueError("missing evidence producer")
+    if report["kind"] == "unknown":
+        kind = report["unknown_kind"]
+        if (not isinstance(kind, str) or kind not in PAIRS["WIRE_KINDS"]
+                or not isinstance(report["unknown_detail"], str)):
+            raise ValueError("invalid unknown reason")
+    elif report["unknown_kind"] is not None or report["unknown_detail"] is not None:
+        raise ValueError("unknown reason on a decided report")
 
 
 def acceptable(report, proof):

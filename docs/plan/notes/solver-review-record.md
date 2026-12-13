@@ -4235,3 +4235,27 @@ the BV/UF input moves from unknown at 6.632 seconds to uncertified
 UNSAT at 0.319 seconds. The closed-universal input remains unknown and
 returns in 3.008 seconds versus 9.047. No source proof or training
 label is claimed for these two outcomes.
+
+The [full pinned repeat at `92c5f0714`](../../../bench-results/solver-review-c/joint/small-array-source-replay/presolve-deadline-pinned-reports.jsonl.gz)
+preserves all 26 checked refutations and their trust. It returns
+23 uncertified UNSAT, 13 solver timeouts and four incomplete results.
+All 66 workers return. Two formerly unknown reports are uncertified
+UNSAT, including the BV/UF input and the timing-sensitive UF input
+above. Maximum pinned production time is 3.165 seconds versus 9.047
+at the preceding checkpoint. The [110 release reports](../../../bench-results/solver-review-c/joint/small-array-source-replay/presolve-deadline-release-unsat.jsonl.gz)
+preserve all certificate kinds, trust records, Alethe availability and
+replay controls.
+
+The archive validator recognizes the original report fields and the
+complete instrumented format. It rejects a mixed sweep, partial
+telemetry, contradictory unknown reasons and negative durations.
+The historical 221-input join still verifies all 110 UNSAT replays
+and reports zero alarms and zero preferences.
+
+Promote the string replace/membership and nonlinear integer deadline
+suites into the named integration gate after all three tests pass.
+The string control rejects UNSAT using a concrete satisfying input
+string. The integer control binds the tracked original by exact path
+and requires a timely return without an incompatible verdict. The
+named census now covers 87 of 358 suite targets, with 270 listed as
+unreviewed.

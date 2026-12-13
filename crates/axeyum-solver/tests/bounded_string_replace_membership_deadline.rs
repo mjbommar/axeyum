@@ -71,14 +71,9 @@ fn replace_membership_honors_a_tight_deadline() {
         elapsed < Duration::from_secs(3),
         "expected a deadline-honored return well under 3s, took {elapsed:?}"
     );
-    // Either a sound definite verdict or a first-class Unknown is acceptable under a
-    // tight budget — never a wrong verdict, never a hang.
     assert!(
-        matches!(
-            result,
-            CheckResult::Sat(_) | CheckResult::Unsat | CheckResult::Unknown(_)
-        ),
-        "unexpected result shape: {result:?}"
+        matches!(result, CheckResult::Sat(_) | CheckResult::Unknown(_)),
+        "the string \"aaaaaa\" satisfies the original query: {result:?}"
     );
 }
 

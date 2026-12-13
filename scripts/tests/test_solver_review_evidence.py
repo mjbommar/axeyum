@@ -71,6 +71,39 @@ class EvidenceControls(unittest.TestCase):
         self.assertFalse(acceptable(report | dict(changed=gap), dict(status="absent")))
 
 class SweepControls(unittest.TestCase):
+    def test_report_formats_remain_valid_without_accepting_mixed_telemetry(self):
+        import gzip
+        import json
+        from tempfile import TemporaryDirectory
+
+        read = runpy.run_path(str(Path(__file__).parents[1] / "solver-review-evidence-summary.py"))["read"]
+        root = Path("bench-results/solver-review-c/joint/small-array-source-replay")
+        archive = root / "lra-evidence-deadline-release-pairs.jsonl.gz"
+        reports = []
+        for name in ("quant-portable-release-unsat.jsonl.gz", "evidence-attribution-release-unsat.jsonl.gz"):
+            with gzip.open(root / name, "rt") as f:
+                reports.append([json.loads(next(f)), json.loads(next(f))])
+        legacy, instrumented = reports
+        expected = {row["path"]: row["sha256"] for row in legacy}
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "reports.jsonl"
+
+            def check(rows):
+                path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+                return read(path, expected, False, archive)
+
+            self.assertEqual(list(check(legacy)), list(expected))
+            self.assertEqual(list(check(instrumented)), list(expected))
+            first, second = instrumented
+            for report in (
+                legacy[1]["report"],
+                second["report"] | {"unknown_kind": "timeout"},
+                second["report"] | {"fresh_ns": -1},
+                {k: v for k, v in second["report"].items() if k != "producer"},
+            ):
+                with self.assertRaises(ValueError):
+                    check([first, second | {"report": report}])
+
     def test_incomplete_or_stale_direct_sweep(self):
         import json
         from tempfile import TemporaryDirectory

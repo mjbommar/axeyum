@@ -31,7 +31,6 @@ bitblast_miter: unreviewed
 bounded_completeness_fuzz: unreviewed
 bounded_completeness_unsat: unreviewed
 bounded_int_blast_proofs: unreviewed
-bounded_string_replace_membership_deadline: unreviewed
 bv2nat_blast_bounds: unreviewed
 bv2nat_bound: unreviewed
 bv_differential_fuzz: unreviewed
@@ -132,7 +131,6 @@ nat_induction_adversarial: unreviewed
 nat_induction_corpus: unreviewed
 nia_algebraic_refutation: unreviewed
 nia_commutativity: unreviewed
-nia_deadline: unreviewed
 nia_differential_fuzz: unreviewed
 nia_divmod_linearize: unreviewed
 nia_ground_consistency: unreviewed
