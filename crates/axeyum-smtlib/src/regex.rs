@@ -54,9 +54,8 @@
 //!
 //! ## Declined (clean `Unsupported`, never a wrong verdict)
 //!
-//! `(re.loop …)` / `(_ re.^ n)`, `str.indexof_re` (not in the SMT-LIB
-//! `UnicodeStrings` theory and unsupported by the Z3 oracle), `str.to_re` of a
-//! **non-literal** string (would require matching against a symbolic string),
+//! The interval matcher declines indexed repetition with symbolic leaves.
+//! The closed automaton compiler declines `str.to_re` of a non-literal string,
 //! `str.replace_re`/`str.replace_re_all` over a **non-constant** string operand
 //! (the leftmost-shortest regex splice over a symbolic string is a scoped
 //! follow-up), and any regex whose NFA/DFA exceeds [`MAX_NFA_STATES`].

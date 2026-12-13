@@ -3251,3 +3251,28 @@ fn original_string_case_and_reversal_witnesses_replay() {
         }));
     }
 }
+
+#[test]
+fn original_regex_index_cases_decide() {
+    let impossible = include_str!(
+        "../../../corpus/regression/cvc5/qf_slia/cvc5__cli__regress0__strings__indexof_re-start-index.smt2"
+    );
+    let satisfiable = include_str!(
+        "../../../corpus/regression/cvc5/qf_slia/cvc5__cli__regress1__strings__issue10195.smt2"
+    );
+    assert!(matches!(run(impossible).result, CheckResult::Unsat));
+    assert!(matches!(
+        run(&impossible.replace("(< i 3)", "(< i 4)")).result,
+        CheckResult::Sat(_)
+    ));
+    let solved = axeyum_solver::solve_smtlib_with_model(satisfiable, &config()).unwrap();
+    assert!(matches!(solved.outcome.result, CheckResult::Sat(_)));
+    let model = solved.model.expect("packed witness");
+    assert!(axeyum_solver::check_model(&solved.script.arena, &solved.assertions, &model).unwrap());
+    let symbol = solved.script.arena.find_symbol("r").unwrap();
+    let word = axeyum_smtlib::decode_packed_string_value(model.get_ref(symbol).unwrap()).unwrap();
+    // Both searches fail, so the replacement starts at 1 and the needle is
+    // "1". The inner self-update keeps r. The outer update can introduce
+    // "1" only at the second byte, copied from the first byte of r.
+    assert_eq!(word == b"T", word.first() == Some(&b'1'));
+}

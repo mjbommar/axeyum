@@ -1155,3 +1155,27 @@ alphabet when replaying a case conversion and reversal.
 Packed conversion uses one pass over the bytes. Reversal reverses the
 slot order and shifts by the padding length in bits. Both operators
 record the operand's length in the unbounded length abstraction.
+
+The [221-input case-and-reversal sweep](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-string-case-pairs.jsonl.gz)
+at `512a649b4` moved only the two original fixtures from errors to SAT
+with flat model replay. The four case-conversion trials took 1.36–3.79 ms
+and the four reversal trials took 2.37–5.06 ms. The other 219 inputs
+retained their verdict and replay results, with 25 errors and 17 unknowns.
+The [104-source replay audit](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-string-case-unsat.jsonl.gz)
+verified all prior refutations, rejected changed sources, and preserved
+evidence kinds and trust fields.
+
+## Regex search with a starting index
+
+The two original regex-index fixtures now decide. The start-bound
+contradiction passes retained and fresh source replay. Relaxing the
+upper bound permits a match at the start, and allowing `-1` permits a
+failed search. Both changed queries return SAT and reject the original
+certificate.
+
+The second fixture returns SAT and the packed witness replays. An
+independent check on the decoded word reduces the original assertions
+to equality between the tests `r = "T"` and `r` starts with `1`.
+Both searches return `-1`: one has a negative start and the other has
+an empty language. The latter validates the total replacement operands
+without allocating its unused output. The parser suite and Clippy pass.

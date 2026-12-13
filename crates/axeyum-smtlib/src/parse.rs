@@ -8953,6 +8953,14 @@ enum Frame<'a> {
     },
     /// Evaluate a regular language predicate on the empty word.
     EvalNullableRegex(&'a SExpr),
+    CheckEmptyRegexSearchReplacement {
+        replacement_regex: &'a SExpr,
+    },
+    ApplyRegexIndexOf {
+        program: Vec<crate::regex::IntervalOp<'a>>,
+        words: usize,
+        source_regex: &'a SExpr,
+    },
     ApplyRegexIntervals {
         program: Vec<crate::regex::IntervalOp<'a>>,
         words: usize,
@@ -9294,6 +9302,33 @@ fn parse_term<'a>(
                 // singleton predicates free in the unbounded relaxation.
                 lenabs.note_atom_free(arena, equal)?;
                 results.push(equal);
+            }
+            Frame::CheckEmptyRegexSearchReplacement { replacement_regex } => {
+                let offset = results.pop().expect("regex search offset");
+                let replacement = results.pop().expect("replacement word");
+                let subject = results.pop().expect("replacement subject");
+                string_max_len(arena, subject)?;
+                string_max_len(arena, replacement)?;
+                let actual = arena.sort_of(offset);
+                if actual != Sort::Int {
+                    return Err(SmtError::Ir(IrError::SortsDiffer(Sort::Int, actual)));
+                }
+                crate::regex::compile_regex(replacement_regex)?;
+                results.push(arena.int_const(-1));
+            }
+            Frame::ApplyRegexIndexOf {
+                program,
+                words,
+                source_regex,
+            } => {
+                let words = results.split_off(results.len() - words);
+                let start = results.pop().expect("regex start index");
+                let subject = results.pop().expect("regex subject");
+                let result =
+                    string_indexof_regex(arena, subject, start, source_regex, &program, &words)?;
+                lenabs.mark_used();
+                lenabs.note_regex_index(arena, result, start)?;
+                results.push(result);
             }
             Frame::ApplyRegexIntervals {
                 program,
@@ -9756,17 +9791,41 @@ fn queue_list_eval<'a>(
         });
         frames.push(Frame::Eval(&items[3]));
         frames.push(Frame::Eval(&items[1]));
-    } else if head.atom() == Some("str.indexof_re") {
-        // `str.indexof_re` is **not** in the SMT-LIB `UnicodeStrings` theory (it is
-        // a cvc5 extension) and is unsupported by the Z3 differential oracle, so
-        // there is no ground truth to validate an encoding against. Decline cleanly
-        // (a sound `unknown`) rather than risk a wrong verdict (ADR-0029). The
-        // regex argument is never queued for term evaluation.
-        return Err(SmtError::Unsupported(
-            "str.indexof_re is not in the SMT-LIB UnicodeStrings theory (a cvc5 extension, \
-             unsupported by the oracle); declined (ADR-0029)"
-                .to_owned(),
-        ));
+    } else if head.atom() == Some("str.indexof_re")
+        && arena.find_function("str.indexof_re").is_none()
+        && !macros.contains_key("str.indexof_re")
+    {
+        let [_, subject, regex, offset] = items else {
+            return Err(SmtError::Syntax(
+                "str.indexof_re expects three operands".to_owned(),
+            ));
+        };
+        // The empty language never matches. Check the inputs of a total
+        // replacement without building its potentially growing packed output.
+        if regex.atom() == Some("re.none")
+            && !scopes.visible.contains_key("re.none")
+            && arena.find_symbol("re.none").is_none()
+            && arena.find_function("re.none").is_none()
+            && !macros.contains_key("re.none")
+            && let Some([op, input, replacement_regex, replacement]) = subject.list()
+            && op.atom() == Some("str.replace_re_all")
+            && !contains_symbolic_regex_word(replacement_regex)
+            && arena.find_function("str.replace_re_all").is_none()
+            && !macros.contains_key("str.replace_re_all")
+        {
+            frames.push(Frame::CheckEmptyRegexSearchReplacement { replacement_regex });
+            frames.extend([offset, replacement, input].into_iter().map(Frame::Eval));
+            return Ok(());
+        }
+        let (program, words) = regex_interval_program(regex)?;
+        frames.push(Frame::ApplyRegexIndexOf {
+            program,
+            words: words.len(),
+            source_regex: regex,
+        });
+        frames.extend(words.into_iter().rev().map(Frame::Eval));
+        frames.push(Frame::Eval(offset));
+        frames.push(Frame::Eval(subject));
     } else if let Some(name) = head.atom()
         && is_fp_rounded_op(name)
     {
@@ -11077,6 +11136,29 @@ impl LenAbs {
         Ok(())
     }
 
+    /// A successful regex search with a literal start never begins earlier
+    /// than that start. The failure sentinel is the only permitted exception.
+    fn note_regex_index(
+        &self,
+        arena: &mut TermArena,
+        result: TermId,
+        start: TermId,
+    ) -> Result<(), SmtError> {
+        if matches!(arena.node(result), TermNode::IntConst(_)) {
+            return Ok(());
+        }
+        let replacement = self.fresh_var(arena, Sort::Int, false)?;
+        self.note_repl(result, replacement);
+        if matches!(arena.node(start), TermNode::IntConst(_)) {
+            let failure = arena.int_const(-1);
+            let missing = arena.eq(replacement, failure)?;
+            let after_start = arena.int_le(start, replacement)?;
+            let range = arena.or(missing, after_start)?;
+            self.facts.borrow_mut().push(range);
+        }
+        Ok(())
+    }
+
     /// Hooks the **decimal-value bridge** `str.to_int s` (result term `r`): a
     /// fresh `Int` `t` standing for the value, tied to the abstraction-side
     /// length `len(s)` by *universally-true* facts (cvc5
@@ -12301,6 +12383,53 @@ fn string_indexof(
     let valid = arena.and(found, i_ge_0)?;
     let neg_one = arena.int_const(-1);
     arena.ite(valid, pos_i, neg_one).map_err(SmtError::Ir)
+}
+
+fn string_indexof_regex(
+    arena: &mut TermArena,
+    subject: TermId,
+    start: TermId,
+    source_regex: &SExpr,
+    program: &[crate::regex::IntervalOp<'_>],
+    words: &[TermId],
+) -> Result<TermId, SmtError> {
+    let capacity = string_max_len(arena, subject)?;
+    let actual = arena.sort_of(start);
+    if actual != Sort::Int {
+        return Err(SmtError::Ir(IrError::SortsDiffer(Sort::Int, actual)));
+    }
+    let no_match = arena.int_const(-1);
+    if words.is_empty()
+        && (source_regex.atom() == Some("re.none")
+            || ground_int_term(arena, start).is_some_and(|offset| offset < 0))
+    {
+        crate::regex::compile_regex(source_regex)?;
+        return Ok(no_match);
+    }
+    let table = crate::regex::symbolic_intervals(arena, subject, program, words)?;
+    let length = string_len_field(arena, subject, capacity)?;
+    let width = len_width(capacity);
+    let mut valid_ends = Vec::with_capacity(table.len());
+    for end in 0..=capacity {
+        let position = arena.bv_const(width, u128::from(end))?;
+        valid_ends.push(arena.bv_ule(position, length)?);
+    }
+    let mut leftmost = no_match;
+    let mut matches = Vec::with_capacity(table.len());
+    for (position, row) in table.iter().enumerate().rev() {
+        matches.clear();
+        for (&accepted, &valid) in row[position..].iter().zip(&valid_ends[position..]) {
+            matches.push(arena.and(accepted, valid)?);
+        }
+        let hit = crate::regex::balanced_or(arena, &matches)?;
+        let position = arena.int_const(position as i128);
+        let after_start = arena.int_le(start, position)?;
+        let eligible = arena.and(after_start, hit)?;
+        leftmost = arena.ite(eligible, position, leftmost)?;
+    }
+    let zero = arena.int_const(0);
+    let nonnegative = arena.int_le(zero, start)?;
+    Ok(arena.ite(nonnegative, leftmost, no_match)?)
 }
 
 /// `(str.replace_all s a b)` — replace **all** non-overlapping, left-to-right
@@ -17409,8 +17538,19 @@ pub struct StringRewriteRefutation {
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum StringRewriteWitness {
     FalseConjunct(usize),
-    ContainedFactor { positive: usize, negative: usize },
-    SequenceUpdate { length: usize, equality: usize },
+    ContainedFactor {
+        positive: usize,
+        negative: usize,
+    },
+    SequenceUpdate {
+        length: usize,
+        equality: usize,
+    },
+    RegexStart {
+        equality: usize,
+        lower: usize,
+        upper: usize,
+    },
 }
 
 impl StringRewriteRefutation {
@@ -17457,6 +17597,26 @@ impl StringRewriteRefutation {
                     .and_then(|part| conflicting_sequence_updates(part))
                     .is_some_and(|(other, index)| base == other && index < size)
             }
+            StringRewriteWitness::RegexStart {
+                equality,
+                lower,
+                upper,
+            } if !has_sequence => {
+                let Some((variable, start)) = conjuncts
+                    .get(equality)
+                    .and_then(|part| regex_index_binding(part))
+                else {
+                    return false;
+                };
+                conjuncts
+                    .get(lower)
+                    .and_then(|part| regex_index_nonnegative(part))
+                    == Some(variable)
+                    && conjuncts
+                        .get(upper)
+                        .and_then(|part| regex_index_upper(part))
+                        .is_some_and(|(other, max)| variable == other && max < start)
+            }
             _ => false,
         }
     }
@@ -17476,11 +17636,87 @@ pub fn string_rewrite_refutation(commands: Vec<SExpr>) -> Option<StringRewriteRe
             .position(|conjunct| exact_string_false_conjunct(conjunct))
             .map(StringRewriteWitness::FalseConjunct)
             .or_else(|| contained_factor_witness(&conjuncts))
+            .or_else(|| regex_start_witness(&conjuncts))
     }?;
     Some(StringRewriteRefutation {
         commands: commands.into_boxed_slice(),
         witness,
     })
+}
+
+fn regex_index_binding(term: &SExpr) -> Option<(&str, u128)> {
+    let [op, left, right] = term.list()? else {
+        return None;
+    };
+    (op.atom() == Some("=")).then_some(())?;
+    for (binding, search) in [(left, right), (right, left)] {
+        if let Some([op, _, _, start]) = search.list()
+            && op.atom() == Some("str.indexof_re")
+        {
+            return Some((binding.atom()?, sequence_numeral(start)?));
+        }
+    }
+    None
+}
+
+fn regex_index_nonnegative(term: &SExpr) -> Option<&str> {
+    let [op, left, right] = term.list()? else {
+        return None;
+    };
+    let (binding, minimum) = match op.atom()? {
+        ">=" | ">" => (left, right),
+        "<=" | "<" => (right, left),
+        _ => return None,
+    };
+    sequence_numeral(minimum)?;
+    binding.atom()
+}
+
+fn regex_index_upper(term: &SExpr) -> Option<(&str, u128)> {
+    let [op, left, right] = term.list()? else {
+        return None;
+    };
+    let (binding, max, strict) = match op.atom()? {
+        "<" => (left, right, true),
+        "<=" => (left, right, false),
+        ">" => (right, left, true),
+        ">=" => (right, left, false),
+        _ => return None,
+    };
+    Some((
+        binding.atom()?,
+        sequence_numeral(max)?.checked_sub(u128::from(strict))?,
+    ))
+}
+
+fn regex_start_witness(conjuncts: &[&SExpr]) -> Option<StringRewriteWitness> {
+    let mut nonnegative = HashMap::new();
+    let mut maxima = HashMap::new();
+    for (index, conjunct) in conjuncts.iter().enumerate() {
+        if let Some(variable) = regex_index_nonnegative(conjunct) {
+            nonnegative.entry(variable).or_insert(index);
+        }
+        if let Some((variable, max)) = regex_index_upper(conjunct) {
+            let bound = maxima.entry(variable).or_insert((max, index));
+            if max < bound.0 {
+                *bound = (max, index);
+            }
+        }
+    }
+    for (equality, conjunct) in conjuncts.iter().enumerate() {
+        if let Some((variable, start)) = regex_index_binding(conjunct)
+            && let Some(&lower) = nonnegative.get(variable)
+            && let Some(&(max, upper)) = maxima.get(variable)
+            && max < start
+        {
+            return Some(StringRewriteWitness::RegexStart {
+                equality,
+                lower,
+                upper,
+            });
+        }
+    }
+    None
 }
 
 fn source_sequence_update_conflict(commands: &[SExpr]) -> bool {
@@ -17623,6 +17859,7 @@ enum StringRewriteSort {
     Int,
     String,
     IntSequence,
+    Regex,
 }
 
 fn string_rewrite_context(commands: &[SExpr]) -> Option<(&[SExpr], bool)> {
@@ -17679,7 +17916,16 @@ fn string_rewrite_context(commands: &[SExpr]) -> Option<(&[SExpr], bool)> {
             || matches!(unquoted, "seq.len" | "seq.unit" | "seq.update")
             || matches!(
                 unquoted,
-                "=" | "distinct" | "and" | "or" | "not" | "true" | "false"
+                "=" | "distinct"
+                    | "and"
+                    | "or"
+                    | "not"
+                    | "true"
+                    | "false"
+                    | "<"
+                    | "<="
+                    | ">"
+                    | ">="
             )
             || sorts.contains_key(name)
         {
@@ -17716,7 +17962,7 @@ fn string_rewrite_sort(
     expression: &SExpr,
     sorts: &HashMap<&str, StringRewriteSort>,
 ) -> Option<StringRewriteSort> {
-    use StringRewriteSort::{Bool, Int, IntSequence, String as Word};
+    use StringRewriteSort::{Bool, Int, IntSequence, Regex, String as Word};
 
     if let Some(atom) = expression.atom() {
         return match atom {
@@ -17738,7 +17984,11 @@ fn string_rewrite_sort(
         ("not", [Bool]) | ("str.prefixof" | "str.suffixof" | "str.contains", [Word, Word]) => {
             Some(Bool)
         }
-        ("str.indexof", [Word, Word, Int]) | ("str.len" | "seq.len", [IntSequence]) => Some(Int),
+        ("<" | "<=" | ">" | ">=", [Int, Int]) => Some(Bool),
+        ("str.to_re", [Word]) => Some(Regex),
+        ("str.indexof_re", [Word, Regex, Int])
+        | ("str.indexof", [Word, Word, Int])
+        | ("str.len" | "seq.len", [IntSequence]) => Some(Int),
         ("seq.unit", [Int]) | ("seq.update", [IntSequence, Int, IntSequence]) => Some(IntSequence),
         ("str.replace", [Word, Word, Word]) | ("str.at", [Word, Int]) | ("str.from_int", [Int]) => {
             Some(Word)

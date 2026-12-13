@@ -14,7 +14,10 @@ The pinned extraction audit verifies 103 source refutations and rejects all chan
 
 The left-associated regex difference replay raises the pinned verified population to 104. The audit matches all 103 prior evidence kinds, outcomes and trust fields.
 
+The case and reversal revision retains all 104 verified source refutations. The new regex-search contradiction now also has fresh and retained source replay with satisfiable boundary controls.
+
 <!-- plan-section: landed-changes -->
+| 2026-12-13 | Regex start source evidence | Verify the active result equality and contradictory start bounds. |
 | 2026-12-13 | Regex difference corpus evidence | Verify fresh and retained evidence on all 104 UNSAT sources. |
 | 2026-12-13 | Extraction corpus evidence | Retain all verdict and replay records for the pinned source cohort. |
 | 2026-12-13 | Extraction evidence | Replay the exact result from the original explicit sequence and index parameters. |

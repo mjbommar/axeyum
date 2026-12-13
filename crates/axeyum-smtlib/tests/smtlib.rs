@@ -3548,13 +3548,13 @@ fn seq_replace_all_ground_eval() {
 fn unsupported_string_op_declines_gracefully() {
     let err = parse_script(
         "(declare-fun s () String)\n\
-         (assert (= (str.indexof_re s re.allchar 0) 0))\n(check-sat)\n",
+         (assert (= (str.to_title s) s))\n(check-sat)\n",
     )
-    .expect_err("str.indexof_re is outside the wired subset");
+    .expect_err("str.to_title is outside the wired subset");
     let SmtError::Unsupported(msg) = err else {
-        panic!("expected Unsupported for str.indexof_re, got {err:?}");
+        panic!("expected Unsupported for str.to_title, got {err:?}");
     };
-    assert!(msg.contains("str.indexof_re"), "actionable msg: {msg}");
+    assert!(msg.contains("str.to_title"), "actionable msg: {msg}");
 }
 
 /// The full set of standard output/query no-op commands is accepted, so a
@@ -5037,15 +5037,6 @@ fn regex_range_endpoints_and_degenerate() {
 
 #[test]
 fn regex_declined_constructs_are_clean_unsupported() {
-    // str.indexof_re is not in the SMT-LIB UnicodeStrings theory (a cvc5
-    // extension, unsupported by the Z3 oracle) — declined cleanly.
-    assert!(matches!(
-        parse_script(
-            "(declare-fun s () String)\n\
-             (assert (= (str.indexof_re s (re.range \"0\" \"9\") 0) 1))\n(check-sat)\n"
-        ),
-        Err(SmtError::Unsupported(_))
-    ));
     // A re.comp nested *inside* another construct has no single-fragment form for
     // the *bounded* NFA route (only top-level comp/diff determinize), but the
     // unbounded symbolic-derivative membership route (T-C.5, ADR-0054) handles
@@ -7800,4 +7791,38 @@ fn packed_string_transforms_preserve_length_padding_and_non_ascii_bytes() {
     assert!(problem.replays(&witness));
     witness.strings[0].1[1] = 0x101;
     assert!(!problem.replays(&witness));
+}
+
+#[test]
+fn regex_index_uses_leftmost_eligible_match_and_actual_length() {
+    for (word, regex, start, expected) in [
+        (&b"abaca"[..], r#"(str.to_re "a")"#, "1", "2"),
+        (
+            &b"abaca"[..],
+            r#"(re.union (str.to_re "a") (str.to_re "b"))"#,
+            "1",
+            "1",
+        ),
+        (&b"abc"[..], r#"(str.to_re "")"#, "3", "3"),
+        (&b"abc"[..], r#"(str.to_re "")"#, "4", "(- 1)"),
+        (&b"abc"[..], "re.allchar", "3", "(- 1)"),
+        (&b"abc"[..], "re.allchar", "(- 1)", "(- 1)"),
+        (&b"abc"[..], "re.none", "0", "(- 1)"),
+    ] {
+        let source = format!(
+            "(declare-const s String)(assert (= (str.indexof_re s {regex} {start}) {expected}))(check-sat)"
+        );
+        assert!(eval_string_script(&source, pack_str(word)), "{source}");
+    }
+    let symbolic = "
+      (declare-const s String) (declare-const t String)
+      (assert (= (str.indexof_re s (str.to_re t) 1) 2)) (check-sat)";
+    assert!(eval_string_script_vars(
+        symbolic,
+        &[("s", b"abaca"), ("t", b"a")]
+    ));
+    assert!(!eval_string_script_vars(
+        symbolic,
+        &[("s", b"abaca"), ("t", b"b")]
+    ));
 }
