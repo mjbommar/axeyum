@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "pairs": 24,
+  "mean_par2_seconds": {
+    "baseline": 2.2664329451666667,
+    "diagnostic": 2.26284781125
+  },
+  "lost_in_budget_decisions": [],
+  "changed_verdicts_requiring_source_check": [],
+  "opposing_in_budget_decisions": [],
+  "source_status_conflicts": []
+}

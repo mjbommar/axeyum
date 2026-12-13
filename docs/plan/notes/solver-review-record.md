@@ -153,6 +153,15 @@ The focal SAT evidence run carried a model but could not bind it
 to the original source. The cap was tested on this selected cohort
 and remains outside the shipped policy.
 
+The [24-input Woorpje holdout](../../../bench-results/solver-review-c/joint/small-array-source-replay/qfslia-woorpje-budget-holdout.json)
+returned 23 matching SAT decisions and one matching unknown. The
+[paired output](../../../bench-results/solver-review-c/joint/small-array-source-replay/qfslia-woorpje-budget-pairs.jsonl.gz)
+passes the [registered score check](../../../bench-results/solver-review-c/joint/small-array-source-replay/qfslia-woorpje-budget-summary.json)
+with strict PAR-2 of 2.2664 versus 2.2628 seconds. No trace entered
+the source-string route. This checks behavior outside the target
+path and supplies no evidence about applying the cap on the path
+it changes.
+
 The [catalog census](../../../bench-results/solver-review-c/joint/small-array-source-replay/smtlib-catalog-census.json)
 records the published table of 25 logic definitions and the separate
 index of nine theories. The language page lists SMT-LIB 2.7 releases.
