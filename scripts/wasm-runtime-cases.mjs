@@ -288,6 +288,14 @@ export function checkRuntime(wasm) {
   equal(proof.responses[0].status, 'unsat', 'proof verdict');
   equal(proof.responses[1].kind, 'proof', 'checked proof response');
   equal(proof.responses[1].text.includes('(cl)'), true, 'empty clause');
+  const proofRetry = JSON.parse(wasm.solve_smtlib_session_json(`
+    (set-logic QF_LIA) (set-option :produce-proofs true)
+    (declare-const x Int) (assert (> x 5)) (assert (< x 3)) (check-sat)
+    (set-option :timeout 0) (get-proof) (set-option :timeout 2000) (get-proof)`, 2000));
+  equal(proofRetry.responses[0].status, 'unsat', 'proof timeout keeps the original UNSAT');
+  equal(proofRetry.responses[1], {kind: 'unsupported', command: 'get-proof', detail: 'proof export exhausted its timeout'},
+    'expired proof request is explicit');
+  equal(proofRetry.responses[2], proof.responses[1], 'proof retry uses the same active assertions');
   const errors = JSON.parse(wasm.solve_smtlib_session_json('(get-model) (set-option :not-an-option true)', 2000));
   equal(errors.responses.map(x => x.kind), ['error', 'unsupported'], 'command errors');
   const atomic = JSON.parse(wasm.solve_smtlib_session_json(

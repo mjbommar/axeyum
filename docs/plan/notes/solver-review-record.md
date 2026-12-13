@@ -4325,3 +4325,15 @@ routes the session proof operation through the shared Alethe sequence
 with the effective session timeout. The typed zero-timeout control
 preserves UNSAT and permits a later proof request with more time.
 Seven session and seven standalone proof tests pass.
+
+The [session proof runtime receipt](../../../bench-results/solver-review-c/joint/small-array-source-replay/wasm-session-proof-deadline-runtime.json)
+compares the same request bytes. The earlier build is killed by
+the 12-second watchdog. At d1b7accb4 the request completes in 3.24
+seconds of process wall time, retaining UNSAT and returning a typed
+unsupported proof response with a timeout detail. Peak RSS over the
+observed worker lifetimes is 816,800 versus 484,200 KiB.
+
+The expanded suite runs 30,411 checks in both Node and Chromium.
+Its new controls require the original UNSAT, an expired proof request
+and an identical checked proof on retry. The local playground passes
+430 checks and both runtimes use the same release Wasm payload.

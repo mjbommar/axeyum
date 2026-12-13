@@ -1,0 +1,59 @@
+{
+  "before_revision": "66407cdde91fb8b96bfba04153acbd096b1b428a",
+  "revision": "d1b7accb468341a2ab6f9f88ca6efc9f0f6cf847",
+  "profile": "release",
+  "target": "wasm32-unknown-unknown",
+  "rustc": "rustc 1.97.1 (8bab26f4f 2026-07-14)",
+  "wasm_bindgen": "wasm-bindgen 0.2.123",
+  "node": "v24.22.1",
+  "before_wasm_sha256": "780aff0653a84045150c4dd2521c85d3f74bc03326d6596391da75e4a7c2fbe8",
+  "wasm_sha256": "6e6ebbcd610f1fa85b68db64410e7a9ba9bca0703ea3af7dbede53630867e99d",
+  "node_glue_sha256": "97331c0125f162c790903a9a968575661b35f83ada6255a2e147efd9f2be0c13",
+  "web_glue_sha256": "2ebaf574de502117fb69183b3db47faea5f093f6e679bb1848dc93db8707f999",
+  "node_checks": 30411,
+  "browser": {
+    "browser": "Chrome/148.0.7778.97",
+    "results": [
+      {
+        "suite": "runtime",
+        "status": "passed",
+        "checks": 30411
+      },
+      {
+        "suite": "playground",
+        "status": "passed",
+        "checks": 430
+      }
+    ]
+  },
+  "source_path": "corpus/regression/cvc5/qf_bv/cvc5__cli__regress0__bv__bv-term-small-rw-228.smt2",
+  "source_sha256": "7ec494f22c9f89d9cbd0297240d7e8835532a63c2e926ba32845a9c0099f2d04",
+  "session_request_sha256": "853d4394dffce07b05b2852047b352e7c3717c8c7969c3b93fc0d966b5f7481c",
+  "solver_timeout_ms": 3000,
+  "watchdog_ms": 12000,
+  "before": {
+    "peak_rss_kib": 816800,
+    "wall_seconds": 12.05,
+    "process_exit": 124
+  },
+  "after": {
+    "peak_rss_kib": 484200,
+    "wall_seconds": 3.24,
+    "process_exit": 0,
+    "response": {
+      "elapsed_ms": 3143.746814,
+      "status": "ok",
+      "responses": [
+        {
+          "kind": "check-sat",
+          "status": "unsat",
+          "detail": ""
+        },
+        {
+          "kind": "unsupported",
+          "detail": "proof export exhausted its timeout"
+        }
+      ]
+    }
+  }
+}
