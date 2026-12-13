@@ -9233,8 +9233,9 @@ fn parse_term<'a>(
                     "re.union" => crate::regex::balanced_or(arena, &children)?,
                     "re.comp" => arena.not(children[0])?,
                     "re.diff" => {
-                        let excluded = arena.not(children[1])?;
-                        arena.and(children[0], excluded)?
+                        let excluded = crate::regex::balanced_or(arena, &children[1..])?;
+                        let complement = arena.not(excluded)?;
+                        arena.and(children[0], complement)?
                     }
                     "re.+" => children[0],
                     "re.*" | "re.opt" => arena.bool_const(true),
@@ -9680,8 +9681,11 @@ fn queue_list_eval<'a>(
             frames.push(Frame::Eval(&items[1]));
             return Ok(());
         }
+        let nary_difference = items[2]
+            .list()
+            .is_some_and(|regex| regex.len() >= 4 && regex[0].atom() == Some("re.diff"));
         if items[1].atom() == Some("\"\"")
-            && contains_symbolic_regex_word(&items[2])
+            && (nary_difference || contains_symbolic_regex_word(&items[2]))
             && !crate::regex::regex_sexpr_too_deep(&items[2])
         {
             frames.push(Frame::EvalNullableRegex(&items[2]));
@@ -9955,7 +9959,7 @@ fn regex_boolean_operator(op: &str, count: usize) -> bool {
     match op {
         "re.++" | "re.union" | "re.inter" => count != 0,
         "re.*" | "re.+" | "re.opt" | "re.comp" => count == 1,
-        "re.diff" => count == 2,
+        "re.diff" => count >= 2,
         _ => false,
     }
 }

@@ -672,15 +672,19 @@ fn parse_regex_app(head: &str, args: &[RegexSexpr<'_>]) -> Result<Regex, SmtErro
         "re.inter" => Ok(Regex::Inter(parse_regex_args(args)?)),
         "re.comp" => Ok(Regex::Comp(Box::new(parse_regex_one(args)?))),
         "re.diff" => {
-            let [r1, r2] = args else {
+            if args.len() < 2 {
                 return Err(SmtError::Unsupported(
-                    "re.diff expects exactly two arguments".to_owned(),
+                    "re.diff expects at least two arguments".to_owned(),
                 ));
+            }
+            let (first, excluded) = (&args[0], &args[1..]);
+            // Left-associated difference removes the union of the later operands.
+            let first = parse_regex(first)?;
+            let excluded = match excluded {
+                [only] => parse_regex(only)?,
+                _ => Regex::Union(parse_regex_args(excluded)?),
             };
-            Ok(Regex::Diff(
-                Box::new(parse_regex(r1)?),
-                Box::new(parse_regex(r2)?),
-            ))
+            Ok(Regex::Diff(Box::new(first), Box::new(excluded)))
         }
         // `((_ re.loop l u) R)` and `((_ re.^ n) R)`, flattened by `indexed_head`
         // so the index literals lead the argument list. There is no native
@@ -1235,14 +1239,22 @@ fn combine_intervals(
         }
         return Ok(output);
     }
+    let mut excluded_terms = Vec::new();
     for (i, row) in output.iter_mut().enumerate() {
         for (j, entry) in row.iter_mut().enumerate().skip(i) {
             let first = children[0][i][j];
             *entry = match op {
                 "re.comp" => arena.not(first)?,
                 "re.diff" => {
-                    let excluded = arena.not(children[1][i][j])?;
-                    arena.and(first, excluded)?
+                    let excluded = if let [_, only] = children.as_slice() {
+                        only[i][j]
+                    } else {
+                        excluded_terms.clear();
+                        excluded_terms.extend(children[1..].iter().map(|table| table[i][j]));
+                        balanced_or(arena, &excluded_terms)?
+                    };
+                    let complement = arena.not(excluded)?;
+                    arena.and(first, complement)?
                 }
                 "re.opt" if i == j => arena.bool_const(true),
                 "re.opt" => first,

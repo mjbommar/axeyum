@@ -1110,3 +1110,27 @@ signed identifier remains an ordinary index expression.
 Retained and fresh evidence verify the original and the controls with a
 negative start and a start beyond the end. A positive in-bounds extraction
 returns SAT in the changed query and rejects the old certificate.
+
+The [221-input extraction sweep at `ad99d4004`](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-extraction-pairs.jsonl.gz)
+moved only `seq-eval-extract` from error to UNSAT. Its four solves took
+56–227 µs under the 3-second limit. All 220 other verdict and model-replay
+records matched. The sweep retained 28 errors and 17 unknowns.
+
+The [103-source extraction audit](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-extraction-unsat.jsonl.gz)
+verified all fresh and retained refutations and rejected every changed
+query. The 102 prior evidence kinds, outcomes, and trust fields matched.
+
+## Left-associative regular language difference
+
+The packed compiler, empty-word check, symbolic interval matcher, and
+source membership translator now accept two or more `re.diff` operands.
+They subtract every later language from the first. The interval path
+keeps the direct binary case and reuses its operand buffer for a wider
+difference. The fixed tests exercise exclusion by each operand,
+including a symbolic last operand on both empty and nonempty words.
+
+The original difference fixture verifies against retained and freshly
+parsed source. Its changed last exclusion leaves the empty word admitted,
+returns SAT, and rejects the original evidence. An empty subject with a
+left-associated difference uses the exact nullable comparison directly.
+The SMT-LIB crate tests and targeted Clippy passed.

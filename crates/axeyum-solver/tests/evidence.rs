@@ -3040,3 +3040,32 @@ fn explicit_sequence_extract_emptiness_replays_the_original_source() {
         ));
     }
 }
+
+#[test]
+fn left_associative_regex_difference_refutation_replays() {
+    let source = include_str!(
+        "../../../corpus/regression/cvc5/qf_s/cvc5__cli__regress0__strings__issue5428-re-diff-assoc.smt2"
+    );
+    let report = axeyum_solver::produce_evidence_smtlib_with_script(source, &config()).unwrap();
+    assert_eq!(report.check_outcome().unwrap(), EvidenceCheck::Verified);
+    assert_eq!(
+        report.report.evidence.check_smtlib_outcome(source).unwrap(),
+        EvidenceCheck::Verified,
+    );
+    let changed = source.replace("re.allchar (re.* re.allchar)", "re.allchar re.allchar");
+    assert_ne!(source, changed);
+    assert_eq!(
+        report
+            .report
+            .evidence
+            .check_smtlib_outcome(&changed)
+            .unwrap(),
+        EvidenceCheck::Failed,
+    );
+    assert!(matches!(
+        axeyum_solver::solve_smtlib(&changed, &config())
+            .unwrap()
+            .result,
+        axeyum_solver::CheckResult::Sat(_)
+    ));
+}

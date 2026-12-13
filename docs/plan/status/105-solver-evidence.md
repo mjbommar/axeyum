@@ -10,7 +10,10 @@ The pinned source audit now verifies 102 refutations and rejects every changed-q
 
 Retained and fresh replay verify the original explicit extraction contradiction, including negative and out-of-bounds controls. A positive in-bounds extraction returns SAT and rejects the certificate.
 
+The pinned extraction audit verifies 103 source refutations and rejects all changed-query controls. All 102 prior evidence kinds, outcomes and trust fields match.
+
 <!-- plan-section: landed-changes -->
+| 2026-12-13 | Extraction corpus evidence | Retain all verdict and replay records for the pinned source cohort. |
 | 2026-12-13 | Extraction evidence | Replay the exact result from the original explicit sequence and index parameters. |
 | 2026-12-13 | Sequence replay audit | Verify all 102 source reports and check parity on the prior 101. |
 | 2026-12-13 | Sequence update evidence | Cite and check the original length and equality conjuncts without bounded packing. |

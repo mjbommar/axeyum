@@ -14,7 +14,10 @@ The original Boolean sequence empty-access fixture now has a replayed SAT model.
 
 The pinned 221-input contextual-empty sweep recovered one SAT input and preserved the other 220 verdicts and replay fields. Explicit extraction compared with empty now resolves the vendored negative-length case through exact typed lowering.
 
+The extraction sweep preserved 220 prior outcomes and resolved the original negative-length input. All regular language difference routes now accept the standard left-associative form.
+
 <!-- plan-section: landed-changes -->
+| 2026-12-13 | Left-associative regex difference | Check the packed, nullable, interval and source membership routes. |
 | 2026-12-13 | Explicit sequence extraction | Preserve local index bindings and decide the typed empty comparison. |
 | 2026-12-13 | Contextual empty sequence | Resolve the empty literal from a typed peer and check both Boolean access polarities. |
 | 2026-12-13 | Session source verdict | Reuse the exact active-prefix decision and check the proof and scope responses. |

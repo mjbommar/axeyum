@@ -1292,10 +1292,10 @@ fn translate_regex_with_defs(e: &SExpr, defs: &BTreeMap<String, Regex>) -> Optio
                 "re.comp" if args.len() == 1 => {
                     Some(Regex::comp(translate_regex_with_defs(&args[0], defs)?))
                 }
-                "re.diff" if args.len() == 2 => {
-                    let a = translate_regex_with_defs(&args[0], defs)?;
-                    let b = translate_regex_with_defs(&args[1], defs)?;
-                    Some(Regex::inter(a, Regex::comp(b)))
+                "re.diff" if args.len() >= 2 => {
+                    let first = translate_regex_with_defs(&args[0], defs)?;
+                    let excluded = fold_translate(&args[1..], Regex::union, Regex::none(), defs)?;
+                    Some(Regex::inter(first, Regex::comp(excluded)))
                 }
                 "re.*" if args.len() == 1 => {
                     Some(Regex::star(translate_regex_with_defs(&args[0], defs)?))

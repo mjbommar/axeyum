@@ -7732,3 +7732,40 @@ fn explicit_sequence_extract_preserves_index_bindings_and_checks_element_sorts()
         TermNode::BoolConst(false)
     ));
 }
+
+#[test]
+fn regex_difference_subtracts_every_later_operand() {
+    let packed = r#"
+        (declare-const s String)
+        (assert (str.in_re s (re.diff (re.range "a" "d") (str.to_re "b") (str.to_re "c"))))
+        (check-sat)"#;
+    let script = parse_script(packed).unwrap();
+    let derivative = script.membership_problem.as_ref().unwrap();
+    assert!(derivative.complete);
+    let [only] = derivative.vars.as_slice() else {
+        panic!("expected one membership subject");
+    };
+    for (word, expected) in [(b"a", true), (b"b", false), (b"c", false), (b"d", true)] {
+        assert_eq!(eval_string_script(packed, pack_str(word)), expected);
+        assert_eq!(only.membership.accepts(&[u32::from(word[0])]), expected);
+    }
+    let nullable = r#"
+        (declare-const s String)
+        (assert (str.in_re "" (re.diff re.all re.allchar (str.to_re s))))
+        (check-sat)"#;
+    assert!(eval_string_script(nullable, pack_str(b"a")));
+    assert!(!eval_string_script(nullable, pack_str(b"")));
+    let interval = r#"
+        (declare-const s String)(declare-const t String)
+        (assert (str.in_re s (re.diff (re.range "a" "d") (str.to_re "b") (str.to_re t))))
+        (check-sat)"#;
+    assert!(eval_string_script_vars(
+        interval,
+        &[("s", b"a"), ("t", b"c")]
+    ));
+    assert!(!eval_string_script_vars(
+        interval,
+        &[("s", b"c"), ("t", b"c")]
+    ));
+    assert!(parse_script(r#"(assert (str.in_re "" (re.diff re.all)))(check-sat)"#).is_err());
+}
