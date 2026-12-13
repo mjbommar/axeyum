@@ -86,7 +86,11 @@ compares the September and December release binaries on identical
 `Sage2/bench_10451.smt2` input bytes. September returned unknown in
 24.88 seconds and December returned SAT in 7.54 seconds. A separate
 December evidence run replayed the model against a fresh source parse.
-This is a single-input observation from the ongoing historical sweep.
+The trace repeat emitted the same 2,431,260 CNF variables and 9,253,921
+clauses in both arms. SAT search used 19.11 seconds before the September
+timeout and 2.24 seconds for the December solution. This localizes the
+measured difference to search timing on this input. The causal code
+change has yet to be isolated. The historical sweep continues.
 
 The [catalog census](../../../bench-results/solver-review-c/joint/small-array-source-replay/smtlib-catalog-census.json)
 records the published table of 25 logic definitions and the separate

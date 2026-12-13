@@ -57,5 +57,25 @@
       "; evidence kind=sat-model certified=1 trusted=0 recheck=na arena=ok ms=5383",
       "sat"
     ]
+  },
+  "trace_diagnostics": {
+    "september": {
+      "option": "--trace",
+      "stdout": [
+        "; bv-layer bit_blast_ms=836 cnf_encode_ms=2338 cnf_inprocess_ms=0 solve_ms=19110 model_lift_ms=0 model_replay_ms=0 total_ms=22286 bit_demand_analysis_nested_in_bit_blast_ms=0 range_demand_admission_nested_in_bit_blast_ms=0 aig_nodes=5748712 cnf_variables=2431260 cnf_clauses=9253921",
+        "; route decided_by=none bound_by=qf-bv last=fd:bounded-completeness-unsat bound_ms=22450 total_ms=24645 attempts=13",
+        "; route-trail {\"schema_version\":1,\"attempts\":[{\"route\":\"fd:parse\",\"outcome\":\"probe\",\"detail\":\"string_bound=12\",\"elapsed_ns\":17228227},{\"route\":\"probe\",\"outcome\":\"probe\",\"detail\":\"fragment {bv}\",\"elapsed_ns\":1620875},{\"route\":\"dl-online\",\"outcome\":\"declined\",\"reason\":\"not-applicable\",\"elapsed_ns\":2176289606},{\"route\":\"qf-bv\",\"outcome\":\"declined\",\"reason\":\"budget\",\"detail\":\"combined-theory timeout after scalar backend\",\"elapsed_ns\":22450122026},{\"route\":\"fd:string-gate\",\"outcome\":\"declined\",\"reason\":\"budget\",\"detail\":\"preprocessed dispatch timeout after reduced solve\",\"elapsed_ns\":7446},{\"route\":\"fd:source-string-semantic-unsat\",\"outcome\":\"declined\",\"reason\":\"budget\",\"detail\":\"preprocessed dispatch timeout after reduced solve\",\"elapsed_ns\":804},{\"route\":\"fd:word-route\",\"outcome\":\"declined\",\"reason\":\"budget\",\"detail\":\"preprocessed dispatch timeout after reduced solve\",\"elapsed_ns\":620},{\"route\":\"fd:online-string\",\"outcome\":\"declined\",\"reason\":\"budget\",\"detail\":\"preprocessed dispatch timeout after reduced solve\",\"elapsed_ns\":677},{\"route\":\"fd:membership\",\"outcome\":\"declined\",\"reason\":\"budget\",\"detail\":\"preprocessed dispatch timeout after reduced solve\",\"elapsed_ns\":1683},{\"route\":\"fd:lex-order\",\"outcome\":\"declined\",\"reason\":\"budget\",\"detail\":\"preprocessed dispatch timeout after reduced solve\",\"elapsed_ns\":1405},{\"route\":\"fd:length-lia\",\"outcome\":\"declined\",\"reason\":\"budget\",\"detail\":\"preprocessed dispatch timeout after reduced solve\",\"elapsed_ns\":445},{\"route\":\"fd:source-string-sat-probe\",\"outcome\":\"declined\",\"reason\":\"budget\",\"detail\":\"preprocessed dispatch timeout after reduced solve\",\"elapsed_ns\":433},{\"route\":\"fd:bounded-completeness-unsat\",\"outcome\":\"declined\",\"reason\":\"budget\",\"detail\":\"preprocessed dispatch timeout after reduced solve\",\"elapsed_ns\":551}]}",
+        "unknown"
+      ]
+    },
+    "december": {
+      "option": "--trace",
+      "stdout": [
+        "; bv-layer bit_blast_ms=824 cnf_encode_ms=2163 cnf_inprocess_ms=0 solve_ms=2238 model_lift_ms=55 model_replay_ms=1 total_ms=5283 bit_demand_analysis_nested_in_bit_blast_ms=0 range_demand_admission_nested_in_bit_blast_ms=0 aig_nodes=5748712 cnf_variables=2431260 cnf_clauses=9253921",
+        "; route decided_by=qf-bv bound_by=qf-bv last=qf-bv bound_ms=5454 total_ms=7649 attempts=4",
+        "; route-trail {\"schema_version\":3,\"partial\":false,\"features\":\"BvOrFloat\",\"attempts\":[{\"route\":\"fd:parse\",\"outcome\":\"probe\",\"detail\":\"string_bound=12\",\"elapsed_ns\":13037863},{\"route\":\"probe\",\"outcome\":\"probe\",\"detail\":\"fragment {bv}\",\"elapsed_ns\":1538948},{\"route\":\"dl-online\",\"outcome\":\"declined\",\"reason\":\"not-applicable\",\"elapsed_ns\":2180377340},{\"route\":\"qf-bv\",\"outcome\":\"decided\",\"verdict\":\"sat\",\"elapsed_ns\":5454377385}]}",
+        "sat"
+      ]
+    }
   }
 }
