@@ -876,9 +876,9 @@ pub fn parse_script(input: &str) -> Result<Script, SmtError> {
 /// open discrepancy against measured `parse_script` throughput, not a
 /// settled explanation.
 ///
-/// Ingest samples the deadline between command batches, during iterative
-/// term conversion and before expensive semantic phases. One expensive frame,
-/// lexer pass or phase can still overrun its budget.
+/// Ingest samples the deadline during S-expression reading, between command
+/// batches, during iterative term conversion and before expensive semantic
+/// phases. A large allocation, cleanup, or unpolled phase can still overrun.
 ///
 /// # Errors
 ///
@@ -1099,7 +1099,7 @@ pub(crate) fn single_query_forms(forms: &[SExpr]) -> Option<&[SExpr]> {
 
 /// Both routes consume the same desugared syntax and retain the original source depth.
 fn prepare_forms(input: &str, deadline: Option<Instant>) -> Result<(Vec<SExpr>, usize), SmtError> {
-    let (mut exprs, depth) = read_all_with_depth(input)?;
+    let (mut exprs, depth) = read_all_with_depth(input, deadline)?;
     check_deadline(deadline, "after read_all")?;
     // Finite-set theory: model every `(Set E)` as a `BitVec(W)` over the finite
     // element domain and rewrite the sound subset of set operations to bit-vector

@@ -4,6 +4,7 @@
 //! benchmark files cannot overflow the call stack (hard rule).
 
 use crate::SmtError;
+use std::time::Instant;
 
 /// A parsed s-expression.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -146,15 +147,36 @@ fn needs_quoting(inner: &str) -> bool {
 /// Returns [`SmtError::Syntax`] on unbalanced parentheses, unterminated
 /// strings/quoted symbols, or stray closing parens.
 pub fn read_all(input: &str) -> Result<Vec<SExpr>, SmtError> {
-    read_all_with_depth(input).map(|(forms, _)| forms)
+    read_all_with_depth(input, None).map(|(forms, _)| forms)
 }
 
 /// Maximum source nesting is measured at list opens, after lexical classification.
-// The opt-in ingest-counter hooks (`crate::ingest_stats`) pushed this over
-// clippy's line count, not new branching complexity; each hook is a single
-// self-gated call.
+pub(crate) fn read_all_with_depth(
+    input: &str,
+    deadline: Option<Instant>,
+) -> Result<(Vec<SExpr>, usize), SmtError> {
+    let Some(deadline) = deadline else {
+        return read_all_with_poll(input, |_| Ok(()));
+    };
+    let mut next_poll = 0_usize;
+    read_all_with_poll(input, |offset| {
+        if offset >= next_poll {
+            if Instant::now() >= deadline {
+                return Err(SmtError::DeadlineExceeded("s-expression reader".to_owned()));
+            }
+            next_poll = offset.saturating_add(4096);
+        }
+        Ok(())
+    })
+}
+
+// Keep token decoding and the iterative list stack in one traversal.
 #[allow(clippy::too_many_lines)]
-pub(crate) fn read_all_with_depth(input: &str) -> Result<(Vec<SExpr>, usize), SmtError> {
+fn read_all_with_poll(
+    input: &str,
+    mut poll: impl FnMut(usize) -> Result<(), SmtError>,
+) -> Result<(Vec<SExpr>, usize), SmtError> {
+    poll(0)?;
     let mut max_depth = 0;
     let mut top = Vec::new();
     // Stack of open lists; pushes/pops instead of recursion.
@@ -173,11 +195,13 @@ pub(crate) fn read_all_with_depth(input: &str) -> Result<(Vec<SExpr>, usize), Sm
     };
 
     while i < n {
+        poll(i)?;
         let c = bytes[i];
         match c {
             b' ' | b'\t' | b'\r' | b'\n' => i += 1,
             b';' => {
                 while i < n && !matches!(bytes[i], b'\r' | b'\n') {
+                    poll(i)?;
                     i += 1;
                 }
             }
@@ -203,6 +227,7 @@ pub(crate) fn read_all_with_depth(input: &str) -> Result<(Vec<SExpr>, usize), Sm
                             "unterminated string at byte {start}"
                         )));
                     }
+                    poll(i)?;
                     if bytes[i] == b'"' {
                         // SMT-LIB escapes a quote by doubling it.
                         if i + 1 < n && bytes[i + 1] == b'"' {
@@ -224,6 +249,7 @@ pub(crate) fn read_all_with_depth(input: &str) -> Result<(Vec<SExpr>, usize), Sm
                 let start = i;
                 i += 1;
                 while i < n && bytes[i] != b'|' {
+                    poll(i)?;
                     i += 1;
                 }
                 if i >= n {
@@ -266,6 +292,7 @@ pub(crate) fn read_all_with_depth(input: &str) -> Result<(Vec<SExpr>, usize), Sm
                 while i < n
                     && !matches!(bytes[i], b' ' | b'\t' | b'\r' | b'\n' | b'(' | b')' | b';')
                 {
+                    poll(i)?;
                     i += 1;
                 }
                 emit(
@@ -311,7 +338,26 @@ impl Drop for SExpr {
 
 #[cfg(test)]
 mod tests {
-    use super::{SExpr, read_all};
+    use super::{SExpr, SmtError, read_all, read_all_with_poll};
+
+    #[test]
+    fn reading_can_cancel_inside_long_lexemes() {
+        let body = "x".repeat(8192);
+        for source in [
+            format!(";{body}\n(assert true)"),
+            format!("\"{body}\""),
+            format!("|{body}|"),
+            body,
+        ] {
+            let result = read_all_with_poll(&source, |offset| {
+                if offset == 4096 {
+                    return Err(SmtError::DeadlineExceeded("test poll".to_owned()));
+                }
+                Ok(())
+            });
+            assert!(matches!(result, Err(SmtError::DeadlineExceeded(_))));
+        }
+    }
 
     #[test]
     fn comment_ends_at_either_line_break() {
