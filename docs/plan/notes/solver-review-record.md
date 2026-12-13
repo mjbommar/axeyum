@@ -4259,3 +4259,23 @@ string. The integer control binds the tracked original by exact path
 and requires a timely return without an incompatible verdict. The
 named census now covers 87 of 358 suite targets, with 270 listed as
 unreviewed.
+
+The [same-revision join at `c8fe6833f`](../../../bench-results/solver-review-c/joint/small-array-source-replay/presolve-final-release-feedback.json.gz)
+matches all 221 classification, certificate, trust and alarm records.
+The [paired delta](../../../bench-results/solver-review-c/joint/small-array-source-replay/presolve-final-release-delta.json)
+finds zero disagreements over 756 joint decisions. Solve budget
+overruns are 16 versus 15, with maxima of 14.6 and 20.6 ms.
+The join records 110 checked source refutations, 19 Alethe exports,
+zero alarms and zero human preferences. The raw
+[solve trials](../../../bench-results/solver-review-c/joint/small-array-source-replay/presolve-final-release-pairs.jsonl.gz)
+and [evidence trials](../../../bench-results/solver-review-c/joint/small-array-source-replay/presolve-final-release-unsat.jsonl.gz)
+bind the same inputs and revision.
+
+The feedback join records timing for the report worker and the
+separate Alethe export worker. All 110 instrumented reports reconcile
+with the worker wall clock. The legacy cohort has zero instrumented
+reports and carries no residual estimate. The maximum fresh replay
+is 213 ms. The largest reported Alethe worker cost is 3.197 seconds,
+ending with no export for `bv-term-small-rw-228`. The corresponding
+source report still has a checked refutation. Stage timing and
+export availability supply neither route credit nor training approval.

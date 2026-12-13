@@ -40,6 +40,21 @@ class EvidenceControls(unittest.TestCase):
         self.assertEqual(worker["status"], "timeout")
         self.assertNotIn("unknown_kind", worker)
 
+    def test_feedback_keeps_export_elapsed_separate_from_report_costs(self):
+        observation = runpy.run_path(
+            str(Path(__file__).parents[1] / "solver-review-feedback-evidence.py")
+        )["evidence_observation"]
+        report = dict(elapsed_ns=100, produce_ns=50, scan_ns=0, retained_ns=10,
+                      fresh_ns=20, changed_ns=5, producer="auto-solve", unknown_kind=None)
+        row = dict(path="query", report=report, proof=dict(elapsed_ns=200))
+        timings = observation(row)["timing_ns"]
+        self.assertEqual(timings["unattributed_worker_ns"], 15)
+        self.assertEqual(timings["proof_export_worker_ns"], 200)
+        legacy = {k: v for k, v in report.items() if k not in {"fresh_ns", "changed_ns"}}
+        self.assertIsNone(observation(row | {"report": legacy})["timing_ns"]["unattributed_worker_ns"])
+        with self.assertRaisesRegex(ValueError, "stages exceed worker"):
+            observation(row | {"report": report | {"fresh_ns": 40}})
+
     def test_each_result_matters(self):
         report = dict(status="returned", kind="unsat-drat", retained="Ok(Verified)",
                       fresh="Ok(Verified)", changed="Ok(Failed)")

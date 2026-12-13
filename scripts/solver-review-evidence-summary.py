@@ -1,6 +1,7 @@
 """Check coverage before summarizing C's source, export and direct replay results."""
 import argparse
 from collections import Counter, defaultdict
+import gzip
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -16,7 +17,8 @@ def read(path, expected, clausal, source_archive=archive):
     builds = set()
     report_formats = set()
     digest = sha256(source_archive.read_bytes()).hexdigest()
-    for line in path.read_text().splitlines():
+    content = gzip.decompress(path.read_bytes()).decode() if path.suffix == ".gz" else path.read_text()
+    for line in content.splitlines():
         row = json.loads(line, object_pairs_hook=driver["PAIRS"]["unique_fields"])
         if (not re.fullmatch("[0-9a-f]{40}", row["revision"])
                 or not re.fullmatch("[0-9a-f]{64}", row["binary_sha256"])

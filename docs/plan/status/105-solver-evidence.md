@@ -2,6 +2,8 @@
 
 <!-- plan-section: lane-status -->
 
+The exact 221-input release join preserves all classifications and replay records, with no disagreements in 756 joint decisions. The feedback report reconciles evidence-stage timing for all 110 instrumented reports and retains the separate export worker cost. Legacy archives still validate without attributing unmeasured stages.
+
 The post-fix audit keeps all 110 release replay controls and 26 checked refutations in the 66 pinned reports. The longest pinned report takes 3.165 seconds. The archive validator accepts legacy and instrumented records, with strict checks against mixed or partial telemetry. The string and nonlinear integer deadline controls now enter the named integration gate.
 
 The instrumented release passes all 110 replay controls. In 66 pinned reports, 26 checked refutations persist and 15 solver timeouts are distinct from four incomplete results. Two pre-solve overruns are addressed. The BV/UF subject now returns uncertified UNSAT in 0.319 seconds, and the closed-universal subject returns unknown in 3.008 seconds.
@@ -113,6 +115,7 @@ The published `b9afe7998` release sweep and same-revision evidence join verify a
 The trust-ledger derivation test exposed a missing entry for the store-value array evidence route. The ledger now records checked array elimination for that route and partial coverage for the reduction overall. Both ledger suites pass and are named in the integration gate.
 
 <!-- plan-section: landed-changes -->
+| 2026-12-13 | Feedback timing reconciliation | Join same-revision solve and proof reports, validate stage costs, and preserve the historical replay path. |
 | 2026-12-13 | Historical and instrumented evidence replay | Verify both archive formats and archive the pre-solve deadline coverage repeat. |
 | 2026-12-13 | Pre-solve proof budgets | Archive the instrumented audits and remove repeated symbol walks while enforcing two pre-solve deadlines. |
 | 2026-12-13 | Evidence dispatch attribution | Retain the dispatch artifact, budget its grade, and record solver failure reasons separately from worker exits and replay time. |
