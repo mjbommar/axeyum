@@ -6715,14 +6715,15 @@ fn set_card_universe_width(
 ///
 /// `=` and `distinct` are the most common atoms in any script, and counting all
 /// of them would widen every set-using benchmark toward the cap for the sake of
-/// `Int` equalities that demand nothing. An operand counts only when it is a
-/// declared `(Set …)` symbol or a `set.*` application, which is the shape every
-/// set-relation atom in the accepted subset actually has.
+/// `Int` equalities that demand nothing. Count explicit set-producing terms
+/// and expressions that can hide their sort behind a local binding or wrapper.
+/// The name set is conservative: keeping a possible set name after its scope
+/// ends can allocate extra slots, while dropping one early can change a verdict.
 fn set_relation_witness_demand(
     exprs: &[SExpr],
     deadline: Option<Instant>,
 ) -> Result<u64, SmtError> {
-    let set_symbols = declared_set_symbols(exprs, deadline)?;
+    let mut set_symbols = declared_set_symbols(exprs, deadline)?;
     let mut demand: u64 = 0;
     for (index, node) in exprs.iter().flat_map(SExpr::descendants).enumerate() {
         if index.is_multiple_of(4096) {
@@ -6734,6 +6735,15 @@ fn set_relation_witness_demand(
         };
         let args = &items[1..];
         match head {
+            "let" => {
+                for binding in args.first().and_then(SExpr::list).into_iter().flatten() {
+                    if let Some([name, _]) = binding.list()
+                        && let Some(name) = name.atom()
+                    {
+                        set_symbols.insert(name);
+                    }
+                }
+            }
             "set.subset" => demand = demand.saturating_add(1),
             "=" | "distinct" if args.iter().any(|a| is_set_valued(a, &set_symbols)) => {
                 let n = args.len() as u64;
@@ -6750,7 +6760,7 @@ fn set_relation_witness_demand(
 fn declared_set_symbols(
     exprs: &[SExpr],
     deadline: Option<Instant>,
-) -> Result<HashSet<String>, SmtError> {
+) -> Result<HashSet<&str>, SmtError> {
     let mut out = HashSet::new();
     for (index, e) in exprs.iter().enumerate() {
         if index.is_multiple_of(4096) {
@@ -6768,7 +6778,7 @@ fn declared_set_symbols(
                 .list()
                 .is_some_and(|s| s.first().and_then(SExpr::atom) == Some("Set"))
         {
-            out.insert(name.to_owned());
+            out.insert(name);
         }
     }
     Ok(out)
@@ -6776,7 +6786,7 @@ fn declared_set_symbols(
 
 /// Whether `e` is plausibly a set-sorted expression: a declared `(Set …)`
 /// symbol, or an application of a set constructor/operator.
-fn is_set_valued(e: &SExpr, set_symbols: &HashSet<String>) -> bool {
+fn is_set_valued(e: &SExpr, set_symbols: &HashSet<&str>) -> bool {
     match e {
         SExpr::Atom(a) => a == "set.empty" || set_symbols.contains(a.as_str()),
         SExpr::List(items) => {
@@ -6787,7 +6797,9 @@ fn is_set_valued(e: &SExpr, set_symbols: &HashSet<String>) -> bool {
             if head == "as" {
                 return items.get(1).and_then(SExpr::atom) == Some("set.empty");
             }
-            head.starts_with("set.") && head != "set.member" && head != "set.card"
+            matches!(head, "let" | "ite" | "!" | "select")
+                || set_symbols.contains(head)
+                || (head.starts_with("set.") && head != "set.member" && head != "set.card")
         }
     }
 }
@@ -28865,6 +28877,24 @@ mod term_deadline_tests {
             set_card_universe_width(&forms, 0, 0, expired),
             Err(SmtError::DeadlineExceeded(site)) if site == "finite-set cardinality scan"
         ));
+    }
+
+    #[test]
+    fn finite_set_witnesses_cover_let_bound_operands() {
+        let declarations = "(declare-const s1 (Set Int))
+            (declare-const s2 (Set Int)) (declare-const s3 (Set Int))
+            (declare-const s4 (Set Int)) (declare-const s5 (Set Int))";
+        for assertion in [
+            "(distinct s1 s2 s3 s4 s5)",
+            "(let ((a s1) (b s2) (c s3) (d s4) (e s5)) (distinct a b c d e))",
+        ] {
+            let script = parse_script(&format!("{declarations} (assert {assertion})")).unwrap();
+            for name in ["s1", "s2", "s3", "s4", "s5"] {
+                let symbol = script.arena.find_symbol(name).unwrap();
+                let (_, sort) = script.arena.symbol(symbol);
+                assert_eq!(sort, Sort::BitVec(10 + SET_MARGIN_BITS));
+            }
+        }
     }
 
     #[test]

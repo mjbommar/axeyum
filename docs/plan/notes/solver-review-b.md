@@ -1470,3 +1470,15 @@ different sets. Correct admission needs to resolve operands in scope
 before counting witnesses. Keep the direct and let-bound fixtures as
 a paired regression, since inlining a well-typed let should preserve
 the verdict.
+
+The interim witness estimator now includes names introduced by
+simultaneous lets and recognizes conditionals, annotations and array
+selections as potentially set-valued. Both direct and let-bound
+controls allocate ten witness slots plus two margin slots. The scan
+keeps a conservative set of names, so unrelated comparisons can
+increase the width or hit the existing 128-bit cap. Typed admission
+must still distinguish element domains, aliases and shadowed names.
+
+The full-feature parsing and solving suite passed all 22 verdict
+tests, including the direct and let-bound SAT controls. The 449 SMT-LIB
+tests, doctest and strict parser Clippy also passed.

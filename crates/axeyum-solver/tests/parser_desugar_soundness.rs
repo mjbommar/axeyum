@@ -219,6 +219,20 @@ fn five_free_sets_can_be_pairwise_distinct() {
     );
 }
 
+#[test]
+fn five_let_bound_integer_sets_can_be_pairwise_distinct() {
+    assert_sat(
+        "5 free sets through simultaneous let bindings",
+        "(set-logic QF_UFLIAFS)
+         (declare-const s1 (Set Int)) (declare-const s2 (Set Int))
+         (declare-const s3 (Set Int)) (declare-const s4 (Set Int))
+         (declare-const s5 (Set Int))
+         (assert (let ((a s1) (b s2) (c s3) (d s4) (e s5))
+                   (distinct a b c d e)))
+         (check-sat)",
+    );
+}
+
 /// Threshold control below the old cliff: FOUR free sets fit in `2^(0+2) = 4`
 /// values, so this was `sat` even before the fix. It pins that the five-set
 /// test above is about the WIDTH — a change that broke set distinctness
