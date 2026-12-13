@@ -3276,3 +3276,23 @@ fn original_regex_index_cases_decide() {
     // "1" only at the second byte, copied from the first byte of r.
     assert_eq!(word == b"T", word.first() == Some(&b'1'));
 }
+
+#[test]
+fn literal_match_schedule_with_symbolic_replacement_replays() {
+    let source = include_str!(
+        "../../../corpus/regression/cvc5/qf_slia/cvc5__cli__regress0__strings__repl-all-non-const-range.smt2"
+    );
+    let solved = axeyum_solver::solve_smtlib_with_model(source, &config()).unwrap();
+    assert!(matches!(solved.outcome.result, CheckResult::Sat(_)));
+    let id = solved.script.arena.find_symbol("r").unwrap();
+    let model = solved.model.as_ref().unwrap();
+    let word = axeyum_smtlib::decode_packed_string_value(model.get_ref(id).unwrap()).unwrap();
+    assert_eq!(word, b"r");
+    assert!(axeyum_solver::check_model(&solved.script.arena, &solved.assertions, model).unwrap());
+    let problem = solved.script.source_string_sat_problem.as_ref().unwrap();
+    let (_, source_symbol) = problem.string_variables().next().unwrap();
+    assert!(problem.replays(&axeyum_smtlib::SourceStringWitness {
+        strings: vec![(source_symbol, vec![u32::from(b'r')])],
+        integers: vec![],
+    }));
+}

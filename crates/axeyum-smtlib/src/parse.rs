@@ -1658,7 +1658,7 @@ fn shadows_source_string_transform(items: &[SExpr]) -> bool {
     ) && items.get(1).and_then(SExpr::atom).is_some_and(|name| {
         matches!(
             name.trim_matches('|'),
-            "str.rev" | "str.to_upper" | "str.to_lower"
+            "str.rev" | "str.to_upper" | "str.to_lower" | "str.replace_all"
         )
     })
 }
@@ -2211,6 +2211,16 @@ impl SourceStringSatProblem {
                 let word = source_string(self.eval(&items[2], strings, integers, next)?)?;
                 Some(SourceValue::Bool(word.ends_with(&suffix)))
             }
+            "str.replace_all" if items.len() == 4 => {
+                let word = source_string(self.eval(&items[1], strings, integers, next)?)?;
+                let needle = source_string(self.eval(&items[2], strings, integers, next)?)?;
+                let replacement = source_string(self.eval(&items[3], strings, integers, next)?)?;
+                Some(SourceValue::String(source_replace_all(
+                    &word,
+                    &needle,
+                    &replacement,
+                )?))
+            }
             "str.replace" if items.len() == 4 => {
                 let haystack = source_string(self.eval(&items[1], strings, integers, next)?)?;
                 let needle = source_string(self.eval(&items[2], strings, integers, next)?)?;
@@ -2399,6 +2409,27 @@ fn source_int_candidates() -> Vec<i128> {
     let mut values = vec![0, 1, -1];
     values.extend(2..=16);
     values
+}
+
+fn source_replace_all(word: &[u32], needle: &[u32], replacement: &[u32]) -> Option<Vec<u32>> {
+    if needle.is_empty() {
+        return Some(word.to_vec());
+    }
+    let mut result = Vec::new();
+    let mut cursor = 0;
+    while let Some(next) = first_occurrence(&word[cursor..], needle) {
+        result.extend_from_slice(&word[cursor..cursor + next]);
+        if result.len().checked_add(replacement.len())? > 8192 {
+            return None;
+        }
+        result.extend_from_slice(replacement);
+        cursor += next + needle.len();
+    }
+    if result.len().checked_add(word.len() - cursor)? > 8192 {
+        return None;
+    }
+    result.extend_from_slice(&word[cursor..]);
+    Some(result)
 }
 
 fn source_replace(haystack: &[u32], needle: &[u32], replacement: &[u32]) -> Vec<u32> {
@@ -8985,6 +9016,7 @@ enum Frame<'a> {
     /// regex-driven replace against the regex s-expression `re_expr` (the middle
     /// `RegLan` argument, which is **compiled**, not evaluated as a term).
     /// `all` selects `str.replace_re_all` over `str.replace_re`.
+    CheckRegexSelfReplacement,
     ApplyReplaceRe {
         re_expr: &'a SExpr,
         all: bool,
@@ -9396,6 +9428,10 @@ fn parse_term<'a>(
                 }
                 results.push(atom);
             }
+            Frame::CheckRegexSelfReplacement => {
+                let subject = *results.last().expect("replacement subject");
+                string_max_len(arena, subject)?;
+            }
             Frame::ApplyReplaceRe { re_expr, all } => {
                 // Operands were queued `s` then `t`, so the stack top is `t`.
                 let t = results
@@ -9770,6 +9806,30 @@ fn queue_list_eval<'a>(
     } else if let Some(name @ ("str.replace_re" | "str.replace_re_all")) = head.atom()
         && items.len() == 4
     {
+        if let Some(subject) = regex_self_replacement(items)
+            && [
+                "str.replace_re_all",
+                "str.to_re",
+                "re.++",
+                "re.*",
+                "re.allchar",
+                "re.all",
+            ]
+            .iter()
+            .all(|&operator| {
+                let quoted = format!("|{operator}|");
+                [operator, quoted.as_str()].into_iter().all(|name| {
+                    !macros.contains_key(name)
+                        && arena.find_function(name).is_none()
+                        && arena.find_symbol(name).is_none()
+                        && !scopes.visible.contains_key(name)
+                })
+            })
+        {
+            frames.push(Frame::CheckRegexSelfReplacement);
+            frames.push(Frame::Eval(subject));
+            return Ok(());
+        }
         if contains_symbolic_regex_word(&items[2]) {
             queue_regex_intervals(
                 &items[1],
@@ -12463,6 +12523,11 @@ fn string_replace_all(
         string_const_bytes(arena, a),
         string_const_bytes(arena, b),
     ) else {
+        if let (Some(subject), Some(needle)) =
+            (string_const_bytes(arena, s), string_const_bytes(arena, a))
+        {
+            return string_replace_all_constant_pattern(arena, lenabs, s, &subject, &needle, b);
+        }
         if string_const_bytes(arena, b).is_some_and(|bytes| bytes.len() <= 1) {
             let table = crate::regex::symbolic_intervals(
                 arena,
@@ -12496,6 +12561,50 @@ fn string_replace_all(
         }
     }
     pack_string_literal(arena, &out)
+}
+
+fn string_replace_all_constant_pattern(
+    arena: &mut TermArena,
+    lenabs: &LenAbs,
+    original: TermId,
+    subject: &[u8],
+    needle: &[u8],
+    replacement: TermId,
+) -> Result<TermId, SmtError> {
+    string_max_len(arena, replacement)?;
+    if needle.is_empty() {
+        return Ok(original);
+    }
+    let mut parts = Vec::new();
+    let mut cursor = 0;
+    let mut hits = 0i128;
+    while let Some(next) = subject[cursor..]
+        .windows(needle.len())
+        .position(|window| window == needle)
+    {
+        if next != 0 {
+            parts.push(pack_string_literal(arena, &subject[cursor..cursor + next])?);
+        }
+        parts.push(replacement);
+        hits += 1;
+        cursor += next + needle.len();
+    }
+    if hits == 0 {
+        return Ok(original);
+    }
+    if cursor < subject.len() {
+        parts.push(pack_string_literal(arena, &subject[cursor..])?);
+    }
+    let result = string_concat(arena, &parts)?;
+    let removed = hits * i128::try_from(needle.len()).expect("packed word length");
+    let constant =
+        arena.int_const(i128::try_from(subject.len()).expect("packed word length") - removed);
+    let copies = arena.int_const(hits);
+    let replacement_length = lenabs.len_expr_string(arena, replacement)?;
+    let inserted = arena.int_mul(copies, replacement_length)?;
+    let length = arena.int_add(constant, inserted)?;
+    lenabs.note_len(result, length);
+    Ok(result)
 }
 
 /// `(str.replace_re s R t)` — replace the **leftmost, shortest** substring of `s`
@@ -17644,6 +17753,51 @@ pub fn string_rewrite_refutation(commands: Vec<SExpr>) -> Option<StringRewriteRe
     })
 }
 
+// The language contains the full subject and every match must include that
+// same word. Thus a nonempty subject can only replace itself in its entirety.
+fn regex_self_replacement(items: &[SExpr]) -> Option<&SExpr> {
+    let [op, subject, regex, replacement] = items else {
+        return None;
+    };
+    if op.atom() != Some("str.replace_re_all") || subject != replacement || subject.atom().is_none()
+    {
+        return None;
+    }
+    let [concat, prefix, singleton, suffix] = regex.list()? else {
+        return None;
+    };
+    let [to_re, word] = singleton.list()? else {
+        return None;
+    };
+    let universal = |term: &SExpr| {
+        term.atom() == Some("re.all")
+            || matches!(term.list(), Some([star, any])
+                if star.atom() == Some("re.*") && any.atom() == Some("re.allchar"))
+    };
+    (concat.atom() == Some("re.++")
+        && to_re.atom() == Some("str.to_re")
+        && word == subject
+        && universal(prefix)
+        && universal(suffix))
+    .then_some(subject)
+}
+
+fn negated_regex_self_replacement(term: &SExpr) -> bool {
+    let Some([not, equality]) = term.list() else {
+        return false;
+    };
+    let Some([eq, left, right]) = equality.list() else {
+        return false;
+    };
+    not.atom() == Some("not")
+        && eq.atom() == Some("=")
+        && [(left, right), (right, left)]
+            .into_iter()
+            .any(|(candidate, subject)| {
+                candidate.list().and_then(regex_self_replacement) == Some(subject)
+            })
+}
+
 fn regex_index_binding(term: &SExpr) -> Option<(&str, u128)> {
     let [op, left, right] = term.list()? else {
         return None;
@@ -17913,6 +18067,7 @@ fn string_rewrite_context(commands: &[SExpr]) -> Option<(&[SExpr], bool)> {
         let name = name.atom()?;
         let unquoted = name.trim_matches('|');
         if unquoted.starts_with("str.")
+            || unquoted.starts_with("re.")
             || matches!(unquoted, "seq.len" | "seq.unit" | "seq.update")
             || matches!(
                 unquoted,
@@ -17954,8 +18109,9 @@ fn exact_string_false_conjunct(conjunct: &SExpr) -> bool {
     conjunct
         .descendants()
         .any(|part| part.atom().is_some_and(|atom| atom.starts_with("str.")))
-        && exact_rewrite_term(conjunct, 0) == ExactRewriteTerm::Bool(false)
-        && !exact_rewrite_work_exhausted()
+        && (negated_regex_self_replacement(conjunct)
+            || (exact_rewrite_term(conjunct, 0) == ExactRewriteTerm::Bool(false)
+                && !exact_rewrite_work_exhausted()))
 }
 
 fn string_rewrite_sort(
@@ -17967,6 +18123,7 @@ fn string_rewrite_sort(
     if let Some(atom) = expression.atom() {
         return match atom {
             "true" | "false" => Some(Bool),
+            "re.all" | "re.allchar" => Some(Regex),
             _ if literal_pattern_cps(expression).is_some() => Some(Word),
             _ if atom.parse::<i128>().is_ok() => Some(Int),
             _ => sorts.get(atom).copied(),
@@ -17985,14 +18142,15 @@ fn string_rewrite_sort(
             Some(Bool)
         }
         ("<" | "<=" | ">" | ">=", [Int, Int]) => Some(Bool),
-        ("str.to_re", [Word]) => Some(Regex),
+        ("str.to_re", [Word]) | ("re.*", [Regex]) | ("re.++", [Regex, Regex, Regex]) => Some(Regex),
         ("str.indexof_re", [Word, Regex, Int])
         | ("str.indexof", [Word, Word, Int])
         | ("str.len" | "seq.len", [IntSequence]) => Some(Int),
         ("seq.unit", [Int]) | ("seq.update", [IntSequence, Int, IntSequence]) => Some(IntSequence),
-        ("str.replace", [Word, Word, Word]) | ("str.at", [Word, Int]) | ("str.from_int", [Int]) => {
-            Some(Word)
-        }
+        ("str.replace", [Word, Word, Word])
+        | ("str.replace_re_all", [Word, Regex, Word])
+        | ("str.at", [Word, Int])
+        | ("str.from_int", [Int]) => Some(Word),
         _ => None,
     }
 }
@@ -18468,7 +18626,11 @@ fn source_string_semantic_facts(exprs: &[SExpr]) -> SourceStringSemanticFacts {
     }
 
     let conjuncts = guaranteed_top_level_conjuncts(exprs);
-    let exact_rewrite_conflict = exact_rewrite_contradiction(&conjuncts);
+    let exact_rewrite_conflict = exact_rewrite_contradiction(&conjuncts)
+        || (conjuncts
+            .iter()
+            .any(|conjunct| negated_regex_self_replacement(conjunct))
+            && string_rewrite_context(exprs).is_some());
     let equalities: Vec<(&SExpr, &SExpr)> = conjuncts
         .iter()
         .filter_map(|conjunct| positive_word_equality(conjunct))

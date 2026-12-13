@@ -3098,3 +3098,32 @@ fn regex_index_start_contradiction_replays_on_source() {
         ));
     }
 }
+
+#[test]
+fn regex_whole_subject_self_replacement_replays() {
+    let source = include_str!(
+        "../../../corpus/regression/cvc5/qf_slia/cvc5__cli__regress2__strings__issue6636-replace-re-all.smt2"
+    );
+    let report = axeyum_solver::produce_evidence_smtlib_with_script(source, &config()).unwrap();
+    assert_eq!(report.check_outcome().unwrap(), EvidenceCheck::Verified);
+    assert_eq!(
+        report.report.evidence.check_smtlib_outcome(source).unwrap(),
+        EvidenceCheck::Verified
+    );
+    let changed = source.replace("(re.* re.allchar)) a)", "(re.* re.allchar)) \"x\")");
+    assert_ne!(source, changed);
+    assert_eq!(
+        report
+            .report
+            .evidence
+            .check_smtlib_outcome(&changed)
+            .unwrap(),
+        EvidenceCheck::Failed
+    );
+    assert!(matches!(
+        axeyum_solver::solve_smtlib(&changed, &config())
+            .unwrap()
+            .result,
+        axeyum_solver::CheckResult::Sat(_)
+    ));
+}

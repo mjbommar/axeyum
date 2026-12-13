@@ -1190,3 +1190,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [8470](adr-8470-admit-left-associative-regex-difference.md) | Admit left-associative regex difference | accepted |
 | [8471](adr-8471-lower-string-case-and-reversal.md) | Lower string case conversion and reversal | accepted |
 | [8472](adr-8472-admit-regex-search-from-an-index.md) | Admit regex search from an index | accepted |
+| [8473](adr-8473-lower-fixed-match-replacements.md) | Lower replacements with a fixed match schedule | accepted |

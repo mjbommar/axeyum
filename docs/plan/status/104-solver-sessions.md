@@ -20,7 +20,10 @@ The original cvc5 case-conversion and reversal fixtures now return SAT, and both
 
 The pinned case and reversal sweep recovered two SAT models and preserved the other 219 verdict and replay results. The two regex-search fixtures now decide, with checked start, end and empty-language behavior.
 
+The regex-search sweep recovered two original inputs while preserving the other 219 results. Fixed match schedules now admit symbolic replacement on literal inputs. Whole-word regex self-replacement has a checked source refutation.
+
 <!-- plan-section: landed-changes -->
+| 2026-12-13 | Fixed replacement matches | Replay the original symbolic replacement witness and whole-word self-replacement refutation. |
 | 2026-12-13 | Regex search from an index | Check earliest eligible matches and both original fixtures. |
 | 2026-12-13 | String case and reversal | Implement the cvc5 word transformations and replay both original witnesses. |
 | 2026-12-13 | Left-associative regex difference | Check the packed, nullable, interval and source membership routes. |

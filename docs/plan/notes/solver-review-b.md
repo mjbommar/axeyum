@@ -1179,3 +1179,35 @@ to equality between the tests `r = "T"` and `r` starts with `1`.
 Both searches return `-1`: one has a negative start and the other has
 an empty language. The latter validates the total replacement operands
 without allocating its unused output. The parser suite and Clippy pass.
+
+The [221-input regex-search sweep](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-regex-index-pairs.jsonl.gz)
+at `b4416e77a` moved the two original errors to one UNSAT and one
+SAT with flat model replay. The start-bound input took 16.9–18.3 ms and
+the SAT input took 6.8–12.3 ms under a 3-second limit. The other 219
+inputs kept their verdict and replay results. The sweep retained 23
+errors and 17 unknowns.
+
+The [105-source regex-search replay audit](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-regex-index-unsat.jsonl.gz)
+verified all fresh and retained refutations and rejected every changed
+query. The new report carries source rewrite evidence. All 104 prior
+evidence kinds, outcomes, and trust fields matched.
+
+## Fixed match schedules in replacement
+
+Literal subjects and needles now admit variable replacements. The
+parser finds each nonoverlapping match on the original word, then
+concatenates untouched spans and the replacement. Tests check deletion,
+an empty needle, nonoverlap and the distinction between replacing once
+and repeatedly matching newly inserted text. The independent source
+evaluator supports the same operation over code points.
+
+For a regex that requires a whole-word match and replaces the subject
+with itself, the parser uses the exact word identity. Both the packed
+capacity check on growing replacements and the existing treatment of
+empty regex matches continue to apply to other shapes.
+
+The original literal-pattern fixture returns SAT with replacement
+`"r"`, and its model passes packed and source replay. The original
+regex self-replacement fixture returns UNSAT and passes retained and
+fresh source replay. Replacing the whole word with a different
+literal yields SAT and rejects the original certificate.

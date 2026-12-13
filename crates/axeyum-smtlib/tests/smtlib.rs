@@ -7826,3 +7826,19 @@ fn regex_index_uses_leftmost_eligible_match_and_actual_length() {
         &[("s", b"abaca"), ("t", b"b")]
     ));
 }
+
+#[test]
+fn known_pattern_replace_all_uses_the_original_nonoverlapping_positions() {
+    let source = r#"
+        (declare-const s String)
+        (assert (= (str.replace_all "aaabaaa" "aa" s) "aabaa"))
+        (check-sat)"#;
+    assert!(eval_string_script(source, pack_str(b"a")));
+    assert!(!eval_string_script(source, pack_str(b"aa")));
+    let deletion = source.replace("\"aabaa\"", "\"aba\"");
+    assert!(eval_string_script(&deletion, pack_str(b"")));
+    let empty = source
+        .replace("\"aa\" s", "\"\" s")
+        .replace("\"aabaa\"", "\"aaabaaa\"");
+    assert!(eval_string_script(&empty, pack_str(b"x")));
+}
