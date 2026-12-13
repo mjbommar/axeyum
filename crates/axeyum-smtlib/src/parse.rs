@@ -8566,6 +8566,108 @@ fn explicit_sequence<'a>(
     Ok(Some(elements))
 }
 
+/// An explicit sequence extraction is empty exactly when its start is
+/// outside the word or its requested length is nonpositive.
+fn queue_explicit_extract_empty_comparison<'a>(
+    arena: &TermArena,
+    macros: &HashMap<String, MacroDef<'a>>,
+    items: &'a [SExpr],
+    is_bound: impl Fn(&str) -> bool,
+    frames: &mut Vec<Frame<'a>>,
+) -> Result<bool, SmtError> {
+    let [head, left, right] = items else {
+        return Ok(false);
+    };
+    let Some(op @ ("=" | "distinct")) = head.atom() else {
+        return Ok(false);
+    };
+    for (expression, expected) in [(left, right), (right, left)] {
+        let (Some([extract, source, offset, length]), Some([ascription, empty, sort])) =
+            (expression.list(), expected.list())
+        else {
+            continue;
+        };
+        if extract.atom() != Some("seq.extract")
+            || ascription.atom() != Some("as")
+            || empty.atom() != Some("seq.empty")
+            || [op, "seq.extract", "seq.empty", "-"].iter().any(|&name| {
+                let quoted = format!("|{name}|");
+                macros.contains_key(name)
+                    || macros.contains_key(&quoted)
+                    || arena.find_function(name).is_some()
+                    || arena.find_function(&quoted).is_some()
+            })
+            || is_bound("seq.empty")
+            || is_bound("|seq.empty|")
+        {
+            continue;
+        }
+        let Some([family, element]) = sort.list() else {
+            continue;
+        };
+        if family.atom() != Some("Seq") {
+            continue;
+        }
+        let element_sort = match element.atom() {
+            Some("Bool") => Sort::Bool,
+            Some("Int") => Sort::Int,
+            Some("Real") => Sort::Real,
+            _ => continue,
+        };
+        let (Some(offset), Some(length)) = (
+            explicit_extract_integer(offset, &is_bound),
+            explicit_extract_integer(length, &is_bound),
+        ) else {
+            continue;
+        };
+        let Some(elements) = explicit_sequence(source, arena, macros)? else {
+            continue;
+        };
+        // Evaluating atom operands does not introduce local or named bindings
+        // that could change how an index token resolves.
+        if elements.iter().any(|element| element.atom().is_none()) {
+            continue;
+        }
+        let empty = length <= 0 || usize::try_from(offset).map_or(true, |i| i >= elements.len());
+        frames.push(Frame::ApplyExplicitExtractEmpty {
+            count: elements.len(),
+            element_sort,
+            result: empty != (op == "distinct"),
+        });
+        frames.extend(elements.into_iter().rev().map(Frame::Eval));
+        return Ok(true);
+    }
+    Ok(false)
+}
+
+fn explicit_extract_integer(term: &SExpr, is_bound: impl Fn(&str) -> bool) -> Option<i128> {
+    if let Some(atom) = term.atom() {
+        if is_bound(atom) || (atom.starts_with('-') && is_bound(&format!("|{atom}|"))) {
+            return None;
+        }
+        // cvc5 accepts a signed numeral token. A declared or locally
+        // bound identifier with this spelling retains its normal meaning.
+        let digits = atom.strip_prefix('-').unwrap_or(atom);
+        digits
+            .bytes()
+            .all(|byte| byte.is_ascii_digit())
+            .then_some(())?;
+        return atom.parse().ok();
+    }
+    let [minus, numeral] = term.list()? else {
+        return None;
+    };
+    (minus.atom() == Some("-")).then_some(())?;
+    let numeral = numeral.atom()?;
+    (!is_bound(numeral) && numeral.bytes().all(|byte| byte.is_ascii_digit())).then_some(())?;
+    numeral
+        .parse::<u128>()
+        .ok()?
+        .try_into()
+        .ok()
+        .and_then(i128::checked_neg)
+}
+
 /// Queue a literal sequence replacement comparison without a packed element or
 /// length representation. Other sequence expressions keep their ordinary route.
 fn queue_literal_sequence_replace_comparison<'a>(
@@ -8786,6 +8888,12 @@ enum Frame<'a> {
     ApplyExactSeqContains {
         count: usize,
         needle_start: usize,
+    },
+    /// Check all source elements before returning the exact length comparison.
+    ApplyExplicitExtractEmpty {
+        count: usize,
+        element_sort: Sort,
+        result: bool,
     },
     /// Compare an explicit literal replacement with another explicit sequence.
     ApplyLiteralSeqReplaceComparison {
@@ -9027,6 +9135,21 @@ fn parse_term<'a>(
             } => {
                 let elements = results.split_off(results.len() - count);
                 results.push(exact_sequence_contains(arena, &elements, needle_start)?);
+            }
+            Frame::ApplyExplicitExtractEmpty {
+                count,
+                element_sort,
+                result,
+            } => {
+                let start = results.len() - count;
+                for &element in &results[start..] {
+                    let actual = arena.sort_of(element);
+                    if actual != element_sort {
+                        return Err(SmtError::Ir(IrError::SortsDiffer(element_sort, actual)));
+                    }
+                }
+                results.truncate(start);
+                results.push(arena.bool_const(result));
             }
             Frame::ApplyLiteralSeqReplaceComparison {
                 ends,
@@ -9411,6 +9534,19 @@ fn queue_eval<'a>(
             frames.push(Frame::EvalContextualSeqEmpty);
             frames.push(Frame::Eval(peer));
         }
+        SExpr::List(items)
+            if queue_explicit_extract_empty_comparison(
+                arena,
+                macros,
+                items,
+                |name| {
+                    aliases.contains_key(name)
+                        || named.contains_key(name)
+                        || scopes.visible.contains_key(name)
+                        || arena.find_symbol(name).is_some()
+                },
+                frames,
+            )? => {}
         SExpr::List(items) => {
             queue_list_eval(
                 arena,

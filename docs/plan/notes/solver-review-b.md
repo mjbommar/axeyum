@@ -1090,3 +1090,23 @@ For the original fixture and the opposite access polarity, the solver model
 replays the active assertions. The packed word decodes as empty and the
 out-of-bounds access supplies exactly the selected Boolean value. All 56
 session integration tests passed.
+
+The [221-input sweep at `f716629fd`](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-contextual-empty-pairs.jsonl.gz)
+changed only `issue8148-const-mv`, from an error to a replayed flat SAT
+model. Its four trials took 0.43–0.68 ms. The other 220 inputs matched the
+sequence-update sweep in verdict and model-replay fields. This revision
+records 66 flat SAT and seven source-word SAT inputs, 102 UNSAT outcomes,
+29 errors, and 17 unknowns. The runner exited nonzero for the remaining
+error categories and emitted all 221 blocks.
+
+## Explicit sequence extraction compared with empty
+
+The original `seq-eval-extract` fixture now refutes through exact lowering.
+The rule checks the element sorts, then computes emptiness from the explicit
+source length and the numeral start and length. The original signed token
+and the standard unary-minus spelling both work. A local binding of the
+signed identifier remains an ordinary index expression.
+
+Retained and fresh evidence verify the original and the controls with a
+negative start and a start beyond the end. A positive in-bounds extraction
+returns SAT in the changed query and rejects the old certificate.

@@ -1186,3 +1186,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [8466](adr-8466-check-one-layer-bit-vector-distributivity.md) | Check one layer of bit-vector distributivity | accepted |
 | [8467](adr-8467-source-singleton-sequence-update-conflicts.md) | Check singleton sequence update conflicts against source | accepted |
 | [8468](adr-8468-qualify-empty-sequences-from-comparison-peers.md) | Qualify empty sequences from comparison peers | accepted |
+| [8469](adr-8469-check-explicit-sequence-extraction-emptiness.md) | Check explicit sequence extraction emptiness | accepted |

@@ -12,7 +12,10 @@ The session now uses the exact source contradiction on an eligible active check.
 
 The original Boolean sequence empty-access fixture now has a replayed SAT model. Binary comparisons resolve the bare empty sequence from declaration provenance. The opposite access polarity also replays.
 
+The pinned 221-input contextual-empty sweep recovered one SAT input and preserved the other 220 verdicts and replay fields. Explicit extraction compared with empty now resolves the vendored negative-length case through exact typed lowering.
+
 <!-- plan-section: landed-changes -->
+| 2026-12-13 | Explicit sequence extraction | Preserve local index bindings and decide the typed empty comparison. |
 | 2026-12-13 | Contextual empty sequence | Resolve the empty literal from a typed peer and check both Boolean access polarities. |
 | 2026-12-13 | Session source verdict | Reuse the exact active-prefix decision and check the proof and scope responses. |
 | 2026-12-13 | Sequence update semantics | Check an in-bounds singleton overwrite from source and retain satisfiable controls. |

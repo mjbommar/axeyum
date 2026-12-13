@@ -7710,3 +7710,25 @@ fn unqualified_empty_sequence_uses_the_comparison_peer_sort() {
     );
     assert!(parse_script(&invalid).is_err());
 }
+
+#[test]
+fn explicit_sequence_extract_preserves_index_bindings_and_checks_element_sorts() {
+    let source = "
+        (assert
+          (not (= (seq.extract (seq.++ (seq.unit 1) (seq.unit 2)) 0 -1)
+                  (as seq.empty (Seq Int)))))
+        (check-sat)";
+    assert!(parse_script(source).is_ok());
+    let incompatible = source.replace("(Seq Int)", "(Seq Bool)");
+    assert!(parse_script(&incompatible).is_err());
+
+    let bound = source
+        .replace("(not (=", "(let ((-1 1)) (not (=")
+        .replace("(Seq Int)))))", "(Seq Int))))))");
+    let parsed = parse_script(&bound).unwrap();
+    assert!(parsed.uses_bounded_strings);
+    assert!(!matches!(
+        parsed.arena.node(parsed.assertions[0]),
+        TermNode::BoolConst(false)
+    ));
+}

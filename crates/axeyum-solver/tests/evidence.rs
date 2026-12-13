@@ -3008,3 +3008,35 @@ fn in_bounds_singleton_update_equality_replays_the_source_conflict() {
         }
     }
 }
+
+#[test]
+fn explicit_sequence_extract_emptiness_replays_the_original_source() {
+    let source = include_str!(
+        "../../../corpus/regression/cvc5/seq/cvc5__cli__regress0__seq__seq-eval-extract.smt2"
+    );
+    for (offset, length) in [("0", "-1"), ("0", "(- 1)"), ("2", "1"), ("(- 1)", "1")] {
+        let input = source.replace("0 -1", &format!("{offset} {length}"));
+        let report = axeyum_solver::produce_evidence_smtlib_with_script(&input, &config()).unwrap();
+        assert!(report.arena_view_faithful, "{input}");
+        assert_eq!(report.check_outcome().unwrap(), EvidenceCheck::Verified);
+        assert_eq!(
+            report.report.evidence.check_smtlib_outcome(&input).unwrap(),
+            EvidenceCheck::Verified,
+        );
+        let changed = input.replace(&format!("{offset} {length}"), "0 1");
+        assert_eq!(
+            report
+                .report
+                .evidence
+                .check_smtlib_outcome(&changed)
+                .unwrap(),
+            EvidenceCheck::Failed,
+        );
+        assert!(matches!(
+            axeyum_solver::solve_smtlib(&changed, &config())
+                .unwrap()
+                .result,
+            axeyum_solver::CheckResult::Sat(_)
+        ));
+    }
+}
