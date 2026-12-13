@@ -3644,3 +3644,34 @@ failures. The archive validator accepted all blocks. The
 [same-revision feedback join](../../../bench-results/solver-review-c/joint/small-array-source-replay/finite-set-repaired-release-feedback.json.gz)
 has zero alarms and zero human preferences, and carries no training
 approval.
+
+The local stable trust-closure gate passed on `b93ad4869` with
+5,080 declarations, 2,586 kernel facts, 2,524 subjects and zero
+guard failures. Eighteen entries remain explicitly unresolved.
+
+### Bit-blast proof coverage on the clausal fallback
+
+The [isolated miter probe](../../../bench-results/solver-review-c/joint/small-array-source-replay/uncertified-bitblast-miter.json.gz)
+used a locked release `axeyum-bench` built at `b9f8659ea`.
+Its SHA-256 was
+`7f04ac20f5d58d29fbff6135a974b0eaf0ff4591bd0ddd07bfeb7ffc61295934`.
+It selected the four plain DRAT subjects whose release reports
+flag bit-blasting and added a commutative bit-vector sum control.
+The original bytes ran on the raw full-query `sat-bv` backend with
+rewrites off, a 3 s certification budget, and an isolated worker
+with a 6 s hard timeout. All five queries were UNSAT and replayed
+their clausal proofs. The miter additionally certified the three
+original pure-BV queries and the positive control. All four
+certificates rechecked, with per-subject assurance work from
+3.5 to 8.7 ms including worker startup. The FP-derived
+`abs-unsound2` query remained uncertified. The two reduced array
+store-value reports need a probe against their exact lifted BV
+obligations and were outside this run.
+
+These results show that the independent-reference miter covers the
+three pure-BV gaps. The benchmark worker verifies a fresh build from
+the bound input. The current `EndToEndUnsatOutcome::recheck` verifies
+its two stored CNF/proof pairs and does not take source assertions.
+A report-level route therefore needs to bind both regenerated CNFs
+to the active query before awarding a checked bit-blast step. The
+archived evidence trust flags remain unchanged.
