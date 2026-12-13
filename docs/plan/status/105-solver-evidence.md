@@ -2,7 +2,7 @@
 
 <!-- plan-section: lane-status -->
 
-The exact-cancellation release verifies all 110 retained and fresh UNSAT reports, rejects all changed-query controls and records zero uncertified trust steps in the 221-input population. The matched solve comparison found zero disagreements over 756 joint decisions. The feedback join records zero alarms and zero human preferences. An 8,618-input scan left two QF_UFLIA timeouts that block the coverage matrix.
+The exact-cancellation release verifies all 110 retained and fresh UNSAT reports, rejects all changed-query controls and records zero uncertified trust steps in the 221-input population. The matched solve comparison found zero disagreements over 756 joint decisions. The feedback join records zero alarms and zero human preferences. The 60-second input rescan completed all 8,618 records and produced the 1,312-cell typed coverage matrix. Three single-query refusals were rerun through the session CLI, yielding four SAT and two UNSAT verdicts pending per-check replay.
 
 The miter independently checks Float-carrier canonicalization and reinterpretation. The release rerun verifies all 110 reports and leaves three Fpa2Bv steps. A source proof of the original negative absolute-value query bypasses FP translation, and its release sweep passes all 110 controls with two remaining Fpa2Bv steps. The round-to-integral release passes all 110 controls with one remaining Fpa2Bv step. The original exact-cancellation case now has a source proof with changed-mode, magnitude and infinity controls.
 

@@ -3825,3 +3825,23 @@ inputs. It recorded 59 unsupported inputs, 19 term errors, six
 resource limits, two syntax errors and two QF_UFLIA worker timeouts.
 The timeouts blocked the coverage matrix. The next matrix run needs
 complete records for those two inputs.
+
+A second full input scan used five workers with a uniform 60-second
+worker cap and the same inventory binary. The scan ran from `75c75597d`,
+whose code is identical to `3de6a8c26`. The 8,618 source digests and
+all prior typed cells match the 12-second scan. Both QF_UFLIA timeouts
+became typed records, bringing the count to 8,444. Scan, summary and
+matrix all exited zero. The resulting matrix contains 1,312 observed
+logic, command, result-sort and operator cells. These are translated
+input observations, with decision and evidence coverage tracked by their
+own checks.
+[Raw records](../../../bench-results/solver-review-c/joint/small-array-source-replay/typed-inputs-60s.jsonl.gz) ·
+[Summary](../../../bench-results/solver-review-c/joint/small-array-source-replay/typed-inputs-60s-summary.json) ·
+[Matrix](../../../bench-results/solver-review-c/joint/small-array-source-replay/typed-inputs-60s-matrix.tsv)
+
+Three of the 15 single-result refusals were multi-check scripts. On
+the native session CLI, both array scripts returned SAT on both checks
+and the BV script returned UNSAT on both checks. The CLI separately
+reported unsupported options. These session verdicts are diagnostics
+pending per-check model or proof replay.
+[Session controls](../../../bench-results/solver-review-c/joint/small-array-source-replay/session-multiple-check-controls.txt)

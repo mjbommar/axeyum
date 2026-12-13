@@ -1,0 +1,18 @@
+Build revision 75c75597d690b0adec7afaf7285d222ed960add3, locked debug CLI, 3000 ms per-check ceiling
+45f2a5e9577178e302eeea6dd67ac68f51c6e7d8a230dd30bac6d056b0a1311b
+7e0fad613fd83359f9c6c42e3260cec1de1653eb1ce553b09d99656559a9e05a  corpus/regression/cvc5/qf_abv/cvc5__cli__regress0__arrays__issue9043_3.smt2
+unsupported
+sat
+sat
+exit=0
+3d5b02c8fe4ca0ff4727331907b87c3d5359d270eaa011a28b6ba7419e496ca3  corpus/regression/cvc5/qf_abv/cvc5__cli__regress0__arrays__issue9043_4.smt2
+unsupported
+sat
+sat
+exit=0
+adb3146b7635f0daa27316f5b6b12bdd8ebdde6b7dfcc83d8526fdf2f3cf18ad  corpus/regression/cvc5/qf_abv/cvc5__cli__regress0__bv__issue10057.smt2
+unsupported
+unsupported
+unsat
+unsat
+exit=0
