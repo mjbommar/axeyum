@@ -16816,7 +16816,9 @@ mod tests {
                 > crate::euf::MAX_ACKERMANN_CONGRUENCE_PAIRS
         );
 
-        let config = SolverConfig::default().with_timeout(Duration::from_secs(10));
+        // This test checks dispatch and the proof result. Dedicated budget
+        // tests cover the probe's wall-clock slice independently.
+        let config = SolverConfig::default();
         let features = Features::scan_within(&arena, &assertions, None).unwrap();
         let mut trace = RouteTrace::new();
         let mut rec = Some(&mut trace);

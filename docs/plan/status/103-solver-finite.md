@@ -20,7 +20,10 @@ Incremental arithmetic now classifies clock expiry as timeout at SAT-round entry
 
 The shared CDCL(T) interface extraction passes nine focused unit tests and full-feature library Clippy. The [production module scan](../../../bench-results/solver-review-c/joint/small-array-source-replay/cdclt-interface-graph.json) reduces the largest strongly connected component from 43 modules and 141,526 lines to 31 modules and 97,137 lines. The repository graph ratchet still reports inherited debt above its 58,215-line baseline.
 
+The over-cap UF pre-LIA unit control now checks route selection and the refutation without a wall clock. The separate budget-inversion control still verifies the timed slice. Both pass on the same full-feature test build.
+
 <!-- plan-section: landed-changes -->
+| 2026-12-13 | Over-cap UF probe control | Verify dispatch and refutation independently of scheduler contention. |
 | 2026-12-13 | Shared CDCL(T) interface | Move the common protocol out of EUF and measure the resulting dependency cycle. |
 | 2026-12-12 | Nested array scaling | Measure insertion and typed admission through depth 16,384 and verify the shared solver feature scan. |
 | 2026-12-12 | Nested array sort admission | Cache component validity and reject malformed nested IDs through declarations and UF signatures. |
