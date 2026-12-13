@@ -15,7 +15,10 @@ at the root. The first column identifies the inventory. A candidate row also
 gives line numbers in `auto.rs`. The script compares exact spellings and
 multiplicity using current Rust formatting. Changes in syntax, macro expansion,
 conditional compilation, nonliteral labels and wrappers require source review.
-The independent section 11 snippet also returned 27 crates and 2,351 baseline files and 2,353 after adding both diagnostics. The two C examples bring the inventory to 2,355. A adds `tests/finite_review.rs` for 2,356.
+The independent section 11 snippet also returned 27 crates and 2,351 baseline files and 2,353 after adding both diagnostics. The two C examples bring the inventory to 2,355. A adds `tests/finite_review.rs` for 2,356. The current inventory
+reconciles 2,358 Rust paths and 17 session command variants. The
+checker also validates this table’s named denominators and bounds
+the reviewed numerators by those counts.
 
 | Inventory | Names matched | Fully reviewed |
 |---|---:|---:|
@@ -32,15 +35,19 @@ The independent section 11 snippet also returned 27 crates and 2,351 baseline fi
 | VerifierRejected | 11/11 | 0/11 |
 | UnsupportedDetail | 5/5 | 0/5 |
 | command | 32/32 | 0/32 |
-| ScriptCommand | 15/15 | 0/15 |
+| ScriptCommand | 17/17 | 0/17 |
 | Sort | 10/10 | 0/10 |
 | TermNode | 8/8 | 0/8 |
 | Op | 82/82 | 0/82 |
 | TrustId | 15/15 | 0/15 |
 | ProofFragment | 65/65 | 0/65 |
+| Evidence | 72/72 | 0/72 |
+| EvidenceCheck | 3/3 | 0/3 |
+| NoCheckReason | 4/4 | 0/4 |
+| PortableArtifact | 2/2 | 0/2 |
 | population | 37/37 | 0/37 |
 | crate | 27/27 | 0/27 |
-| file | 2356/2356 | 0/2356 |
+| file | 2358/2358 | 0/2358 |
 
 The 12 DispatchRoute members are included in the 45 wire labels. The remaining
 33 come from declare_routes!. Another 36 string literals appear directly in
@@ -53,6 +60,24 @@ All 37 parity lists have 200 distinct paths each. Across lists there are
 FP-fullspan. Keep separate per-list results and group duplicates together
 before any data split. Content hashes, generator families
 and declarations require a separate check. No benchmark input was read for this count.
+
+The [presolve release archive](../../../bench-results/solver-review-c/joint/small-array-source-replay/presolve-final-release-pairs.jsonl.gz)
+contains 221 input blocks. Re-running the strict route and outcome
+readers observes 30 of the 45 registered route labels and 20 additional
+labels outside the two registries. The attributed trials exercise all
+three result kinds and all three route outcomes, two of seven unknown
+kinds, four of six decline reasons, two of ten budget reasons, three
+of five unsupported details, and zero of eleven verifier rejections.
+These are observed categories in this archive. The completion criteria
+for their producers, consumers and evidence paths remain open.
+
+The release command matrix checks 96 observations over 32 keywords.
+Its historical capture remains pinned. Two expected deltas reflect
+the command-point get-option implementation in ADR-8502. The current
+wheel reproduces every remaining observation and both accepted deltas.
+Negative controls reject an obsolete get-option response, a stale
+session-command denominator, a missing evidence row and a reviewed
+count above the file inventory.
 
 ## Dependency map
 

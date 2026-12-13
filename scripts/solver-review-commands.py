@@ -37,15 +37,31 @@ def main():
     keywords = sorted(r["input"][1:].split()[0].rstrip(")") for r in rows)
     if not expected or keywords != expected:
         sys.exit("single-command matrix and inventory differ")
+    # Keep the observed archive stable. Accept only the specific command and
+    # session responses introduced by command-point option reads (ADR-8502).
+    accepted_changes = {
+        ("(get-option :timeout)", "commands"): ("unanswered-output", "get-option"),
+        ("(get-option :timeout)", "session"): ("unsupported/get-option", "option/get-option"),
+    }
+    expected_changes = len(accepted_changes)
     failures = 0
     for row in rows:
         for key, api in (("commands", smt.parse), ("session", smt.session),
                          ("incremental", smt.incremental)):
             observed = responses(api, row["input"])
-            if observed != row[key]:
-                print(row["input"], key, "expected", row[key], "observed", observed)
+            target = row[key]
+            change = accepted_changes.pop((row["input"], key), None)
+            if change is not None:
+                archived, target = change
+                if row[key] != archived:
+                    sys.exit(f"archived command response changed for {row['input']} {key}")
+            if observed != target:
+                print(row["input"], key, "expected", target, "observed", observed)
                 failures += 1
-    print(f"{len(rows)} commands, {3 * len(rows)} observations, {failures} changes")
+    if accepted_changes:
+        sys.exit(f"missing command controls: {sorted(accepted_changes)}")
+    print(f"{len(rows)} commands, {3 * len(rows)} observations, "
+          f"{expected_changes} accepted changes, {failures} unexpected changes")
     return int(failures > 0)
 
 

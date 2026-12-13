@@ -13,6 +13,7 @@ named = doc.split("## 10. Named inventories\n")[1].split("## 11.")[0]
 solver = Path("crates/axeyum-solver/src")
 auto = (solver / "auto.rs").read_text()
 trace = (solver / "route_trace.rs").read_text()
+matched_counts = {}
 
 
 def reconcile(group, expected, found):
@@ -20,6 +21,7 @@ def reconcile(group, expected, found):
     if not left or left != right or len(left) != len(expected) or len(right) != len(found):
         sys.exit(f"{group}: listed {len(expected)}, actual {len(found)}, "
                  f"missing {sorted(right-left)}, stale {sorted(left-right)}. Check duplicates.")
+    matched_counts[group] = len(right)
     print(group, len(right), file=sys.stderr)
     for value in sorted(right):
         print(group, value, sep="\t")
@@ -107,3 +109,21 @@ for crate, total in summaries:
         sys.exit(f"{crate}: stale file subtotal")
 if f"{len(members)} crates and {len(actual):,} Rust files" not in overview:
     sys.exit("stale workspace subtotal")
+
+
+# The combined record has its own visible denominators. The review numerator
+# remains a claim of the lane record, subject to its evidence requirements.
+record = Path("docs/plan/notes/solver-review-record.md").read_text()
+coverage = record.split("## Scope and coverage\n", 1)[1].split("## Dependency map", 1)[0]
+rows = re.findall(
+    r"(?m)^\| (\w+) \| (\d+)/(\d+) \| (\d+)/(\d+) \|$",
+    coverage,
+)
+if len(rows) != len(matched_counts) or {row[0] for row in rows} != matched_counts.keys():
+    sys.exit("missing or duplicate combined review inventory rows")
+for name, matched, expected, reviewed, total in rows:
+    count = matched_counts[name]
+    if (int(matched), int(expected), int(total)) != (count, count, count):
+        sys.exit(f"{name}: combined review denominators differ from the inventory ({count})")
+    if int(reviewed) > count:
+        sys.exit(f"{name}: combined review count exceeds the inventory ({count})")

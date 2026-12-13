@@ -2,6 +2,8 @@
 
 <!-- plan-section: lane-status -->
 
+The combined record reconciles 2,358 Rust paths and 17 session command variants. Its denominator check rejects stale or missing rows. The release command matrix verifies 96 observations with two pinned get-option changes. Strict route replay of the 221-input presolve archive observes 30 registered labels and 20 unregistered labels. Producer and consumer review remains open.
+
 The repaired Wasm release passes 30,408 runtime checks in both Node and Chromium and 430 local playground checks. A targeted Wasm session proof hit a 12-second watchdog. Session get-proof now uses the shared bounded Alethe emitter, and 14 native session and standalone proof tests pass. The targeted Wasm repeat now returns UNSAT and a proof timeout response in 3.24 seconds. The three new runtime controls pass in Node and Chromium.
 
 All 110 release reports retain their replay and export controls after SMT-LIB proof budget sharing. A stable Wasm check exposed six new clock-type errors across three proof modules. The modules now use the platform clock and the Wasm compile check passes.
