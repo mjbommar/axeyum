@@ -1,0 +1,14 @@
+a95902f012ab4b18341343b728a431c3535b27ee
+c59467fa6eaa2ba670fd9bbb2196b86759d936c3448b80169444062a994f3fc1  /tmp/axe-cold-evidence-baseline
+5d48bd4e59bfe4a4281761a0b59ec208c330f90ec6798290ae43e43484924284  target/release/examples/review_evidence
+label kind fragment production_ns scan_ns retained_check_ns retained fresh changed trusted_steps
+07d9fe63e47ddb973b9aa63e614e738265bff916db8dcf4afbb29f052a69a512  corpus/regression/cvc5/qf_slia/cvc5__cli__regress2__strings__issue6637-replace-re-all.smt2
+baseline	unsat-string-length	source	3585445096	305	82383327	Ok(Verified)	Ok(Verified)	Ok(Failed)	[]
+candidate	unsat-string-length	source	9166711	61	7803	Ok(Verified)	Ok(Verified)	Ok(Failed)	[]
+candidate	unsat-string-length	source	5017243	129	6605	Ok(Verified)	Ok(Verified)	Ok(Failed)	[]
+baseline	unsat-string-length	source	3661266455	525	87166089	Ok(Verified)	Ok(Verified)	Ok(Failed)	[]
+52df9cd70d506b79133d75c114624352160a9083a13b19d66ad6fe042ef9caac  corpus/public-curated/non-incremental/QF_S/cvc5-regress-clean/r0_QF_SLIA_str004.smt2
+baseline	unsat-string-length	source	9703760467	433	147573073	Ok(Verified)	Ok(Verified)	Ok(Failed)	[]
+candidate	unsat-string-length	source	12427094	88	19339	Ok(Verified)	Ok(Verified)	Ok(Failed)	[]
+candidate	unsat-string-length	source	12866952	241	14846	Ok(Verified)	Ok(Verified)	Ok(Failed)	[]
+baseline	unsat-string-length	source	4462499299	431	109292670	Ok(Verified)	Ok(Verified)	Ok(Failed)	[]

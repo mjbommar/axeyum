@@ -1,0 +1,5 @@
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.57s
+test script_wrapper_rejects_transplanted_string_evidence_and_tampered_artifacts ... ok
+test the_conjunctive_shapes_carry_a_lean_module_and_the_case_split_honestly_does_not ... ok
+test timed_length_evidence_defers_cold_optional_lean_reconstruction ... ok
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.73s

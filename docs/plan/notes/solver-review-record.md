@@ -2650,3 +2650,42 @@ failures or human preferences.
 [Evidence and timing controls](../../../bench-results/solver-review-c/joint/nonexpanding-splice-length/controls.log)
 [Exact arithmetic module](../../../bench-results/solver-review-c/joint/nonexpanding-splice-length/issue6637.lean.gz)
 [Pinned Lean replay](../../../bench-results/solver-review-c/joint/nonexpanding-splice-length/lean-replay.log.gz)
+
+### Cold integer reconstruction under a string-evidence deadline
+
+At `a95902f01`, timed string evidence reuses time remaining from
+ingest and decision. The optional Lean backing for a source-length
+certificate uses an already initialized integer template. The cache
+readiness check neither initializes the template nor waits for a
+concurrent initialization. An untimed call or direct reconstruction
+can still build the integer development. Synchronous kernel calls
+remain a deadline boundary, so the front door checks at stage
+boundaries and discards optional modules that complete late.
+
+A fresh-process control on `issue6637-replace-re-all` returned a
+verified arithmetic certificate without initializing the integer
+template. An explicit warm-up in that process restored optional
+Lean production and successful module replay. The existing untimed
+reconstruction and tamper tests still require and check the module
+where supported.
+
+In cold ABBA runs at the same three-second solver setting on two
+subjects, the original binaries produced evidence in 3.59 to 9.70 s.
+The new binaries returned arithmetic certificates in 5.0 to 12.9 ms.
+All eight reports verified on the retained and freshly parsed source
+and rejected the changed source. The old reports included optional
+Lean reconstruction. The new timed cold reports leave it out. These
+measurements cover two source-length fixtures and do not estimate a
+corpus-wide speedup.
+
+The separate 221-input solve comparison retained all source hashes
+and verdict categories, with 31 errors, 17 unknowns, 65 flat SAT
+replays, seven source-word SAT replays and 101 unchecked UNSAT
+verdicts. The quantified recurrence input remained unknown, with
+incomplete in all four new observations. The feedback audit found no
+contradictory verdicts or replay failures and collected no human
+preferences.
+[Cold evidence comparison](../../../bench-results/solver-review-c/joint/cold-string-evidence/cold-evidence-abba.log)
+[Controls](../../../bench-results/solver-review-c/joint/cold-string-evidence/controls.log)
+[Paired solve observations](../../../bench-results/solver-review-c/joint/cold-string-evidence/regression-pairs.jsonl.gz)
+[Feedback audit](../../../bench-results/solver-review-c/joint/cold-string-evidence/feedback.json)
