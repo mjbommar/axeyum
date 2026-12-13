@@ -184,7 +184,12 @@ request time, then retries the source route if the packed result remains
 unknown and time is left. All ten focused verdict pairs agree. The
 three previously lost UNSAT controls return in budget, though each
 takes longer than baseline. The four late SAT controls still move
-inside the budget. Full-list and parser-selected repeats are active.
+inside the budget. The [completed 200-input repeat](../../../bench-results/solver-review-c/joint/small-array-source-replay/qfslia-full-string-retry-pairs.jsonl.gz)
+retains all decisions and reproduces the four deadline recoveries.
+Its [summary](../../../bench-results/solver-review-c/joint/small-array-source-replay/qfslia-full-string-retry-summary.json)
+reports strict PAR-2 of 2.8831 versus 1.9449 seconds. The median
+wall ratio on jointly timely decisions is 0.9980. The parser-selected
+repeat and coverage audit continue before a policy decision.
 
 The [24-input Woorpje holdout](../../../bench-results/solver-review-c/joint/small-array-source-replay/qfslia-woorpje-budget-holdout.json)
 returned 23 matching SAT decisions and one matching unknown. The

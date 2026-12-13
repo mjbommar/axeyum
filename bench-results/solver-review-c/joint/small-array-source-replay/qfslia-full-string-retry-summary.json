@@ -1,0 +1,32 @@
+{
+  "pairs": 200,
+  "builds": {
+    "baseline": "41556ac90632d48448bbbb3c37614cfc0dfa3e715b63a055375d2ee9cc0b65ac",
+    "diagnostic": "684644a99a168f563edb322079c85b83b7169349b6642e5b48464feadebdac71"
+  },
+  "verdicts": {
+    "baseline": {
+      "sat": 119,
+      "unsat": 75,
+      "unknown": 6
+    },
+    "diagnostic": {
+      "sat": 119,
+      "unsat": 75,
+      "unknown": 6
+    }
+  },
+  "changed_verdicts": [],
+  "lost_in_budget_decisions": [],
+  "new_in_budget_decisions": [
+    83,
+    84,
+    85,
+    86
+  ],
+  "mean_par2_seconds": {
+    "baseline": 2.88307938881,
+    "diagnostic": 1.94492620747
+  },
+  "median_joint_in_budget_wall_ratio": 0.9980315633102326
+}
