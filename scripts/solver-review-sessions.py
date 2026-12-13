@@ -109,8 +109,9 @@ def check_contract():
         "get-option-command-point[1]": ("unsupported", "option=true"),
         "get-option-command-point[3]": ("unsupported", "option=false"),
     }
-    changed_from_archive = len(changes)
-    prefixes = compared = gaps = 0
+    deltas = []
+    gaps = []
+    prefixes = compared = 0
     for row in contract_rows(json.loads(path.read_bytes()), archive):
         prior = []
         timeout = {"regular": 3000, "timeout": 0}[row["flag"]]
@@ -131,14 +132,23 @@ def check_contract():
             if key in changes:
                 previous, accepted = changes.pop(key)
                 require(target == previous, f"archived response changed at {key}")
+                deltas.append({"fixture": row["id"], "index": index, "archived": previous, "current": observed})
                 target = accepted
             require(observed == target, f"{key}: {observed} vs {target}")
             if index < len(row["expected"]):
                 compared += 1
-                gaps += observed != row["expected"][index]
+                expected = row["expected"][index]
+                if observed != expected:
+                    gaps.append({
+                        "fixture": row["id"],
+                        "index": index,
+                        "command": row["texts"][index].strip(),
+                        "expected": expected,
+                        "observed": observed,
+                    })
     require(not changes, "missing option controls")
     require((prefixes, compared) == (107, 106), "incomplete prefix comparison")
-    return prefixes, compared, gaps, changed_from_archive
+    return prefixes, compared, gaps, deltas
 
 
 def check_cores():
@@ -177,22 +187,24 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--require-contract", action="store_true")
     args = parser.parse_args()
-    prefixes, compared, gaps, changed_from_archive = check_contract()
+    prefixes, compared, gaps, deltas = check_contract()
     print(
         json.dumps(
             {
                 "extension_sha256": digest(Path(axeyum._native.__file__)),
                 "checked_prefixes": prefixes,
-                "changed_from_archive": changed_from_archive,
+                "changed_from_archive": len(deltas),
+                "archive_deltas": deltas,
                 "prototype_points": compared,
-                "category_gaps": gaps,
+                "category_gaps": len(gaps),
+                "remaining_contract_gaps": gaps,
                 "checked_string_cores": check_cores(),
                 "training_approved": False,
             },
             sort_keys=True,
         )
     )
-    return int(args.require_contract and gaps != 0)
+    return int(args.require_contract and bool(gaps))
 
 
 if __name__ == "__main__":

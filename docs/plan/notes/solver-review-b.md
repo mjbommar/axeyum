@@ -1616,3 +1616,10 @@ The [option replay receipt](../../../bench-results/solver-review-c/joint/small-a
 records the wheel and Wasm digests plus the 32 remaining fixture gaps.
 Node and Chromium each pass 32,934 runtime checks on the same Wasm
 binary. The local playground passes 430 checks.
+
+The Python audit now emits the fixture and command index for each
+archive delta and each remaining prototype gap. Gap records include the
+command text and both response categories. On the verified option wheel
+it reproduces all 32 gap records from the receipt and enumerates all 15
+accepted archive deltas. Strict mode returns the same report with exit
+status 1. The report keeps training approval false.
