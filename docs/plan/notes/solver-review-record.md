@@ -155,9 +155,10 @@ subject. The generic checker withholds replay when the string query
 has only a packed view and no source-length certificate. A diagnostic
 decoded both declared words in all four packed models and passed
 them to the general source evaluator. The models for indices 84
-and 86 passed. Indices 83 and 85 did not establish replay because the
-Boolean API merges unsupported evaluation with a false assertion.
-The bounded source replay API declined all four. The two unverified
+and 86 passed. A diagnostic exposing the existing evaluator's
+tri-state outcome returned unsupported for indices 83 and 85.
+No evaluated source assertion was reported false. The bounded
+source replay API declined all four. The two unverified
 SAT witnesses require triage before a routing change. The cap was tested on this selected cohort
 and remains outside the shipped policy.
 
