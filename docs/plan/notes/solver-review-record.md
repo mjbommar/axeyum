@@ -169,6 +169,14 @@ unknown. There were no opposite decisions. The [summary](../../../bench-results/
 captures the losses and the recovered timing slots. The candidate fails
 decision retention. Keep the shipped source-probe policy.
 
+A [follow-up retry diagnostic](../../../bench-results/solver-review-c/joint/small-array-source-replay/qfslia-source-string-retry-diagnostic.json)
+tries the source route briefly, offers the packed solver the remaining
+request time, then retries the source route if the packed result remains
+unknown and time is left. All ten focused verdict pairs agree. The
+three previously lost UNSAT controls return in budget, though each
+takes longer than baseline. The four late SAT controls still move
+inside the budget. Full-list and parser-selected repeats are active.
+
 The [24-input Woorpje holdout](../../../bench-results/solver-review-c/joint/small-array-source-replay/qfslia-woorpje-budget-holdout.json)
 returned 23 matching SAT decisions and one matching unknown. The
 [paired output](../../../bench-results/solver-review-c/joint/small-array-source-replay/qfslia-woorpje-budget-pairs.jsonl.gz)
