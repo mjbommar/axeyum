@@ -3031,3 +3031,8 @@ preference labels.
 
 [Paired solve sweep](../../../bench-results/solver-review-c/joint/small-array-source-replay/regression-pairs.jsonl.gz)
 and [feedback audit](../../../bench-results/solver-review-c/joint/small-array-source-replay/feedback.json).
+
+The [exact-commit repeat](../../../bench-results/solver-review-c/joint/small-array-source-replay/confirmed-unsat.jsonl.gz)
+at `3b45ebabd` includes the final verifier DAG bound. It matched all
+101 source digests, evidence kinds and trust entries. Every retained
+and fresh replay verified, and every changed query was rejected.
