@@ -2189,3 +2189,25 @@ preferences. No latency or memory improvement is attributed to the
 source spelling. See the
 [paired telemetry](../../../bench-results/solver-review-c/joint/bvite-native/regression-pairs.jsonl.gz)
 and the [finite proof comparison](solver-review-a.md#native-bit-vector-conditional-follow-up).
+
+### Sequence constructor admission and checked evidence
+
+The release ABBA diagnostic at `94ab608e3` changed exactly two categories
+across 221 matching source hashes. `seq-eval-bug` and
+`seq-eval-contains` moved from operator rejection to UNSAT. The
+other 219 categories held: the diagnostic now records 43 errors,
+14 unknown, 57 flat SAT replays, seven source-word SAT replays and
+100 UNSAT results. The runner exited 1 for the 43 remaining errors.
+These are result categories and convey no latency or human preference gain.
+
+Both new refutations evaluated to false in the typed source assertion
+tests. The evidence report independently verified each original query
+against retained and freshly parsed subjects. Replacing either query
+with a satisfiable assertion made verification fail. The direct
+clausal path for `seq-eval-bug` passed DRAT and LRAT replay, rejected the
+empty query and rejected damaged traces. The direct clausal path for
+`seq-eval-contains` declined an Int term. Its separate Boolean
+simplification certificate verified. Join the evidence reports to the
+diagnostics by hash. See the
+[raw paired diagnostics](../../../bench-results/solver-review-c/joint/explicit-seq-native/regression-pairs.jsonl.gz)
+and [independent replay results](../../../bench-results/solver-review-c/joint/explicit-seq-native/source-replay.json.gz).

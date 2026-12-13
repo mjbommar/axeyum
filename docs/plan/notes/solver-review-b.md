@@ -903,3 +903,26 @@ explicit `unsupported` notices for cvc5 options `:incremental` and
 single-result error count and from independent proof replay. The
 [CLI archive](../../../bench-results/solver-review-c/joint/bvite-native/session-cli.json.gz)
 retains every response and the matching source hashes.
+
+### Explicit sequence containment
+
+At `94ab608e3`, [ADR-8461](../../research/09-decisions/adr-8461-exact-explicit-sequence-containment.md)
+admits containment over explicit constructors without a packed sequence
+sort. The frontend flattens unit constructors and concatenations, parses
+the scalar elements in the current scope, and compares consecutive
+windows. A longer needle is impossible after element-sort validation.
+Integer values remain exact outside the old signed packing range.
+The comparison ceiling surfaces as a structured resource-limit unknown.
+
+The packed path now checks the actual unit element sort before
+encoding it. Width equality alone cannot make a Bool into a bit vector
+or an Int into a Bool. The diagnostic changed for the still-unadmitted
+`proj-issue708-explain` input. That source uses nested sequences,
+so the reported mismatch comes from the packed representation.
+The sequence-of-strings `seq.nth` input is also still outside the path.
+
+The parser suite passed 279 tests, the solver text suite passed 109 and
+the session suite passed 54. Controls checked matched and mismatched
+contiguous windows over unbounded integer elements, source sorts, the
+resource reason and scoped `get-value` responses. See the
+[execution log](../../../bench-results/solver-review-c/joint/explicit-seq-native/controls.log.gz).
