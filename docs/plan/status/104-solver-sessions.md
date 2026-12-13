@@ -30,6 +30,8 @@ The nested suffix sweep recovered one source UNSAT outcome and preserved the oth
 
 The original singleton-read fixture now decides from typed source premises with a checked function signature and index. The out-of-bounds Boolean control remains satisfiable.
 
+The pinned singleton-read sweep changed only the original fixture, leaving 16 errors and 17 unknowns. The 83-test full-feature evidence suite passed.
+
 <!-- plan-section: landed-changes -->
 | 2026-12-13 | Sequence self-update congruence | Recheck both read operands over the original opaque sort. |
 | 2026-12-13 | Nested Boolean suffixes | Check source nesting and the active length-one premise. |

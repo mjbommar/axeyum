@@ -3217,3 +3217,10 @@ linear arithmetic route. Two attempts each on `guarded_product_factorial_bound`
 and `guarded_sum_gauss` ran for 3.001–3.002 s before returning the
 e-matching timeout. These lead to separate admission and cancellation
 checks.
+
+The [singleton-read feedback join](../../../bench-results/solver-review-c/joint/small-array-source-replay/singleton-read-feedback-join.json.gz)
+at `bdff00d8b` observes 109 source-replayed UNSAT, 79 replayed SAT,
+17 unknown and 16 errors. The added source refutation reports Alethe
+absent, raising the absent count to 90 among UNSAT cases. The 19 returned
+exports, eight reports with an uncertified trust step, and zero human
+preferences are unchanged.

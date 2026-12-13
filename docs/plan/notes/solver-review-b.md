@@ -1318,3 +1318,12 @@ fresh, and incremental checks pass. Changing the index, changing the
 sequence referenced by the length, changing the function signature, or
 removing the equality declines the certificate. A Boolean singleton
 with an out-of-bounds read has a satisfiable control.
+
+The [exact singleton-read sweep](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-singleton-read-pairs.jsonl.gz)
+at `bdff00d8b` changed only the original singleton-read fixture, from
+error to UNSAT. All 220 other verdict and replay fields match. The
+[109-source replay audit](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-singleton-read-unsat.jsonl.gz)
+verified retained and fresh source evidence and rejected changed queries
+for all 109 cases. The 108 prior subjects kept their evidence kinds,
+Alethe availability, replay outcomes and trust fields. The full-feature
+evidence suite passed all 83 tests.
