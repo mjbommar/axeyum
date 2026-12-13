@@ -2462,3 +2462,39 @@ remains in the original diagnostic.
 [Paired observations](../../../bench-results/solver-review-c/joint/seq-first-replacement/regression-pairs.jsonl.gz)
 [Feedback audit](../../../bench-results/solver-review-c/joint/seq-first-replacement/feedback.json)
 [Controls](../../../bench-results/solver-review-c/joint/seq-first-replacement/controls.log)
+
+### Nonexpanding symbolic sequence replacement
+
+At `3f3a5b683`, the symbolic `seq.replace_all` route admits replacements
+with capacity one. It computes a result for each suffix, working back from
+the empty suffix. Every nonempty match consumes at least one input element
+and emits zero or one. The next state starts after the match, so matches
+cannot overlap and inserted elements cannot be matched again. The empty
+pattern selects the copy path. The output fits the input layout by
+construction. Ground replacement retains its existing behavior, and wider
+symbolic replacements still decline. The builtin boundary rule also avoids
+materializing a concatenation when its terminal operand is the suffix being
+tested or its initial operand is the prefix being tested.
+
+The original `proj-issue747-cmi-len-split` now returns SAT. The test checks
+the active flat assertions, then decodes both Boolean sequences and
+independently checks the source suffix, nonoverlapping replacements and
+distinctness. Concrete parser controls cover overlapping candidates, empty
+and absent patterns, empty input, and corrupted expected outputs. A CLI
+empty-pattern control returns SAT with a seven-element input and unknown
+when an eight-element input is required, preserving the distinction between
+bounded exhaustion and source UNSAT.
+
+Across 221 matching paths and input hashes, this is the sole category
+change. All four observations pass flat replay and take about 6.1 to
+17.5 ms to solve on this host. Those samples describe the new route and
+do not measure a speedup. The run recorded 38 errors, 15 unknowns,
+61 flat SAT replays, seven source-word SAT replays and 100 unchecked UNSAT
+verdicts. The five original packed-length refusals now yield four replayed
+SAT results and one structured unknown. The audit found no contradiction
+or replay failure and collected no human preferences. Remaining first
+diagnostics include ten sequence element-sort refusals, five symbolic
+regex conversions and three single-result API refusals.
+[Paired observations](../../../bench-results/solver-review-c/joint/seq-symbolic-replace-all/regression-pairs.jsonl.gz)
+[Feedback audit](../../../bench-results/solver-review-c/joint/seq-symbolic-replace-all/feedback.json)
+[Controls](../../../bench-results/solver-review-c/joint/seq-symbolic-replace-all/controls.log)

@@ -1,0 +1,14 @@
+3f3a5b683594e6553e2f71efd418b3123e174f17
+8b790e8b813191351b4f3209564494cbd9d634472b35d367a55f3de2f5939e09  target/release/axeyum
+04991f1ddf54b8b4892acfd47116dc35a3a215f03682542171c53c46f2926dc7  corpus/regression/cvc5/seq/cvc5__cli__regress0__seq__proj-issue747-cmi-len-split.smt2
+sat
+(declare-const s (Seq Int))(declare-const p (Seq Int))(assert (= (seq.len s) 7))(assert (= (seq.len p) 0))(assert (= (seq.replace_all s p (seq.unit 9)) s))(check-sat)
+sat
+(declare-const s (Seq Int))(declare-const p (Seq Int))(assert (= (seq.len s) 8))(assert (= (seq.len p) 0))(assert (= (seq.replace_all s p (seq.unit 9)) s))(check-sat)
+unknown
+/tmp/axe-seq-all-solver-verified:test original_sequence_replace_all_replays_on_decoded_elements ... ok
+/tmp/axe-seq-all-solver-verified:test result: ok. 115 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.60s
+/tmp/axe-seq-all-solver-verified:test result: ok. 54 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.12s
+/tmp/axe-seq-all-parser-verified:test seq_replace_all_symbolic_growth_declines ... ok
+/tmp/axe-seq-all-parser-verified:test seq_replace_all_symbolic_singleton_replays_nonoverlapping_matches ... ok
+/tmp/axe-seq-all-parser-verified:test result: ok. 284 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
