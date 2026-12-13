@@ -2578,11 +2578,17 @@ const MAX_LIA_BNB_NODES: u64 = 50_000;
 /// to a pure runaway-memory backstop.
 const MAX_LIA_BNB_NODES_DEADLINED: u64 = 20_000_000;
 
+const LIA_BNB_DEADLINE: &str = "wall-clock deadline passed";
+
 /// The `unknown` a branch-and-bound run owes its caller, naming the stop that
 /// actually fired (see [`LiaBnb::Unknown`]).
 fn lia_bnb_undecided(cause: &'static str, node_cap: u64) -> CheckResult {
     CheckResult::Unknown(UnknownReason {
-        kind: UnknownKind::Incomplete,
+        kind: if cause == LIA_BNB_DEADLINE {
+            UnknownKind::Timeout
+        } else {
+            UnknownKind::Incomplete
+        },
         detail: format!("QF_LIA branch-and-bound undecided: {cause} (node cap {node_cap})"),
     })
 }
@@ -3232,7 +3238,7 @@ fn lp_relaxation_feasibility_with_options(
     if ctx.trivially_unsat {
         return LpRelaxation::Infeasible;
     }
-    match simplex_feasible_lia(&ctx.constraints, ctx.variable_count()) {
+    match simplex_feasible_lia(&ctx.constraints, ctx.variable_count(), None) {
         Some(SimplexOutcome::Sat(_)) => LpRelaxation::Feasible,
         Some(SimplexOutcome::Unsat(_)) => LpRelaxation::Infeasible,
         // Iteration backstop without a verdict: stay conservative.
@@ -3264,7 +3270,7 @@ pub(crate) fn lia_lp_relaxation_unsat_core(
         return Ok(None);
     }
     let Some(SimplexOutcome::Unsat(multipliers)) =
-        simplex_feasible_lia(&ctx.constraints, ctx.variable_count())
+        simplex_feasible_lia(&ctx.constraints, ctx.variable_count(), None)
     else {
         return Ok(None);
     };
@@ -3361,13 +3367,14 @@ fn lia_branch_and_bound(
         return LiaBnb::Unknown("node budget exhausted");
     }
     if past_deadline(deadline) {
-        return LiaBnb::Unknown("wall-clock deadline passed");
+        return LiaBnb::Unknown(LIA_BNB_DEADLINE);
     }
     *budget -= 1;
 
-    let values = match simplex_feasible_lia(constraints, nvars) {
+    let values = match simplex_feasible_lia(constraints, nvars, deadline) {
         Some(SimplexOutcome::Sat(values)) => values,
         Some(SimplexOutcome::Unsat(_)) => return LiaBnb::Unsat,
+        None if past_deadline(deadline) => return LiaBnb::Unknown(LIA_BNB_DEADLINE),
         None => {
             return LiaBnb::Unknown(
                 "exact-rational simplex declined (i128 overflow or iteration backstop)",
@@ -4436,7 +4443,7 @@ enum SimplexOutcome {
 /// the iteration backstop is reached without deciding.
 fn simplex_feasible(constraints: &[Constraint], nvars: usize) -> Option<SimplexOutcome> {
     let mut pivots = 0;
-    simplex_feasible_counting_pivots(constraints, nvars, &mut pivots)
+    simplex_feasible_counting_pivots(constraints, nvars, &mut pivots, None)
 }
 
 /// [`simplex_feasible`] with its pivot count recorded into the integer-route
@@ -4447,9 +4454,13 @@ fn simplex_feasible(constraints: &[Constraint], nvars: usize) -> Option<SimplexO
 /// `simplex_solves` would make a `QF_LIA` figure include work no integer route
 /// did. Only the three integer call sites — branch-and-bound, the LP relaxation
 /// probe and the relaxation-core extractor — go through here.
-fn simplex_feasible_lia(constraints: &[Constraint], nvars: usize) -> Option<SimplexOutcome> {
+fn simplex_feasible_lia(
+    constraints: &[Constraint],
+    nvars: usize,
+    deadline: Option<Instant>,
+) -> Option<SimplexOutcome> {
     let mut pivots = 0u64;
-    let outcome = simplex_feasible_counting_pivots(constraints, nvars, &mut pivots);
+    let outcome = simplex_feasible_counting_pivots(constraints, nvars, &mut pivots, deadline);
     lia_counters::record_simplex_solve(
         pivots,
         constraints.len() as u64,
@@ -4462,12 +4473,17 @@ fn simplex_feasible_lia(constraints: &[Constraint], nvars: usize) -> Option<Simp
 /// The engine itself. `pivots` is incremented once per `pivot_and_update`; it is
 /// a local at every call site and recorded (if at all) once on return, so the
 /// hot loop takes no thread-local read.
+#[allow(clippy::too_many_lines)]
 fn simplex_feasible_counting_pivots(
     constraints: &[Constraint],
     nvars: usize,
     pivots: &mut u64,
+    deadline: Option<Instant>,
 ) -> Option<SimplexOutcome> {
     use core::cmp::Ordering;
+    if past_deadline(deadline) {
+        return None;
+    }
     let zero = Rational::zero();
     let m = constraints.len();
     let total = nvars + m;
@@ -4484,6 +4500,9 @@ fn simplex_feasible_counting_pivots(
     let mut nonbasic: std::collections::BTreeSet<usize> = (0..nvars).collect();
 
     for (j, constraint) in constraints.iter().enumerate() {
+        if j % 256 == 0 && past_deadline(deadline) {
+            return None;
+        }
         let slack = nvars + j;
         // `-constant` can overflow (`i128::MIN`); on overflow defer to `unknown`.
         let bound_c = constraint.expr.constant.checked_neg()?;
@@ -4509,6 +4528,9 @@ fn simplex_feasible_counting_pivots(
 
     // Bland's rule guarantees termination; the bound is a generous backstop.
     for _ in 0..(100_000 + 50 * total * total) {
+        if past_deadline(deadline) {
+            return None;
+        }
         // Smallest-index basic variable violating its (upper) bound (`Overflow`
         // = an `i128` overflow during a comparison, deferred to `unknown`).
         let b = match first_violating(&basic, &value, &upper) {
@@ -4520,6 +4542,7 @@ fn simplex_feasible_counting_pivots(
                     constraints,
                     nvars,
                     &value,
+                    deadline,
                 )?));
             }
         };
@@ -4574,9 +4597,9 @@ fn simplex_feasible_counting_pivots(
             &mut basic,
             &mut nonbasic,
             &mut value,
-            b,
-            n,
+            (b, n),
             target,
+            deadline,
         )?;
     }
     // Backstop reached without a verdict: report feasible only if no bound is
@@ -4588,6 +4611,7 @@ fn simplex_feasible_counting_pivots(
             constraints,
             nvars,
             &value,
+            deadline,
         )?)),
     }
 }
@@ -4631,17 +4655,21 @@ fn pivot_and_update(
     basic: &mut std::collections::BTreeSet<usize>,
     nonbasic: &mut std::collections::BTreeSet<usize>,
     value: &mut [Delta],
-    b: usize,
-    n: usize,
+    pivot: (usize, usize),
     target: Delta,
+    deadline: Option<Instant>,
 ) -> Option<()> {
+    let (b, n) = pivot;
     let a_bn = row[&b][&n];
     // `1 / a_bn` is `a_bn.recip()`, made overflow-safe via `checked_div`.
     let inv = Rational::integer(1).checked_div(a_bn)?;
     let theta = target.sub(value[b])?.scale(inv)?;
     value[n] = value[n].add(theta)?;
     value[b] = target;
-    for &i in basic.iter() {
+    for (index, &i) in basic.iter().enumerate() {
+        if index % 256 == 0 && past_deadline(deadline) {
+            return None;
+        }
         if i == b {
             continue;
         }
@@ -4663,7 +4691,10 @@ fn pivot_and_update(
     }
     // Substitute the new n-row into every other basic row mentioning n.
     let others: Vec<usize> = basic.iter().copied().filter(|&i| i != b).collect();
-    for i in others {
+    for (index, i) in others.into_iter().enumerate() {
+        if index % 256 == 0 && past_deadline(deadline) {
+            return None;
+        }
         if let Some(a_in) = row.get_mut(&i).and_then(|r| r.remove(&n))
             && !a_in.is_zero()
         {
@@ -4695,6 +4726,7 @@ fn extract_model(
     constraints: &[Constraint],
     nvars: usize,
     value: &[Delta],
+    deadline: Option<Instant>,
 ) -> Option<Vec<Rational>> {
     use core::cmp::Ordering;
     let zero = Rational::zero();
@@ -4702,7 +4734,10 @@ fn extract_model(
     // δ-coefficient K > 0 the bound on δ is -C/K (C < 0 in any δ-feasible
     // solution); δ* is half the tightest such bound (or 1/2 if unbounded).
     let mut delta_star = Rational::integer(1);
-    for constraint in constraints {
+    for (index, constraint) in constraints.iter().enumerate() {
+        if index % 256 == 0 && past_deadline(deadline) {
+            return None;
+        }
         let mut big_c = constraint.expr.constant;
         let mut big_k = Rational::zero();
         for (&i, &a) in &constraint.expr.coeffs {
@@ -4726,6 +4761,16 @@ fn extract_model(
 #[cfg(test)]
 mod gomory_internal_tests {
     use super::*;
+
+    #[test]
+    fn integer_simplex_inner_call_honors_its_deadline() {
+        let constraint = bound_constraint(0, Rational::integer(1), Rational::integer(0));
+        assert!(matches!(
+            simplex_feasible_lia(std::slice::from_ref(&constraint), 1, None),
+            Some(SimplexOutcome::Sat(_))
+        ));
+        assert!(simplex_feasible_lia(&[constraint], 1, Some(Instant::now())).is_none());
+    }
 
     #[test]
     fn int_collector_survives_a_deep_boolean_spine() {

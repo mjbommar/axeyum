@@ -4054,3 +4054,17 @@ provenance vectors, which remain available to the certificate producer.
 Expired controls decline even on inputs with a contradiction. The
 untimed controls still refute them. The release rerun of RC-09,
 RC-11 and RC-15 is pending.
+
+The [arithmetic precheck release controls](../../../bench-results/solver-review-c/joint/small-array-source-replay/arithmetic-precheck-deadline-controls.jsonl.gz)
+at `8ddff37ac` return explicit integer-box timeouts on RC-09 and
+RC-11. RC-15 reaches the integer simplex after Diophantine
+elimination and still hits the internal watchdog. The
+[110-report evidence replay](../../../bench-results/solver-review-c/joint/small-array-source-replay/arithmetic-precheck-deadline-unsat.jsonl.gz)
+matches prior evidence kinds, trust entries, Alethe availability and
+all retained, fresh and changed-query outcomes.
+
+[ADR-8491](../../research/09-decisions/adr-8491-honor-the-lia-deadline-inside-simplex.md)
+passes the deadline into each branch-and-bound simplex call. Tableau
+creation, pivoting, row updates and model extraction can now stop
+inside one node. The expired inner-call regression and existing
+Gomory and relaxation-core controls pass. RC-15 needs a release rerun.
