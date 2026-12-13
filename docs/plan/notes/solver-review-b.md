@@ -892,3 +892,14 @@ arity, wrong sorts, a conflicting function declaration, and a scoped
 SAT/UNSAT/SAT sequence with value responses under both guards. The
 parser and writer suite now runs in pre-push when the text front door
 changes. See the [test and execution log](../../../bench-results/solver-review-c/joint/bvite-native/controls.log.gz).
+
+The shipped session CLI also accepted all ten inputs and returned UNSAT
+for each. Three other records in the single-result diagnostic correctly
+refuse scripts with two checks. The CLI returned SAT/SAT on
+`issue9043_3` and `issue9043_4`, and UNSAT/UNSAT on `issue10057`.
+All 13 CLI runs exited zero. The multi-check scripts produced four
+explicit `unsupported` notices for cvc5 options `:incremental` and
+`:bv-solver`. Keep these session observations separate from the
+single-result error count and from independent proof replay. The
+[CLI archive](../../../bench-results/solver-review-c/joint/bvite-native/session-cli.json.gz)
+retains every response and the matching source hashes.

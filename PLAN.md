@@ -124,6 +124,7 @@ measured after it are **not ledger entries** and are listed separately:
 | 2026-12-12 | `5c6f9ee1d`, `53a6a0c5c`, `17d0f8061`, `d353b1c94` | Check objective rays and remaining budgets, cardinality sorts and MaxSAT witnesses. Require original Horn clauses for multi-predicate refutations. |
 | 2026-12-12 | `49b88464b`, `10da56954`, `837a50d60` | Check interpolant syntax, scan shared sort components once and replay offline cover proofs even for rows marked passed. |
 | 2026-12-12 | `4da8fc5a6` | Compare four native linear arithmetic paths over 1,296 formulas and retain 496 ground regression outcomes. |
+| 2026-12-12 | Original-input session CLI | Check ten new source admissions and distinguish three session-capable multi-check scripts from single-result errors. |
 | 2026-12-12 | Bit-vector source comparison | Verify all ten newly admitted source refutations and reconcile the 221-input diagnostic by source hash. |
 | 2026-12-12 | Native bit-vector conditional syntax | Lower the cvc5 source conditional at the shared parser boundary and exercise scoped value queries. |
 | 2026-12-12 | Python and Wasm reason parity | Preserve structured SMT-LIB unknown causes in both bindings and record actual Wasm runtime checks. |
