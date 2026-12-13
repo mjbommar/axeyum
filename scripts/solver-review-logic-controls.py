@@ -33,6 +33,17 @@ def solver_observation(source, timeout):
     return result.status, result.reason_kind, replay, exported
 
 
+def session_observation(source, timeout):
+    try:
+        responses = axeyum.smt.session(source, timeout_ms=timeout)
+    except axeyum.SmtLibParseError:
+        return "parse-error", None
+    if len(responses) != 1 or responses[0].kind != "check-sat":
+        return tuple((response.kind, response.status) for response in responses)
+    response = responses[0]
+    return response.status, response.reason_kind
+
+
 def main():
     catalog = json.loads((DIRECTORY / "smtlib-catalog-census.json").read_text())
     receipt = json.loads((DIRECTORY / "smtlib-logic-gap-controls.json").read_text())
@@ -44,6 +55,7 @@ def main():
         raise SystemExit("catalog control membership differs from the census gaps")
 
     changes = []
+    session_changes = []
     for case in cases:
         source = case["source"]
         if not source.startswith(f'(set-logic {case["logic"]})\n'):
@@ -57,10 +69,17 @@ def main():
         if observed != baseline:
             changes.append((case["logic"], case["expected"], baseline, observed))
 
+        session = session_observation(source, timeout)
+        if session != baseline[1:3]:
+            session_changes.append((case["logic"], case["expected"], baseline[1:3], session))
+
+    for logic, status, before, after in session_changes:
+        print(f"session {logic} {status}: expected {before!r}, observed {after!r}")
     for logic, status, before, after in changes:
         print(f"{logic} {status}: {before!r} -> {after!r}")
     print(f"{len(logics)} logics, {len(cases)} nonempty controls, {len(changes)} changes")
-    return int(bool(changes))
+    print(f"{len(cases)} session controls, {len(session_changes)} changes")
+    return int(bool(changes or session_changes))
 
 
 if __name__ == "__main__":

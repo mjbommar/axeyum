@@ -377,7 +377,7 @@ The published checkpoint's Wasm build exposed deadline type mismatches at the S-
 
 Contextual `seq.empty` now performs its pattern check inside the list arm, where Rust 1.88 supports it. The locked workspace check, all 446 SMT-LIB tests and one doctest pass on Rust 1.88. The focused peer-sort regression also passes on the local nightly toolchain. The regression covers both operand positions, local shadowing and an invalid same-width bit-vector comparison.
 
-The release wheel decides 19 of 22 nonempty controls for 11 catalog gaps, with all nine SAT models replayed and three Alethe exports. Both QF_EIA controls report unsupported binary exponentiation. The quantified SAT UFLRA control returns incomplete.
+The release wheel decides 19 of 22 nonempty controls for 11 catalog gaps, with all nine SAT models replayed and three Alethe exports. Both QF_EIA controls report unsupported binary exponentiation. The quantified SAT UFLRA control returns incomplete. Python session outcomes and typed reasons agree on all 22 controls.
 
 The SMT-LIB catalog census covers 25 published logic definitions, nine theory names and 1,702 tracked input files. The release session accepts all 25 catalog logic names on empty queries. Seven catalog names have no tracked declaration and seven have no matching pinned population. The cross-logic family screen remains a lead for held-out selection.
 

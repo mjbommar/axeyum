@@ -2,7 +2,7 @@
 
 <!-- plan-section: lane-status -->
 
-The release wheel decides 19 of 22 nonempty controls for 11 catalog gaps, with all nine SAT models replayed and three Alethe exports. Both QF_EIA controls report unsupported binary exponentiation. The quantified SAT UFLRA control returns incomplete.
+The release wheel decides 19 of 22 nonempty controls for 11 catalog gaps, with all nine SAT models replayed and three Alethe exports. Both QF_EIA controls report unsupported binary exponentiation. The quantified SAT UFLRA control returns incomplete. Python session outcomes and typed reasons agree on all 22 controls.
 
 The SMT-LIB catalog census covers 25 published logic definitions, nine theory names and 1,702 tracked input files. The release session accepts all 25 catalog logic names on empty queries. Seven catalog names have no tracked declaration and seven have no matching pinned population. The cross-logic family screen remains a lead for held-out selection.
 

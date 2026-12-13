@@ -119,6 +119,11 @@ source justification. Replay the receipt with
 The checker rejects changed source digests, missing cases, changed
 solver results, failed model replay and changed proof availability.
 
+The Python session entry point matched all 22 recorded single-result
+outcomes and typed reasons on the same release wheel. The verifier
+requires exactly one check response for each accepted script. Session
+model replay and proof export are separate checks.
+
 The wheel decides 19 controls as expected, and all nine SAT models
 replay. Three of ten UNSAT results export Alethe. The two QF_EIA cases
 reach an unsupported operator error for standard binary integer
