@@ -29,6 +29,8 @@ revisions = {
 }
 counts = Counter()
 par2_seconds = Counter()
+peak_rss = {arm: [] for arm in arms}
+cpu_seconds = Counter()
 changes = []
 annotation_conflicts = []
 build_hashes = {arm: set() for arm in arms}
@@ -52,6 +54,9 @@ for i, source in enumerate(sources):
             raise SystemExit(f"revision mismatch at {i}")
         counts[(arm, row["exit"], row["verdict"])] += 1
         build_hashes[arm].add(row["binary_sha256"])
+        if "peak_rss_kib" in row:
+            peak_rss[arm].append(row["peak_rss_kib"])
+            cpu_seconds[arm] += row["user_cpu_seconds"] + row["system_cpu_seconds"]
         seconds = row["elapsed_ns"] / 1_000_000_000
         if row["exit"] == 0 and row["verdict"] in {"sat", "unsat"} and seconds <= 24:
             par2_seconds[arm] += seconds
@@ -75,6 +80,11 @@ for key, count in sorted(counts.items(), key=lambda item: repr(item[0])):
     print(key, count)
 for arm in arms:
     print(f"{arm} strict 24-second PAR-2 (wall seconds): {par2_seconds[arm] / len(sources):.4f}")
+    if peak_rss[arm]:
+        if len(peak_rss[arm]) != len(sources):
+            raise SystemExit(f"incomplete resource accounting for {arm}")
+        print(f"{arm} peak RSS median/max (KiB): {median(peak_rss[arm]):.1f}/{max(peak_rss[arm])}")
+        print(f"{arm} total CPU seconds: {cpu_seconds[arm]:.2f}")
 print(f"concordant clean decisions: {len(ratios)}")
 if ratios:
     print(f"median wall ratio on concordant decisions: {median(ratios):.4f}")

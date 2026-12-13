@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import time
 
 ARMS = ("september", "december")
@@ -45,7 +46,12 @@ def main(logic, directory):
     binary_hashes = {arm: digest(binary) for arm, binary in binaries.items()}
     env = {key: value for key, value in os.environ.items() if not key.startswith("AXEYUM_")}
     env["MEM_LIMIT_GB"] = "8"
-    with (directory / outcome_name).open("x", buffering=1) as output:
+    env["LC_ALL"] = "C"
+    with (
+        (directory / outcome_name).open("x", buffering=1) as output,
+        tempfile.TemporaryDirectory(dir=directory) as metrics_dir,
+    ):
+        metrics_path = Path(metrics_dir) / "time"
         for index, entry in enumerate(manifest["inputs"]):
             source = Path(entry["source"])
             source_hash = digest(source)
@@ -54,6 +60,7 @@ def main(logic, directory):
             order = ARMS[::-1] if index % 2 else ARMS
             for arm in order:
                 command = [
+                    "/usr/bin/time", "-q", "-f", "%U %S %M", "-o", metrics_path,
                     "timeout", "29", directory / "september/scripts/mem-run.sh",
                     binaries[arm], source, "--timeout-ms", "24000",
                 ]
@@ -61,6 +68,7 @@ def main(logic, directory):
                 result = subprocess.run(command, capture_output=True, text=True,
                                         errors="replace", env=env)
                 elapsed = time.monotonic_ns() - start
+                user_cpu, system_cpu, peak_rss = metrics_path.read_text().split()
                 verdicts = [
                     line for line in result.stdout.splitlines()
                     if line in {"sat", "unsat", "unknown"}
@@ -68,6 +76,8 @@ def main(logic, directory):
                 row = dict(index=index, source=str(source), sha256=source_hash, arm=arm,
                            revision=revisions[arm], binary_sha256=binary_hashes[arm],
                            elapsed_ns=elapsed, exit=result.returncode,
+                           user_cpu_seconds=float(user_cpu), system_cpu_seconds=float(system_cpu),
+                           peak_rss_kib=int(peak_rss),
                            verdict=verdicts[-1] if verdicts else None,
                            stdout=result.stdout, stderr=result.stderr)
                 print(json.dumps(row), file=output)
