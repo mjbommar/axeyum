@@ -324,6 +324,12 @@ export function checkRuntime(wasm) {
   equal(loweredAcks.responses.map(response => response.status ?? response.kind),
     ['success', 'success', 'echo', 'success', 'echo', 'success', 'unsat'],
     'eliminated array declaration and assertion preserve their acknowledgement positions');
+  const binderSource = value => `
+    (set-logic QF_ALIA) (declare-const x Int) (declare-const a (Array Int Int))
+    (assert (= x 0)) (assert (= a ((as const (Array Int Int)) x)))
+    (assert (let ((x 1)) (= (select a 0) ${value}))) (check-sat)`;
+  equal([0, 1].map(value => JSON.parse(wasm.solve_smtlib_session_json(binderSource(value), 3000))
+    .responses[0].status), ['sat', 'unsat'], 'array alias values retain their lexical bindings');
   const atomic = JSON.parse(wasm.solve_smtlib_session_json(
     '(set-logic QF_EIA)(push 2)(assert false)(pop 3)(check-sat)', 2000));
   equal(atomic.responses.map(x => x.status ?? x.kind), ['error', 'unsat'], 'invalid pop preserves scope');

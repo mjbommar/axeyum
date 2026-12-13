@@ -2,6 +2,8 @@
 
 <!-- plan-section: lane-status -->
 
+A constant-array alias rewrite reversed SAT and UNSAT when a let shadowed a free name in the substituted definition. The parser now keeps aliases mentioned beneath binders for typed array solving. All 61 native session tests pass, including both wrong-answer reproducers and a fresh-name control.
+
 Full sessions acknowledge typed assertions and newly registered term declarations while print-success is enabled. Array lowering preserves acknowledgement positions for eliminated commands. All 60 native session tests pass, and the release Python wheel reports 21 remaining contract gaps. The identical Wasm binary passes 32,935 checks in Node and Chromium and 430 local playground checks.
 
 The Python session audit now emits each observed archive delta and every prototype gap with its fixture and command index. The rebuilt option wheel reproduces all 15 expected deltas and 32 unresolved gaps. Strict mode still exits 1.

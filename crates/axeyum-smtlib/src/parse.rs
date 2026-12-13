@@ -5795,7 +5795,8 @@ fn desugar_const_arrays(
     // const-array expression. A symbol bound more than once, or also used as a
     // store target in a way we cannot inline, is left un-aliased (so its uses
     // decline through the normal path rather than risk an unsound substitution).
-    let alias_value = eligible_const_array_aliases(exprs);
+    let mut alias_value = eligible_const_array_aliases(exprs);
+    exclude_aliases_under_binders(exprs, &mut alias_value, deadline)?;
     if alias_value.is_empty() {
         // No safely-inlinable const-array alias; only literal const-array forms (if
         // any) remain, which `reduce_const_array_sexpr` handles directly below.
@@ -6294,6 +6295,60 @@ fn is_declaration_of(e: &SExpr, symbol: &str) -> bool {
         return false;
     }
     items.get(1).and_then(SExpr::atom) == Some(symbol)
+}
+
+/// Text substitution can capture a free name from the replacement, or
+/// replace an occurrence that resolves to a local binding. Keep the typed
+/// array route for aliases mentioned within a lexical binding form.
+fn exclude_aliases_under_binders(
+    forms: &[SExpr],
+    aliases: &mut HashMap<String, SExpr>,
+    deadline: Option<Instant>,
+) -> Result<(), SmtError> {
+    if aliases.is_empty() {
+        return Ok(());
+    }
+    let mut pending = vec![(forms.iter(), false)];
+    let mut visited = 0_usize;
+    while let Some((siblings, enclosed)) = pending.last_mut() {
+        let Some(form) = siblings.next() else {
+            pending.pop();
+            continue;
+        };
+        if visited.is_multiple_of(4096) {
+            check_deadline(deadline, "constant-array binder scan")?;
+        }
+        visited += 1;
+        match form {
+            SExpr::Atom(name) if *enclosed => {
+                aliases.remove(name);
+                if aliases.is_empty() {
+                    break;
+                }
+            }
+            SExpr::List(items) => {
+                let enclosed = *enclosed
+                    || matches!(
+                        items.first().and_then(SExpr::atom),
+                        Some(
+                            "let"
+                                | "forall"
+                                | "exists"
+                                | "lambda"
+                                | "match"
+                                | "par"
+                                | "define-fun"
+                                | "define-fun-rec"
+                                | "define-funs-rec"
+                                | "define-sort"
+                        )
+                    );
+                pending.push((items.iter(), enclosed));
+            }
+            SExpr::Atom(_) => {}
+        }
+    }
+    Ok(())
 }
 
 /// Whether `symbol` occurs as an atom anywhere in `e`.

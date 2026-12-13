@@ -565,6 +565,28 @@ fn print_success_keeps_eliminated_array_commands_in_order() {
     assert_eq!(lines(after_exit), ["success", "success"]);
 }
 
+#[test]
+fn constant_array_aliases_keep_lexical_bindings() {
+    let source = |binding, expected_value| {
+        format!(
+            "(set-logic QF_ALIA)
+             (declare-const x Int) (declare-const a (Array Int Int))
+             (assert (= x 0))
+             (assert (= a ((as const (Array Int Int)) x)))
+             (assert (let (({binding} 1)) (= (select a 0) {expected_value})))
+             (check-sat)"
+        )
+    };
+
+    for (binding, value, expected) in [("x", 0, "sat"), ("x", 1, "unsat"), ("y", 0, "sat")] {
+        assert_eq!(
+            lines(&source(binding, value)),
+            [expected],
+            "{binding} {value}"
+        );
+    }
+}
+
 /// A `b_value` is exactly `true` or `false` (SMT-LIB §3.9); anything else is a
 /// malformed value, not a silent `false`.
 #[test]

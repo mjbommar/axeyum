@@ -1221,3 +1221,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [8501](adr-8501-acknowledge-successful-session-scope-changes.md) | Acknowledge successful session scope changes | proposed |
 | [8502](adr-8502-read-session-options-at-the-command-point.md) | Read session options at the command point | proposed |
 | [8503](adr-8503-keep-source-acknowledgements-through-array-lowering.md) | Keep source acknowledgements through array lowering | proposed |
+| [8504](adr-8504-retain-array-aliases-under-lexical-binders.md) | Retain array aliases under lexical binders | proposed |

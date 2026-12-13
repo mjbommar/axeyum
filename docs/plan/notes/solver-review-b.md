@@ -1638,3 +1638,20 @@ The first Python audit after the parser change checked 107 prefixes and
 The Python response adapter subsequently reused one constructor for
 text-only payloads to address the workspace Clippy length gate.
 The [release receipt](../../../bench-results/solver-review-c/joint/small-array-source-replay/session-source-ack-runtime.json) records the final wheel and Wasm binary. Node and Chromium each pass 32,935 runtime checks. The local playground passes 430 checks. All 60 native session tests and targeted all-feature Clippy pass at the receipt revision.
+
+### Constant-array substitution and lexical binders
+
+The option and acknowledgement release wheel reproduced two wrong
+verdicts when a let shadowed the free constant in an array definition.
+Axeyum returned UNSAT for an array read that equals the outer constant,
+and SAT when the read was required to equal the shadowing value.
+Renaming the let variable gives SAT. Wrapping the definition in a
+conjunction bypasses substitution and produces the expected verdicts
+for both values. The outer equality and constant array semantics fix
+the expected read to zero in both source forms.
+
+[ADR-8504](../../research/09-decisions/adr-8504-retain-array-aliases-under-lexical-binders.md)
+retains aliases mentioned inside a binder for the typed route. All
+61 native session tests pass, including both previously reversed
+verdicts and the fresh-name control. The guard is conservative and can
+also send capture-free uses through the typed route.
