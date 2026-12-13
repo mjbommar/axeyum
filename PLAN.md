@@ -343,6 +343,8 @@ The paired sweep can record source replay for a retained length-route model, inc
 
 Supported length-route SAT evidence now carries the original query and symbol mapping. The text evidence checker binds the certificate to retained or fresh source premises and evaluates the current model.
 
+The module-graph comparison identifies an inherited 43-module theory cycle and one added length evidence edge. The attachment now uses the existing model interface. The local error-type move reduces the reconstruction cycle but increases layer fan-out, so it remains an experiment.
+
 **Rules-as-code (`WIP`, rules-as-code, 2026-11-09).** 18 U.S.C. § 1030 is lifted
 from GovInfo (`scripts/uscode_lift.py`: 104 provisions, 49 resolved reference
 targets) and compiled through the provision-keyed rule IR (`scripts/rules_ir.py`:

@@ -4525,9 +4525,7 @@ pub fn produce_evidence_smtlib_with_script(
     let evidence = match solved.outcome.result {
         CheckResult::Sat(mut model) => {
             if let Some((strings, problem)) = source_length {
-                model.set_source_length_certificate(
-                    crate::quant_sat_certificates::SourceLengthSatCertificate { problem, strings },
-                );
+                model.set_source_length_certificate(problem, strings);
             }
             Evidence::Sat(model)
         },

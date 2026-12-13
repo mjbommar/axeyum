@@ -93,11 +93,12 @@ impl Model {
     #[cfg(feature = "full")]
     pub(crate) fn set_source_length_certificate(
         &mut self,
-        certificate: SourceLengthSatCertificate,
+        problem: axeyum_smtlib::SourceStringSatProblem,
+        strings: Vec<(SymbolId, SymbolId)>,
     ) {
         self.certificates
             .get_or_insert_with(Default::default)
-            .source_length = Some(Box::new(certificate));
+            .source_length = Some(Box::new(SourceLengthSatCertificate { problem, strings }));
     }
 
     #[cfg(feature = "full")]

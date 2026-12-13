@@ -3400,3 +3400,26 @@ verifies 110 UNSAT reports and rejects every changed query. The
 [raw 221-input run](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-length-source-pairs.jsonl.gz)
 has the same source classifications, trust and export fields as the
 preceding run.
+
+### Reconstruction dependency gate
+
+The [module-graph comparison](../../../bench-results/solver-review-c/joint/small-array-source-replay/reconstruction-boundary-graph.json)
+records a 43-module theory component of 141,526 lines on the parent
+and the length SAT evidence revision. Both exceed the historical
+58,215-line ratchet. The SAT evidence commit added one direct edge
+to the certificate-data module. The follow-up constructs the
+certificate through the model's existing interface, removing that
+added edge.
+
+In a local experiment, moving the shared reconstruction error into
+the error module reduced the reconstruction component from eight
+modules to three. The measured evidence-module fan-out increased
+in four places because the graph counts the error module as an
+external dependency. The production increment keeps the certificate
+edge correction. The error move remains an experiment while the
+component and fan-out requirements are reconciled.
+
+The theory component also imports common CDCL(T) interface data
+through the EUF implementation. The direct edges from the real
+arithmetic solver and the Boolean driver give a concrete next
+boundary to examine.
