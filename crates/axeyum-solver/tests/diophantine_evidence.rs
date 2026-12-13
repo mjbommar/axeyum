@@ -143,3 +143,74 @@ fn feasible_system_produces_no_diophantine_evidence() {
         "x+y=2 ∧ x−y=0 is integer-satisfiable; the producer must decline (no certificate)"
     );
 }
+
+#[test]
+fn timed_diophantine_evidence_checks_source_without_a_cold_lean_prelude() {
+    use axeyum_lean_kernel::prelude_cache::integer_template_ready;
+    use axeyum_solver::{EvidenceCheck, produce_evidence_smtlib_with_script};
+    use std::time::Duration;
+
+    const CHILD: &str = "AXEYUM_COLD_DIOPHANTINE_EVIDENCE_CHILD";
+    if std::env::var_os(CHILD).is_none() {
+        let output = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "timed_diophantine_evidence_checks_source_without_a_cold_lean_prelude",
+            ])
+            .env(CHILD, "1")
+            .env_remove("AXEYUM_PRELUDE_CACHE")
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stdout)
+        );
+        assert!(String::from_utf8_lossy(&output.stdout).contains("1 passed"));
+        return;
+    }
+
+    let source = include_str!("../../../corpus/regression/qf_lia/unsat_parity.smt2");
+    let timeout = Duration::from_secs(30);
+    let timed = SolverConfig::default().with_timeout(timeout);
+    assert!(!integer_template_ready());
+    let cold = produce_evidence_smtlib_with_script(source, &timed).unwrap();
+    assert_eq!(cold.report.provenance.timeout, Some(timeout));
+    assert!(matches!(
+        cold.report.evidence,
+        Evidence::UnsatDiophantine {
+            lean_module: None,
+            ..
+        }
+    ));
+    assert_eq!(cold.check_outcome().unwrap(), EvidenceCheck::Verified);
+    assert_eq!(
+        cold.report.evidence.check_smtlib_outcome(source).unwrap(),
+        EvidenceCheck::Verified
+    );
+    assert_eq!(
+        cold.report
+            .evidence
+            .check_smtlib_outcome("(assert true)(check-sat)")
+            .unwrap(),
+        EvidenceCheck::Failed
+    );
+    assert!(!integer_template_ready());
+
+    let untimed = SolverConfig {
+        timeout: None,
+        ..SolverConfig::default()
+    };
+    let offline = produce_evidence_smtlib_with_script(source, &untimed).unwrap();
+    let warm = produce_evidence_smtlib_with_script(source, &timed).unwrap();
+    for result in [offline, warm] {
+        assert!(matches!(
+            result.report.evidence,
+            Evidence::UnsatDiophantine {
+                lean_module: Some(_),
+                ..
+            }
+        ));
+        assert_eq!(result.check_outcome().unwrap(), EvidenceCheck::Verified);
+    }
+}

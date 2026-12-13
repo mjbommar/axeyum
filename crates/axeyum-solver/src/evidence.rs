@@ -3559,33 +3559,40 @@ pub fn produce_diophantine_evidence(
     arena: &TermArena,
     assertions: &[TermId],
 ) -> Result<Option<EvidenceReport>, SolverError> {
+    Ok(diophantine_evidence(arena, assertions, None, None))
+}
+
+fn diophantine_evidence(
+    arena: &TermArena,
+    assertions: &[TermId],
+    timeout: Option<Duration>,
+    deadline: Option<Instant>,
+) -> Option<EvidenceReport> {
     if !contains_arithmetic_content(arena, assertions) {
-        return Ok(None);
+        return None;
     }
-    let Some((equalities, certificate)) =
-        prove_lia_unsat_by_diophantine_certified(arena, assertions)
-    else {
-        return Ok(None);
-    };
+    let (equalities, certificate) =
+        prove_lia_unsat_by_diophantine_certified(arena, assertions)?;
     // Best-effort Lean-backed evidence (ADR-0043): when the Diophantine→Lean
     // reconstruction covers this query's shape, carry the kernel-checked module.
     // `None` keeps the (still self-checked) certificate evidence for shapes the
     // reconstruction slice does not yet cover — never an error.
-    let lean_module =
-        crate::int_reconstruct::reconstruct_diophantine_to_lean_module(arena, assertions).ok();
+    let lean_module = optional_integer_lean_module(deadline, || {
+        crate::int_reconstruct::reconstruct_diophantine_to_lean_module(arena, assertions)
+    });
     let provenance = Provenance {
         semantics_version: SEMANTICS_VERSION,
         layers: LayerVersions::CURRENT,
         backend: "lia-diophantine-certificate".to_owned(),
         assertion_count: assertions.len(),
-        timeout: None,
+        timeout,
         resource_limit: None,
         node_budget: None,
         cnf_variable_budget: None,
         cnf_clause_budget: None,
         prove_unsat: true,
     };
-    Ok(Some(EvidenceReport {
+    Some(EvidenceReport {
         evidence: Evidence::UnsatDiophantine {
             equalities,
             certificate,
@@ -3594,7 +3601,20 @@ pub fn produce_diophantine_evidence(
         provenance,
         // Exact, self-checked integer-Farkas certificate — certified this run.
         trusted_steps: trust_steps(&[(TrustId::Diophantine, true)]),
-    }))
+    })
+}
+
+/// Keep the checked arithmetic certificate independent of optional kernel work.
+fn optional_integer_lean_module<E>(
+    deadline: Option<Instant>,
+    reconstruct: impl FnOnce() -> Result<String, E>,
+) -> Option<String> {
+    if axeyum_ir::stop::past_deadline(deadline)
+        || (deadline.is_some() && !axeyum_lean_kernel::prelude_cache::integer_template_ready())
+    {
+        return None;
+    }
+    reconstruct().ok().filter(|_| !axeyum_ir::stop::past_deadline(deadline))
 }
 
 /// The unified evidence front door: decides any supported query with [`solve`]'s
@@ -3620,7 +3640,6 @@ pub fn produce_diophantine_evidence(
 /// Returns [`SolverError::Unsupported`] for queries outside the supported
 /// fragment, or [`SolverError`] from the chosen engine (a failed self-check is a
 /// [`SolverError::Backend`] soundness alarm).
-#[allow(clippy::too_many_lines)]
 pub fn produce_evidence(
     arena: &mut TermArena,
     assertions: &[TermId],
@@ -3629,6 +3648,16 @@ pub fn produce_evidence(
     let evidence_deadline = config
         .timeout
         .and_then(|timeout| Instant::now().checked_add(timeout));
+    produce_evidence_with_deadline(arena, assertions, config, evidence_deadline)
+}
+
+#[allow(clippy::too_many_lines)]
+fn produce_evidence_with_deadline(
+    arena: &mut TermArena,
+    assertions: &[TermId],
+    config: &SolverConfig,
+    evidence_deadline: Option<Instant>,
+) -> Result<EvidenceReport, SolverError> {
     let provenance = Provenance {
         semantics_version: SEMANTICS_VERSION,
         layers: LayerVersions::CURRENT,
@@ -3737,7 +3766,7 @@ pub fn produce_evidence(
     // route (a Carcara hole for integer systems), it is independently checkable in-tree
     // AND reconstructs to a real-`lean`-checked proof. Declines (`None`) for
     // non-integer-equality-systems, falling through to the unified engine below.
-    if let Some(report) = produce_diophantine_evidence(arena, assertions)? {
+    if let Some(report) = diophantine_evidence(arena, assertions, config.timeout, evidence_deadline) {
         return Ok(report);
     }
     if let Some(report) = produce_int_quadratic_negative_discriminant_evidence(arena, assertions) {
@@ -4192,7 +4221,7 @@ pub fn produce_evidence_smtlib_with_script(
     let is_string_script = script.uses_bounded_strings || script.word_only_fallback.is_some();
     if !is_string_script {
         let assertions = crate::smtlib::smtlib_query_assertions(&script)?;
-        let mut report = produce_evidence(&mut script.arena, &assertions, config)?;
+        let mut report = produce_evidence_with_deadline(&mut script.arena, &assertions, config, deadline)?;
         // Fpa2Bv per-query trust step (task #69). FP → BV lowering happened eagerly
         // during parsing, so `produce_evidence` (which sees only the bit-vector
         // assertions) cannot record it. The parser preserved the FP op-set on the
@@ -4334,15 +4363,9 @@ fn string_unsat_evidence(
         // Best-effort Lean backing: the conjunctive form reconstructs to a
         // kernel-checked `False` over the constructed integers, a case split does
         // not (yet). A decline is `None`, never a weaker certificate.
-        let lean_module = if !axeyum_ir::stop::past_deadline(deadline)
-            && (deadline.is_none() || axeyum_lean_kernel::prelude_cache::integer_template_ready())
-        {
+        let lean_module = optional_integer_lean_module(deadline, || {
             crate::reconstruct_string_length_to_lean_module(&certificate)
-                .ok()
-                .filter(|_| !axeyum_ir::stop::past_deadline(deadline))
-        } else {
-            None
-        };
+        });
         script.string_length_subject = Some(commands.into_boxed_slice());
         return Evidence::UnsatStringLength {
             certificate,

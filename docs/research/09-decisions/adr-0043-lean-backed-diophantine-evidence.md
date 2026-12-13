@@ -54,3 +54,13 @@ route, mirroring `Evidence::UnsatSos` (ADR-0041):
 - Scope: the Diophantine (integer-equality-systems) fragment. Integer-inequality
   cuts (Gomory) remain future work; this surfaces the equality-systems route that
   is already decided and reconstructed.
+
+### Timed evidence
+
+Timed requests retain the checked integer certificate and attempt optional
+Lean reconstruction only when the integer prelude template is already
+available and the request has time remaining. The producer discards a
+module completed after the deadline. This avoids cold template work on
+timed requests, including waiting for another request to initialize it.
+Deadline checks happen at stage boundaries. Standalone and untimed
+production still attempt reconstruction from a cold process.
