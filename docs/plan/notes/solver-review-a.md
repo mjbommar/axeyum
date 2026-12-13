@@ -697,3 +697,25 @@ left the cycle set: `cdclt`, `lia_online`, `lia_theory`, `lra_theory`,
 match that parent. The theory component still contributes zero
 incoming edges into the evidence layer. The repository's older
 ratchet remains red and supplies the longer-term target.
+
+### Difference-shape admission and the oversized arithmetic probe
+
+[ADR-8506](../../research/09-decisions/adr-8506-budget-arithmetic-difference-shape-admission.md)
+passes the arithmetic deadline through the shape recheck and the
+optional pre-SAT rescue. Shape admission validates the existing
+difference edges without installing the model's internal zero
+symbol. Numeric equalities still intern comparison terms, so
+classification keeps the same atom sharing and admission limit.
+
+The [221-input presolve release archive](../../../bench-results/solver-review-c/joint/small-array-source-replay/presolve-final-release-pairs.jsonl.gz)
+has 15 late unknown observations across four inputs. The largest excess is 20.62 ms
+on the pinned arith_prp fixture. The reduced solve reports a
+pre-SAT skeleton refusal followed by the bounded online LIA
+driver's timeout. The Python wheel built at `885078025` reproduced
+an unknown at roughly 3.012 s with a 3 s caller budget. That
+measurement includes ingest and binding overhead and does not
+isolate the shape scan or an unpolled search segment.
+
+All 54 difference-logic and 54 arithmetic DPLL unit tests pass. The
+admission control also verifies that an expired clock declines and
+that the solver still installs its zero symbol on an untimed scan.

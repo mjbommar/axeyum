@@ -42,6 +42,27 @@ fn dispatcher_declines_the_difference_probe_for_pure_bit_vectors() {
 }
 
 #[test]
+fn shape_admission_leaves_zero_unallocated_and_uses_the_caller_deadline() {
+    let mut arena = TermArena::new();
+    let value = int(&mut arena, "admission_x");
+    let zero = arena.int_const(0);
+    let assertion = arena.int_le(value, zero).unwrap();
+    let declarations = arena.symbols().count();
+
+    assert!(is_difference_logic_shape(&mut arena, &[assertion], None));
+    assert!(!is_difference_logic_shape(
+        &mut arena,
+        &[assertion],
+        Some(Instant::now())
+    ));
+    assert_eq!(arena.symbols().count(), declarations);
+
+    let scan = scan_dl(&mut arena, &[assertion], None).unwrap();
+    assert!(scan.symbols.get(ZERO_VERTEX).is_some());
+    assert_eq!(arena.symbols().count(), declarations + 1);
+}
+
+#[test]
 fn declined_numeric_scan_does_not_allocate_zero_symbols() {
     let mut arena = TermArena::new();
     let x = int(&mut arena, "declined_x");

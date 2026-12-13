@@ -1223,3 +1223,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [8503](adr-8503-keep-source-acknowledgements-through-array-lowering.md) | Keep source acknowledgements through array lowering | proposed |
 | [8504](adr-8504-retain-array-aliases-under-lexical-binders.md) | Retain array aliases under lexical binders | proposed |
 | [8505](adr-8505-check-array-operands-before-source-reduction.md) | Check array operands before source reduction | proposed |
+| [8506](adr-8506-budget-arithmetic-difference-shape-admission.md) | Budget arithmetic difference-shape admission | proposed |

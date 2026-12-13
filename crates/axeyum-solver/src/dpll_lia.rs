@@ -1314,6 +1314,7 @@ impl IncrementalArithDpll {
                 arena,
                 assertions,
                 config,
+                deadline,
                 "solve",
                 self.ctx.atoms.len(),
                 self.prop_solver.next_var,
@@ -1755,7 +1756,7 @@ fn oversized_admission_probe(
     config: &SolverConfig,
     deadline: Option<Instant>,
 ) -> Result<Option<CheckResult>, SolverError> {
-    if crate::dl_online::is_difference_logic_shape(arena, assertions) {
+    if crate::dl_online::is_difference_logic_shape(arena, assertions, deadline) {
         return Ok(None);
     }
     let mut probe_config = config_with_deadline(config, deadline);
@@ -1890,6 +1891,7 @@ fn pre_sat_boundary_rescue(
     arena: &mut TermArena,
     assertions: &[TermId],
     config: &SolverConfig,
+    deadline: Option<Instant>,
     site: &str,
     atoms: usize,
     cnf_vars: usize,
@@ -1901,6 +1903,9 @@ fn pre_sat_boundary_rescue(
                  rescue=lever-off outcome=refused"
             );
         }
+        return Ok(None);
+    }
+    if deadline.is_some_and(|end| Instant::now() >= end) {
         return Ok(None);
     }
     if crate::nia_linearize::has_nonlinear_int_product(arena, assertions) {
@@ -1921,7 +1926,7 @@ fn pre_sat_boundary_rescue(
         }
         return Ok(None);
     }
-    let rescued = oversized_admission_probe(arena, assertions, config, None)?;
+    let rescued = oversized_admission_probe(arena, assertions, config, deadline)?;
     if pre_sat_probe_enabled() {
         let outcome = match &rescued {
             Some(CheckResult::Sat(_)) => "sat",
@@ -6109,6 +6114,7 @@ mod tests {
                 &mut arena,
                 &[assertion],
                 &SolverConfig::default(),
+                None,
                 "test",
                 99_999,
                 99_999,

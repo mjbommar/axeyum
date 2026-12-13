@@ -960,11 +960,14 @@ pub(crate) fn evidence_scratch(arena: &TermArena, assertions: &[TermId]) -> Opti
     Some(arena.clone())
 }
 
-fn scan_dl(
+fn analyze_dl(
     arena: &mut TermArena,
     assertions: &[TermId],
     deadline: Option<Instant>,
 ) -> Option<DlScan> {
+    if past_deadline(deadline) {
+        return None;
+    }
     // Decide the mode from the declared sorts alone, and refuse mixed queries
     // and every non-arithmetic theory.
     let mode = numeric_mode(arena, assertions, deadline)?;
@@ -1042,15 +1045,6 @@ fn scan_dl(
         atoms.push(AtomKind::Diff { pos, neg });
     }
 
-    let zero_sort = match mode {
-        Mode::Integer => Sort::Int,
-        Mode::Real => Sort::Real,
-    };
-    let zero = arena
-        .declare_internal(&fresh_zero_name(arena), zero_sort)
-        .ok()?;
-    state.symbols.insert(ZERO_VERTEX, zero);
-
     Some(DlScan {
         mode,
         atom_terms: state.atom_terms,
@@ -1063,26 +1057,35 @@ fn scan_dl(
     })
 }
 
-/// Cheap, purely structural check: does the whole query fit the
-/// difference-logic fragment [`scan_dl`] would accept, *before* any search
-/// runs? Exactly `try_check_qf_dl`'s own `None` — the "not-applicable"
-/// outcome `dispatch_difference_logic` records — reused rather than
-/// re-derived, so a caller cannot silently drift from what `dl-online`
-/// actually accepts.
-///
-/// [`crate::dpll_lia`]'s admission preflight uses this to decide whether its
-/// own bounded online-probe fallback is safe to attempt: measured
-/// (`docs/plan/archive/lanes/s2-followup-lia-probe.md`), `dl-online` declines a
-/// non-difference-logic query in single-digit milliseconds, so the caller's
-/// nominal budget is still intact; a genuine `QF_IDL`/`QF_RDL` query is
-/// difference-logic shaped by construction and `dl-online` (if it ran first)
-/// already spent up to its full reserved share (`dl_probe_budget`) trying —
-/// spending another bounded probe on top of that is how the dispatch overrun
-/// S2 fixed comes back. `deadline: None` because this call is already O(one
-/// linear scan of the assertions) with no simplex/search inside it, so it
-/// needs no separate time budget of its own.
-pub(crate) fn is_difference_logic_shape(arena: &mut TermArena, assertions: &[TermId]) -> bool {
-    scan_dl(arena, assertions, None).is_some()
+fn scan_dl(
+    arena: &mut TermArena,
+    assertions: &[TermId],
+    deadline: Option<Instant>,
+) -> Option<DlScan> {
+    let mut scan = analyze_dl(arena, assertions, deadline)?;
+    if past_deadline(deadline) {
+        return None;
+    }
+    let zero_sort = match scan.mode {
+        Mode::Integer => Sort::Int,
+        Mode::Real => Sort::Real,
+    };
+    let zero = arena.declare_internal(&fresh_zero_name(arena), zero_sort).ok()?;
+    scan.symbols.insert(ZERO_VERTEX, zero);
+    Some(scan)
+}
+
+/// Classifies the query with the same numeric and edge construction rules as
+/// the difference-logic solver. The caller uses its deadline to distinguish a
+/// missed shape match from exhausted time. Only the solver installs the zero
+/// symbol used for model construction. Numeric equality expansion can still
+/// intern comparison terms during analysis.
+pub(crate) fn is_difference_logic_shape(
+    arena: &mut TermArena,
+    assertions: &[TermId],
+    deadline: Option<Instant>,
+) -> bool {
+    analyze_dl(arena, assertions, deadline).is_some()
 }
 
 // ---------------------------------------------------------------------------
