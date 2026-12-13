@@ -1,0 +1,14 @@
+b2f2856fe0d8429d357d82a1d014f34da48d77cd
+c4b072d0850329cce713ab98c81c4026c7950c178d0d829193f37c3779dc2363  target/release/axeyum
+packed let binding: 188 arena nodes
+(declare-const p Bool)(declare-const q Bool)(declare-const v Bool)(declare-const s (Seq Bool))(assert (let ((t (seq.unit p))) (let ((r (seq.replace t (seq.unit q) (seq.unit v)))) (= r t))))(check-sat)
+direct comparison: 95 arena nodes
+(declare-const p Bool)(declare-const q Bool)(declare-const v Bool)(declare-const s (Seq Bool))(assert (let ((t (seq.unit p))) (= (seq.replace t (seq.unit q) (seq.unit v)) t)))(check-sat)
+9f442fe2ed508c24ccfb87789784c265f26d188c19b72ce99494d4563c10d7f0  corpus/regression/cvc5/qf_slia/cvc5__cli__regress0__seq__seq-ex5.smt2
+sat
+/tmp/axe-seq-replace-solver-verified:test original_sequence_replacement_comparison_replays_on_decoded_elements ... ok
+/tmp/axe-seq-replace-solver-verified:test result: ok. 114 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 26.64s
+/tmp/axe-seq-replace-solver-verified:test result: ok. 54 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.34s
+/tmp/axe-seq-replace-parser-verified:test seq_replace_grow_over_cap_declines ... ok
+/tmp/axe-seq-replace-parser-verified:test seq_relations_match_concrete_sequences ... ok
+/tmp/axe-seq-replace-parser-verified:test result: ok. 283 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.69s

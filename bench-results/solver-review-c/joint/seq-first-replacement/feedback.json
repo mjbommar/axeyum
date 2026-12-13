@@ -1,0 +1,155 @@
+{
+  "counts": {
+    "always_replayed_sat": 58,
+    "always_source_word_replayed_sat": 7,
+    "attempt_sequence_changed": 2,
+    "decision_gained": 1,
+    "duplicate_input": 1,
+    "evidence_changed": 1,
+    "nested_decisions": 1,
+    "reason_changed": 1,
+    "stable_single_route_replay": 56
+  },
+  "distinct_inputs": 220,
+  "exceptions": [
+    {
+      "classes": [
+        "sat-flat-passed"
+      ],
+      "final_routes": [
+        "qf-bv"
+      ],
+      "flags": [
+        "duplicate_input"
+      ],
+      "paths": [
+        "corpus/regression/cvc5/qf_s/cvc5__cli__regress0__strings__escchar.smt2",
+        "corpus/regression/cvc5/qf_s/cvc5__cli__regress0__strings__escchar_25.smt2"
+      ],
+      "sha256": "08ab2a3b94ee300c66804b40cb9f572f1009acd38c25b336ed8c79ea965c070d",
+      "unknown_kinds": [],
+      "verdicts_by_run": [
+        [
+          "sat"
+        ],
+        [
+          "sat"
+        ]
+      ]
+    },
+    {
+      "classes": [
+        "sat-flat-passed"
+      ],
+      "final_routes": [
+        "q:skolem-qf"
+      ],
+      "flags": [
+        "nested_decisions"
+      ],
+      "paths": [
+        "corpus/regression/uflia_induction/unguarded_int_nonneg.smt2"
+      ],
+      "sha256": "2e07e7fb6fe1c2d5cf14d2530ce5123ce9d5f0dd37cd2f58ed7b91198945ac2b",
+      "unknown_kinds": [],
+      "verdicts_by_run": [
+        [
+          "sat"
+        ],
+        [
+          "sat"
+        ]
+      ]
+    },
+    {
+      "classes": [
+        "unknown"
+      ],
+      "final_routes": [],
+      "flags": [
+        "attempt_sequence_changed",
+        "reason_changed"
+      ],
+      "paths": [
+        "corpus/regression/uflia_induction/unguarded_recurrence_nonneg.smt2"
+      ],
+      "sha256": "8d4c74bf7eb430556d7e388cab91ea8c8d1ce94c57eb342b4fed78181c8592e6",
+      "unknown_kinds": [
+        "Incomplete",
+        "Timeout"
+      ],
+      "verdicts_by_run": [
+        [
+          "unknown"
+        ],
+        [
+          "unknown"
+        ]
+      ]
+    },
+    {
+      "classes": [
+        "error",
+        "sat-flat-passed"
+      ],
+      "final_routes": [
+        "nia-bounded-blast"
+      ],
+      "flags": [
+        "attempt_sequence_changed",
+        "decision_gained",
+        "evidence_changed"
+      ],
+      "paths": [
+        "corpus/regression/cvc5/qf_slia/cvc5__cli__regress0__seq__seq-ex5.smt2"
+      ],
+      "sha256": "9f442fe2ed508c24ccfb87789784c265f26d188c19b72ce99494d4563c10d7f0",
+      "unknown_kinds": [],
+      "verdicts_by_run": [
+        [
+          "error"
+        ],
+        [
+          "sat"
+        ]
+      ]
+    }
+  ],
+  "human_preferences": 0,
+  "inputs": [
+    {
+      "archive": "regression-pairs.jsonl.gz",
+      "archive_sha256": "e7446383928639d7e9a227fe196d815786e5d7f802192ecb1d892448fe6eba8b",
+      "binary_sha256": "db4d8f8e279a4cbbe8ca6079222b89e7307ec85edb8102dbc2501e610522fff5",
+      "categories": {
+        "error": 40,
+        "sat-flat-passed": 59,
+        "sat-source-word-passed": 7,
+        "unknown": 15,
+        "unsat-unchecked": 100
+      },
+      "paths": 221,
+      "revision": "fe137cb0ca7536f884d664f99bfa12d7d94a0104",
+      "source_words": true,
+      "worker_policy": "axeyum-environment-cleared-v1"
+    },
+    {
+      "archive": "regression-pairs.jsonl.gz",
+      "archive_sha256": "7fffa1bd0dd2db74d3b8168d4d8775448a5b7928a8f86f16229988d90c8eb312",
+      "binary_sha256": "d62b16c097472ed83ac73082a7f2b1fdb9830d055540659fa424ec619c4a0504",
+      "categories": {
+        "error": 39,
+        "sat-flat-passed": 60,
+        "sat-source-word-passed": 7,
+        "unknown": 15,
+        "unsat-unchecked": 100
+      },
+      "paths": 221,
+      "revision": "b2f2856fe0d8429d357d82a1d014f34da48d77cd",
+      "source_words": true,
+      "worker_policy": "axeyum-environment-cleared-v1"
+    }
+  ],
+  "purpose": "inspected regression diagnostics",
+  "training_approved": false
+}

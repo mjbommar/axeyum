@@ -2426,3 +2426,39 @@ to the single control and supply no wall-time claim.
 [Paired observations](../../../bench-results/solver-review-c/joint/seq-concat-equality/regression-pairs.jsonl.gz)
 [Feedback audit](../../../bench-results/solver-review-c/joint/seq-concat-equality/feedback.json)
 [Controls](../../../bench-results/solver-review-c/joint/seq-concat-equality/controls.log)
+
+### First-replacement comparison without materializing the result
+
+At `b2f2856fe`, comparing a builtin `seq.replace` with its own source
+identifier uses containment and pattern equality. If the pattern
+occurs, the first replacement retains the same context around the
+match. Cancelling that context gives equality exactly when the pattern
+equals the replacement. A missing pattern leaves the text unchanged.
+The parser checks that both source references resolve to the same term
+and preserves the operand evaluation order. A let-bound test that needs
+the entire replacement value still declines if its packed result would
+exceed the cap.
+[cvc5 sequence semantics](https://cvc5.github.io/docs/cvc5-1.4.2/theories/sequences.html#semantics)
+
+The original `seq-ex5` changed from a parser refusal to SAT. Its test
+checks flat model replay and independently finds the first matching
+integer and splices the decoded replacement into the decoded input.
+It verifies the source inequality and rejects a control that replaces
+the matched integer with itself. Both equality and distinctness passed
+343 concrete triples each, including empty and absent patterns. For
+one control using three symbolic Boolean units, the direct comparison
+used 95 arena nodes versus 188 when the result was materialized via a
+let binding. This measures parser arena size for that control.
+
+Across 221 matched paths and source hashes, this was the only
+result-category change and flat replay passed in all four observations.
+The comparison recorded 39 errors, 15 unknowns, 60 flat SAT replays,
+seven source-word SAT replays and 100 unchecked UNSAT verdicts.
+`unguarded_recurrence_nonneg` remained unknown, with one of four
+observations reporting timeout instead of incomplete at the three-second
+budget. No contradictory verdicts or replay failures were observed.
+The audit collected no human preferences. One packed-length refusal
+remains in the original diagnostic.
+[Paired observations](../../../bench-results/solver-review-c/joint/seq-first-replacement/regression-pairs.jsonl.gz)
+[Feedback audit](../../../bench-results/solver-review-c/joint/seq-first-replacement/feedback.json)
+[Controls](../../../bench-results/solver-review-c/joint/seq-first-replacement/controls.log)
