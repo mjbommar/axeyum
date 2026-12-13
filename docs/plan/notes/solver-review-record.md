@@ -98,7 +98,19 @@ in SAT search. This isolates the change for this input. The completed 200-file Q
 on those decisions was 0.9731. There were 14 and 13 overruns respectively,
 with no late decisions. The [paired output](../../../bench-results/solver-review-c/joint/small-array-source-replay/historical-qfbv-september-december.jsonl.gz)
 and [verifier output](../../../bench-results/solver-review-c/joint/small-array-source-replay/historical-qfbv-summary.txt)
-record the complete result. QF_SLIA is running and QF_LIA is queued.
+record the complete result.
+
+The completed 200-file QF_SLIA sweep returned 193 decisions in September
+and 194 in December, with no opposing verdicts. Both arms returned
+three decisions after the 24-second wall budget. Strict PAR-2 fell
+from 2.7796 to 2.5368 seconds, while joint-decision median wall time
+rose 1.94%. Median peak RSS rose from 19,822 to 21,680 KiB and the
+maximum fell from 856,540 to 799,900 KiB. The [paired output](../../../bench-results/solver-review-c/joint/small-array-source-replay/historical-qfslia-september-december.jsonl.gz)
+and [summary](../../../bench-results/solver-review-c/joint/small-array-source-replay/historical-qfslia-summary.txt)
+retain both arms. The only changed verdict is an [uncertified UNSAT](../../../bench-results/solver-review-c/joint/small-array-source-replay/historical-qfslia-uncertified-recovery.json)
+through the string gate on `str_replace_all62.smt2`. The input declares
+unknown and the source evidence run reports an unfaithful subject.
+Treat the verdict as an unresolved evidence gap. QF_LIA is now running.
 
 To verify the archived QF_BV receipt, extract the [corpus manifest](../../../bench-results/solver-review-c/joint/small-array-source-replay/historical-parity-corpus.json.gz)
 as `corpus-provenance.json` and the paired output as `outcomes.jsonl` in a

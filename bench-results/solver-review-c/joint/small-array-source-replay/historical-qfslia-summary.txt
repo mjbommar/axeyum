@@ -1,0 +1,20 @@
+QF_SLIA outcome counts
+('december', 0, 'sat') 119
+('december', 0, 'unknown') 6
+('december', 0, 'unsat') 75
+('september', 0, 'sat') 119
+('september', 0, 'unknown') 7
+('september', 0, 'unsat') 74
+september strict 24-second PAR-2 (wall seconds): 2.7796
+september caller-wall overruns: 5 (3 late decisions)
+september peak RSS median/max (KiB): 19822.0/856540
+september total CPU seconds: 211.08
+december strict 24-second PAR-2 (wall seconds): 2.5368
+december caller-wall overruns: 5 (3 late decisions)
+december peak RSS median/max (KiB): 21680.0/799900
+december total CPU seconds: 208.90
+concordant clean decisions: 193
+median wall ratio on concordant decisions: 1.0194
+changed verdict slots: 1
+192 unknown unsat /nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230403-webapp/str-rep-all/str_replace_all62.smt2
+conflicts with source status tags: 0
