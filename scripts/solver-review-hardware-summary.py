@@ -19,14 +19,28 @@ def require(condition, reason):
         raise ValueError(reason)
 
 
-def observation(row, directory):
+def observation(row, trial_directory):
     proof_status = None
     elapsed_ms = None
     expected = None
     if row["artifact"] is not None:
-        artifact = directory / Path(row["artifact"]).parent.name / "bench.json"
-        instances = json.loads(artifact.read_text())["instances"]
-        instance, = instances
+        require(Path(row["artifact"]).parent.name == trial_directory.name, "wrong trial artifact")
+        raw = (trial_directory / "bench.json").read_bytes()
+        require(hashlib.sha256(raw).hexdigest() == row["artifact_sha256"], "artifact digest mismatch")
+        artifact = json.loads(raw)
+        config = artifact["config"]
+        proof = row["arm"] == PROOF
+        expected_config = {
+            "backend_kind": EAGER if proof else row["arm"],
+            "logic": "QF_BV", "jobs": 1, "timeout_ms": BUDGET_MS,
+            "node_budget": 200000, "cnf_variable_budget": 2000000, "cnf_clause_budget": 5000000,
+            "prove_unsat": proof, "certify_end_to_end_unsat": proof,
+            "end_to_end_deadline_ms": 10000 if proof else None,
+            "end_to_end_process_timeout_ms": 15000 if proof else None,
+        }
+        require(all(config[k] == v for k, v in expected_config.items())
+                and config["query_plan"]["mode"] == "full", "benchmark configuration mismatch")
+        instance, = artifact["instances"]
         require(Path(instance["file"]).name == Path(row["path"]).name, "benchmark subject mismatch")
         outcome = instance["outcome"]
         elapsed_ms = instance.get("cold_total_ms")
@@ -34,6 +48,7 @@ def observation(row, directory):
         proof_status = instance.get("end_to_end_unsat", {}).get("status")
         detail = instance.get("detail")
     else:
+        require(row["artifact_sha256"] is None, "missing artifact with recorded digest")
         outcome = "watchdog" if row["watchdog"] else "process-error"
         detail = None
     decided = (row["exit_code"] == 0 and outcome in VERDICTS
@@ -62,7 +77,8 @@ def summarize(directory, membership=MEMBERSHIP):
                 and [r["trial"] for r in block] == list(range(5))
                 and all(all(r[k] == v for k, v in member.items()) for r in block),
                 f"bad trial block for {member['path']}")
-        controls = [observation(r, directory) for r in block]
+        controls = [observation(r, directory / f"{index:02d}-{trial}")
+                    for trial, r in enumerate(block)]
         timings, proof = controls[:4], controls[4]
         verdicts = {r["outcome"] for r in controls if r["outcome"] in VERDICTS}
         independent_unsat = proof["proof_status"] == "certified" and proof["exit_code"] == 0
@@ -97,8 +113,15 @@ def summarize(directory, membership=MEMBERSHIP):
                 for arm in (EAGER, LAZY)
             },
         }
+    alarms = sum(case["alarm"] for case in cases)
+    passes_comparison = not alarms and all(
+        not group["verified_losses"]
+        and group["arms"][LAZY]["mean_par2_ms"] < group["arms"][EAGER]["mean_par2_ms"]
+        for group in groups.values()
+    )
     return dict(revision=rows[0]["revision"], binary_sha256=rows[0]["binary_sha256"],
-                host=rows[0]["host"], human_preferences=0, groups=groups, cases=cases)
+                host=rows[0]["host"], alarms=alarms, passes_comparison=passes_comparison,
+                human_preferences=0, training_approved=False, groups=groups, cases=cases)
 
 
 if __name__ == "__main__":
@@ -106,4 +129,6 @@ if __name__ == "__main__":
     parser.add_argument("directory", type=Path)
     parser.add_argument("--membership", type=Path, default=MEMBERSHIP)
     args = parser.parse_args()
-    print(json.dumps(summarize(args.directory, args.membership), indent=2))
+    result = summarize(args.directory, args.membership)
+    print(json.dumps(result, indent=2))
+    raise SystemExit(int(bool(result["alarms"])))

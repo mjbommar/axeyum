@@ -56,7 +56,8 @@ def run(binary, source, arm, out, env):
     watchdog = b"timeout: sending signal KILL" in (out / "stderr.log").read_bytes()
     return dict(arm=arm, command=wrapped, exit_code=status.returncode, watchdog=watchdog,
                 wall_ns=elapsed, peak_rss_kib=counts[-1] if counts else None,
-                artifact=str(artifact) if artifact.is_file() else None)
+                artifact=str(artifact) if artifact.is_file() else None,
+                artifact_sha256=digest(artifact) if artifact.is_file() else None)
 
 
 def main():

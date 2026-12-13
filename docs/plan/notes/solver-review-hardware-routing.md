@@ -61,7 +61,11 @@ status for each cold process.
 Audit the complete trial matrix with
 `python3 scripts/solver-review-hardware-summary.py OUTPUT_DIRECTORY`.
 The summary recomputes PAR-2 and independently tracks proof coverage,
-late results, replay failures and contradictions.
+late results, replay failures and contradictions. It verifies each
+artifact digest and checks the benchmark configuration against the
+registered limits. The command emits the summary and exits nonzero
+on a correctness alarm. A release control rejected a modified artifact,
+a conflicting verdict, and a changed node budget.
 
 The locked release CLI passed six preflight invocations on two new
 4-bit controls outside the cohort. Both solve arms replayed the SAT
