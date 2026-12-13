@@ -181,5 +181,9 @@
       "source_status": "unknown",
       "index": 23
     }
-  ]
+  ],
+  "binary_sha256": {
+    "baseline": "41556ac90632d48448bbbb3c37614cfc0dfa3e715b63a055375d2ee9cc0b65ac",
+    "diagnostic": "5bc5580cfb23be413e3f8e52f1ec441d59a9e22117e8e9cec2192736dcc59e79"
+  }
 }
