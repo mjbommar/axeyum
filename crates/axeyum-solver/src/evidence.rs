@@ -2787,6 +2787,7 @@ fn produce_arith_dpll_evidence(
     arena: &mut TermArena,
     assertions: &[TermId],
     config: &SolverConfig,
+    deadline: Option<Instant>,
 ) -> Result<Option<EvidenceReport>, SolverError> {
     if !contains_arithmetic_content(arena, assertions) {
         return Ok(None);
@@ -2803,7 +2804,10 @@ fn produce_arith_dpll_evidence(
         cnf_clause_budget: config.cnf_clause_budget,
         prove_unsat: true,
     };
-    match certify_arith_dpll_unsat(arena, assertions, config) {
+    let Some(remaining) = crate::auto::config_with_remaining_timeout(config, deadline) else {
+        return Ok(None);
+    };
+    match certify_arith_dpll_unsat(arena, assertions, &remaining) {
         Ok(ArithDpllOutcome::Sat(model)) => Ok(Some(EvidenceReport {
             evidence: Evidence::Sat(model),
             provenance,
@@ -4165,7 +4169,8 @@ fn produce_evidence_with_deadline(
             trusted_steps: trust_steps(&[(TrustId::Farkas, true)]),
         });
     }
-    if let Some(report) = produce_arith_dpll_evidence(arena, assertions, config)? {
+    if let Some(report) = produce_arith_dpll_evidence(arena, assertions, config, evidence_deadline)?
+    {
         return Ok(report);
     }
     // ADR-1704, the dispatcher half. Four theory routes now run the native
@@ -4180,7 +4185,15 @@ fn produce_evidence_with_deadline(
     // search abandons the recording and reports no artifact rather than the
     // machine giving up. Abandoning is output-only and never moves a verdict.
     crate::native_cdclt::reset_theory_refutation_channel();
-    let decided = crate::native_cdclt::with_artifact_recording(|| solve(arena, assertions, config));
+    let decided = match crate::auto::config_with_remaining_timeout(config, evidence_deadline) {
+        Some(remaining) => {
+            crate::native_cdclt::with_artifact_recording(|| solve(arena, assertions, &remaining))
+        }
+        None => Ok(CheckResult::Unknown(UnknownReason::new(
+            UnknownKind::Timeout,
+            "evidence deadline expired before automatic solve",
+        ))),
+    };
     let (evidence, trusted_steps) = match decided? {
         CheckResult::Sat(model) => (Evidence::Sat(model), Vec::new()),
         CheckResult::Unsat => {
@@ -5965,6 +5978,29 @@ mod tests {
             backward[1].certified,
             "this query is unsat with a RUP-only proof, so it must certify"
         );
+    }
+
+    #[test]
+    fn expired_evidence_budget_does_not_restart_automatic_search() {
+        let source =
+            include_str!("../../../corpus/regression/uflia_induction/guarded_sum_gauss.smt2");
+        let mut script = axeyum_smtlib::parse_script(source).unwrap();
+        let assertions = crate::smtlib::smtlib_query_assertions(&script).unwrap();
+        let config = SolverConfig::default().with_timeout(Duration::from_secs(3));
+        let report = produce_evidence_with_deadline(
+            &mut script.arena,
+            &assertions,
+            &config,
+            Instant::now().checked_sub(Duration::from_secs(1)),
+        )
+        .unwrap();
+        assert!(matches!(
+            report.evidence,
+            Evidence::Unknown(reason)
+                if reason.kind == UnknownKind::Timeout
+                && reason.detail == "evidence deadline expired before automatic solve"
+        ));
+        assert_eq!(report.provenance.timeout, config.timeout);
     }
 
     /// A checking-stage deadline that has already expired before checking even

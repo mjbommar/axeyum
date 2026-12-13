@@ -1202,3 +1202,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [8482](adr-8482-check-round-to-integral-idempotence-at-source.md) | Check round-to-integral idempotence directly in FP source | proposed |
 | [8483](adr-8483-check-exact-fp-cancellation-at-source.md) | Check the sign of exact FP cancellation directly in source | proposed |
 | [8484](adr-8484-replay-positive-products-in-induction-obligations.md) | Replay positive products in induction obligations | proposed |
+| [8485](adr-8485-share-the-evidence-fallback-deadline.md) | Share the deadline with evidence fallback search | proposed |

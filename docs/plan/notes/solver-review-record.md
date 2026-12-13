@@ -3911,3 +3911,20 @@ the arithmetic refutation. The original factorial source now
 passes retained and fresh induction replay, and a changed
 recurrence is rejected. The existing parity and swapped-proof
 controls still pass.
+
+[ADR-8485](../../research/09-decisions/adr-8485-share-the-evidence-fallback-deadline.md)
+closes a timeout reset in the generic evidence path. The arithmetic
+DPLL probe and automatic fallback now receive the remaining time on
+the evidence deadline. The expired-deadline Gauss control returns
+timeout before automatic search and preserves the requested budget
+in provenance. All 36 evidence unit tests and strict solver Clippy
+pass.
+
+The [release controls](../../../bench-results/solver-review-c/joint/small-array-source-replay/gauss-evidence-deadline-pairs.tsv)
+repeat Gauss in before/after/after/before order for each reserve.
+All eight results are unknown. Report production takes 3.009–3.017
+seconds before and 3.004–3.099 seconds after. The measurements show
+cooperative overshoot in the current solver and establish no latency
+gain for this fixture. The factorial certificate verifies in retained
+and fresh release replay, rejects the changed query, and takes about
+10 ms to produce after the deadline fix.

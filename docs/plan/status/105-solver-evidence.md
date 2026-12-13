@@ -2,6 +2,8 @@
 
 <!-- plan-section: lane-status -->
 
+The arithmetic probe and automatic evidence fallback now share the original deadline. Gauss remains unknown with up to 99 ms of overshoot in the paired release control. Factorial-bound release replay verifies independently in both modes.
+
 The induction reserve diagnostic changes one verdict across the 12 fixtures. Factorial-bound reaches induction in both reserve arms. A deterministic ground product relaxation now enables retained and fresh certificate replay on the original source under the default report configuration. Gauss remains unknown and its reserve-arm evidence runs overrun the report deadline.
 
 The 12 remaining single-query errors match ten unsupported, one syntax and one term-sort result in the typed input scan. All 17 unknowns remained unknown in four trials each at 10 seconds. Three still time out and 14 report incompleteness.

@@ -1,0 +1,12 @@
+before_sha256	5368483078eb6ccda8eef0011886baec059feb8066e97a5ed6429e505dc612ae
+after_sha256	0b3f2980da7325061073287bfe5289c8cc3c468827285daeafd16d02d9608585
+4	before	unknown	unscanned	3016712457	0	2854	Ok(NothingToCheck(Undecided))	Ok(NothingToCheck(Undecided))	Ok(NothingToCheck(Undecided))	[]
+4	after	unknown	unscanned	3004017332	0	3130	Ok(NothingToCheck(Undecided))	Ok(NothingToCheck(Undecided))	Ok(NothingToCheck(Undecided))	[]
+4	after	unknown	unscanned	3025215400	0	3100	Ok(NothingToCheck(Undecided))	Ok(NothingToCheck(Undecided))	Ok(NothingToCheck(Undecided))	[]
+4	before	unknown	unscanned	3013827404	0	3078	Ok(NothingToCheck(Undecided))	Ok(NothingToCheck(Undecided))	Ok(NothingToCheck(Undecided))	[]
+1	before	unknown	unscanned	3009116077	0	3328	Ok(NothingToCheck(Undecided))	Ok(NothingToCheck(Undecided))	Ok(NothingToCheck(Undecided))	[]
+1	after	unknown	unscanned	3099037368	0	2725	Ok(NothingToCheck(Undecided))	Ok(NothingToCheck(Undecided))	Ok(NothingToCheck(Undecided))	[]
+1	after	unknown	unscanned	3012494798	0	2530	Ok(NothingToCheck(Undecided))	Ok(NothingToCheck(Undecided))	Ok(NothingToCheck(Undecided))	[]
+1	before	unknown	unscanned	3015067002	0	3213	Ok(NothingToCheck(Undecided))	Ok(NothingToCheck(Undecided))	Ok(NothingToCheck(Undecided))	[]
+factorial-before	unsat-nat-induction	unscanned	12953340	0	9142882	Ok(Verified)	Ok(Verified)	Ok(Failed)	[]
+factorial-after	unsat-nat-induction	unscanned	10105231	0	8926496	Ok(Verified)	Ok(Verified)	Ok(Failed)	[]
