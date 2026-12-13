@@ -177,7 +177,7 @@ stack budget. A second scratch evaluator used an explicit stack
 and reused the same operator evaluation. It replayed all four models
 with the recursive cap still at 256, rejected a missing binding, and
 returned false when an impossible source assertion was added. Its
-scope excludes regular-expression membership. The result supports a
+scope excludes regular-expression membership. All 121 existing parser-library tests passed on the scratch patch. The result supports a
 bounded-stack replay design and leaves the shipped checker unchanged. The cap was tested on this selected cohort
 and remains outside the shipped policy.
 

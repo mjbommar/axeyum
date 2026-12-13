@@ -338,7 +338,12 @@
         "source_strings=2 source_ints=0 decoded=2 word_check=None",
         "concrete_source_replay=true raw_source_replay=Some(true)",
         "missing_binding=unsupported strengthened_source=false"
-      ]
+      ],
+      "parser_suite": {
+        "command": "CARGO_INCREMENTAL=0 cargo test --locked -j 2 -p axeyum-smtlib --lib",
+        "summary": "test result: ok. 121 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.83s",
+        "parser_patch_sha256": "b77b7631e236ea0b1fcc9fee125623024fd15bf52844532eb79587bc273f3b40"
+      }
     }
   }
 }
