@@ -200,7 +200,11 @@ also rejects the cap. The [paired traces](../../../bench-results/solver-review-c
 show one baseline UNSAT becoming unknown and a strict PAR-2 increase
 from 11.3036 to 11.5823 seconds. Eleven baseline watchdog trails omit
 the source attempt's terminal marker. Parser admission alone cannot
-establish an observed route entry in those executions.
+establish an observed route entry in those executions. A [debug-build watchdog repeat](../../../bench-results/solver-review-c/joint/small-array-source-replay/qfslia-source-route-entry-watchdog-panel.jsonl.gz)
+with the explicit entry marker used a three-second solver budget on
+those same eleven subjects. Every repeat hit the watchdog and retained
+the source-string entry event. The repeat verifies the marker on the
+interrupted path.
 
 The [catalog census](../../../bench-results/solver-review-c/joint/small-array-source-replay/smtlib-catalog-census.json)
 records the published table of 25 logic definitions and the separate
