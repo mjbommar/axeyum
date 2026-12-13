@@ -340,6 +340,8 @@ The published checkpoint's Wasm build exposed deadline type mismatches at the S-
 
 Contextual `seq.empty` now performs its pattern check inside the list arm, where Rust 1.88 supports it. The locked workspace check, all 446 SMT-LIB tests and one doctest pass on Rust 1.88. The focused peer-sort regression also passes on the local nightly toolchain. The regression covers both operand positions, local shadowing and an invalid same-width bit-vector comparison.
 
+The induction reserve diagnostic changes one verdict across the 12 fixtures. Factorial-bound reaches induction and refutes in both reserve arms, with proof replay still unavailable. Gauss remains unknown and its reserve-arm evidence runs overrun the report deadline.
+
 The 12 remaining single-query errors match ten unsupported, one syntax and one term-sort result in the typed input scan. All 17 unknowns remained unknown in four trials each at 10 seconds. Three still time out and 14 report incompleteness.
 
 The exact-cancellation release verifies all 110 retained and fresh UNSAT reports, rejects all changed-query controls and records zero uncertified trust steps in the 221-input population. The matched solve comparison found zero disagreements over 756 joint decisions. The feedback join records zero alarms and zero human preferences. The 60-second input rescan completed all 8,618 records and produced the 1,312-cell typed coverage matrix. Three single-query refusals were rerun through the session CLI, yielding four SAT and two UNSAT verdicts. Per-check active-query model and certificate replay passed for all six; the session proof export remains unsupported on the two BV checks.

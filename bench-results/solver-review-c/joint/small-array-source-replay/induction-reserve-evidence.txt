@@ -1,0 +1,13 @@
+9b1a2e7d49f8f41e37970b4bba4f19b6b613b98555e5b2f460cdbca63255fdc7
+corpus/regression/uflia_induction/guarded_product_factorial_bound.smt2 4
+unsat-uncertified	unscanned	3000307754	0	3106	Ok(NothingToCheck(UncertifiedUnsat))	Ok(NothingToCheck(UncertifiedUnsat))	Ok(NothingToCheck(UncertifiedUnsat))	[]
+exit=0
+corpus/regression/uflia_induction/guarded_product_factorial_bound.smt2 1
+unsat-uncertified	unscanned	3002807709	0	3295	Ok(NothingToCheck(UncertifiedUnsat))	Ok(NothingToCheck(UncertifiedUnsat))	Ok(NothingToCheck(UncertifiedUnsat))	[]
+exit=0
+corpus/regression/uflia_induction/guarded_sum_gauss.smt2 4
+unknown	unscanned	3436721874	0	2546	Ok(NothingToCheck(Undecided))	Ok(NothingToCheck(Undecided))	Ok(NothingToCheck(Undecided))	[]
+exit=0
+corpus/regression/uflia_induction/guarded_sum_gauss.smt2 1
+unknown	unscanned	4580815470	0	2814	Ok(NothingToCheck(Undecided))	Ok(NothingToCheck(Undecided))	Ok(NothingToCheck(Undecided))	[]
+exit=0

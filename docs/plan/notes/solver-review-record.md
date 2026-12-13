@@ -3879,3 +3879,23 @@ in its reason, and the factorial-bound case again spends the budget
 before induction. Factorial-bound overshot the 10-second budget by
 24–104 ms. This diagnostic covers the unknown subset and supplies
 no policy or training credit.
+
+The factorial-bound 10-second trace spends 9.443 seconds in
+e-matching before full MBQI and reaches the induction handoff with
+an expired deadline. The [3-second reserve comparison](../../../bench-results/solver-review-c/joint/small-array-source-replay/induction-reserve-pairs.jsonl.gz)
+uses the same release binary across all 12 induction regression
+scripts and three settings of the existing ADR-1970 control.
+Each setting has four trials per source. The only verdict change is
+factorial-bound, which goes from four unknowns to four induction
+UNSATs in each reserve arm. The quarter reserve decides in
+2.929–2.974 seconds, and the 1 ms e-matching ceiling in 1.089–1.117
+seconds. Gauss remains unknown with full MBQI consuming the time
+made available by the reserve. These are development fixtures.
+
+The [evidence controls](../../../bench-results/solver-review-c/joint/small-array-source-replay/induction-reserve-evidence.txt)
+classify factorial-bound as uncertified UNSAT in both reserve arms.
+On Gauss, both evidence calls return unknown after the 3-second
+budget, taking 3.437 and 4.581 seconds. The run leaves the default
+reserve policy in place. Factorial-bound needs independently
+checkable nonlinear step evidence. Gauss needs deadline attribution
+in the evidence path and access to its induction obligations.
