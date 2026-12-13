@@ -2,6 +2,8 @@
 
 <!-- plan-section: lane-status -->
 
+The instrumented release passes all 110 replay controls. In 66 pinned reports, 26 checked refutations persist and 15 solver timeouts are distinct from four incomplete results. Two pre-solve overruns are addressed. The BV/UF subject now returns uncertified UNSAT in 0.319 seconds, and the closed-universal subject returns unknown in 3.008 seconds.
+
 Evidence diagnostics now record the report's producer, typed unknown reason and fresh and changed-source replay times. The bare UNSAT fallback captures its native artifact before optional proofs can change the thread-local channel. Propositional grades use the remaining report budget and theory-dependent grades remain uncertified.
 
 The portable instance retry now declines when extraction inserts a ground assertion absent from its source anchor. On the pinned UF input, an ABBA repeat reduces median report production from 2.978 to 2.300 seconds. One of six candidate reports is unknown. The 110 release replay controls and 26 checked refutations in the pinned audit persist. The pinned audit records zero worker alarms. Four uncertified reports gain dispatch trust annotations.
@@ -109,6 +111,7 @@ The published `b9afe7998` release sweep and same-revision evidence join verify a
 The trust-ledger derivation test exposed a missing entry for the store-value array evidence route. The ledger now records checked array elimination for that route and partial coverage for the reduction overall. Both ledger suites pass and are named in the integration gate.
 
 <!-- plan-section: landed-changes -->
+| 2026-12-13 | Pre-solve proof budgets | Archive the instrumented audits and remove repeated symbol walks while enforcing two pre-solve deadlines. |
 | 2026-12-13 | Evidence dispatch attribution | Retain the dispatch artifact, budget its grade, and record solver failure reasons separately from worker exits and replay time. |
 | 2026-12-13 | Portable quantifier proof admission | Skip matching on an initial ground set that the source-bound instance certificate cannot replay. |
 | 2026-12-13 | Matched LRA evidence release | Retain all 221 solve records and 110 replay controls, and gate deadline plus BV/FP certification suites. |

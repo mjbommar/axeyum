@@ -3251,10 +3251,11 @@ fn closed_universal_counterexample_report(
     assertions: &[TermId],
     config: &SolverConfig,
     provenance: &Provenance,
+    deadline: Option<Instant>,
 ) -> Result<Option<EvidenceReport>, SolverError> {
     let Some(certificate) =
-        crate::quant_closed_counterexample_search::find_closed_universal_counterexample(
-            arena, assertions, config,
+        crate::quant_closed_counterexample_search::find_closed_universal_counterexample_within(
+            arena, assertions, config, deadline,
         )?
     else {
         return Ok(None);
@@ -3419,6 +3420,7 @@ fn direct_pre_solve_structural_report(
     arena: &mut TermArena,
     assertions: &[TermId],
     provenance: &Provenance,
+    deadline: Option<Instant>,
 ) -> Option<EvidenceReport> {
     if let Some(cert) = crate::term_identity::term_identity_refutation(arena, assertions) {
         return Some(EvidenceReport {
@@ -3511,7 +3513,7 @@ fn direct_pre_solve_structural_report(
             trusted_steps: Vec::new(),
         });
     }
-    if let Some(cert) = crate::bv_uf_local::bv_uf_local_refutation(arena, assertions) {
+    if let Some(cert) = crate::bv_uf_local::bv_uf_local_refutation_within(arena, assertions, deadline) {
         return Some(EvidenceReport {
             evidence: Evidence::UnsatBvUfLocal(cert),
             provenance: provenance.clone(),
@@ -4038,7 +4040,7 @@ fn produce_evidence_with_deadline(
         // front door now dispatches nonlinear real goals to NRA instead of
         // hard-erroring `Unsupported`).
         EvidenceRoute::PureReal => {
-            if let Some(report) = direct_pre_solve_structural_report(arena, assertions, &provenance)
+            if let Some(report) = direct_pre_solve_structural_report(arena, assertions, &provenance, evidence_deadline)
             {
                 return Ok(report);
             }
@@ -4125,7 +4127,7 @@ fn produce_evidence_with_deadline(
         return Ok(report);
     }
     if let Some(report) =
-        closed_universal_counterexample_report(arena, assertions, config, &provenance)?
+        closed_universal_counterexample_report(arena, assertions, config, &provenance, evidence_deadline)?
     {
         return Ok(report);
     }
@@ -4178,7 +4180,7 @@ fn produce_evidence_with_deadline(
             trusted_steps: Vec::new(),
         });
     }
-    if let Some(report) = direct_pre_solve_structural_report(arena, assertions, &provenance) {
+    if let Some(report) = direct_pre_solve_structural_report(arena, assertions, &provenance, evidence_deadline) {
         return Ok(report);
     }
     if let Some(report) = uflia_alethe_evidence_report(arena, assertions, &provenance) {
@@ -4314,7 +4316,7 @@ fn produce_evidence_with_deadline(
                 (Evidence::UnsatArithAletheProof(proof), steps)
             } else if let Some(finite) = finite_domain_enum_evidence(arena, assertions)? {
                 finite
-            } else if let Some(direct) = direct_structural_unsat_evidence(arena, assertions) {
+            } else if let Some(direct) = direct_structural_unsat_evidence(arena, assertions, evidence_deadline) {
                 direct
             } else if assertion_dag_within(arena, assertions, 256)
                 && let Some(report) =
@@ -5032,6 +5034,7 @@ fn small_pre_solve_array_axiom_refutation(
 fn direct_structural_unsat_evidence(
     arena: &TermArena,
     assertions: &[TermId],
+    deadline: Option<Instant>,
 ) -> Option<(Evidence, Vec<TrustStep>)> {
     if let Some(evidence) = quantified_structural_unsat_evidence(arena, assertions) {
         return Some((evidence, Vec::new()));
@@ -5061,7 +5064,7 @@ fn direct_structural_unsat_evidence(
     {
         return Some((Evidence::UnsatBvForallNonconstant(cert), Vec::new()));
     }
-    if let Some(cert) = crate::bv_uf_local::bv_uf_local_refutation(arena, assertions) {
+    if let Some(cert) = crate::bv_uf_local::bv_uf_local_refutation_within(arena, assertions, deadline) {
         return Some((Evidence::UnsatBvUfLocal(cert), Vec::new()));
     }
     if let Some(cert) = crate::set_cardinality::set_cardinality_refutation(arena, assertions) {

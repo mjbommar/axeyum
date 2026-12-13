@@ -1214,3 +1214,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [8494](adr-8494-bound-lra-certificate-refinement-and-decline-unsupported-quantifier-probes.md) | Bound LRA certificate refinement and decline unsupported quantifier probes | proposed |
 | [8495](adr-8495-skip-quantifier-instance-search-with-unbound-ground-assertions.md) | Skip quantifier instance search with unbound ground assertions | proposed |
 | [8496](adr-8496-bind-fallback-trust-and-timing-to-the-evidence-dispatch.md) | Bind fallback trust and timing to the evidence dispatch | proposed |
+| [8497](adr-8497-share-evidence-deadlines-in-two-pre-solve-probes.md) | Share evidence deadlines in two pre-solve probes | proposed |

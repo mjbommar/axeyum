@@ -4216,3 +4216,22 @@ the evidence producer and retain typed solver unknowns separately
 from worker timeout status, with fresh and changed-source replay
 times. Fresh evidence coverage and latency checks follow on the
 exact instrumented revision.
+
+The [instrumented pinned sweep](../../../bench-results/solver-review-c/joint/small-array-source-replay/evidence-attribution-pinned.jsonl.gz)
+at `1850be60f` preserves 26 checked refutations. It records 21
+uncertified UNSAT reports, 15 solver timeouts and four incomplete
+results, with all workers returning. The UF case again varies near
+the budget. Two uncertified reports gain checked propositional trust
+annotations. The [110 release reports](../../../bench-results/solver-review-c/joint/small-array-source-replay/evidence-attribution-release-unsat.jsonl.gz)
+preserve replay, proof kinds and trust records with no production
+overruns. The pinned run has 13 production overruns.
+
+Two larger overruns stop before automatic solve. The [stack samples](../../../bench-results/solver-review-c/joint/small-array-source-replay/presolve-deadline-stacks.log.gz)
+identify local BV/UF symbol scans and the closed-universal
+counterexample probe. [ADR-8497](../../research/09-decisions/adr-8497-share-evidence-deadlines-in-two-pre-solve-probes.md)
+reuses each premise's symbol set and gives both probes the report
+deadline. In the [targeted release repeat](../../../bench-results/solver-review-c/joint/small-array-source-replay/presolve-deadline-targeted.json),
+the BV/UF input moves from unknown at 6.632 seconds to uncertified
+UNSAT at 0.319 seconds. The closed-universal input remains unknown and
+returns in 3.008 seconds versus 9.047. No source proof or training
+label is claimed for these two outcomes.

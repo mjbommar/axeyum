@@ -8,6 +8,7 @@
 //! congruence closes the contradiction.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::time::Instant;
 
 use axeyum_ir::{Assignment, Op, Sort, SymbolId, TermArena, TermId, TermNode, Value, eval};
 
@@ -75,16 +76,31 @@ pub fn bv_uf_local_refutation(
     arena: &TermArena,
     assertions: &[TermId],
 ) -> Option<BvUfLocalRefutationCertificate> {
+    bv_uf_local_refutation_within(arena, assertions, None)
+}
+
+pub(crate) fn bv_uf_local_refutation_within(
+    arena: &TermArena,
+    assertions: &[TermId],
+    deadline: Option<Instant>,
+) -> Option<BvUfLocalRefutationCertificate> {
     let mut conjuncts = Vec::new();
     for &assertion in assertions {
+        if expired(deadline) {
+            return None;
+        }
         collect_top_conjuncts(arena, assertion, &mut conjuncts);
     }
 
-    let pure_assertions: Vec<TermId> = conjuncts
-        .iter()
-        .copied()
-        .filter(|&term| arena.sort_of(term) == Sort::Bool && is_pure_bool_bv_term(arena, term))
-        .collect();
+    let mut pure_assertions = Vec::new();
+    for &term in &conjuncts {
+        if expired(deadline) {
+            return None;
+        }
+        if arena.sort_of(term) == Sort::Bool && is_pure_bool_bv_term(arena, term) {
+            pure_assertions.push(term);
+        }
+    }
     if pure_assertions.is_empty() {
         return None;
     }
@@ -93,7 +109,7 @@ pub fn bv_uf_local_refutation(
     if bv_symbols.len() < 2 {
         return None;
     }
-    let derived_equalities = derive_local_equalities(arena, &pure_assertions, &bv_symbols)?;
+    let derived_equalities = derive_local_equalities(arena, &pure_assertions, &bv_symbols, deadline)?;
     if derived_equalities.is_empty() {
         return None;
     }
@@ -107,7 +123,7 @@ pub fn bv_uf_local_refutation(
     for equality in &derived_equalities {
         closure.union_terms(equality.lhs, equality.rhs);
     }
-    closure.close(arena);
+    closure.close(arena, deadline)?;
 
     for &conjunct in &conjuncts {
         let Some((lhs, rhs)) = match_disequality(arena, conjunct) else {
@@ -125,12 +141,15 @@ pub fn bv_uf_local_refutation(
         }
     }
 
-    for (lhs, rhs) in closure.equal_bv_symbol_pairs(arena, &bv_symbols) {
+    for (lhs, rhs) in closure.equal_bv_symbol_pairs(arena, &bv_symbols, deadline)? {
         for &conjunct in &pure_assertions {
+            if expired(deadline) {
+                return None;
+            }
             if !matches!(arena.node(conjunct), TermNode::App { op: Op::Eq, .. }) {
                 continue;
             }
-            let Some(cases) = assertion_refuted_by_local_equality(arena, conjunct, lhs, rhs) else {
+            let Some(cases) = assertion_refuted_by_local_equality(arena, conjunct, lhs, rhs, deadline) else {
                 continue;
             };
             return Some(BvUfLocalRefutationCertificate {
@@ -145,6 +164,10 @@ pub fn bv_uf_local_refutation(
     }
 
     None
+}
+
+fn expired(deadline: Option<Instant>) -> bool {
+    deadline.is_some_and(|limit| Instant::now() >= limit)
 }
 
 fn match_equality(arena: &TermArena, term: TermId) -> Option<(TermId, TermId)> {
@@ -195,10 +218,30 @@ fn derive_local_equalities(
     arena: &TermArena,
     pure_assertions: &[TermId],
     symbols: &[(SymbolId, TermId)],
+    deadline: Option<Instant>,
 ) -> Option<Vec<BvUfLocalDerivedEquality>> {
+    // A local premise has at most two distinct symbols. Compute that set
+    // once per assertion, then keep the original premise order for each pair.
+    let mut premises = Vec::new();
+    for &assertion in pure_assertions {
+        if expired(deadline) {
+            return None;
+        }
+        let symbols = symbols_in_term(arena, assertion);
+        let mut symbols = symbols.into_iter();
+        if let Some(first) = symbols.next() {
+            let second = symbols.next();
+            if symbols.next().is_none() {
+                premises.push((assertion, first, second));
+            }
+        }
+    }
     let mut out = Vec::new();
     for i in 0..symbols.len() {
         for j in (i + 1)..symbols.len() {
+            if expired(deadline) {
+                return None;
+            }
             let (left_symbol, left_term) = symbols[i];
             let (right_symbol, right_term) = symbols[j];
             let Sort::BitVec(left_width) = arena.sort_of(left_term) else {
@@ -211,15 +254,17 @@ fn derive_local_equalities(
             if total_bits > MAX_LOCAL_ENUM_BITS {
                 continue;
             }
-            let local: Vec<TermId> = pure_assertions
+            let local: Vec<TermId> = premises
                 .iter()
-                .copied()
-                .filter(|&assertion| {
-                    let assertion_symbols = symbols_in_term(arena, assertion);
-                    !assertion_symbols.is_empty()
-                        && assertion_symbols
-                            .iter()
-                            .all(|&s| s == left_symbol || s == right_symbol)
+                .filter_map(|&(term, first, second)| match second {
+                    None if first == left_symbol || first == right_symbol => Some(term),
+                    Some(second)
+                        if (first, second) == (left_symbol, right_symbol)
+                            || (first, second) == (right_symbol, left_symbol) =>
+                    {
+                        Some(term)
+                    }
+                    _ => None,
                 })
                 .collect();
             if local.is_empty() {
@@ -229,6 +274,9 @@ fn derive_local_equalities(
             let mut satisfying = 0_u64;
             let mut entails_equal = true;
             for case in 0..cases {
+                if case.is_multiple_of(256) && expired(deadline) {
+                    return None;
+                }
                 let mut assignment = Assignment::new();
                 let mask = bit_mask(left_width);
                 let left_value = u128::from(case) & mask;
@@ -273,6 +321,7 @@ fn assertion_refuted_by_local_equality(
     assertion: TermId,
     lhs: TermId,
     rhs: TermId,
+    deadline: Option<Instant>,
 ) -> Option<u64> {
     let mut symbols = symbols_in_term(arena, assertion);
     symbols.extend(symbols_in_term(arena, lhs));
@@ -299,6 +348,9 @@ fn assertion_refuted_by_local_equality(
     let cases = 1_u64.checked_shl(total_bits)?;
     let mut equality_satisfying = 0_u64;
     for case in 0..cases {
+        if case.is_multiple_of(256) && expired(deadline) {
+            return None;
+        }
         let assignment = decode_assignment(&symbol_terms, u128::from(case))?;
         if eval(arena, lhs, &assignment).ok()? != eval(arena, rhs, &assignment).ok()? {
             continue;
@@ -525,10 +577,14 @@ impl CongruenceClosure {
         &mut self,
         arena: &TermArena,
         symbols: &[(SymbolId, TermId)],
-    ) -> Vec<(TermId, TermId)> {
+        deadline: Option<Instant>,
+    ) -> Option<Vec<(TermId, TermId)>> {
         let mut out = Vec::new();
         for i in 0..symbols.len() {
             for j in (i + 1)..symbols.len() {
+                if expired(deadline) {
+                    return None;
+                }
                 let lhs = symbols[i].1;
                 let rhs = symbols[j].1;
                 if !matches!(arena.sort_of(lhs), Sort::BitVec(_))
@@ -541,10 +597,10 @@ impl CongruenceClosure {
                 }
             }
         }
-        out
+        Some(out)
     }
 
-    fn close(&mut self, arena: &TermArena) {
+    fn close(&mut self, arena: &TermArena, deadline: Option<Instant>) -> Option<()> {
         let apps: Vec<(TermId, Op, Box<[TermId]>)> = self
             .terms
             .iter()
@@ -556,7 +612,13 @@ impl CongruenceClosure {
         loop {
             let mut changed = false;
             for i in 0..apps.len() {
+                if expired(deadline) {
+                    return None;
+                }
                 for j in (i + 1)..apps.len() {
+                    if j.is_multiple_of(256) && expired(deadline) {
+                        return None;
+                    }
                     let (lhs, lhs_op, lhs_args) = &apps[i];
                     let (rhs, rhs_op, rhs_args) = &apps[j];
                     if lhs_op != rhs_op || lhs_args.len() != rhs_args.len() {
@@ -574,7 +636,7 @@ impl CongruenceClosure {
                 }
             }
             if !changed {
-                break;
+                return Some(());
             }
         }
     }
@@ -605,7 +667,7 @@ impl CongruenceClosure {
 mod tests {
     use axeyum_smtlib::parse_script;
 
-    use super::{BvUfLocalRefutationKind, bv_uf_local_refutation};
+    use super::{BvUfLocalRefutationKind, bv_uf_local_refutation, bv_uf_local_refutation_within};
 
     #[test]
     fn recognizes_qf_ufff_congruent_disequality_row() {
@@ -617,6 +679,16 @@ mod tests {
             .expect("local BV+UF refutes row");
         assert_eq!(cert.kind, BvUfLocalRefutationKind::CongruentDisequality);
         assert!(!cert.derived_equalities.is_empty());
+        let now = std::time::Instant::now();
+        assert!(bv_uf_local_refutation_within(&script.arena, &script.assertions, Some(now)).is_none());
+        assert_eq!(
+            bv_uf_local_refutation_within(
+                &script.arena,
+                &script.assertions,
+                now.checked_add(std::time::Duration::from_secs(2)),
+            ),
+            Some(cert)
+        );
     }
 
     #[test]

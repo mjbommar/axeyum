@@ -1,0 +1,61 @@
+{
+  "base_revision": "1850be60f27aa1cd553493ea36314b0cf36e01e9",
+  "solver_timeout_ms": 3000,
+  "candidate_binary_sha256": "48f01d8a5cbbe895128e62d0ab959047b5538d886ddea51ae7eeb222e7d26cbd",
+  "runs": [
+    {
+      "sha256": "01594a4117fb5f3ad750496bc097b65c51854c6839f788b820801bc0de8cbeeb",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/UFDTNIRA/20200306-Kanig/spark2014bench/P405-006__arithmetic_lemmas__test_arith.adb_121_7_precondition___00.smt2",
+      "baseline": {
+        "changed": "Ok(NothingToCheck(Undecided))",
+        "changed_ns": 3489,
+        "elapsed_ns": 9054510744,
+        "fragment": "unscanned",
+        "fresh": "Ok(NothingToCheck(Undecided))",
+        "fresh_ns": 356234,
+        "kind": "unknown",
+        "produce_ns": 9047009985,
+        "producer": "auto-solve",
+        "retained": "Ok(NothingToCheck(Undecided))",
+        "retained_ns": 31501,
+        "scan_ns": 0,
+        "status": "returned",
+        "trust": "[]",
+        "unknown_detail": "evidence deadline expired before automatic solve",
+        "unknown_kind": "timeout"
+      },
+      "candidate": {
+        "peak_rss_kib": 40880,
+        "wall_seconds": 3.01,
+        "report_tsv": "unknown\tunscanned\t3008294704\t0\t7226\tOk(NothingToCheck(Undecided))\tOk(NothingToCheck(Undecided))\tOk(NothingToCheck(Undecided))\t[]\t380927\t3662\tauto-solve\ttimeout\tevidence deadline expired before automatic solve"
+      }
+    },
+    {
+      "sha256": "0b74d8d8fa8c75a5623034202afe0fbb3d335195ae6a700113ecd7d2ea50acc0",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_UFBV/2018-Goel-hwbench/QF_UFBV_bv_bv_cache_coherence_three_ab_reg_max.smt2",
+      "baseline": {
+        "changed": "Ok(NothingToCheck(Undecided))",
+        "changed_ns": 8688,
+        "elapsed_ns": 6638933124,
+        "fragment": "unscanned",
+        "fresh": "Ok(NothingToCheck(Undecided))",
+        "fresh_ns": 2381813,
+        "kind": "unknown",
+        "produce_ns": 6632222270,
+        "producer": "auto-solve",
+        "retained": "Ok(NothingToCheck(Undecided))",
+        "retained_ns": 63751,
+        "scan_ns": 0,
+        "status": "returned",
+        "trust": "[]",
+        "unknown_detail": "evidence deadline expired before automatic solve",
+        "unknown_kind": "timeout"
+      },
+      "candidate": {
+        "peak_rss_kib": 20088,
+        "wall_seconds": 0.32,
+        "report_tsv": "unsat-uncertified\tunscanned\t318743477\t0\t62315\tOk(NothingToCheck(UncertifiedUnsat))\tOk(NothingToCheck(UncertifiedUnsat))\tOk(NothingToCheck(UncertifiedUnsat))\t[]\t1993522\t5605\tauto-solve\t\t"
+      }
+    }
+  ]
+}

@@ -123,6 +123,7 @@ measured after it are **not ledger entries** and are listed separately:
 | 2026-12-13 | Session source verdict | Reuse the exact active-prefix decision and check the proof and scope responses. |
 | 2026-12-13 | Sequence update semantics | Check an in-bounds singleton overwrite from source and retain satisfiable controls. |
 | 2026-12-13 | Sequence length spelling | Preserve declaration provenance and run the original sequence update and two controls. |
+| 2026-12-13 | Pre-solve proof budgets | Archive the instrumented audits and remove repeated symbol walks while enforcing two pre-solve deadlines. |
 | 2026-12-13 | Evidence dispatch attribution | Retain the dispatch artifact, budget its grade, and record solver failure reasons separately from worker exits and replay time. |
 | 2026-12-13 | Portable quantifier proof admission | Skip matching on an initial ground set that the source-bound instance certificate cannot replay. |
 | 2026-12-13 | Matched LRA evidence release | Retain all 221 solve records and 110 replay controls, and gate deadline plus BV/FP certification suites. |
@@ -343,6 +344,8 @@ The pure-BV set-cardinality lowering now preserves the source order when a liter
 The published checkpoint's Wasm build exposed deadline type mismatches at the S-expression reader, finite-array enumeration and natural induction. The reader now shares the parser's platform clock, and both solver routes use the existing solver clock alias. All 446 native parser tests and one doctest pass. The same Wasm binary passed 30,408 checks in both Node and Chromium, including both literal-first cardinality cases. See the [runtime receipt](docs/plan/evidence/wasm-2026-12-12/solver-clock-runtime-receipt.json).
 
 Contextual `seq.empty` now performs its pattern check inside the list arm, where Rust 1.88 supports it. The locked workspace check, all 446 SMT-LIB tests and one doctest pass on Rust 1.88. The focused peer-sort regression also passes on the local nightly toolchain. The regression covers both operand positions, local shadowing and an invalid same-width bit-vector comparison.
+
+The instrumented release passes all 110 replay controls. In 66 pinned reports, 26 checked refutations persist and 15 solver timeouts are distinct from four incomplete results. Two pre-solve overruns are addressed. The BV/UF subject now returns uncertified UNSAT in 0.319 seconds, and the closed-universal subject returns unknown in 3.008 seconds.
 
 Evidence diagnostics now record the report's producer, typed unknown reason and fresh and changed-source replay times. The bare UNSAT fallback captures its native artifact before optional proofs can change the thread-local channel. Propositional grades use the remaining report budget and theory-dependent grades remain uncertified.
 

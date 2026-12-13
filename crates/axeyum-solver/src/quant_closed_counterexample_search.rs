@@ -1,6 +1,7 @@
 //! Untrusted search for ADR-0100 closed-universal counterexamples.
 
 use std::collections::{HashMap, HashSet};
+use std::time::Instant;
 
 use axeyum_ir::{Op, Sort, SymbolId, TermArena, TermId, TermNode, well_founded_default};
 use axeyum_rewrite::replace_subterms;
@@ -19,7 +20,20 @@ pub(crate) fn find_closed_universal_counterexample(
     assertions: &[TermId],
     config: &SolverConfig,
 ) -> Result<Option<ClosedUniversalCounterexampleCertificate>, SolverError> {
+    let deadline = config.timeout.and_then(|timeout| Instant::now().checked_add(timeout));
+    find_closed_universal_counterexample_within(arena, assertions, config, deadline)
+}
+
+pub(crate) fn find_closed_universal_counterexample_within(
+    arena: &TermArena,
+    assertions: &[TermId],
+    config: &SolverConfig,
+    deadline: Option<Instant>,
+) -> Result<Option<ClosedUniversalCounterexampleCertificate>, SolverError> {
     for &assertion in assertions {
+        if deadline.is_some_and(|limit| Instant::now() >= limit) {
+            return Ok(None);
+        }
         let Some((binders, body)) = admitted_closed_universal(arena, assertion) else {
             continue;
         };
@@ -56,7 +70,10 @@ pub(crate) fn find_closed_universal_counterexample(
         let negated = search_arena
             .not(instance)
             .map_err(|error| SolverError::Backend(error.to_string()))?;
-        let result = match check_auto(&mut search_arena, &[negated], config) {
+        let Some(remaining) = crate::auto::config_with_remaining_timeout(config, deadline) else {
+            return Ok(None);
+        };
+        let result = match check_auto(&mut search_arena, &[negated], &remaining) {
             Ok(result) => result,
             Err(SolverError::Unsupported(_)) => continue,
             Err(error) => return Err(error),
