@@ -979,3 +979,11 @@ with a three-second parser limit, three-second solve setting and
 the original 8 GiB cap, the CLI emitted `unknown:Timeout` and exited
 zero. The process took 8.32 s and peaked at 6,260,128 KiB. Wall time
 includes corpus hashing, file reading and parser cleanup.
+
+The [streamed fingerprint repeat](../../../bench-results/solver-review-20261212/b/ingest-reader-deadline/streamed-benchmark.json)
+matched both hashes and the entire per-instance timeout record. The
+corpus hashing buffer is now fixed-size. Overall wall time was 7.34 s
+versus 8.32 s, while peak RSS was 6,329,024 KiB versus 6,260,128 KiB.
+These single observations do not establish a latency or peak-memory
+improvement for the full parser-dominated process. Fifty benchmark
+tests passed, including a forced multi-chunk hash equivalence control.
