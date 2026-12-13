@@ -3859,3 +3859,23 @@ query. The session's portable proof request returned unsupported for
 both checks.
 [Per-check replay](../../../bench-results/solver-review-c/joint/small-array-source-replay/session-active-check-replay.jsonl.gz) ·
 [Rendered model controls](../../../bench-results/solver-review-c/joint/small-array-source-replay/session-rendered-model-controls.jsonl.gz)
+
+The [single-query refusal join](../../../bench-results/solver-review-c/joint/small-array-source-replay/release-single-query-refusals.tsv)
+matches the 12 remaining errors by source digest to the typed input
+scan. Ten report unsupported input, one a syntax error and one a term
+sort error. The sort error is a nested sequence lowered into a
+bit-vector where `seq.unit` expects a Boolean element. Moving
+`:global-declarations` before `set-logic` on the syntax case removes
+its start-mode error and exposes the unsupported `real.pi` identifier.
+
+The [10-second diagnostic](../../../bench-results/solver-review-c/joint/small-array-source-replay/release-unknown-10s.jsonl.gz)
+reran all 17 unknown subjects from the 3-second release sweep with
+the same binary and source bytes. All 68 trials remained unknown.
+Nine subjects report incomplete string or sequence reasoning and
+five report incomplete quantifier reasoning. The recurrence case
+moved from timeout to incomplete. Three subjects still report
+timeout. The arithmetic case retains the pre-SAT admission refusal
+in its reason, and the factorial-bound case again spends the budget
+before induction. Factorial-bound overshot the 10-second budget by
+24–104 ms. This diagnostic covers the unknown subset and supplies
+no policy or training credit.
