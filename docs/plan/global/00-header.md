@@ -4,9 +4,11 @@
 for current project status, ordered work, blockers, and resume guidance. Read it
 first; a lane updates its own file under `docs/plan/status/`, never this one.
 
-- Last consolidated: **2026-10-05**, against `main` at `a38d5f5da`
-  (2026-09-17). All work has been paused since that commit; nothing is in
-  flight, and every lane file was archived the same day.
+- The October 2026 consolidation archived the August and September campaign
+  lanes against `main` at `a38d5f5da`.
+- Current work is tracked by the lane status blocks below. The solver review
+  coordinates lanes A, B and C through the [lane assignments](../notes/solver-review-lanes.md)
+  and [combined review record](../notes/solver-review-record.md).
 - Status vocabulary: `TODO` · `WIP` · `BLOCKED` · `DONE` · `PAUSED`.
 - History moved out of this file. The 770 lane files of the August–September
   campaigns are in [`docs/plan/archive/lanes/`](docs/plan/archive/README.md);
