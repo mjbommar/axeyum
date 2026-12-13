@@ -3064,3 +3064,12 @@ paired observations with fixed ABBA order and concurrent workers.
 They do not establish causal recorder overhead. Keep the decider,
 costliest completed segment and unassigned interval as distinct
 fields for feedback and optimization.
+
+The dispatcher now reuses its lifted-term feature scan to decline
+`dl-online` before its second DAG walk when neither Int nor Real occurs.
+The difference-logic admission walk requires at least one such term
+even for a purely propositional skeleton. The existing decline event
+is preserved. Its elapsed value is a recording interval that can include
+preceding feature work, so compare the direct DL entry counter separately
+from the trace timing. Mixed and arithmetic queries still use the
+existing admission, solving and evidence routes.

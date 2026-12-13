@@ -8186,8 +8186,16 @@ fn check_auto_dispatch_inner(
             Err(other) => return Err(DispatchError::at(DispatchRoute::DatatypeNative, other)),
         }
     }
-    if let Some(result) = dispatch_difference_logic(arena, assertions, ladder_config!(), rec) {
-        return Ok(result);
+    // The existing feature walk covers every term visited by numeric_mode.
+    // A query without either numeric sort cannot enter the difference solver.
+    if features.has_int || features.has_real {
+        if let Some(result) = dispatch_difference_logic(arena, assertions, ladder_config!(), rec) {
+            return Ok(result);
+        }
+    } else {
+        with_recorder(rec, |t| {
+            t.record_declined("dl-online", DeclineReason::NotApplicable);
+        });
     }
     if features.has_real && features.has_int {
         // Combined linear arithmetic (QF_LIRA): the lazy-SMT loop theory-checks

@@ -28,6 +28,20 @@ fn check(arena: &mut TermArena, assertions: &[TermId]) -> Option<CheckResult> {
 }
 
 #[test]
+fn dispatcher_declines_the_difference_probe_for_pure_bit_vectors() {
+    let mut arena = TermArena::new();
+    let symbol = arena.declare("bv_only", Sort::BitVec(8)).unwrap();
+    let value = arena.var(symbol);
+    let zero = arena.bv_const(8, 0).unwrap();
+    let assertion = arena.eq(value, zero).unwrap();
+
+    let _stats = DlOnlineStatsGuard::enable();
+    let result = crate::check_auto(&mut arena, &[assertion], &config()).unwrap();
+    assert!(matches!(result, CheckResult::Sat(_)));
+    assert_eq!(last_dl_online_stats(), (Duration::ZERO, 0));
+}
+
+#[test]
 fn zero_budget_expires_before_the_difference_logic_front_end() {
     let mut arena = TermArena::new();
     let x = int(&mut arena, "deadline_x");
