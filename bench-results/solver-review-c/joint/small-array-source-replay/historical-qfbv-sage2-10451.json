@@ -1,0 +1,61 @@
+{
+  "logic": "QF_BV",
+  "scope": "single recovered decision from in-progress sweep",
+  "list_sha256": "6f873e15b19160eca0f006a233f5341928028a76ba04b5a1e65ff0a1a9451d4a",
+  "source": {
+    "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_BV/Sage2/bench_10451.smt2",
+    "sha256": "7487d89ccbd967315fa264dcc54c7d374fe5b8e905588a5639b2bcbbf8d37e54",
+    "bytes": 390060,
+    "status_tags": [
+      "sat"
+    ]
+  },
+  "toolchain": [
+    "rustc 1.97.0-nightly (f53b654a8 2026-04-30)",
+    "binary: rustc",
+    "commit-hash: f53b654a8882fd5fc036c4ca7a4ff41ce32497a6",
+    "commit-date: 2026-04-30",
+    "host: x86_64-unknown-linux-gnu",
+    "release: 1.97.0-nightly",
+    "LLVM version: 22.1.4"
+  ],
+  "solver_timeout_ms": 24000,
+  "outer_watchdog_seconds": 29,
+  "address_space_gib": 8,
+  "observations": {
+    "september": {
+      "index": 28,
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_BV/Sage2/bench_10451.smt2",
+      "sha256": "7487d89ccbd967315fa264dcc54c7d374fe5b8e905588a5639b2bcbbf8d37e54",
+      "arm": "september",
+      "revision": "c1d6db6fe8605c869492336e97e38964573e3e97",
+      "binary_sha256": "7ca2bf6eb4e404a61b890a3056da0862e6caceecac135b7ffdd8facee28c2b64",
+      "elapsed_ns": 24875021378,
+      "exit": 0,
+      "verdict": "unknown",
+      "stdout": "unknown\n",
+      "stderr": ""
+    },
+    "december": {
+      "index": 28,
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_BV/Sage2/bench_10451.smt2",
+      "sha256": "7487d89ccbd967315fa264dcc54c7d374fe5b8e905588a5639b2bcbbf8d37e54",
+      "arm": "december",
+      "revision": "78818f436ccc527979273094e33d3d07b72c79c9",
+      "binary_sha256": "41556ac90632d48448bbbb3c37614cfc0dfa3e715b63a055375d2ee9cc0b65ac",
+      "elapsed_ns": 7537876688,
+      "exit": 0,
+      "verdict": "sat",
+      "stdout": "sat\n",
+      "stderr": ""
+    }
+  },
+  "december_evidence": {
+    "option": "--evidence",
+    "outer_watchdog_seconds": 40,
+    "stdout": [
+      "; evidence kind=sat-model certified=1 trusted=0 recheck=na arena=ok ms=5383",
+      "sat"
+    ]
+  }
+}

@@ -81,6 +81,13 @@ count above the file inventory.
 
 ### SMT-LIB catalog and input coverage
 
+The [first recovered QF_BV decision](../../../bench-results/solver-review-c/joint/small-array-source-replay/historical-qfbv-sage2-10451.json)
+compares the September and December release binaries on identical
+`Sage2/bench_10451.smt2` input bytes. September returned unknown in
+24.88 seconds and December returned SAT in 7.54 seconds. A separate
+December evidence run replayed the model against a fresh source parse.
+This is a single-input observation from the ongoing historical sweep.
+
 The [catalog census](../../../bench-results/solver-review-c/joint/small-array-source-replay/smtlib-catalog-census.json)
 records the published table of 25 logic definitions and the separate
 index of nine theories. The language page lists SMT-LIB 2.7 releases.
