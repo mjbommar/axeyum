@@ -2295,3 +2295,37 @@ reviewing symbolic patterns. For syntax extensions such as the unresolved
 `-1` atom, first check dialect and symbol binding rules. Keep this census as
 diagnostic telemetry and require source replay or checked proof before
 crediting a newly admitted answer.
+
+### Sequence access capacity under concatenation
+
+The original `proj-issue733-mbqi-w` applies `seq.at` twice and reverses one
+result. The two values formerly reserved eight Boolean slots each, so their
+concatenation exceeded the eight-slot packed ceiling. At `dabe5580b`, the
+parser uses those operands' proven capacity of one when the ordinary packed
+layouts would exceed the ceiling. Reversal of a value known to contain at
+most one element is an identity. The existing layout survives for other
+consumers such as declared aliases. The two-slot result needs four packed
+bits, including its length. The allocation cap stays in force.
+
+The original moved from a parse refusal to `unknown` with kind
+`Incomplete`. In the source theory, a sequence containing at least
+9,510,905 elements makes the indexed subsequence a singleton and its doubled
+concatenation a different sequence. The packing cannot contain such a
+witness. The solver correctly withheld UNSAT when the separate unbounded
+length abstraction did not confirm bounded exhaustion. A control replacing
+both indices with zero returned SAT. Concrete parser replay checks element
+order and the case where the second position is outside the sequence.
+The source operator returns a singleton or empty sequence.
+[cvc5 sequence access reference](https://cvc5.github.io/docs/cvc5-1.2.1/api/java/io/github/cvc5/Kind.html#SEQ_AT)
+
+The release ABBA diagnostic preserved all 221 paths and source hashes.
+The only category change was the original source above, in all four
+observations. The resulting counts are 42 errors, 15 unknowns, 57 flat SAT
+replays, seven source-word SAT replays and 100 unchecked UNSAT verdicts.
+The feedback audit detected no contradiction or replay failure and recorded
+no human preference. This increment makes one capacity refusal a structured
+unknown. It supplies no measured wall-time speedup or additional source
+verdict. The four other packed-length refusals remain open.
+[Paired observations](../../../bench-results/solver-review-c/joint/seq-at-concat/regression-pairs.jsonl.gz)
+[Feedback audit](../../../bench-results/solver-review-c/joint/seq-at-concat/feedback.json)
+[CLI and test controls](../../../bench-results/solver-review-c/joint/seq-at-concat/controls.log)

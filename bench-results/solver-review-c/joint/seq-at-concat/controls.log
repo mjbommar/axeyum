@@ -1,0 +1,15 @@
+dabe5580bf7882fb6c1bb71642b36f3486756121
+cff5a3b964c7bd34146753cdee2fcdd14a3cc9c4fd2311c3db67cc9552afa0e6  target/release/axeyum
+b3ce8605435403b0bab5f5f1717e8a24441a8df2a081a0ff66524e0276a69383  corpus/regression/cvc5/seq/cvc5__cli__regress1__seq__proj-issue733-mbqi-w.smt2
+Original source
+unsupported
+; set-option: `:mbqi-enum` is not honored by this solver
+unknown
+Control: replace both indices with zero
+unsupported
+; set-option: `:mbqi-enum` is not honored by this solver
+sat
+/tmp/axe-seq-at-solver-verified:test packed_sequence_at_concat_does_not_prove_unbounded_unsat ... ok
+/tmp/axe-seq-at-solver-verified:test result: ok. 110 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.85s
+/tmp/axe-seq-at-solver-verified:test result: ok. 54 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.68s
+/tmp/axe-seq-at-parser-verified:test result: ok. 281 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
