@@ -762,11 +762,11 @@ fn solve_capped(mut instance: Instance, config: SolverConfig, budget: Duration) 
     let (outcome, solve_ms) = run_solver_worker(budget, move || {
         check_auto(&mut instance.arena, &instance.assertions, &config)
     });
-    classify(&outcome, expect_sat, solve_ms)
+    classify(outcome.as_ref(), expect_sat, solve_ms)
 }
 
 fn classify(
-    outcome: &Option<Result<CheckResult, SolverError>>,
+    outcome: Option<&Result<CheckResult, SolverError>>,
     expect_sat: bool,
     solve_ms: f64,
 ) -> Solved {

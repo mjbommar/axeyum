@@ -1934,3 +1934,18 @@ single-attempt latency or throughput evidence. Preserve both limitations
 when using the curves as diagnostic feedback. The sweep contains no human
 preference signals. See the
 [raw runs, curves and controls](../../../bench-results/solver-review-c/joint/progress-frontier-deadlines.json.gz).
+
+### Quantified certificate controls in the solver gate
+
+The native full-feature audit executed 74 tests across 13 formerly
+ungated evidence suites. All passed, with three release-only Lean
+reconstruction stress tests ignored. The push hook now executes 65
+tests in twelve native suites covering arithmetic witnesses, affine
+growth, BV instance certificates, vacuous and negated existentials,
+nested XOR, equality partitions, residues and UFLIA. The suite census
+reports 77 of 358 named targets with 280 unreviewed entries. The nine
+paired-existential tests ran separately in 28.95 s. Their corpus-scale
+reconstruction stays outside the push hook. These are certificate and
+tamper controls for known inputs, with no independent held-out policy
+evaluation or human preferences. See the
+[native test log](../../../bench-results/solver-review-c/joint/quantified-evidence-gate-audit.log.gz).

@@ -995,6 +995,12 @@ export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$GATE_ROOT/target}"
                proof_export proof_step_grading \
                auto evidence_finite_quant_uf_cert evidence_regex_emptiness_certified \
                evidence_string_front_door \
+               evidence_nra_algebraic_witness evidence_quant_affine_growth \
+               evidence_quant_bv_conjunctive_instance evidence_quant_bv_instance_set \
+               evidence_quant_cert evidence_quant_closed_counterexample \
+               evidence_quant_eq_partition evidence_quant_negated_exists \
+               evidence_quant_nested_xor evidence_quant_residue_cert \
+               evidence_quant_vacuous_exists_counterexample evidence_uflia_cert \
                replay_pairing_soundness \
                additive_no_overflow_never_becomes_unsat \
                lra_opaque_real_apps decline_detail_typed \
