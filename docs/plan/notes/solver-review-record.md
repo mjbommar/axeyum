@@ -3512,3 +3512,10 @@ retains 69 stable flat replay subjects and seven source-word replay
 subjects. It records one path with a changed attempt sequence and one
 with a changed unknown reason. These remain inspected diagnostics, with
 zero human preferences and no training approval.
+
+All 110 [UNSAT reports at the published revision](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-cardinality-release-unsat.jsonl.gz)
+passed retained and fresh replay and rejected the changed query. Their
+evidence kinds, replay dispositions, trust fields and Alethe availability
+match the earlier 110-report archive. The same-revision feedback join
+reports zero alarms, 19 Alethe exports and eight verified reports with
+an uncertified trust step.

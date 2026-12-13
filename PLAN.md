@@ -121,6 +121,7 @@ measured after it are **not ledger entries** and are listed separately:
 | 2026-12-13 | Session source verdict | Reuse the exact active-prefix decision and check the proof and scope responses. |
 | 2026-12-13 | Sequence update semantics | Check an in-bounds singleton overwrite from source and retain satisfiable controls. |
 | 2026-12-13 | Sequence length spelling | Preserve declaration provenance and run the original sequence update and two controls. |
+| 2026-12-13 | Published source evidence | Recheck and join the 110 UNSAT reports at the published solver revision. |
 | 2026-12-13 | Feedback deadline accounting | Preserve replay evidence and flag late decisions before counting stable routes. |
 | 2026-12-13 | Quantified e-graph admission budget | Charge input preparation against the instantiation deadline and report admission timeout separately. |
 | 2026-12-13 | Source-only proof availability | Preserve verified source evidence and report absence through the Alethe API. |
@@ -375,6 +376,8 @@ The exact length evidence revision preserves all 884 paired observations and pas
 The quantified e-graph route now starts its deadline before assertion splitting or nested-universal extraction and carries that deadline into the instantiation loop. The new zero-budget control reports an admission timeout, and the untimed control refutes the same assertion. All 135 focused e-graph tests pass. Deadline polling within individual admission traversals remains open.
 
 Feedback diagnostics now flag a verdict that arrives after its solve budget. Independently replayed SAT remains visible, while a late trial excludes the source from the stable-route count. The two archived length-route runs still give 69 stable flat-replay subjects and contain no late decisions. A mutation test distinguishes the deadline boundary from a one-nanosecond overrun.
+
+The published `b9afe7998` release sweep and same-revision evidence join verify all 110 UNSAT subjects with both retained and fresh replay. All changed-query controls fail. Eight verified reports carry an uncertified trust step. The join records 19 returned Alethe exports, 91 absent exports, and zero alarms or human preferences.
 
 **Rules-as-code (`WIP`, rules-as-code, 2026-11-09).** 18 U.S.C. § 1030 is lifted
 from GovInfo (`scripts/uscode_lift.py`: 104 provisions, 49 resolved reference
