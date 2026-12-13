@@ -3135,3 +3135,62 @@ The [combined 221-input solve sweep](../../../bench-results/solver-review-c/join
 matched each input, verdict and model replay result. The runner exits
 nonzero for the same 31 single-result errors already present in the
 baseline. Their exit states and categories match case by case.
+
+### Integrated route coverage and remaining losses
+
+The [route census](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-routes.tsv)
+and [transition counts](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-transitions.tsv)
+come from the 442 attributed trials on 221 distinct input paths at
+`66babc213`. They record 49 observed labels. They exercise 29 of the
+45 registered labels and 20 additional runtime labels. Twenty-seven
+labels make a final decision. Unobserved routes remain in the
+inventory. The graph shows selected consecutive trace events,
+including repeated attempts and return paths. Its edge counts
+describe runtime observations, not a static call graph.
+
+```mermaid
+flowchart LR
+    Start([Start]) -->|442| Parse["fd:parse"]
+    Parse -->|360| Probe["probe"]
+    Parse -->|62| Error["single-result error"]
+    Parse -->|44| String["fd:source-string"]
+    Probe -->|336| DL["dl-online"]
+    DL -->|242| BV["qf-bv"]
+    DL -->|138| LRA["lia-simplex"]
+    LRA -->|132| LIA["lia-dpll"]
+    LIA -->|122| NIA["nia-square"]
+    BV -->|114| U["UNSAT verdict"]
+    BV -->|56| S["SAT model replay passed"]
+```
+
+| Evidence plane | Measured coverage | Remaining gap |
+|---|---|---|
+| Original SAT models | 65 flat and seven source-word replays in the 221-path sweep | The multi-check session evidence is separate. Other logics and bindings need their own matched controls. |
+| Original UNSAT reports | 101 of 101 retained and fresh checks. All 101 changed sources rejected. | Nine of 15 trust IDs appear in the archive. Eight reports in the same-revision feedback join still carry an uncertified reduction. |
+| Routing | 442 complete attributed observations and 120 distinct recorded transitions | Sequences and closed timing intervals identify possible work. They do not establish causal route cost or action credit. |
+| Native integration suites | 81 of 358 suites mapped to named gates, including focused subsets | The tracker lists 276 unreviewed suites. A named target can cover only a subset of its tests. |
+| Feedback | Whole-script evidence join and separate check-level session audit | No human preferences or approved training rows. Route-level credit requires a new paired intervention with verified active-query identity. |
+
+| Source family | Single-result errors | Unknowns |
+|---|---:|---:|
+| QF_ABV | 3 | 0 |
+| QF_LIA | 0 | 1 |
+| QF_S | 2 | 2 |
+| QF_SLIA | 8 | 4 |
+| Sequences | 18 | 3 |
+| UFLIA induction | 0 | 7 |
+
+The three QF_ABV errors are multi-check scripts. Their six checks
+decide and replay through the session front door. The 17 unknowns
+include seven bounded or coarsely abstracted string/sequence cases,
+seven quantified cases and three other arithmetic cases. Two of
+the seven quantified cases are timeouts. The taxonomy describes
+the recorded stopping reason and can span multiple attempts.
+
+| Priority | Risk or loss | Evidence and next check |
+|---|---|---|
+| Soundness | Incorrect active scope or a source-incompatible certificate could turn a valid result into invalid feedback. | Six production session checks and eight cross-verdict swaps cover the current scope controls. Broaden to reset, declaration lifetimes and portable proofs. Keep proof assumptions in the feedback records. |
+| Recoverable decisions | Sequence and string admission and quantified fallback leave the largest groups of single-result losses. | The table bounds the observed subjects. Use source replay and exact scope before removing a refusal or promoting a bounded verdict. |
+| Cost and memory | Repeated shape scans, unpolled phases and parser cleanup can consume the budget before solving. | Ridecore demonstrates ingest allocation failure and improvement with a bounded reader. Difference-logic counters show one avoided call on a BV control. Separate parsing, search and cleanup in any throughput claim. |
+| Proof coverage | A checked certificate can rely on an uncertified lowering. Portable proof and kernel admission cover different boundaries. | Preserve the eight flagged trust records. Expand external replay, including the unresolved conjunctive BV export, before assigning proof-level credit. |
+| Policy validation | Lazy routing did not meet the registered hardware or synthetic criteria. | The observed results justify retaining the default. Broader evaluation needs independent industrial families and causal measurements of route selection. |
