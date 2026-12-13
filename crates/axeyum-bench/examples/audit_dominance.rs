@@ -223,6 +223,7 @@ fn evidence_kind(evidence: &Evidence) -> &'static str {
         Evidence::UnsatRegexEmptiness { .. } => "regex-emptiness-unsat",
         Evidence::UnsatWordClash(_) => "word-clash-unsat",
         Evidence::UnsatStringLength { .. } => "string-length-unsat",
+        Evidence::UnsatStringRewrite(_) => "string-rewrite-unsat",
         Evidence::UnsatQuantInstanceSet(_) => "quant-instance-set-unsat",
         Evidence::Unknown(_) => "unknown",
     }

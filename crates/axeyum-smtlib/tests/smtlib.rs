@@ -7586,3 +7586,32 @@ fn explicit_literal_sequence_replacement_replays_exactly() {
                               (as seq.empty (Seq Bool))) (seq.unit 1)))";
     assert!(parse_script(mixed).is_err());
 }
+
+#[test]
+fn string_rewrite_witness_checks_scope_and_source_sorts() {
+    use axeyum_smtlib::{read_all, string_rewrite_refutation};
+
+    let valid = r#"(declare-const x String)
+         (assert (not (= (str.replace "ABC" "B" x) (str.++ "A" x "C"))))
+         (check-sat)"#;
+    let certificate = string_rewrite_refutation(read_all(valid).unwrap()).unwrap();
+    assert!(certificate.check());
+    for source in [
+        valid.replace("x String", "x Int"),
+        valid.replace(
+            "x String",
+            "x String)(declare-fun str.replace (String String String) String",
+        ),
+        valid.replace("(check-sat)", "(push 1)(check-sat)(pop 1)"),
+        valid
+            .strip_suffix("(check-sat)")
+            .unwrap()
+            .replace("(assert", "(check-sat)(assert"),
+        valid.replace("\"A\" x \"C\"", "\"A\" x \"D\""),
+    ] {
+        assert!(
+            string_rewrite_refutation(read_all(&source).unwrap()).is_none(),
+            "{source}"
+        );
+    }
+}

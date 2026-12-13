@@ -814,6 +814,8 @@ pub enum Evidence {
         /// The rendered Lean module, when the reconstruction succeeded.
         lean_module: Option<String>,
     },
+    /// A well-typed original string conjunct normalizes to false.
+    UnsatStringRewrite(axeyum_smtlib::StringRewriteRefutation),
     /// Undecided, with the classified reason.
     Unknown(UnknownReason),
 }
@@ -1020,6 +1022,7 @@ impl Evidence {
             Evidence::UnsatRegexEmptiness { .. } => "unsat-regex-emptiness",
             Evidence::UnsatWordClash(_) => "unsat-word-clash",
             Evidence::UnsatStringLength { .. } => "unsat-string-length",
+            Evidence::UnsatStringRewrite(_) => "unsat-string-rewrite",
             Evidence::Unknown(_) => "unknown",
         }
     }
@@ -1390,6 +1393,7 @@ impl Evidence {
                         crate::reconstruct_string_length_to_lean_module(certificate)
                             .is_ok_and(|checked| checked == *module)),
             ),
+            Evidence::UnsatStringRewrite(certificate) => Ok(certificate.check()),
             // Nothing to re-validate. `check_outcome` answers these before ever
             // calling here; `false` (never `true`) is the conservative value if
             // that guard is ever bypassed, so no route can resurrect the
@@ -1468,6 +1472,7 @@ impl Evidence {
                 | Evidence::UnsatRegexEmptiness { .. }
                 | Evidence::UnsatWordClash(_)
                 | Evidence::UnsatStringLength { .. }
+                | Evidence::UnsatStringRewrite(_)
         )
     }
 }
@@ -4219,6 +4224,11 @@ impl Evidence {
                 .map_err(|error| SolverError::Parse(error.to_string()))?;
             script.string_length_subject = Some(commands.into_boxed_slice());
         }
+        if matches!(self, Evidence::UnsatStringRewrite(_)) {
+            let commands = axeyum_smtlib::read_all(input)
+                .map_err(|error| SolverError::Parse(error.to_string()))?;
+            script.string_rewrite_subject = Some(commands.into_boxed_slice());
+        }
         self.check_script_subject(&script, true)
     }
 
@@ -4272,6 +4282,9 @@ fn string_subject_matches(script: &axeyum_smtlib::Script, evidence: &Evidence) -
         Evidence::UnsatStringLength { certificate, .. } => {
             script.string_length_subject.as_deref() == Some(certificate.commands())
         }
+        Evidence::UnsatStringRewrite(certificate) => {
+            script.string_rewrite_subject.as_deref() == Some(certificate.commands())
+        }
         _ => false,
     }
 }
@@ -4286,6 +4299,7 @@ fn is_subject_independent_evidence(evidence: &Evidence) -> bool {
         Evidence::UnsatWordClash(_)
             | Evidence::UnsatRegexEmptiness { .. }
             | Evidence::UnsatStringLength { .. }
+            | Evidence::UnsatStringRewrite(_)
     )
 }
 
@@ -4460,20 +4474,28 @@ fn string_unsat_evidence(
     // This reads the SOURCE s-expressions, not `script.arena`: the arena holds the
     // ADR-0029 bounded packed-BV encoding (or nothing at all under the word-first
     // fallback), which is neither the query nor a checking subject for it.
-    if let Ok(commands) = axeyum_smtlib::read_all(input)
-        && let Some(certificate) = crate::string_length_cert::string_length_refutation(&commands)
-    {
-        // Best-effort Lean backing: the conjunctive form reconstructs to a
-        // kernel-checked `False` over the constructed integers, a case split does
-        // not (yet). A decline is `None`, never a weaker certificate.
-        let lean_module = optional_integer_lean_module(deadline, || {
-            crate::reconstruct_string_length_to_lean_module(&certificate)
-        });
-        script.string_length_subject = Some(commands.into_boxed_slice());
-        return Evidence::UnsatStringLength {
-            certificate,
-            lean_module,
-        };
+    if let Ok(commands) = axeyum_smtlib::read_all(input) {
+        if let Some(certificate) = crate::string_length_cert::string_length_refutation(&commands) {
+            // Best-effort Lean backing: the conjunctive form reconstructs to a
+            // kernel-checked `False` over the constructed integers, a case split does
+            // not (yet). A decline is `None`, never a weaker certificate.
+            let lean_module = optional_integer_lean_module(deadline, || {
+                crate::reconstruct_string_length_to_lean_module(&certificate)
+            });
+            script.string_length_subject = Some(commands.into_boxed_slice());
+            return Evidence::UnsatStringLength {
+                certificate,
+                lean_module,
+            };
+        }
+        if !axeyum_ir::stop::past_deadline(deadline)
+            && let Some(certificate) = axeyum_smtlib::string_rewrite_refutation(commands)
+            && !axeyum_ir::stop::past_deadline(deadline)
+        {
+            script.string_rewrite_subject =
+                Some(certificate.commands().to_vec().into_boxed_slice());
+            return Evidence::UnsatStringRewrite(certificate);
+        }
     }
     // (4) No transferable certificate yet: the correct, honestly-uncertified verdict.
     Evidence::Unsat(None)
@@ -5154,7 +5176,8 @@ pub fn prove(
         | Evidence::UnsatFifoBc04(_)
         | Evidence::UnsatRegexEmptiness { .. }
         | Evidence::UnsatWordClash(_)
-        | Evidence::UnsatStringLength { .. } => {
+        | Evidence::UnsatStringLength { .. }
+        | Evidence::UnsatStringRewrite(_) => {
             // Three-valued so the two very different "not verified" cases stay
             // apart (ADR-0384): a certificate that FAILS is a soundness alarm,
             // while a bare `unsat` has nothing to check and keeps the historical

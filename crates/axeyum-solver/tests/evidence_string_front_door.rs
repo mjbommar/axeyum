@@ -283,3 +283,47 @@ fn replacement_length_refutation_rechecks_the_original_source() {
     let commands = axeyum_smtlib::read_all(&shadowed).unwrap();
     assert!(axeyum_solver::string_length_refutation(&commands).is_none());
 }
+
+#[test]
+fn exact_string_rewrites_verify_the_original_sources() {
+    use axeyum_solver::{EvidenceCheck, produce_evidence_smtlib_with_script};
+
+    for source in [
+        include_str!(
+            "../../../corpus/regression/cvc5/qf_slia/cvc5__cli__regress0__strings__replace-find-base.smt2"
+        ),
+        include_str!(
+            "../../../corpus/regression/cvc5/qf_slia/cvc5__cli__regress0__strings__rw_508_suffixof.smt2"
+        ),
+        include_str!(
+            "../../../corpus/regression/cvc5/qf_slia/cvc5__cli__regress0__strings__rw_555.smt2"
+        ),
+        include_str!(
+            "../../../corpus/regression/cvc5/qf_slia/cvc5__cli__regress0__strings__rw_65.smt2"
+        ),
+        include_str!(
+            "../../../corpus/regression/cvc5/qf_slia/cvc5__cli__regress0__strings__str-pred-small-rw_429.smt2"
+        ),
+        include_str!(
+            "../../../corpus/regression/cvc5/qf_slia/cvc5__cli__regress0__strings__str-pred-small-rw_538.smt2"
+        ),
+    ] {
+        let report = produce_evidence_smtlib_with_script(source, &cfg()).unwrap();
+        assert!(
+            matches!(report.report.evidence, Evidence::UnsatStringRewrite(_)),
+            "{source}"
+        );
+        assert_eq!(report.check_outcome().unwrap(), EvidenceCheck::Verified);
+        let evidence = report.report.evidence;
+        assert_eq!(
+            evidence.check_smtlib_outcome(source).unwrap(),
+            EvidenceCheck::Verified
+        );
+        assert_eq!(
+            evidence
+                .check_smtlib_outcome("(assert true)(check-sat)")
+                .unwrap(),
+            EvidenceCheck::Failed
+        );
+    }
+}

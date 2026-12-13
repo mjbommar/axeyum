@@ -283,6 +283,9 @@ pub struct Script {
     /// cannot establish the identity of the unbounded premises.
     #[doc(hidden)]
     pub string_length_subject: Option<Box<[SExpr]>>,
+    /// Original commands retained by the text evidence producer for a rewrite refutation.
+    #[doc(hidden)]
+    pub string_rewrite_subject: Option<Box<[SExpr]>>,
     /// A bounded, deterministic SAT-only probe over the original source string
     /// expressions. It enumerates small concrete String/Int assignments derived
     /// from source literals and re-evaluates every original assertion using exact
@@ -14412,18 +14415,18 @@ fn exact_rewrite_app(head: &str, args: Vec<ExactRewriteTerm>) -> ExactRewriteTer
             {
                 return subject.clone();
             }
-            if let (String(subject), String(needle)) = (subject, needle)
-                && !needle.is_empty()
-                && !subject
+            if let (String(subject), String(needle)) = (subject, needle) {
+                let Some(start) = subject
                     .windows(needle.len())
-                    .any(|candidate| candidate == needle)
-            {
-                return String(subject.clone());
-            }
-            if let (String(subject), String(needle), String(replacement)) =
-                (subject, needle, replacement)
-            {
-                return String(replace_first_code_points(subject, needle, replacement));
+                    .position(|word| word == needle)
+                else {
+                    return String(subject.clone());
+                };
+                return exact_rewrite_concat(&[
+                    String(subject[..start].to_vec()),
+                    replacement.clone(),
+                    String(subject[start + needle.len()..].to_vec()),
+                ]);
             }
             if let Some(rewritten) =
                 exact_rewrite_concat_subject_replace(subject, needle, replacement)
@@ -17136,6 +17139,164 @@ fn exact_rewrite_contradiction(conjuncts: &[&SExpr]) -> bool {
         exact_rewrite_term(conjunct, 0) == ExactRewriteTerm::Bool(false)
             && !exact_rewrite_work_exhausted()
     })
+}
+
+/// Exact source rewrite refutation over a validated flat scalar/string fragment.
+/// The index identifies a conjunct in the deterministic source traversal.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StringRewriteRefutation {
+    commands: Box<[SExpr]>,
+    conjunct: usize,
+}
+
+impl StringRewriteRefutation {
+    /// Original source commands needed to bind this proof to a query.
+    #[must_use]
+    pub fn commands(&self) -> &[SExpr] {
+        &self.commands
+    }
+
+    /// Rebuild the source environment and validate the cited conjunct.
+    #[must_use]
+    pub fn check(&self) -> bool {
+        let Some(forms) = string_rewrite_context(&self.commands) else {
+            return false;
+        };
+        guaranteed_top_level_conjuncts(forms)
+            .get(self.conjunct)
+            .is_some_and(|conjunct| exact_string_false_conjunct(conjunct))
+    }
+}
+
+/// Find a false conjunct without invoking a bounded encoding or a solver.
+#[must_use]
+pub fn string_rewrite_refutation(commands: Vec<SExpr>) -> Option<StringRewriteRefutation> {
+    let forms = string_rewrite_context(&commands)?;
+    let conjunct = guaranteed_top_level_conjuncts(forms)
+        .iter()
+        .position(|conjunct| exact_string_false_conjunct(conjunct))?;
+    Some(StringRewriteRefutation {
+        commands: commands.into_boxed_slice(),
+        conjunct,
+    })
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum StringRewriteSort {
+    Bool,
+    Int,
+    String,
+}
+
+fn string_rewrite_context(commands: &[SExpr]) -> Option<&[SExpr]> {
+    use StringRewriteSort::{Bool, Int, String as Word};
+
+    // Bound the retained subject and check its depth before any structural
+    // equality or recursive normalization of an attacker-controlled premise.
+    if commands.len() > 2048 {
+        return None;
+    }
+    let mut pending: Vec<_> = commands.iter().map(|form| (form, 0)).collect();
+    let mut nodes = 0;
+    let mut bytes_left = 32_768usize;
+    while let Some((form, depth)) = pending.pop() {
+        nodes += 1;
+        if nodes > 2048 || depth > 32 {
+            return None;
+        }
+        if let Some(atom) = form.atom() {
+            bytes_left = bytes_left.checked_sub(atom.len())?;
+        } else if let Some(items) = form.list() {
+            if items.len() > 2048 - nodes - pending.len() {
+                return None;
+            }
+            pending.extend(items.iter().map(|item| (item, depth + 1)));
+        }
+    }
+    let forms = single_query_forms(commands)?;
+    let mut sorts = HashMap::new();
+    let mut seen_assert = false;
+    for form in forms {
+        let (head, args) = form.list()?.split_first()?;
+        let (name, sort) = match (head.atom()?, args) {
+            ("declare-const", [name, sort]) if !seen_assert => (name, sort),
+            ("declare-fun", [name, params, sort]) if !seen_assert && params.list()?.is_empty() => {
+                (name, sort)
+            }
+            ("assert", [body]) => {
+                if string_rewrite_sort(body, &sorts)? != Bool {
+                    return None;
+                }
+                seen_assert = true;
+                continue;
+            }
+            ("set-info" | "set-option", [_, _]) | ("set-logic", [_]) | ("check-sat", []) => {
+                continue;
+            }
+            _ => return None,
+        };
+        let name = name.atom()?;
+        let unquoted = name.trim_matches('|');
+        if unquoted.starts_with("str.")
+            || matches!(
+                unquoted,
+                "=" | "distinct" | "and" | "or" | "not" | "true" | "false"
+            )
+            || sorts.contains_key(name)
+        {
+            return None;
+        }
+        sorts.insert(
+            name,
+            match sort.atom()? {
+                "Bool" => Bool,
+                "Int" => Int,
+                "String" => Word,
+                _ => return None,
+            },
+        );
+    }
+    Some(forms)
+}
+
+fn exact_string_false_conjunct(conjunct: &SExpr) -> bool {
+    conjunct
+        .descendants()
+        .any(|part| part.atom().is_some_and(|atom| atom.starts_with("str.")))
+        && exact_rewrite_term(conjunct, 0) == ExactRewriteTerm::Bool(false)
+        && !exact_rewrite_work_exhausted()
+}
+
+fn string_rewrite_sort(
+    expression: &SExpr,
+    sorts: &HashMap<&str, StringRewriteSort>,
+) -> Option<StringRewriteSort> {
+    use StringRewriteSort::{Bool, Int, String as Word};
+
+    if let Some(atom) = expression.atom() {
+        return match atom {
+            "true" | "false" => Some(Bool),
+            _ if literal_pattern_cps(expression).is_some() => Some(Word),
+            _ if atom.parse::<i128>().is_ok() => Some(Int),
+            _ => sorts.get(atom).copied(),
+        };
+    }
+    let (head, args) = expression.list()?.split_first()?;
+    let args = args
+        .iter()
+        .map(|arg| string_rewrite_sort(arg, sorts))
+        .collect::<Option<Vec<_>>>()?;
+    match (head.atom()?, args.as_slice()) {
+        ("not", [Bool]) => Some(Bool),
+        ("and" | "or", [Bool, Bool, ..]) if args.iter().all(|&sort| sort == Bool) => Some(Bool),
+        ("=" | "distinct", [first, _, ..]) if args.iter().all(|sort| sort == first) => Some(Bool),
+        ("str.++", [Word, Word, ..]) if args.iter().all(|&sort| sort == Word) => Some(Word),
+        ("str.replace", [Word, Word, Word]) => Some(Word),
+        ("str.prefixof" | "str.suffixof" | "str.contains", [Word, Word]) => Some(Bool),
+        ("str.indexof", [Word, Word, Int]) => Some(Int),
+        ("str.at", [Word, Int]) | ("str.from_int", [Int]) => Some(Word),
+        _ => None,
+    }
 }
 
 const SOURCE_FP_MAX_NORMALIZED_NODES: usize = 512;
