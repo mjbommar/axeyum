@@ -7684,3 +7684,29 @@ fn sequence_update_certificate_requires_an_active_in_bounds_premise() {
         assert!(certificate(&changed).is_none(), "{changed}");
     }
 }
+
+#[test]
+fn unqualified_empty_sequence_uses_the_comparison_peer_sort() {
+    let source = "
+        (declare-const flags (Seq Bool))
+        (declare-const values (Seq Int))
+        (assert (= flags seq.empty))
+        (assert (distinct seq.empty values))
+        (assert (let ((seq.empty 7)) (= seq.empty 7)))
+        (check-sat)";
+    let qualified = source
+        .replace("flags seq.empty", "flags (as seq.empty (Seq Bool))")
+        .replace("seq.empty values", "values (as seq.empty (Seq Int))");
+    let contextual = parse_script(source).unwrap();
+    let explicit = parse_script(&qualified).unwrap();
+    assert_eq!(contextual.assertions, explicit.assertions);
+
+    let (_, Sort::BitVec(width)) = contextual.arena.symbol(contextual.model_symbols[0]) else {
+        panic!("expected a packed sequence symbol");
+    };
+    let invalid = source.replace(
+        "(assert (= flags seq.empty))",
+        &format!("(declare-const bits (_ BitVec {width})) (assert (= bits seq.empty))"),
+    );
+    assert!(parse_script(&invalid).is_err());
+}

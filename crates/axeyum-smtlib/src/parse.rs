@@ -7888,7 +7888,7 @@ fn declare_seq_symbol(
     record_model_symbol(script, sym);
     let v = script.arena.var(sym);
     let wf = seq_wellformed(&mut script.arena, v, m, ew)?;
-    seq.declared_terms.borrow_mut().insert(v);
+    seq.declared_terms.borrow_mut().insert(v, ew);
     script.assertions.push(wf);
     script.assertion_names.push(None);
     script.commands.push(ScriptCommand::Assert(wf));
@@ -8780,6 +8780,8 @@ enum Frame<'a> {
         items: &'a [SExpr],
         argc: usize,
     },
+    /// Resolve unqualified seq.empty from the evaluated comparison operand.
+    EvalContextualSeqEmpty,
     /// Compare evaluated scalar elements of two source sequence constructors.
     ApplyExactSeqContains {
         count: usize,
@@ -9008,6 +9010,16 @@ fn parse_term<'a>(
                     memo.effects += 1;
                 }
                 results.push(result);
+            }
+            Frame::EvalContextualSeqEmpty => {
+                let peer = results[results.len() - 1];
+                let ew = seq.declared_terms.borrow().get(&peer).copied().ok_or_else(|| {
+                    SmtError::Unsupported(
+                        "unqualified seq.empty requires a declared sequence operand in the comparison"
+                            .to_owned(),
+                    )
+                })?;
+                results.push(packed_empty_sequence(arena, lenabs, ew)?);
             }
             Frame::ApplyExactSeqContains {
                 count,
@@ -9386,6 +9398,19 @@ fn queue_eval<'a>(
 ) -> Result<(), SmtError> {
     match expr {
         SExpr::Atom(a) => results.push(parse_atom(arena, a, aliases, named, scopes)?),
+        SExpr::List(items)
+            if !no_packed_sequences
+                && let Some(peer) = contextual_empty_peer(items)
+                && !aliases.contains_key("seq.empty")
+                && !named.contains_key("seq.empty")
+                && !scopes.visible.contains_key("seq.empty")
+                && arena.find_symbol("seq.empty").is_none()
+                && arena.find_function("seq.empty").is_none() =>
+        {
+            frames.push(Frame::Apply { items, argc: 2 });
+            frames.push(Frame::EvalContextualSeqEmpty);
+            frames.push(Frame::Eval(peer));
+        }
         SExpr::List(items) => {
             queue_list_eval(
                 arena,
@@ -9402,6 +9427,21 @@ fn queue_eval<'a>(
         }
     }
     Ok(())
+}
+
+fn contextual_empty_peer(items: &[SExpr]) -> Option<&SExpr> {
+    let [op, left, right] = items else {
+        return None;
+    };
+    match (op.atom(), left.atom(), right.atom()) {
+        (Some("=" | "distinct"), Some("seq.empty"), Some(other)) if other != "seq.empty" => {
+            Some(right)
+        }
+        (Some("=" | "distinct"), Some(other), Some("seq.empty")) if other != "seq.empty" => {
+            Some(left)
+        }
+        _ => None,
+    }
 }
 
 #[allow(clippy::too_many_lines)]
@@ -9466,12 +9506,7 @@ fn queue_list_eval<'a>(
                 items[2]
             ))
         })?;
-        // P2.7 A.2: the empty sequence has length exactly 0.
-        lenabs.mark_used();
-        let empty = seq_empty(arena, ew)?;
-        let zero = arena.int_const(0);
-        lenabs.note_len(empty, zero);
-        results.push(empty);
+        results.push(packed_empty_sequence(arena, lenabs, ew)?);
     } else if head.atom() == Some("as")
         && items.len() == 3
         && !ff.is_empty()
@@ -19418,7 +19453,7 @@ pub(crate) struct NthApp {
 #[derive(Debug, Default)]
 pub(crate) struct SeqInfo {
     /// Packed terms with a source sequence declaration, independent of BV width.
-    declared_terms: std::cell::RefCell<HashSet<TermId>>,
+    declared_terms: std::cell::RefCell<HashMap<TermId, u32>>,
     /// `packed_width → elem_width`. Built injectively: a width is inserted only
     /// for one element width; a would-be second, different element width at the
     /// same total width makes the *declaration* decline (see [`seq_register`]).
@@ -20250,6 +20285,18 @@ fn seq_align(
     let xw = seq_widen(arena, x, mx, m, ewx)?;
     let yw = seq_widen(arena, y, my, m, ewx)?;
     Ok((xw, yw, m, ewx))
+}
+
+fn packed_empty_sequence(
+    arena: &mut TermArena,
+    lenabs: &LenAbs,
+    ew: u32,
+) -> Result<TermId, SmtError> {
+    lenabs.mark_used();
+    let empty = seq_empty(arena, ew)?;
+    let zero = arena.int_const(0);
+    lenabs.note_len(empty, zero);
+    Ok(empty)
 }
 
 /// `(as seq.empty (Seq E))` — the empty sequence (length 0, zero content) in the
@@ -21624,7 +21671,7 @@ fn apply_seq_op(
     // cvc5 also spells length on declared sequences as str.len. Require
     // source declaration provenance since ordinary bit-vectors can share the layout.
     let op = match (op, args) {
-        ("str.len", [arg]) if seq.declared_terms.borrow().contains(arg) => "seq.len",
+        ("str.len", [arg]) if seq.declared_terms.borrow().contains_key(arg) => "seq.len",
         _ => op,
     };
     let term = match op {

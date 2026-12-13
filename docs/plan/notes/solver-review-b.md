@@ -1077,3 +1077,16 @@ at the same revision verified every retained and fresh refutation and rejected
 every changed-query control. All 101 prior evidence kinds, outcomes, and trust
 fields matched. The new row carries an in-tree source rewrite certificate. All
 76 tests in the full-feature evidence suite passed before the session change.
+
+## Contextual empty-sequence literal
+
+The original cvc5 `issue8148-const-mv` now returns SAT. Binary equality and
+distinct comparisons resolve a bare `seq.empty` from the declaration of the
+other operand. The parser compares it with the qualified lowering for
+Boolean and integer sequences in one script. It also preserves a local
+binding named `seq.empty` and rejects a same-width bit-vector peer.
+
+For the original fixture and the opposite access polarity, the solver model
+replays the active assertions. The packed word decodes as empty and the
+out-of-bounds access supplies exactly the selected Boolean value. All 56
+session integration tests passed.

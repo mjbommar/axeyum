@@ -1442,3 +1442,47 @@ fn source_sequence_conflict_drives_session_verdict_without_a_packed_proof() {
         Some(SmtLibResponse::CheckSat(CheckResult::Sat(_)))
     ));
 }
+
+#[test]
+fn contextual_empty_sequence_and_out_of_bounds_nth_replay() {
+    let source = include_str!(
+        "../../../corpus/regression/cvc5/seq/cvc5__cli__regress1__seq__issue8148-const-mv.smt2"
+    );
+    assert!(matches!(
+        axeyum_solver::solve_smtlib_incremental(source, &SolverConfig::new())
+            .unwrap()
+            .as_slice(),
+        [CheckResult::Sat(_)]
+    ));
+    for (source, expected) in [
+        (source.to_owned(), 1),
+        (
+            source.replace("(assert (seq.nth e!0 0))", "(assert (not (seq.nth e!0 0)))"),
+            0,
+        ),
+    ] {
+        let solved = axeyum_solver::solve_smtlib_with_model(&source, &SolverConfig::new()).unwrap();
+        let model = solved.model.as_ref().expect("expected the packed model");
+        assert!(
+            axeyum_solver::check_model(&solved.script.arena, &solved.assertions, model).unwrap()
+        );
+        let id = solved.script.arena.find_symbol("e!0").unwrap();
+        assert!(matches!(
+            model.get(id),
+            Some(axeyum_ir::Value::Bv { value: 0, .. })
+        ));
+        let (out_of_bounds, _, _) = solved
+            .script
+            .arena
+            .symbols()
+            .find(|(_, name, _)| name.starts_with("!seq.nth.oob."))
+            .unwrap();
+        assert_eq!(
+            model.get(out_of_bounds),
+            Some(axeyum_ir::Value::Bv {
+                width: 1,
+                value: expected
+            }),
+        );
+    }
+}
