@@ -4180,6 +4180,7 @@ pub fn produce_evidence_smtlib_with_script(
     input: &str,
     config: &SolverConfig,
 ) -> Result<EvidenceWithScript, SolverError> {
+    let deadline = config.timeout.and_then(|budget| Instant::now().checked_add(budget));
     let mut script = axeyum_smtlib::parse_script(input)
         .map_err(|error| SolverError::Parse(error.to_string()))?;
     // A string script is one that used the bounded string/sequence encoding, or one
@@ -4220,7 +4221,11 @@ pub fn produce_evidence_smtlib_with_script(
     // report is the CORRECT verdict recorded honestly (no spurious `checked = true`
     // sat) — a correct-verdict-uncertified report, never a wrong-verdict-certified
     // one.
-    let outcome = crate::solve_smtlib(input, config)?;
+    let solve_config = match deadline {
+        Some(at) => config.clone().with_timeout(at.saturating_duration_since(Instant::now())),
+        None => config.clone(),
+    };
+    let outcome = crate::solve_smtlib(input, &solve_config)?;
     let provenance = Provenance::for_query(
         config,
         "smtlib-string-front-door".to_owned(),
@@ -4234,7 +4239,7 @@ pub fn produce_evidence_smtlib_with_script(
         // A word-clash / regex-emptiness / concat-emptiness / length conflict decided
         // the `unsat`; upgrade it to a transferable certified variant where one exists,
         // else a correct bare-but-sound `Evidence::Unsat(None)`.
-        CheckResult::Unsat => string_unsat_evidence(input, &mut script, config),
+        CheckResult::Unsat => string_unsat_evidence(input, &mut script, config, deadline),
         CheckResult::Unknown(reason) => Evidence::Unknown(reason),
     };
     Ok(EvidenceWithScript {
@@ -4283,13 +4288,27 @@ fn string_unsat_evidence(
     input: &str,
     script: &mut axeyum_smtlib::Script,
     config: &SolverConfig,
+    deadline: Option<Instant>,
 ) -> Evidence {
+    if axeyum_ir::stop::past_deadline(deadline) {
+        return Evidence::Unsat(None);
+    }
     // (1) Regex derivative-emptiness (kernel-checked Lean).
-    if let Some((membership, lean_module)) = crate::membership_unsat_certificate(script, config) {
+    let remaining_config = match deadline {
+        Some(at) => config.clone().with_timeout(at.saturating_duration_since(Instant::now())),
+        None => config.clone(),
+    };
+    if let Some((membership, lean_module)) =
+        crate::membership_unsat_certificate(script, &remaining_config)
+        && !axeyum_ir::stop::past_deadline(deadline)
+    {
         return Evidence::UnsatRegexEmptiness {
             membership,
             lean_module,
         };
+    }
+    if axeyum_ir::stop::past_deadline(deadline) {
+        return Evidence::Unsat(None);
     }
     // (2) Word clash (self-checking Alethe certificate). Clone the (Copy-element)
     // equalities/disequalities so the immutable borrow of `word_problem` ends before
@@ -4302,6 +4321,9 @@ fn string_unsat_evidence(
     {
         return Evidence::UnsatWordClash(certificate);
     }
+    if axeyum_ir::stop::past_deadline(deadline) {
+        return Evidence::Unsat(None);
+    }
     // (3) Length / code-point abstraction with a Farkas-style linear refutation.
     // This reads the SOURCE s-expressions, not `script.arena`: the arena holds the
     // ADR-0029 bounded packed-BV encoding (or nothing at all under the word-first
@@ -4312,7 +4334,15 @@ fn string_unsat_evidence(
         // Best-effort Lean backing: the conjunctive form reconstructs to a
         // kernel-checked `False` over the constructed integers, a case split does
         // not (yet). A decline is `None`, never a weaker certificate.
-        let lean_module = crate::reconstruct_string_length_to_lean_module(&certificate).ok();
+        let lean_module = if !axeyum_ir::stop::past_deadline(deadline)
+            && (deadline.is_none() || axeyum_lean_kernel::prelude_cache::integer_template_ready())
+        {
+            crate::reconstruct_string_length_to_lean_module(&certificate)
+                .ok()
+                .filter(|_| !axeyum_ir::stop::past_deadline(deadline))
+        } else {
+            None
+        };
         script.string_length_subject = Some(commands.into_boxed_slice());
         return Evidence::UnsatStringLength {
             certificate,

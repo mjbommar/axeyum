@@ -119,6 +119,13 @@ static INT: Slot = OnceLock::new();
 static REAL: Slot = OnceLock::new();
 static CREAL: Slot = OnceLock::new();
 
+/// Whether the checked integer template can be cloned without a cold build
+/// or waiting for another thread to finish one.
+#[must_use]
+pub fn integer_template_ready() -> bool {
+    enabled() && INT.get().is_some_and(Option::is_some)
+}
+
 fn slot(key: PreludeKey) -> Option<&'static Slot> {
     match key {
         PreludeKey::Logic => Some(&LOGIC),

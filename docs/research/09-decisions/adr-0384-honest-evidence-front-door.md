@@ -62,3 +62,20 @@ never verify, a tampered certificate `Fail`s rather than reading as
 unchecked, an expired deadline yields a decided uncertified `unsat`, an
 ample one still produces the proof, and the with-script route re-checks
 without re-parsing.
+
+### Optional Lean backing under a finite string-evidence timeout
+
+The string evidence entry point accounts for parsing and decision time
+before starting its certificate upgrades. Each phase sees the time
+remaining on the original deadline. A verified source-length
+certificate suffices for replay. Optional Lean backing on a timed
+request uses an already prepared integer template, so a cold caller
+does not pay to initialize the integer development and a concurrent
+caller does not wait for its initialization. The untimed entry point
+and direct reconstruction can still initialize the template.
+
+The evidence path checks the deadline at stage boundaries and omits
+an optional module completed after the deadline. Individual kernel
+operations remain synchronous and cannot be interrupted by these
+checks. The certificate retains its source binding regardless of
+whether an optional module is attached.

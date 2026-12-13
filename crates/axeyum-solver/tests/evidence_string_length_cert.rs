@@ -117,8 +117,14 @@ fn the_conjunctive_shapes_carry_a_lean_module_and_the_case_split_honestly_does_n
     for (rel, wants_module) in expected {
         let path = corpus_root().join(rel);
         let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("read {rel}: {e}"));
-        let produced = produce_evidence_smtlib_with_script(&text, &cfg())
-            .unwrap_or_else(|e| panic!("[{rel}] produce_evidence_smtlib_with_script: {e:?}"));
+        let produced = produce_evidence_smtlib_with_script(
+            &text,
+            &SolverConfig {
+                timeout: None,
+                ..cfg()
+            },
+        )
+        .unwrap_or_else(|e| panic!("[{rel}] produce_evidence_smtlib_with_script: {e:?}"));
         let Evidence::UnsatStringLength { lean_module, .. } = &produced.report.evidence else {
             panic!("[{rel}] expected a string-length certificate");
         };
@@ -146,6 +152,51 @@ fn the_conjunctive_shapes_carry_a_lean_module_and_the_case_split_honestly_does_n
             "[{rel}] re-check"
         );
     }
+}
+
+#[test]
+fn timed_length_evidence_defers_cold_optional_lean_reconstruction() {
+    const CHILD: &str = "AXEYUM_COLD_LENGTH_EVIDENCE_CHILD";
+    if std::env::var_os(CHILD).is_none() {
+        let output = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "timed_length_evidence_defers_cold_optional_lean_reconstruction",
+            ])
+            .env(CHILD, "1")
+            .env_remove("AXEYUM_PRELUDE_CACHE")
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stdout)
+        );
+        assert!(String::from_utf8_lossy(&output.stdout).contains("1 passed"));
+        return;
+    }
+    let text = include_str!(
+        "../../../corpus/regression/cvc5/qf_slia/cvc5__cli__regress2__strings__issue6637-replace-re-all.smt2"
+    );
+    let config = cfg().with_timeout(Duration::from_secs(2));
+    let produced = produce_evidence_smtlib_with_script(text, &config).unwrap();
+    let Evidence::UnsatStringLength { lean_module, .. } = &produced.report.evidence else {
+        panic!("expected the source-bound length certificate");
+    };
+    assert!(lean_module.is_none());
+    assert!(!axeyum_lean_kernel::prelude_cache::integer_template_ready());
+    assert_eq!(produced.check_outcome().unwrap(), EvidenceCheck::Verified);
+
+    let _context = axeyum_solver::LraReconstructCtx::try_new_over_integers().unwrap();
+    let warm = produce_evidence_smtlib_with_script(text, &cfg()).unwrap();
+    assert!(matches!(
+        warm.report.evidence,
+        Evidence::UnsatStringLength {
+            lean_module: Some(_),
+            ..
+        }
+    ));
+    assert_eq!(warm.check_outcome().unwrap(), EvidenceCheck::Verified);
 }
 
 /// Obligation 2: over the whole committed string corpus, a certificate implies
@@ -255,7 +306,11 @@ fn script_wrapper_rejects_transplanted_string_evidence_and_tampered_artifacts() 
     for text in [regex, clash, length.as_str()] {
         let mut sat = produce_evidence_smtlib_with_script(target, &cfg()).unwrap();
         assert!(matches!(sat.report.evidence, Evidence::Sat(_)));
-        let mut proof = produce_evidence_smtlib_with_script(text, &cfg()).unwrap();
+        let artifact_config = SolverConfig {
+            timeout: None,
+            ..cfg()
+        };
+        let mut proof = produce_evidence_smtlib_with_script(text, &artifact_config).unwrap();
         assert_eq!(proof.check_outcome().unwrap(), EvidenceCheck::Verified);
         assert_eq!(
             proof.report.evidence.check_smtlib_outcome(text).unwrap(),
