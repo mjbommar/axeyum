@@ -1438,3 +1438,19 @@ return an unsupported diagnostic before packing. Direct literal comparisons
 continue through the parser. The full SMT-LIB suite passed 447 tests and one
 doctest, and strict all-target Clippy passed. Typed domain realization and exact
 coupled arithmetic remain open.
+
+The finite-domain defect also affects scripts without `set.card`. At
+`b9afe7998`, declare five constants of sort `(Set Bool)` and assert
+`(distinct s1 s2 s3 s4 s5)` under `QF_UFLIAFS`. The source is UNSAT
+because Bool has exactly four subsets. The pinned release binary
+(`c35492969da7cac04af67cf19de5227f4806b1fe704b933974527f0275a46182`)
+returned SAT with flat replay in all 16 three-second observations.
+The four-constant control also returned SAT with flat replay in all
+16 observations. Neither script had source replay.
+
+The pointwise route also needs exact finite-domain realization. The
+anonymous slots used to witness disequality or failed inclusion must
+come from the remaining source elements after reserving named values.
+A guard placed only on cardinality comparisons leaves false SAT
+decisions available in this fragment. Retain the four- and five-set
+controls alongside the cardinality bounds when validating the repair.
