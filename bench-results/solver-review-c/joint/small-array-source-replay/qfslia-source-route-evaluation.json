@@ -1,0 +1,1786 @@
+{
+  "parser_revision": "78818f436",
+  "screen_only": true,
+  "selection": "First 32 unique candidates per listed family by relative-path hash, excluding the historical lists by source digest. Include all source-first parser admissions.",
+  "required_trace": "fd:source-string",
+  "all_screened": [
+    {
+      "family": "2015-Norn",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2015-Norn/ab/norn-benchmark-50.smt2",
+      "sha256": "04dafaee49df6f34be34f18558c2b2e3e94a8299b7247e6b91c7ae1974bcc1af",
+      "parser_class": "other"
+    },
+    {
+      "family": "2015-Norn",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2015-Norn/StringReplace/norn-benchmark-136.smt2",
+      "sha256": "3c8fdf945a274f2b5aa6d2fba11f4a0c0ef523f138f5300f52423aee4a44eda6",
+      "parser_class": "source-first",
+      "index": 0
+    },
+    {
+      "family": "2015-Norn",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2015-Norn/StringReplace/norn-benchmark-132.smt2",
+      "sha256": "1767f177ae657c6019ce46f9714561c83a6e4b246763ba38fe17b1a3f99dc7cc",
+      "parser_class": "source-first",
+      "index": 1
+    },
+    {
+      "family": "2015-Norn",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2015-Norn/HammingDistance/norn-benchmark-11.smt2",
+      "sha256": "42c887c3c0cb0c0d831e512f7271d8f5fc96139fa071c0bf58558aa9c1406d41",
+      "parser_class": "source-first",
+      "index": 2
+    },
+    {
+      "family": "2015-Norn",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2015-Norn/Levenshtein/norn-benchmark-21.smt2",
+      "sha256": "bcf8981650870be7bbae5972d811c8afe254e4a196ea4a3b879ed7b713853d2e",
+      "parser_class": "other"
+    },
+    {
+      "family": "2015-Norn",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2015-Norn/HammingDistance/norn-benchmark-22.smt2",
+      "sha256": "b262d8a5c22137fe928888bad790d9cced01bb448597f0df9f5d0515f111ceb4",
+      "parser_class": "source-first",
+      "index": 3
+    },
+    {
+      "family": "2015-Norn",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2015-Norn/ab/norn-benchmark-112.smt2",
+      "sha256": "df7f232acdd2cbf66e83a2a2687df9003065bba852b290cd86a423f3ede48482",
+      "parser_class": "source-first",
+      "index": 4
+    },
+    {
+      "family": "2015-Norn",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2015-Norn/HammingDistance/norn-benchmark-1027.smt2",
+      "sha256": "4dbcf03d4dbf71684386e523093023572707cfbc88d424ef6ec0a28e7bd646f7",
+      "parser_class": "source-first",
+      "index": 5
+    },
+    {
+      "family": "2015-Norn",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2015-Norn/ab/norn-benchmark-9.smt2",
+      "sha256": "95764ec0f2c21376e769c714f3908ec77ca7db7be226aaa39a2dc255fdcf1eb6",
+      "parser_class": "source-first",
+      "index": 6
+    },
+    {
+      "family": "2015-Norn",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2015-Norn/HammingDistance/norn-benchmark-229.smt2",
+      "sha256": "66f146615ef3e00e3d0fe731b3f08c4b5d7c1ff61aada56fe7f8b48051e22d53",
+      "parser_class": "source-first",
+      "index": 7
+    },
+    {
+      "family": "2015-Norn",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2015-Norn/HammingDistance/norn-benchmark-405.smt2",
+      "sha256": "c59643f8b85d69fc5162b5378642aae0ee1b54865f6c5727840bfaab3d222a73",
+      "parser_class": "other"
+    },
+    {
+      "family": "2015-Norn",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2015-Norn/HammingDistance/norn-benchmark-284.smt2",
+      "sha256": "feb834b5e95e22adbdab5d8805dcabdb88ac35223638ccc4dbaed3ad096314f1",
+      "parser_class": "source-first",
+      "index": 8
+    },
+    {
+      "family": "2015-Norn",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2015-Norn/HammingDistance/norn-benchmark-115.smt2",
+      "sha256": "c151774025f1e2f1e4a6346f459318e6830191a16ec8c53fe54b0d680cb313a4",
+      "parser_class": "source-first",
+      "index": 9
+    },
+    {
+      "family": "2015-Norn",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2015-Norn/HammingDistance/norn-benchmark-976.smt2",
+      "sha256": "64818043ffef23ed4dbf5bdcc2d1678536bc8c5989af6c78af1d9b3fcd552b8e",
+      "parser_class": "source-first",
+      "index": 10
+    },
+    {
+      "family": "2015-Norn",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2015-Norn/HammingDistance/norn-benchmark-1190.smt2",
+      "sha256": "ebc981193a01aa7cfabb670f9fd8324d38c3d8709fee5dd7012766bce5ceeb74",
+      "parser_class": "source-first",
+      "index": 11
+    },
+    {
+      "family": "2015-Norn",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2015-Norn/HammingDistance/norn-benchmark-1030.smt2",
+      "sha256": "c78c6720260620e6c5f08ca5f7a1d0ede48b39d578f175bd807837b8a3bf9024",
+      "parser_class": "source-first",
+      "index": 12
+    },
+    {
+      "family": "2015-Norn",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2015-Norn/HammingDistance/norn-benchmark-623.smt2",
+      "sha256": "a1cad358b03a2a1c242833de050f9dea40999534037636ed3eb4778f5045de7b",
+      "parser_class": "source-first",
+      "index": 13
+    },
+    {
+      "family": "2015-Norn",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2015-Norn/HammingDistance/norn-benchmark-939.smt2",
+      "sha256": "d672365129c2f538e28875273da726ccdb503c04211ba0cefa0d2cb957bb63ab",
+      "parser_class": "source-first",
+      "index": 14
+    },
+    {
+      "family": "2015-Norn",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2015-Norn/HammingDistance/norn-benchmark-83.smt2",
+      "sha256": "586ed7931b7b22240958417e2a6a41aa94461c10d334245cbfaf02301971efbf",
+      "parser_class": "source-first",
+      "index": 15
+    },
+    {
+      "family": "2015-Norn",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2015-Norn/HammingDistance/norn-benchmark-183.smt2",
+      "sha256": "e3e4791ce2b29baf463984ba0a304713c2f5351a7710ac2710163be137b70dc0",
+      "parser_class": "source-first",
+      "index": 16
+    },
+    {
+      "family": "2015-Norn",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2015-Norn/HammingDistance/norn-benchmark-1113.smt2",
+      "sha256": "93930b32d7c7348667992323b74874d9b2f4a8ee56fd8b05dd8fa963e6030da4",
+      "parser_class": "source-first",
+      "index": 17
+    },
+    {
+      "family": "2015-Norn",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2015-Norn/HammingDistance/norn-benchmark-1000.smt2",
+      "sha256": "90e07e74487c69476ca4cceb1870f1b9eaa9bd7039f23b0949f13658b2facbf3",
+      "parser_class": "source-first",
+      "index": 18
+    },
+    {
+      "family": "2015-Norn",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2015-Norn/HammingDistance/norn-benchmark-144.smt2",
+      "sha256": "5604c478ca69ee6d9acaa8cb11f26b7477d4c81f20d9adb1691fd33468796d4c",
+      "parser_class": "source-first",
+      "index": 19
+    },
+    {
+      "family": "2015-Norn",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2015-Norn/HammingDistance/norn-benchmark-1116.smt2",
+      "sha256": "d3b800d5b093640442a2c4a7a47a411a6b256d7e280228550297039ab135e92b",
+      "parser_class": "source-first",
+      "index": 20
+    },
+    {
+      "family": "2015-Norn",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2015-Norn/HammingDistance/norn-benchmark-846.smt2",
+      "sha256": "164ddf3305f310b858122827dd165c5b988bcf2cb37ed5025af084cf9ac78816",
+      "parser_class": "source-first",
+      "index": 21
+    },
+    {
+      "family": "2015-Norn",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2015-Norn/HammingDistance/norn-benchmark-880.smt2",
+      "sha256": "51dff40765dfe55ee1e737051947e76987c836924077e4addcfb49a10c756c70",
+      "parser_class": "other"
+    },
+    {
+      "family": "2015-Norn",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2015-Norn/HammingDistance/norn-benchmark-396.smt2",
+      "sha256": "f3f2a8b849e1e742c2c3e59f6d99fa5fd2ddc81598ef6f8962c641214faa8b64",
+      "parser_class": "source-first",
+      "index": 22
+    },
+    {
+      "family": "2015-Norn",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2015-Norn/HammingDistance/norn-benchmark-34.smt2",
+      "sha256": "6603964cc9d86094b2a8ae73bb831c86f8590e2d4e4788b76b3b5d7459773789",
+      "parser_class": "source-first",
+      "index": 23
+    },
+    {
+      "family": "2015-Norn",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2015-Norn/HammingDistance/norn-benchmark-482.smt2",
+      "sha256": "7f21d8ded1a9e22a7e05df4ba0e5b39f48d3bba8bbb9a5687765207223acd8ce",
+      "parser_class": "source-first",
+      "index": 24
+    },
+    {
+      "family": "2015-Norn",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2015-Norn/HammingDistance/norn-benchmark-123.smt2",
+      "sha256": "135cd516d0cf98bc25277bd77f4acbcf9026d8a666f9a6fe7d3e9810550c56b1",
+      "parser_class": "other"
+    },
+    {
+      "family": "2015-Norn",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2015-Norn/HammingDistance/norn-benchmark-506.smt2",
+      "sha256": "24d6e89dc03dff7a14f1f01e50ef6f6e6ed8eb4aa9ac3f28a293ed01561a9a52",
+      "parser_class": "source-first",
+      "index": 25
+    },
+    {
+      "family": "2015-Norn",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2015-Norn/HammingDistance/norn-benchmark-435.smt2",
+      "sha256": "8b52bc01f23e787e92d77a3a8e597370afa4a86abbae0181f6ab4494f9da7354",
+      "parser_class": "source-first",
+      "index": 26
+    },
+    {
+      "family": "2018-Kepler",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2018-Kepler/quad-142-4-3-unsat.smt2",
+      "sha256": "ae582361b7ca7d06d7a182054c3590ff742f355a8d0404ee0024aa2f008c2a69",
+      "parser_class": "source-first",
+      "index": 27
+    },
+    {
+      "family": "2018-Kepler",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2018-Kepler/quad-length-056-3-7-unsat.smt2",
+      "sha256": "74c3eb16f5f9125843c55204b50b1f86dedf49e5190b791239f5f3fa0608101f",
+      "parser_class": "other"
+    },
+    {
+      "family": "2018-Kepler",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2018-Kepler/quad-length-085-4-3-sat.smt2",
+      "sha256": "e5ca182026079f0f74c6769e0a2268128384113885f6b26e93e090aefd6bd111",
+      "parser_class": "other"
+    },
+    {
+      "family": "2018-Kepler",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2018-Kepler/quad-294-6-2-unsat.smt2",
+      "sha256": "96d08753eb501c5dd9de99624ce96cd218aee645cf08f5c947db7e5f34fd7ee8",
+      "parser_class": "source-first",
+      "index": 28
+    },
+    {
+      "family": "2018-Kepler",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2018-Kepler/quad-length-034-3-2-unsat.smt2",
+      "sha256": "db7ef712a871abf3fcae50475fb792948a89cbfd5eec3806b95041030e9da7a1",
+      "parser_class": "other"
+    },
+    {
+      "family": "2018-Kepler",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2018-Kepler/quad-length-164-4-1-unsat.smt2",
+      "sha256": "d73d0dc9ea3540ce81f9290c905617986815f60db74a4adc8f47b96f942313b0",
+      "parser_class": "other"
+    },
+    {
+      "family": "2018-Kepler",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2018-Kepler/quad-094-4-1-unsat.smt2",
+      "sha256": "a1facb079273f1a2c3f4f84d3bbc2c874a00f6d571b0ff7202c334784a552530",
+      "parser_class": "source-first",
+      "index": 29
+    },
+    {
+      "family": "2018-Kepler",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2018-Kepler/quad-130-4-1-unsat.smt2",
+      "sha256": "2a795a9c5a82ec11f7db82be294992428c363d7654f55c1892e75999e9cfd7f4",
+      "parser_class": "source-first",
+      "index": 30
+    },
+    {
+      "family": "2018-Kepler",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2018-Kepler/quad-length-055-3-7-sat.smt2",
+      "sha256": "a2b2ac87c3bee874f142f2a295cf43b381ac825cfa280c8c8109b7505e567a3c",
+      "parser_class": "other"
+    },
+    {
+      "family": "2018-Kepler",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2018-Kepler/quad-048-3-7-unsat.smt2",
+      "sha256": "d10af6717c967073b2d43e4716d5d325ab005c60dbda9ac345648e030d9e73d1",
+      "parser_class": "source-first",
+      "index": 31
+    },
+    {
+      "family": "2018-Kepler",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2018-Kepler/quad-296-6-3-unsat.smt2",
+      "sha256": "2a616a3ad06525f5b67974b24ae6483ee3eb9d7d6c43a005a5c679c325b4eac1",
+      "parser_class": "source-first",
+      "index": 32
+    },
+    {
+      "family": "2018-Kepler",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2018-Kepler/quad-length-081-4-2-sat.smt2",
+      "sha256": "c17902d9e625ce479c4dd346fccb01f59382e63b040e6570d4f620d15520ca7f",
+      "parser_class": "other"
+    },
+    {
+      "family": "2018-Kepler",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2018-Kepler/quad-139-4-2-sat.smt2",
+      "sha256": "d03a06fc8e915b61e4e233913fe73474ebe664107619200e777e70e16da6ceaa",
+      "parser_class": "other"
+    },
+    {
+      "family": "2018-Kepler",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2018-Kepler/quad-length-049-3-7-sat.smt2",
+      "sha256": "93d2c0ef2c0bc0454d63da27d4587f1abf7c11feeb53f7402e0fb119473fc984",
+      "parser_class": "other"
+    },
+    {
+      "family": "2018-Kepler",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2018-Kepler/quad-length-024-3-unsat.smt2",
+      "sha256": "14838ce9f791d8ee2dc35e3b5d347583396ad339505e3035889112d260229d4b",
+      "parser_class": "other"
+    },
+    {
+      "family": "2018-Kepler",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2018-Kepler/quad-054-3-7-unsat.smt2",
+      "sha256": "32b5c4ba123831949ed759a0ffea9a07257b442bbfa5df2e27cb8f5b1912b9c5",
+      "parser_class": "source-first",
+      "index": 33
+    },
+    {
+      "family": "2018-Kepler",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2018-Kepler/quad-length-118-4-4-unsat.smt2",
+      "sha256": "894a79b206568a37a6f393efe96232171001970d20da301ae98bdd70a9b0bdf6",
+      "parser_class": "other"
+    },
+    {
+      "family": "2018-Kepler",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2018-Kepler/quad-188-4-4-unsat.smt2",
+      "sha256": "2af2df1ecea11823aebbb6ff029421d88744e2bb3cce023608499ce43e03e17a",
+      "parser_class": "source-first",
+      "index": 34
+    },
+    {
+      "family": "2018-Kepler",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2018-Kepler/quad-158-4-4-unsat.smt2",
+      "sha256": "39f1e4126f321bcecab6572911813f4b885751cf1b4dcbf38fa0d3c4a1516c32",
+      "parser_class": "source-first",
+      "index": 35
+    },
+    {
+      "family": "2018-Kepler",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2018-Kepler/quad-247-4-3-sat.smt2",
+      "sha256": "8cd770d1f750c30ba1b91d6693085245edba5caba46bd08b5bba50bcb8d5ebde",
+      "parser_class": "source-first",
+      "index": 36
+    },
+    {
+      "family": "2018-Kepler",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2018-Kepler/quad-015-2-3-sat.smt2",
+      "sha256": "92bec3099178aedc620aca9233d13e6068d8843d769b5617435a7bc089a50882",
+      "parser_class": "source-first",
+      "index": 37
+    },
+    {
+      "family": "2018-Kepler",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2018-Kepler/quad-058-3-7-unsat.smt2",
+      "sha256": "9b409ce355c7b09261d841c6b5f40b359c7134894c951822b0ee08ca7bbb57de",
+      "parser_class": "source-first",
+      "index": 38
+    },
+    {
+      "family": "2018-Kepler",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2018-Kepler/quad-281-5-4-sat.smt2",
+      "sha256": "3f873e3ce5355c898a2030522d330896e15d791b87751a834265999065d4a1e6",
+      "parser_class": "source-first",
+      "index": 39
+    },
+    {
+      "family": "2018-Kepler",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2018-Kepler/quad-length-129-4-1-sat.smt2",
+      "sha256": "2904d59b093adaf3437fc6259af8ab993430db90aa8e2b391c9932c9b12fa2b0",
+      "parser_class": "other"
+    },
+    {
+      "family": "2018-Kepler",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2018-Kepler/quad-218-5-2-unsat.smt2",
+      "sha256": "66e3e172a09b865de5fb9d84a4ea5bc29ee30faadc59c67fd6967fd2b9faeadc",
+      "parser_class": "source-first",
+      "index": 40
+    },
+    {
+      "family": "2018-Kepler",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2018-Kepler/quad-length-045-3-6-sat.smt2",
+      "sha256": "ec2d498a1608af865f1dca22249b5dd13f5ec169d965969eaf8ef3db3b6c695e",
+      "parser_class": "other"
+    },
+    {
+      "family": "2018-Kepler",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2018-Kepler/quad-length-229-5-5-sat.smt2",
+      "sha256": "65191555bc110e99b6a5da9faa30d3d010a2fba343debfa271ca6c682c1706c9",
+      "parser_class": "other"
+    },
+    {
+      "family": "2018-Kepler",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2018-Kepler/quad-length-061-4-0-sat.smt2",
+      "sha256": "ab224402aa2609a6d640f04db38755839ab7e29f821383d99389626241b27f1c",
+      "parser_class": "other"
+    },
+    {
+      "family": "2018-Kepler",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2018-Kepler/quad-length-230-5-5-unsat.smt2",
+      "sha256": "bc19bbaa14922128ff161df7cdf058488f43ea3de42157d7414a80f4a06b9973",
+      "parser_class": "other"
+    },
+    {
+      "family": "2018-Kepler",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2018-Kepler/quad-length-051-3-7-sat.smt2",
+      "sha256": "bbef12fae93b3d5a2c60bf7ebb07bb135d39bf9b271afd7e75c8f67988e5ea93",
+      "parser_class": "other"
+    },
+    {
+      "family": "2018-Kepler",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2018-Kepler/quad-131-4-2-sat.smt2",
+      "sha256": "172b8bbb786e996afd1943002880daae18c46bddcc0d8779377433df32beb9ae",
+      "parser_class": "source-first",
+      "index": 41
+    },
+    {
+      "family": "2018-Kepler",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2018-Kepler/quad-length-105-4-2-sat.smt2",
+      "sha256": "adead6b0b8b1b2cd7e641d6aa0088fde36b9f968f5e0666e0400841e70a43ac2",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Jiang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Jiang/slent/slent_kaluza_1036_sink.smt2",
+      "sha256": "e0d65a6c732b581c0579fc2b82e896d02620deaca2007361c26029caef63d8c9",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Jiang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Jiang/slent/slent_kaluza_162_sink.smt2",
+      "sha256": "d817acd6c7e76943cd845e96eadb61eb07a8682a8eb2b3b59e8932ed78582bd5",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Jiang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Jiang/slent/slent_kaluza_1347_sink.smt2",
+      "sha256": "254a3bdf8416417d90efea092db01867a4cace4a460b7fb34c1f325bdcea424c",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Jiang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Jiang/slent/slent_kaluza_1618_sink.smt2",
+      "sha256": "1e970e028bc59b5f33450566870ba9291cd2e7cb7cf01efc910018e0416ec248",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Jiang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Jiang/slent/slent_kaluza_201_sink.smt2",
+      "sha256": "c2491837da64f2fb6631150a9ae6eb5d4079580e079d204b69862b875ee8c5b1",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Jiang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Jiang/slent/slent_kaluza_1771_sink.smt2",
+      "sha256": "87e0e922fc00dfe3da837734e3bbd10ec362a27e282534c6d2479dc1162dbbcb",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Jiang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Jiang/slent/slent_kaluza_374_sink.smt2",
+      "sha256": "213790fa12eb91ba228eff48f85a2e719eea26ef430b297783e2f3a5a563dcfa",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Jiang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Jiang/slent/slent_kaluza_283_sink.smt2",
+      "sha256": "7280dd4868fa1f700da9928c5d763b232f0c3e55eb0bdd1d57c6a9f3180897a2",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Jiang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Jiang/slent/slent_kaluza_274_sink.smt2",
+      "sha256": "bb940bd4d4077b01d431a1570405a4a9e8ae653c22dc1d3de6b8aea86f8de8f2",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Jiang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Jiang/slent/slent_stranger_str_rep_16927_sink.smt2",
+      "sha256": "8e7d27088b6bcd0fc3ca4ac2321695eb47ceede8c9f8be8e775b4c214282111e",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Jiang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Jiang/slent/slent_kaluza_1251_sink.smt2",
+      "sha256": "ab8cbc0fd249032397cad90e2334237767ab67e4a8af77ee10116469553f5bcc",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Jiang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Jiang/slent/slent_kaluza_1992_sink.smt2",
+      "sha256": "4a2d695dfca19c00338386f2982a231d6949eec83f165bb7bb039ff0a6c39b2d",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Jiang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Jiang/slent/slent_kaluza_640_sink.smt2",
+      "sha256": "a7f6f477336e8a434e026c8b5f3fb3bcf2f3ad8982d41690b5fbf17eb4286e03",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Jiang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Jiang/slent/slent_kaluza_82_sink.smt2",
+      "sha256": "260dee8cfa667b164cdf131538bb9fa80691e8d7fbbd79bbb49e9da58aace955",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Jiang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Jiang/slent/slent_kaluza_194_sink.smt2",
+      "sha256": "1b29154e94430282f441d1f6724ad05fe3218378d119266f6edaab389c75ba62",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Jiang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Jiang/slent/slent_kaluza_350_sink.smt2",
+      "sha256": "ec0dd7ee5d3f9fc13b7ed5095b12540dc9430159e5496cb1d5a62454b4051813",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Jiang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Jiang/slent/slent_kaluza_251_sink.smt2",
+      "sha256": "f05a411ccada778f5f3d1d078733fba81c0058dee232a11a1161842165561236",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Jiang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Jiang/slent/slent_kaluza_364_sink.smt2",
+      "sha256": "8c53365ef0ebb9e98b8577d7afeabc407baeaff7459e8dc99b66b7e6d63af8ad",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Jiang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Jiang/slent/slent_kaluza_1920_sink.smt2",
+      "sha256": "52760be4dadbbb8bba746f272f7446a1e240fac28173a6869274dfe461ca3d7c",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Jiang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Jiang/slent/slent_kaluza_1404_sink.smt2",
+      "sha256": "2f28914b66b54bf7316135b03f7cbd91d36d2b1a99ba00148e3ff3fdee120692",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Jiang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Jiang/slent/slent_kaluza_386_sink.smt2",
+      "sha256": "6ba3d2ecbae347067020329add077ff3b1c4998056c6786f0bdaa2e235adf89e",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Jiang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Jiang/slent/slent_kaluza_292_sink.smt2",
+      "sha256": "1b16eae8d261c5b9a28995b4e7ff0150c421a277a697ede7a505643bf47cfbc8",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Jiang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Jiang/slent/slent_kaluza_24_sink.smt2",
+      "sha256": "ea397a8e8a9e701adb6d1d9c74b7f901f5205790db7886f3aaf662ab2557794b",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Jiang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Jiang/slent/slent_kaluza_45_sink.smt2",
+      "sha256": "f3c72b5c19a6d1e9e4e8fd24ced0b2cce9f5fdc6dcc8f08edc9852b07e917934",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Jiang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Jiang/slent/slent_kaluza_391_sink.smt2",
+      "sha256": "ed51cbd5748daa3dc2dce4c9f4ae217849b40645de83b51ad6d01149be955349",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Jiang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Jiang/slent/slent_kaluza_316_sink.smt2",
+      "sha256": "a06eb6ae5e5b31bd206934f430f66092d589f5a9062ae86ff956df20118c028d",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Jiang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Jiang/slent/slent_kaluza_236_sink.smt2",
+      "sha256": "577db7baef97b456d9243ac7605c9a1b0184466c0b39defd77815cca6a820d80",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Jiang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Jiang/slent/slent_kaluza_1811_sink.smt2",
+      "sha256": "2ac9ef43fe205c917cafcc9f28c8c492387d967726d078d1939fe1cf7f24c055",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Jiang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Jiang/slent/slent_kaluza_1717_sink.smt2",
+      "sha256": "dc303390eb4150493370530a06ae4f13ef16eb0e0727f176b891f1b10f652af2",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Jiang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Jiang/slent/slent_stranger_str_rep_29816_sink.smt2",
+      "sha256": "5559d7d3884843d5c2c3413a63549764b28a782ea50c492d3a631e6a57e4a84c",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Jiang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Jiang/slent/slent_kaluza_573_sink.smt2",
+      "sha256": "b7001620506dea8a30bde1cfccd0b6d775fca9343a7aceb9400bad2c58914eb9",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Jiang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Jiang/slent/slent_kaluza_412_sink.smt2",
+      "sha256": "3ae9cf0fad7f11ce6481c0f1791ccf759edfadc64d3a239d637dc13ad7b75155",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Leetcode",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Leetcode/partition/697001199b2cbc6b9682b0eb3557abcf94f6bebc063d681fb4ba5659.smt2",
+      "sha256": "9863ee7b8e2b5eee447e44183b4b6d28006d0f3711df3649a076e357d389857c",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Leetcode",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Leetcode/partition/f7859c334b549787ee05050fb4abf72cf4830a4562b4a019556aa73c.smt2",
+      "sha256": "fcc4ce9b7eb16855376ba11b303fc06250c1144e5315993a313f286b38e6b84f",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Leetcode",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Leetcode/groupStrings/ff832fbc102c3863b19a6eab89a51ac324a11bac92809b7a463c0eaf.smt2",
+      "sha256": "d04bf84166673d102e16e0c011d0cb2cd892c04dce8a1bcc95d9339ede5332d1",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Leetcode",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Leetcode/wordPattern/97d9f160eeddf157f56f7bea944db6a6eadc3ff67dcca37aec5c2e0e.smt2",
+      "sha256": "c1551991fe597f80edbac6c9164bfc0e38663083c2a804dad017e045d628bfa2",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Leetcode",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Leetcode/partition/53d61d3a9e4c5b150fd97e9a64602799e2cdee1b1596340ac4d3d112.smt2",
+      "sha256": "adca713f36fcf0357b5691fec48f5123d6a7a31a0ffd7c00ea25720a65ca9715",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Leetcode",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Leetcode/partition/976e9adcff35596e2886d3bf838c83fa74f3f2b28f2108a417a0d822.smt2",
+      "sha256": "5e9f2d0dbe77df0d114da3e4aea39cc8fe54677223514dbc4b077898358269ad",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Leetcode",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Leetcode/partition/6411dd5b1db7cd6c2ba7d3de2a3008ebbb1f49b48b12c790512cf709.smt2",
+      "sha256": "13320a2a02a1cf7aae6ab79ada8d8f1d2c55b794243838f323add3f47ecb0ae2",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Leetcode",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Leetcode/isAlienSorted/fb8d90d605c0948dcddc5f15f8d14f21b02b550939885d57c584668c.smt2",
+      "sha256": "ada83b2e3d1b95577d149d2e2e150db26131b97eecaf3e5b3fe9e0d2f7801711",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Leetcode",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Leetcode/restoreIpAddresses/75866b35b6abea74a8a55763a553c4a037f123ae27f4d3120bf95d2e.smt2",
+      "sha256": "48f9190afb326fc540597357768af64e6250c951b87717e3d944851415e5ae86",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Leetcode",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Leetcode/restoreIpAddresses/4122c0d157affdaa6dda0ae48d04b080abc20941d94f22a65bcd643c.smt2",
+      "sha256": "beee407226ccedd9da9d99ac0f76839ab71ed22d74b4f478f72ebaf5c190ce7b",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Leetcode",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Leetcode/partition/e154ed700aa4b1227a8bd93a255cdbfb6ad07a5074309b688dc90b1d.smt2",
+      "sha256": "6d5fa74e4fa5793c7806a16f5c4c7ce7f5f82af0f88b240b288956eb2ecb3c22",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Leetcode",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Leetcode/isNumber/ccf487ceaf35a8c4706eed388567ea3a0b3324c48867634da2fe4c81.smt2",
+      "sha256": "498994c3126f278b578ca00c4bdc49d1c603a3b0e3a9d0a3c15674c76538daa8",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Leetcode",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Leetcode/restoreIpAddresses/cba3928942158b3b5eea42996529757b165995b164e3cc32f5dc2dee.smt2",
+      "sha256": "8cc86b6827df03f36114dcb6d564871362d3f6c8471aee1c466a1406551e6b60",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Leetcode",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Leetcode/restoreIpAddresses/ad817c1dc5772a68d918121d10a49197f1d8cae1e978ed87247df756.smt2",
+      "sha256": "5907caff879b6b3ab0737155e4c8b7b3d424f61912213b35181335378195000b",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Leetcode",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Leetcode/partition/6e8ca437e6f95dc124a4a3b24a5dc92caa25201235feaec351da0f21.smt2",
+      "sha256": "ea5803a29922d3f8469643ee012bd73635b84aeede00c1e68bb565a7b0acd98f",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Leetcode",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Leetcode/partition/402b6bcb499457a978d3606a90e90daabeeefdafc07b09e94e55f78f.smt2",
+      "sha256": "90a6624e8a6ee9a6b6608462690cefeef8701105d1d14a21c433d23f2347f335",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Leetcode",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Leetcode/restoreIpAddresses/ecbaea9365cb93c2c887fa906e21d3ec016cc4711e46838119d0cc0b.smt2",
+      "sha256": "bd9c9842c1a2a78e13bf38c88b4aa0b4947937285fe0464e051506b464a5986b",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Leetcode",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Leetcode/restoreIpAddresses/ce52066a6a1e194b79775598f846e27a0c8c7f696ca3f40579e14943.smt2",
+      "sha256": "6ddf171d4c69b44714dfde9e24873b9dfe39652e9a73d577807ec2d8c73bf724",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Leetcode",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Leetcode/partition/8cb028e7712a5b6c3b485cc0a1391a4de267a4dc7969ce0a63674fbb.smt2",
+      "sha256": "14a65d1470936aaa4e6ad5668593256e9f4e6e2b49f549cd56d8c87a251139f0",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Leetcode",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Leetcode/restoreIpAddresses/7f3364062e906e16ba4fd7561192eab59175fce1871cec2afd738ea2.smt2",
+      "sha256": "7a963160977d49f6aac49e1594a23a1c3277e384d751eb1b6e7f4d2dbcc52b5f",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Leetcode",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Leetcode/restoreIpAddresses/ea0ae8e126dd757a2a481c53a9e81fa761affdd1dd777758882e2a47.smt2",
+      "sha256": "45eaf4f36009b684fa9fa2ca7bacc57bbfb824a50a7cd981eb0cc06b98212fad",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Leetcode",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Leetcode/partition/31ad2e8de617890e563105da140bdc209f7deacba0bb66e1fa496efa.smt2",
+      "sha256": "6bf4fb7564453a552996b53db72905204f736e93e410b90e9f74b7afe17142ef",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Leetcode",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Leetcode/partition/58990cdd2c4cdc6e77d34546773be83bc0f9b43ba9ee3710d695298a.smt2",
+      "sha256": "6d5541a617d535796e4c79cf04c1ce3ef65ac91bf3a4e774c01313a192a6ea08",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Leetcode",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Leetcode/partition/c6b4775b92565c7e581d8447038c55e8c0132bfb9e75b01d0cedcf98.smt2",
+      "sha256": "5d6edea7802fdc5ab274708590e3a0ab2a05578cffb4a73bb9fc4bc91692533d",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Leetcode",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Leetcode/partition/f01fb94f73a56699b17f3c06b55e6e6e3343d2770b6029d1c9731a7c.smt2",
+      "sha256": "57b9c2a16617c7f237d325d3631ebc78acce2f5771b2194b5f778bfe98263237",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Leetcode",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Leetcode/restoreIpAddresses/fadba4720ea9b2ea49695832c67d8f7723272f801e346d1370868ce0.smt2",
+      "sha256": "71d4dc0174bb22a7e83344e5897549b5b021a9a7ec886701606a93ea2c556e43",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Leetcode",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Leetcode/validPalindrome/3da7f573641bf1f200ea85a45ab106c6242fdefdd60d37247e5c19d7.smt2",
+      "sha256": "912c87c1f9da8ea44d2ad404873445ab834a5248d07ceadcd01de2869f59bbd9",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Leetcode",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Leetcode/letterCombinations/3cf8ef487ba2d24f80ef9cfd46c04566c1f3c036f6e508baa53741bc.smt2",
+      "sha256": "018459e245115017236e7d36d989da5bff048c1559f81af6710be7ef473a38f1",
+      "parser_class": "source-first",
+      "index": 42
+    },
+    {
+      "family": "2019-Leetcode",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Leetcode/lengthOfLastWord/6794dc9eaed76db292348ac3c0a1f05be236ad7a44f267ae20901740.smt2",
+      "sha256": "57a83b82157cf1cce281174bd3953606d2c00179dfb7bd76311195b39411df38",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Leetcode",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Leetcode/partition/619d704076082f11b8c00e3846edf9c8926301b2394f2bf78178a540.smt2",
+      "sha256": "e50d5e35a0783cf7446b5ee688a6ea42119738afb4888c767246ef7c776d478a",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Leetcode",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Leetcode/restoreIpAddresses/f354a881b4ebc231288d2e5e5a2e75b54f256e63ea747b748403a79c.smt2",
+      "sha256": "0303ac497d2fc737e0f8a6567577e9e8ef796acfca2f42633614fb7a8892bb59",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-Leetcode",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-Leetcode/findLadders/ef193afcf18eec00518fb49bffd06124c52e046d2c3fdba9675bbfb6.smt2",
+      "sha256": "c08ca921b036303c17e10d4f1d774e731cec12d8364813ffd6b2d990fbafa3bd",
+      "parser_class": "source-first",
+      "index": 43
+    },
+    {
+      "family": "2019-full_str_int",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-full_str_int/py-conbyte_cvc4/leetcode_int-restoreIpAddresses/2865.smt2",
+      "sha256": "ca32e712fe693efc691ab349786c49fcfa7a73feec244c98832033ed3de9f02f",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-full_str_int",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-full_str_int/py-conbyte_z3seq/leetcode_int-restoreIpAddresses/4851.smt2",
+      "sha256": "8c0f3dd836b93b14be39f11abae6f3c3edd4ac997bb5a730ed4106a7fd309736",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-full_str_int",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-full_str_int/py-conbyte_cvc4/leetcode_int-restoreIpAddresses/1300.smt2",
+      "sha256": "dda95c7f79ba48503c477772aa93949f8bdf4ee69808f1e2bf3fcc535e9a5335",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-full_str_int",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-full_str_int/py-conbyte_cvc4/leetcode_int-restoreIpAddresses/6464.smt2",
+      "sha256": "b313114e02f9faae723859db009686d5d216c47354eb55e380e91f182b1d0591",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-full_str_int",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-full_str_int/py-conbyte_z3seq/leetcode_int-restoreIpAddresses/2801.smt2",
+      "sha256": "a470c6a250140789901d7d23cc6c95e7629a0b4e5b1f5edd334c3d9b0411c731",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-full_str_int",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-full_str_int/py-conbyte_cvc4/leetcode_int-restoreIpAddresses/3722.smt2",
+      "sha256": "f3d227c30312140a1e213d2d41a389d8c845247aa2ad590ee0d1d9360d7c8b14",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-full_str_int",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-full_str_int/py-conbyte_z3seq/leetcode_int-restoreIpAddresses/2377.smt2",
+      "sha256": "4fe04e3164f9a555cd49d1a6460d6e6bdd4fb3c1239866dd2413c6804ccec9d1",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-full_str_int",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-full_str_int/py-conbyte_cvc4/leetcode_int-restoreIpAddresses/6505.smt2",
+      "sha256": "394957080f3f3b82f54faf937a37999d082670ac6a0f3dbe2fa38637a6481ed6",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-full_str_int",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-full_str_int/py-conbyte_cvc4/lib_int-http_parse_request/7.smt2",
+      "sha256": "7c61339e6cc161874dce0cefc003e8774c31ffbc08086868302c153c8d43a15b",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-full_str_int",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-full_str_int/py-conbyte_cvc4/leetcode_int-restoreIpAddresses/6176.smt2",
+      "sha256": "8d5c4e5533d7dafd73301cab14b67b69b45fe358b6f2da018b7b79bc2c2ed993",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-full_str_int",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-full_str_int/py-conbyte_cvc4/leetcode_int-restoreIpAddresses/7812.smt2",
+      "sha256": "03a5f01319e0184b8ff2cc4996a0899530291168e7d0023ad7e7064077e0cecd",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-full_str_int",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-full_str_int/py-conbyte_z3seq/leetcode_int-add_binary/1069.smt2",
+      "sha256": "73b20946af9e8f206b59b824113ebe50790d78d01735ce2d9f598d35a220795c",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-full_str_int",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-full_str_int/py-conbyte_z3str/leetcode_int-restoreIpAddresses/865.smt2",
+      "sha256": "c73d04b7691ca2e0527ecd766da7df8457f95a79a8e9591d74113f48f4194cf0",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-full_str_int",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-full_str_int/py-conbyte_z3seq/leetcode_int-add_binary/1023.smt2",
+      "sha256": "783c6e45b5693a59a7f5b4a1d7e06409bc9f2000d70b9a38e536cd13c40b1586",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-full_str_int",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-full_str_int/py-conbyte_z3seq/leetcode_int-restoreIpAddresses/4613.smt2",
+      "sha256": "3cc29f6b9fd2d9ef21a770a2a27b748affa5026fa20cdef540178cfc3ed2961d",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-full_str_int",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-full_str_int/py-conbyte_cvc4/leetcode_int-addStrings/526.smt2",
+      "sha256": "1e10e75630d9f363017602c554fb37a21bdbfb2ac3c66bf7af8008145573f709",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-full_str_int",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-full_str_int/py-conbyte_cvc4/leetcode_int-restoreIpAddresses/3979.smt2",
+      "sha256": "c41bfcdc6f0cbbd63b541aa08172d95730e54f246f100d9fa43e39faec2ff61d",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-full_str_int",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-full_str_int/py-conbyte_cvc4/leetcode_int-restoreIpAddresses/1286.smt2",
+      "sha256": "a842bc75fa6ed35bcf56d2139c881c4fd409ffabb9e634aed3397f91ca1b9e8b",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-full_str_int",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-full_str_int/py-conbyte_cvc4/leetcode_int-restoreIpAddresses/4511.smt2",
+      "sha256": "12fdc0f49daf719830f120d1f781f55c24350b47bb84ed5410ffd5d1ee60c2f2",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-full_str_int",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-full_str_int/py-conbyte_cvc4/leetcode_int-restoreIpAddresses/1002.smt2",
+      "sha256": "31ef9fe1ac0d4c7b46e2ac30d05a86ab9fbc6e7df5914d1f550d0dc906b678fa",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-full_str_int",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-full_str_int/py-conbyte_cvc4/leetcode_int-restoreIpAddresses/1347.smt2",
+      "sha256": "b2488c78e1d85eaadfa134eea4fe3f867678d23697bbf8ca690a5bbd51a5908b",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-full_str_int",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-full_str_int/py-conbyte_cvc4/leetcode_int-restoreIpAddresses/1435.smt2",
+      "sha256": "4c2f166ee70ddc3dc67c1c746e8fcd734c5316b6666ab358d79b14244c619a5d",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-full_str_int",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-full_str_int/py-conbyte_cvc4/leetcode_int-addStrings/24.smt2",
+      "sha256": "af651ea09c413e521d0ab1ffbebd98140529d73b450c03f9181fced03f5b01b3",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-full_str_int",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-full_str_int/py-conbyte_cvc4/leetcode_int-addStrings/113.smt2",
+      "sha256": "ea6e05b817eacf54ff4ed26916a372684ffa064ffb629cabaef009ba90245659",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-full_str_int",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-full_str_int/py-conbyte_z3seq/leetcode_int-restoreIpAddresses/4529.smt2",
+      "sha256": "8792057a0459f005cdfb2effeb8b60d43adf54d5dafbdaa020d5b21231696a0b",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-full_str_int",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-full_str_int/py-conbyte_cvc4/leetcode_int-restoreIpAddresses/1871.smt2",
+      "sha256": "48bf8b5b0a5af4e593f175d1448d848b05cedafff57666b40367ac35b38dad75",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-full_str_int",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-full_str_int/py-conbyte_cvc4/leetcode_int-restoreIpAddresses/2021.smt2",
+      "sha256": "ab7b229596fbe531655d5d558be86787b386ca0d164ad4fc441b664fe353cf03",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-full_str_int",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-full_str_int/py-conbyte_cvc4/leetcode_int-numDecodings/9.smt2",
+      "sha256": "d6ce4db22fc99a22fb2e07600844f28e8104c0811378193aa912952ea4712b11",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-full_str_int",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-full_str_int/py-conbyte_cvc4/leetcode_int-restoreIpAddresses/7326.smt2",
+      "sha256": "0157de81a5e1089eb86cb7d6da8327b7f319186204968c5d27fa592519a1dfd5",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-full_str_int",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-full_str_int/py-conbyte_z3seq/leetcode_int-restoreIpAddresses/4948.smt2",
+      "sha256": "500fe44a1b447ffd8e4827b8acfab99df62a1f00a2e93b58de9e31bf2a43d97e",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-full_str_int",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-full_str_int/py-conbyte_cvc4/leetcode_int-restoreIpAddresses/3695.smt2",
+      "sha256": "6c7716260a448bfdf8eb75112a247bff242c05ab273e54abfd46a52b483e8501",
+      "parser_class": "other"
+    },
+    {
+      "family": "2019-full_str_int",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/2019-full_str_int/py-conbyte_cvc4/leetcode_int-restoreIpAddresses/4448.smt2",
+      "sha256": "b4b907ee0596392a93ca0febebb727a47d8f5a09fac6a97128f12726ac08f455",
+      "parser_class": "other"
+    },
+    {
+      "family": "20190311-str-small-rw-Noetzli",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20190311-str-small-rw-Noetzli/str-term-small-rw/str-term-small-rw_642.smt2",
+      "sha256": "860b4e5b58ddeaf19f1ffe17e7ac17ae6976c90a740ba49698f635fa80c184ef",
+      "parser_class": "other"
+    },
+    {
+      "family": "20190311-str-small-rw-Noetzli",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20190311-str-small-rw-Noetzli/str-term-small-rw/str-term-small-rw_283.smt2",
+      "sha256": "03e95042997df8fc0acc0d639e6a7056b84f1421d2ab65f61bc7b1a26399d428",
+      "parser_class": "other"
+    },
+    {
+      "family": "20190311-str-small-rw-Noetzli",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20190311-str-small-rw-Noetzli/str-term-small-rw/str-term-small-rw_378.smt2",
+      "sha256": "be3f9fa079e1e98831247880f2f373b9d6351fd6be18df48af80a20109e94002",
+      "parser_class": "other"
+    },
+    {
+      "family": "20190311-str-small-rw-Noetzli",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20190311-str-small-rw-Noetzli/str-pred-small-rw/str-pred-small-rw_346.smt2",
+      "sha256": "cb0a0e44a7a3b4d2045729052dde08bd8baf61c3b5aadb442530e611f4fad7d5",
+      "parser_class": "other"
+    },
+    {
+      "family": "20190311-str-small-rw-Noetzli",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20190311-str-small-rw-Noetzli/str-term-small-rw/str-term-small-rw_586.smt2",
+      "sha256": "2e050c5c9de8567f6cce4533917c6583c827baf52b20f1706bf23cc756155b96",
+      "parser_class": "other"
+    },
+    {
+      "family": "20190311-str-small-rw-Noetzli",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20190311-str-small-rw-Noetzli/str-pred-small-rw/str-pred-small-rw_85.smt2",
+      "sha256": "b19f02b5c69b4acfd55c2d833306b4187096c64d81ac8cf5f865fadd941854e4",
+      "parser_class": "other"
+    },
+    {
+      "family": "20190311-str-small-rw-Noetzli",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20190311-str-small-rw-Noetzli/str-term-small-rw/str-term-small-rw_1008.smt2",
+      "sha256": "8f172109c4919ca259e5473fa4b99e84ede7ed08de69d5181fd328dcef34dc54",
+      "parser_class": "other"
+    },
+    {
+      "family": "20190311-str-small-rw-Noetzli",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20190311-str-small-rw-Noetzli/str-pred-small-rw/str-pred-small-rw_115.smt2",
+      "sha256": "97267564fd872736725e27bb75f51829a5571167c3862fd6fc880d5a356e6ae8",
+      "parser_class": "other"
+    },
+    {
+      "family": "20190311-str-small-rw-Noetzli",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20190311-str-small-rw-Noetzli/str-term-small-rw/str-term-small-rw_484.smt2",
+      "sha256": "ab2c499f0041def5eedb4dafdedeaf2520e5c56e97cb813e9d3c0a42845c4a4c",
+      "parser_class": "other"
+    },
+    {
+      "family": "20190311-str-small-rw-Noetzli",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20190311-str-small-rw-Noetzli/str-term-small-rw/str-term-small-rw_60.smt2",
+      "sha256": "072e76d46cd742e52badb09f958bbd64a6aadb19a86b07b46670d515fe2fb2ca",
+      "parser_class": "other"
+    },
+    {
+      "family": "20190311-str-small-rw-Noetzli",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20190311-str-small-rw-Noetzli/str-term-small-rw/str-term-small-rw_236.smt2",
+      "sha256": "6236dfa5c05a2672ed5e33d0d271a1616edf85e2df8af5e8038dbbaafc513bb4",
+      "parser_class": "other"
+    },
+    {
+      "family": "20190311-str-small-rw-Noetzli",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20190311-str-small-rw-Noetzli/str-term-small-rw/str-term-small-rw_990.smt2",
+      "sha256": "f0de267be83d7c141f98ad420c1e562a448d2d1b9657e686271770122d0d003b",
+      "parser_class": "other"
+    },
+    {
+      "family": "20190311-str-small-rw-Noetzli",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20190311-str-small-rw-Noetzli/str-pred-small-rw/str-pred-small-rw_702.smt2",
+      "sha256": "75ed9c66e9bb0bd91aae7ea6158be18a080c3132595148a167c61c19c689c1d5",
+      "parser_class": "other"
+    },
+    {
+      "family": "20190311-str-small-rw-Noetzli",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20190311-str-small-rw-Noetzli/str-pred-small-rw/str-pred-small-rw_632.smt2",
+      "sha256": "feaacf391dce58cab4d9849d44c505b9cfa203ea17ed672dc6c69f2e85ef1d70",
+      "parser_class": "other"
+    },
+    {
+      "family": "20190311-str-small-rw-Noetzli",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20190311-str-small-rw-Noetzli/str-pred-small-rw/str-pred-small-rw_605.smt2",
+      "sha256": "c5ba7c8ff9b6de854a4e4bff468c0a9e4f54d0956858269906b85be7ba593481",
+      "parser_class": "other"
+    },
+    {
+      "family": "20190311-str-small-rw-Noetzli",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20190311-str-small-rw-Noetzli/str-term-small-rw/str-term-small-rw_1035.smt2",
+      "sha256": "8ff4442a9756efffaa65688b0c0a1d7032e974f3e7e78aacb8fe3fe3b21fc6cc",
+      "parser_class": "other"
+    },
+    {
+      "family": "20190311-str-small-rw-Noetzli",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20190311-str-small-rw-Noetzli/str-term-small-rw/str-term-small-rw_758.smt2",
+      "sha256": "9c28b3c16601f8051f646da2bf7fdea9e6a5eb6e2aa29a5c70f440432466adb5",
+      "parser_class": "other"
+    },
+    {
+      "family": "20190311-str-small-rw-Noetzli",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20190311-str-small-rw-Noetzli/str-term-small-rw/str-term-small-rw_199.smt2",
+      "sha256": "8d58fd49dea06987c92ad7043f31c4324679bebc0c2ca4eafa8a52ea172b408a",
+      "parser_class": "other"
+    },
+    {
+      "family": "20190311-str-small-rw-Noetzli",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20190311-str-small-rw-Noetzli/str-pred-small-rw/str-pred-small-rw_423.smt2",
+      "sha256": "be7285e5ea91628335695b524abd7574b8d6e07aaac06091ceb716fb37161a34",
+      "parser_class": "other"
+    },
+    {
+      "family": "20190311-str-small-rw-Noetzli",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20190311-str-small-rw-Noetzli/str-pred-small-rw/str-pred-small-rw_711.smt2",
+      "sha256": "ebf887dabe722a61bd5b075ab3e1ee2a13cc76478f8c737ab6f64575bf0633cd",
+      "parser_class": "other"
+    },
+    {
+      "family": "20190311-str-small-rw-Noetzli",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20190311-str-small-rw-Noetzli/str-pred-small-rw/str-pred-small-rw_829.smt2",
+      "sha256": "2c816053c3e0fb8b81c31dad7b1bc940b0d651d8496b3325c1957c226405f37e",
+      "parser_class": "other"
+    },
+    {
+      "family": "20190311-str-small-rw-Noetzli",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20190311-str-small-rw-Noetzli/str-term-small-rw/str-term-small-rw_973.smt2",
+      "sha256": "08d9034b9cb9df82e4910d39c7ec71dc3cfd50f65621feefbed23a2bb436fce9",
+      "parser_class": "other"
+    },
+    {
+      "family": "20190311-str-small-rw-Noetzli",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20190311-str-small-rw-Noetzli/str-pred-small-rw/str-pred-small-rw_566.smt2",
+      "sha256": "88aca0025f9fb0aa6c5bd46b1a031059de33bbe5345b98e441098af9fca1975a",
+      "parser_class": "other"
+    },
+    {
+      "family": "20190311-str-small-rw-Noetzli",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20190311-str-small-rw-Noetzli/str-pred-small-rw/str-pred-small-rw_352.smt2",
+      "sha256": "28f3f1bd800b686b41ef6ba6a81c83cd515f8b63b89f0e660a0ef14153eec2f9",
+      "parser_class": "other"
+    },
+    {
+      "family": "20190311-str-small-rw-Noetzli",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20190311-str-small-rw-Noetzli/str-pred-small-rw/str-pred-small-rw_492.smt2",
+      "sha256": "d6202ccb4a6cf0eaf16015ff0ea695acf1962a67f8af2073bd676492b8abe6af",
+      "parser_class": "other"
+    },
+    {
+      "family": "20190311-str-small-rw-Noetzli",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20190311-str-small-rw-Noetzli/str-term-small-rw/str-term-small-rw_84.smt2",
+      "sha256": "c6e9a726dbfdd2583f9d5f848444fadc4b4b5631ed8fe3ad427cdd3fb2cfd8f4",
+      "parser_class": "other"
+    },
+    {
+      "family": "20190311-str-small-rw-Noetzli",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20190311-str-small-rw-Noetzli/str-term-small-rw/str-term-small-rw_746.smt2",
+      "sha256": "3237de296eb63e1ae344176731f3a0fcdd64158ada8696b6bd2c64afbf27776f",
+      "parser_class": "other"
+    },
+    {
+      "family": "20190311-str-small-rw-Noetzli",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20190311-str-small-rw-Noetzli/str-pred-small-rw/str-pred-small-rw_800.smt2",
+      "sha256": "57833b8f4e199512a282aa5cee39db43453c9d285c7628f76ee6f54c90403dea",
+      "parser_class": "other"
+    },
+    {
+      "family": "20190311-str-small-rw-Noetzli",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20190311-str-small-rw-Noetzli/str-term-small-rw/str-term-small-rw_853.smt2",
+      "sha256": "90cf54ee1ff3b97d388a2057e71f6a4724ecb4839f1811d831c8aa5984e84d4b",
+      "parser_class": "other"
+    },
+    {
+      "family": "20190311-str-small-rw-Noetzli",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20190311-str-small-rw-Noetzli/str-pred-small-rw/str-pred-small-rw_224.smt2",
+      "sha256": "3cd960742f41df73e0e4415165036707490dc5f051e6e33ab5208f462b9f4b46",
+      "parser_class": "other"
+    },
+    {
+      "family": "20190311-str-small-rw-Noetzli",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20190311-str-small-rw-Noetzli/str-pred-small-rw/str-pred-small-rw_328.smt2",
+      "sha256": "43831e3c5c649ae62ffaf3981721aac676185050c025ea524cd69814e39d9011",
+      "parser_class": "other"
+    },
+    {
+      "family": "20190311-str-small-rw-Noetzli",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20190311-str-small-rw-Noetzli/str-term-small-rw/str-term-small-rw_626.smt2",
+      "sha256": "2ba9afca6615e19303c57d7538a6430421f82f7d802a1b86cd24b91afba13bd3",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230327-stringfuzz-lu",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230327-stringfuzz-lu/transformed/z3str2/regex-018-graft-reverse-graft.smt2",
+      "sha256": "5ba1a53a2143c839e318bf8352eee4786516fc02e094eb0b16f193d79676ba13",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230327-stringfuzz-lu",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230327-stringfuzz-lu/transformed/z3str2/regex-024-translate-graft-multiply.smt2",
+      "sha256": "b35abf3a7da7bb77ec637b4cb3498666561619bb5665c5a7dfda3bf7c1c70f98",
+      "parser_class": "source-first",
+      "index": 44
+    },
+    {
+      "family": "20230327-stringfuzz-lu",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230327-stringfuzz-lu/transformed/z3str2/regex-018-graft-fuzz-translate.smt2",
+      "sha256": "701a381e0fc4ccc7711a9c23dc988e7fc1f44e77d94e58370560ccb41ad3cbb1",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230327-stringfuzz-lu",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230327-stringfuzz-lu/generated/regexpair/regex-pair-00026-23.smt2",
+      "sha256": "5c9e067edddfda9c69948c6218c80a1c3808fed0ef33b63b425627bcdc3a80cf",
+      "parser_class": "source-only"
+    },
+    {
+      "family": "20230327-stringfuzz-lu",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230327-stringfuzz-lu/transformed/z3str2/regex-025-graft-fuzz-translate.smt2",
+      "sha256": "86a3b293087881bb1d6d3210930d0588133aad41f8bffb5514c4003bfe53b118",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230327-stringfuzz-lu",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230327-stringfuzz-lu/transformed/z3str2/regex-009-multiply-graft.smt2",
+      "sha256": "ae36bd493be592fab203a497c3fbe096d229e8571c3e5ede57ee73241c9d69c4",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230327-stringfuzz-lu",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230327-stringfuzz-lu/generated/regexbig/regex-big-00057-7.smt2",
+      "sha256": "db4620c1da0ac9f04695ce6e512498afdf11d51d1858dcc27a0a967c138c01d1",
+      "parser_class": "source-only"
+    },
+    {
+      "family": "20230327-stringfuzz-lu",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230327-stringfuzz-lu/transformed/z3str2/regex-021-translate-multiply-fuzz.smt2",
+      "sha256": "afe45977de88257ece5ae106ffd80f88e72f581c49fb4dcb52375131040fed42",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230327-stringfuzz-lu",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230327-stringfuzz-lu/transformed/z3str2/regex-014-multiply-translate-translate.smt2",
+      "sha256": "5136729d11bee4413edc4b02b53de1b8c9e2642b19f66d01327790fbaf99e961",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230327-stringfuzz-lu",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230327-stringfuzz-lu/transformed/z3str2/regex-007-unsat-reverse-rotate-fuzz.smt2",
+      "sha256": "d767fcdf686b937eace5c070931a52ab6364d07929370d48d5b2cff67ecb1511",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230327-stringfuzz-lu",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230327-stringfuzz-lu/generated/regexlengths/regex-lengths-00026-21.smt2",
+      "sha256": "aea8b366fe4110a235bc7657aa26bcb4f71f139f3367f94d373209c390b1088c",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230327-stringfuzz-lu",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230327-stringfuzz-lu/transformed/z3str2/regex-044-multiply-multiply-graft.smt2",
+      "sha256": "63dc28a07496eaff6fb293cd82e08045e91e7c84d64e6a6256cba7cc466c7e5d",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230327-stringfuzz-lu",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230327-stringfuzz-lu/transformed/z3str2/regex-009-translate-graft-rotate.smt2",
+      "sha256": "128e89452c9bb14ac50bdc77397c305ae27a3ea83f8883edd1b152012c54ccfc",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230327-stringfuzz-lu",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230327-stringfuzz-lu/generated/variants/eb9095e2.smt2",
+      "sha256": "6c1a42f9f3a919a5c70220a208b187562c7ccbe6b340a9f07d3bac2c1ead3b34",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230327-stringfuzz-lu",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230327-stringfuzz-lu/generated/regexbig/regex-big-00204-15.smt2",
+      "sha256": "6ac3fde25efa4825a20f8b1d4a9c86f71f5f3a83af1699b2dd172d2d08769b02",
+      "parser_class": "source-only"
+    },
+    {
+      "family": "20230327-stringfuzz-lu",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230327-stringfuzz-lu/generated/variants/0d35414e.smt2",
+      "sha256": "9c5ea538257140b10c7c90ec2eca37b42239e60f7a800c07ccdb379685de7712",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230327-stringfuzz-lu",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230327-stringfuzz-lu/transformed/z3str2/regex-011-unsat-reverse-rotate-fuzz.smt2",
+      "sha256": "76351c617ee30ba9e6cdb08bbf8004a02ff2498b805626ad0bf5346683d8b3d9",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230327-stringfuzz-lu",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230327-stringfuzz-lu/generated/regexpair/regex-pair-00091-29.smt2",
+      "sha256": "d28b652cb4cef8b824e64bdb72238dc686d27c13b23e5c971e91b1f6dce3e799",
+      "parser_class": "source-only"
+    },
+    {
+      "family": "20230327-stringfuzz-lu",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230327-stringfuzz-lu/transformed/z3str2/regex-007-unsat-fuzz-multiply-graft.smt2",
+      "sha256": "de95cf00093075ec39ee923548d17d9d631b46dd0297e5125f0d0f15adb7a710",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230327-stringfuzz-lu",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230327-stringfuzz-lu/generated/manyregexes/many-regexes-00010-1.smt2",
+      "sha256": "e8e7abc76eedd9c3520d11aa8f3b31eaca2b23e6b6e71e76158e2edd8f9dbc6f",
+      "parser_class": "source-first",
+      "index": 45
+    },
+    {
+      "family": "20230327-stringfuzz-lu",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230327-stringfuzz-lu/generated/regexpair/regex-pair-00006-10.smt2",
+      "sha256": "25972f6489c38e644a1706623f22d7c110b29292fbc86c49ebf94e74eeb1c286",
+      "parser_class": "source-first",
+      "index": 46
+    },
+    {
+      "family": "20230327-stringfuzz-lu",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230327-stringfuzz-lu/generated/regexsmall/regex-small-00011-0.smt2",
+      "sha256": "237c838303dfe7afc59a8068fc7ccc38ef2cd3c653fbd6dbcde2bd831984670f",
+      "parser_class": "source-first",
+      "index": 47
+    },
+    {
+      "family": "20230327-stringfuzz-lu",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230327-stringfuzz-lu/transformed/z3str2/regex-005-unsat-fuzz-multiply-multiply.smt2",
+      "sha256": "8e21551a3e68aa84be2255211a8b60ef8f91bca262e2867a8e3fc4641a642335",
+      "parser_class": "source-first",
+      "index": 48
+    },
+    {
+      "family": "20230327-stringfuzz-lu",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230327-stringfuzz-lu/transformed/z3str2/regex-031-translate-rotate-translate.smt2",
+      "sha256": "d534a75a1d8a34b1a708db9f20cbaf9c98afec4850fb8c67da377df6bfe1f896",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230327-stringfuzz-lu",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230327-stringfuzz-lu/transformed/z3str2/regex-009-graft-rotate-graft.smt2",
+      "sha256": "842dd160aa1c0e7781899681328767775e37a01b27ec7428bc4ade13cd9d5e15",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230327-stringfuzz-lu",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230327-stringfuzz-lu/transformed/z3str2/regex-020-fuzz-fuzz-fuzz.smt2",
+      "sha256": "b19b40ecc5f8809aff624afa0cd064ca0d96da851f303e90dedc80fe34e22348",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230327-stringfuzz-lu",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230327-stringfuzz-lu/transformed/z3str2/regex-026-fuzz-rotate-fuzz.smt2",
+      "sha256": "7f582fe009d7044e23980c57f34dbf7827bd1a20ea1eddc59f9dbd05f4e76324",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230327-stringfuzz-lu",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230327-stringfuzz-lu/transformed/z3str2/regex-018-fuzz-multiply-fuzz.smt2",
+      "sha256": "8fd884e7602e7b537b675d9a6bdefc12d0fb434df30cce4cd58042fa0c03ecb0",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230327-stringfuzz-lu",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230327-stringfuzz-lu/transformed/z3str2/regex-022-unsat-graft-fuzz-translate.smt2",
+      "sha256": "602f1ab133970c31cd03b2dec76ac39ea57910408a4bf35914fb67c0dc773202",
+      "parser_class": "source-first",
+      "index": 49
+    },
+    {
+      "family": "20230327-stringfuzz-lu",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230327-stringfuzz-lu/transformed/z3str2/regex-026-reverse-graft-graft.smt2",
+      "sha256": "25f609f02f542fe0fd7ce7fb607f5b6ace69489a2a5a439c1828d5cfddb33ad8",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230327-stringfuzz-lu",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230327-stringfuzz-lu/transformed/z3str2/regex-046-unsat-rotate-rotate-fuzz.smt2",
+      "sha256": "8d7084cbace7a77671fed30c080924901c5bce55dc013bac7a25076edbd9df21",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230327-stringfuzz-lu",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230327-stringfuzz-lu/transformed/z3str2/regex-023-fuzz-reverse.smt2",
+      "sha256": "1f474bd5e4e5b049e14bb4a678532a24a89c7d865a543fe8c1e60ab94da2fced",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230329-denghang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-denghang/instance48539.smt2",
+      "sha256": "3d9bdbe1b8099395c3f31ab32c4d53bdb25ef9e5890d07cffac51c3b139beb11",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230329-denghang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-denghang/instance46612.smt2",
+      "sha256": "91279c8ed4cfdd7b1ff259829ae9abcfc11149341bbc3305580ff12ede5ddbc9",
+      "parser_class": "source-only"
+    },
+    {
+      "family": "20230329-denghang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-denghang/instance47725.smt2",
+      "sha256": "6ee22275945b8f2c022bc8bfe6b579c9807f4344ab0ad9c99a0fd1f12cff4a98",
+      "parser_class": "source-only"
+    },
+    {
+      "family": "20230329-denghang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-denghang/instance45800.smt2",
+      "sha256": "72927249afdcdec66ec956fb4a8afc8567a49f8b923443e4c7ea08813a8ec6af",
+      "parser_class": "source-only"
+    },
+    {
+      "family": "20230329-denghang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-denghang/instance50324.smt2",
+      "sha256": "43c5a86bf047784a39e6c8807077567e4d4537c2b131d3555cd0fa01eeaf5f15",
+      "parser_class": "source-only"
+    },
+    {
+      "family": "20230329-denghang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-denghang/instance49086.smt2",
+      "sha256": "b33f8199bf804a05498055a6f5bd20b58f260781460aabf1f61e92a825b0c925",
+      "parser_class": "source-only"
+    },
+    {
+      "family": "20230329-denghang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-denghang/instance52441.smt2",
+      "sha256": "906f73ecef9d7db5e5bbaf7bc4b208aa87de84f6ad2283b1a390cd19ee71ac91",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230329-denghang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-denghang/instance50137.smt2",
+      "sha256": "2e86c7b60e30b7819e3d33159f81eddbb1287ce0df3c9c2f0e4ad2a08d43b013",
+      "parser_class": "source-only"
+    },
+    {
+      "family": "20230329-denghang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-denghang/instance53910.smt2",
+      "sha256": "56035553c74ef072a7afd12c6500890f815b07a4ccd097e9e8402d231ac08956",
+      "parser_class": "source-only"
+    },
+    {
+      "family": "20230329-denghang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-denghang/instance56837.smt2",
+      "sha256": "6b2a0de2178c6dd44abbd2a96720acf66125250041a0055ff8eab7ab3b31bd87",
+      "parser_class": "source-only"
+    },
+    {
+      "family": "20230329-denghang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-denghang/instance56403.smt2",
+      "sha256": "0d819266aaf73c20a76aedaac73489eb9ac14f87983b011c52873b030d02a60b",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230329-denghang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-denghang/instance46726.smt2",
+      "sha256": "0beff216cab75ede72e679aa72808c090604215732bfccc5ccf57b06d787028e",
+      "parser_class": "source-only"
+    },
+    {
+      "family": "20230329-denghang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-denghang/instance49186.smt2",
+      "sha256": "f6fb84d7b206910265dddc88e9c0f2fc91a452aa2675d831dfdfff6ce0dbe356",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230329-denghang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-denghang/instance49805.smt2",
+      "sha256": "51544aa8b9ea41ce4dfc97eacea2417d9faa485316dc53f556551c7e1a98626e",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230329-denghang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-denghang/instance58134.smt2",
+      "sha256": "2b0f955a6a9f1f31b7fb2796570e71a849720df89d171006fbbe53cd03f08706",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230329-denghang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-denghang/instance50344.smt2",
+      "sha256": "050b4383fa5cac0838f00d2d02ddff001722258df81b81964add47aba1988be4",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230329-denghang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-denghang/instance58414.smt2",
+      "sha256": "1f14dcc5821b4ade498d94a9ef4ef637d7c18a11c4411c4c25a397664f8b1514",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230329-denghang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-denghang/instance49371.smt2",
+      "sha256": "fa213317ccab056211fda79c42f9f92b35784102c7543cf18d77c11dc4a09248",
+      "parser_class": "source-only"
+    },
+    {
+      "family": "20230329-denghang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-denghang/instance51369.smt2",
+      "sha256": "08eb9b07b9d818f366db3e99ea9f1c463551a56472b8021f8e6fd41686d78e50",
+      "parser_class": "source-only"
+    },
+    {
+      "family": "20230329-denghang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-denghang/instance53606.smt2",
+      "sha256": "d48f1404d908fbdbf7c3db940d9969737968f4adcb39ad91f72ebf0886ab4553",
+      "parser_class": "source-only"
+    },
+    {
+      "family": "20230329-denghang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-denghang/instance48896.smt2",
+      "sha256": "4470b0befaccad22ec52237c821d7751e78f9373be959fe8fd27b95f1ca83fde",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230329-denghang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-denghang/instance45868.smt2",
+      "sha256": "641a3e1f45ac6958ee63c8448816ac13ffa703c5703e11b3b3fc841f3a6c6891",
+      "parser_class": "source-only"
+    },
+    {
+      "family": "20230329-denghang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-denghang/instance48961.smt2",
+      "sha256": "2d93bfe75fe8da434e8196b5195a126274c3fa55c625ff3870a19d273e361091",
+      "parser_class": "source-only"
+    },
+    {
+      "family": "20230329-denghang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-denghang/instance55806.smt2",
+      "sha256": "29c51334a3ab6a320d73af50bced35cfcd967693e628ffd9f0cb8653b060d97b",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230329-denghang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-denghang/instance54925.smt2",
+      "sha256": "86e895a327a217d22ed25da45c8da4d838975ba9ba765210af8a8e944e1ed81e",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230329-denghang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-denghang/instance47902.smt2",
+      "sha256": "b4e1192e8e8f43d577d0c8ccb096926b317b0a17599a236e95c90aa20b7b41b1",
+      "parser_class": "source-only"
+    },
+    {
+      "family": "20230329-denghang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-denghang/instance53841.smt2",
+      "sha256": "c8c7e47c644aa5a36b92f57d130917743f888ba39667af1d61f7bbd6badd970d",
+      "parser_class": "source-only"
+    },
+    {
+      "family": "20230329-denghang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-denghang/instance46307.smt2",
+      "sha256": "2b24a54e17b3ca33731ca8524c96ee724bb63779ef826162e4d565e88c6e8f36",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230329-denghang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-denghang/instance53586.smt2",
+      "sha256": "c655184703e01838d49d12f5d98bab253eba0618dba7ab7188401f7016b19e1b",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230329-denghang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-denghang/instance54774.smt2",
+      "sha256": "5a76ad42f8e935f2a692e485cd47a46950462c0fcee02d25778be866cfbeb7dd",
+      "parser_class": "source-only"
+    },
+    {
+      "family": "20230329-denghang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-denghang/instance56926.smt2",
+      "sha256": "d851194a23874bc4f4a70401bd955288d2b4a5f66c9a7f31bedd6693b72e907b",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230329-denghang",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-denghang/instance47179.smt2",
+      "sha256": "f3c22879bd5ee336dbd5ab0cdf7df383f3b791c521a93ceec79b7543a60c5932",
+      "parser_class": "source-only"
+    },
+    {
+      "family": "20230331-transducer-plus",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230331-transducer-plus/Duality/toUpper-addslashes.smt2",
+      "sha256": "f3a714290e31d54a68821a3837e7ed20b3740ea05388f393199a49f9604cd364",
+      "parser_class": "parser-declined"
+    },
+    {
+      "family": "20230331-transducer-plus",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230331-transducer-plus/Duality/escapeString-addslashes.smt2",
+      "sha256": "5090eff42279dc23d6f746a791088b72a72e672047da2ac632c00437cb021ce5",
+      "parser_class": "parser-declined"
+    },
+    {
+      "family": "20230331-transducer-plus",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230331-transducer-plus/Commutativity/htmlUnescape-toUpper.smt2",
+      "sha256": "e83f44dcc15bd3fb0261a3fc3bb6a076e1e806ef0b0c9e124c62bb0b39d6cbd1",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230331-transducer-plus",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230331-transducer-plus/Commutativity/trim-toUpper.smt2",
+      "sha256": "d65dbe72ffa61dcbf10a3f11367c2dac47a18c9b224cf60c979db4253a7f9bb8",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230331-transducer-plus",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230331-transducer-plus/Commutativity/toLower-toUpper.smt2",
+      "sha256": "307faf49e0eeed1f1f70565b8fa73800ce0ca98e2e38bd5612f7a869a4be5f8d",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230331-transducer-plus",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230331-transducer-plus/Duality/trim-toUpper.smt2",
+      "sha256": "24141db1b809532b47ffda829b103f00433a6b8addc0a7d6c43c258b4f248fab",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230331-transducer-plus",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230331-transducer-plus/Idempotence/toUpper.smt2",
+      "sha256": "43f97906799501626c12e0b19aeb1b6e32abf69883b45010822896ae10550c42",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230331-transducer-plus",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230331-transducer-plus/Idempotence/toLower.smt2",
+      "sha256": "67297ad2a97c797f7fcfa91e073e1447f850a77748ee4b74f10f1d00b0cdf826",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230331-transducer-plus",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230331-transducer-plus/Commutativity/addslashes-htmlUnescape.smt2",
+      "sha256": "8f9fdaf47bb6f32188847cdaa061e44e747913369b876c9e01909adc43196f9b",
+      "parser_class": "parser-declined"
+    },
+    {
+      "family": "20230331-transducer-plus",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230331-transducer-plus/Commutativity/addslashes-toUpper.smt2",
+      "sha256": "29048cefd5ecd8ed5f4bb64059574eb721c8066a4918567d10d24b5b0a723d2d",
+      "parser_class": "parser-declined"
+    },
+    {
+      "family": "20230331-transducer-plus",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230331-transducer-plus/Equivalence/addslashes-htmlUnescape.smt2",
+      "sha256": "5fec5c899109d51541337c52812d41e1466e7bca3836b61fa34e5a8e3322c2b7",
+      "parser_class": "parser-declined"
+    },
+    {
+      "family": "20230331-transducer-plus",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230331-transducer-plus/Duality/toLower-htmlUnescape.smt2",
+      "sha256": "eb2ce9d9cf5e402be9b298756527c54955404c3b1c1af77c00443d1e9f22e161",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230331-transducer-plus",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230331-transducer-plus/Idempotence/addslashes.smt2",
+      "sha256": "127da20b16e51f6ff9ef694cad377af85f4af9a40b8ae800318f70569e096517",
+      "parser_class": "parser-declined"
+    },
+    {
+      "family": "20230331-transducer-plus",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230331-transducer-plus/Equivalence/trim-toLower.smt2",
+      "sha256": "1b96c69e2176d8bc224d6165adbac5e34155da7b294a41530f82f852541e6762",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230331-transducer-plus",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230331-transducer-plus/Duality/trim-addslashes.smt2",
+      "sha256": "c320c8e2375f1cec8d3721078e669e5628bbc5e67cd64986ebcdac9d4c88b31b",
+      "parser_class": "parser-declined"
+    },
+    {
+      "family": "20230331-transducer-plus",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230331-transducer-plus/Duality/htmlEscape-toLower.smt2",
+      "sha256": "fd9f17988e999258f53394584149e2e34545ada4766511d74612874861955b7a",
+      "parser_class": "parser-declined"
+    },
+    {
+      "family": "20230331-transducer-plus",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230331-transducer-plus/Equivalence/addslashes-htmlEscape.smt2",
+      "sha256": "2a88a512599ec458ce80b032e43f773bf91398cf77e961849e35532cb6583104",
+      "parser_class": "parser-declined"
+    },
+    {
+      "family": "20230331-transducer-plus",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230331-transducer-plus/Equivalence/toLower-toUpper.smt2",
+      "sha256": "04bed1993199a7efda3d3a9faae95a426c19e95ad775b2d5a6b9938b78637942",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230331-transducer-plus",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230331-transducer-plus/Duality/htmlEscape-addslashes.smt2",
+      "sha256": "ffde1e1356b5173f3676ac1da9169f100b3e75adb232ac2fdb1bf86e5a34a750",
+      "parser_class": "parser-declined"
+    },
+    {
+      "family": "20230331-transducer-plus",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230331-transducer-plus/Duality/toUpper-htmlUnescape.smt2",
+      "sha256": "3780aa9231ce1a4d141a480ac33f5b2808b3937c0f3cc9338f8d987ccd0b03b8",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230331-transducer-plus",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230331-transducer-plus/Duality/addslashes-toUpper.smt2",
+      "sha256": "916cd6e7d5232491d1c0119982507eb0aae875d57616878d1906a994e86f9a3c",
+      "parser_class": "parser-declined"
+    },
+    {
+      "family": "20230331-transducer-plus",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230331-transducer-plus/Duality/toUpper-htmlEscape.smt2",
+      "sha256": "9e76d03a527645bc46895445d17d960968e9b56a52e6e0075417510b569f7d82",
+      "parser_class": "parser-declined"
+    },
+    {
+      "family": "20230331-transducer-plus",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230331-transducer-plus/Commutativity/trim-escapeString.smt2",
+      "sha256": "daea0f68beba1e6306679afb7749e40e4b752f7a1edd1ff8e1b2809cd26502fa",
+      "parser_class": "parser-declined"
+    },
+    {
+      "family": "20230331-transducer-plus",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230331-transducer-plus/Duality/trim-toLower.smt2",
+      "sha256": "f56e7ef2583c2c011423aa890ede3196726c2d0fad61c86e55ca846c24f4a13f",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230331-transducer-plus",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230331-transducer-plus/Duality/toLower-htmlEscape.smt2",
+      "sha256": "c092f631a10e0fb8d3f9f76de0bf726f348f3677b58cb0e78a9a92bfdc7f29ce",
+      "parser_class": "parser-declined"
+    },
+    {
+      "family": "20230331-transducer-plus",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230331-transducer-plus/Commutativity/toLower-escapeString.smt2",
+      "sha256": "6cd143d8a4e2c06d29b8ab6690ae423e724b281c521308d9d37f4b055cd2524c",
+      "parser_class": "parser-declined"
+    },
+    {
+      "family": "20230331-transducer-plus",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230331-transducer-plus/Commutativity/htmlUnescape-escapeString.smt2",
+      "sha256": "4c0d528856a833a3b75679273ed99f249ace91c1ec1e522dfeff9e35091780d9",
+      "parser_class": "parser-declined"
+    },
+    {
+      "family": "20230331-transducer-plus",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230331-transducer-plus/Commutativity/trim-toLower.smt2",
+      "sha256": "156caaf30bf8b10772bb7e98117c05e3aec0260ae976e7ba339d00fb88daa946",
+      "parser_class": "other"
+    },
+    {
+      "family": "20230331-transducer-plus",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230331-transducer-plus/Equivalence/addslashes-trim.smt2",
+      "sha256": "049379d52566078b4964dcf28effb046e4d342339a432ec21174bff1e19a467f",
+      "parser_class": "parser-declined"
+    },
+    {
+      "family": "20230331-transducer-plus",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230331-transducer-plus/Commutativity/htmlUnescape-htmlEscape.smt2",
+      "sha256": "deb85536cb2922b1ae8f0d3de01a91a871c2321dcebe3d0522c7267118724f03",
+      "parser_class": "parser-declined"
+    },
+    {
+      "family": "20230331-transducer-plus",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230331-transducer-plus/Duality/htmlEscape-trim.smt2",
+      "sha256": "395690a406d5c8cdfed3ad1a254490893ebfde32f65681259410150f29f57dc5",
+      "parser_class": "parser-declined"
+    },
+    {
+      "family": "20230331-transducer-plus",
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230331-transducer-plus/Equivalence/htmlUnescape-toUpper.smt2",
+      "sha256": "80cff2c931ce8a01def52ffff5e978c0a735a29a30aad9638f5cb6cfc12115fe",
+      "parser_class": "other"
+    }
+  ]
+}
