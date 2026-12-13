@@ -3899,3 +3899,15 @@ budget, taking 3.437 and 4.581 seconds. The run leaves the default
 reserve policy in place. Factorial-bound needs independently
 checkable nonlinear step evidence. Gauss needs deadline attribution
 in the evidence path and access to its induction obligations.
+
+[ADR-8484](../../research/09-decisions/adr-8484-replay-positive-products-in-induction-obligations.md)
+isolates the factorial-bound blocker and adds certificate replay. The
+ground base already verifies with an arithmetic refutation. The
+unmodified nonlinear step previously returned uncertified UNSAT; a
+weaker induction hypothesis admits a replayed SAT model. The new
+checker rebuilds a quantifier-free relaxation with fresh product
+values and valid positive-integer implications before checking
+the arithmetic refutation. The original factorial source now
+passes retained and fresh induction replay, and a changed
+recurrence is rejected. The existing parity and swapped-proof
+controls still pass.

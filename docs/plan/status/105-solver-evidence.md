@@ -2,7 +2,7 @@
 
 <!-- plan-section: lane-status -->
 
-The induction reserve diagnostic changes one verdict across the 12 fixtures. Factorial-bound reaches induction and refutes in both reserve arms, with proof replay still unavailable. Gauss remains unknown and its reserve-arm evidence runs overrun the report deadline.
+The induction reserve diagnostic changes one verdict across the 12 fixtures. Factorial-bound reaches induction in both reserve arms. A deterministic ground product relaxation now enables retained and fresh certificate replay on the original source under the default report configuration. Gauss remains unknown and its reserve-arm evidence runs overrun the report deadline.
 
 The 12 remaining single-query errors match ten unsupported, one syntax and one term-sort result in the typed input scan. All 17 unknowns remained unknown in four trials each at 10 seconds. Three still time out and 14 report incompleteness.
 

@@ -102,6 +102,59 @@ pub(crate) fn has_nonlinear_int_product(arena: &TermArena, roots: &[TermId]) -> 
     !int_products(arena, roots).is_empty()
 }
 
+/// Rebuild a ground relaxation for induction certificates. An original model
+/// extends to the relaxation by assigning each fresh variable its product.
+pub(crate) fn relax_induction_products(
+    arena: &mut TermArena,
+    assertions: &[TermId],
+) -> Result<Vec<TermId>, SolverError> {
+    let products = int_products(arena, assertions);
+    if products.is_empty() {
+        return Ok(assertions.to_vec());
+    }
+    if all_subterms(arena, assertions).into_iter().any(|term| {
+        matches!(arena.node(term), TermNode::App { op: Op::Forall(_) | Op::Exists(_), .. })
+    }) {
+        return Err(SolverError::Unsupported(
+            "induction product relaxation requires ground obligations".into(),
+        ));
+    }
+
+    let mut replacements = HashMap::new();
+    let mut operands = Vec::new();
+    let mut names = (0..).map(|i| format!("!ind_product_{i}"));
+    for product in products {
+        let TermNode::App { args, .. } = arena.node(product) else {
+            unreachable!("product collector returns applications");
+        };
+        let (left, right) = (args[0], args[1]);
+        let name = names
+            .find(|name| arena.find_internal_symbol(name).is_none())
+            .expect("fresh product symbol");
+        let symbol = arena.declare_internal(&name, Sort::Int).map_err(err)?;
+        let variable = arena.var(symbol);
+        replacements.insert(product, variable);
+        operands.push((left, right, variable));
+    }
+
+    let mut memo = HashMap::new();
+    let mut relaxed = assertions
+        .iter()
+        .map(|&root| replace_subterms(arena, root, &replacements, &mut memo).map_err(err))
+        .collect::<Result<Vec<_>, _>>()?;
+    let one = arena.int_const(1);
+    for (left, right, variable) in operands {
+        let left = replace_subterms(arena, left, &replacements, &mut memo).map_err(err)?;
+        let right = replace_subterms(arena, right, &replacements, &mut memo).map_err(err)?;
+        let left_positive = arena.int_ge(left, one).map_err(err)?;
+        let right_positive = arena.int_ge(right, one).map_err(err)?;
+        let factors_positive = arena.and(left_positive, right_positive).map_err(err)?;
+        let product_positive = arena.int_ge(variable, one).map_err(err)?;
+        relaxed.push(arena.implies(factors_positive, product_positive).map_err(err)?);
+    }
+    Ok(relaxed)
+}
+
 /// The valid integer sign/zero lemmas for `r = a·b` (each is a consequence of the
 /// abstracted equality, so adding them only restricts the relaxation's models).
 /// Deliberately kept to the six cheap sign/zero facts — they suffice for the

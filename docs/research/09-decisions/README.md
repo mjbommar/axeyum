@@ -1201,3 +1201,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [8481](adr-8481-check-negative-absolute-value-at-fp-source.md) | Check negative absolute value directly in FP source | proposed |
 | [8482](adr-8482-check-round-to-integral-idempotence-at-source.md) | Check round-to-integral idempotence directly in FP source | proposed |
 | [8483](adr-8483-check-exact-fp-cancellation-at-source.md) | Check the sign of exact FP cancellation directly in source | proposed |
+| [8484](adr-8484-replay-positive-products-in-induction-obligations.md) | Replay positive products in induction obligations | proposed |

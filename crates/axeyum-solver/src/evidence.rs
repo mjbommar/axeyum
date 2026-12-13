@@ -2837,22 +2837,17 @@ fn produce_nat_induction(
         assertions,
         config,
         deadline,
-        |obligation_arena, obligation, remaining| match certify_arith_dpll_unsat(
-            &mut obligation_arena.clone(),
-            obligation,
-            remaining,
-        )? {
-            ArithDpllOutcome::Unsat(proof) => {
-                if !proof.verify_for(obligation_arena, obligation)? {
-                    return Err(SolverError::Backend(
-                        "natural induction ground proof failed independent replay".into(),
-                    ));
+        |obligation_arena, obligation, remaining| {
+            let mut scratch = obligation_arena.clone();
+            let relaxed = crate::nia_linearize::relax_induction_products(&mut scratch, obligation)?;
+            match certify_arith_dpll_unsat(&mut scratch, &relaxed, remaining)? {
+                ArithDpllOutcome::Unsat(proof) => {
+                    proofs.push(proof);
+                    Ok(CheckResult::Unsat)
                 }
-                proofs.push(proof);
-                Ok(CheckResult::Unsat)
+                ArithDpllOutcome::Sat(model) => Ok(CheckResult::Sat(model)),
+                ArithDpllOutcome::Unknown(reason) => Ok(CheckResult::Unknown(reason)),
             }
-            ArithDpllOutcome::Sat(model) => Ok(CheckResult::Sat(model)),
-            ArithDpllOutcome::Unknown(reason) => Ok(CheckResult::Unknown(reason)),
         },
     )?;
     if !matches!(result, Some(CheckResult::Unsat)) {
@@ -2878,10 +2873,13 @@ fn check_nat_induction(
         &SolverConfig::default(),
         None,
         |obligation_arena, obligation, _| {
-            if let Some(proof) = proofs.next()
-                && proof.verify_for(obligation_arena, obligation)?
-            {
-                return Ok(CheckResult::Unsat);
+            if let Some(proof) = proofs.next() {
+                let mut scratch = obligation_arena.clone();
+                let relaxed =
+                    crate::nia_linearize::relax_induction_products(&mut scratch, obligation)?;
+                if proof.verify_for(&scratch, &relaxed)? {
+                    return Ok(CheckResult::Unsat);
+                }
             }
             Err(SolverError::Unsupported(
                 "natural induction ground refutation rejected".into(),

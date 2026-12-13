@@ -363,3 +363,31 @@ fn step_symbol_cannot_alias_an_existing_internal_hypothesis() {
         None
     );
 }
+
+#[test]
+fn factorial_induction_replays_positive_product_step() {
+    use axeyum_solver::{Evidence, EvidenceCheck, produce_evidence_smtlib_with_script};
+
+    let source = include_str!(
+        "../../../corpus/regression/uflia_induction/guarded_product_factorial_bound.smt2"
+    );
+    let config = SolverConfig::default().with_timeout(std::time::Duration::from_secs(3));
+    let report = produce_evidence_smtlib_with_script(source, &config).unwrap();
+    assert!(matches!(
+        report.report.evidence,
+        Evidence::UnsatNatInduction(_)
+    ));
+    assert_eq!(report.check_outcome().unwrap(), EvidenceCheck::Verified);
+    let evidence = report.report.evidence;
+    assert_eq!(
+        evidence.check_smtlib_outcome(source).unwrap(),
+        EvidenceCheck::Verified
+    );
+
+    let changed = source.replace("(* (fact k) (+ k 1))", "(* (fact k) k)");
+    assert_ne!(changed, source);
+    assert_eq!(
+        evidence.check_smtlib_outcome(&changed).unwrap(),
+        EvidenceCheck::Failed
+    );
+}
