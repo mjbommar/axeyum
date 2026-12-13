@@ -19,6 +19,8 @@
 //! plus a `PROGRESS` flag when it exceeds the floor.
 //! The worker has one second of grace to report its outcome. A correct late
 //! verdict is recorded separately and earns no frontier or timing credit.
+//! A worker that exceeds the grace period is killed and reaped before the
+//! next attempt. Reported solve times exclude subprocess startup and cleanup.
 //!
 //! An isolated miss below the frontier does **not** discard the reach above it.
 //! These families are not monotone in `N` — `lia_cuts` decides `N=26` in ~25 ms
@@ -110,7 +112,9 @@
 
 use std::ffi::OsString;
 use std::fmt::Write as _;
+use std::io::{BufRead, BufReader, Write as _};
 use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
 use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
@@ -322,15 +326,6 @@ struct CurvePoint {
     /// Includes `"late_sat"` and `"late_unsat"` for correct results in the grace period.
     status: &'static str,
     solve_ms: f64,
-}
-
-/// A built, already-self-checked instance ready to hand to the solver, plus the
-/// independent verdict its self-check established.
-struct Instance {
-    arena: TermArena,
-    assertions: Vec<TermId>,
-    /// `true` if the ground truth is SAT, `false` if UNSAT.
-    expect_sat: bool,
 }
 
 /// Outcome of solving one instance under [`BUDGET`].
@@ -731,75 +726,196 @@ fn check_verdict(family: &str, n: u32, solved: &Solved, expect_sat: bool) {
     );
 }
 
-/// Measure solver wall time with a grace period for its own deadline.
-fn run_solver_worker<T: Send + 'static>(
-    budget: Duration,
-    solve: impl FnOnce() -> T + Send + 'static,
-) -> (Option<T>, f64) {
+const WORKER_REQUEST: &str = "AXEYUM_FRONTIER_WORKER_REQUEST";
+const WORKER_READY: &str = "AXEYUM_FRONTIER_READY";
+const WORKER_GO: &str = "AXEYUM_FRONTIER_GO";
+const WORKER_RESULT: &str = "AXEYUM_FRONTIER_RESULT ";
+
+/// Run one solve in a child of the test binary. Keep startup and cleanup out
+/// of the reported solve time, and reap the child before another trial starts.
+fn solve_isolated(family: &str, n: u32, budget: Duration, expect_sat: bool) -> Solved {
+    let mut child = Command::new(std::env::current_exe().expect("frontier test executable"))
+        .args([
+            "--ignored",
+            "--exact",
+            "frontier_process_worker",
+            "--nocapture",
+        ])
+        .env(
+            WORKER_REQUEST,
+            format!("{family} {n} {}", budget.as_nanos()),
+        )
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .expect("spawn frontier process");
+    let stdout = child.stdout.take().expect("frontier process stdout");
     let (tx, rx) = mpsc::channel();
-    let t0 = Instant::now();
-    let worker = thread::Builder::new()
-        .stack_size(256 * 1024 * 1024)
-        .spawn(move || {
-            let _ = tx.send(solve());
-        })
-        .expect("spawn solver thread");
-    let outcome = rx.recv_timeout(budget + Duration::from_secs(1));
-    let solve_ms = t0.elapsed().as_secs_f64() * 1000.0;
-    let result = match outcome {
-        Ok(result) => Some(result),
-        Err(mpsc::RecvTimeoutError::Timeout) => None,
-        Err(mpsc::RecvTimeoutError::Disconnected) => match worker.join() {
-            Err(panic) => std::panic::resume_unwind(panic),
-            Ok(()) => panic!("solver worker exited without a result"),
-        },
-    };
-    (result, solve_ms)
-}
-
-fn solve_capped(mut instance: Instance, config: SolverConfig, budget: Duration) -> Solved {
-    let expect_sat = instance.expect_sat;
-    let (outcome, solve_ms) = run_solver_worker(budget, move || {
-        check_auto(&mut instance.arena, &instance.assertions, &config)
+    let reader = thread::spawn(move || {
+        let mut result = None;
+        for line in BufReader::new(stdout).lines() {
+            let line = line.expect("read frontier process stdout");
+            if line.ends_with(WORKER_READY) {
+                if tx.send("ready".to_owned()).is_err() {
+                    return;
+                }
+            } else if let Some(message) = line.strip_prefix(WORKER_RESULT) {
+                assert!(
+                    result.replace(message.to_owned()).is_none(),
+                    "duplicate worker result"
+                );
+            }
+        }
+        // Only publish the result after the child's stdout has closed.
+        if let Some(result) = result {
+            let _ = tx.send(result);
+        }
     });
-    classify(outcome.as_ref(), expect_sat, solve_ms)
-}
+    let ready = rx.recv_timeout(Duration::from_secs(15));
+    let solver_start = Instant::now();
+    let outcome = if matches!(ready.as_deref(), Ok("ready"))
+        && writeln!(
+            child.stdin.take().expect("frontier process stdin"),
+            "{WORKER_GO}"
+        )
+        .is_ok()
+    {
+        let guard = budget + Duration::from_secs(1);
+        rx.recv_timeout(guard.saturating_sub(solver_start.elapsed()))
+    } else {
+        Err(mpsc::RecvTimeoutError::Disconnected)
+    };
+    let observed_ms = solver_start.elapsed().as_secs_f64() * 1000.0;
 
-fn classify(
-    outcome: Option<&Result<CheckResult, SolverError>>,
-    expect_sat: bool,
-    solve_ms: f64,
-) -> Solved {
-    match outcome {
-        Some(Ok(CheckResult::Sat(_))) => Solved {
-            // Decided sat: correct iff ground truth is sat. A sat against a
-            // self-checked UNSAT ground truth is a soundness failure (caught in
-            // `sweep`).
-            decided_correct: expect_sat,
-            status: "sat",
-            solve_ms,
-        },
-        Some(Ok(CheckResult::Unsat)) => Solved {
-            decided_correct: !expect_sat,
-            status: "unsat",
-            solve_ms,
-        },
-        Some(Ok(CheckResult::Unknown(_))) => Solved {
-            decided_correct: false,
-            status: "unknown",
-            solve_ms,
-        },
-        Some(Err(_)) => Solved {
-            decided_correct: false,
-            status: "error",
-            solve_ms,
-        },
-        None => Solved {
+    if outcome.is_err()
+        && child.try_wait().expect("poll frontier process").is_none()
+        && let Err(error) = child.kill()
+    {
+        assert!(
+            child
+                .try_wait()
+                .expect("poll frontier process after kill race")
+                .is_some(),
+            "cannot terminate frontier process: {error}"
+        );
+    }
+    let exit = child.wait().expect("reap frontier process");
+    reader.join().expect("join frontier process reader");
+    assert!(
+        matches!(ready.as_deref(), Ok("ready")),
+        "frontier process failed startup for {family} N={n}: {ready:?}, {exit}"
+    );
+    if outcome == Err(mpsc::RecvTimeoutError::Timeout) {
+        return Solved {
             decided_correct: false,
             status: "timeout",
-            solve_ms,
-        },
+            solve_ms: observed_ms,
+        };
     }
+    let outcome = outcome.unwrap_or_else(|error| {
+        panic!("frontier process failed for {family} N={n}: {error}, {exit}")
+    });
+    assert!(
+        exit.success(),
+        "frontier process failed for {family} N={n}: {exit}"
+    );
+    let (status, ns) = outcome.split_once(' ').expect("frontier result fields");
+    let status = match status {
+        "sat" => "sat",
+        "unsat" => "unsat",
+        "unknown" => "unknown",
+        "error" => "error",
+        _ => panic!("invalid frontier worker status: {status}"),
+    };
+    Solved {
+        decided_correct: matches!(status, "sat" | "unsat") && (status == "sat") == expect_sat,
+        status,
+        solve_ms: Duration::from_nanos(ns.parse().expect("frontier result duration")).as_secs_f64()
+            * 1000.0,
+    }
+}
+
+#[test]
+#[ignore = "only entered by the frontier subprocess harness"]
+fn frontier_process_worker() {
+    let request = std::env::var(WORKER_REQUEST).expect("frontier worker request");
+    let mut fields = request.split_whitespace();
+    let family = fields.next().expect("frontier family");
+    let n = fields
+        .next()
+        .expect("frontier point")
+        .parse()
+        .expect("point number");
+    let timeout = fields
+        .next()
+        .expect("frontier budget")
+        .parse()
+        .expect("budget nanoseconds");
+    assert!(fields.next().is_none(), "unexpected frontier request field");
+
+    let mut config = SolverConfig::new().with_timeout(Duration::from_nanos(timeout));
+    if family == "bv_reduction_off" {
+        config.preprocess = false;
+        config.cnf_clause_budget = Some(20_000);
+        config.cnf_variable_budget = Some(20_000);
+        config.node_budget = Some(20_000);
+    }
+    let family = family.to_owned();
+    let worker = thread::Builder::new()
+        .stack_size(256 * 1024 * 1024)
+        .spawn(move || match family.as_str() {
+            "bv_reduction" | "bv_reduction_off" | "lia_cuts" => {
+                let mut scenario = if family == "lia_cuts" {
+                    lia_cuts_scenario(n)
+                } else {
+                    bv_reduction_scenario(n)
+                };
+                let assertions: Vec<_> = scenario.query.solver_terms().collect();
+                measure_worker_solve(|| check_auto(&mut scenario.arena, &assertions, &config))
+            }
+            "string_bound" | "nra_degree" | "nia_unsat" => {
+                let text = match family.as_str() {
+                    "string_bound" => string_bound_smtlib(n),
+                    "nra_degree" => nra_degree_smtlib(n),
+                    _ => nia_unsat_smtlib(n),
+                };
+                measure_worker_solve(|| solve_smtlib(&text, &config).map(|o| o.result))
+            }
+            "control_panic" => measure_worker_solve(|| panic!("frontier worker control panic")),
+            "control_hang" => measure_worker_solve(|| {
+                loop {
+                    thread::park();
+                }
+            }),
+            _ => panic!("invalid frontier family: {family}"),
+        })
+        .expect("spawn frontier solver thread");
+    let (status, elapsed) = worker
+        .join()
+        .unwrap_or_else(|panic| std::panic::resume_unwind(panic));
+    println!("{WORKER_RESULT}{status} {elapsed}");
+}
+
+fn measure_worker_solve(
+    solve: impl FnOnce() -> Result<CheckResult, SolverError>,
+) -> (&'static str, u128) {
+    println!("{WORKER_READY}");
+    let mut go = String::new();
+    std::io::stdin()
+        .lock()
+        .read_line(&mut go)
+        .expect("read frontier start");
+    assert_eq!(go.trim_end(), WORKER_GO, "frontier worker start signal");
+    let start = Instant::now();
+    let outcome = solve();
+    let elapsed = start.elapsed().as_nanos();
+    let status = match outcome {
+        Ok(CheckResult::Sat(_)) => "sat",
+        Ok(CheckResult::Unsat) => "unsat",
+        Ok(CheckResult::Unknown(_)) => "unknown",
+        Err(_) => "error",
+    };
+    (status, elapsed)
 }
 
 // ===========================================================================
@@ -1028,33 +1144,30 @@ fn timing_regression(
 // The frontier sweep.
 // ---------------------------------------------------------------------------
 
-/// Sweep `N = 1..` building + self-checking each instance, solving under
-/// `config`, and recording the curve. The **frontier** is the largest `N` that
+/// Sweep `N = 1..` by self-checking each generated instance and recording
+/// the isolated solver's curve. The **frontier** is the largest `N` that
 /// is decided within budget and self-check-confirmed correct;
 /// we keep sweeping [`OVERSHOOT`] points past the first miss to log the shape of
 /// the fall-off.
-///
-/// `build` returns `None` once a family can no longer construct an instance,
-/// which ends the sweep cleanly.
 ///
 /// A **decided-but-wrong** verdict aborts with a panic — that is the soundness
 /// guard, and it is intentionally not recoverable.
 fn sweep(
     family: &str,
-    config: &SolverConfig,
     measurement: &Measurement,
-    mut build: impl FnMut(u32) -> Option<Instance>,
+    build: impl Fn(u32) -> Scenario,
 ) -> (u32, Vec<CurvePoint>) {
     let mut curve = Vec::new();
     let mut frontier = 0u32;
     let mut consecutive_undecided = 0u32;
 
     for n in 1..=MAX_N {
-        let Some(instance) = build(n) else {
-            break;
-        };
-        let expect_sat = instance.expect_sat;
-        let mut solved = solve_capped(instance, config.clone(), measurement.budget());
+        let scenario = build(n);
+        scenario
+            .self_check()
+            .unwrap_or_else(|e| panic!("{family} N={n} failed self-check: {e}"));
+        let expect_sat = scenario.expectation.is_sat();
+        let mut solved = solve_isolated(family, n, measurement.budget(), expect_sat);
         check_verdict(family, n, &solved, expect_sat);
         solved = solved.within_budget(measurement.budget());
 
@@ -1063,10 +1176,7 @@ fn sweep(
         // real capability wall and is believed immediately.
         let mut attempts = 1;
         while attempts < ATTEMPTS && is_timing_edge(&solved, measurement.budget_ms()) {
-            let Some(retry) = build(n) else {
-                break;
-            };
-            let again = solve_capped(retry, config.clone(), measurement.budget());
+            let again = solve_isolated(family, n, measurement.budget(), expect_sat);
             attempts += 1;
             check_verdict(family, n, &again, expect_sat);
             let again = again.within_budget(measurement.budget());
@@ -1540,21 +1650,6 @@ fn bv_reduction_depth(n: u32) -> u32 {
     n * n
 }
 
-/// Build the `bv_reduction` instance of depth `N` as a self-checking
-/// [`Scenario`] (UNSAT, exhaustively verified), then unwrap it to an
-/// [`Instance`].
-///
-/// Returns `Option` to satisfy the [`sweep`] builder contract (other families
-/// can stop building early); this family always constructs an instance.
-#[allow(clippy::unnecessary_wraps)]
-fn bv_reduction_instance(n: u32) -> Option<Instance> {
-    let scenario = bv_reduction_scenario(n);
-    scenario
-        .self_check()
-        .unwrap_or_else(|e| panic!("bv_reduction N={n} failed self-check: {e}"));
-    Some(scenario_to_instance(&scenario))
-}
-
 fn bv_reduction_scenario(n: u32) -> Scenario {
     let width = BV_REDUCTION_WIDTH;
     let mask = (1u128 << width) - 1;
@@ -1625,17 +1720,6 @@ fn bv_reduction_scenario(n: u32) -> Scenario {
 //
 // The difficulty knob is `N` = the number of coupled variables (and the growth
 // of the coefficients `a_i`), which deepens the search needed to find the model.
-
-/// Returns `Option` for the [`sweep`] builder contract; this family always
-/// constructs an instance.
-#[allow(clippy::unnecessary_wraps)]
-fn lia_cuts_instance(n: u32) -> Option<Instance> {
-    let scenario = lia_cuts_scenario(n);
-    scenario
-        .self_check()
-        .unwrap_or_else(|e| panic!("lia_cuts N={n} failed self-check: {e}"));
-    Some(scenario_to_instance(&scenario))
-}
 
 fn lia_cuts_scenario(n: u32) -> Scenario {
     let count = n as usize; // `n <= MAX_N`, no truncation
@@ -1762,45 +1846,13 @@ fn string_bound_smtlib(n: u32) -> String {
 
 /// Solve one `string_bound` instance end-to-end (it bypasses the generic
 /// [`sweep`] because its solve path is `solve_smtlib`, not `check_auto`).
-fn string_bound_point(n: u32, config: &SolverConfig, budget: Duration) -> CurvePoint {
+fn string_bound_point(n: u32, budget: Duration) -> CurvePoint {
     let witness = string_bound_witness(n);
     assert!(
         string_bound_self_check(&witness, n),
         "string_bound N={n}: constructed witness {witness:?} fails its own self-check",
     );
-
-    let text = string_bound_smtlib(n);
-    let cfg = config.clone();
-    let (outcome, solve_ms) =
-        run_solver_worker(budget, move || solve_smtlib(&text, &cfg).map(|o| o.result));
-
-    // Ground truth is SAT (a witness provably exists). A wrong `unsat` is a hard
-    // failure; `unknown` past the bound is the expected benign fall-off.
-    let (decided_correct, status) = match outcome {
-        Some(Ok(CheckResult::Sat(_))) => (true, "sat"),
-        Some(Ok(CheckResult::Unsat)) => {
-            panic!(
-                "SOUNDNESS FAILURE [string_bound N={n}]: solver said unsat but witness \
-                 {witness:?} (len {n}, contains {STRING_NEEDLE:?}) provably satisfies it",
-            );
-        }
-        Some(Ok(CheckResult::Unknown(_))) => (false, "unknown"),
-        Some(Err(_)) => (false, "error"),
-        None => (false, "timeout"),
-    };
-
-    let solved = Solved {
-        decided_correct,
-        status,
-        solve_ms,
-    }
-    .within_budget(budget);
-    CurvePoint {
-        n,
-        decided_correct: solved.decided_correct,
-        status: solved.status,
-        solve_ms,
-    }
+    solve_text_point("string_bound", n, budget, true)
 }
 
 // ===========================================================================
@@ -1938,15 +1990,14 @@ fn ipow_i128(base: i128, exp: u32) -> i128 {
 /// Solve one `nra_degree` instance end-to-end via `solve_smtlib` (the SMT-LIB
 /// text front door, like `string_bound`). Ground truth is UNSAT; a decided `sat`
 /// is a hard soundness failure, `unknown` past the cliff is the benign fall-off.
-fn nra_degree_point(n: u32, config: &SolverConfig, budget: Duration) -> CurvePoint {
+fn nra_degree_point(n: u32, budget: Duration) -> CurvePoint {
     assert!(
         nra_degree_self_check(n),
         "nra_degree N={n}: the constructed instance (degree {}) failed its own \
          independent UNSAT self-check (nonnegativity + bounded grid)",
         2 * n,
     );
-    let text = nra_degree_smtlib(n);
-    solve_smtlib_unsat_point("nra_degree", n, &text, config, budget)
+    solve_text_point("nra_degree", n, budget, false)
 }
 
 // ===========================================================================
@@ -2060,62 +2111,29 @@ fn nia_unsat_self_check_with_case(n: u32, r: i64, m: i64) -> bool {
 /// Solve one `nia_unsat` instance end-to-end via `solve_smtlib`. Ground truth is
 /// UNSAT; a decided `sat` is a hard soundness failure, `unknown` (the measured
 /// status today) is the benign blind-spot fall-off.
-fn nia_unsat_point(n: u32, config: &SolverConfig, budget: Duration) -> CurvePoint {
+fn nia_unsat_point(n: u32, budget: Duration) -> CurvePoint {
     assert!(
         nia_unsat_self_check(n),
         "nia_unsat N={n}: the constructed instance failed its own independent \
          UNSAT self-check (residue table + exhaustive bounded enumeration)",
     );
-    let text = nia_unsat_smtlib(n);
-    solve_smtlib_unsat_point("nia_unsat", n, &text, config, budget)
+    solve_text_point("nia_unsat", n, budget, false)
 }
 
 // ---------------------------------------------------------------------------
 // Shared SMT-LIB-text UNSAT solving (nra_degree, nia_unsat).
 // ---------------------------------------------------------------------------
 
-/// Solve a known-UNSAT SMT-LIB script under [`BUDGET`] on a worker thread (sound
-/// timeout on overrun) and classify the outcome into a [`CurvePoint`].
-///
-/// Ground truth is UNSAT (already established by the caller's independent
-/// self-check), so a decided `sat` is a **hard soundness failure** (panic);
-/// `unknown`/`timeout`/`error` are the benign fall-off past the decider's reach.
-fn solve_smtlib_unsat_point(
-    family: &str,
-    n: u32,
-    text: &str,
-    config: &SolverConfig,
-    budget: Duration,
-) -> CurvePoint {
-    let text = text.to_string();
-    let cfg = config.clone();
-    let (outcome, solve_ms) =
-        run_solver_worker(budget, move || solve_smtlib(&text, &cfg).map(|o| o.result));
-
-    let (decided_correct, status) = match outcome {
-        Some(Ok(CheckResult::Unsat)) => (true, "unsat"),
-        Some(Ok(CheckResult::Sat(_))) => {
-            panic!(
-                "SOUNDNESS FAILURE [{family} N={n}]: solver said sat but the instance is \
-                 UNSAT by an independent self-check (nonnegativity / exhaustive enumeration)",
-            );
-        }
-        Some(Ok(CheckResult::Unknown(_))) => (false, "unknown"),
-        Some(Err(_)) => (false, "error"),
-        None => (false, "timeout"),
-    };
-
-    let solved = Solved {
-        decided_correct,
-        status,
-        solve_ms,
-    }
-    .within_budget(budget);
+/// Classify a text-front-door solve against the parent fixture's verdict.
+fn solve_text_point(family: &str, n: u32, budget: Duration, expect_sat: bool) -> CurvePoint {
+    let solved = solve_isolated(family, n, budget, expect_sat);
+    check_verdict(family, n, &solved, expect_sat);
+    let solved = solved.within_budget(budget);
     CurvePoint {
         n,
         decided_correct: solved.decided_correct,
         status: solved.status,
-        solve_ms,
+        solve_ms: solved.solve_ms,
     }
 }
 
@@ -2148,20 +2166,6 @@ fn smtlib_unsat_sweep(
     }
 
     (frontier, curve)
-}
-
-// ---------------------------------------------------------------------------
-// Shared helpers.
-// ---------------------------------------------------------------------------
-
-/// Flatten a self-checked [`Scenario`] into an [`Instance`] for the solver. The
-/// arena is cloned (cheap interned IDs) so the scenario's own copy stays intact.
-fn scenario_to_instance(scenario: &Scenario) -> Instance {
-    Instance {
-        arena: scenario.arena.clone(),
-        assertions: scenario.query.solver_terms().collect(),
-        expect_sat: scenario.expectation.is_sat(),
-    }
 }
 
 // ===========================================================================
@@ -2203,11 +2207,18 @@ fn only_on_budget_correct_results_count_toward_the_frontier() {
 }
 
 #[test]
-#[should_panic(expected = "frontier worker control panic")]
+#[should_panic(expected = "frontier process failed for control_panic")]
 fn solver_worker_panics_propagate_to_the_test() {
-    run_solver_worker(Duration::from_secs(1), || {
-        panic!("frontier worker control panic");
-    });
+    solve_isolated("control_panic", 0, Duration::from_secs(1), false);
+}
+
+#[test]
+fn solver_worker_overrun_is_reaped() {
+    let solved = solve_isolated("control_hang", 0, Duration::ZERO, false);
+    assert_eq!(solved.status, "timeout");
+    assert!(!solved.decided_correct);
+    let solved = solve_isolated("bv_reduction", 1, BUDGET, false);
+    assert_eq!(solved.status, "unsat");
 }
 
 #[test]
@@ -2233,8 +2244,7 @@ fn artifact_directory_override_is_explicit_and_absolute() {
 #[test]
 fn frontier_bv_reduction() {
     let mut measurement = Measurement::start();
-    let config = SolverConfig::new().with_timeout(measurement.budget());
-    let (frontier, curve) = sweep("bv_reduction", &config, &measurement, bv_reduction_instance);
+    let (frontier, curve) = sweep("bv_reduction", &measurement, bv_reduction_scenario);
     report_and_assert(
         "bv_reduction",
         BASELINE_BV_REDUCTION,
@@ -2248,8 +2258,7 @@ fn frontier_bv_reduction() {
 #[test]
 fn frontier_lia_cuts() {
     let mut measurement = Measurement::start();
-    let config = SolverConfig::new().with_timeout(measurement.budget());
-    let (frontier, curve) = sweep("lia_cuts", &config, &measurement, lia_cuts_instance);
+    let (frontier, curve) = sweep("lia_cuts", &measurement, lia_cuts_scenario);
     report_and_assert(
         "lia_cuts",
         BASELINE_LIA_CUTS,
@@ -2263,7 +2272,6 @@ fn frontier_lia_cuts() {
 #[test]
 fn frontier_string_bound() {
     let mut measurement = Measurement::start();
-    let config = SolverConfig::new().with_timeout(measurement.budget());
     let mut curve = Vec::new();
     let mut frontier = 0u32;
     let mut consecutive_undecided = 0u32;
@@ -2271,7 +2279,7 @@ fn frontier_string_bound() {
     // Strings start at length 2 (the needle is "ab"); the frontier is reported in
     // the same units as N (so a length-`L` string is point N=L).
     for n in 2..=MAX_N {
-        let point = string_bound_point(n, &config, measurement.budget());
+        let point = string_bound_point(n, measurement.budget());
         if point.decided_correct {
             if consecutive_undecided == 0 {
                 frontier = n;
@@ -2298,9 +2306,8 @@ fn frontier_string_bound() {
 #[test]
 fn frontier_nra_degree() {
     let mut measurement = Measurement::start();
-    let config = SolverConfig::new().with_timeout(measurement.budget());
     let budget = measurement.budget();
-    let (frontier, curve) = smtlib_unsat_sweep(1, |n| nra_degree_point(n, &config, budget));
+    let (frontier, curve) = smtlib_unsat_sweep(1, |n| nra_degree_point(n, budget));
     report_and_assert(
         "nra_degree",
         BASELINE_NRA_DEGREE,
@@ -2314,9 +2321,8 @@ fn frontier_nra_degree() {
 #[test]
 fn frontier_nia_unsat() {
     let mut measurement = Measurement::start();
-    let config = SolverConfig::new().with_timeout(measurement.budget());
     let budget = measurement.budget();
-    let (frontier, curve) = smtlib_unsat_sweep(1, |n| nia_unsat_point(n, &config, budget));
+    let (frontier, curve) = smtlib_unsat_sweep(1, |n| nia_unsat_point(n, budget));
     report_and_assert(
         "nia_unsat",
         BASELINE_NIA_UNSAT,
@@ -2643,17 +2649,11 @@ fn bv_reduction_falloff_is_the_lever() {
     // A modest `N` whose `N²` multiplier tower reduction-ON folds trivially but
     // which is well past where the un-reduced bit-blast fits a capped encoding.
     let n = 6;
+    bv_reduction_scenario(n)
+        .self_check()
+        .expect("reduction lever fixture self-check");
 
-    let on = SolverConfig::new().with_timeout(BUDGET); // preprocess defaults ON
-    let mut off = SolverConfig::new().with_timeout(BUDGET);
-    off.preprocess = false;
-    // Force the un-reduced path to actually feel the blow-up by capping the
-    // encoding so the `N²`-multiplier tower can't be brute-bit-blasted under budget.
-    off.cnf_clause_budget = Some(20_000);
-    off.cnf_variable_budget = Some(20_000);
-    off.node_budget = Some(20_000);
-
-    let solved_on = solve_capped(bv_reduction_instance(n).unwrap(), on, BUDGET);
+    let solved_on = solve_isolated("bv_reduction", n, BUDGET, false);
     assert_eq!(
         solved_on.status,
         "unsat",
@@ -2662,7 +2662,7 @@ fn bv_reduction_falloff_is_the_lever() {
         solved_on.status,
     );
 
-    let solved_off = solve_capped(bv_reduction_instance(n).unwrap(), off, BUDGET);
+    let solved_off = solve_isolated("bv_reduction_off", n, BUDGET, false);
     assert_ne!(
         solved_off.status, "unsat",
         "reduction-OFF (budget-capped) was expected to fall short at N={n}, but it \

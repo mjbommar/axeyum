@@ -1961,3 +1961,42 @@ text. They did not run an external Lean executable on the emitted
 modules. The results support keeping the stress tests outside the
 general push hook and recording them separately. See the
 [release stress log](../../../bench-results/solver-review-c/joint/quantified-lean-release-stress.log.gz).
+
+### Frontier hard deadline isolation
+
+The review of `33a93dea3` moved all five oracle-free frontier families
+and the BV reduction lever control to worker processes. The parent still
+self-checks the deterministic fixtures independently. The child builds the
+same typed query or SMT-LIB text from the family and point, sends a ready
+message, and waits for the parent to release it. The parent arms the hard
+wall-clock guard before release. The child records only the solver call,
+while the parent owns startup, the calibrated budget plus one-second
+reporting grace, termination and reaping. The solver's cooperative budget
+and the existing maximum of three attempts at timing edges are preserved.
+
+A result counts only after the worker exits successfully. A crash or
+broken worker protocol fails the test, while an elapsed hard watchdog
+produces a timeout and reaps the process before a retry or different point
+starts. An injected nonterminating worker followed by a real BV solve
+tests the recovery. The Linux system-call trace shows `SIGKILL` followed
+by a successful `wait4` for that child, then a clean exit for the next
+worker. The worker-panic control independently exercises the failure path.
+
+The final full-feature sweep pinned to CPU 10 passed all 15 runnable tests
+in 223.47 s. The single ignored entry is the subprocess entry point reached
+through the parent. All five timing ceilings were enforced and passed.
+Frontiers were BV 34, LIA 35, NIA 40, NRA 40 and string 40, matching the
+previous pinned run with the in-process harness. That earlier run took
+222.94 s, a single observation per configuration without a measured
+throughput change. The calibration profiles and timing windows are
+retained alongside the process trace. The push gate runs the two focused
+worker controls, bringing named suite coverage to 78 of 358 with 279
+unreviewed. The full measurements still run in the dedicated frontier gate.
+See the
+[frontier curves and process trace](../../../bench-results/solver-review-c/joint/progress-frontier-worker-isolation.json.gz).
+
+The generic and text sweeps still differ in frontier accounting after a
+miss. The generic sweep can credit a later decision while the text sweeps
+stop crediting at the first miss. Their stop counters also accumulate
+misses even after a subsequent decision. The recorded runs do not exercise
+that discrepancy in the three text families, which reached N=40.
