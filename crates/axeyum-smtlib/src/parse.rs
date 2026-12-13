@@ -8652,7 +8652,7 @@ enum Frame<'a> {
     ApplyRegexIntervals {
         program: Vec<crate::regex::IntervalOp<'a>>,
         words: usize,
-        replace_all: bool,
+        replacement_mode: Option<bool>,
     },
     ApplyNullableRegex {
         op: &'a str,
@@ -8953,16 +8953,17 @@ fn parse_term<'a>(
             Frame::ApplyRegexIntervals {
                 program,
                 words,
-                replace_all,
+                replacement_mode,
             } => {
-                let replacement = replace_all.then(|| results.pop().expect("replacement value"));
+                let replacement =
+                    replacement_mode.map(|all| (results.pop().expect("replacement value"), all));
                 let words = results.split_off(results.len() - words);
                 let subject = results.pop().expect("regex subject");
                 lenabs.mark_used();
                 let table = crate::regex::symbolic_intervals(arena, subject, &program, &words)?;
-                let result = if let Some(replacement) = replacement {
+                let result = if let Some((replacement, all)) = replacement {
                     lenabs.coarse.set(true);
-                    replace_all_with_intervals(arena, subject, replacement, &table)?
+                    replace_with_intervals(arena, subject, replacement, &table, all)?
                 } else {
                     let matched = crate::regex::interval_membership(arena, subject, &table)?;
                     lenabs.note_atom_free(arena, matched)?;
@@ -9024,7 +9025,33 @@ fn parse_term<'a>(
                     .pop()
                     .ok_or_else(|| SmtError::Syntax("str.replace_re string operand".to_owned()))?;
                 lenabs.mark_used();
-                let out = if all {
+                let out = if string_const_bytes(arena, s).is_none()
+                    && string_const_bytes(arena, t)
+                        .is_some_and(|bytes| bytes.len() <= usize::from(all))
+                {
+                    let (program, words) = regex_interval_program(re_expr)?;
+                    let words = words
+                        .iter()
+                        .rev()
+                        .map(|word| {
+                            let atom = word
+                                .atom()
+                                .filter(|atom| atom.starts_with('"') && atom.ends_with('"'))
+                                .ok_or_else(|| {
+                                    SmtError::Unsupported(
+                                        "expected a regex literal word".to_owned(),
+                                    )
+                                })?;
+                            let bytes = string_literal_bytes(
+                                &atom[1..atom.len() - 1].replace("\"\"", "\""),
+                            )?;
+                            pack_string_literal(arena, &bytes)
+                        })
+                        .collect::<Result<Vec<_>, _>>()?;
+                    let table = crate::regex::symbolic_intervals(arena, s, &program, &words)?;
+                    lenabs.coarse.set(true);
+                    replace_with_intervals(arena, s, t, &table, all)?
+                } else if all {
                     string_replace_re_all(arena, s, re_expr, t)?
                 } else {
                     string_replace_re(arena, s, re_expr, t)?
@@ -9324,8 +9351,13 @@ fn queue_list_eval<'a>(
     } else if let Some(name @ ("str.replace_re" | "str.replace_re_all")) = head.atom()
         && items.len() == 4
     {
-        if name == "str.replace_re_all" && contains_symbolic_regex_word(&items[2]) {
-            queue_regex_intervals(&items[1], &items[2], Some(&items[3]), frames)?;
+        if contains_symbolic_regex_word(&items[2]) {
+            queue_regex_intervals(
+                &items[1],
+                &items[2],
+                Some((&items[3], name == "str.replace_re_all")),
+                frames,
+            )?;
             return Ok(());
         }
         // `(str.replace_re s R t)` / `(str.replace_re_all s R t)`: the middle
@@ -9576,12 +9608,9 @@ fn regex_boolean_operator(op: &str, count: usize) -> bool {
     }
 }
 
-fn queue_regex_intervals<'a>(
-    subject: &'a SExpr,
-    expr: &'a SExpr,
-    replacement: Option<&'a SExpr>,
-    frames: &mut Vec<Frame<'a>>,
-) -> Result<(), SmtError> {
+type IntervalProgram<'a> = (Vec<crate::regex::IntervalOp<'a>>, Vec<&'a SExpr>);
+
+fn regex_interval_program(expr: &SExpr) -> Result<IntervalProgram<'_>, SmtError> {
     use crate::regex::IntervalOp;
     if crate::regex::regex_sexpr_too_deep(expr) {
         return Err(SmtError::ResourceLimit(
@@ -9618,12 +9647,22 @@ fn queue_regex_intervals<'a>(
         }
     }
     reverse_program.reverse();
+    Ok((reverse_program, words))
+}
+
+fn queue_regex_intervals<'a>(
+    subject: &'a SExpr,
+    expr: &'a SExpr,
+    replacement: Option<(&'a SExpr, bool)>,
+    frames: &mut Vec<Frame<'a>>,
+) -> Result<(), SmtError> {
+    let (program, words) = regex_interval_program(expr)?;
     frames.push(Frame::ApplyRegexIntervals {
-        program: reverse_program,
+        program,
         words: words.len(),
-        replace_all: replacement.is_some(),
+        replacement_mode: replacement.map(|(_, all)| all),
     });
-    frames.extend(replacement.map(Frame::Eval));
+    frames.extend(replacement.map(|(term, _)| Frame::Eval(term)));
     frames.extend(words.into_iter().map(Frame::Eval));
     frames.push(Frame::Eval(subject));
     Ok(())
@@ -11866,9 +11905,18 @@ fn string_replace_all(
         string_const_bytes(arena, a),
         string_const_bytes(arena, b),
     ) else {
+        if string_const_bytes(arena, b).is_some_and(|bytes| bytes.len() <= 1) {
+            let table = crate::regex::symbolic_intervals(
+                arena,
+                s,
+                &[crate::regex::IntervalOp::Word],
+                &[a],
+            )?;
+            return replace_with_intervals(arena, s, b, &table, true);
+        }
         return Err(SmtError::Unsupported(
-            "str.replace_all over a non-constant operand is outside the wired sound subset \
-             (a symbolic moving-cursor splice is bounded only for a concrete len(a); ADR-0029)"
+            "symbolic str.replace_all requires a ground zero- or one-byte replacement \
+             (ADR-0029)"
                 .to_owned(),
         ));
     };
@@ -11951,52 +11999,63 @@ fn string_replace_re(
     pack_string_literal(arena, &out)
 }
 
-/// A ground subject with a zero- or one-byte replacement cannot grow.
-fn replace_all_with_intervals(
+/// Replace the shortest match at the leftmost possible start. Replacing
+/// all matches skips empty intervals. A first replacement can delete an
+/// empty interval, so only an empty replacement is guaranteed not to grow.
+fn replace_with_intervals(
     arena: &mut TermArena,
     subject: TermId,
     replacement: TermId,
     table: &[Vec<TermId>],
+    all: bool,
 ) -> Result<TermId, SmtError> {
-    let bytes = string_const_bytes(arena, subject).ok_or_else(|| {
-        SmtError::Unsupported("symbolic regex replacement requires a ground subject".to_owned())
-    })?;
     let repl = string_const_bytes(arena, replacement)
-        .filter(|bytes| bytes.len() <= 1)
-        .ok_or_else(|| {
-            SmtError::Unsupported(
-                "symbolic regex replacement requires a ground zero- or one-byte replacement"
-                    .to_owned(),
-            )
-        })?;
+        .filter(|bytes| bytes.len() <= usize::from(all))
+        .ok_or_else(|| SmtError::Unsupported("regex interval replacement can grow".to_owned()))?;
     let capacity = string_max_len(arena, subject)?;
+    let span = string_const_bytes(arena, subject).map_or(capacity as usize, |bytes| bytes.len());
     let lw = len_width(capacity);
     let width = string_total(capacity);
+    let subject_len = string_len_field(arena, subject, capacity)?;
     let one = arena.bv_const(lw, 1)?;
     let shift = arena.bv_const(width - lw, 8)?;
     let empty = arena.bv_const(width, 0)?;
-    let mut tails = vec![empty; bytes.len() + 1];
-    let prepend = |arena: &mut TermArena, byte: u8, tail| -> Result<TermId, SmtError> {
+    let mut tails = vec![empty; span + 1];
+    let mut untouched = tails.clone();
+    let prepend = |arena: &mut TermArena, byte, tail| -> Result<TermId, SmtError> {
         let length = string_len_field(arena, tail, capacity)?;
         let length = arena.bv_add(length, one)?;
         let content = arena.extract(width - 1, lw, tail)?;
         let shifted = arena.bv_shl(content, shift)?;
-        let head = arena.bv_const(width - lw, u128::from(byte))?;
+        let head = arena.zero_ext(width - lw - 8, byte)?;
         let content = arena.bv_or(head, shifted)?;
         Ok(arena.concat(content, length)?)
     };
-    for start in (0..bytes.len()).rev() {
-        let mut result = prepend(arena, bytes[start], tails[start + 1])?;
-        // Visiting longest first lets the shortest accepted match take precedence.
-        for end in (start + 1..=bytes.len()).rev() {
-            let tail = tails[end];
-            let replaced = match repl.first() {
-                Some(&byte) => prepend(arena, byte, tail)?,
+    let replacement_byte = repl
+        .first()
+        .map(|&b| arena.bv_const(8, u128::from(b)))
+        .transpose()?;
+    for start in (0..span).rev() {
+        let byte = string_byte_m(arena, subject, start as u32, capacity)?;
+        let start_pos = arena.bv_const(lw, start as u128)?;
+        let active = arena.bv_ult(start_pos, subject_len)?;
+        if !all {
+            let copy = prepend(arena, byte, untouched[start + 1])?;
+            untouched[start] = arena.ite(active, copy, empty)?;
+        }
+        let mut result = prepend(arena, byte, tails[start + 1])?;
+        for end in (start + usize::from(all)..=span).rev() {
+            let tail = if all { tails[end] } else { untouched[end] };
+            let replaced = match replacement_byte {
+                Some(byte) => prepend(arena, byte, tail)?,
                 None => tail,
             };
-            result = arena.ite(table[start][end], replaced, result)?;
+            let end_pos = arena.bv_const(lw, end as u128)?;
+            let fits = arena.bv_ule(end_pos, subject_len)?;
+            let matches = arena.and(table[start][end], fits)?;
+            result = arena.ite(matches, replaced, result)?;
         }
-        tails[start] = result;
+        tails[start] = arena.ite(active, result, empty)?;
     }
     Ok(tails[0])
 }
@@ -22145,6 +22204,9 @@ fn apply_op(
         // ground case or a nonexpanding symbolic scan (ADR-0029).
         "str.replace_all" => {
             need(3)?;
+            if args.iter().any(|&arg| !packed_const(arena, arg)) {
+                lenabs.coarse.set(true);
+            }
             string_replace_all(arena, args[0], args[1], args[2])?
         }
         // `str.to_code s` — the code point of the single char of `s`, else `-1`

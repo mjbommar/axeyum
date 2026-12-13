@@ -271,3 +271,17 @@ subject slots and 64 regex nodes and retains the existing depth check.
 Indexed symbolic repetition and symbolic ranges are declined. The
 bounded verdict gate still applies, and composite membership atoms
 remain opaque in the unbounded abstraction.
+
+### Nonexpanding replacements on packed subjects
+
+The interval splice accepts symbolic subjects for regex replace-all
+with a ground zero- or one-byte replacement, and for first regex
+replacement with an empty replacement. At each input position the
+scan guards the candidate end by the actual subject length and gives
+the shortest match priority. Replace-all ignores empty intervals and
+uses the already-computed replacement result of the later suffix.
+First replacement allows empty intervals and uses the untouched
+suffix after a match. These cases cannot outgrow the input layout.
+Plain symbolic replace-all uses a singleton interval table with the
+same nonempty-match rule, including identity on an empty pattern.
+Existing concrete folds remain the primary route for ground calls.

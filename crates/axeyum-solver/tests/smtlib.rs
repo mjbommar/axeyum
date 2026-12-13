@@ -210,6 +210,66 @@ fn original_symbolic_regex_nullability_replays_on_decoded_word() {
 }
 
 #[test]
+fn original_symbolic_splice_models_replay_on_source_words() {
+    use axeyum_smtlib::decode_packed_string_value;
+    use axeyum_solver::{SmtLibSolved, check_model, solve_smtlib_with_model};
+
+    fn decode(solved: &SmtLibSolved, name: &str) -> Vec<u8> {
+        let symbol = solved.script.arena.find_symbol(name).unwrap();
+        let model = solved.model.as_ref().expect("packed string model");
+        decode_packed_string_value(model.get_ref(symbol).unwrap()).unwrap()
+    }
+    let first = include_str!(
+        "../../../corpus/regression/cvc5/qf_slia/cvc5__cli__regress1__strings__issue6057-replace-re.smt2"
+    );
+    let all = include_str!(
+        "../../../corpus/regression/cvc5/qf_slia/cvc5__cli__regress1__strings__issue9269-rei-nconst.smt2"
+    );
+    let solved_first = solve_smtlib_with_model(first, &config()).unwrap();
+    let solved_all = solve_smtlib_with_model(all, &config()).unwrap();
+    for solved in [&solved_first, &solved_all] {
+        assert!(matches!(solved.outcome.result, CheckResult::Sat(_)));
+        let model = solved.model.as_ref().expect("packed string model");
+        assert!(check_model(&solved.script.arena, &solved.assertions, model).unwrap());
+    }
+
+    let word = decode(&solved_first, "a");
+    assert!(word.ends_with(b"a"));
+    let mut spliced = word.clone();
+    if let Some(end) = word.windows(2).position(|pair| pair == b"ba") {
+        let mut start = end;
+        while start > 0 && word[start - 1] == b'a' {
+            start -= 1;
+        }
+        spliced.drain(start..end + 2);
+    }
+    let mut reachable = vec![false; word.len() + 1];
+    reachable[0] = true;
+    for start in 0..word.len() {
+        if reachable[start] {
+            for piece in [spliced.as_slice(), b"b"] {
+                if word[start..].starts_with(piece) {
+                    reachable[start + piece.len()] = true;
+                }
+            }
+        }
+    }
+    assert!(reachable[word.len()]);
+    // The second regex admits a by taking zero optional prefix copies and
+    // one copy of a itself.
+
+    let left = decode(&solved_all, "v");
+    let right = decode(&solved_all, "a");
+    // Replacing all occurrences of v in v by the empty word gives the
+    // empty word for either an empty or nonempty v. The first regex is
+    // therefore the singleton "b", and the appended z rules it out.
+    assert_ne!([left.as_slice(), b"z"].concat(), b"b");
+    let joined = [left.as_slice(), b"z", right.as_slice()].concat();
+    let suffix = joined.strip_prefix(b"b").expect("leading b");
+    assert!(suffix.iter().all(|&byte| byte == b'z'));
+}
+
+#[test]
 fn packed_concat_length_preserves_the_unbounded_verdict_gate() {
     let query = "(declare-const s (Seq Int))
                  (assert (= (seq.len (seq.++ s s)) 14))

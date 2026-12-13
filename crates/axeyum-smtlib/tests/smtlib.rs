@@ -2362,15 +2362,42 @@ fn string_replace_all_constant_eval() {
 }
 
 #[test]
-fn string_replace_all_symbolic_declines() {
-    // replace_all over a symbolic operand declines cleanly (Unknown), never a wrong
-    // verdict — the symbolic moving-cursor splice is left as a follow-up.
+fn string_replace_all_symbolic_growth_declines() {
     let err = parse_script(
-        "(declare-fun s () String)\n\
-         (assert (= (str.replace_all s \"a\" \"b\") \"b\"))\n(check-sat)\n",
+        r#"(declare-const s String)
+           (assert (= (str.replace_all s "a" "bb") "b"))
+           (check-sat)"#,
     )
-    .expect_err("symbolic replace_all declines");
+    .expect_err("growing symbolic replace_all declines");
     assert!(matches!(err, SmtError::Unsupported(_)), "got {err:?}");
+}
+
+#[test]
+fn symbolic_interval_replacement_respects_subject_length_and_match_policy() {
+    let first = r#"
+        (declare-const s String)
+        (assert (= (str.replace_re s (re.+ (str.to_re "a")) "") "xba"))
+        (check-sat)"#;
+    assert!(eval_string_script(first, pack_str(b"xaba")));
+    assert!(!eval_string_script(first, pack_str(b"xabba")));
+
+    let all = r#"
+        (declare-const s String)
+        (assert (= (str.replace_re_all s (re.+ (str.to_re "a")) "x") "xxb"))
+        (check-sat)"#;
+    assert!(eval_string_script(all, pack_str(b"aab")));
+    assert!(!eval_string_script(all, pack_str(b"aa")));
+
+    let plain = r#"
+        (declare-const s String)(declare-const t String)
+        (assert (= (str.replace_all s t "") "b"))
+        (check-sat)"#;
+    assert!(eval_string_script_vars(
+        plain,
+        &[("s", b"aaaba"), ("t", b"a")]
+    ));
+    assert!(eval_string_script_vars(plain, &[("s", b"b"), ("t", b"")]));
+    assert!(!eval_string_script_vars(plain, &[("s", b""), ("t", b"a")]));
 }
 
 #[test]
