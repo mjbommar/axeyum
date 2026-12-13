@@ -16,7 +16,10 @@ The pinned 221-input contextual-empty sweep recovered one SAT input and preserve
 
 The extraction sweep preserved 220 prior outcomes and resolved the original negative-length input. All regular language difference routes now accept the standard left-associative form.
 
+The original cvc5 case-conversion and reversal fixtures now return SAT, and both models replay on the original source. The exact regex difference sweep keeps the prior 220 outcomes and leaves 27 errors.
+
 <!-- plan-section: landed-changes -->
+| 2026-12-13 | String case and reversal | Implement the cvc5 word transformations and replay both original witnesses. |
 | 2026-12-13 | Left-associative regex difference | Check the packed, nullable, interval and source membership routes. |
 | 2026-12-13 | Explicit sequence extraction | Preserve local index bindings and decide the typed empty comparison. |
 | 2026-12-13 | Contextual empty sequence | Resolve the empty literal from a typed peer and check both Boolean access polarities. |

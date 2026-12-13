@@ -1651,6 +1651,18 @@ fn record_source_commands(script: &mut Script, forms: &[SExpr]) -> Result<(), Sm
     Ok(())
 }
 
+fn shadows_source_string_transform(items: &[SExpr]) -> bool {
+    matches!(
+        items.first().and_then(SExpr::atom),
+        Some("declare-fun" | "declare-const" | "define-fun" | "define-const" | "define-fun-rec"),
+    ) && items.get(1).and_then(SExpr::atom).is_some_and(|name| {
+        matches!(
+            name.trim_matches('|'),
+            "str.rev" | "str.to_upper" | "str.to_lower"
+        )
+    })
+}
+
 fn build_source_string_sat_problem(
     arena: &mut TermArena,
     exprs: &[SExpr],
@@ -1670,6 +1682,7 @@ fn build_source_string_sat_problem(
             continue;
         };
         match items.first().and_then(SExpr::atom) {
+            _ if shadows_source_string_transform(items) => return None,
             Some("assert") if items.len() == 2 => assertions.push(items[1].clone()),
             Some("check-sat") => check_sats = check_sats.saturating_add(1),
             Some("push" | "pop" | "reset" | "reset-assertions" | "check-sat-assuming") => {
@@ -2207,6 +2220,23 @@ impl SourceStringSatProblem {
                     &needle,
                     &replacement,
                 )))
+            }
+            "str.rev" | "str.to_upper" | "str.to_lower" if items.len() == 2 => {
+                let mut word = source_string(self.eval(&items[1], strings, integers, next)?)?;
+                if head == "str.rev" {
+                    word.reverse();
+                } else {
+                    for point in &mut word {
+                        if let Ok(byte) = u8::try_from(*point) {
+                            *point = u32::from(if head == "str.to_upper" {
+                                byte.to_ascii_uppercase()
+                            } else {
+                                byte.to_ascii_lowercase()
+                            });
+                        }
+                    }
+                }
+                Some(SourceValue::String(word))
             }
             "str.substr" if items.len() == 4 => {
                 let word = source_string(self.eval(&items[1], strings, integers, next)?)?;
@@ -11395,6 +11425,48 @@ fn string_len_field(arena: &mut TermArena, v: TermId, m: u32) -> Result<TermId, 
 fn string_byte_m(arena: &mut TermArena, v: TermId, i: u32, m: u32) -> Result<TermId, SmtError> {
     let lo = len_width(m) + i * 8;
     arena.extract(lo + 7, lo, v).map_err(SmtError::Ir)
+}
+
+fn string_case(arena: &mut TermArena, word: TermId, upper: bool) -> Result<TermId, SmtError> {
+    let capacity = string_max_len(arena, word)?;
+    let (first, last) = if upper { (b'a', b'z') } else { (b'A', b'Z') };
+    let first = arena.bv_const(8, u128::from(first))?;
+    let last = arena.bv_const(8, u128::from(last))?;
+    let mask = arena.bv_const(8, 32)?;
+    let mut result = string_len_field(arena, word, capacity)?;
+    for slot in 0..capacity {
+        let byte = string_byte_m(arena, word, slot, capacity)?;
+        let ge = arena.bv_ule(first, byte)?;
+        let le = arena.bv_ule(byte, last)?;
+        let letter = arena.and(ge, le)?;
+        let toggled = arena.bv_xor(byte, mask)?;
+        let converted = arena.ite(letter, toggled, byte)?;
+        result = arena.concat(converted, result)?;
+    }
+    Ok(result)
+}
+
+fn string_reverse(arena: &mut TermArena, word: TermId) -> Result<TermId, SmtError> {
+    let capacity = string_max_len(arena, word)?;
+    if capacity == 1 {
+        return Ok(word);
+    }
+    let length = string_len_field(arena, word, capacity)?;
+    let mut content = string_byte_m(arena, word, 0, capacity)?;
+    for slot in 1..capacity {
+        let byte = string_byte_m(arena, word, slot, capacity)?;
+        content = arena.concat(content, byte)?;
+    }
+    // Reversing all slots moves the canonical zero padding to the low end.
+    // Remove it with a single shift by eight times the padding length.
+    let length_bits = len_width(capacity);
+    let full = arena.bv_const(length_bits, u128::from(capacity))?;
+    let padding = arena.bv_sub(full, length)?;
+    let zero = arena.bv_const(3, 0)?;
+    let shift = arena.concat(padding, zero)?;
+    let shift = arena.zero_ext(8 * capacity - length_bits - 3, shift)?;
+    let reversed = arena.bv_lshr(content, shift)?;
+    Ok(arena.concat(reversed, length)?)
 }
 
 /// Re-packs a packed string `v` (max length `m`) into the layout of a string of
@@ -22749,6 +22821,18 @@ fn apply_op(
             let fact = arena.int_le(lx, ly)?;
             lenabs.note_atom_fact(arena, atom, fact)?;
             atom
+        }
+        "str.rev" | "str.to_upper" | "str.to_lower" => {
+            need(1)?;
+            let word = args[0];
+            let result = if op == "str.rev" {
+                string_reverse(arena, word)?
+            } else {
+                string_case(arena, word, op == "str.to_upper")?
+            };
+            let length = lenabs.len_expr_string(arena, word)?;
+            lenabs.note_len(result, length);
+            result
         }
         // `str.at s k` — a constant index folds directly; a non-constant `Int`
         // index is an Int-equality mux over the ≤`m` positions (ADR-0029 slice 3).

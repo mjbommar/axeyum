@@ -3546,19 +3546,15 @@ fn seq_replace_all_ground_eval() {
 
 #[test]
 fn unsupported_string_op_declines_gracefully() {
-    // A `str.*` operator outside the wired bounded subset is a clean `Unsupported`
-    // (the benchmark is declined, never mis-decided). `str.replace`/`str.indexof`/
-    // `str.replace_all` are now wired, so this checks a still-unsupported op
-    // (`str.to_lower`).
     let err = parse_script(
         "(declare-fun s () String)\n\
-         (assert (= (str.to_lower s) s))\n(check-sat)\n",
+         (assert (= (str.indexof_re s re.allchar 0) 0))\n(check-sat)\n",
     )
-    .expect_err("str.to_lower is outside the wired subset");
+    .expect_err("str.indexof_re is outside the wired subset");
     let SmtError::Unsupported(msg) = err else {
-        panic!("expected Unsupported for str.to_lower, got {err:?}");
+        panic!("expected Unsupported for str.indexof_re, got {err:?}");
     };
-    assert!(msg.contains("str.to_lower"), "actionable msg: {msg}");
+    assert!(msg.contains("str.indexof_re"), "actionable msg: {msg}");
 }
 
 /// The full set of standard output/query no-op commands is accepted, so a
@@ -7768,4 +7764,40 @@ fn regex_difference_subtracts_every_later_operand() {
         &[("s", b"c"), ("t", b"c")]
     ));
     assert!(parse_script(r#"(assert (str.in_re "" (re.diff re.all)))(check-sat)"#).is_err());
+}
+
+#[test]
+fn packed_string_transforms_preserve_length_padding_and_non_ascii_bytes() {
+    let case = r#"
+        (declare-const s String)
+        (assert (= (str.to_lower s) "azaz@[{É"))
+        (assert (= (str.to_upper s) "AZAZ@[{É"))
+        (check-sat)"#;
+    assert!(eval_string_script(case, pack_str(b"AZaz@[{\xC9")));
+    assert!(!eval_string_script(case, pack_str(b"AZaz@[{\xE9")));
+
+    for (word, expected) in [
+        (&b""[..], ""),
+        (&b"a"[..], "a"),
+        (&b"abc"[..], "cba"),
+        (&b"abcdefghijkl"[..], "lkjihgfedcba"),
+    ] {
+        let source =
+            format!(r#"(declare-const s String)(assert (= (str.rev s) "{expected}"))(check-sat)"#);
+        assert!(eval_string_script(&source, pack_str(word)));
+    }
+    let unicode = "
+        (declare-const s String)
+        (assert (= (str.to_code (str.at (str.to_upper (str.rev s)) 1)) 256))
+        (check-sat)";
+    let script = parse_script(unicode).unwrap();
+    let problem = script.source_string_sat_problem.unwrap();
+    let (_, symbol) = problem.string_variables().next().unwrap();
+    let mut witness = axeyum_smtlib::SourceStringWitness {
+        strings: vec![(symbol, vec![97, 0x100, 122])],
+        integers: Vec::new(),
+    };
+    assert!(problem.replays(&witness));
+    witness.strings[0].1[1] = 0x101;
+    assert!(!problem.replays(&witness));
 }

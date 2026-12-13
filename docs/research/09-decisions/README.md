@@ -1188,3 +1188,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [8468](adr-8468-qualify-empty-sequences-from-comparison-peers.md) | Qualify empty sequences from comparison peers | accepted |
 | [8469](adr-8469-check-explicit-sequence-extraction-emptiness.md) | Check explicit sequence extraction emptiness | accepted |
 | [8470](adr-8470-admit-left-associative-regex-difference.md) | Admit left-associative regex difference | accepted |
+| [8471](adr-8471-lower-string-case-and-reversal.md) | Lower string case conversion and reversal | accepted |

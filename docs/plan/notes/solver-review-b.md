@@ -1134,3 +1134,24 @@ parsed source. Its changed last exclusion leaves the empty word admitted,
 returns SAT, and rejects the original evidence. An empty subject with a
 left-associated difference uses the exact nullable comparison directly.
 The SMT-LIB crate tests and targeted Clippy passed.
+
+The [221-input regex difference sweep](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-regex-difference-pairs.jsonl.gz)
+at `0c03f0d10` resolved only the original difference fixture. The four
+trials took 70–270 µs under a 3-second limit. The other 220 inputs retained
+their verdicts and model replay outcomes, with 27 errors and 17 unknowns.
+The [104-source replay audit](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-regex-difference-unsat.jsonl.gz)
+verified retained and fresh evidence, rejected all changed queries, and
+matched the prior 103 evidence kinds and trust fields.
+
+## ASCII case conversion and reversal
+
+The original `to_upper_12` and `issue8926-sygus-inst` inputs return SAT.
+Their solver witnesses satisfy the independently replayed original
+source assertions. The packed tests cover empty and full words,
+non-ASCII bytes, case boundaries, reversal order, and zero padding.
+The source evaluator preserves a code point above the packed byte
+alphabet when replaying a case conversion and reversal.
+
+Packed conversion uses one pass over the bytes. Reversal reverses the
+slot order and shifts by the padding length in bits. Both operators
+record the operand's length in the unbounded length abstraction.

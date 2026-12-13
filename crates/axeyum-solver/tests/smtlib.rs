@@ -3196,3 +3196,58 @@ fn fallback_membership_replay_requires_the_actual_word_and_proxy() {
     solved.script.word_skeleton_memberships.clear();
     assert_eq!(solved.replay_word_skeleton(), None);
 }
+
+#[test]
+fn original_string_case_and_reversal_witnesses_replay() {
+    use axeyum_smtlib::{SourceStringWitness, decode_packed_string_value};
+    use axeyum_solver::{check_model, solve_smtlib_with_model};
+
+    for (source, name) in [
+        (
+            include_str!(
+                "../../../corpus/regression/cvc5/qf_slia/cvc5__cli__regress1__strings__to_upper_12.smt2"
+            ),
+            "X",
+        ),
+        (
+            include_str!(
+                "../../../corpus/regression/cvc5/qf_slia/cvc5__cli__regress3__strings__issue8926-sygus-inst.smt2"
+            ),
+            "tstr",
+        ),
+    ] {
+        let solved = solve_smtlib_with_model(source, &config()).unwrap();
+        let CheckResult::Sat(source_model) = &solved.outcome.result else {
+            panic!("expected SAT, got {:?}", solved.outcome.result);
+        };
+        let problem = solved.script.source_string_sat_problem.as_ref().unwrap();
+        let (_, source_symbol) = problem.string_variables().next().unwrap();
+        let word = if let Some(model) = &solved.model {
+            let packed_symbol = solved.script.arena.find_symbol(name).unwrap();
+            let value = model.get_ref(packed_symbol).unwrap();
+            assert!(check_model(&solved.script.arena, &solved.assertions, model).unwrap());
+            decode_packed_string_value(value)
+                .unwrap()
+                .into_iter()
+                .map(u32::from)
+                .collect()
+        } else {
+            let axeyum_ir::Value::Seq(elements) = source_model.get(source_symbol).unwrap() else {
+                panic!("expected a source string value");
+            };
+            elements
+                .into_iter()
+                .map(|element| {
+                    let axeyum_ir::Value::Bv { value, .. } = element else {
+                        panic!("expected a code point");
+                    };
+                    u32::try_from(value).unwrap()
+                })
+                .collect()
+        };
+        assert!(problem.replays(&SourceStringWitness {
+            strings: vec![(source_symbol, word)],
+            integers: Vec::new(),
+        }));
+    }
+}
