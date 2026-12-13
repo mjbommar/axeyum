@@ -3473,3 +3473,17 @@ time-bounded over-cap UF pre-LIA probe. Its result was a decline where
 the test expected UNSAT. The same built test passed in isolated repeats.
 The next integration attempt caps the test harness at four threads and
 retains the existing corpus and evidence gates.
+
+Three [serial reruns](../../../bench-results/solver-review-c/joint/small-array-source-replay/parser-scan-serial-reruns.json.gz)
+used the same release binary and three-second budget as the invalid block. All 12 trials returned SAT and passed source
+replay, with solve time between 1.85 and 2.14 seconds. The whole-run
+failure remains part of the diagnostic record. The serial result
+reproduces the witness but leaves the contribution from host contention
+and parser changes unisolated.
+
+The module graph ratchet run at `42bb4793c` failed. The largest cycle
+contains 97,183 lines against the registered 58,215. Sixteen modules
+appear in cycles relative to the old baseline, and the evidence,
+reconstruction and SMT-LIB modules exceed their fan-out baselines.
+The interface extraction reduced the theory component against its
+immediate parent. The older ratchet remains the outstanding target.
