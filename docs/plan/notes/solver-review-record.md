@@ -3087,3 +3087,22 @@ cycle through dispatch. The release candidate returned UNSAT and
 recorded one DL probe call for each of the Int and Real cycles.
 A single bound on an integer is solved after it has been reduced to
 a nonnumeric residual, so it is unsuitable as the positive probe control.
+
+### Distinguish inventory from exercised trust
+
+Reconciliation at `355b1c162` matched 27 workspace crates, 2,356
+Rust files, 45 route labels, 65 proof fragments and 15 trust IDs.
+The [trust coverage audit](../../../bench-results/solver-review-c/joint/small-array-source-replay/trust-coverage.json)
+joins those IDs to the exact-revision 101-subject replay archive.
+The archive exercises 24 evidence kinds and records nine trust IDs.
+Forty-three reports have an empty trust step list. Bit-blasting and
+FP-to-BV lowering still have uncertified steps in verified reports.
+Retain those flags in any feedback export. The archive was collected
+without optional fragment classification, so it supplies no
+65-fragment coverage estimate.
+
+The gate inventory still lists 81 named solver integration suites
+among 358, with 276 explicitly unreviewed. The full-feature solver
+unit sweep in the push hook already includes the new BV admission
+control. The evidence gate also runs the separate decision and
+evidence agreement suite on solver changes.

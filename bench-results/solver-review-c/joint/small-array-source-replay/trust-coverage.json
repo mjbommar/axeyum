@@ -1,0 +1,97 @@
+{
+  "inventory_revision": "355b1c16261ab06ca141087afeb33a5dec7898b8",
+  "inventory_sha256": "8c2c65873da8014314c288f7867b445a0dcc068b5da1b2bf1360309e84dbb24b",
+  "inventory_rows": 2802,
+  "replay_revision": "3b45ebabd24efe29a66d8263bd08a3ccb272c898",
+  "replay_sha256": "da3a4c5fa21eb2deb8af947b16f7015d8cc7e0f510eb6ec340daa6b5dc9a3916",
+  "reports": 101,
+  "without_trust_entries": 43,
+  "evidence_kinds": {
+    "unsat-alethe": 6,
+    "unsat-arith-alethe": 2,
+    "unsat-arith-dpll": 1,
+    "unsat-array-axiom": 5,
+    "unsat-bool-array-enum": 1,
+    "unsat-bool-simplification": 1,
+    "unsat-bool-uf-exhaustive": 3,
+    "unsat-bv-abstraction": 1,
+    "unsat-bv-defined-enum": 3,
+    "unsat-datatype-structural": 1,
+    "unsat-diophantine": 2,
+    "unsat-drat": 4,
+    "unsat-farkas": 2,
+    "unsat-int-quadratic-negative-discriminant": 1,
+    "unsat-int-univariate-poly": 1,
+    "unsat-lra-dpll": 2,
+    "unsat-nat-induction": 4,
+    "unsat-nra-even-power": 1,
+    "unsat-regex-emptiness": 5,
+    "unsat-store-value-drat": 2,
+    "unsat-string-length": 3,
+    "unsat-string-rewrite": 7,
+    "unsat-term-identity": 1,
+    "unsat-term-level": 42
+  },
+  "trust": {
+    "Ackermann": {
+      "certified": 0,
+      "uncertified": 0
+    },
+    "ArrayElim": {
+      "certified": 2,
+      "uncertified": 0
+    },
+    "BitBlast": {
+      "certified": 1,
+      "uncertified": 6
+    },
+    "DatatypeElim": {
+      "certified": 0,
+      "uncertified": 0
+    },
+    "Diophantine": {
+      "certified": 2,
+      "uncertified": 0
+    },
+    "Farkas": {
+      "certified": 3,
+      "uncertified": 0
+    },
+    "Fpa2Bv": {
+      "certified": 0,
+      "uncertified": 3
+    },
+    "IntBlast": {
+      "certified": 0,
+      "uncertified": 0
+    },
+    "LraDpll": {
+      "certified": 2,
+      "uncertified": 0
+    },
+    "SatRefutation": {
+      "certified": 7,
+      "uncertified": 0
+    },
+    "SatRefutationModuloTheory": {
+      "certified": 0,
+      "uncertified": 0
+    },
+    "Sos": {
+      "certified": 0,
+      "uncertified": 0
+    },
+    "TermLevelEnum": {
+      "certified": 43,
+      "uncertified": 0
+    },
+    "Tseitin": {
+      "certified": 7,
+      "uncertified": 0
+    },
+    "XorGaussian": {
+      "certified": 0,
+      "uncertified": 0
+    }
+  }
+}
