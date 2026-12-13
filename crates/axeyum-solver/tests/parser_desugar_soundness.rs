@@ -313,6 +313,46 @@ fn set_operators_reject_operands_of_the_wrong_packed_width() {
     }
 }
 
+#[test]
+fn explicit_set_source_sorts_are_checked_before_packing() {
+    let prefix = "(declare-const ints (Set Int))
+                  (declare-const flags (Set Bool))
+                  (declare-const word (_ BitVec 4))";
+    for assertion in [
+        "(= ints flags)",
+        "(distinct ints flags)",
+        "(= ints word)",
+        "(set.subset flags ints)",
+        "(set.member true ints)",
+        "(set.member 1 flags)",
+        "(set.member 1 word)",
+        "(= (set.card word) 1)",
+    ] {
+        assert!(
+            parse_script(&format!("{prefix} (assert {assertion})")).is_err(),
+            "unexpectedly accepted {assertion}"
+        );
+    }
+    assert_sat(
+        "independent element domains",
+        &format!("{prefix} (assert (and (set.member true flags) (set.member 1 ints)))"),
+    );
+    assert!(
+        parse_script(
+            "(define-sort E () Bool) (declare-const a (Set E))
+         (declare-const b (Set Int)) (assert (= a b))"
+        )
+        .is_err()
+    );
+    assert!(
+        parse_script(
+            "(push 1) (declare-const s (Set Bool)) (assert (set.member true s))
+         (pop 1) (declare-const s (Set Int)) (assert (set.member 1 s))"
+        )
+        .is_ok()
+    );
+}
+
 /// Threshold control below the old cliff: FOUR free sets fit in `2^(0+2) = 4`
 /// values, so this was `sat` even before the fix. It pins that the five-set
 /// test above is about the WIDTH — a change that broke set distinctness

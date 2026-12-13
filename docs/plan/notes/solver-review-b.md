@@ -1514,3 +1514,17 @@ difference, union, intersection and both popcount forms now reject the
 wrong-width controls. Same-width source terms still require a source
 sort check. All 26 full-feature verdict tests, 449 SMT-LIB tests, one
 doctest and strict parser Clippy passed.
+
+The pre-lowering validator now preserves known source sorts for
+direct declared constants, zero-argument functions, and qualified
+empty sets in assertions. It follows simple sort aliases and the
+parser's declaration scopes. Mixed declared set equalities, mixed
+subset operands, scalar words used as sets, and mismatched member
+literals are rejected before their source sorts disappear. A control
+uses Bool and Int sets independently, and a scoped control redeclares
+a name with a different element sort after pop. The validator skips
+binder bodies and does not yet infer sorts for general compound
+expressions. This closes the direct reproductions while leaving full
+source elaboration and model validation open.
+All 27 full-feature verdict tests, 449 SMT-LIB tests, the doctest and
+strict parser Clippy passed.
