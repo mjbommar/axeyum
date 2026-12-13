@@ -1,4 +1,4 @@
-"""Verify the frozen Woorpje source-probe budget comparison."""
+"""Verify a frozen source-probe budget comparison."""
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -17,10 +17,16 @@ def timely_decision(row):
 
 def main(registration_path, observation_path):
     registration = json.loads(registration_path.read_text())
-    inputs = registration["inputs"]
+    required_route = registration.get("required_trace")
+    if required_route:
+        inputs = [entry for entry in registration["all_screened"]
+                  if entry["parser_class"] == "source-first"]
+    else:
+        inputs = registration["inputs"]
+    expected_pairs = registration.get("expected_pairs", 24)
     rows = [json.loads(line) for line in observation_path.read_text().splitlines()]
-    if len(inputs) != 24 or len(rows) != 2 * len(inputs):
-        raise SystemExit("expected 24 frozen inputs and 48 observations")
+    if len(inputs) != expected_pairs or len(rows) != 2 * len(inputs):
+        raise SystemExit(f"expected {expected_pairs} frozen inputs and {2 * expected_pairs} observations")
 
     par2 = dict.fromkeys(ARMS, 0)
     binary_hashes = {arm: set() for arm in ARMS}
@@ -28,6 +34,7 @@ def main(registration_path, observation_path):
     changes = []
     disagreements = []
     status_conflicts = []
+    missing_route_coverage = []
     for index, entry in enumerate(inputs):
         order = ARMS[::-1] if index % 2 else ARMS
         pair = rows[2 * index:2 * index + 2]
@@ -42,7 +49,14 @@ def main(registration_path, observation_path):
             binary_hashes[arm].add(row["binary_sha256"])
             result = timely_decision(row)
             par2[arm] += row["elapsed_ns"] if result else 2 * DEADLINE_NS
-            expected = entry["source_status"]
+            if required_route:
+                trail = next((json.loads(line.removeprefix("; route-trail "))
+                              for line in row["stdout"].splitlines()
+                              if line.startswith("; route-trail ")), None)
+                if not trail or not any(attempt["route"] == required_route
+                                        for attempt in trail["attempts"]):
+                    missing_route_coverage.append((index, arm))
+            expected = entry.get("source_status")
             if result and expected in ("sat", "unsat") and result != expected:
                 status_conflicts.append((index, arm, expected, result))
 
@@ -59,8 +73,10 @@ def main(registration_path, observation_path):
            for arm, hashes in binary_hashes.items()):
         raise SystemExit("binary identity differs from the frozen registration")
     improved = par2["diagnostic"] < par2["baseline"]
-    passed = improved and not (losses or changes or disagreements or status_conflicts)
-    print(json.dumps(dict(
+    passed = improved and not (
+        losses or changes or disagreements or status_conflicts or missing_route_coverage
+    )
+    summary = dict(
         passed=passed,
         pairs=len(inputs),
         mean_par2_seconds={arm: ns / len(inputs) / 1e9 for arm, ns in par2.items()},
@@ -68,7 +84,11 @@ def main(registration_path, observation_path):
         changed_verdicts_requiring_source_check=changes,
         opposing_in_budget_decisions=disagreements,
         source_status_conflicts=status_conflicts,
-    ), indent=2))
+    )
+    if required_route:
+        summary["required_route"] = required_route
+        summary["missing_route_coverage"] = missing_route_coverage
+    print(json.dumps(summary, indent=2))
     return int(not passed)
 
 

@@ -1782,5 +1782,17 @@
       "sha256": "80cff2c931ce8a01def52ffff5e978c0a735a29a30aad9638f5cb6cfc12115fe",
       "parser_class": "other"
     }
-  ]
+  ],
+  "expected_pairs": 50,
+  "binary_sha256": {
+    "baseline": "41556ac90632d48448bbbb3c37614cfc0dfa3e715b63a055375d2ee9cc0b65ac",
+    "diagnostic": "5bc5580cfb23be413e3f8e52f1ec441d59a9e22117e8e9cec2192736dcc59e79"
+  },
+  "candidate_patch_sha256": "b63c8de58204c29d391ad439e4597bc6a29956af1a7a8a223d91c6c829a7db84",
+  "acceptance": {
+    "opposing_verdicts": 0,
+    "lost_in_budget_decisions": 0,
+    "require_source_check_for_changed_decisions": true,
+    "require_strict_par2_improvement": true
+  }
 }
