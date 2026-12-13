@@ -1,0 +1,13 @@
+{
+  "revision": "66babc21369d261eb8d392bed865ca60db2b2157",
+  "source_sha256": "b3a1542cd492b273214ccb269547823e396dd1c84264b0af57ad9f6ca2418d8d",
+  "executable_sha256": "2df2e2094f80c759d966fc714410df81d3c23905878e050abedb0333a03d6697",
+  "probe_sha256": "369ab9356c99a34af95fae067a1f85cc75e187366e61cddc586202e415734e8b",
+  "watchdog_ms": 15000,
+  "parse_timeout_ms": 3000,
+  "address_limit_bytes": 8589934592,
+  "exit_code": 0,
+  "peak_rss_kib": 8006660,
+  "wall_seconds": 5.55,
+  "output": "READ bytes=2044326719\nREPORT Timeout \"deadline exceeded during ingest: s-expression reader\" backend=smtlib-ingest faithful=false elapsed_ns=4432501814\nRETAINED NothingToCheck(UnfaithfulSubject)"
+}

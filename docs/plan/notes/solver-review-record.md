@@ -3,7 +3,10 @@
 Work in progress against [the full checklist](solver-review-checklist.md).
 Baseline `74c93d269`, solver through `20c0cbec1`. The [C review](solver-review-c.md) adds fresh evidence through `592bc8ba5`
 and kernel counts at `040cf91ff`. The inventory is a work queue.
-No whole-system ranking or held-out evaluation has taken place.
+The review now includes the [hardware routing diagnostic](solver-review-hardware-routing.md)
+and a [frozen synthetic evaluation](../../../bench-results/solver-review-c/joint/generated-routing-holdout/README.md).
+Neither comparison met its acceptance criterion for lazy routing.
+Whole-system ranking and independently sourced held-out families remain open.
 
 ## Scope and coverage
 
@@ -3116,3 +3119,19 @@ at `bcd9feeca` matched all 101 source digests, certificate kinds
 and trust records. Every retained and fresh replay verified, and
 every changed-source control was rejected. All 54 session tests
 also passed on the same integrated revision.
+
+The [combined distributivity and ingest replay](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-distributivity-unsat.jsonl.gz)
+at `66babc213` matches all 101 source digests, evidence kinds,
+trust records and retained, fresh and changed-query outcomes from
+the earlier integrated ingest revision.
+
+On the original [Ridecore source](../../../bench-results/solver-review-20261212/b/ingest-reader-deadline/text-evidence.json),
+the integrated evidence producer reported an ingest timeout with
+no faithful checking subject and exited zero under the 8 GiB cap.
+Retained-check telemetry reported `UnfaithfulSubject`. The
+process returned in 5.55 s, including the file read.
+
+The [combined 221-input solve sweep](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-distributivity-pairs.jsonl.gz)
+matched each input, verdict and model replay result. The runner exits
+nonzero for the same 31 single-result errors already present in the
+baseline. Their exit states and categories match case by case.
