@@ -24,6 +24,8 @@ The Unicode replay audit preserves all 106 refutations. The nested Boolean suffi
 
 The nested suffix audit verified 107 source refutations. Its Alethe availability control found a packed-view error, now handled as an absent Alethe proof. All 81 full-feature evidence tests passed at the suffix revision.
 
+The exact self-update audit verifies 108 retained and fresh refutations, rejects all changed-query controls, and records absent Alethe for both source-only sequence cases. The singleton-read fixture also passes retained and fresh source replay.
+
 <!-- plan-section: landed-changes -->
 | 2026-12-13 | Source-only proof availability | Preserve verified source evidence and report absence through the Alethe API. |
 | 2026-12-13 | Nested suffix source evidence | Check the source premises and reject incompatible or missing lengths. |

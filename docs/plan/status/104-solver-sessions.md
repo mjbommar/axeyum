@@ -28,6 +28,8 @@ The Unicode sweep recovered two SAT fixtures with 219 prior outcomes preserved. 
 
 The nested suffix sweep recovered one source UNSAT outcome and preserved the other 220 records. The self-update fixture now also decides through typed source admission.
 
+The original singleton-read fixture now decides from typed source premises with a checked function signature and index. The out-of-bounds Boolean control remains satisfiable.
+
 <!-- plan-section: landed-changes -->
 | 2026-12-13 | Sequence self-update congruence | Recheck both read operands over the original opaque sort. |
 | 2026-12-13 | Nested Boolean suffixes | Check source nesting and the active length-one premise. |

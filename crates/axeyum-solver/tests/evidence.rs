@@ -3238,3 +3238,59 @@ fn self_update_over_opaque_elements_replays_by_read_congruence() {
         axeyum_solver::CheckResult::Sat(_)
     ));
 }
+
+#[test]
+fn singleton_sequence_read_checks_the_typed_word_and_index() {
+    let source = include_str!(
+        "../../../corpus/regression/cvc5/seq/cvc5__cli__regress0__seq__seqa-model-unsound-dd.smt2"
+    );
+    let index = "(- 1 (seq.len (s t)))";
+    for input in [source.to_owned(), source.replace(index, "0")] {
+        let report = axeyum_solver::produce_evidence_smtlib_with_script(&input, &config()).unwrap();
+        assert!(!report.arena_view_faithful);
+        assert_eq!(report.check_outcome().unwrap(), EvidenceCheck::Verified);
+        assert_eq!(
+            report.report.evidence.check_smtlib_outcome(&input).unwrap(),
+            EvidenceCheck::Verified
+        );
+        assert!(
+            axeyum_solver::solve_smtlib_get_proof(&input, &config())
+                .unwrap()
+                .is_none()
+        );
+        assert!(matches!(
+            axeyum_solver::solve_smtlib_incremental(&input, &config())
+                .unwrap()
+                .as_slice(),
+            [axeyum_solver::CheckResult::Unsat]
+        ));
+    }
+
+    for changed in [
+        source.replace(index, "1"),
+        source.replace(index, "(- 2 (seq.len (s t)))"),
+        source.replace("(- 1 (seq.len (s t)))", "(- 1 (seq.len u))"),
+        source.replace("(declare-fun s (T)", "(declare-fun s (Int)"),
+        source.replace("(assert (= (seq.unit u) (s t)))", ""),
+        source.replace("(check-sat)", "(check-sat) (check-sat)"),
+    ] {
+        assert_ne!(source, changed);
+        assert!(
+            axeyum_smtlib::string_rewrite_refutation(axeyum_smtlib::read_all(&changed).unwrap())
+                .is_none(),
+            "{changed}"
+        );
+    }
+
+    let outside = "(declare-const u Bool)
+        (declare-const s (Seq Bool))
+        (assert (= s (seq.unit u)))
+        (assert (distinct u (seq.nth s 1)))
+        (check-sat)";
+    assert!(matches!(
+        axeyum_solver::solve_smtlib(outside, &config())
+            .unwrap()
+            .result,
+        axeyum_solver::CheckResult::Sat(_)
+    ));
+}

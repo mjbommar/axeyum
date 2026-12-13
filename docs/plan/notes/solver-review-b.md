@@ -1298,3 +1298,23 @@ returns SAT.
 The Alethe API now returns an absent proof for both source-only cases.
 The evidence API continues to verify the source certificates. This
 corrects the proof-availability result surfaced by the preceding audit.
+
+The [221-input self-update sweep](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-self-update-pairs.jsonl.gz)
+at `9247606d4` changed only `update-eq` from error to UNSAT. All 220
+other inputs matched their earlier verdict and replay fields. The
+[Alethe and source replay audit](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-self-update-unsat.jsonl.gz)
+verified all 108 retained and fresh refutations, rejected all 108
+changed-query controls, and recorded Alethe as absent for both the
+nested suffix and the opaque self-update. The 107 earlier evidence
+kinds, replay outcomes, and trust fields match.
+
+## Reading an explicit singleton at source
+
+The original `seqa-model-unsound-dd` query equates an application of an
+uninterpreted function to a singleton of an integer sequence. The source
+certificate verifies a conflicting read at index zero, including the
+original expression one minus the length of the same sequence. Retained,
+fresh, and incremental checks pass. Changing the index, changing the
+sequence referenced by the length, changing the function signature, or
+removing the equality declines the certificate. A Boolean singleton
+with an out-of-bounds read has a satisfiable control.
