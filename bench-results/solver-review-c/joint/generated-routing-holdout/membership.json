@@ -1,0 +1,174 @@
+{
+  "corpus": "generated modular word identities",
+  "source_root": "bench-results/solver-review-c/joint/generated-routing-holdout/inputs",
+  "files": [
+    {
+      "path": "add-sub-inverse/8-sat.smt2",
+      "sha256": "987ab873b45d425f87f575b9346d565cad831c9af741c8e2b8de85563ba62f1e",
+      "bytes": 208,
+      "family": "add-sub-inverse",
+      "expected": "sat"
+    },
+    {
+      "path": "add-sub-inverse/8-unsat.smt2",
+      "sha256": "8bc6042133455f297211e55e9075b9ff924822791742e50691eab92049f8c3ce",
+      "bytes": 192,
+      "family": "add-sub-inverse",
+      "expected": "unsat"
+    },
+    {
+      "path": "add-sub-inverse/16-sat.smt2",
+      "sha256": "826752dca166fa269e770976206f4dc910e52314799a52dfc28983655f6d5d43",
+      "bytes": 212,
+      "family": "add-sub-inverse",
+      "expected": "sat"
+    },
+    {
+      "path": "add-sub-inverse/16-unsat.smt2",
+      "sha256": "56467b4c526c53ac2968137ef9ecea3b9cf5c3a4efcf12178370bbce2f97a142",
+      "bytes": 195,
+      "family": "add-sub-inverse",
+      "expected": "unsat"
+    },
+    {
+      "path": "add-sub-inverse/32-sat.smt2",
+      "sha256": "0b480da7e52d8cfdcfc32ec0d6273b52d44336e44553b21eb5e12929bee8a4b4",
+      "bytes": 212,
+      "family": "add-sub-inverse",
+      "expected": "sat"
+    },
+    {
+      "path": "add-sub-inverse/32-unsat.smt2",
+      "sha256": "7cbf93e3e1250a79bbe706d3b98240473e3db2613b3eefa441779b0c29faf35b",
+      "bytes": 195,
+      "family": "add-sub-inverse",
+      "expected": "unsat"
+    },
+    {
+      "path": "de-morgan/8-sat.smt2",
+      "sha256": "5daf9eaf7e20b219fefdbd9fdc18879134ed666b0c2eede53e47471436169da3",
+      "bytes": 231,
+      "family": "de-morgan",
+      "expected": "sat"
+    },
+    {
+      "path": "de-morgan/8-unsat.smt2",
+      "sha256": "d9b749230488b3c1981c291771f5f18158f6fbfe3a94d9e32913c52a5e383096",
+      "bytes": 215,
+      "family": "de-morgan",
+      "expected": "unsat"
+    },
+    {
+      "path": "de-morgan/16-sat.smt2",
+      "sha256": "f46204d4bf3c2f1fa68e2497bb5cde08e8e2fcfdf241ff27dae139b1bc962f55",
+      "bytes": 235,
+      "family": "de-morgan",
+      "expected": "sat"
+    },
+    {
+      "path": "de-morgan/16-unsat.smt2",
+      "sha256": "ed74d0f5d56535bc9b547587642a0bad6cf5fb45ff2f349b8a6e268bd8e5dc14",
+      "bytes": 218,
+      "family": "de-morgan",
+      "expected": "unsat"
+    },
+    {
+      "path": "de-morgan/32-sat.smt2",
+      "sha256": "6071db2a67dbb59cc7cc42f3a2e5f12779ede7f1bf701f234ee5909082649584",
+      "bytes": 235,
+      "family": "de-morgan",
+      "expected": "sat"
+    },
+    {
+      "path": "de-morgan/32-unsat.smt2",
+      "sha256": "5348a0af1ce03de176c1ab8bf73c6d19d666ba9e1db357af72d81223ede016b9",
+      "bytes": 218,
+      "family": "de-morgan",
+      "expected": "unsat"
+    },
+    {
+      "path": "multiplication-distribution/8-sat.smt2",
+      "sha256": "251db479147f2bb86d737ddb84a54e6136809137e3d361e91a6cdde360108866",
+      "bytes": 238,
+      "family": "multiplication-distribution",
+      "expected": "sat"
+    },
+    {
+      "path": "multiplication-distribution/8-unsat.smt2",
+      "sha256": "23696a47e17f03f8445121d32b625c21ae3986e54235fbddcb7235cdb4c750b0",
+      "bytes": 222,
+      "family": "multiplication-distribution",
+      "expected": "unsat"
+    },
+    {
+      "path": "multiplication-distribution/16-sat.smt2",
+      "sha256": "7792f0c8be8da89c256cbc6d7f37cefbb060fdec0dd0da8162b53cb455c65682",
+      "bytes": 242,
+      "family": "multiplication-distribution",
+      "expected": "sat"
+    },
+    {
+      "path": "multiplication-distribution/16-unsat.smt2",
+      "sha256": "460677d6566a4415bc8be923324f1f620344e2aecbaf2ce2d02b43d8db1093e3",
+      "bytes": 225,
+      "family": "multiplication-distribution",
+      "expected": "unsat"
+    },
+    {
+      "path": "multiplication-distribution/32-sat.smt2",
+      "sha256": "75c95c0a82348dc468d5de6442dd43ca4ad8f8c2d71379ddf585dfefda901171",
+      "bytes": 242,
+      "family": "multiplication-distribution",
+      "expected": "sat"
+    },
+    {
+      "path": "multiplication-distribution/32-unsat.smt2",
+      "sha256": "f7bebdaf838d79a1a901164d3102a42ae28466c408dd8a8613d571bd5162ba59",
+      "bytes": 225,
+      "family": "multiplication-distribution",
+      "expected": "unsat"
+    },
+    {
+      "path": "rotate-inverse/8-sat.smt2",
+      "sha256": "11c5a3ee00a5d58f867a16ed939101a18654690142f7837a8773f0302dae801e",
+      "bytes": 229,
+      "family": "rotate-inverse",
+      "expected": "sat"
+    },
+    {
+      "path": "rotate-inverse/8-unsat.smt2",
+      "sha256": "10be7bf389a56bfb252e714140934e750ed02c8749d5046bde0a2a06cbbbf984",
+      "bytes": 213,
+      "family": "rotate-inverse",
+      "expected": "unsat"
+    },
+    {
+      "path": "rotate-inverse/16-sat.smt2",
+      "sha256": "a3f2ac4b8894e7b76d4ab0f22dac61cdbfe3ff714d2c762408e594e8df255f54",
+      "bytes": 233,
+      "family": "rotate-inverse",
+      "expected": "sat"
+    },
+    {
+      "path": "rotate-inverse/16-unsat.smt2",
+      "sha256": "916ce6e3539d27e154d188c1607e8f22e8cd55dbd461e1da63a7110ab695b20f",
+      "bytes": 216,
+      "family": "rotate-inverse",
+      "expected": "unsat"
+    },
+    {
+      "path": "rotate-inverse/32-sat.smt2",
+      "sha256": "51668cae9db5202fac753498a435087cc1ee81aeb870a81885d52ddaadb93fd2",
+      "bytes": 233,
+      "family": "rotate-inverse",
+      "expected": "sat"
+    },
+    {
+      "path": "rotate-inverse/32-unsat.smt2",
+      "sha256": "744deac039234f916314312b08ebc4d126b9c55e23f5859ec5d0c6cddf2fdb4d",
+      "bytes": 216,
+      "family": "rotate-inverse",
+      "expected": "unsat"
+    }
+  ]
+}

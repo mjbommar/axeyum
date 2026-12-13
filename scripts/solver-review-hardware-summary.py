@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Audit the frozen hardware routing trial records and summarize paired results."""
+import argparse
 from collections import Counter
 import hashlib
 import json
 from pathlib import Path
 import statistics
-import sys
 
 
 MEMBERSHIP = Path("bench-results/solver-review-c/joint/hardware-routing/membership.json")
@@ -45,8 +45,8 @@ def observation(row, directory):
                 exit_code=row["exit_code"], proof_status=proof_status)
 
 
-def summarize(directory):
-    frozen = MEMBERSHIP.read_bytes()
+def summarize(directory, membership=MEMBERSHIP):
+    frozen = membership.read_bytes()
     members = sorted(json.loads(frozen)["files"], key=lambda member: member["path"])
     rows = [json.loads(line) for line in (directory / "trials.jsonl").read_text().splitlines()]
     require(len(rows) == 5 * len(members), "incomplete or extra trials")
@@ -68,7 +68,8 @@ def summarize(directory):
         independent_unsat = proof["proof_status"] == "certified" and proof["exit_code"] == 0
         if independent_unsat:
             verdicts.add("unsat")
-        alarm = (len(verdicts) > 1
+        expected = member.get("expected")
+        alarm = ((expected is not None and bool(verdicts - {expected})) or len(verdicts) > 1
                  or any(r["outcome"] == "model-replay-error" for r in controls)
                  or proof["proof_status"] in {"satisfiable-contradiction", "recheck-failed"})
         decisions = {
@@ -101,4 +102,8 @@ def summarize(directory):
 
 
 if __name__ == "__main__":
-    print(json.dumps(summarize(Path(sys.argv[1])), indent=2))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("directory", type=Path)
+    parser.add_argument("--membership", type=Path, default=MEMBERSHIP)
+    args = parser.parse_args()
+    print(json.dumps(summarize(args.directory, args.membership), indent=2))

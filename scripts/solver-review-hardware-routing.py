@@ -62,11 +62,13 @@ def run(binary, source, arm, out, env):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--membership", type=Path, default=MEMBERSHIP)
     args = parser.parse_args()
+    membership = args.membership
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     dirty = subprocess.check_output(["git", "status", "--porcelain", "--", "crates",
                                      "Cargo.toml", "Cargo.lock", ".cargo", "rust-toolchain.toml",
-                                     str(MEMBERSHIP), str(Path(__file__))])
+                                     str(membership), str(Path(__file__))])
     if dirty:
         parser.error("expected a clean solver, runner and membership revision")
     build = ["cargo", "build", "--locked", "--release", "-p", "axeyum-bench", "--bin",
@@ -75,8 +77,8 @@ def main():
     binary, = (Path(item["executable"]).resolve(strict=True) for item in messages
                if item.get("executable") and item.get("target", {}).get("name") == "axeyum-bench"
                and item["target"]["kind"] == ["bin"])
-    manifest = json.loads(MEMBERSHIP.read_bytes())
-    root = Path(manifest["source_root"])
+    manifest = json.loads(membership.read_bytes())
+    root = Path(manifest["source_root"]).resolve(strict=True)
     members = sorted(manifest["files"], key=lambda member: member["path"])
     if len(members) != 24 or len({member["path"] for member in members}) != 24:
         parser.error("unexpected cohort size or duplicate paths")
@@ -85,7 +87,7 @@ def main():
     out = args.output.resolve()
     out.mkdir()
     provenance = dict(revision=revision, build=build, binary_sha256=digest(binary),
-                      membership_sha256=digest(MEMBERSHIP), host=os.uname().nodename)
+                      membership_sha256=digest(membership), host=os.uname().nodename)
     with (out / "trials.jsonl").open("w") as sink:
         for index, member in enumerate(members):
             source = (root / member["path"]).resolve(strict=True)
@@ -98,7 +100,7 @@ def main():
                       flush=True)
     final_revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     if (final_revision != revision or digest(binary) != provenance["binary_sha256"]
-            or digest(MEMBERSHIP) != provenance["membership_sha256"]):
+            or digest(membership) != provenance["membership_sha256"]):
         raise ValueError("revision, binary or membership changed during the comparison")
 
 
