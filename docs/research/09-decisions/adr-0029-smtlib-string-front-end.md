@@ -285,3 +285,18 @@ suffix after a match. These cases cannot outgrow the input layout.
 Plain symbolic replace-all uses a singleton interval table with the
 same nonempty-match rule, including identity on an empty pattern.
 Existing concrete folds remain the primary route for ground calls.
+
+### Unbounded length facts for nonexpanding replacement
+
+An admitted nonexpanding interval splice records
+`len(result) <= len(input)` in the source length abstraction. Each
+replace-all match consumes at least one character and emits at most
+one. First replacement emits none. The fact relies on source
+semantics and survives removal of packed length bounds.
+
+The independent string-length certifier also preserves the input
+length structurally for replace-all with a literal pattern and an
+equal-code-point-length literal replacement. For regex replace-all
+this rule requires a singleton literal pattern. Its source reader
+declines shadowed replacement operators. Certificate replay derives
+the linear terms again from the carried source commands.

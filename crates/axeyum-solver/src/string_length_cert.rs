@@ -385,6 +385,9 @@ fn read_source(commands: &[SExpr]) -> Option<(Env, Vec<SExpr>)> {
                     return None;
                 };
                 let sym = sym.atom()?;
+                if shadows_replacement_operator(sym) {
+                    return None;
+                }
                 if !params.list()?.is_empty() {
                     continue;
                 }
@@ -392,7 +395,11 @@ fn read_source(commands: &[SExpr]) -> Option<(Env, Vec<SExpr>)> {
             }
             "declare-const" => {
                 let [_, sym, sort] = items else { return None };
-                note_sort(&mut env, sym.atom()?, sort);
+                let sym = sym.atom()?;
+                if shadows_replacement_operator(sym) {
+                    return None;
+                }
+                note_sort(&mut env, sym, sort);
             }
             "assert" => {
                 // Later assertions cannot refute an already issued check.
@@ -426,6 +433,13 @@ fn read_source(commands: &[SExpr]) -> Option<(Env, Vec<SExpr>)> {
         flatten_and(body, &mut conjuncts);
     }
     Some((env, conjuncts))
+}
+
+fn shadows_replacement_operator(name: &str) -> bool {
+    matches!(
+        name.trim_matches('|'),
+        "str.replace_all" | "str.replace_re_all" | "str.to_re"
+    )
 }
 
 fn note_sort(env: &mut Env, symbol: &str, sort: &SExpr) {
@@ -478,7 +492,7 @@ fn literal_len(e: &SExpr) -> Option<Rational> {
 }
 
 /// `|w|` as a linear form, for a *word*: a string literal, a declared string
-/// symbol, or `str.++` of words. `None` for anything else.
+/// symbol, a concatenation of words, or literal replacement with unchanged length.
 ///
 /// This is where the homomorphism `|u . v| = |u| + |v|` and `|"lit"| = k` are
 /// applied; they are not carried as lemma instances because they are structural.
@@ -493,6 +507,25 @@ fn word_len(env: &Env, e: &SExpr) -> Option<Lin> {
         return None;
     }
     let items = e.list()?;
+    if let [op, source, pattern, replacement] = items {
+        let needle = match op.atom()? {
+            "str.replace_all" => Some(pattern),
+            "str.replace_re_all" => match pattern.list()? {
+                [singleton, word] if singleton.atom() == Some("str.to_re") => Some(word),
+                _ => return None,
+            },
+            _ => None,
+        };
+        if let Some(needle) = needle {
+            let length = literal_len(needle)?;
+            // Every matched interval has this literal's code-point length.
+            // Replacing it by a word of the same length preserves the total.
+            if length == literal_len(replacement)? {
+                return word_len(env, source);
+            }
+            return None;
+        }
+    }
     if items.first()?.atom()? != "str.++" {
         return None;
     }

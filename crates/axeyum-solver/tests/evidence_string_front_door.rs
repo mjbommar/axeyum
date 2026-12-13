@@ -238,3 +238,48 @@ fn non_string_evidence_and_fresh_replay_use_the_single_active_query() {
         assert!(produce_evidence_smtlib_with_script(commands, &cfg()).is_err());
     }
 }
+
+#[test]
+fn replacement_length_refutation_rechecks_the_original_source() {
+    let source = include_str!(
+        "../../../corpus/regression/cvc5/qf_slia/cvc5__cli__regress2__strings__issue6637-replace-re-all.smt2"
+    );
+    assert_eq!(
+        solve_smtlib(source, &cfg()).unwrap().result,
+        CheckResult::Unsat
+    );
+    let report = produce_evidence_smtlib(source, &cfg()).unwrap();
+    assert!(matches!(
+        report.evidence,
+        Evidence::UnsatStringLength { .. }
+    ));
+    assert_eq!(
+        report.evidence.check_smtlib_outcome(source).unwrap(),
+        EvidenceCheck::Verified
+    );
+
+    let satisfiable = source.replace("(str.to_re \"A\") \"B\")) 3", "(str.to_re \"A\") \"B\")) 2");
+    assert!(matches!(
+        solve_smtlib(&satisfiable, &cfg()).unwrap().result,
+        CheckResult::Sat(_)
+    ));
+    assert_ne!(
+        report.evidence.check_smtlib_outcome(&satisfiable).unwrap(),
+        EvidenceCheck::Verified
+    );
+
+    let growing = source.replace(
+        "(str.to_re \"A\") \"B\")) 3",
+        "(str.to_re \"A\") \"BB\")) 3",
+    );
+    assert_ne!(growing, source);
+    let commands = axeyum_smtlib::read_all(&growing).unwrap();
+    assert!(axeyum_solver::string_length_refutation(&commands).is_none());
+
+    let shadowed = source.replace(
+        "(declare-fun a () String)",
+        "(declare-fun a () String)(declare-fun |str.replace_re_all| (String RegLan String) String)",
+    );
+    let commands = axeyum_smtlib::read_all(&shadowed).unwrap();
+    assert!(axeyum_solver::string_length_refutation(&commands).is_none());
+}

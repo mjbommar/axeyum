@@ -8963,7 +8963,7 @@ fn parse_term<'a>(
                 let table = crate::regex::symbolic_intervals(arena, subject, &program, &words)?;
                 let result = if let Some((replacement, all)) = replacement {
                     lenabs.coarse.set(true);
-                    replace_with_intervals(arena, subject, replacement, &table, all)?
+                    replace_with_intervals(arena, lenabs, subject, replacement, &table, all)?
                 } else {
                     let matched = crate::regex::interval_membership(arena, subject, &table)?;
                     lenabs.note_atom_free(arena, matched)?;
@@ -9050,7 +9050,7 @@ fn parse_term<'a>(
                         .collect::<Result<Vec<_>, _>>()?;
                     let table = crate::regex::symbolic_intervals(arena, s, &program, &words)?;
                     lenabs.coarse.set(true);
-                    replace_with_intervals(arena, s, t, &table, all)?
+                    replace_with_intervals(arena, lenabs, s, t, &table, all)?
                 } else if all {
                     string_replace_re_all(arena, s, re_expr, t)?
                 } else {
@@ -11896,6 +11896,7 @@ fn string_indexof(
 /// time rather than truncate.
 fn string_replace_all(
     arena: &mut TermArena,
+    lenabs: &LenAbs,
     s: TermId,
     a: TermId,
     b: TermId,
@@ -11912,7 +11913,7 @@ fn string_replace_all(
                 &[crate::regex::IntervalOp::Word],
                 &[a],
             )?;
-            return replace_with_intervals(arena, s, b, &table, true);
+            return replace_with_intervals(arena, lenabs, s, b, &table, true);
         }
         return Err(SmtError::Unsupported(
             "symbolic str.replace_all requires a ground zero- or one-byte replacement \
@@ -12004,6 +12005,7 @@ fn string_replace_re(
 /// empty interval, so only an empty replacement is guaranteed not to grow.
 fn replace_with_intervals(
     arena: &mut TermArena,
+    lenabs: &LenAbs,
     subject: TermId,
     replacement: TermId,
     table: &[Vec<TermId>],
@@ -12058,7 +12060,13 @@ fn replace_with_intervals(
         }
         tails[start] = arena.ite(active, result, empty)?;
     }
-    Ok(tails[0])
+    let output = tails[0];
+    // This follows from the source splice, independent of packed capacity.
+    let input_length = lenabs.len_expr_string(arena, subject)?;
+    let output_length = lenabs.len_expr_string(arena, output)?;
+    let nonexpanding = arena.int_le(output_length, input_length)?;
+    lenabs.facts.borrow_mut().push(nonexpanding);
+    Ok(output)
 }
 
 /// `(str.replace_re_all s R t)` — replace **all** non-overlapping, left-to-right
@@ -22208,7 +22216,7 @@ fn apply_op(
             if args.iter().any(|&arg| !packed_const(arena, arg)) {
                 lenabs.coarse.set(true);
             }
-            string_replace_all(arena, args[0], args[1], args[2])?
+            string_replace_all(arena, lenabs, args[0], args[1], args[2])?
         }
         // `str.to_code s` — the code point of the single char of `s`, else `-1`
         // (an `Int`, composes with arithmetic). Byte model: code is `s[0]`
