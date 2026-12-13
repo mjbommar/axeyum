@@ -4,8 +4,8 @@ Build the locked release example via Cargo. Raw JSONL goes to stdout even
 for a failed diagnostic. Exit nonzero if any worker failed or any block is
 invalid. No output of this script is an UNSAT certificate or human feedback.
 """
-from collections import argparse
-import Counter
+import argparse
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from hashlib import sha256
