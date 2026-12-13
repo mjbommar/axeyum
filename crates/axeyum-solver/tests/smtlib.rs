@@ -62,7 +62,6 @@ fn original_explicit_sequence_containment_refutations_replay() {
 
 #[test]
 fn original_sequence_suffix_fixture_replays_on_decoded_elements() {
-    use axeyum_ir::Value;
     use axeyum_solver::{check_model, solve_smtlib_with_model};
 
     let source = include_str!(
@@ -72,21 +71,9 @@ fn original_sequence_suffix_fixture_replays_on_decoded_elements() {
     assert!(matches!(solved.outcome.result, CheckResult::Sat(_)));
     let model = solved.model.as_ref().expect("packed sequence model");
     assert!(check_model(&solved.script.arena, &solved.assertions, model).unwrap());
-    let decode = |name| {
-        let symbol = solved.script.arena.find_symbol(name).unwrap();
-        let Value::Bv { width: 115, value } = model.get(symbol).unwrap() else {
-            panic!("expected a packed Seq Int");
-        };
-        (0..(value & 7))
-            .map(|index| {
-                let bits = u16::try_from((value >> (3 + index * 16)) & 0xffff).unwrap();
-                i16::from_le_bytes(bits.to_le_bytes())
-            })
-            .collect::<Vec<_>>()
-    };
-    let tail = decode("seq3");
-    let other = decode("seq12");
-    let haystack = decode("seq10");
+    let tail = decode_packed_int_sequence(&solved, "seq3");
+    let other = decode_packed_int_sequence(&solved, "seq12");
+    let haystack = decode_packed_int_sequence(&solved, "seq10");
     // Reversing seq3 leaves its length unchanged. Replay the source
     // constructor and suffix independently of the parser or solver circuit.
     let mut suffix = vec![i16::try_from(tail.len() + other.len()).unwrap()];
@@ -94,6 +81,40 @@ fn original_sequence_suffix_fixture_replays_on_decoded_elements() {
     assert!(haystack.ends_with(&suffix));
     suffix[0] += 1;
     assert!(!haystack.ends_with(&suffix));
+}
+
+fn decode_packed_int_sequence(solved: &axeyum_solver::SmtLibSolved, name: &str) -> Vec<i16> {
+    let symbol = solved.script.arena.find_symbol(name).unwrap();
+    let model = solved.model.as_ref().expect("packed sequence model");
+    let axeyum_ir::Value::Bv { width: 115, value } = model.get(symbol).unwrap() else {
+        panic!("expected a packed Seq Int");
+    };
+    (0..(value & 7))
+        .map(|index| {
+            let bits = u16::try_from((value >> (3 + index * 16)) & 0xffff).unwrap();
+            i16::from_le_bytes(bits.to_le_bytes())
+        })
+        .collect()
+}
+
+#[test]
+fn original_sequence_concat_equality_replays_on_decoded_elements() {
+    use axeyum_solver::{check_model, solve_smtlib_with_model};
+
+    let source = include_str!(
+        "../../../corpus/regression/cvc5/seq/cvc5__cli__regress0__seq__issue5547-small-seq-len-unit.smt2"
+    );
+    let solved = solve_smtlib_with_model(source, &config()).unwrap();
+    assert!(matches!(solved.outcome.result, CheckResult::Sat(_)));
+    let model = solved.model.as_ref().expect("packed sequence model");
+    assert!(check_model(&solved.script.arena, &solved.assertions, model).unwrap());
+    let actual = decode_packed_int_sequence(&solved, "a");
+    let mut expected = decode_packed_int_sequence(&solved, "b");
+    let appended = i16::try_from(expected.len() + 1).unwrap();
+    expected.push(appended);
+    assert_eq!(actual, expected);
+    *expected.last_mut().unwrap() += 1;
+    assert_ne!(actual, expected);
 }
 
 #[test]

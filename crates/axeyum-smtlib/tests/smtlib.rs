@@ -3130,35 +3130,47 @@ fn seq_at_out_of_bounds_is_empty() {
 }
 
 #[test]
-fn seq_concat_suffix_matches_concrete_sequences() {
-    let parsed = parse_script(
-        "(declare-const a (Seq Int))
-         (declare-const b (Seq Int))
-         (declare-const c (Seq Int))
-         (assert (seq.suffixof (seq.++ a b) c))
-         (check-sat)",
-    )
-    .unwrap();
-    let symbols = ["a", "b", "c"].map(|name| parsed.arena.find_symbol(name).unwrap());
-    let words: [&[i64]; 7] = [&[], &[0], &[-1], &[0, 0], &[0, -1], &[-1, 0], &[-1, -1]];
-    for left in words {
-        for right in words {
-            let suffix = [left, right].concat();
-            for haystack in words {
-                let mut assignment = Assignment::new();
-                for (symbol, word) in symbols.into_iter().zip([left, right, haystack]) {
-                    assignment.set(
-                        symbol,
-                        Value::Bv {
-                            width: SEQ_INT_TOTAL,
-                            value: pack_seq_int(word),
-                        },
-                    );
+fn seq_concat_relations_match_concrete_sequences() {
+    for (operation, expression) in [
+        ("suffix", "(seq.suffixof (seq.++ a b) c)"),
+        ("equal", "(= (seq.++ a b) c)"),
+        ("equal", "(= c (seq.concat a b))"),
+        ("distinct", "(distinct c (seq.++ a b))"),
+    ] {
+        let parsed = parse_script(&format!(
+            "(declare-const a (Seq Int))
+             (declare-const b (Seq Int))
+             (declare-const c (Seq Int))
+             (assert {expression})
+             (check-sat)"
+        ))
+        .unwrap();
+        let symbols = ["a", "b", "c"].map(|name| parsed.arena.find_symbol(name).unwrap());
+        let words: [&[i64]; 7] = [&[], &[0], &[-1], &[0, 0], &[0, -1], &[-1, 0], &[-1, -1]];
+        for left in words {
+            for right in words {
+                let suffix = [left, right].concat();
+                for haystack in words {
+                    let mut assignment = Assignment::new();
+                    for (symbol, word) in symbols.into_iter().zip([left, right, haystack]) {
+                        assignment.set(
+                            symbol,
+                            Value::Bv {
+                                width: SEQ_INT_TOTAL,
+                                value: pack_seq_int(word),
+                            },
+                        );
+                    }
+                    let matches = parsed.assertions.iter().all(|&root| {
+                        eval(&parsed.arena, root, &assignment).unwrap() == Value::Bool(true)
+                    });
+                    let expected = match operation {
+                        "suffix" => haystack.ends_with(&suffix),
+                        "distinct" => haystack != suffix,
+                        _ => haystack == suffix,
+                    };
+                    assert_eq!(matches, expected, "{operation}: {expression}");
                 }
-                let matches = parsed.assertions.iter().all(|&root| {
-                    eval(&parsed.arena, root, &assignment).unwrap() == Value::Bool(true)
-                });
-                assert_eq!(matches, haystack.ends_with(&suffix));
             }
         }
     }

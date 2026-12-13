@@ -8623,6 +8623,11 @@ enum Frame<'a> {
     ApplySeqConcatLength { count: usize },
     /// Check a two-part suffix without packing the joined part.
     ApplySeqConcatSuffix,
+    /// Compare a two-part concatenation with a sequence.
+    ApplySeqConcatEquality {
+        concat_on_left: bool,
+        distinct: bool,
+    },
     /// Pop the evaluated string operand of `(str.in_re s R)` and encode the
     /// bounded regex match against the regex s-expression `re_expr` (which is
     /// **not** a term and so is compiled, not evaluated, by [`crate::regex`]).
@@ -8804,6 +8809,19 @@ fn parse_term<'a>(
             Frame::ApplySeqConcatSuffix => {
                 let operands = results.split_off(results.len() - 3);
                 results.push(seq_concat_suffix(arena, seq, lenabs, &operands)?);
+            }
+            Frame::ApplySeqConcatEquality {
+                concat_on_left,
+                distinct,
+            } => {
+                let operands = results.split_off(results.len() - 3);
+                let [left, right, whole] = if concat_on_left {
+                    [operands[0], operands[1], operands[2]]
+                } else {
+                    [operands[1], operands[2], operands[0]]
+                };
+                let equal = seq_concat_equal(arena, seq, lenabs, left, right, whole)?;
+                results.push(if distinct { arena.not(equal)? } else { equal });
             }
             Frame::ApplyInRe { re_expr } => {
                 let s = results
@@ -9253,6 +9271,33 @@ fn queue_list_eval<'a>(
     {
         frames.push(Frame::ApplySeqConcatSuffix);
         frames.extend([&items[2], right, left].into_iter().map(Frame::Eval));
+    } else if let Some(op @ ("=" | "distinct")) = head.atom()
+        && !no_packed_sequences
+        && let [_, a, b] = items
+        && arena.find_function(op).is_none()
+        && let Some((concat_on_left, left, right, other)) = [(true, a, b), (false, b, a)]
+            .into_iter()
+            .find_map(|(on_left, concat, other)| {
+                let [head, left, right] = concat.list()? else {
+                    return None;
+                };
+                let name @ ("seq.++" | "seq.concat") = head.atom()? else {
+                    return None;
+                };
+                (!macros.contains_key(name) && arena.find_function(name).is_none())
+                    .then_some((on_left, left, right, other))
+            })
+    {
+        frames.push(Frame::ApplySeqConcatEquality {
+            concat_on_left,
+            distinct: op == "distinct",
+        });
+        let reversed = if concat_on_left {
+            [other, right, left]
+        } else {
+            [right, left, other]
+        };
+        frames.extend(reversed.into_iter().map(Frame::Eval));
     } else if let Some(name @ ("seq.contains" | "str.contains")) = head.atom()
         && no_packed_sequences
         && items.len() == 3
@@ -19638,6 +19683,63 @@ fn seq_concat_suffix(
     let total = arena.int_add(left_len, right_len)?;
     let fits = arena.int_le(total, haystack_len)?;
     lenabs.note_atom_fact(arena, result, fits)?;
+    Ok(result)
+}
+
+/// A prefix and suffix cover the whole sequence when their lengths add up
+/// exactly, so testing equality requires no packed concatenation.
+fn seq_concat_equal(
+    arena: &mut TermArena,
+    seq: &SeqInfo,
+    lenabs: &LenAbs,
+    left: TermId,
+    right: TermId,
+    whole: TermId,
+) -> Result<TermId, SmtError> {
+    let (ew, left_max) = seq_max_len(arena, seq, left)?;
+    let (_, right_max) = seq_max_len(arena, seq, right)?;
+    let (_, whole_max) = seq_max_len(arena, seq, whole)?;
+    let capacity = left_max + right_max;
+    if capacity <= SEQ_LEN_SOFT_CAP && seq_total(ew, capacity) <= SEQ_TOTAL_BITS_CAP {
+        let packed = seq_concat_pair(arena, seq, left, right)?;
+        let left_len = lenabs.len_expr_seq(arena, left)?;
+        let right_len = lenabs.len_expr_seq(arena, right)?;
+        let sum = arena.int_add(left_len, right_len)?;
+        lenabs.note_len(packed, sum);
+        lenabs.mark_used();
+        if let Some(equal) = seq_aware_eq(arena, seq, packed, whole)? {
+            let packed_len = lenabs.len_expr_seq(arena, packed)?;
+            let whole_len = lenabs.len_expr_seq(arena, whole)?;
+            let same_length = arena.eq(packed_len, whole_len)?;
+            lenabs.note_atom_fact(arena, equal, same_length)?;
+            return Ok(equal);
+        }
+        return arena.eq(packed, whole).map_err(SmtError::Ir);
+    }
+
+    // Prefix and suffix matching validate the element widths against whole.
+    let prefix = seq_prefixof(arena, seq, left, whole)?;
+    let suffix = seq_suffixof(arena, seq, right, whole)?;
+    let width = len_width(left_max.max(right_max).max(whole_max)) + 1;
+    let lengths = [(left, left_max), (right, right_max), (whole, whole_max)];
+    let mut widened = [left; 3];
+    for ((term, capacity), out) in lengths.into_iter().zip(&mut widened) {
+        let field = seq_len_field(arena, term, capacity)?;
+        *out = arena.zero_ext(width - len_width(capacity), field)?;
+    }
+    let [left_len, right_len, whole_len] = widened;
+    let sum = arena.bv_add(left_len, right_len)?;
+    let same_length = arena.eq(sum, whole_len)?;
+    let content = arena.and(prefix, suffix)?;
+    let result = arena.and(content, same_length)?;
+
+    lenabs.mark_used();
+    let left_len = lenabs.len_expr_seq(arena, left)?;
+    let right_len = lenabs.len_expr_seq(arena, right)?;
+    let whole_len = lenabs.len_expr_seq(arena, whole)?;
+    let sum = arena.int_add(left_len, right_len)?;
+    let same_length = arena.eq(sum, whole_len)?;
+    lenabs.note_atom_fact(arena, result, same_length)?;
     Ok(result)
 }
 

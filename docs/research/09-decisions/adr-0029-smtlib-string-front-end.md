@@ -190,3 +190,14 @@ three packed operand widths and avoids an intermediate packed sequence.
 The source length abstraction retains the necessary condition that the
 sum of the two suffix lengths is at most the haystack length. The
 declared operand bounds and the existing verdict gate continue to apply.
+
+### Comparing a packed sequence with a two-part concatenation
+
+Binary equality and distinctness can compare a builtin two-part
+concatenation with another packed sequence on either side. A fitting
+concatenation uses the existing packed comparison. Otherwise, equality
+requires the left part to be a prefix, the right part to be a suffix,
+and the sum of their lengths to equal the compared length. The length
+sum is widened before addition so it cannot wrap. Binary distinctness
+negates this relation. Operand layout bounds and the unbounded verdict
+gate continue to apply.
