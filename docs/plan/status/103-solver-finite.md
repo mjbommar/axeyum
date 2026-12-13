@@ -6,6 +6,8 @@
 
 The dispatcher reuses its lifted feature scan to avoid a redundant difference-logic walk on queries with no numeric term. The direct entry counter is the focused check. The first 221-input parity sweep matched all solve categories and replay dispositions. A follow-up defers allocating the difference-logic zero symbol until admission succeeds. All 53 focused difference-logic tests and both decision/evidence integration tests passed at the deferred-allocation revision.
 
+A checked modular distributivity identity resolves the three original multiplication timeouts. All 101 prior UNSAT replays and all 221 solve categories match the pinned baseline.
+
 <!-- plan-section: landed-changes -->
 | 2026-12-12 | Nested array scaling | Measure insertion and typed admission through depth 16,384 and verify the shared solver feature scan. |
 | 2026-12-12 | Nested array sort admission | Cache component validity and reject malformed nested IDs through declarations and UF signatures. |

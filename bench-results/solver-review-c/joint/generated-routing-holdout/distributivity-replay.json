@@ -1,0 +1,68 @@
+{
+  "revision": "ca31980085ffb5192086d1d679326552e0c14802",
+  "timeout_ms": 3000,
+  "executable_sha256": "c169fa726b85cd25ea14d529747c4c60bcf5b6f0cf0b429c157a1488dceb8a6d",
+  "probe_sha256": "b10605dce57c676b80a67bf38aba99e0639c0c6e202d824b0436f0093af6c985",
+  "rows": [
+    {
+      "path": "inputs/multiplication-distribution/16-unsat.smt2",
+      "sha256": "460677d6566a4415bc8be923324f1f620344e2aecbaf2ce2d02b43d8db1093e3",
+      "solve": {
+        "kind": "unsat",
+        "elapsed_ns": 220745,
+        "details": [
+          "SmtLibOutcome { result: Unsat, logic: Some(\"QF_BV\"), expected_status: Some(\"unsat\") }"
+        ]
+      },
+      "evidence": {
+        "kind": "unsat-term-identity",
+        "elapsed_ns": 106496,
+        "details": [
+          "Ok(Verified)",
+          "Ok(Verified)",
+          "Ok(Failed)"
+        ]
+      }
+    },
+    {
+      "path": "inputs/multiplication-distribution/32-unsat.smt2",
+      "sha256": "f7bebdaf838d79a1a901164d3102a42ae28466c408dd8a8613d571bd5162ba59",
+      "solve": {
+        "kind": "unsat",
+        "elapsed_ns": 566244,
+        "details": [
+          "SmtLibOutcome { result: Unsat, logic: Some(\"QF_BV\"), expected_status: Some(\"unsat\") }"
+        ]
+      },
+      "evidence": {
+        "kind": "unsat-term-identity",
+        "elapsed_ns": 124806,
+        "details": [
+          "Ok(Verified)",
+          "Ok(Verified)",
+          "Ok(Failed)"
+        ]
+      }
+    },
+    {
+      "path": "inputs/multiplication-distribution/8-unsat.smt2",
+      "sha256": "23696a47e17f03f8445121d32b625c21ae3986e54235fbddcb7235cdb4c750b0",
+      "solve": {
+        "kind": "unsat",
+        "elapsed_ns": 561936,
+        "details": [
+          "SmtLibOutcome { result: Unsat, logic: Some(\"QF_BV\"), expected_status: Some(\"unsat\") }"
+        ]
+      },
+      "evidence": {
+        "kind": "unsat-term-identity",
+        "elapsed_ns": 420253,
+        "details": [
+          "Ok(Verified)",
+          "Ok(Verified)",
+          "Ok(Failed)"
+        ]
+      }
+    }
+  ]
+}

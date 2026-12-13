@@ -7,7 +7,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use axeyum_ir::{Op, TermArena, TermId, TermNode};
+use axeyum_ir::{Op, Sort, TermArena, TermId, TermNode};
 
 /// The checked identity class used by a term-identity refutation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -17,6 +17,8 @@ pub enum TermIdentityKind {
     /// The two sides coincide after constant-condition/equal-branch `ite`
     /// simplification.
     IteSimplification,
+    /// Multiplication distributes over addition in the same bit-vector sort.
+    BitVectorDistributivity,
 }
 
 /// A self-checking refutation of `not (= lhs rhs)` where `lhs` and `rhs` are
@@ -108,8 +110,49 @@ fn term_identity_kind(
     }
     let (lhs_norm, lhs_changed) = identity_normal_form(arena, lhs, memo);
     let (rhs_norm, rhs_changed) = identity_normal_form(arena, rhs, memo);
-    (lhs_norm == rhs_norm && (lhs_changed || rhs_changed))
-        .then_some(TermIdentityKind::IteSimplification)
+    if lhs_norm == rhs_norm && (lhs_changed || rhs_changed) {
+        return Some(TermIdentityKind::IteSimplification);
+    }
+    (matches!(arena.sort_of(lhs_norm), Sort::BitVec(_))
+        && (bv_distributivity(arena, lhs_norm, rhs_norm)
+            || bv_distributivity(arena, rhs_norm, lhs_norm)))
+    .then_some(TermIdentityKind::BitVectorDistributivity)
+}
+
+/// Compare a product of a sum against its expansion without building terms.
+/// Typed BV addition and multiplication use the same modulus, 2^width.
+fn bv_distributivity(arena: &TermArena, factored: TermId, expanded: TermId) -> bool {
+    let Some([factor_left, factor_right]) = binary_arguments(arena, factored, Op::BvMul) else {
+        return false;
+    };
+    let Some([first, second]) = binary_arguments(arena, expanded, Op::BvAdd) else {
+        return false;
+    };
+    let Some(first) = binary_arguments(arena, first, Op::BvMul) else {
+        return false;
+    };
+    let Some(second) = binary_arguments(arena, second, Op::BvMul) else {
+        return false;
+    };
+    let matches_product = |product, a, b| product == [a, b] || product == [b, a];
+    [(factor_left, factor_right), (factor_right, factor_left)]
+        .into_iter()
+        .any(|(factor, sum)| {
+            binary_arguments(arena, sum, Op::BvAdd).is_some_and(|[y, z]| {
+                (matches_product(first, factor, y) && matches_product(second, factor, z))
+                    || (matches_product(first, factor, z) && matches_product(second, factor, y))
+            })
+        })
+}
+
+fn binary_arguments(arena: &TermArena, term: TermId, expected: Op) -> Option<[TermId; 2]> {
+    let TermNode::App { op, args } = arena.node(term) else {
+        return None;
+    };
+    let &[left, right] = args.as_ref() else {
+        return None;
+    };
+    (*op == expected).then_some([left, right])
 }
 
 /// The answer [`identity_normal_form`] has already computed for a term, plus
@@ -233,6 +276,53 @@ mod tests {
     use axeyum_ir::{Sort, TermArena};
 
     use super::{TermIdentityKind, term_identity_refutation};
+
+    #[test]
+    fn distributivity_replays_on_the_original_fixed_width_query() {
+        use crate::{CheckResult, EvidenceCheck, SolverConfig};
+
+        let source = "(set-logic QF_BV)
+            (declare-const x (_ BitVec 32))
+            (declare-const y (_ BitVec 32))
+            (declare-const z (_ BitVec 32))
+            (assert (distinct (bvmul (bvadd y z) x)
+                              (bvadd (bvmul z x) (bvmul x y))))
+            (check-sat)";
+        let config = SolverConfig::new().with_timeout(std::time::Duration::from_secs(3));
+        let changed = source.replace("(bvmul z x)", "(bvmul z y)").replace(
+            "(check-sat)",
+            "(assert (= x #x00000001))
+                (assert (= y #x00000000))
+                (assert (= z #x00000001))
+                (check-sat)",
+        );
+        let parsed = axeyum_smtlib::parse_script(source).unwrap();
+        assert!(term_identity_refutation(&parsed.arena, &parsed.assertions).is_some());
+        let report = crate::produce_evidence_smtlib_with_script(source, &config).unwrap();
+        assert!(matches!(
+            &report.report.evidence,
+            crate::Evidence::UnsatTermIdentity(cert)
+                if cert.kind == TermIdentityKind::BitVectorDistributivity
+        ));
+        assert_eq!(report.check_outcome().unwrap(), EvidenceCheck::Verified);
+        let evidence = report.report.evidence;
+        assert_eq!(
+            evidence.check_smtlib_outcome(source).unwrap(),
+            EvidenceCheck::Verified
+        );
+        assert_eq!(
+            evidence.check_smtlib_outcome(&changed).unwrap(),
+            EvidenceCheck::Failed
+        );
+        assert!(matches!(
+            crate::solve_smtlib(source, &config).unwrap().result,
+            CheckResult::Unsat
+        ));
+        assert!(matches!(
+            crate::solve_smtlib(&changed, &config).unwrap().result,
+            CheckResult::Sat(_)
+        ));
+    }
 
     #[test]
     fn shared_conjunction_preserves_first_refutation() {

@@ -3873,8 +3873,20 @@ fn produce_evidence_with_deadline(
         }
     }
     match evidence_route(arena, assertions) {
-        // Pure QF_BV/Boolean: the bit-blast → DRAT route gives a checkable `unsat`.
-        EvidenceRoute::QfBv => return produce_qf_bv_evidence(arena, assertions, config),
+        // Recognize the source identity before bit-blasting the products.
+        // The explicit clausal export API still always takes the DRAT path.
+        EvidenceRoute::QfBv => {
+            if let Some(cert) = crate::term_identity::term_identity_refutation(arena, assertions)
+                && cert.kind == crate::term_identity::TermIdentityKind::BitVectorDistributivity
+            {
+                return Ok(EvidenceReport {
+                    evidence: Evidence::UnsatTermIdentity(cert),
+                    provenance,
+                    trusted_steps: Vec::new(),
+                });
+            }
+            return produce_qf_bv_evidence(arena, assertions, config);
+        }
         // Pure linear real arithmetic (any Boolean structure): the lazy-SMT /
         // Farkas refutation route.
         // Pure real arithmetic: the lazy-SMT / Farkas linear route first; if it
