@@ -2881,3 +2881,37 @@ UF overbound test. It now invokes the actual dispatch stage for each
 policy and verifies the terminal pathological refusal and its counters.
 That control is independent of time spent in unrelated earlier stages
 of the full dispatcher.
+
+### Native evidence for guarded induction
+
+The [induction evidence decision](../../research/09-decisions/adr-8462-checked-natural-induction-obligations.md)
+adds a report containing two arithmetic DPLL refutations. A fresh checker
+reconstructs the guarded goal, its base and its successor obligations
+from the source. It checks the two refutations in their corresponding
+obligations and rejects changed premises and swapped proofs. The step
+variable also avoids internal symbols already present in the input arena.
+An adversarial typed control fixes the old reserved name to zero and
+rejects a false induction conclusion with counterexample 2.
+
+The first release sweep upgraded the four previously uncertified
+induction subjects. A second timing block exposed an occasional fallback
+at a 250 ms speculative cap. The final release at `980652018` reserves
+at most one second or one third of the remaining timed request for the
+two ground proofs. Its 101-subject audit has 90 verified, eight
+unfaithful and three uncertified reports. The four induction upgrades
+are the only outcome differences. Every measured production stage in
+this repeat stayed within the three-second configuration.
+
+The final paired reports cover all twelve induction sources, including
+six declared-satisfiable controls with unchanged outcome categories.
+Both candidate runs on each of four proof gains verified original-source
+replay and rejected the changed query. End-to-end times across those
+inputs were 0.940–3.014 s before and 9.8–431.9 ms after. On guarded
+parity the two candidate runs took 430.9 and 431.9 ms. The factorial
+bound and Gauss sum remained unknown. These are report measurements under
+a three-second configuration. The resulting induction proof is
+checkable in-tree, and whole-proof Lean export remains open.
+
+[Initial timing block](../../../bench-results/solver-review-c/joint/native-induction/initial-pairs.jsonl),
+[final timing block](../../../bench-results/solver-review-c/joint/native-induction/paired.jsonl),
+and [101-subject evidence rerun](../../../bench-results/solver-review-c/joint/native-induction/unsat.jsonl).

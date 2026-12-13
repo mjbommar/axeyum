@@ -19,11 +19,13 @@ Neither the premises nor the substitutions are supplied by the
 certificate. The ground checker verifies each refutation against the
 obligation reconstructed in its own arena.
 
-Search uses private copies so temporary generated terms cannot affect
-the next obligation. Timed production uses a speculative budget of at most one second and
-at most one third of the evidence time remaining. Both subchecks share that budget, and production verifies
-each proof against its unchanged obligation arena. Ground cases outside the arithmetic checker fall
-through to the existing evidence and decision routes.
+Search uses private copies so generated terms cannot affect the next
+obligation. Timed production allows the induction attempt up to one
+second or one third of the evidence time remaining, whichever is less.
+Both subchecks share that budget, and production verifies each proof
+against its unchanged obligation arena. Ground cases outside the
+arithmetic checker fall through to the existing evidence and decision
+routes.
 
 The evidence is an in-tree proof of the guarded induction result. Its
 two ground kernels and the induction rule remain part of replay. The
