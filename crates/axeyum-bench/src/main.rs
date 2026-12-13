@@ -39,6 +39,7 @@ fn main() -> std::process::ExitCode {
 mod run {
     use std::collections::{BTreeMap, BTreeSet};
     use std::fs;
+    use std::io::{self, BufRead, BufReader};
     use std::path::{Path, PathBuf};
     use std::process::{Command, ExitCode};
     use std::time::{Duration, Instant};
@@ -7391,13 +7392,26 @@ mod run {
             let relative = file.strip_prefix(root).unwrap_or(file);
             update_hash(&mut hash, relative.to_string_lossy().as_bytes());
             update_hash(&mut hash, &[0]);
-            match fs::read(file) {
-                Ok(bytes) => update_hash(&mut hash, &bytes),
+            match fs::File::open(file).and_then(|stream| hash_reader(BufReader::new(stream), hash))
+            {
+                Ok(file_hash) => hash = file_hash,
                 Err(e) => update_hash(&mut hash, format!("read-error:{e}").as_bytes()),
             }
             update_hash(&mut hash, &[0xff]);
         }
         hex_u64(hash)
+    }
+
+    fn hash_reader(mut reader: impl BufRead, mut hash: u64) -> io::Result<u64> {
+        loop {
+            let bytes = reader.fill_buf()?;
+            if bytes.is_empty() {
+                return Ok(hash);
+            }
+            update_hash(&mut hash, bytes);
+            let count = bytes.len();
+            reader.consume(count);
+        }
     }
 
     fn update_hash(hash: &mut u64, bytes: &[u8]) {
@@ -8016,6 +8030,19 @@ mod run {
 
         fn micro_corpus_root() -> PathBuf {
             PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../corpus/micro")
+        }
+
+        #[test]
+        fn streamed_fingerprint_matches_the_whole_file_hash() {
+            let data = b"(assert true)\n; second chunk\n(check-sat)\n";
+            let mut expected = FNV_OFFSET;
+            update_hash(&mut expected, b"fixture.smt2\0");
+            let start = expected;
+            update_hash(&mut expected, data);
+            assert_eq!(
+                hash_reader(BufReader::with_capacity(5, &data[..]), start).unwrap(),
+                expected
+            );
         }
 
         #[test]
