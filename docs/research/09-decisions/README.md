@@ -1213,3 +1213,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [8493](adr-8493-isolate-integer-blast-bindings-and-share-model-replay.md) | Isolate integer blast bindings and share model replay | proposed |
 | [8494](adr-8494-bound-lra-certificate-refinement-and-decline-unsupported-quantifier-probes.md) | Bound LRA certificate refinement and decline unsupported quantifier probes | proposed |
 | [8495](adr-8495-skip-quantifier-instance-search-with-unbound-ground-assertions.md) | Skip quantifier instance search with unbound ground assertions | proposed |
+| [8496](adr-8496-bind-fallback-trust-and-timing-to-the-evidence-dispatch.md) | Bind fallback trust and timing to the evidence dispatch | proposed |

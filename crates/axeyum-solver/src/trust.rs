@@ -820,26 +820,48 @@ pub fn trust_ledger_markdown() -> String {
 /// ```
 #[must_use]
 pub fn theory_refutation_trust_step(refutation: &axeyum_cnf::TheoryRefutation) -> TrustStep {
-    use axeyum_cnf::TheoryRefutationCheck;
+    theory_refutation_trust_step_within(refutation, None)
+}
 
-    let check = refutation.check();
-    if refutation.theory_lemma_count() == 0 {
+pub(crate) fn theory_refutation_trust_step_within(
+    refutation: &axeyum_cnf::TheoryRefutation,
+    deadline: Option<std::time::Instant>,
+) -> TrustStep {
+    if refutation.theory_lemma_count() != 0 {
+        // Even successful Boolean replay would leave these lemmas undischarged.
         return TrustStep {
-            id: TrustId::SatRefutation,
-            certified: matches!(check, TheoryRefutationCheck::Verified),
+            id: TrustId::SatRefutationModuloTheory,
+            certified: false,
         };
     }
+
+    let certified = if let Some(deadline) = deadline {
+        std::time::Instant::now() < deadline
+            && refutation.lemmas().is_empty()
+            && refutation.cnf().clauses() == refutation.extended().clauses()
+            && matches!(
+                axeyum_cnf::check_drat_with_limits_and_progress(
+                    refutation.extended(),
+                    refutation.boolean_stream(),
+                    Some(deadline),
+                    None,
+                    0,
+                    None,
+                ),
+                Ok(axeyum_cnf::DratCheckOutcome::Verified(true))
+            )
+    } else {
+        matches!(refutation.check(), axeyum_cnf::TheoryRefutationCheck::Verified)
+    };
     TrustStep {
-        id: TrustId::SatRefutationModuloTheory,
-        // Never `true`: `CheckedModuloLemmas` is the *undischarged* grade, and
-        // a `Failed` artifact is certified by nothing at all.
-        certified: false,
+        id: TrustId::SatRefutation,
+        certified,
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{ALL_TRUST_IDS, TrustId, theory_refutation_trust_step};
+    use super::{ALL_TRUST_IDS, TrustId, theory_refutation_trust_step, theory_refutation_trust_step_within};
     use axeyum_cnf::{CnfClause, CnfFormula, CnfLit, CnfVar, DratStep, TheoryRefutation};
 
     fn lit(value: i64) -> CnfLit {
@@ -893,6 +915,15 @@ mod tests {
         let step = theory_refutation_trust_step(&artifact);
         assert_eq!(step.id, TrustId::SatRefutation);
         assert!(step.certified);
+        let now = std::time::Instant::now();
+        let expired = theory_refutation_trust_step_within(&artifact, Some(now));
+        assert_eq!(expired.id, TrustId::SatRefutation);
+        assert!(!expired.certified);
+        let live = theory_refutation_trust_step_within(
+            &artifact,
+            now.checked_add(std::time::Duration::from_secs(2)),
+        );
+        assert!(live.certified);
     }
 
     /// A lemma-free artifact whose Boolean stream does NOT check is graded at

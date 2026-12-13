@@ -4192,3 +4192,27 @@ Five candidate reports are uncertified UNSAT and one is unknown at
 3.029 seconds. The new condition runs only after the initial decision
 and cannot turn an UNSAT result into unknown. Treat the outcome
 variation as unresolved. These runs provide no training preference.
+
+At `19c3e761f`, all [110 release UNSAT reports](../../../bench-results/solver-review-c/joint/small-array-source-replay/quant-portable-release-unsat.jsonl.gz)
+pass retained, fresh and changed-source checks. Their proof kinds,
+trust records and Alethe availability match the previous release.
+The [66 pinned reports](../../../bench-results/solver-review-c/joint/small-array-source-replay/quant-portable-pinned-reports.jsonl.gz)
+preserve all 26 checked refutations and their recorded trust. The
+remaining 40 reports include 22 uncertified UNSAT and 18 unknown,
+with zero worker alarms. The pinned UF case returns uncertified UNSAT.
+Four other uncertified reports gain dispatch trust annotations. Two
+have a checked propositional step and two have an uncertified
+theory-dependent step. Their source classification is still
+uncertified UNSAT.
+
+[ADR-8496](../../research/09-decisions/adr-8496-bind-fallback-trust-and-timing-to-the-evidence-dispatch.md)
+takes artifact ownership at dispatch return. A diagnostic build that
+captured the slot but still graded every Boolean stream took 12.74
+seconds on `sc-7.base.cvc.smt2` under a 3-second report budget.
+The recorded trust step remained uncertified because it depended
+on theory lemmas. The production change avoids that redundant
+check and budgets lemma-free grading. Report records now identify
+the evidence producer and retain typed solver unknowns separately
+from worker timeout status, with fresh and changed-source replay
+times. Fresh evidence coverage and latency checks follow on the
+exact instrumented revision.

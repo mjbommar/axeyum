@@ -14,7 +14,8 @@ WATCHDOG = 90
 ADDRESS_LIMIT = 8 * 1024**3
 FIELDS = {
     "clausal": "produce_ns check_ns drat_bytes lrat_bytes verified changed lrat gutted damaged",
-    "report": "kind fragment produce_ns scan_ns retained_ns retained fresh changed trust",
+    "report": ("kind fragment produce_ns scan_ns retained_ns retained fresh changed trust "
+               "fresh_ns changed_ns producer unknown_kind unknown_detail"),
     "proof": "availability produce_ns bytes plain arithmetic damaged",
 }
 
@@ -31,16 +32,29 @@ def probe(binary, mode, source, *, skip_fragment_scan=False):
     if run.returncode:
         return dict(status="error", code=run.returncode, message=run.stderr.decode()[:512],
                     elapsed_ns=elapsed)
-    values = run.stdout.decode().strip().split("\t")
+    values = run.stdout.decode().removesuffix("\n").split("\t")
     if mode == "proof" and values == ["absent"]:
         return dict(status="absent", elapsed_ns=elapsed)
     data = dict(zip(FIELDS[mode].split(), values, strict=True))
     if worker_mode == "report-unscanned" and (data["fragment"] not in ("source", "unscanned")
                                                or data["scan_ns"] != "0"):
         raise ValueError("unexpected fragment scan in unscanned report")
-    for key in ("produce_ns", "scan_ns", "retained_ns", "bytes", "check_ns", "drat_bytes", "lrat_bytes"):
+    for key in ("produce_ns", "scan_ns", "retained_ns", "fresh_ns", "changed_ns",
+                "bytes", "check_ns", "drat_bytes", "lrat_bytes"):
         if key in data:
             data[key] = int(data[key])
+            if data[key] < 0:
+                raise ValueError(f"negative evidence measurement: {key}")
+    if mode == "report":
+        if not data["producer"] or bool(data["unknown_kind"]) != (data["kind"] == "unknown"):
+            raise ValueError("inconsistent evidence decision telemetry")
+        if data["kind"] == "unknown":
+            if data["unknown_kind"] not in PAIRS["WIRE_KINDS"]:
+                raise ValueError("unregistered unknown reason")
+        else:
+            if data["unknown_detail"]:
+                raise ValueError("unknown detail on a decided report")
+            data["unknown_kind"] = data["unknown_detail"] = None
     return dict(status="returned", elapsed_ns=elapsed, **data)
 
 
@@ -127,6 +141,10 @@ def main():
         print(json.dumps(dict(path=path, sha256=block["sha256"], revision=revision,
                               binary_sha256=digest, archive_sha256=archive_digest,
                               worker_timeout_s=WATCHDOG, address_limit=ADDRESS_LIMIT, controls_ok=ok, **results)), flush=True)
+    if (PAIRS["revision"]() != revision or sha256(binary.read_bytes()).hexdigest() != digest
+            or sha256(archive.read_bytes()).hexdigest() != archive_digest
+            or subprocess.check_output(["git", "status", "--porcelain", "--", __file__])):
+        sys.exit("build, archive or diagnostic changed during evidence probe")
     return int(failures != 0)
 
 

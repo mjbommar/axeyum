@@ -2,11 +2,44 @@
 from pathlib import Path
 import runpy
 import unittest
+from unittest.mock import patch
 
-acceptable = runpy.run_path(str(Path(__file__).parents[1] / "solver-review-evidence.py"))["acceptable"]
+driver = runpy.run_path(str(Path(__file__).parents[1] / "solver-review-evidence.py"))
+acceptable = driver["acceptable"]
 
 
 class EvidenceControls(unittest.TestCase):
+    def test_probe_retains_stage_times_and_distinguishes_timeout_sources(self):
+        import subprocess
+
+        probe = driver["probe"]
+        fields = ["unknown", "unscanned", "12", "0", "3", "retained", "fresh",
+                  "changed", "[]", "8", "2", "lra-dpll-farkas-enumeration", "timeout",
+                  "wall-clock timeout"]
+
+        def check(fields):
+            stdout = ("\t".join(fields) + "\n").encode()
+            with patch("subprocess.run", return_value=subprocess.CompletedProcess([], 0, stdout)):
+                return probe("worker", "report", b"", skip_fragment_scan=True)
+
+        report = check(fields)
+        self.assertEqual((report["produce_ns"], report["fresh_ns"], report["changed_ns"]), (12, 8, 2))
+        self.assertEqual((report["status"], report["unknown_kind"]), ("returned", "timeout"))
+        self.assertEqual(report["producer"], "lra-dpll-farkas-enumeration")
+        self.assertEqual(report["unknown_detail"], "wall-clock timeout")
+        decided = check(["unsat-uncertified", *fields[1:-2], "", ""])
+        self.assertIsNone(decided["unknown_kind"])
+        self.assertIsNone(decided["unknown_detail"])
+        for index, bad in ((0, "unsat-uncertified"), (9, "-1"), (11, ""), (12, "invalid")):
+            broken = fields.copy()
+            broken[index] = bad
+            with self.subTest(index=index), self.assertRaises(ValueError):
+                check(broken)
+        with patch("subprocess.run", side_effect=subprocess.TimeoutExpired("worker", 90)):
+            worker = probe("worker", "report", b"")
+        self.assertEqual(worker["status"], "timeout")
+        self.assertNotIn("unknown_kind", worker)
+
     def test_each_result_matters(self):
         report = dict(status="returned", kind="unsat-drat", retained="Ok(Verified)",
                       fresh="Ok(Verified)", changed="Ok(Failed)")

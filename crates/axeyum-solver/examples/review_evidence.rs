@@ -1,8 +1,8 @@
 //! Isolated probes for scripts/solver-review-evidence.py. Each call handles one subject.
 use axeyum_cnf::{check_alethe, parse_alethe};
 use axeyum_solver::{
-    SolverConfig, check_alethe_lra, produce_evidence_smtlib_with_script, scan_proof_fragment,
-    smtlib::smtlib_query_assertions, solve_smtlib_get_proof,
+    Evidence, SolverConfig, check_alethe_lra, produce_evidence_smtlib_with_script,
+    scan_proof_fragment, smtlib::smtlib_query_assertions, solve_smtlib_get_proof,
 };
 use std::{
     io::Read,
@@ -56,10 +56,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let check = Instant::now();
             let retained = result.check_outcome();
             let check_ns = check.elapsed().as_nanos();
+            let check = Instant::now();
             let fresh = ev.check_smtlib_outcome(&source);
+            let fresh_ns = check.elapsed().as_nanos();
+            let check = Instant::now();
             let changed = ev.check_smtlib_outcome("(assert true)(check-sat)");
+            let changed_ns = check.elapsed().as_nanos();
+            let (unknown_kind, unknown_detail) = match ev {
+                Evidence::Unknown(reason) => (
+                    reason.kind.wire_name(),
+                    reason.detail.replace(['\t', '\r', '\n'], " "),
+                ),
+                _ => ("", String::new()),
+            };
+            let backend_tag = &result.report.provenance.backend;
             println!(
-                "{}\t{fragment}\t{produced}\t{scan_ns}\t{check_ns}\t{retained:?}\t{fresh:?}\t{changed:?}\t{:?}",
+                "{}\t{fragment}\t{produced}\t{scan_ns}\t{check_ns}\t{retained:?}\t{fresh:?}\t{changed:?}\t{:?}\t{fresh_ns}\t{changed_ns}\t{backend_tag}\t{unknown_kind}\t{unknown_detail}",
                 ev.kind_label(),
                 result.report.trusted_steps
             );

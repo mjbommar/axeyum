@@ -123,6 +123,7 @@ measured after it are **not ledger entries** and are listed separately:
 | 2026-12-13 | Session source verdict | Reuse the exact active-prefix decision and check the proof and scope responses. |
 | 2026-12-13 | Sequence update semantics | Check an in-bounds singleton overwrite from source and retain satisfiable controls. |
 | 2026-12-13 | Sequence length spelling | Preserve declaration provenance and run the original sequence update and two controls. |
+| 2026-12-13 | Evidence dispatch attribution | Retain the dispatch artifact, budget its grade, and record solver failure reasons separately from worker exits and replay time. |
 | 2026-12-13 | Portable quantifier proof admission | Skip matching on an initial ground set that the source-bound instance certificate cannot replay. |
 | 2026-12-13 | Matched LRA evidence release | Retain all 221 solve records and 110 replay controls, and gate deadline plus BV/FP certification suites. |
 | 2026-12-13 | Pinned proof failure controls | Carry the report deadline across LRA refinement and self-check, preserve the quantified BV verdict, and archive all three original reruns. |
@@ -343,7 +344,9 @@ The published checkpoint's Wasm build exposed deadline type mismatches at the S-
 
 Contextual `seq.empty` now performs its pattern check inside the list arm, where Rust 1.88 supports it. The locked workspace check, all 446 SMT-LIB tests and one doctest pass on Rust 1.88. The focused peer-sort regression also passes on the local nightly toolchain. The regression covers both operand positions, local shadowing and an invalid same-width bit-vector comparison.
 
-The portable instance retry now declines when extraction inserts a ground assertion absent from its source anchor. On the pinned UF input, an ABBA repeat reduces median report production from 2.978 to 2.300 seconds. One of six candidate reports is unknown. The scoped ordinary solve and certificate tests pass, and the release proof coverage sweep remains pending.
+Evidence diagnostics now record the report's producer, typed unknown reason and fresh and changed-source replay times. The bare UNSAT fallback captures its native artifact before optional proofs can change the thread-local channel. Propositional grades use the remaining report budget and theory-dependent grades remain uncertified.
+
+The portable instance retry now declines when extraction inserts a ground assertion absent from its source anchor. On the pinned UF input, an ABBA repeat reduces median report production from 2.978 to 2.300 seconds. One of six candidate reports is unknown. The 110 release replay controls and 26 checked refutations in the pinned audit persist. The pinned audit records zero worker alarms. Four uncertified reports gain dispatch trust annotations.
 
 The 221-input matched release repeat preserves all classification, proof and trust records, and all 110 UNSAT reports pass retained, fresh and changed-source controls. Deadline and BV/FP evidence suites now enter the integration gate. The full sweep caught two integer-probe registry rows out of order and the rows are now sorted.
 

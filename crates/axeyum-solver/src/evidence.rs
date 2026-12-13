@@ -3026,6 +3026,7 @@ fn dl_decided_report(
     assertions: &[TermId],
     config: &SolverConfig,
     provenance: &Provenance,
+    deadline: Option<Instant>,
 ) -> Option<EvidenceReport> {
     if assertion_dag_within(arena, assertions, pre_solve_alethe_max_nodes()) {
         return None;
@@ -3039,13 +3040,14 @@ fn dl_decided_report(
     // THIS call. Without it the counter is whatever earlier queries on this
     // thread left behind, and the ambiguity guard would decline an artifact
     // this route genuinely produced.
+    let config = crate::auto::config_with_remaining_timeout(config, deadline)?;
     crate::native_cdclt::reset_theory_refutation_channel();
     let decided = crate::native_cdclt::with_artifact_recording(|| {
         crate::dl_online::try_check_qf_dl(
             arena,
             assertions,
-            &crate::auto::dl_probe_budget(config),
-            crate::auto::extended_dl_probe_timeout(config),
+            &crate::auto::dl_probe_budget(&config),
+            crate::auto::extended_dl_probe_timeout(&config),
         )
     });
     let (evidence, trusted_steps) = match decided? {
@@ -3068,7 +3070,10 @@ fn dl_decided_report(
         // Before this the report carried NO trusted step at all, so the theory
         // reasoning behind the verdict was trusted and *uncounted*. An empty
         // slot is the one reading a ledger must never allow.
-        CheckResult::Unsat => (Evidence::Unsat(None), theory_refutation_steps()),
+        CheckResult::Unsat => (
+            Evidence::Unsat(None),
+            theory_refutation_steps(crate::native_cdclt::take_last_theory_refutation(), deadline),
+        ),
         CheckResult::Unknown(_) => return None,
     };
     Some(EvidenceReport {
@@ -3101,10 +3106,12 @@ fn dl_decided_report(
 ///    published artifact names a case-split branch rather than the query --
 ///    see `native_cdclt::THEORY_REFUTATIONS`. An empty ledger slot is bad; a
 ///    slot filled with another query's refutation is worse.
-fn theory_refutation_steps() -> Vec<TrustStep> {
-    crate::native_cdclt::take_last_theory_refutation()
-        .as_ref()
-        .map(|artifact| vec![crate::trust::theory_refutation_trust_step(artifact)])
+fn theory_refutation_steps(
+    artifact: Option<axeyum_cnf::TheoryRefutation>,
+    deadline: Option<Instant>,
+) -> Vec<TrustStep> {
+    artifact
+        .map(|artifact| vec![crate::trust::theory_refutation_trust_step_within(&artifact, deadline)])
         .unwrap_or_default()
 }
 
@@ -3999,7 +4006,9 @@ fn produce_evidence_with_deadline(
     // with Boolean structure, and any refutation needing the integer tightening.
     if let Some(mut scratch) = crate::dl_online::evidence_scratch(arena, assertions) {
         let report = dl_conjunctive_farkas_report(&mut scratch, assertions, &provenance)
-            .or_else(|| dl_decided_report(&mut scratch, assertions, config, &provenance));
+            .or_else(|| {
+                dl_decided_report(&mut scratch, assertions, config, &provenance, evidence_deadline)
+            });
         // Commit extensions only on success. The Farkas variable map
         // includes the internal zero vertex even when its coefficient is zero.
         if let Some(report) = report {
@@ -4217,6 +4226,10 @@ fn produce_evidence_with_deadline(
             "evidence deadline expired before automatic solve",
         ))),
     };
+    // The optional proof producers may run their own solves and clear or
+    // replace the thread-local slot. Bind the fallback's artifact to the
+    // dispatch that supplied its verdict before entering any of them.
+    let dispatch_refutation = crate::native_cdclt::take_last_theory_refutation();
     let (evidence, trusted_steps) = match decided? {
         CheckResult::Sat(model) => (Evidence::Sat(model), Vec::new()),
         CheckResult::Unsat => {
@@ -4331,7 +4344,7 @@ fn produce_evidence_with_deadline(
                 // evidence budget, keep the front door timely: return the decided
                 // bare `unsat` and let unbudgeted/offline callers request the
                 // reduction proof path.
-                (Evidence::Unsat(None), theory_refutation_steps())
+                (Evidence::Unsat(None), theory_refutation_steps(dispatch_refutation, evidence_deadline))
             } else {
                 let (cert, steps) =
                     reduction_unsat_certificate(arena, assertions, evidence_deadline);
@@ -4339,7 +4352,7 @@ fn produce_evidence_with_deadline(
                     // Still a bare `unsat`, which is exactly the empty ledger
                     // slot ADR-1704 exists to fill. A reduction certificate,
                     // when there is one, already names what it trusted.
-                    theory_refutation_steps()
+                    theory_refutation_steps(dispatch_refutation, evidence_deadline)
                 } else {
                     steps
                 };
