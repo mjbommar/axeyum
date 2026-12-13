@@ -14,10 +14,11 @@ Rubik and ECC. The P4DFA slice also has published routing baselines.
 Use those groups as development evidence. The selected hardware groups
 lack direct QF_BV outcome references in the screened committed text
 reports. Related Mann and Wolf cases appear in historical QF_ABV and
-QF_UFBV reports. Verify cross-logic lineage and inspect archived
-outcome manifests before assigning held-out status. Until that check
-passes, treat this as a frozen hardware comparison with uncertain
-exposure. Preserve the complete cohort if exposure is found.
+QF_UFBV reports. The prior QF_ABV board measured an arbiter counterexample from Mann,
+and the QF_UFBV cap comparison included a compact PonyLink TX length
+query from Wolf. The frozen QF_BV set includes an unrolled query for
+that same PonyLink check. Use this cohort for diagnostic comparisons
+and exclude it from held-out policy validation. Preserve all 24 rows.
 
 Use the same locked release executable for both arms. Compare eager
 `sat-bv` with `lazy-bv` on the original source, with a 3,000 ms solver
@@ -48,3 +49,9 @@ both groups, loses no verified on-budget decision and adds no
 correctness or replay failure. A passing comparison supports a
 follow-up across more independent groups with trace and evidence
 validation. Assign zero human preference labels to this experiment.
+
+Run from the repository root with
+`python3 scripts/solver-review-hardware-routing.py OUTPUT_DIRECTORY`.
+The runner builds the locked release CLI, verifies source digests,
+and preserves the raw benchmark artifact, logs, peak RSS and exit
+status for each cold process.
