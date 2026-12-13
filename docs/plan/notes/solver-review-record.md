@@ -81,6 +81,14 @@ count above the file inventory.
 
 ### SMT-LIB catalog and input coverage
 
+The [scoped string retry controls](../../../bench-results/solver-review-c/joint/small-array-source-replay/scoped-source-retry-controls.json.gz)
+compare the release base with an [experimental scheduling patch](../../../bench-results/solver-review-c/joint/small-array-source-replay/scoped-source-retry-candidate.patch).
+All four SAT controls returned SAT and passed packed source replay in
+both runs per build. All three UNSAT controls retained their decision.
+The selected controls cover verdict retention. The patch's entry trace
+can precede the expired-deadline check, and that ordering needs correction
+before a broader candidate run.
+
 The [221-input packed-source replay release sweep](../../../bench-results/solver-review-c/joint/small-array-source-replay/packed-source-replay-release-221.jsonl.gz)
 records four blocks per input at `8dbe0764e`, with source-word and packed-source
 checks enabled. All four blocks agreed on the outcome category for each input.
