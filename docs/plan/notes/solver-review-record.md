@@ -3044,6 +3044,10 @@ SAT cases, 17 unknowns and 31 errors. The join rejects changed source
 digests, failed controls, and replay from a different solver revision,
 even when that replay passes. The evidence covers whole scripts. It
 assigns no route credit, human preferences or training approval.
+Per-subject trust steps remain attached. Eight joined UNSAT reports
+record an uncertified reduction, 43 have an explicitly empty trust
+step list, and the 120 records outside the UNSAT join have no
+trust observation from this diagnostic.
 
 ### Separate the final route from the longest recorded attempt
 
