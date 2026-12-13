@@ -1215,3 +1215,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [8495](adr-8495-skip-quantifier-instance-search-with-unbound-ground-assertions.md) | Skip quantifier instance search with unbound ground assertions | proposed |
 | [8496](adr-8496-bind-fallback-trust-and-timing-to-the-evidence-dispatch.md) | Bind fallback trust and timing to the evidence dispatch | proposed |
 | [8497](adr-8497-share-evidence-deadlines-in-two-pre-solve-probes.md) | Share evidence deadlines in two pre-solve probes | proposed |
+| [8498](adr-8498-poll-the-lrat-deadline-within-clause-scans.md) | Poll the LRAT deadline within clause scans | proposed |

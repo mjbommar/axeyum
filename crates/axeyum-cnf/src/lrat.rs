@@ -655,7 +655,11 @@ pub fn parse_lrat(text: &str) -> Result<Vec<LratStep>, LratError> {
 ///
 /// Returns `None` when the clause is not RUP (would need RAT). A tautological
 /// clause is RUP with an empty hint chain handled by the caller.
-fn rup_hints(active: &BTreeMap<u64, Vec<CnfLit>>, clause: &[CnfLit]) -> Option<Vec<u64>> {
+fn rup_hints(
+    active: &BTreeMap<u64, Vec<CnfLit>>,
+    clause: &[CnfLit],
+    deadline: Option<Instant>,
+) -> Result<Option<Vec<u64>>, ()> {
     struct Propagation {
         clause_id: u64,
         dependencies: Vec<usize>,
@@ -686,19 +690,22 @@ fn rup_hints(active: &BTreeMap<u64, Vec<CnfLit>>, clause: &[CnfLit]) -> Option<V
     let mut assign: BTreeMap<usize, bool> = BTreeMap::new();
     if !assign_clause_false(clause, &mut assign) {
         // Tautology: trivially refuted with no antecedents.
-        return Some(Vec::new());
+        return Ok(Some(Vec::new()));
     }
     let mut reason_for_variable = BTreeMap::<usize, usize>::new();
     let mut propagations = Vec::<Propagation>::new();
     loop {
         let mut changed = false;
-        for (&id, candidate) in active {
+        for (index, (&id, candidate)) in active.iter().enumerate() {
+            if elaboration_scan_expired(deadline, index) {
+                return Err(());
+            }
             match classify(candidate, &assign) {
                 ClauseStatus::Conflict => {
                     let dependencies = candidate.iter().filter_map(|literal| {
                         reason_for_variable.get(&literal.var().index()).copied()
                     });
-                    return Some(needed_hints(&propagations, id, dependencies));
+                    return Ok(Some(needed_hints(&propagations, id, dependencies)));
                 }
                 ClauseStatus::Unit(lit) => {
                     let variable = lit.var().index();
@@ -725,9 +732,15 @@ fn rup_hints(active: &BTreeMap<u64, Vec<CnfLit>>, clause: &[CnfLit]) -> Option<V
             }
         }
         if !changed {
-            return None;
+            return Ok(None);
         }
     }
+}
+
+fn elaboration_scan_expired(deadline: Option<Instant>, index: usize) -> bool {
+    deadline.is_some_and(|end| {
+        index.is_multiple_of(LRAT_ELABORATE_DEADLINE_INTERVAL) && Instant::now() >= end
+    })
 }
 
 /// Elaborates one DRAT addition against `active` at id `id`.
@@ -757,20 +770,27 @@ fn elaborate_addition(
     active: &BTreeMap<u64, Vec<CnfLit>>,
     id: u64,
     clause: &[CnfLit],
-) -> Result<LratStep, LratError> {
-    if let Some(hints) = rup_hints(active, clause) {
-        return Ok(LratStep::Add {
+    deadline: Option<Instant>,
+) -> Result<Option<LratStep>, LratError> {
+    let Ok(hints) = rup_hints(active, clause, deadline) else {
+        return Ok(None);
+    };
+    if let Some(hints) = hints {
+        return Ok(Some(LratStep::Add {
             id,
             clause: clause.to_vec(),
             hints,
-        });
+        }));
     }
     let Some(&pivot) = clause.first() else {
         return Err(LratError::StepNotVerified { id });
     };
     let pivot_var = pivot.var().index();
     let mut candidates = Vec::new();
-    for (&candidate_id, d) in active {
+    for (index, (&candidate_id, d)) in active.iter().enumerate() {
+        if elaboration_scan_expired(deadline, index) {
+            return Ok(None);
+        }
         let has_neg_pivot = d
             .iter()
             .any(|l| l.var().index() == pivot_var && l.is_negated() != pivot.is_negated());
@@ -784,18 +804,21 @@ fn elaborate_addition(
                 resolvent.push(l);
             }
         }
-        let hints = rup_hints(active, &resolvent).ok_or(LratError::StepNotVerified { id })?;
+        let Ok(hints) = rup_hints(active, &resolvent, deadline) else {
+            return Ok(None);
+        };
+        let hints = hints.ok_or(LratError::StepNotVerified { id })?;
         candidates.push(RatCandidate {
             clause_id: candidate_id,
             hints,
         });
     }
-    Ok(LratStep::AddRat {
+    Ok(Some(LratStep::AddRat {
         id,
         clause: clause.to_vec(),
         pivot,
         candidates,
-    })
+    }))
 }
 
 /// Elaborates a DRAT proof into an LRAT proof with explicit hints (RUP and,
@@ -815,34 +838,12 @@ pub fn elaborate_drat_to_lrat(
     formula: &CnfFormula,
     drat: &[DratStep],
 ) -> Result<Vec<LratStep>, LratError> {
-    let mut active: BTreeMap<u64, Vec<CnfLit>> = BTreeMap::new();
-    for (index, clause) in formula.clauses().iter().enumerate() {
-        let id = u64::try_from(index + 1).map_err(|_| {
-            LratError::Parse(format!("formula clause index {index} does not fit in u64"))
-        })?;
-        active.insert(id, clause.lits().to_vec());
-    }
-    let mut next_id = u64::try_from(formula.clauses().len() + 1)
-        .map_err(|_| LratError::Parse("formula clause count does not fit in u64".to_owned()))?;
-    let mut out = Vec::new();
-
-    for step in drat {
-        match step {
-            DratStep::Add(clause) => {
-                let lrat_step = elaborate_addition(&active, next_id, clause)?;
-                active.insert(next_id, clause.clone());
-                out.push(lrat_step);
-                next_id += 1;
-            }
-            DratStep::Delete(clause) => {
-                if let Some(id) = find_active_id(&active, clause) {
-                    out.push(LratStep::Delete { ids: vec![id] });
-                    active.remove(&id);
-                }
-            }
+    match elaborate_drat_to_lrat_with_limits_and_progress(formula, drat, None, None, 1, None)? {
+        LratElaborateOutcome::Elaborated(steps) => Ok(steps),
+        LratElaborateOutcome::Interrupted | LratElaborateOutcome::ResourceOut => {
+            unreachable!("unbounded elaboration has no interruption limit")
         }
     }
-    Ok(out)
 }
 
 // --- Observability and bounding for elaboration -----------------------------
@@ -860,7 +861,7 @@ pub fn elaborate_drat_to_lrat(
 // behaviour between the two would be a diff in this file, not a hidden
 // divergence.
 
-/// How many processed steps elapse between wall-clock deadline reads. Smaller
+/// How many processed steps or scanned clauses elapse between deadline reads. Smaller
 /// than `crate::drat`'s analogous (private) check-side interval on purpose:
 /// `rup_hints` rescans the whole active set to a fixpoint per call, so a single
 /// elaboration step is typically far more expensive than a single DRAT check
@@ -1003,7 +1004,18 @@ pub fn elaborate_drat_to_lrat_with_limits_and_progress(
         }
         match step {
             DratStep::Add(clause) => {
-                let lrat_step = elaborate_addition(&active, next_id, clause)?;
+                let Some(lrat_step) = elaborate_addition(&active, next_id, clause, deadline)?
+                else {
+                    report_lrat_elaborate_progress(
+                        &mut progress,
+                        steps_processed,
+                        steps_total,
+                        active.len(),
+                        out.len(),
+                        start.elapsed(),
+                    );
+                    return Ok(LratElaborateOutcome::Interrupted);
+                };
                 active.insert(next_id, clause.clone());
                 out.push(lrat_step);
                 next_id += 1;
@@ -1288,7 +1300,11 @@ mod tests {
             (2, vec![lit(2)]),
             (3, vec![lit(-2), lit(3)]),
         ]);
-        assert_eq!(rup_hints(&active, &[lit(3)]), Some(vec![2, 3]));
+        assert_eq!(
+            rup_hints(&active, &[lit(3)], None).unwrap(),
+            Some(vec![2, 3])
+        );
+        assert_eq!(rup_hints(&active, &[lit(3)], Some(Instant::now())), Err(()));
     }
 
     #[test]
@@ -1392,7 +1408,7 @@ mod tests {
         let f = formula(2, &[&[1, 2]]);
         let active: BTreeMap<u64, Vec<CnfLit>> = BTreeMap::from([(1, vec![lit(1), lit(2)])]);
         assert_eq!(
-            rup_hints(&active, &[lit(1)]),
+            rup_hints(&active, &[lit(1)], None).unwrap(),
             None,
             "fixture must genuinely not be RUP — this is what the RUP-only \
              elaborator that existed before this slice would reject"
@@ -1426,7 +1442,7 @@ mod tests {
         let f = formula(3, &[&[-2, -3]]);
         let active: BTreeMap<u64, Vec<CnfLit>> = BTreeMap::from([(1, vec![lit(-2), lit(-3)])]);
         assert_eq!(
-            rup_hints(&active, &[lit(2), lit(3)]),
+            rup_hints(&active, &[lit(2), lit(3)], None).unwrap(),
             None,
             "fixture must genuinely not be RUP"
         );

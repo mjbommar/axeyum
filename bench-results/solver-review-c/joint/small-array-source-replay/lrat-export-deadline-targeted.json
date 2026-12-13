@@ -1,0 +1,58 @@
+{
+  "path": "corpus/regression/cvc5/qf_bv/cvc5__cli__regress0__bv__bv-term-small-rw-228.smt2",
+  "sha256": "7ec494f22c9f89d9cbd0297240d7e8835532a63c2e926ba32845a9c0099f2d04",
+  "before_revision": "c8fe6833f81be4fd6f75b5b7c9693efd8a73a095",
+  "before_binary_sha256": "8c998a622d8cf55539b38c5c62d86221769dde9dab97e1fa50455f67cecb1b16",
+  "after_binary_sha256": "ceb9c25d230daf58973ffeb2684ba8390a6e6a192c3c84ca54d2ebfaf9169a0a",
+  "solver_budget_ms": 3000,
+  "runs": [
+    {
+      "arm": "before",
+      "repeat": 1,
+      "rss_kib": 746128,
+      "wall_seconds": 3.21,
+      "process_exit": 0,
+      "export": "absent"
+    },
+    {
+      "arm": "before",
+      "repeat": 2,
+      "rss_kib": 746044,
+      "wall_seconds": 3.22,
+      "process_exit": 0,
+      "export": "absent"
+    },
+    {
+      "arm": "before",
+      "repeat": 3,
+      "rss_kib": 746132,
+      "wall_seconds": 3.18,
+      "process_exit": 0,
+      "export": "absent"
+    },
+    {
+      "arm": "after",
+      "repeat": 1,
+      "rss_kib": 746628,
+      "wall_seconds": 3.18,
+      "process_exit": 0,
+      "export": "absent"
+    },
+    {
+      "arm": "after",
+      "repeat": 2,
+      "rss_kib": 746624,
+      "wall_seconds": 3.18,
+      "process_exit": 0,
+      "export": "absent"
+    },
+    {
+      "arm": "after",
+      "repeat": 3,
+      "rss_kib": 746392,
+      "wall_seconds": 3.21,
+      "process_exit": 0,
+      "export": "absent"
+    }
+  ]
+}

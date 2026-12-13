@@ -4279,3 +4279,13 @@ is 213 ms. The largest reported Alethe worker cost is 3.197 seconds,
 ending with no export for `bv-term-small-rw-228`. The corresponding
 source report still has a checked refutation. Stage timing and
 export availability supply neither route credit nor training approval.
+
+The [BV export stack](../../../bench-results/solver-review-c/joint/small-array-source-replay/lrat-export-stack.log.gz)
+locates the slow worker in LRAT unit-propagation hint reconstruction.
+[ADR-8498](../../research/09-decisions/adr-8498-poll-the-lrat-deadline-within-clause-scans.md)
+adds deadline polls inside RUP and RAT scans. An interrupted
+addition now ends elaboration without output. All 26 LRAT tests
+pass. The [targeted repeat](../../../bench-results/solver-review-c/joint/small-array-source-replay/lrat-export-deadline-targeted.json)
+still finds no export, at 3.18–3.21 seconds versus 3.18–3.22 before.
+This establishes an interruption point but shows no material
+end-to-end speedup on this input.
