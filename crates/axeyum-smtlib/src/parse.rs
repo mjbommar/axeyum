@@ -2371,7 +2371,6 @@ fn replay_word(expr: &SExpr, bindings: &BTreeMap<String, Vec<u32>>) -> Option<Ve
 }
 
 impl SourceStringSatProblem {
-    #[allow(clippy::too_many_lines)] // Keep the exact operator table together for semantic audit.
     fn eval(
         &self,
         expression: &SExpr,
@@ -2387,6 +2386,7 @@ impl SourceStringSatProblem {
         })
     }
 
+    #[allow(clippy::too_many_lines)] // Keep the exact operator table together for semantic audit.
     fn eval_one(
         &self,
         expression: &SExpr,
@@ -2444,7 +2444,7 @@ impl SourceStringSatProblem {
             "=" if items.len() >= 3 => {
                 let values = items[1..]
                     .iter()
-                    .map(|item| child(item))
+                    .map(&mut child)
                     .collect::<Option<Vec<_>>>()?;
                 let first = values.first()?;
                 Some(SourceValue::Bool(
@@ -2454,7 +2454,7 @@ impl SourceStringSatProblem {
             "distinct" if items.len() >= 3 => {
                 let values = items[1..]
                     .iter()
-                    .map(|item| child(item))
+                    .map(&mut child)
                     .collect::<Option<Vec<_>>>()?;
                 for left in 0..values.len() {
                     if values[left + 1..].contains(&values[left]) {
