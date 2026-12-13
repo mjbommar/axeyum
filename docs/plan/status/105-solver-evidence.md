@@ -38,6 +38,8 @@ The online LIA audit preserves all 109 checked UNSAT records. The singleton-pref
 
 Quantified e-matching clock exits now report a typed timeout. The final ground check retains its cause alongside the loop stop, and the outer timeout keeps the refuter detail when the shared clock expires. Both focused controls pass.
 
+The 221-input repeat preserves all verdict and replay fields and confirms distinct interleaved and final ground-check timeouts in six traced trials. The singleton-prefix census observes 30 of 45 registered labels, and three more appear in focused SMT-LIB controls.
+
 <!-- plan-section: landed-changes -->
 | 2026-12-13 | Source-only proof availability | Preserve verified source evidence and report absence through the Alethe API. |
 | 2026-12-13 | Nested suffix source evidence | Check the source premises and reject incompatible or missing lengths. |

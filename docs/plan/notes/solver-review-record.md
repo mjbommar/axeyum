@@ -3274,3 +3274,59 @@ When the shared deadline has expired, the outer solver includes the
 refuter's reason in its terminal timeout. An expired-ground-check
 control distinguishes wall-clock expiry from the ground-count cap.
 A live-budget control leaves subsequent quantified routes eligible.
+
+### Route coverage after singleton-prefix recovery
+
+The [route census](../../../bench-results/solver-review-c/joint/small-array-source-replay/singleton-prefix-routes.tsv)
+and [observed transitions](../../../bench-results/solver-review-c/joint/small-array-source-replay/singleton-prefix-transitions.tsv)
+at `99d97d762` cover 442 attributed trials. They observe 30 of 45
+registered labels, 20 additional labels and 122 distinct directed
+transitions. Twenty-eight labels made a final decision.
+`fd:word-only-fallback` is the added observed label relative to the
+earlier integrated route census, with eight decisions across four
+subjects. It covers the original nested suffix, opaque self-update,
+singleton read and singleton prefix.
+
+Focused tests at `3506dc2e3` extend the corpus census.
+
+| Route or mode | Control and observed result |
+|---|---|
+| SMT-LIB source FP prefix | `source_fp_prefix_monotonicity_refutes_before_bitblast_search` sets the parsed source-refutation flag and returns UNSAT with a 1 ms search budget. |
+| `fd:length-lia` | `the_length_lia_route_withholds_past_the_packed_cap` asserts the exact SAT decider and withholds the packed replay pair once the witness exceeds the packing bound. |
+| Online string, direct helper | `online_string_verdict_decides_disjunctive_skeleton` constructs the disjunctive Boolean word skeleton and returns UNSAT through the online helper. |
+| Ground real scenarios | `real_scenarios_decide_through_fourier_motzkin` executes the ground real scenario test. |
+| Quantified Fourier–Motzkin, vacuous universals, and universal validity | The typed integration suites `quant_fourier_motzkin`, `quant_vacuous`, and `quant_valid_universal` pass 15, 8, and 11 tests respectively. Their controls cover real residuals, nonlinear refusals, and universal witnesses. |
+
+The production references for `fd:dispatch` are its registry entry and
+the exported constant in `route_trace.rs`. Static search of workspace
+Rust sources finds the remaining references in the registry tests.
+`int-linear-refuters` is the dispatcher ownership and typed error
+label for the integer linear group. Its production entry in
+`auto.rs` runs the member engines, which record their own route
+events. Runtime coverage should inspect those member labels.
+
+The [four focused SMT-LIB traces](../../../bench-results/solver-review-c/joint/small-array-source-replay/focused-route-controls.json)
+use the exact release executable from the `3506dc2e3` corpus run
+and carry their constructed sources. Both traced trials in each
+case identify the same final route. Three add observed labels
+outside the corpus census, including `fd:source-fp-prefix`,
+`fd:length-lia`, and `q:fourier-motzkin`. The online string
+control completes at `fd:source-string` through SMT-LIB and
+uses the online engine when the test calls the helper directly.
+The length witness is unavailable for source replay in the text
+trace; the focused pairing test checks that the packed witness is
+also withheld.
+
+The [paired quantified-timeout repeat](../../../bench-results/solver-review-c/joint/small-array-source-replay/quantified-deadline-paired-delta.json.gz)
+matches all 884 verdict and replay observations in the
+[221-input sweep](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-quantified-deadline-pairs.jsonl.gz)
+at `3506dc2e3`. Both traced Gauss trials now report an interleaved
+ground-check timeout. Both traced trials of the factorial and recurrence
+subjects report a final ground-check timeout after fixpoint, including
+the declined reduced solver's cause. The recurrence path exposed an
+incremental arithmetic clock exit classified as a resource limit.
+
+The [exact deadline revision's source audit](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-quantified-deadline-unsat.jsonl.gz)
+verifies 110 retained and fresh refutations and rejects every changed
+source. The same-revision feedback join preserves all 221 source
+classifications and the 110 reports' trust and export fields.

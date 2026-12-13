@@ -1,0 +1,802 @@
+[
+  {
+    "binary_sha256": "22e1b3ce386bfe1d2297ca42d0e264f4e0d7527f5e41532530a0e43173bc8f65",
+    "category": "unsat-unchecked",
+    "path": "fm-real.smt2",
+    "revision": "3506dc2e3ea6366f5ac5bba2445181c4afbd7500",
+    "rows": [
+      {
+        "attribution": false,
+        "block": 0,
+        "decider_verdict": null,
+        "flat_model_replay": "unavailable",
+        "index": 0,
+        "path": "/tmp/axe-extra-route-controls/fm-real.smt2",
+        "reason": null,
+        "replay_ns": null,
+        "sha256": "72040b3a19a30c580d3e622811b59f4249cf3f2f02f3d81adbe505cec296bea6",
+        "solve_ns": 625806,
+        "source_word_replay": null,
+        "source_word_replay_ns": null,
+        "timeout_ms": 3000,
+        "trace": null,
+        "verdict": "unsat"
+      },
+      {
+        "attribution": true,
+        "block": 0,
+        "decider_verdict": "unsat",
+        "flat_model_replay": "unavailable",
+        "index": 1,
+        "path": "/tmp/axe-extra-route-controls/fm-real.smt2",
+        "reason": null,
+        "replay_ns": null,
+        "sha256": "72040b3a19a30c580d3e622811b59f4249cf3f2f02f3d81adbe505cec296bea6",
+        "solve_ns": 261423,
+        "source_word_replay": null,
+        "source_word_replay_ns": null,
+        "timeout_ms": 3000,
+        "trace": {
+          "attempts": [
+            {
+              "detail": "string_bound=12",
+              "elapsed_ns": 16696,
+              "outcome": "probe",
+              "route": "fd:parse"
+            },
+            {
+              "elapsed_ns": 2547,
+              "outcome": "declined",
+              "reason": "not-applicable",
+              "route": "q:ground-subset"
+            },
+            {
+              "elapsed_ns": 58964,
+              "outcome": "declined",
+              "reason": "not-applicable",
+              "route": "q:bool-skeleton"
+            },
+            {
+              "elapsed_ns": 106469,
+              "outcome": "declined",
+              "reason": "not-applicable",
+              "route": "q:eq-partition"
+            },
+            {
+              "elapsed_ns": 492,
+              "outcome": "declined",
+              "reason": "not-applicable",
+              "route": "q:unsat-universal"
+            },
+            {
+              "detail": "universals eliminated by Fourier-Motzkin; quantifier-free residual",
+              "elapsed_ns": 4324,
+              "outcome": "probe",
+              "route": "q:fourier-motzkin"
+            },
+            {
+              "detail": "fragment {real}",
+              "elapsed_ns": 1777,
+              "outcome": "probe",
+              "route": "probe"
+            },
+            {
+              "elapsed_ns": 52244,
+              "outcome": "declined",
+              "reason": "not-applicable",
+              "route": "dl-online"
+            },
+            {
+              "elapsed_ns": 510,
+              "outcome": "declined",
+              "reason": "not-applicable",
+              "route": "nra-real-root"
+            },
+            {
+              "elapsed_ns": 13941,
+              "outcome": "decided",
+              "route": "nra",
+              "verdict": "unsat"
+            },
+            {
+              "elapsed_ns": 432,
+              "outcome": "decided",
+              "route": "q:fourier-motzkin",
+              "verdict": "unsat"
+            }
+          ],
+          "features": "Real",
+          "partial": false,
+          "schema_version": 3
+        },
+        "verdict": "unsat"
+      },
+      {
+        "attribution": true,
+        "block": 0,
+        "decider_verdict": "unsat",
+        "flat_model_replay": "unavailable",
+        "index": 2,
+        "path": "/tmp/axe-extra-route-controls/fm-real.smt2",
+        "reason": null,
+        "replay_ns": null,
+        "sha256": "72040b3a19a30c580d3e622811b59f4249cf3f2f02f3d81adbe505cec296bea6",
+        "solve_ns": 262805,
+        "source_word_replay": null,
+        "source_word_replay_ns": null,
+        "timeout_ms": 3000,
+        "trace": {
+          "attempts": [
+            {
+              "detail": "string_bound=12",
+              "elapsed_ns": 11904,
+              "outcome": "probe",
+              "route": "fd:parse"
+            },
+            {
+              "elapsed_ns": 2151,
+              "outcome": "declined",
+              "reason": "not-applicable",
+              "route": "q:ground-subset"
+            },
+            {
+              "elapsed_ns": 59587,
+              "outcome": "declined",
+              "reason": "not-applicable",
+              "route": "q:bool-skeleton"
+            },
+            {
+              "elapsed_ns": 106117,
+              "outcome": "declined",
+              "reason": "not-applicable",
+              "route": "q:eq-partition"
+            },
+            {
+              "elapsed_ns": 616,
+              "outcome": "declined",
+              "reason": "not-applicable",
+              "route": "q:unsat-universal"
+            },
+            {
+              "detail": "universals eliminated by Fourier-Motzkin; quantifier-free residual",
+              "elapsed_ns": 5790,
+              "outcome": "probe",
+              "route": "q:fourier-motzkin"
+            },
+            {
+              "detail": "fragment {real}",
+              "elapsed_ns": 1701,
+              "outcome": "probe",
+              "route": "probe"
+            },
+            {
+              "elapsed_ns": 59420,
+              "outcome": "declined",
+              "reason": "not-applicable",
+              "route": "dl-online"
+            },
+            {
+              "elapsed_ns": 497,
+              "outcome": "declined",
+              "reason": "not-applicable",
+              "route": "nra-real-root"
+            },
+            {
+              "elapsed_ns": 12593,
+              "outcome": "decided",
+              "route": "nra",
+              "verdict": "unsat"
+            },
+            {
+              "elapsed_ns": 242,
+              "outcome": "decided",
+              "route": "q:fourier-motzkin",
+              "verdict": "unsat"
+            }
+          ],
+          "features": "Real",
+          "partial": false,
+          "schema_version": 3
+        },
+        "verdict": "unsat"
+      },
+      {
+        "attribution": false,
+        "block": 0,
+        "decider_verdict": null,
+        "flat_model_replay": "unavailable",
+        "index": 3,
+        "path": "/tmp/axe-extra-route-controls/fm-real.smt2",
+        "reason": null,
+        "replay_ns": null,
+        "sha256": "72040b3a19a30c580d3e622811b59f4249cf3f2f02f3d81adbe505cec296bea6",
+        "solve_ns": 258745,
+        "source_word_replay": null,
+        "source_word_replay_ns": null,
+        "timeout_ms": 3000,
+        "trace": null,
+        "verdict": "unsat"
+      }
+    ],
+    "sha256": "72040b3a19a30c580d3e622811b59f4249cf3f2f02f3d81adbe505cec296bea6",
+    "source": "(set-logic LRA)\n(declare-const y Real)\n(assert (forall ((x Real)) (or (< x 0.0) (>= x y))))\n(assert (= y 5.0))\n(check-sat)\n"
+  },
+  {
+    "binary_sha256": "22e1b3ce386bfe1d2297ca42d0e264f4e0d7527f5e41532530a0e43173bc8f65",
+    "category": "sat-source-word-unavailable",
+    "path": "length-lia.smt2",
+    "revision": "3506dc2e3ea6366f5ac5bba2445181c4afbd7500",
+    "rows": [
+      {
+        "attribution": false,
+        "block": 0,
+        "decider_verdict": null,
+        "flat_model_replay": "unavailable",
+        "index": 0,
+        "path": "/tmp/axe-extra-route-controls/length-lia.smt2",
+        "reason": null,
+        "replay_ns": null,
+        "sha256": "e690d9dae590f2c0c51889c6a04c946409f457a42c44cbd5621091d7b0757caf",
+        "solve_ns": 5145514,
+        "source_word_replay": "unavailable",
+        "source_word_replay_ns": 3905,
+        "timeout_ms": 3000,
+        "trace": null,
+        "verdict": "sat"
+      },
+      {
+        "attribution": true,
+        "block": 0,
+        "decider_verdict": "sat",
+        "flat_model_replay": "unavailable",
+        "index": 1,
+        "path": "/tmp/axe-extra-route-controls/length-lia.smt2",
+        "reason": null,
+        "replay_ns": null,
+        "sha256": "e690d9dae590f2c0c51889c6a04c946409f457a42c44cbd5621091d7b0757caf",
+        "solve_ns": 3396781,
+        "source_word_replay": "unavailable",
+        "source_word_replay_ns": 3918,
+        "timeout_ms": 3000,
+        "trace": {
+          "attempts": [
+            {
+              "detail": "string_bound=12",
+              "elapsed_ns": 97932,
+              "outcome": "probe",
+              "route": "fd:parse"
+            },
+            {
+              "detail": "fragment {int}",
+              "elapsed_ns": 29649,
+              "outcome": "probe",
+              "route": "probe"
+            },
+            {
+              "detail": "normalized to k\u00b7m = c, but no asserted bound puts a factor of m outside the divisors of c/k",
+              "elapsed_ns": 11558,
+              "kind": "incomplete",
+              "outcome": "declined",
+              "reason": "incomplete",
+              "route": "cas-int-units"
+            },
+            {
+              "elapsed_ns": 847999,
+              "outcome": "declined",
+              "reason": "not-applicable",
+              "route": "dl-online"
+            },
+            {
+              "detail": "residual Unsat only, source decision unavailable",
+              "elapsed_ns": 425135,
+              "outcome": "probe",
+              "route": "bv2nat-blast"
+            },
+            {
+              "detail": "fragment {int}",
+              "elapsed_ns": 3777,
+              "outcome": "probe",
+              "route": "probe"
+            },
+            {
+              "detail": "normalized to k\u00b7m = c, but no asserted bound puts a factor of m outside the divisors of c/k",
+              "elapsed_ns": 6966,
+              "kind": "incomplete",
+              "outcome": "declined",
+              "reason": "incomplete",
+              "route": "cas-int-units"
+            },
+            {
+              "detail": "residual Sat only, source decision unavailable",
+              "elapsed_ns": 17201,
+              "outcome": "probe",
+              "route": "int-box-eval"
+            },
+            {
+              "detail": "fragment {int}",
+              "elapsed_ns": 3081,
+              "outcome": "probe",
+              "route": "probe"
+            },
+            {
+              "detail": "normalized to k\u00b7m = c, but no asserted bound puts a factor of m outside the divisors of c/k",
+              "elapsed_ns": 3793,
+              "kind": "incomplete",
+              "outcome": "declined",
+              "reason": "incomplete",
+              "route": "cas-int-units"
+            },
+            {
+              "detail": "residual Sat only, source decision unavailable",
+              "elapsed_ns": 8696,
+              "outcome": "probe",
+              "route": "int-box-eval"
+            },
+            {
+              "detail": "fragment {int}",
+              "elapsed_ns": 35034,
+              "outcome": "probe",
+              "route": "probe"
+            },
+            {
+              "detail": "normalized to k\u00b7m = c, but no asserted bound puts a factor of m outside the divisors of c/k",
+              "elapsed_ns": 8225,
+              "kind": "incomplete",
+              "outcome": "declined",
+              "reason": "incomplete",
+              "route": "cas-int-units"
+            },
+            {
+              "elapsed_ns": 950960,
+              "outcome": "declined",
+              "reason": "not-applicable",
+              "route": "dl-online"
+            },
+            {
+              "detail": "residual Sat only, source decision unavailable",
+              "elapsed_ns": 493425,
+              "outcome": "probe",
+              "route": "qf-bv"
+            },
+            {
+              "detail": "fragment {int}",
+              "elapsed_ns": 32472,
+              "outcome": "probe",
+              "route": "probe"
+            },
+            {
+              "detail": "normalized to k\u00b7m = c, but no asserted bound puts a factor of m outside the divisors of c/k",
+              "elapsed_ns": 12727,
+              "kind": "incomplete",
+              "outcome": "declined",
+              "reason": "incomplete",
+              "route": "cas-int-units"
+            },
+            {
+              "detail": "residual Unsat only, source decision unavailable",
+              "elapsed_ns": 23778,
+              "outcome": "probe",
+              "route": "int-box-eval"
+            },
+            {
+              "detail": "bounded-string unsat is an encoding-bound artifact: the                                  recorded length facts force a length past the bound                                  (P2.7 A.2 bite detector)",
+              "elapsed_ns": 3760,
+              "kind": "incomplete",
+              "outcome": "declined",
+              "reason": "incomplete",
+              "route": "fd:string-gate"
+            },
+            {
+              "elapsed_ns": 192727,
+              "outcome": "decided",
+              "route": "fd:length-lia",
+              "verdict": "sat"
+            }
+          ],
+          "features": "Int|BvOrFloat",
+          "partial": false,
+          "schema_version": 3
+        },
+        "verdict": "sat"
+      },
+      {
+        "attribution": true,
+        "block": 0,
+        "decider_verdict": "sat",
+        "flat_model_replay": "unavailable",
+        "index": 2,
+        "path": "/tmp/axe-extra-route-controls/length-lia.smt2",
+        "reason": null,
+        "replay_ns": null,
+        "sha256": "e690d9dae590f2c0c51889c6a04c946409f457a42c44cbd5621091d7b0757caf",
+        "solve_ns": 2917104,
+        "source_word_replay": "unavailable",
+        "source_word_replay_ns": 2186,
+        "timeout_ms": 3000,
+        "trace": {
+          "attempts": [
+            {
+              "detail": "string_bound=12",
+              "elapsed_ns": 152118,
+              "outcome": "probe",
+              "route": "fd:parse"
+            },
+            {
+              "detail": "fragment {int}",
+              "elapsed_ns": 43481,
+              "outcome": "probe",
+              "route": "probe"
+            },
+            {
+              "detail": "normalized to k\u00b7m = c, but no asserted bound puts a factor of m outside the divisors of c/k",
+              "elapsed_ns": 17358,
+              "kind": "incomplete",
+              "outcome": "declined",
+              "reason": "incomplete",
+              "route": "cas-int-units"
+            },
+            {
+              "elapsed_ns": 1223865,
+              "outcome": "declined",
+              "reason": "not-applicable",
+              "route": "dl-online"
+            },
+            {
+              "detail": "residual Unsat only, source decision unavailable",
+              "elapsed_ns": 524523,
+              "outcome": "probe",
+              "route": "bv2nat-blast"
+            },
+            {
+              "detail": "fragment {int}",
+              "elapsed_ns": 4326,
+              "outcome": "probe",
+              "route": "probe"
+            },
+            {
+              "detail": "normalized to k\u00b7m = c, but no asserted bound puts a factor of m outside the divisors of c/k",
+              "elapsed_ns": 8543,
+              "kind": "incomplete",
+              "outcome": "declined",
+              "reason": "incomplete",
+              "route": "cas-int-units"
+            },
+            {
+              "detail": "residual Sat only, source decision unavailable",
+              "elapsed_ns": 19220,
+              "outcome": "probe",
+              "route": "int-box-eval"
+            },
+            {
+              "detail": "fragment {int}",
+              "elapsed_ns": 2903,
+              "outcome": "probe",
+              "route": "probe"
+            },
+            {
+              "detail": "normalized to k\u00b7m = c, but no asserted bound puts a factor of m outside the divisors of c/k",
+              "elapsed_ns": 4267,
+              "kind": "incomplete",
+              "outcome": "declined",
+              "reason": "incomplete",
+              "route": "cas-int-units"
+            },
+            {
+              "detail": "residual Sat only, source decision unavailable",
+              "elapsed_ns": 19665,
+              "outcome": "probe",
+              "route": "int-box-eval"
+            },
+            {
+              "detail": "fragment {int}",
+              "elapsed_ns": 32939,
+              "outcome": "probe",
+              "route": "probe"
+            },
+            {
+              "detail": "normalized to k\u00b7m = c, but no asserted bound puts a factor of m outside the divisors of c/k",
+              "elapsed_ns": 8569,
+              "kind": "incomplete",
+              "outcome": "declined",
+              "reason": "incomplete",
+              "route": "cas-int-units"
+            },
+            {
+              "elapsed_ns": 403534,
+              "outcome": "declined",
+              "reason": "not-applicable",
+              "route": "dl-online"
+            },
+            {
+              "detail": "residual Sat only, source decision unavailable",
+              "elapsed_ns": 184857,
+              "outcome": "probe",
+              "route": "qf-bv"
+            },
+            {
+              "detail": "fragment {int}",
+              "elapsed_ns": 11167,
+              "outcome": "probe",
+              "route": "probe"
+            },
+            {
+              "detail": "normalized to k\u00b7m = c, but no asserted bound puts a factor of m outside the divisors of c/k",
+              "elapsed_ns": 9259,
+              "kind": "incomplete",
+              "outcome": "declined",
+              "reason": "incomplete",
+              "route": "cas-int-units"
+            },
+            {
+              "detail": "residual Unsat only, source decision unavailable",
+              "elapsed_ns": 11510,
+              "outcome": "probe",
+              "route": "int-box-eval"
+            },
+            {
+              "detail": "bounded-string unsat is an encoding-bound artifact: the                                  recorded length facts force a length past the bound                                  (P2.7 A.2 bite detector)",
+              "elapsed_ns": 1715,
+              "kind": "incomplete",
+              "outcome": "declined",
+              "reason": "incomplete",
+              "route": "fd:string-gate"
+            },
+            {
+              "elapsed_ns": 86840,
+              "outcome": "decided",
+              "route": "fd:length-lia",
+              "verdict": "sat"
+            }
+          ],
+          "features": "Int|BvOrFloat",
+          "partial": false,
+          "schema_version": 3
+        },
+        "verdict": "sat"
+      },
+      {
+        "attribution": false,
+        "block": 0,
+        "decider_verdict": null,
+        "flat_model_replay": "unavailable",
+        "index": 3,
+        "path": "/tmp/axe-extra-route-controls/length-lia.smt2",
+        "reason": null,
+        "replay_ns": null,
+        "sha256": "e690d9dae590f2c0c51889c6a04c946409f457a42c44cbd5621091d7b0757caf",
+        "solve_ns": 1102731,
+        "source_word_replay": "unavailable",
+        "source_word_replay_ns": 1174,
+        "timeout_ms": 3000,
+        "trace": null,
+        "verdict": "sat"
+      }
+    ],
+    "sha256": "e690d9dae590f2c0c51889c6a04c946409f457a42c44cbd5621091d7b0757caf",
+    "source": "(set-logic QF_SLIA)\n(declare-const x String)\n(assert (= (str.len x) 20))\n(check-sat)\n"
+  },
+  {
+    "binary_sha256": "22e1b3ce386bfe1d2297ca42d0e264f4e0d7527f5e41532530a0e43173bc8f65",
+    "category": "unsat-unchecked",
+    "path": "online-string.smt2",
+    "revision": "3506dc2e3ea6366f5ac5bba2445181c4afbd7500",
+    "rows": [
+      {
+        "attribution": false,
+        "block": 0,
+        "decider_verdict": null,
+        "flat_model_replay": "unavailable",
+        "index": 0,
+        "path": "/tmp/axe-extra-route-controls/online-string.smt2",
+        "reason": null,
+        "replay_ns": null,
+        "sha256": "2b7b281edddec46f669c74a90d28bc99534b034887a4e49938901f687bd7580b",
+        "solve_ns": 624235,
+        "source_word_replay": null,
+        "source_word_replay_ns": null,
+        "timeout_ms": 3000,
+        "trace": null,
+        "verdict": "unsat"
+      },
+      {
+        "attribution": true,
+        "block": 0,
+        "decider_verdict": "unsat",
+        "flat_model_replay": "unavailable",
+        "index": 1,
+        "path": "/tmp/axe-extra-route-controls/online-string.smt2",
+        "reason": null,
+        "replay_ns": null,
+        "sha256": "2b7b281edddec46f669c74a90d28bc99534b034887a4e49938901f687bd7580b",
+        "solve_ns": 177330,
+        "source_word_replay": null,
+        "source_word_replay_ns": null,
+        "timeout_ms": 3000,
+        "trace": {
+          "attempts": [
+            {
+              "detail": "string_bound=12",
+              "elapsed_ns": 85811,
+              "outcome": "probe",
+              "route": "fd:parse"
+            },
+            {
+              "elapsed_ns": 89719,
+              "outcome": "decided",
+              "route": "fd:source-string",
+              "verdict": "unsat"
+            }
+          ],
+          "partial": false,
+          "schema_version": 3
+        },
+        "verdict": "unsat"
+      },
+      {
+        "attribution": true,
+        "block": 0,
+        "decider_verdict": "unsat",
+        "flat_model_replay": "unavailable",
+        "index": 2,
+        "path": "/tmp/axe-extra-route-controls/online-string.smt2",
+        "reason": null,
+        "replay_ns": null,
+        "sha256": "2b7b281edddec46f669c74a90d28bc99534b034887a4e49938901f687bd7580b",
+        "solve_ns": 168044,
+        "source_word_replay": null,
+        "source_word_replay_ns": null,
+        "timeout_ms": 3000,
+        "trace": {
+          "attempts": [
+            {
+              "detail": "string_bound=12",
+              "elapsed_ns": 82570,
+              "outcome": "probe",
+              "route": "fd:parse"
+            },
+            {
+              "elapsed_ns": 85113,
+              "outcome": "decided",
+              "route": "fd:source-string",
+              "verdict": "unsat"
+            }
+          ],
+          "partial": false,
+          "schema_version": 3
+        },
+        "verdict": "unsat"
+      },
+      {
+        "attribution": false,
+        "block": 0,
+        "decider_verdict": null,
+        "flat_model_replay": "unavailable",
+        "index": 3,
+        "path": "/tmp/axe-extra-route-controls/online-string.smt2",
+        "reason": null,
+        "replay_ns": null,
+        "sha256": "2b7b281edddec46f669c74a90d28bc99534b034887a4e49938901f687bd7580b",
+        "solve_ns": 166818,
+        "source_word_replay": null,
+        "source_word_replay_ns": null,
+        "timeout_ms": 3000,
+        "trace": null,
+        "verdict": "unsat"
+      }
+    ],
+    "sha256": "2b7b281edddec46f669c74a90d28bc99534b034887a4e49938901f687bd7580b",
+    "source": "(set-logic QF_S)\n(declare-const x String)\n(declare-const y String)\n(assert (or (= x (str.++ y \"aa\")) (= x (str.++ y \"bb\"))))\n(assert (= x (str.++ y \"cc\")))\n(check-sat)"
+  },
+  {
+    "binary_sha256": "22e1b3ce386bfe1d2297ca42d0e264f4e0d7527f5e41532530a0e43173bc8f65",
+    "category": "unsat-unchecked",
+    "path": "source-fp-prefix.smt2",
+    "revision": "3506dc2e3ea6366f5ac5bba2445181c4afbd7500",
+    "rows": [
+      {
+        "attribution": false,
+        "block": 0,
+        "decider_verdict": null,
+        "flat_model_replay": "unavailable",
+        "index": 0,
+        "path": "/tmp/axe-extra-route-controls/source-fp-prefix.smt2",
+        "reason": null,
+        "replay_ns": null,
+        "sha256": "e1bf51ff15bfe6ebb39238ca8a809360002d1413752626fc9459554ffdd1ee85",
+        "solve_ns": 219474,
+        "source_word_replay": null,
+        "source_word_replay_ns": null,
+        "timeout_ms": 3000,
+        "trace": null,
+        "verdict": "unsat"
+      },
+      {
+        "attribution": true,
+        "block": 0,
+        "decider_verdict": "unsat",
+        "flat_model_replay": "unavailable",
+        "index": 1,
+        "path": "/tmp/axe-extra-route-controls/source-fp-prefix.smt2",
+        "reason": null,
+        "replay_ns": null,
+        "sha256": "e1bf51ff15bfe6ebb39238ca8a809360002d1413752626fc9459554ffdd1ee85",
+        "solve_ns": 87474,
+        "source_word_replay": null,
+        "source_word_replay_ns": null,
+        "timeout_ms": 3000,
+        "trace": {
+          "attempts": [
+            {
+              "detail": "string_bound=12",
+              "elapsed_ns": 82350,
+              "outcome": "probe",
+              "route": "fd:parse"
+            },
+            {
+              "elapsed_ns": 2000,
+              "outcome": "decided",
+              "route": "fd:source-fp-prefix",
+              "verdict": "unsat"
+            }
+          ],
+          "partial": false,
+          "schema_version": 3
+        },
+        "verdict": "unsat"
+      },
+      {
+        "attribution": true,
+        "block": 0,
+        "decider_verdict": "unsat",
+        "flat_model_replay": "unavailable",
+        "index": 2,
+        "path": "/tmp/axe-extra-route-controls/source-fp-prefix.smt2",
+        "reason": null,
+        "replay_ns": null,
+        "sha256": "e1bf51ff15bfe6ebb39238ca8a809360002d1413752626fc9459554ffdd1ee85",
+        "solve_ns": 73305,
+        "source_word_replay": null,
+        "source_word_replay_ns": null,
+        "timeout_ms": 3000,
+        "trace": {
+          "attempts": [
+            {
+              "detail": "string_bound=12",
+              "elapsed_ns": 72916,
+              "outcome": "probe",
+              "route": "fd:parse"
+            },
+            {
+              "elapsed_ns": 86,
+              "outcome": "decided",
+              "route": "fd:source-fp-prefix",
+              "verdict": "unsat"
+            }
+          ],
+          "partial": false,
+          "schema_version": 3
+        },
+        "verdict": "unsat"
+      },
+      {
+        "attribution": false,
+        "block": 0,
+        "decider_verdict": null,
+        "flat_model_replay": "unavailable",
+        "index": 3,
+        "path": "/tmp/axe-extra-route-controls/source-fp-prefix.smt2",
+        "reason": null,
+        "replay_ns": null,
+        "sha256": "e1bf51ff15bfe6ebb39238ca8a809360002d1413752626fc9459554ffdd1ee85",
+        "solve_ns": 77327,
+        "source_word_replay": null,
+        "source_word_replay_ns": null,
+        "timeout_ms": 3000,
+        "trace": null,
+        "verdict": "unsat"
+      }
+    ],
+    "sha256": "e1bf51ff15bfe6ebb39238ca8a809360002d1413752626fc9459554ffdd1ee85",
+    "source": "\n(set-info :status unsat)\n(set-logic QF_FP)\n(declare-fun p () Float32)\n(declare-fun d () Float32)\n(assert (not (fp.isNaN p)))\n(assert (not (fp.lt p (_ +zero 8 24))))\n(assert (not (fp.isNaN d)))\n(assert (not (fp.lt d (_ +zero 8 24))))\n(assert (let ((s (fp.add RNE p d)))\n  (not (and (not (fp.isNaN s))\n            (not (fp.isNaN p))\n            (not (fp.lt s p))))))\n(check-sat)\n"
+  }
+]

@@ -325,6 +325,8 @@ The online LIA audit preserves all 109 checked UNSAT records. The singleton-pref
 
 Quantified e-matching clock exits now report a typed timeout. The final ground check retains its cause alongside the loop stop, and the outer timeout keeps the refuter detail when the shared clock expires. Both focused controls pass.
 
+The 221-input repeat preserves all verdict and replay fields and confirms distinct interleaved and final ground-check timeouts in six traced trials. The singleton-prefix census observes 30 of 45 registered labels, and three more appear in focused SMT-LIB controls.
+
 **Rules-as-code (`WIP`, rules-as-code, 2026-11-09).** 18 U.S.C. § 1030 is lifted
 from GovInfo (`scripts/uscode_lift.py`: 104 provisions, 49 resolved reference
 targets) and compiled through the provision-keyed rule IR (`scripts/rules_ir.py`:
