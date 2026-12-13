@@ -2,7 +2,7 @@
 
 <!-- plan-section: lane-status -->
 
-Arithmetic fallback reuses the admitted Boolean skeleton. The phase control requires one build and one fallback solve. All 55 arithmetic DPLL tests pass; release peak RSS and verdict comparison are pending.
+Arithmetic fallback reuses the admitted Boolean skeleton. The phase control requires one build and one fallback solve. All 55 arithmetic DPLL tests pass. The 221-input release sweep preserves verdicts. Widened large LIA peak RSS rises from about 60 to 73–74 MiB. Exact-revision Wasm Node and Chromium runtime checks and the Chromium playground pass.
 
 Widening arithmetic admission for the large LIA regression leaves all 16 paired trials unknown. The oversized-arithmetic trace now preserves the bounded probe outcome alongside the initial admission refusal.
 

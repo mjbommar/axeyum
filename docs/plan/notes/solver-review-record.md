@@ -3994,3 +3994,25 @@ control counts one build and one fallback solve. All 55 arithmetic
 DPLL unit tests passed. Retaining the skeleton during the online
 probe can raise its peak memory; a paired release measurement
 remains open.
+
+The [skeleton reuse release sweep](../../../bench-results/solver-review-c/joint/small-array-source-replay/arith-reuse-release-pairs.jsonl.gz)
+at `725bf3932` retains all 221 ordinary classifications. The
+[paired comparison](../../../bench-results/solver-review-c/joint/small-array-source-replay/arith-reuse-release-paired-delta.json)
+records 756 joint decisions with zero disagreements. Over-budget
+trials went from 14 to 16, with zero late decisions in either run.
+The median observed untraced decision delta was −72 ns. The sweep
+establishes neither a latency gain nor route credit.
+
+The [widened arithmetic repeat](../../../bench-results/solver-review-c/joint/small-array-source-replay/arith-reuse-widened-abba.jsonl.gz)
+compares `eb67ee71d` and `725bf3932` with the same admission setting
+in before/after/after/before order. The large LIA case stays unknown
+in all 16 trials. Peak RSS moves from 61,020–61,412 KiB to
+75,016–75,952 KiB per process. The one-build result therefore
+comes with higher measured peak memory on this workload. This is
+a single-case measurement with a widened experimental envelope.
+
+The [Wasm receipt](../../../bench-results/solver-review-c/joint/small-array-source-replay/arith-reuse-wasm-runtime.json)
+binds the exact `725bf3932` stable debug build and runtime outputs.
+Node and Chromium Headless each passed 30,408 runtime checks, and
+Chromium passed 430 playground checks against a local bundle. Node
+and browser bindings produced the same Wasm payload digest.

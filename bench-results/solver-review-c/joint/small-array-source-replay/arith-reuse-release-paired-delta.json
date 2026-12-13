@@ -1,0 +1,713 @@
+{
+  "archive_sha256": [
+    "df07c9f36cb3b2e706b8accd39afa6ee6f9662b61978c2b1ff81f450d8a2b4d4",
+    "6f27b52ae53d723c2129f5269e440387798d672c28d038e3edc7a919756cc5aa"
+  ],
+  "binary_sha256": [
+    "c8d3dc89f6c6a2f6b8c93052a94e229d7b854fa7bc1f688f20c521c102a27c04",
+    "00f8f46b0bc8eb0d0125615a2f103ce45abb4cf8b653c1458cbd95b50ddbf6fe"
+  ],
+  "changes": [],
+  "deadline_cases": [
+    {
+      "after_solve_ns": [
+        3007753994,
+        3008151041,
+        3011752446,
+        3006808465
+      ],
+      "before_solve_ns": [
+        3015935268,
+        3010215718,
+        3009181269,
+        3007707715
+      ],
+      "budget_ns": [
+        3000000000,
+        3000000000,
+        3000000000,
+        3000000000
+      ],
+      "path": "corpus/regression/cvc5/qf_lia/cvc5__cli__regress3__arith_prp-13-24.smt2",
+      "sha256": "fe196d5b926907f6222379027ded7d85b4be41f8edfc89854ccfdd70ecca846c"
+    },
+    {
+      "after_solve_ns": [
+        3000620860,
+        3001841339,
+        3000294331,
+        3000219982
+      ],
+      "before_solve_ns": [
+        3000462466,
+        3000390568,
+        3000225645,
+        3000170040
+      ],
+      "budget_ns": [
+        3000000000,
+        3000000000,
+        3000000000,
+        3000000000
+      ],
+      "path": "corpus/regression/uflia_induction/guarded_product_factorial_bound.smt2",
+      "sha256": "4ec7c668f6fb0f9a4fcd8d7fc959ca2b5c263c8b6f4544f559861557c7d3b805"
+    },
+    {
+      "after_solve_ns": [
+        3000855967,
+        3000814643,
+        3001209744,
+        3000989604
+      ],
+      "before_solve_ns": [
+        3001243252,
+        3000775753,
+        3001038819,
+        3000688120
+      ],
+      "budget_ns": [
+        3000000000,
+        3000000000,
+        3000000000,
+        3000000000
+      ],
+      "path": "corpus/regression/uflia_induction/guarded_sum_gauss.smt2",
+      "sha256": "efd3806b55e4a255b5ad7419d0ab56ee7d29e33ec6e9aa6249cb97cd707e1910"
+    },
+    {
+      "after_solve_ns": [
+        3001372201,
+        3001134690,
+        3000796499,
+        3000726922
+      ],
+      "before_solve_ns": [
+        3001109911,
+        3000837252,
+        2809411911,
+        2775627478
+      ],
+      "budget_ns": [
+        3000000000,
+        3000000000,
+        3000000000,
+        3000000000
+      ],
+      "path": "corpus/regression/uflia_induction/unguarded_recurrence_nonneg.smt2",
+      "sha256": "8d4c74bf7eb430556d7e388cab91ea8c8d1ce94c57eb342b4fed78181c8592e6"
+    }
+  ],
+  "families": {
+    "qf_abv": {
+      "disagreements": 0,
+      "joint_decisions": 84,
+      "late_decisions": [
+        0,
+        0
+      ],
+      "matching_untraced_decisions": 42,
+      "matching_untraced_delta_ns": {
+        "maximum": 193484733,
+        "median": -22972.5,
+        "minimum": -25488490
+      },
+      "max_overshoot_ns": [
+        0,
+        0
+      ],
+      "over_budget": [
+        0,
+        0
+      ],
+      "par2_mean_ns": [
+        851005597.875,
+        856370508.8645834
+      ],
+      "trials": 96,
+      "verdict_counts": [
+        {
+          "error": 12,
+          "sat": 40,
+          "unsat": 44
+        },
+        {
+          "error": 12,
+          "sat": 40,
+          "unsat": 44
+        }
+      ]
+    },
+    "qf_bv": {
+      "disagreements": 0,
+      "joint_decisions": 200,
+      "late_decisions": [
+        0,
+        0
+      ],
+      "matching_untraced_decisions": 100,
+      "matching_untraced_delta_ns": {
+        "maximum": 781251,
+        "median": -234.0,
+        "minimum": -4361078
+      },
+      "max_overshoot_ns": [
+        0,
+        0
+      ],
+      "over_budget": [
+        0,
+        0
+      ],
+      "par2_mean_ns": [
+        584935.855,
+        498752.425
+      ],
+      "trials": 200,
+      "verdict_counts": [
+        {
+          "sat": 28,
+          "unsat": 172
+        },
+        {
+          "sat": 28,
+          "unsat": 172
+        }
+      ]
+    },
+    "qf_dt": {
+      "disagreements": 0,
+      "joint_decisions": 8,
+      "late_decisions": [
+        0,
+        0
+      ],
+      "matching_untraced_decisions": 4,
+      "matching_untraced_delta_ns": {
+        "maximum": 64875,
+        "median": -75205.5,
+        "minimum": -293981
+      },
+      "max_overshoot_ns": [
+        0,
+        0
+      ],
+      "over_budget": [
+        0,
+        0
+      ],
+      "par2_mean_ns": [
+        285093.75,
+        192666.0
+      ],
+      "trials": 8,
+      "verdict_counts": [
+        {
+          "sat": 4,
+          "unsat": 4
+        },
+        {
+          "sat": 4,
+          "unsat": 4
+        }
+      ]
+    },
+    "qf_fp": {
+      "disagreements": 0,
+      "joint_decisions": 28,
+      "late_decisions": [
+        0,
+        0
+      ],
+      "matching_untraced_decisions": 14,
+      "matching_untraced_delta_ns": {
+        "maximum": 4194711,
+        "median": -264910.5,
+        "minimum": -15682973
+      },
+      "max_overshoot_ns": [
+        0,
+        0
+      ],
+      "over_budget": [
+        0,
+        0
+      ],
+      "par2_mean_ns": [
+        16890153.17857143,
+        16106166.464285715
+      ],
+      "trials": 28,
+      "verdict_counts": [
+        {
+          "sat": 16,
+          "unsat": 12
+        },
+        {
+          "sat": 16,
+          "unsat": 12
+        }
+      ]
+    },
+    "qf_lia": {
+      "disagreements": 0,
+      "joint_decisions": 56,
+      "late_decisions": [
+        0,
+        0
+      ],
+      "matching_untraced_decisions": 28,
+      "matching_untraced_delta_ns": {
+        "maximum": 31360326,
+        "median": 3453.5,
+        "minimum": -72246414
+      },
+      "max_overshoot_ns": [
+        15935268,
+        11752446
+      ],
+      "over_budget": [
+        4,
+        4
+      ],
+      "par2_mean_ns": [
+        456363957.85,
+        455762216.93333334
+      ],
+      "trials": 60,
+      "verdict_counts": [
+        {
+          "sat": 32,
+          "unknown": 4,
+          "unsat": 24
+        },
+        {
+          "sat": 32,
+          "unknown": 4,
+          "unsat": 24
+        }
+      ]
+    },
+    "qf_lra": {
+      "disagreements": 0,
+      "joint_decisions": 40,
+      "late_decisions": [
+        0,
+        0
+      ],
+      "matching_untraced_decisions": 20,
+      "matching_untraced_delta_ns": {
+        "maximum": 245038,
+        "median": -24040.0,
+        "minimum": -607401
+      },
+      "max_overshoot_ns": [
+        0,
+        0
+      ],
+      "over_budget": [
+        0,
+        0
+      ],
+      "par2_mean_ns": [
+        309497.1,
+        230255.65
+      ],
+      "trials": 40,
+      "verdict_counts": [
+        {
+          "sat": 20,
+          "unsat": 20
+        },
+        {
+          "sat": 20,
+          "unsat": 20
+        }
+      ]
+    },
+    "qf_nia": {
+      "disagreements": 0,
+      "joint_decisions": 12,
+      "late_decisions": [
+        0,
+        0
+      ],
+      "matching_untraced_decisions": 6,
+      "matching_untraced_delta_ns": {
+        "maximum": 673507,
+        "median": 264031.5,
+        "minimum": -62070
+      },
+      "max_overshoot_ns": [
+        0,
+        0
+      ],
+      "over_budget": [
+        0,
+        0
+      ],
+      "par2_mean_ns": [
+        189943.58333333334,
+        381981.5
+      ],
+      "trials": 12,
+      "verdict_counts": [
+        {
+          "sat": 4,
+          "unsat": 8
+        },
+        {
+          "sat": 4,
+          "unsat": 8
+        }
+      ]
+    },
+    "qf_nra": {
+      "disagreements": 0,
+      "joint_decisions": 8,
+      "late_decisions": [
+        0,
+        0
+      ],
+      "matching_untraced_decisions": 4,
+      "matching_untraced_delta_ns": {
+        "maximum": 2021036,
+        "median": 350281.5,
+        "minimum": -694293
+      },
+      "max_overshoot_ns": [
+        0,
+        0
+      ],
+      "over_budget": [
+        0,
+        0
+      ],
+      "par2_mean_ns": [
+        615775.5,
+        1031175.375
+      ],
+      "trials": 8,
+      "verdict_counts": [
+        {
+          "sat": 4,
+          "unsat": 4
+        },
+        {
+          "sat": 4,
+          "unsat": 4
+        }
+      ]
+    },
+    "qf_s": {
+      "disagreements": 0,
+      "joint_decisions": 68,
+      "late_decisions": [
+        0,
+        0
+      ],
+      "matching_untraced_decisions": 34,
+      "matching_untraced_delta_ns": {
+        "maximum": 20168291,
+        "median": 38925.0,
+        "minimum": -170179797
+      },
+      "max_overshoot_ns": [
+        0,
+        0
+      ],
+      "over_budget": [
+        0,
+        0
+      ],
+      "par2_mean_ns": [
+        964098321.3875,
+        962653526.0875
+      ],
+      "trials": 80,
+      "verdict_counts": [
+        {
+          "error": 4,
+          "sat": 48,
+          "unknown": 8,
+          "unsat": 20
+        },
+        {
+          "error": 4,
+          "sat": 48,
+          "unknown": 8,
+          "unsat": 20
+        }
+      ]
+    },
+    "qf_slia": {
+      "disagreements": 0,
+      "joint_decisions": 128,
+      "late_decisions": [
+        0,
+        0
+      ],
+      "matching_untraced_decisions": 64,
+      "matching_untraced_delta_ns": {
+        "maximum": 34713679,
+        "median": 17189.5,
+        "minimum": -58397920
+      },
+      "max_overshoot_ns": [
+        0,
+        0
+      ],
+      "over_budget": [
+        0,
+        0
+      ],
+      "par2_mean_ns": [
+        692677814.2916666,
+        692446033.4722222
+      ],
+      "trials": 144,
+      "verdict_counts": [
+        {
+          "sat": 76,
+          "unknown": 16,
+          "unsat": 52
+        },
+        {
+          "sat": 76,
+          "unknown": 16,
+          "unsat": 52
+        }
+      ]
+    },
+    "qf_uf": {
+      "disagreements": 0,
+      "joint_decisions": 32,
+      "late_decisions": [
+        0,
+        0
+      ],
+      "matching_untraced_decisions": 16,
+      "matching_untraced_delta_ns": {
+        "maximum": 570361,
+        "median": 12222.5,
+        "minimum": -919491
+      },
+      "max_overshoot_ns": [
+        0,
+        0
+      ],
+      "over_budget": [
+        0,
+        0
+      ],
+      "par2_mean_ns": [
+        526512.09375,
+        432101.5625
+      ],
+      "trials": 32,
+      "verdict_counts": [
+        {
+          "sat": 8,
+          "unsat": 24
+        },
+        {
+          "sat": 8,
+          "unsat": 24
+        }
+      ]
+    },
+    "qf_uflia": {
+      "disagreements": 0,
+      "joint_decisions": 8,
+      "late_decisions": [
+        0,
+        0
+      ],
+      "matching_untraced_decisions": 4,
+      "matching_untraced_delta_ns": {
+        "maximum": 910030,
+        "median": 412283.5,
+        "minimum": -252403
+      },
+      "max_overshoot_ns": [
+        0,
+        0
+      ],
+      "over_budget": [
+        0,
+        0
+      ],
+      "par2_mean_ns": [
+        405868.25,
+        617539.75
+      ],
+      "trials": 8,
+      "verdict_counts": [
+        {
+          "sat": 4,
+          "unsat": 4
+        },
+        {
+          "sat": 4,
+          "unsat": 4
+        }
+      ]
+    },
+    "seq": {
+      "disagreements": 0,
+      "joint_decisions": 64,
+      "late_decisions": [
+        0,
+        0
+      ],
+      "matching_untraced_decisions": 32,
+      "matching_untraced_delta_ns": {
+        "maximum": 597301,
+        "median": -146169.0,
+        "minimum": -21245019
+      },
+      "max_overshoot_ns": [
+        0,
+        0
+      ],
+      "over_budget": [
+        0,
+        0
+      ],
+      "par2_mean_ns": [
+        2801117751.633333,
+        2800588673.641667
+      ],
+      "trials": 120,
+      "verdict_counts": [
+        {
+          "error": 44,
+          "sat": 28,
+          "unknown": 12,
+          "unsat": 36
+        },
+        {
+          "error": 44,
+          "sat": 28,
+          "unknown": 12,
+          "unsat": 36
+        }
+      ]
+    },
+    "uflia_induction": {
+      "disagreements": 0,
+      "joint_decisions": 20,
+      "late_decisions": [
+        0,
+        0
+      ],
+      "matching_untraced_decisions": 10,
+      "matching_untraced_delta_ns": {
+        "maximum": 93203744,
+        "median": 300022.0,
+        "minimum": -71699014
+      },
+      "max_overshoot_ns": [
+        1243252,
+        1841339
+      ],
+      "over_budget": [
+        10,
+        12
+      ],
+      "par2_mean_ns": [
+        3744352337.3541665,
+        3749688343.8333335
+      ],
+      "trials": 48,
+      "verdict_counts": [
+        {
+          "sat": 4,
+          "unknown": 28,
+          "unsat": 16
+        },
+        {
+          "sat": 4,
+          "unknown": 28,
+          "unsat": 16
+        }
+      ]
+    }
+  },
+  "measured_latency_is_causal": false,
+  "par2_policy": "Two times the configured budget for an undecided or late trial.",
+  "replay_failures": [],
+  "revisions": [
+    "1b42da42b0cc7c3a8dbdd243628f440d1a7da8ac",
+    "725bf3932977d222e903fc1438f4bfe1ab4feb06"
+  ],
+  "subjects": 221,
+  "total": {
+    "disagreements": 0,
+    "joint_decisions": 756,
+    "late_decisions": [
+      0,
+      0
+    ],
+    "matching_untraced_decisions": 378,
+    "matching_untraced_delta_ns": {
+      "maximum": 193484733,
+      "median": -72.0,
+      "minimum": -170179797
+    },
+    "max_overshoot_ns": [
+      15935268,
+      11752446
+    ],
+    "over_budget": [
+      14,
+      16
+    ],
+    "par2_mean_ns": [
+      907745204.95362,
+      908292499.5067873
+    ],
+    "trials": 884,
+    "verdict_counts": [
+      {
+        "error": 60,
+        "sat": 316,
+        "unknown": 68,
+        "unsat": 440
+      },
+      {
+        "error": 60,
+        "sat": 316,
+        "unknown": 68,
+        "unsat": 440
+      }
+    ]
+  },
+  "transitions": [
+    {
+      "after": "error",
+      "before": "error",
+      "subjects": 15
+    },
+    {
+      "after": "sat-flat-passed",
+      "before": "sat-flat-passed",
+      "subjects": 72
+    },
+    {
+      "after": "sat-source-word-passed",
+      "before": "sat-source-word-passed",
+      "subjects": 7
+    },
+    {
+      "after": "unknown",
+      "before": "unknown",
+      "subjects": 17
+    },
+    {
+      "after": "unsat-unchecked",
+      "before": "unsat-unchecked",
+      "subjects": 110
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "browser": "Google Chrome for Testing 153.0.8010.12",
+  "browser_origin": "localhost",
+  "browser_results": [
+    {
+      "checks": 30408,
+      "status": "passed",
+      "suite": "runtime"
+    },
+    {
+      "checks": 430,
+      "status": "passed",
+      "suite": "playground"
+    }
+  ],
+  "build": [
+    "cargo",
+    "+stable",
+    "build",
+    "--locked",
+    "-p",
+    "axeyum-wasm",
+    "--target",
+    "wasm32-unknown-unknown"
+  ],
+  "native_tests": {
+    "exit": 0,
+    "result": "test result: ok. 353 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.57s"
+  },
+  "node": "v24.22.1",
+  "node_checks": 30408,
+  "node_glue_sha256": "97331c0125f162c790903a9a968575661b35f83ada6255a2e147efd9f2be0c13",
+  "profile": "debug",
+  "revision": "725bf3932977d222e903fc1438f4bfe1ab4feb06",
+  "rustc": "rustc 1.97.1 (8bab26f4f 2026-07-14)",
+  "target": "wasm32-unknown-unknown",
+  "wasm_bindgen": "wasm-bindgen 0.2.123",
+  "wasm_sha256": "844835f0229bf25ee1f38228d547fdb15ad2302b05eaae54ebfe8039bc27a8f7",
+  "web_glue_sha256": "2ebaf574de502117fb69183b3db47faea5f093f6e679bb1848dc93db8707f999"
+}
