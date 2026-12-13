@@ -638,3 +638,24 @@ The 101 pinned UNSAT replays retained their proof kinds and trust
 flags. The 221-input solve sweep matched all verdict and replay
 dispositions. The comparison covers the measured distributivity
 shape and leaves the default eager versus lazy routing policy intact.
+
+## Linear arithmetic admission and legacy fallback
+
+| Field | Review at `1ca7c3be1` |
+|---|---|
+| Identity | `axeyum-solver/src/dpll_lia.rs` exposes `check_with_arith_dpll` and the LIA alias. The automatic arithmetic ladder, mixed array/BV handling and string arithmetic use this path. The separate certificate entry builds with certificate mode enabled. |
+| Contract | The lazy Boolean skeleton admits linear integer, real and combined arithmetic. The online probe targets integer atoms. Unsupported operations and potentially zero divisors require an explicit semantic encoding. Nonlinear integer products skip the online probe. |
+| Representation | The preflight builds a typed Boolean abstraction, prop variables, source assertion mappings and initial bound lemmas. The online probe builds its own Boolean encoding for native CDCL(T). The legacy fallback currently builds the preflight representation again. Its SAT rounds retain exact theory lemmas and use simplex-based arithmetic checks. |
+| Control flow | The admission boundary compares arithmetic atom and CNF variable counts. Oversized non-difference-logic cases keep a bounded online probe. Other admitted cases give the online probe a fraction of the remaining deadline and give the legacy path the remaining time after that probe. A deadline exhausted in preflight exits before search. |
+| Evidence | The online SAT path reconstructs its integer and Boolean values and replays the source assertions. The legacy builder records the propositional skeleton and theory lemmas for the certification path. The ordinary verdict path and subsequent source certificate report have distinct costs. |
+| Tests and measurements | All 53 arithmetic DPLL unit tests passed, including an expired-admission control and an untimed refutation on the same input. The [221-input repeat](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-arith-admission-pairs.jsonl.gz) preserved every trial's verdict and replay fields. |
+| Decision | Keep the shared deadline. Inspect the online encoder's setup clock and preflight construction reuse separately. Preserve source replay, boundary selection and certificate-mode semantics when changing either. |
+
+The [paired analysis](../../../bench-results/solver-review-c/joint/small-array-source-replay/arith-admission-paired-delta.json.gz)
+matches 884 trial slots at `bdff00d8b` and `1ca7c3be1`. It finds
+752 joint decisions, zero disagreements and zero late decisions.
+On `arith_prp-13-24`, overshoot dropped from 33.89–44.55 ms to
+10.97–12.35 ms over four trials. The total over-budget count moved
+from 12 to 13. The extra trial was an untraced
+`unguarded_recurrence_nonneg` run at 3.001 s. The four-worker timing
+isolates neither host contention nor whole-corpus causal speedup.

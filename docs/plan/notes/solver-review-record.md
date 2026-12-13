@@ -3224,3 +3224,24 @@ at `bdff00d8b` observes 109 source-replayed UNSAT, 79 replayed SAT,
 absent, raising the absent count to 90 among UNSAT cases. The 19 returned
 exports, eight reports with an uncertified trust step, and zero human
 preferences are unchanged.
+
+### Compare matched verdicts and deadlines by family
+
+The [paired comparator](../../../scripts/solver-review-paired-delta.py)
+checks source digests, trial schedules and run controls before comparing
+verdict and replay fields. It keeps the per-family verdict counts,
+joint decisions, overshoot, observed untraced latency deltas and PAR-2.
+Undecided and late trials receive twice the configured solve budget.
+An altered input digest, trial timeout or population fails validation.
+
+The [singleton-read comparison](../../../bench-results/solver-review-c/joint/small-array-source-replay/singleton-read-paired-delta.json.gz)
+covers 221 subjects and 884 trial slots. PAR-2 averaged 0.964 s before
+and 0.936 s after under the same controls. One previously errored source
+now decides in four trials. The 748 joint decisions agree and no replay
+failure was recorded. Both runs have 12 trials over budget.
+
+The [arithmetic admission replay](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-arith-admission-unsat.jsonl.gz)
+at `1ca7c3be1` verified all 109 retained and fresh refutations and
+rejected every changed query. The same-revision join preserved all 221
+source classifications, proof export states and trust fields from the
+singleton-read baseline.

@@ -10,6 +10,8 @@ A checked modular distributivity identity resolves the three original multiplica
 
 Linear-arithmetic admission, the online probe and legacy search now share one caller deadline. An expired admission returns a structured timeout before search, and the same query decides without a time limit. All 53 arithmetic DPLL unit tests pass.
 
+The 221-input admission replay run preserves all 884 paired verdict and model replay fields. The largest arithmetic overshoot falls from 44.55 to 12.35 ms. Total over-budget trials increase from 12 to 13.
+
 <!-- plan-section: landed-changes -->
 | 2026-12-12 | Nested array scaling | Measure insertion and typed admission through depth 16,384 and verify the shared solver feature scan. |
 | 2026-12-12 | Nested array sort admission | Cache component validity and reject malformed nested IDs through declarations and UF signatures. |

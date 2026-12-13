@@ -30,6 +30,8 @@ The self-update feedback join records Alethe export availability separately for 
 
 The singleton-read audit verifies 109 UNSAT refutations with 19 Alethe exports, 90 absent exports, eight reports with an uncertified trust step and zero preferences. All 108 prior replay and export results match.
 
+The paired sweep comparator validates matched sources and schedules and records by-family verdict, replay, deadline and PAR-2 metrics. Corrupted digest, budget and population controls fail.
+
 <!-- plan-section: landed-changes -->
 | 2026-12-13 | Source-only proof availability | Preserve verified source evidence and report absence through the Alethe API. |
 | 2026-12-13 | Nested suffix source evidence | Check the source premises and reject incompatible or missing lengths. |
