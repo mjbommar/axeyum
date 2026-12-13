@@ -1431,3 +1431,10 @@ lifting must bound the potentially exponential pattern count
 and check each witness against the original sorts and formulas.
 Use the two-point domains and both multiplier controls to distinguish
 over-allocation, under-allocation and a confirmed source decision.
+
+The interim admission guard declines cardinalities outside a direct binary
+comparison with a nonnegative integer literal. Both multiplier scripts now
+return an unsupported diagnostic before packing. Direct literal comparisons
+continue through the parser. The full SMT-LIB suite passed 447 tests and one
+doctest, and strict all-target Clippy passed. Typed domain realization and exact
+coupled arithmetic remain open.

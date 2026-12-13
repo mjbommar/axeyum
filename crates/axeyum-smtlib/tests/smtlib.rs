@@ -4725,6 +4725,22 @@ fn set_card_comparison_preserves_operand_order() {
     }
 }
 
+#[test]
+fn coupled_set_cardinalities_decline_without_a_small_model_bound() {
+    let coupled = "
+        (set-logic QF_UFLIAFS)
+        (declare-const a (Set Int))
+        (declare-const b (Set Int))
+        (assert (= (set.card a) (* 5 (set.card b))))
+        (assert (= (set.card b) 3))
+        (check-sat)";
+    let error = parse_script(coupled).unwrap_err();
+    assert!(matches!(
+        error,
+        SmtError::Unsupported(detail) if detail.contains("direct comparison")
+    ));
+}
+
 /// `|{1} ∪ {2}| = 2` (two distinct named elements) — a ground popcount, by `eval`.
 #[test]
 fn set_card_union_of_two_singletons() {

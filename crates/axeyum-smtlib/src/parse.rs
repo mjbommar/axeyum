@@ -6505,10 +6505,11 @@ fn const_array_value(e: &SExpr) -> Option<&SExpr> {
 //
 //   `set.card S` → `Σ_{i<N} bv2nat((_ extract i i) S)`  (an `Int` popcount).
 //
-// **Soundness (no wrong sat, no wrong unsat).** This is exactly the theory of
-// *subsets of an `N`-element universe* — sound and complete for that theory. The
-// only question is whether restricting from arbitrary subsets of the infinite
-// sort down to subsets of `N` slots can change satisfiability:
+// The packed encoding describes subsets of an `N`-element universe. Its
+// intended correspondence with the source assumes an infinite element sort
+// and direct comparisons with nonnegative integer literals. The cardinality
+// scan enforces the comparison shape. Source element-sort validation and
+// finite-domain realization still need to be enforced before packing:
 //
 //  * **No wrong sat (encoding ⇒ real).** Any satisfying bit assignment lifts to a
 //    real set model: pick `N` distinct elements of the (infinite) sort, one per
@@ -6668,6 +6669,7 @@ fn set_card_universe_width(
 ) -> Result<u32, SmtError> {
     let mut literal_sum: u64 = 0;
     let mut card_count: u64 = 0;
+    let mut literal_comparisons: u64 = 0;
     for (index, node) in exprs.iter().flat_map(SExpr::descendants).enumerate() {
         if index.is_multiple_of(4096) {
             check_deadline(deadline, "finite-set cardinality scan")?;
@@ -6681,8 +6683,20 @@ fn set_card_universe_width(
             SExpr::List(items) if items.first().and_then(SExpr::atom) == Some("set.card") => {
                 card_count = card_count.saturating_add(1);
             }
+            SExpr::List(items) if literal_card_comparison(items).is_some() => {
+                literal_comparisons = literal_comparisons.saturating_add(1);
+            }
             _ => {}
         }
+    }
+    // Each recognized binary comparison has exactly one direct cardinality
+    // child. An unmatched occurrence can impose a lower bound larger than
+    // the sum of source numerals through arithmetic or a binding.
+    if literal_comparisons != card_count {
+        return Err(SmtError::Unsupported(
+            "finite-set cardinality requires a direct comparison with a nonnegative integer literal"
+                .to_owned(),
+        ));
     }
     let demand = u64::from(d)
         .saturating_add(literal_sum)
@@ -7126,8 +7140,8 @@ fn fold_set_sexpr(op: &str, args: &[SExpr]) -> SExpr {
 /// `(bv-cmp (popcount_bv S) (_ bv k CW))` at a popcount width `CW` wide enough to
 /// hold the universe size `width`. The set expression `S` is itself recursively
 /// set-rewritten. Returns `None` for any other shape (the caller then uses the
-/// generic bottom-up rewrite, which routes a non-comparison `set.card` to the
-/// sound `Int` popcount).
+/// generic bottom-up rewrite). The input scan has already established that
+/// every cardinality occurrence belongs to a literal comparison.
 ///
 /// Soundness: popcount and `k` are both non-negative and fit in `CW` bits, so the
 /// unsigned BV comparison is exact and equals the `Int` comparison.
@@ -7136,6 +7150,26 @@ fn try_card_compare_bv(
     width: u32,
     bit_index: &HashMap<String, u32>,
 ) -> Option<SExpr> {
+    let (bv_cmp, card_arg, k, card_first) = literal_card_comparison(items)?;
+    // Popcount width: enough to hold `width` (the max popcount) and `k`. By
+    // construction `cw >= bits_for(k)`, so the `(_ bv k cw)` constant is exact (no
+    // truncation), and `cw >= bits_for(width)`, so the popcount adder cannot
+    // overflow.
+    let cw = popcount_bv_width(width).max(bits_for(k));
+    // Recursively set-rewrite the inner set expression `S` to its `BitVec(width)`.
+    let mut set_expr = card_arg.clone();
+    rewrite_set_sexpr(&mut set_expr, width, bit_index);
+    let pc = popcount_bv_sexpr(&set_expr, width, cw);
+    let kbv = SExpr::List(vec![
+        atom("_"),
+        atom(&format!("bv{k}")),
+        atom(&cw.to_string()),
+    ]);
+    let (lhs, rhs) = if card_first { (pc, kbv) } else { (kbv, pc) };
+    Some(SExpr::List(vec![atom(bv_cmp), lhs, rhs]))
+}
+
+fn literal_card_comparison(items: &[SExpr]) -> Option<(&'static str, &SExpr, u128, bool)> {
     if items.len() != 3 {
         return None;
     }
@@ -7160,22 +7194,7 @@ fn try_card_compare_bv(
         .atom()
         .filter(|a| !a.is_empty() && a.bytes().all(|c| c.is_ascii_digit()))
         .and_then(|a| a.parse::<u128>().ok())?;
-    // Popcount width: enough to hold `width` (the max popcount) and `k`. By
-    // construction `cw >= bits_for(k)`, so the `(_ bv k cw)` constant is exact (no
-    // truncation), and `cw >= bits_for(width)`, so the popcount adder cannot
-    // overflow.
-    let cw = popcount_bv_width(width).max(bits_for(k));
-    // Recursively set-rewrite the inner set expression `S` to its `BitVec(width)`.
-    let mut set_expr = card_arg.clone();
-    rewrite_set_sexpr(&mut set_expr, width, bit_index);
-    let pc = popcount_bv_sexpr(&set_expr, width, cw);
-    let kbv = SExpr::List(vec![
-        atom("_"),
-        atom(&format!("bv{k}")),
-        atom(&cw.to_string()),
-    ]);
-    let (lhs, rhs) = if card_first { (pc, kbv) } else { (kbv, pc) };
-    Some(SExpr::List(vec![atom(bv_cmp), lhs, rhs]))
+    Some((bv_cmp, card_arg, k, card_first))
 }
 
 /// `Some(S)` if `e` is `(set.card S)`, else `None`.
@@ -28818,7 +28837,8 @@ mod term_deadline_tests {
 
     #[test]
     fn finite_set_prepasses_walk_deep_syntax_iteratively() {
-        let mut node = SExpr::List(vec![atom("set.card"), atom("s")]);
+        let card = SExpr::List(vec![atom("set.card"), atom("s")]);
+        let mut node = SExpr::List(vec![atom("="), card, atom("0")]);
         for _ in 0..32_768 {
             node = SExpr::List(vec![atom("not"), node]);
         }
