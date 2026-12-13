@@ -42,6 +42,29 @@ fn dispatcher_declines_the_difference_probe_for_pure_bit_vectors() {
 }
 
 #[test]
+fn declined_numeric_scan_does_not_allocate_zero_symbols() {
+    let mut arena = TermArena::new();
+    let x = int(&mut arena, "declined_x");
+    let y = int(&mut arena, "declined_y");
+    let two = arena.int_const(2);
+    let twice_x = arena.int_mul(two, x).unwrap();
+    let outside_fragment = arena.eq(twice_x, y).unwrap();
+
+    for _ in 0..3 {
+        assert!(scan_dl(&mut arena, &[outside_fragment], None).is_none());
+        assert!(arena.find_internal_symbol("!dl_zero_0").is_none());
+    }
+
+    let inside_fragment = arena.eq(x, y).unwrap();
+    let scan = scan_dl(&mut arena, &[inside_fragment], None).unwrap();
+    assert_eq!(
+        Some(scan.symbols[ZERO_VERTEX]),
+        arena.find_internal_symbol("!dl_zero_0")
+    );
+    assert_eq!(scan.symbols.len(), 3);
+}
+
+#[test]
 fn zero_budget_expires_before_the_difference_logic_front_end() {
     let mut arena = TermArena::new();
     let x = int(&mut arena, "deadline_x");

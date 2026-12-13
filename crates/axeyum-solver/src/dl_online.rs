@@ -384,11 +384,11 @@ struct ScanState {
 }
 
 impl ScanState {
-    fn new(mode: Mode, zero: SymbolId) -> Self {
+    fn new(mode: Mode) -> Self {
         Self {
             mode,
             vertex_of: HashMap::new(),
-            symbols: vec![zero],
+            symbols: Vec::new(),
             raw: Vec::new(),
             atom_terms: Vec::new(),
             atom_index: HashMap::new(),
@@ -414,7 +414,9 @@ impl ScanState {
         if arena.sort_of(term) != expected {
             return None;
         }
-        let index = self.symbols.len();
+        // Index zero is reserved for the constant vertex, which has no
+        // arena symbol until the complete scan is accepted.
+        let index = self.symbols.len() + 1;
         self.symbols.push(*symbol);
         self.vertex_of.insert(term, index);
         Some(index)
@@ -967,15 +969,7 @@ fn scan_dl(
     // and every non-arithmetic theory.
     let mode = numeric_mode(arena, assertions, deadline)?;
 
-    let zero_sort = match mode {
-        Mode::Integer => Sort::Int,
-        Mode::Real => Sort::Real,
-    };
-    let zero = arena
-        .declare_internal(&fresh_zero_name(arena), zero_sort)
-        .ok()?;
-
-    let mut state = ScanState::new(mode, zero);
+    let mut state = ScanState::new(mode);
     let mut seen = HashSet::new();
     for &assertion in assertions {
         if arena.sort_of(assertion) != Sort::Bool {
@@ -1047,6 +1041,15 @@ fn scan_dl(
         let neg = edge_for(mode, tail, head, bound.checked_neg()?, !strict, scale)?;
         atoms.push(AtomKind::Diff { pos, neg });
     }
+
+    let zero_sort = match mode {
+        Mode::Integer => Sort::Int,
+        Mode::Real => Sort::Real,
+    };
+    let zero = arena
+        .declare_internal(&fresh_zero_name(arena), zero_sort)
+        .ok()?;
+    state.symbols.insert(ZERO_VERTEX, zero);
 
     Some(DlScan {
         mode,
