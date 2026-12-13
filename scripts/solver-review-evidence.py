@@ -1,4 +1,5 @@
-"""Probe the tenth regression sweep. An absent proof is a gap, never a pass."""
+"""Probe a recorded regression sweep. An absent proof is a gap, never a pass."""
+import argparse
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -68,14 +69,32 @@ def clausal_ok(clausal):
 
 
 def main():
-    if sys.argv[1:] not in ([], ["--clausal"]):
-        sys.exit("usage: solver-review-evidence.py [--clausal]")
-    clausal = bool(sys.argv[1:])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--clausal", action="store_true")
+    parser.add_argument("--archive", type=Path)
+    parser.add_argument("--expected-unsat", type=int)
+    args = parser.parse_args()
+    if (args.archive is None) != (args.expected_unsat is None):
+        parser.error("--archive and --expected-unsat must be supplied together")
+    if args.expected_unsat is not None and args.expected_unsat <= 0:
+        parser.error("--expected-unsat must be positive")
+    archive = args.archive or ARCHIVE
+    expected_unsat = args.expected_unsat or 88
+    clausal = args.clausal
     example = "review_clausal" if clausal else "review_evidence"
     modes = ("clausal",) if clausal else ("report", "proof")
     revision = PAIRS["revision"]()
     if subprocess.check_output(["git", "status", "--porcelain", "--", __file__]):
         sys.exit("uncommitted evidence diagnostic")
+    load = runpy.run_path(str(Path(__file__).with_name("solver-review-route-coverage.py")))["validated_blocks"]
+    archive_digest = sha256(archive.read_bytes()).hexdigest()
+    blocks = [b for b in load(archive) if b["category"] == "unsat-unchecked"]
+    if len(blocks) != expected_unsat or len({b["sha256"] for b in blocks}) != expected_unsat:
+        raise ValueError("unexpected UNSAT population")
+    if clausal:
+        blocks = [b for b in blocks if Path(b["path"]).parent.name == "qf_bv"]
+        if not blocks or (args.archive is None and len(blocks) != 33):
+            raise ValueError("unexpected QF_BV population")
     output = subprocess.check_output([
         "cargo", "build", "--locked", "--release", "-p", "axeyum-solver",
         "--features", "full", "--example", example,
@@ -86,16 +105,9 @@ def main():
                and item["target"]["kind"] == ["example"])
     if PAIRS["revision"]() != revision:
         sys.exit("build inputs changed")
-    load = runpy.run_path(str(Path(__file__).with_name("solver-review-route-coverage.py")))["validated_blocks"]
-    blocks = [b for b in load(ARCHIVE) if b["category"] == "unsat-unchecked"]
-    if len(blocks) != 88 or len({b["sha256"] for b in blocks}) != 88:
-        raise ValueError("unexpected UNSAT population")
-    if clausal:
-        blocks = [b for b in blocks if Path(b["path"]).parent.name == "qf_bv"]
-        if len(blocks) != 33:
-            raise ValueError("unexpected QF_BV population")
+    if sha256(archive.read_bytes()).hexdigest() != archive_digest:
+        sys.exit("archive changed")
     digest = sha256(binary.read_bytes()).hexdigest()
-    archive_digest = sha256(ARCHIVE.read_bytes()).hexdigest()
     failures = 0
     for block in blocks:
         path = block["path"]
