@@ -963,3 +963,11 @@ deadline error and exited normally under the same 8 GiB limit. The
 three-second parser deadline returned after 4.43 s, including
 unwinding, with 8,252,164 KiB peak RSS. Deadline spill and memory
 remain open, as do entry points that pass no ingest deadline.
+
+The benchmark CLI now accepts a separate `--parse-timeout-ms`.
+The parser clock starts after the source read and generates a
+`Timeout` unknown row with the existing PAR-2 penalty when the
+deadline expires. The flag enters both artifact metadata and the
+configuration fingerprint. A run without the flag follows the
+same parser budget as the published comparisons. File I/O, corpus
+hashing, proof work and solver search retain their separate budgets.

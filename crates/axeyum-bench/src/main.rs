@@ -7,6 +7,7 @@
 //! the run exit nonzero.
 //!
 //! Usage: `axeyum-bench <dir> [--timeout-ms N] [--limit N] [--out FILE]`
+//!   `[--parse-timeout-ms N]`
 //!   `[--corpus-source TEXT] [--corpus-manifest FILE] [--corpus-tier NAME]`
 //!   `[--generate-corpus-manifest CAPTURE_INDEX]`
 //!   `[--logic LOGIC] [--families CSV]`
@@ -48,7 +49,9 @@ mod run {
         Canonicalizer, DEFAULT_SOLVE_EQS_FUEL, ModelReconstructionTrail, RewriteManifest,
         RewriteReport, canonicalize_terms, default_manifest, propagate_values, solve_eqs_bounded,
     };
-    use axeyum_smtlib::{Script, ScriptCommand, SmtError, parse_script};
+    #[cfg(test)]
+    use axeyum_smtlib::parse_script;
+    use axeyum_smtlib::{Script, ScriptCommand, SmtError, parse_script_within};
     use axeyum_solver::{
         BitLoweringMemoRepresentation, BitLoweringMode, BvLayerStats, Capabilities, CheckResult,
         EndToEndUnsatOutcome, IncrementalBvSolver, IncrementalBvStats, LazyBvBackend, Model,
@@ -214,6 +217,7 @@ mod run {
     struct Args {
         dir: PathBuf,
         timeout_ms: u64,
+        parse_timeout_ms: Option<u64>,
         limit: usize,
         out: Option<PathBuf>,
         corpus_source: Option<String>,
@@ -261,6 +265,7 @@ mod run {
             Self {
                 dir,
                 timeout_ms: 5000,
+                parse_timeout_ms: None,
                 limit: usize::MAX,
                 out: None,
                 corpus_source: None,
@@ -327,6 +332,13 @@ mod run {
                 parsed.timeout_ms = next_value(args, flag)?
                     .parse()
                     .map_err(|e| format!("{e}"))?;
+            }
+            "--parse-timeout-ms" => {
+                parsed.parse_timeout_ms = Some(
+                    next_value(args, flag)?
+                        .parse()
+                        .map_err(|e| format!("{e}"))?,
+                );
             }
             "--limit" => {
                 parsed.limit = next_value(args, flag)?
@@ -4431,7 +4443,7 @@ mod run {
         summary: &mut Summary,
     ) -> JsonValue {
         let name = file.display().to_string();
-        let parsed = match read_script(file, &name, timeout, summary) {
+        let parsed = match read_script(file, &name, timeout, args.parse_timeout_ms, summary) {
             Ok(parsed) => parsed,
             Err(record) => return record,
         };
@@ -4665,6 +4677,7 @@ mod run {
         file: &Path,
         name: &str,
         timeout: Duration,
+        parse_timeout_ms: Option<u64>,
         summary: &mut Summary,
     ) -> Result<ParsedBenchmark, JsonValue> {
         let text = match fs::read_to_string(file) {
@@ -4679,7 +4692,9 @@ mod run {
                 }));
             }
         };
-        match parse_script(&text) {
+        let parse_deadline =
+            parse_timeout_ms.and_then(|ms| Instant::now().checked_add(Duration::from_millis(ms)));
+        match parse_script_within(&text, parse_deadline) {
             Ok(mut s) => {
                 if let Err(reason) = prepare_benchmark_query(&mut s, &text) {
                     summary.unsupported += 1;
@@ -4710,17 +4725,21 @@ mod run {
                     "detail": e.to_string(),
                 }))
             }
-            Err(SmtError::ResourceLimit(detail)) => {
+            Err(error @ (SmtError::ResourceLimit(_) | SmtError::DeadlineExceeded(_))) => {
+                let (kind, detail) = match error {
+                    SmtError::ResourceLimit(detail) => ("ResourceLimit", detail),
+                    error => ("Timeout", error.to_string()),
+                };
                 summary.unknown += 1;
                 *summary
                     .blocker_buckets
-                    .entry("unknown:ResourceLimit".to_owned())
+                    .entry(format!("unknown:{kind}"))
                     .or_default() += 1;
                 summary.par2_seconds += 2.0 * timeout.as_secs_f64();
                 Err(json!({
                     "file": name,
                     "outcome": "unknown",
-                    "detail": format!("ResourceLimit: {detail}"),
+                    "detail": format!("{kind}: {detail}"),
                 }))
             }
             Err(e) => {
@@ -6553,6 +6572,9 @@ mod run {
             "experiment": experiment_identity_record(identity.experiment),
         });
         if let JsonValue::Object(fields) = &mut record {
+            if let Some(timeout) = args.parse_timeout_ms {
+                fields.insert("parse_timeout_ms".to_owned(), json!(timeout));
+            }
             fields.insert("solver_defaults".to_owned(), solver_defaults_record());
             fields.insert(
                 "end_to_end_process_timeout_ms".to_owned(),
@@ -7247,6 +7269,10 @@ mod run {
         update_hash(&mut hash, solver_defaults_record().to_string().as_bytes());
         update_hash(&mut hash, args.dir.display().to_string().as_bytes());
         update_hash(&mut hash, &args.timeout_ms.to_le_bytes());
+        if let Some(timeout) = args.parse_timeout_ms {
+            update_hash(&mut hash, b"parse-timeout-ms");
+            update_hash(&mut hash, &timeout.to_le_bytes());
+        }
         update_hash(&mut hash, &usize_to_u64(args.jobs).to_le_bytes());
         update_hash(&mut hash, &usize_to_u64(args.manifest_jobs).to_le_bytes());
         update_hash(&mut hash, &usize_to_u64(args.limit).to_le_bytes());
@@ -7990,6 +8016,22 @@ mod run {
 
         fn micro_corpus_root() -> PathBuf {
             PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../corpus/micro")
+        }
+
+        #[test]
+        fn exhausted_parse_budget_is_an_unknown_in_the_benchmark() {
+            let path = micro_corpus_root().join("sat-add.smt2");
+            let mut summary = Summary::default();
+            let budget = Duration::from_secs(5);
+            let Err(row) = read_script(&path, "control", budget, Some(0), &mut summary) else {
+                panic!("exhausted parse budget must return an unknown row");
+            };
+            assert_eq!(row["outcome"], "unknown");
+            assert!(row["detail"].as_str().unwrap().starts_with("Timeout:"));
+            assert_eq!(summary.unknown, 1);
+            assert_eq!(summary.errors, 0);
+            assert_eq!(summary.blocker_buckets["unknown:Timeout"], 1);
+            assert_eq!(summary.par2_seconds, 10.0);
         }
 
         fn micro_manifest_value() -> JsonValue {
