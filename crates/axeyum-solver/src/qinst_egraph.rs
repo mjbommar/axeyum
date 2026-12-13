@@ -4252,7 +4252,7 @@ fn held_set_replay_probe(
 
 fn egraph_timeout(site: InstantiationTimeoutSite) -> CheckResult {
     CheckResult::Unknown(UnknownReason {
-        kind: UnknownKind::ResourceLimit,
+        kind: UnknownKind::Timeout,
         detail: site.detail().to_owned(),
     })
 }
@@ -5925,6 +5925,12 @@ fn finish_quantified_ground_check(
     }
     match quantifier_qf_refutation_check(arena, ground, config, deadline, stats, cache)? {
         CheckResult::Unsat => Ok(CheckResult::Unsat),
+        CheckResult::Unknown(reason) if reason.kind == UnknownKind::Timeout => {
+            Ok(CheckResult::Unknown(UnknownReason {
+                kind: UnknownKind::Timeout,
+                detail: format!("{}; final ground check: {}", loop_exit.detail(rounds_entered), reason.detail),
+            }))
+        }
         // The detail names WHICH of the loop's three stopping conditions
         // fired. Before this it named the round budget whichever one fired,
         // and a census can only read the string.
@@ -11420,6 +11426,37 @@ mod tests {
     /// against the constants, because asserting `instantiation_cadence() ==
     /// MAX_INSTANTIATION_ROUNDS` alone still passes if both are edited to 4 —
     /// which is exactly the edit an A/B is tempted to make permanent.
+    #[test]
+    fn final_ground_timeout_remains_visible_after_a_fixpoint() {
+        let mut arena = TermArena::new();
+        let generations = TermGenerations::seed_sources(&arena, &[]);
+        let mut stats = QuantifierLoopStats::default();
+        let result = finish_quantified_ground_check(
+            &mut arena,
+            &[],
+            &SolverConfig::default(),
+            Some(Instant::now()),
+            &mut stats,
+            &mut QuantifierTermCache::default(),
+            &generations,
+            InstantiationLoopExit::Fixpoint,
+            3,
+        )
+        .unwrap();
+        let CheckResult::Unknown(reason) = result else {
+            panic!("expired final check must be unknown");
+        };
+        assert_eq!(reason.kind, UnknownKind::Timeout);
+        assert!(reason.detail.contains("reached fixpoint"));
+        assert!(reason.detail.contains("exhausted before a ground check"));
+        assert_eq!(stats.qf_checks, 1);
+
+        let CheckResult::Unknown(limit) = egraph_ground_limit() else {
+            panic!("ground ceiling must be unknown");
+        };
+        assert_eq!(limit.kind, UnknownKind::ResourceLimit);
+    }
+
     #[test]
     fn the_round_levers_default_to_the_shipped_constants() {
         assert_eq!(instantiation_cadence(), MAX_INSTANTIATION_ROUNDS);

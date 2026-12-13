@@ -3256,3 +3256,21 @@ at `99d97d762` verifies all retained and fresh checks and rejects
 all changed-query controls. The [feedback join](../../../bench-results/solver-review-c/joint/small-array-source-replay/singleton-prefix-feedback-join.json.gz)
 records 19 returned and 91 absent Alethe exports, eight refutations
 with an uncertified trust step, and zero human preferences.
+
+### Quantified deadlines and final ground checks
+
+The online LIA diagnostic also captures quantified cases. In the two
+traced trials on `guarded_sum_gauss`, the e-graph reported expiry during
+an interleaved ground check, with a resource-limit label. The terminal
+reason reported only that the quantified clock expired after e-matching.
+For `guarded_product_factorial_bound` and `unguarded_recurrence_nonneg`,
+the e-graph reported a fixpoint while the caller again saw only the
+outer timeout. The route and final messages did not identify whether
+the accumulated set reached a final ground check with time left.
+
+E-matching clock exits now use the timeout kind. A final ground timeout
+retains the loop stopping condition and the ground check's reason.
+When the shared deadline has expired, the outer solver includes the
+refuter's reason in its terminal timeout. An expired-ground-check
+control distinguishes wall-clock expiry from the ground-count cap.
+A live-budget control leaves subsequent quantified routes eligible.

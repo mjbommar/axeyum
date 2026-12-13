@@ -323,6 +323,8 @@ The singleton-prefix witness cites two typed source conjuncts and checks equalit
 
 The online LIA audit preserves all 109 checked UNSAT records. The singleton-prefix audit verifies 110 with 19 Alethe exports, 91 absent exports, eight reports with an uncertified trust step and zero human preferences.
 
+Quantified e-matching clock exits now report a typed timeout. The final ground check retains its cause alongside the loop stop, and the outer timeout keeps the refuter detail when the shared clock expires. Both focused controls pass.
+
 **Rules-as-code (`WIP`, rules-as-code, 2026-11-09).** 18 U.S.C. § 1030 is lifted
 from GovInfo (`scripts/uscode_lift.py`: 104 provisions, 49 resolved reference
 targets) and compiled through the provision-keyed rule IR (`scripts/rules_ir.py`:

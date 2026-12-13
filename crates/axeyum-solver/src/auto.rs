@@ -2228,6 +2228,14 @@ fn retained_finite_unknown(result: Result<CheckResult, SolverError>) -> Option<C
     }
 }
 
+fn egraph_deadline_result(reason: &UnknownReason, deadline: Option<Instant>) -> Option<CheckResult> {
+    deadline.filter(|&deadline| Instant::now() >= deadline)?;
+    Some(CheckResult::Unknown(timeout_reason(format!(
+        "quantified solve time budget exhausted after e-matching; the refuter returned [{:?}] {}",
+        reason.kind, reason.detail
+    ))))
+}
+
 fn run_egraph_quantified_fallback(
     arena: &mut TermArena,
     assertions: &[TermId],
@@ -2263,7 +2271,7 @@ fn run_egraph_quantified_fallback(
                 route_trace::quant_rung::EGRAPH,
                 DeclineReason::from_unknown(&reason),
             );
-            Ok(None)
+            Ok(egraph_deadline_result(&reason, deadline))
         }
         Ok(CheckResult::Sat(_)) => {
             qtrace("egraph", started, "declined");
@@ -14680,6 +14688,24 @@ mod tests {
 
     use super::route_ownership::constructs;
     use super::*;
+
+    #[test]
+    fn egraph_decline_keeps_its_cause_after_the_shared_deadline() {
+        let reason = UnknownReason {
+            kind: UnknownKind::Timeout,
+            detail: "e-matching expired mid-round during the ground check".to_owned(),
+        };
+        let deadline = Instant::now();
+        let Some(CheckResult::Unknown(result)) = egraph_deadline_result(&reason, Some(deadline))
+        else {
+            panic!("the exhausted shared deadline must be terminal");
+        };
+        assert_eq!(result.kind, UnknownKind::Timeout);
+        assert!(result.detail.starts_with("quantified solve time budget exhausted after e-matching"));
+        assert!(result.detail.ends_with(&reason.detail));
+        assert!(egraph_deadline_result(&reason, deadline.checked_add(std::time::Duration::from_secs(60))).is_none());
+        assert!(egraph_deadline_result(&reason, None).is_none());
+    }
 
     #[test]
     fn expired_quantified_ladder_preserves_the_first_stage_once() {
