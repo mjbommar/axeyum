@@ -155,3 +155,15 @@ At the same 250 ms internal budget, the exact 71-row Leetcode selection moves
 lost, and WRONG remains zero. The four residual rows are UNSAT and require
 content/length or semantic fixed-splice reasoning rather than a larger witness
 window.
+
+### Packed sequence access under concatenation
+
+A packed `seq.at` result keeps the operand layout for consumers that expect
+the declared packed width. The parser records that this result is empty or
+has one element. Reversal can return that term directly. If concatenation
+would exceed its existing packed limit, it may use the proven smaller
+capacity when sizing the result. It reads the low length bit and extracts
+the first element at the original layout's offset. A compact result must
+still decode to the same element width. This rule supplies an exact
+intermediate bound within the existing encoding, and bounded exhaustion
+still passes through the source verdict gate.

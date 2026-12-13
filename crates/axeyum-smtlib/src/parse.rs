@@ -18367,6 +18367,8 @@ pub(crate) struct SeqInfo {
     /// `&SeqInfo` threaded through the parse can still record applications; the
     /// width maps stay immutable.
     nth_apps: std::cell::RefCell<Vec<NthApp>>,
+    /// Terms constructed by seq.at have at most one element, regardless of layout.
+    at_most_one: std::cell::RefCell<HashSet<TermId>>,
 }
 
 impl SeqInfo {
@@ -19271,24 +19273,38 @@ fn seq_concat_pair(
     x: TermId,
     y: TermId,
 ) -> Result<TermId, SmtError> {
-    let (ewx, mx) = seq_max_len(arena, seq, x)?;
-    let (ewy, my) = seq_max_len(arena, seq, y)?;
+    let (ewx, layout_x) = seq_max_len(arena, seq, x)?;
+    let (ewy, layout_y) = seq_max_len(arena, seq, y)?;
     if ewx != ewy {
         return Err(SmtError::Unsupported(format!(
             "seq.++ over differing element widths ({ewx} vs {ewy})"
         )));
     }
     let ew = ewx;
+    let fits = |m| m <= SEQ_LEN_SOFT_CAP && seq_total(ew, m) <= SEQ_TOTAL_BITS_CAP;
+    let (mx, my) = if fits(layout_x + layout_y) {
+        (layout_x, layout_y)
+    } else {
+        let known = seq.at_most_one.borrow();
+        let capacity = |term, layout| if known.contains(&term) { 1 } else { layout };
+        (capacity(x, layout_x), capacity(y, layout_y))
+    };
     let rm = mx + my;
-    if rm > SEQ_LEN_SOFT_CAP || seq_total(ew, rm) > SEQ_TOTAL_BITS_CAP {
+    if !fits(rm) {
         return Err(SmtError::Unsupported(format!(
             "seq.++ result of bounded max length {rm} (over {ew}-bit elements) exceeds the \
              packed-sequence bound (ADR-0029)"
         )));
     }
+    if rm != layout_x + layout_y && seq.elem_width_of(seq_total(ew, rm)) != Some(ew) {
+        return Err(SmtError::Unsupported(
+            "seq.++ compact result has an ambiguous element width (ADR-0029)".to_owned(),
+        ));
+    }
     let rcw = rm * ew; // result content width
     let rlw = len_width(rm); // result length width
 
+    // For a proven singleton-or-empty value the low bit is the full length.
     let xlen = seq_len_field(arena, x, mx)?;
     let ylen = seq_len_field(arena, y, my)?;
     let len_x_r = arena.zero_ext(rlw - len_width(mx), xlen)?;
@@ -19299,7 +19315,7 @@ fn seq_concat_pair(
     let mut xcontent: Option<TermId> = None;
     for i in (0..rm).rev() {
         let elem = if i < mx {
-            seq_elem_m(arena, x, i, mx, ew)?
+            seq_elem_m(arena, x, i, layout_x, ew)?
         } else {
             zero
         };
@@ -19313,7 +19329,7 @@ fn seq_concat_pair(
     let mut ycontent: Option<TermId> = None;
     for i in (0..rm).rev() {
         let elem = if i < my {
-            seq_elem_m(arena, y, i, my, ew)?
+            seq_elem_m(arena, y, i, layout_y, ew)?
         } else {
             zero
         };
@@ -19663,7 +19679,9 @@ fn seq_at(arena: &mut TermArena, seq: &SeqInfo, s: TermId, i: TermId) -> Result<
         });
     }
     let content = content.expect("m ≥ 1");
-    arena.concat(content, rlen).map_err(SmtError::Ir)
+    let result = arena.concat(content, rlen)?;
+    seq.at_most_one.borrow_mut().insert(result);
+    Ok(result)
 }
 
 /// `(seq.rev s)` — the **total** reversal of `s`: the first `len(s)` elements in
@@ -19683,6 +19701,9 @@ fn seq_at(arena: &mut TermArena, seq: &SeqInfo, s: TermId, i: TermId) -> Result<
 /// keep deciding via plain BV equality.
 fn seq_rev(arena: &mut TermArena, seq: &SeqInfo, s: TermId) -> Result<TermId, SmtError> {
     let (ew, m) = seq_max_len(arena, seq, s)?;
+    if seq.at_most_one.borrow().contains(&s) {
+        return Ok(s);
+    }
     let lwm = len_width(m);
     let len_field = seq_len_field(arena, s, m)?;
     // Compare `k + j + 1` (a small constant, ≤ 2m) against `len` in a width wide

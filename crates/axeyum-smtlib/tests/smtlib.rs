@@ -3129,6 +3129,32 @@ fn seq_at_out_of_bounds_is_empty() {
     );
 }
 
+#[test]
+fn seq_at_composes_with_reverse_and_concat_within_the_packed_bound() {
+    let text = "(declare-const s (Seq Int))
+                 (assert (= (seq.++ (seq.at s 1) (seq.rev (seq.at s 0)))
+                            (seq.++ (seq.unit 3) (seq.unit 7))))
+                 (check-sat)";
+    assert!(eval_seq_script(
+        text,
+        "s",
+        SEQ_INT_TOTAL,
+        pack_seq_int(&[7, 3])
+    ));
+    assert!(!eval_seq_script(
+        text,
+        "s",
+        SEQ_INT_TOTAL,
+        pack_seq_int(&[3, 7])
+    ));
+    assert!(!eval_seq_script(
+        text,
+        "s",
+        SEQ_INT_TOTAL,
+        pack_seq_int(&[7])
+    ));
+}
+
 /// Evaluates a `(Seq Int)` script whose `seq.update`/`seq.rev` identity is fully
 /// ground — the lone declared `unused` sequence symbol (present only to register
 /// the `(Seq Int)` element width for `seq.unit`) is bound to a well-formed empty

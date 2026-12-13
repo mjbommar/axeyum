@@ -61,6 +61,18 @@ fn original_explicit_sequence_containment_refutations_replay() {
 }
 
 #[test]
+fn packed_sequence_at_concat_does_not_prove_unbounded_unsat() {
+    let source = include_str!(
+        "../../../corpus/regression/cvc5/seq/cvc5__cli__regress1__seq__proj-issue733-mbqi-w.smt2"
+    );
+    // At index 9,510,904 a witness requires at least 9,510,905 elements.
+    // Refuting the packed query must leave the source result unknown.
+    assert!(matches!(run(source).result, CheckResult::Unknown(_)));
+    let small_index = source.replace("9510904", "0");
+    assert!(matches!(run(&small_index).result, CheckResult::Sat(_)));
+}
+
+#[test]
 fn explicit_sequence_comparison_budget_stays_a_resource_unknown() {
     let haystack = "(seq.unit 0) ".repeat(128);
     let needle = "(seq.unit 0) ".repeat(64);
