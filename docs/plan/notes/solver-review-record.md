@@ -3753,3 +3753,20 @@ bit-blasting. Four uncertified steps remained across three FP
 reports. The Float-carrier change above passed its exhaustive
 reference test, original-source evidence test, and strict solver
 Clippy. Its full release result is still pending.
+
+The [release reports at `8a19dfac3`](../../../bench-results/solver-review-c/joint/small-array-source-replay/fp-carrier-miter-release-unsat.jsonl.gz)
+passed all 110 retained, fresh and changed-query controls. All
+bit-blasting steps in that population are now checked. The only
+remaining uncertified steps are the three Fpa2Bv steps.
+
+[ADR-8481](../../research/09-decisions/adr-8481-check-negative-absolute-value-at-fp-source.md)
+adds an independent source refutation for the original `abs-unsound2`
+case. An active negative absolute-value conjunct over a typed Float
+leaf is false for finite values, infinities, signed zeros and NaN.
+Retained and fresh replay both check that rule. Arena-only replay
+reports no faithful subject. The direct source proof bypasses the
+FP translation assumption on this case. The original round-to-integral
+and exact-cancellation cases still require separate source evidence.
+The two focused FP evidence tests, all eight Fpa2Bv trust
+tests, workspace all-targets and all-features check, and strict
+solver Clippy passed.

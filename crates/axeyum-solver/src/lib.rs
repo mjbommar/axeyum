@@ -207,6 +207,7 @@ macro_rules! full_modules {
         mod quant_guard_vacuity_search;
         mod quant_guarded_int;
         mod quant_instance_set_cert;
+        mod source_fp_evidence;
         // Definitional macro finding and inlining (ADR-2127), behind the
         // `AXEYUM_MACRO_INLINE` lever.
         mod quant_macro_inline;

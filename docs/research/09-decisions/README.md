@@ -1198,3 +1198,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [8478](adr-8478-check-sequence-prefixes-through-singleton-injectivity.md) | Check sequence prefixes through singleton injectivity | accepted |
 | [8479](adr-8479-replay-retained-length-route-models-at-source.md) | Replay retained length-route models at source | accepted |
 | [8480](adr-8480-bind-and-attach-bv-miter-evidence.md) | Attach query-bound miter evidence to BV clausal refutations | proposed |
+| [8481](adr-8481-check-negative-absolute-value-at-fp-source.md) | Check negative absolute value directly in FP source | proposed |

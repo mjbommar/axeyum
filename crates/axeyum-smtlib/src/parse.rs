@@ -300,6 +300,8 @@ pub struct Script {
     /// `let` normalization, exact expression identity, and no result other than a
     /// proved whole-conjunction contradiction.
     pub source_fp_prefix_monotonic_unsat: bool,
+    /// Original source commands retained by a source-level FP evidence producer.
+    pub source_fp_evidence_subject: Option<Box<[SExpr]>>,
     /// The parser-side **regex-membership side channel** (P2.7 T-C.5, ADR-0054):
     /// a translation of the script's `str.in_re` fragment into single-variable
     /// [`MembershipProblem`](crate::MembershipProblem) constraints over the

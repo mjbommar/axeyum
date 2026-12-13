@@ -391,6 +391,8 @@ pub enum Evidence {
     /// Unsatisfiable: a DRAT certificate over the bit-blasted CNF, or `None`
     /// when only a lower-assurance adapter result is available.
     Unsat(Option<UnsatProof>),
+    /// Source-level refutation of a negative absolute-value assertion.
+    UnsatSourceFpAbs,
     /// A query-bound BV refutation with an independent bit-blast miter.
     UnsatBvMiter {
         /// DIMACS of the independently re-derived bit-blast miter.
@@ -980,6 +982,7 @@ impl Evidence {
             // `kind=unsat-drat certified=0`: self-contradictory, since a DRAT
             // proof is by definition a certificate.
             Evidence::Unsat(Some(_)) => "unsat-drat",
+            Evidence::UnsatSourceFpAbs => "unsat-source-fp-abs",
             Evidence::UnsatBvMiter { .. } => "unsat-bv-miter",
             Evidence::Unsat(None) => "unsat-uncertified",
             Evidence::UnsatAletheProof(_) => "unsat-alethe",
@@ -1121,6 +1124,11 @@ impl Evidence {
             Evidence::Unsat(None) => {
                 return Ok(EvidenceCheck::NothingToCheck(
                     NoCheckReason::UncertifiedUnsat,
+                ));
+            }
+            Evidence::UnsatSourceFpAbs => {
+                return Ok(EvidenceCheck::NothingToCheck(
+                    NoCheckReason::UnfaithfulSubject,
                 ));
             }
             Evidence::Unknown(_) => {
@@ -1463,7 +1471,7 @@ impl Evidence {
             // calling here; `false` (never `true`) is the conservative value if
             // that guard is ever bypassed, so no route can resurrect the
             // "vacuously checked" behavior ADR-0384 removed.
-            Evidence::Unsat(None) | Evidence::Unknown(_) => Ok(false),
+            Evidence::Unsat(None) | Evidence::UnsatSourceFpAbs | Evidence::Unknown(_) => Ok(false),
         }
     }
 
@@ -1475,6 +1483,7 @@ impl Evidence {
             self,
             Evidence::Sat(_)
                 | Evidence::Unsat(Some(_))
+                | Evidence::UnsatSourceFpAbs
                 | Evidence::UnsatBvMiter { .. }
                 | Evidence::UnsatAletheProof(_)
                 | Evidence::UnsatArithAletheProof(_)
@@ -4429,6 +4438,9 @@ impl Evidence {
                 .map_err(|error| SolverError::Parse(error.to_string()))?;
             script.string_rewrite_subject = Some(commands.into_boxed_slice());
         }
+        if matches!(self, Evidence::UnsatSourceFpAbs) {
+            script.source_fp_evidence_subject = source_fp_abs_subject(input);
+        }
         self.check_script_subject(&script, true)
     }
 
@@ -4437,6 +4449,19 @@ impl Evidence {
         script: &axeyum_smtlib::Script,
         faithful: bool,
     ) -> Result<EvidenceCheck, SolverError> {
+        if matches!(self, Evidence::UnsatSourceFpAbs) {
+            return Ok(
+                if script
+                    .source_fp_evidence_subject
+                    .as_deref()
+                    .is_some_and(crate::source_fp_evidence::refutes_negative_absolute_value)
+                {
+                    EvidenceCheck::Verified
+                } else {
+                    EvidenceCheck::Failed
+                },
+            );
+        }
         let string_script = script.uses_bounded_strings || script.word_only_fallback.is_some();
         if let Evidence::Sat(model) = self
             && let Some(certificate) = model.source_length_certificate()
@@ -4477,6 +4502,16 @@ impl Evidence {
         let active = crate::smtlib::smtlib_query_assertions(script)?;
         self.check_outcome(&script.arena, &active)
     }
+}
+
+fn source_fp_abs_subject(input: &str) -> Option<Box<[axeyum_smtlib::SExpr]>> {
+    // Keep the optional re-read small. Larger inputs retain normal evidence.
+    if input.len() > 64 * 1024 || !input.contains("fp.abs") {
+        return None;
+    }
+    let commands = axeyum_smtlib::read_all(input).ok()?;
+    crate::source_fp_evidence::refutes_negative_absolute_value(&commands)
+        .then(|| commands.into_boxed_slice())
 }
 
 /// Require an actual premise of this script. An empty intersection for
@@ -4576,6 +4611,25 @@ pub fn produce_evidence_smtlib_with_script(
     // real query. Everything else is faithfully represented by the flat view and
     // keeps the full arena certificate ladder.
     let is_string_script = script.uses_bounded_strings || script.word_only_fallback.is_some();
+    if !is_string_script && script.fp_usage.uses_fp && !axeyum_ir::stop::past_deadline(deadline) {
+        script.source_fp_evidence_subject = source_fp_abs_subject(input);
+        if script.source_fp_evidence_subject.is_some() {
+            let assertions = crate::smtlib::smtlib_query_assertions(&script)?;
+            return Ok(EvidenceWithScript {
+                report: EvidenceReport {
+                    evidence: Evidence::UnsatSourceFpAbs,
+                    provenance: Provenance::for_query(
+                        config,
+                        "smtlib-source-fp-abs".to_owned(),
+                        assertions.len(),
+                    ),
+                    trusted_steps: Vec::new(),
+                },
+                script,
+                arena_view_faithful: false,
+            });
+        }
+    }
     if !is_string_script {
         let assertions = crate::smtlib::smtlib_query_assertions(&script)?;
         let mut report =
@@ -5364,6 +5418,7 @@ pub fn prove(
         // Any `unsat` evidence variant means the negation is impossible: a proof.
         // Re-check the certificate before declaring `Proved`.
         Evidence::Unsat(_)
+        | Evidence::UnsatSourceFpAbs
         | Evidence::UnsatBvMiter { .. }
         | Evidence::UnsatAletheProof(_)
         | Evidence::UnsatArithAletheProof(_)

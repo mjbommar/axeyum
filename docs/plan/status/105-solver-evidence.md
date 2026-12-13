@@ -2,7 +2,7 @@
 
 <!-- plan-section: lane-status -->
 
-The miter independently checks Float-carrier canonicalization and reinterpretation. The original abs query certifies its BitBlast step while retaining uncertified Fpa2Bv.
+The miter independently checks Float-carrier canonicalization and reinterpretation. The release rerun verifies all 110 reports and leaves three Fpa2Bv steps. A new source proof of the original negative absolute-value query bypasses FP translation and verifies against both retained and fresh commands.
 
 The evidence-only miter estimate now admits the explicitly zero-padded 65-bit multiplication. Its retained and fresh controls pass and a changed satisfiable query is rejected. The production memory estimate still charges full widths.
 
