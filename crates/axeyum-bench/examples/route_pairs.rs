@@ -25,13 +25,18 @@ fn arguments() -> Result<(String, Vec<u64>), Box<dyn std::error::Error>> {
     Ok((path, budgets))
 }
 
-fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
-    let (path, budgets) = arguments()?;
-    let text = std::fs::read_to_string(&path)?;
+fn source_digest(text: &str) -> Result<String, std::fmt::Error> {
     let mut digest = String::with_capacity(64);
     for byte in Sha256::digest(text.as_bytes()) {
         write!(digest, "{byte:02x}")?;
     }
+    Ok(digest)
+}
+
+fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let (path, budgets) = arguments()?;
+    let text = std::fs::read_to_string(&path)?;
+    let digest = source_digest(&text)?;
     let mut failed = false;
     for (block, ms) in budgets.into_iter().enumerate() {
         let config = SolverConfig::default().with_timeout(Duration::from_millis(ms));
