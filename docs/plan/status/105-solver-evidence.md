@@ -2,7 +2,7 @@
 
 <!-- plan-section: lane-status -->
 
-**Solver review C (`WIP`, solver-evidence, 2026-12-12).** The [evidence review](../notes/solver-review-c.md) verifies 73/88 previously unchecked UNSAT paths with timed production and two more offline. Eight lack a faithful subject, one array remains bare and four induction claims have only residual checks. Keep export, replay and kernel admission separate. All 18 quantified labels occurred across regression and focused runs. The combined run still has unstable bug615, 55 errors and an untimed BV module timeout.
+**Solver review C (`WIP`, solver-evidence, 2026-12-12).** The [combined record](../notes/solver-review-record.md) tracks certificate production, independent replay, external Lean checking and trace quality. The original 88-subject proof audit verified 73 with timed production and two more offline. Later runs verify exact Lean exports for NUM878 and ari118 and separate 38 theory reconstructions from 40 structural attestations in the 78-module representative check. The conjunctive BV corpus proof remains externally unverified. The frontier harness now reaps overdue workers and uses one on-budget accounting rule across typed and text entry points. The named gate covers 81 of 358 solver suites, including focused subsets, with 276 unreviewed entries. Feedback remains diagnostic, with zero human preference labels. Next reconcile proof gaps and budgets on the broader source population and validate policy comparisons on held-out workloads.
 
 <!-- plan-section: landed-changes -->
 | 2026-12-12 | External Lean memory comparison | Check 78 representative modules and measure acceptance and axiom footprint of a diagnostic positive-instance variant. |
