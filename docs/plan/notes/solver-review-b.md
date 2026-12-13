@@ -1024,3 +1024,14 @@ text sweep's 31 error rows. All 17 unknown reasons also matched.
 The parse error, on `proj-issue384-subtypes`, rejects a
 `:global-declarations` option outside start mode and makes the
 benchmark exit nonzero.
+
+The [session feedback audit](../../../bench-results/solver-review-20261212/b/per-check-replay/feedback.json)
+reconciles the same three benchmark refusals with all six session
+checks. It verifies each source against both producing revisions
+and checks its ordinal, isolated query digest and mutation result.
+Grouping exact projected contexts after removing status annotations
+leaves five. The two contexts published for the UNSAT fixture describe
+the same assertions. The audit rejects duplicate indices, a changed
+query digest, failed mutation controls and duplicate benchmark rows.
+These cross-revision observations carry no route credit,
+human preferences or training approval.
