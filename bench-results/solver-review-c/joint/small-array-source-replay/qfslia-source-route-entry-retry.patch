@@ -1,0 +1,65 @@
+diff --git a/crates/axeyum-solver/src/smtlib.rs b/crates/axeyum-solver/src/smtlib.rs
+index 7328200b3..2bc215157 100644
+--- a/crates/axeyum-solver/src/smtlib.rs
++++ b/crates/axeyum-solver/src/smtlib.rs
+@@ -3015,7 +3015,13 @@ fn solve_smtlib_at_string_bound(
+                 crate::route_trace::RouteOutcome::Probe("first source attempt".into()),
+             );
+         }
+-        if let Some(result) = source_string_route_verdict(&mut script, config) {
++        let first_source_result =
++            crate::auto::config_with_remaining_timeout(config, parse_deadline).and_then(|remaining| {
++                let cap = std::time::Duration::from_millis(100);
++                let source_config = remaining.clone().with_timeout(remaining.timeout.map_or(cap, |time| time.min(cap)));
++                source_string_route_verdict(&mut script, &source_config)
++            });
++        if let Some(result) = first_source_result {
+             record_front_door_result(front_door_stage::SOURCE_STRING, &result);
+             return Ok(SmtLibSolved::without_replay(script, result));
+         }
+@@ -3025,11 +3031,27 @@ fn solve_smtlib_at_string_bound(
+     let gate = StringGate::from_script(&script);
+     // `solve` -> `check_auto` records its own per-route entries (ADR-1760), so
+     // the dispatch is attributed at route granularity, not as one opaque stage.
+-    let result = solve(&mut script.arena, &query.assertions, config)?;
++    let Some(remaining) = crate::auto::config_with_remaining_timeout(config, parse_deadline) else {
++        let result = CheckResult::Unknown(UnknownReason::new(
++            UnknownKind::Timeout,
++            "SMT-LIB front door exhausted the request budget",
++        ));
++        return Ok(SmtLibSolved::without_replay(script, result));
++    };
++    let result = solve(&mut script.arena, &query.assertions, &remaining)?;
+     // Unlike a second chance, the gate can withdraw a bounded refutation.
+     let validate = gate.active && !matches!(result, CheckResult::Sat(_));
+     let was_refutation = matches!(result, CheckResult::Unsat);
+-    let result = gate.confirm(&mut script.arena, &query.assertions, config, result)?;
++    let result = if let Some(remaining) = crate::auto::config_with_remaining_timeout(config, parse_deadline) {
++        gate.confirm(&mut script.arena, &query.assertions, &remaining, result)?
++    } else if gate.active && !matches!(result, CheckResult::Sat(_)) {
++        CheckResult::Unknown(UnknownReason::new(
++            UnknownKind::Timeout,
++            "SMT-LIB front door exhausted the request budget before the string gate",
++        ))
++    } else {
++        result
++    };
+     if validate {
+         if !was_refutation && matches!(result, CheckResult::Unknown(_)) {
+             crate::route_trace::record_gate_miss();
+@@ -3037,6 +3059,15 @@ fn solve_smtlib_at_string_bound(
+             record_front_door_result(front_door_stage::STRING_GATE, &result);
+         }
+     }
++    if source_string_routes_tried && matches!(result, CheckResult::Unknown(_)) {
++        if let Some(remaining) = crate::auto::config_with_remaining_timeout(config, parse_deadline) {
++            if let Some(result) = source_string_route_verdict(&mut script, &remaining) {
++                record_front_door_result(front_door_stage::SOURCE_STRING, &result);
++                return Ok(SmtLibSolved::without_replay(script, result));
++            }
++            record_source_miss(front_door_stage::SOURCE_STRING);
++        }
++    }
+     let undecided =
+         matches!(result, CheckResult::Unknown(_)) && script.source_string_semantic_unsat;
+     let result = record_front_door_stage(

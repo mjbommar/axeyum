@@ -210,6 +210,15 @@ still declines to accept the run because 11 watchdog trails in each
 arm lack a completed source-string event. Those binaries predate the
 new route-entry marker.
 
+The [instrumented 50-input repeat](../../../bench-results/solver-review-c/joint/small-array-source-replay/qfslia-source-route-entry-retry-pairs.jsonl.gz)
+uses one published base and the rebased retry patch. Both arms log source
+entry on every input, including all 22 watchdog traces. The [verification
+summary](../../../bench-results/solver-review-c/joint/small-array-source-replay/qfslia-source-route-entry-retry-summary.json)
+passes the registered decision-retention and coverage checks, with strict
+PAR-2 of 11.2910 versus 10.6334 seconds. The result qualifies this patch for
+review on the measured workload. The trace watchdogs and source replay
+admission limits remain relevant to any default routing decision.
+
 The [24-input Woorpje holdout](../../../bench-results/solver-review-c/joint/small-array-source-replay/qfslia-woorpje-budget-holdout.json)
 returned 23 matching SAT decisions and one matching unknown. The
 [paired output](../../../bench-results/solver-review-c/joint/small-array-source-replay/qfslia-woorpje-budget-pairs.jsonl.gz)
