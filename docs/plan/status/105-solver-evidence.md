@@ -52,6 +52,8 @@ Supported length-route SAT evidence now carries the original query and symbol ma
 
 The module-graph comparison identifies an inherited 43-module theory cycle and one added length evidence edge. The attachment now uses the existing model interface. The local error-type move reduces the reconstruction cycle but increases layer fan-out, so it remains an experiment.
 
+The exact length evidence revision preserves all 884 paired observations and passes all 110 source refutations. Its eight length evidence tests pass, including fresh SAT replay and mutated models or subjects.
+
 <!-- plan-section: landed-changes -->
 | 2026-12-13 | Source-only proof availability | Preserve verified source evidence and report absence through the Alethe API. |
 | 2026-12-13 | Nested suffix source evidence | Check the source premises and reject incompatible or missing lengths. |

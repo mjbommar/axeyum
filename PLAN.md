@@ -345,6 +345,8 @@ Supported length-route SAT evidence now carries the original query and symbol ma
 
 The module-graph comparison identifies an inherited 43-module theory cycle and one added length evidence edge. The attachment now uses the existing model interface. The local error-type move reduces the reconstruction cycle but increases layer fan-out, so it remains an experiment.
 
+The exact length evidence revision preserves all 884 paired observations and passes all 110 source refutations. Its eight length evidence tests pass, including fresh SAT replay and mutated models or subjects.
+
 **Rules-as-code (`WIP`, rules-as-code, 2026-11-09).** 18 U.S.C. § 1030 is lifted
 from GovInfo (`scripts/uscode_lift.py`: 104 provisions, 49 resolved reference
 targets) and compiled through the provision-keyed rule IR (`scripts/rules_ir.py`:

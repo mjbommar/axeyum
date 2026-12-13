@@ -3423,3 +3423,13 @@ The theory component also imports common CDCL(T) interface data
 through the EUF implementation. The direct edges from the real
 arithmetic solver and the Boolean driver give a concrete next
 boundary to examine.
+
+The [retained evidence repeat](../../../bench-results/solver-review-c/joint/small-array-source-replay/length-evidence-paired-delta.json.gz)
+at `c35e0f43a` matches all 884 verdict and replay fields from the
+preceding run. All [110 source refutations](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-length-evidence-unsat.jsonl.gz)
+verify and reject their changed-query controls. The exact join
+preserves all source classifications, trust and export fields.
+The eight length evidence tests pass, including retained and fresh
+SAT replay, a transplanted subject, and a changed integer binding.
+The [raw paired run](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-length-evidence-pairs.jsonl.gz)
+records the original outcomes and route attempts.
