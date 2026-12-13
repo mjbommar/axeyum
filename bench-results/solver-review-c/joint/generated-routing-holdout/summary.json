@@ -1,0 +1,2217 @@
+{
+  "revision": "bd3a42c2627085d133168d9a1e0cde037fd85c2d",
+  "binary_sha256": "5aa641690161eb3e5318aba3e3447edd7b424ca6bbd869ea34d7657c7755e14d",
+  "host": "server0",
+  "alarms": 0,
+  "passes_comparison": false,
+  "human_preferences": 0,
+  "training_approved": false,
+  "groups": {
+    "add-sub-inverse": {
+      "inputs": 6,
+      "alarms": 0,
+      "verified_losses": 0,
+      "arms": {
+        "sat-bv": {
+          "mean_par2_ms": 1.6184488333333333,
+          "outcomes": {
+            "sat": 6,
+            "unsat": 6
+          },
+          "late": 0
+        },
+        "lazy-bv": {
+          "mean_par2_ms": 2.202430666666667,
+          "outcomes": {
+            "sat": 6,
+            "unsat": 6
+          },
+          "late": 0
+        }
+      }
+    },
+    "de-morgan": {
+      "inputs": 6,
+      "alarms": 0,
+      "verified_losses": 0,
+      "arms": {
+        "sat-bv": {
+          "mean_par2_ms": 0.14370925,
+          "outcomes": {
+            "sat": 6,
+            "unsat": 6
+          },
+          "late": 0
+        },
+        "lazy-bv": {
+          "mean_par2_ms": 0.8471640833333334,
+          "outcomes": {
+            "sat": 6,
+            "unsat": 6
+          },
+          "late": 0
+        }
+      }
+    },
+    "multiplication-distribution": {
+      "inputs": 6,
+      "alarms": 0,
+      "verified_losses": 0,
+      "arms": {
+        "sat-bv": {
+          "mean_par2_ms": 3002.6588348333335,
+          "outcomes": {
+            "sat": 6,
+            "unknown": 6
+          },
+          "late": 0
+        },
+        "lazy-bv": {
+          "mean_par2_ms": 3000.51600575,
+          "outcomes": {
+            "sat": 6,
+            "unknown": 6
+          },
+          "late": 0
+        }
+      }
+    },
+    "rotate-inverse": {
+      "inputs": 6,
+      "alarms": 0,
+      "verified_losses": 0,
+      "arms": {
+        "sat-bv": {
+          "mean_par2_ms": 0.10940608333333333,
+          "outcomes": {
+            "sat": 6,
+            "unsat": 6
+          },
+          "late": 0
+        },
+        "lazy-bv": {
+          "mean_par2_ms": 0.5317815833333334,
+          "outcomes": {
+            "sat": 6,
+            "unsat": 6
+          },
+          "late": 0
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "path": "add-sub-inverse/16-sat.smt2",
+      "sha256": "826752dca166fa269e770976206f4dc910e52314799a52dfc28983655f6d5d43",
+      "bytes": 212,
+      "family": "add-sub-inverse",
+      "expected": "sat",
+      "trials": [
+        {
+          "arm": "sat-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.572586,
+          "cold_ms": 0.572586,
+          "wall_ns": 100393559,
+          "peak_rss_kib": 30432,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.963519,
+          "cold_ms": 0.963519,
+          "wall_ns": 79694185,
+          "peak_rss_kib": 30520,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 1.251482,
+          "cold_ms": 1.251482,
+          "wall_ns": 78872670,
+          "peak_rss_kib": 30440,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.197378,
+          "cold_ms": 0.197378,
+          "wall_ns": 71578656,
+          "peak_rss_kib": 30632,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.792318,
+          "cold_ms": 0.792318,
+          "wall_ns": 69390853,
+          "peak_rss_kib": 30676,
+          "exit_code": 0,
+          "proof_status": "not-applicable"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": true,
+        "lazy-bv": true
+      },
+      "par2_ms": {
+        "sat-bv": 0.38498200000000005,
+        "lazy-bv": 1.1075005
+      }
+    },
+    {
+      "path": "add-sub-inverse/16-unsat.smt2",
+      "sha256": "56467b4c526c53ac2968137ef9ecea3b9cf5c3a4efcf12178370bbce2f97a142",
+      "bytes": 195,
+      "family": "add-sub-inverse",
+      "expected": "unsat",
+      "trials": [
+        {
+          "arm": "lazy-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 2.93221,
+          "cold_ms": 2.93221,
+          "wall_ns": 83894812,
+          "peak_rss_kib": 30464,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 1.757233,
+          "cold_ms": 1.757233,
+          "wall_ns": 80318656,
+          "peak_rss_kib": 30696,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 1.369694,
+          "cold_ms": 1.369694,
+          "wall_ns": 66842608,
+          "peak_rss_kib": 30776,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 1.629422,
+          "cold_ms": 1.629422,
+          "wall_ns": 84836026,
+          "peak_rss_kib": 30004,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 8.616114,
+          "cold_ms": 8.616114,
+          "wall_ns": 98079006,
+          "peak_rss_kib": 30348,
+          "exit_code": 0,
+          "proof_status": "certified"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": true,
+        "lazy-bv": true
+      },
+      "par2_ms": {
+        "sat-bv": 1.5634635000000001,
+        "lazy-bv": 2.2808159999999997
+      }
+    },
+    {
+      "path": "add-sub-inverse/32-sat.smt2",
+      "sha256": "0b480da7e52d8cfdcfc32ec0d6273b52d44336e44553b21eb5e12929bee8a4b4",
+      "bytes": 212,
+      "family": "add-sub-inverse",
+      "expected": "sat",
+      "trials": [
+        {
+          "arm": "sat-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 1.516321,
+          "cold_ms": 1.516321,
+          "wall_ns": 68857340,
+          "peak_rss_kib": 30596,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 2.155411,
+          "cold_ms": 2.155411,
+          "wall_ns": 82224587,
+          "peak_rss_kib": 30512,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 1.0034340000000002,
+          "cold_ms": 1.0034340000000002,
+          "wall_ns": 83303056,
+          "peak_rss_kib": 30544,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.5908140000000001,
+          "cold_ms": 0.5908140000000001,
+          "wall_ns": 80404064,
+          "peak_rss_kib": 30404,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 1.27955,
+          "cold_ms": 1.27955,
+          "wall_ns": 75414289,
+          "peak_rss_kib": 30612,
+          "exit_code": 0,
+          "proof_status": "not-applicable"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": true,
+        "lazy-bv": true
+      },
+      "par2_ms": {
+        "sat-bv": 1.0535675,
+        "lazy-bv": 1.5794225000000002
+      }
+    },
+    {
+      "path": "add-sub-inverse/32-unsat.smt2",
+      "sha256": "7cbf93e3e1250a79bbe706d3b98240473e3db2613b3eefa441779b0c29faf35b",
+      "bytes": 195,
+      "family": "add-sub-inverse",
+      "expected": "unsat",
+      "trials": [
+        {
+          "arm": "lazy-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 3.066106,
+          "cold_ms": 3.066106,
+          "wall_ns": 82641956,
+          "peak_rss_kib": 30488,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 3.881861,
+          "cold_ms": 3.881861,
+          "wall_ns": 86578884,
+          "peak_rss_kib": 30368,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 7.306373,
+          "cold_ms": 7.306373,
+          "wall_ns": 91164609,
+          "peak_rss_kib": 30112,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 8.434202,
+          "cold_ms": 8.434202,
+          "wall_ns": 86406980,
+          "peak_rss_kib": 30556,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 5.764499,
+          "cold_ms": 5.764499,
+          "wall_ns": 87028157,
+          "peak_rss_kib": 30344,
+          "exit_code": 0,
+          "proof_status": "certified"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": true,
+        "lazy-bv": true
+      },
+      "par2_ms": {
+        "sat-bv": 5.594117,
+        "lazy-bv": 5.750154
+      }
+    },
+    {
+      "path": "add-sub-inverse/8-sat.smt2",
+      "sha256": "987ab873b45d425f87f575b9346d565cad831c9af741c8e2b8de85563ba62f1e",
+      "bytes": 208,
+      "family": "add-sub-inverse",
+      "expected": "sat",
+      "trials": [
+        {
+          "arm": "sat-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.532277,
+          "cold_ms": 0.532277,
+          "wall_ns": 80462425,
+          "peak_rss_kib": 30412,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.744895,
+          "cold_ms": 0.744895,
+          "wall_ns": 76124451,
+          "peak_rss_kib": 30600,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.5846669999999999,
+          "cold_ms": 0.5846669999999999,
+          "wall_ns": 74932468,
+          "peak_rss_kib": 30636,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.465211,
+          "cold_ms": 0.465211,
+          "wall_ns": 72012565,
+          "peak_rss_kib": 30508,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.49902300000000005,
+          "cold_ms": 0.49902300000000005,
+          "wall_ns": 68825799,
+          "peak_rss_kib": 30544,
+          "exit_code": 0,
+          "proof_status": "not-applicable"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": true,
+        "lazy-bv": true
+      },
+      "par2_ms": {
+        "sat-bv": 0.49874399999999997,
+        "lazy-bv": 0.664781
+      }
+    },
+    {
+      "path": "add-sub-inverse/8-unsat.smt2",
+      "sha256": "8bc6042133455f297211e55e9075b9ff924822791742e50691eab92049f8c3ce",
+      "bytes": 192,
+      "family": "add-sub-inverse",
+      "expected": "unsat",
+      "trials": [
+        {
+          "arm": "lazy-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 2.321445,
+          "cold_ms": 2.321445,
+          "wall_ns": 75552100,
+          "peak_rss_kib": 30348,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.721879,
+          "cold_ms": 0.721879,
+          "wall_ns": 61233211,
+          "peak_rss_kib": 30392,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.5097590000000001,
+          "cold_ms": 0.5097590000000001,
+          "wall_ns": 63596526,
+          "peak_rss_kib": 30508,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 1.342375,
+          "cold_ms": 1.342375,
+          "wall_ns": 73170972,
+          "peak_rss_kib": 30464,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 2.652577,
+          "cold_ms": 2.652577,
+          "wall_ns": 81910934,
+          "peak_rss_kib": 30460,
+          "exit_code": 0,
+          "proof_status": "certified"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": true,
+        "lazy-bv": true
+      },
+      "par2_ms": {
+        "sat-bv": 0.6158190000000001,
+        "lazy-bv": 1.8319100000000001
+      }
+    },
+    {
+      "path": "de-morgan/16-sat.smt2",
+      "sha256": "f46204d4bf3c2f1fa68e2497bb5cde08e8e2fcfdf241ff27dae139b1bc962f55",
+      "bytes": 235,
+      "family": "de-morgan",
+      "expected": "sat",
+      "trials": [
+        {
+          "arm": "sat-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.219436,
+          "cold_ms": 0.219436,
+          "wall_ns": 66364263,
+          "peak_rss_kib": 30344,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.68513,
+          "cold_ms": 0.68513,
+          "wall_ns": 79964026,
+          "peak_rss_kib": 30396,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.917045,
+          "cold_ms": 0.917045,
+          "wall_ns": 68327272,
+          "peak_rss_kib": 30280,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.167855,
+          "cold_ms": 0.167855,
+          "wall_ns": 83002358,
+          "peak_rss_kib": 30456,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.167269,
+          "cold_ms": 0.167269,
+          "wall_ns": 79242603,
+          "peak_rss_kib": 30556,
+          "exit_code": 0,
+          "proof_status": "not-applicable"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": true,
+        "lazy-bv": true
+      },
+      "par2_ms": {
+        "sat-bv": 0.1936455,
+        "lazy-bv": 0.8010875
+      }
+    },
+    {
+      "path": "de-morgan/16-unsat.smt2",
+      "sha256": "ed74d0f5d56535bc9b547587642a0bad6cf5fb45ff2f349b8a6e268bd8e5dc14",
+      "bytes": 218,
+      "family": "de-morgan",
+      "expected": "unsat",
+      "trials": [
+        {
+          "arm": "lazy-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.7459629999999999,
+          "cold_ms": 0.7459629999999999,
+          "wall_ns": 73726547,
+          "peak_rss_kib": 30644,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.046768,
+          "cold_ms": 0.046768,
+          "wall_ns": 68795941,
+          "peak_rss_kib": 30792,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.109385,
+          "cold_ms": 0.109385,
+          "wall_ns": 67521979,
+          "peak_rss_kib": 30268,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.684203,
+          "cold_ms": 0.684203,
+          "wall_ns": 75512740,
+          "peak_rss_kib": 30736,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.111099,
+          "cold_ms": 0.111099,
+          "wall_ns": 75209965,
+          "peak_rss_kib": 30520,
+          "exit_code": 0,
+          "proof_status": "certified"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": true,
+        "lazy-bv": true
+      },
+      "par2_ms": {
+        "sat-bv": 0.0780765,
+        "lazy-bv": 0.7150829999999999
+      }
+    },
+    {
+      "path": "de-morgan/32-sat.smt2",
+      "sha256": "6071db2a67dbb59cc7cc42f3a2e5f12779ede7f1bf701f234ee5909082649584",
+      "bytes": 235,
+      "family": "de-morgan",
+      "expected": "sat",
+      "trials": [
+        {
+          "arm": "sat-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.21879700000000002,
+          "cold_ms": 0.21879700000000002,
+          "wall_ns": 80690333,
+          "peak_rss_kib": 30276,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 1.067101,
+          "cold_ms": 1.067101,
+          "wall_ns": 67130552,
+          "peak_rss_kib": 30520,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.894618,
+          "cold_ms": 0.894618,
+          "wall_ns": 77583675,
+          "peak_rss_kib": 30604,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.118452,
+          "cold_ms": 0.118452,
+          "wall_ns": 74134643,
+          "peak_rss_kib": 30404,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.202618,
+          "cold_ms": 0.202618,
+          "wall_ns": 77680423,
+          "peak_rss_kib": 30416,
+          "exit_code": 0,
+          "proof_status": "not-applicable"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": true,
+        "lazy-bv": true
+      },
+      "par2_ms": {
+        "sat-bv": 0.1686245,
+        "lazy-bv": 0.9808595
+      }
+    },
+    {
+      "path": "de-morgan/32-unsat.smt2",
+      "sha256": "5348a0af1ce03de176c1ab8bf73c6d19d666ba9e1db357af72d81223ede016b9",
+      "bytes": 218,
+      "family": "de-morgan",
+      "expected": "unsat",
+      "trials": [
+        {
+          "arm": "lazy-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.9900709999999999,
+          "cold_ms": 0.9900709999999999,
+          "wall_ns": 81215213,
+          "peak_rss_kib": 30544,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.161614,
+          "cold_ms": 0.161614,
+          "wall_ns": 89028527,
+          "peak_rss_kib": 30468,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.166413,
+          "cold_ms": 0.166413,
+          "wall_ns": 76669624,
+          "peak_rss_kib": 30136,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.895388,
+          "cold_ms": 0.895388,
+          "wall_ns": 70254818,
+          "peak_rss_kib": 30456,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.175871,
+          "cold_ms": 0.175871,
+          "wall_ns": 66028461,
+          "peak_rss_kib": 30456,
+          "exit_code": 0,
+          "proof_status": "certified"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": true,
+        "lazy-bv": true
+      },
+      "par2_ms": {
+        "sat-bv": 0.1640135,
+        "lazy-bv": 0.9427295
+      }
+    },
+    {
+      "path": "de-morgan/8-sat.smt2",
+      "sha256": "5daf9eaf7e20b219fefdbd9fdc18879134ed666b0c2eede53e47471436169da3",
+      "bytes": 231,
+      "family": "de-morgan",
+      "expected": "sat",
+      "trials": [
+        {
+          "arm": "sat-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.163931,
+          "cold_ms": 0.163931,
+          "wall_ns": 71616296,
+          "peak_rss_kib": 30112,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.872785,
+          "cold_ms": 0.872785,
+          "wall_ns": 73191348,
+          "peak_rss_kib": 30540,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.9355509999999999,
+          "cold_ms": 0.9355509999999999,
+          "wall_ns": 65062119,
+          "peak_rss_kib": 30564,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.160192,
+          "cold_ms": 0.160192,
+          "wall_ns": 69933522,
+          "peak_rss_kib": 30824,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.060087999999999996,
+          "cold_ms": 0.060087999999999996,
+          "wall_ns": 65791162,
+          "peak_rss_kib": 30380,
+          "exit_code": 0,
+          "proof_status": "not-applicable"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": true,
+        "lazy-bv": true
+      },
+      "par2_ms": {
+        "sat-bv": 0.1620615,
+        "lazy-bv": 0.904168
+      }
+    },
+    {
+      "path": "de-morgan/8-unsat.smt2",
+      "sha256": "d9b749230488b3c1981c291771f5f18158f6fbfe3a94d9e32913c52a5e383096",
+      "bytes": 215,
+      "family": "de-morgan",
+      "expected": "unsat",
+      "trials": [
+        {
+          "arm": "lazy-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.798703,
+          "cold_ms": 0.798703,
+          "wall_ns": 74211899,
+          "peak_rss_kib": 30384,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.09604,
+          "cold_ms": 0.09604,
+          "wall_ns": 73770123,
+          "peak_rss_kib": 30560,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.095628,
+          "cold_ms": 0.095628,
+          "wall_ns": 66418970,
+          "peak_rss_kib": 30392,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.679411,
+          "cold_ms": 0.679411,
+          "wall_ns": 69927314,
+          "peak_rss_kib": 30440,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.16703,
+          "cold_ms": 0.16703,
+          "wall_ns": 83364538,
+          "peak_rss_kib": 30540,
+          "exit_code": 0,
+          "proof_status": "certified"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": true,
+        "lazy-bv": true
+      },
+      "par2_ms": {
+        "sat-bv": 0.095834,
+        "lazy-bv": 0.7390570000000001
+      }
+    },
+    {
+      "path": "multiplication-distribution/16-sat.smt2",
+      "sha256": "7792f0c8be8da89c256cbc6d7f37cefbb060fdec0dd0da8162b53cb455c65682",
+      "bytes": 242,
+      "family": "multiplication-distribution",
+      "expected": "sat",
+      "trials": [
+        {
+          "arm": "sat-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 1.7154379999999998,
+          "cold_ms": 1.7154379999999998,
+          "wall_ns": 81570248,
+          "peak_rss_kib": 30432,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 1.011675,
+          "cold_ms": 1.011675,
+          "wall_ns": 73394254,
+          "peak_rss_kib": 30360,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.9844940000000001,
+          "cold_ms": 0.9844940000000001,
+          "wall_ns": 80724616,
+          "peak_rss_kib": 30424,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 4.010998,
+          "cold_ms": 4.010998,
+          "wall_ns": 82469815,
+          "peak_rss_kib": 30332,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 7.030975,
+          "cold_ms": 7.030975,
+          "wall_ns": 82688224,
+          "peak_rss_kib": 30312,
+          "exit_code": 0,
+          "proof_status": "not-applicable"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": true,
+        "lazy-bv": true
+      },
+      "par2_ms": {
+        "sat-bv": 2.863218,
+        "lazy-bv": 0.9980845
+      }
+    },
+    {
+      "path": "multiplication-distribution/16-unsat.smt2",
+      "sha256": "460677d6566a4415bc8be923324f1f620344e2aecbaf2ce2d02b43d8db1093e3",
+      "bytes": 225,
+      "family": "multiplication-distribution",
+      "expected": "unsat",
+      "trials": [
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] combined-theory timeout after scalar backend",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3015.350762,
+          "wall_ns": 3087670059,
+          "peak_rss_kib": 141388,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3014.454226,
+          "wall_ns": 3103214112,
+          "peak_rss_kib": 137116,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3033.081411,
+          "wall_ns": 3123564430,
+          "peak_rss_kib": 137952,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] combined-theory timeout after scalar backend",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3031.972476,
+          "wall_ns": 3115500129,
+          "peak_rss_kib": 139516,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3047.149593,
+          "wall_ns": 3129636910,
+          "peak_rss_kib": 132424,
+          "exit_code": 0,
+          "proof_status": "not-applicable"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": false,
+        "lazy-bv": false
+      },
+      "par2_ms": {
+        "sat-bv": 6000,
+        "lazy-bv": 6000
+      }
+    },
+    {
+      "path": "multiplication-distribution/32-sat.smt2",
+      "sha256": "75c95c0a82348dc468d5de6442dd43ca4ad8f8c2d71379ddf585dfefda901171",
+      "bytes": 242,
+      "family": "multiplication-distribution",
+      "expected": "sat",
+      "trials": [
+        {
+          "arm": "sat-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 10.396301,
+          "cold_ms": 10.396301,
+          "wall_ns": 84247911,
+          "peak_rss_kib": 30764,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 1.18197,
+          "cold_ms": 1.18197,
+          "wall_ns": 69832915,
+          "peak_rss_kib": 30472,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 1.102308,
+          "cold_ms": 1.102308,
+          "wall_ns": 69941713,
+          "peak_rss_kib": 30428,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 14.457218000000001,
+          "cold_ms": 14.457218000000001,
+          "wall_ns": 97627611,
+          "peak_rss_kib": 30524,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 12.867719999999998,
+          "cold_ms": 12.867719999999998,
+          "wall_ns": 92495862,
+          "peak_rss_kib": 30284,
+          "exit_code": 0,
+          "proof_status": "not-applicable"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": true,
+        "lazy-bv": true
+      },
+      "par2_ms": {
+        "sat-bv": 12.4267595,
+        "lazy-bv": 1.142139
+      }
+    },
+    {
+      "path": "multiplication-distribution/32-unsat.smt2",
+      "sha256": "f7bebdaf838d79a1a901164d3102a42ae28466c408dd8a8613d571bd5162ba59",
+      "bytes": 225,
+      "family": "multiplication-distribution",
+      "expected": "unsat",
+      "trials": [
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] combined-theory timeout after scalar backend",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3030.316379,
+          "wall_ns": 3115479231,
+          "peak_rss_kib": 210304,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3029.170775,
+          "wall_ns": 3120871089,
+          "peak_rss_kib": 218740,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3026.310384,
+          "wall_ns": 3121727843,
+          "peak_rss_kib": 206676,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] combined-theory timeout after scalar backend",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3014.863847,
+          "wall_ns": 3106569418,
+          "peak_rss_kib": 221960,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3014.5755360000003,
+          "wall_ns": 3082293776,
+          "peak_rss_kib": 212752,
+          "exit_code": 0,
+          "proof_status": "not-applicable"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": false,
+        "lazy-bv": false
+      },
+      "par2_ms": {
+        "sat-bv": 6000,
+        "lazy-bv": 6000
+      }
+    },
+    {
+      "path": "multiplication-distribution/8-sat.smt2",
+      "sha256": "251db479147f2bb86d737ddb84a54e6136809137e3d361e91a6cdde360108866",
+      "bytes": 238,
+      "family": "multiplication-distribution",
+      "expected": "sat",
+      "trials": [
+        {
+          "arm": "sat-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.886837,
+          "cold_ms": 0.886837,
+          "wall_ns": 81041773,
+          "peak_rss_kib": 30480,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.9429660000000001,
+          "cold_ms": 0.9429660000000001,
+          "wall_ns": 91466192,
+          "peak_rss_kib": 30624,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.9686560000000001,
+          "cold_ms": 0.9686560000000001,
+          "wall_ns": 83980643,
+          "peak_rss_kib": 30620,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.439226,
+          "cold_ms": 0.439226,
+          "wall_ns": 85668996,
+          "peak_rss_kib": 30560,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 1.835028,
+          "cold_ms": 1.835028,
+          "wall_ns": 74777033,
+          "peak_rss_kib": 30520,
+          "exit_code": 0,
+          "proof_status": "not-applicable"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": true,
+        "lazy-bv": true
+      },
+      "par2_ms": {
+        "sat-bv": 0.6630315,
+        "lazy-bv": 0.9558110000000001
+      }
+    },
+    {
+      "path": "multiplication-distribution/8-unsat.smt2",
+      "sha256": "23696a47e17f03f8445121d32b625c21ae3986e54235fbddcb7235cdb4c750b0",
+      "bytes": 222,
+      "family": "multiplication-distribution",
+      "expected": "unsat",
+      "trials": [
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] combined-theory timeout after scalar backend",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3016.730317,
+          "wall_ns": 3089114206,
+          "peak_rss_kib": 90128,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3012.54311,
+          "wall_ns": 3091894438,
+          "peak_rss_kib": 86720,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3008.539787,
+          "wall_ns": 3097570856,
+          "peak_rss_kib": 84032,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] combined-theory timeout after scalar backend",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3014.200753,
+          "wall_ns": 3106242171,
+          "peak_rss_kib": 90468,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3011.042247,
+          "wall_ns": 3088448615,
+          "peak_rss_kib": 87800,
+          "exit_code": 0,
+          "proof_status": "not-applicable"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": false,
+        "lazy-bv": false
+      },
+      "par2_ms": {
+        "sat-bv": 6000,
+        "lazy-bv": 6000
+      }
+    },
+    {
+      "path": "rotate-inverse/16-sat.smt2",
+      "sha256": "a3f2ac4b8894e7b76d4ab0f22dac61cdbfe3ff714d2c762408e594e8df255f54",
+      "bytes": 233,
+      "family": "rotate-inverse",
+      "expected": "sat",
+      "trials": [
+        {
+          "arm": "sat-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.116339,
+          "cold_ms": 0.116339,
+          "wall_ns": 69665769,
+          "peak_rss_kib": 30444,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.932567,
+          "cold_ms": 0.932567,
+          "wall_ns": 69895561,
+          "peak_rss_kib": 30532,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.27098,
+          "cold_ms": 0.27098,
+          "wall_ns": 65933135,
+          "peak_rss_kib": 30352,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.13666899999999998,
+          "cold_ms": 0.13666899999999998,
+          "wall_ns": 66954905,
+          "peak_rss_kib": 30800,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.113979,
+          "cold_ms": 0.113979,
+          "wall_ns": 76338455,
+          "peak_rss_kib": 30520,
+          "exit_code": 0,
+          "proof_status": "not-applicable"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": true,
+        "lazy-bv": true
+      },
+      "par2_ms": {
+        "sat-bv": 0.126504,
+        "lazy-bv": 0.6017735
+      }
+    },
+    {
+      "path": "rotate-inverse/16-unsat.smt2",
+      "sha256": "916ce6e3539d27e154d188c1607e8f22e8cd55dbd461e1da63a7110ab695b20f",
+      "bytes": 216,
+      "family": "rotate-inverse",
+      "expected": "unsat",
+      "trials": [
+        {
+          "arm": "lazy-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.247166,
+          "cold_ms": 0.247166,
+          "wall_ns": 67362621,
+          "peak_rss_kib": 30692,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.08536300000000001,
+          "cold_ms": 0.08536300000000001,
+          "wall_ns": 80750197,
+          "peak_rss_kib": 30528,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.093487,
+          "cold_ms": 0.093487,
+          "wall_ns": 69678819,
+          "peak_rss_kib": 30508,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.799372,
+          "cold_ms": 0.799372,
+          "wall_ns": 69085079,
+          "peak_rss_kib": 30484,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.080118,
+          "cold_ms": 0.080118,
+          "wall_ns": 83542476,
+          "peak_rss_kib": 30520,
+          "exit_code": 0,
+          "proof_status": "certified"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": true,
+        "lazy-bv": true
+      },
+      "par2_ms": {
+        "sat-bv": 0.089425,
+        "lazy-bv": 0.523269
+      }
+    },
+    {
+      "path": "rotate-inverse/32-sat.smt2",
+      "sha256": "51668cae9db5202fac753498a435087cc1ee81aeb870a81885d52ddaadb93fd2",
+      "bytes": 233,
+      "family": "rotate-inverse",
+      "expected": "sat",
+      "trials": [
+        {
+          "arm": "sat-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.156393,
+          "cold_ms": 0.156393,
+          "wall_ns": 65898615,
+          "peak_rss_kib": 30648,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.461978,
+          "cold_ms": 0.461978,
+          "wall_ns": 67569409,
+          "peak_rss_kib": 30572,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.608638,
+          "cold_ms": 0.608638,
+          "wall_ns": 68886712,
+          "peak_rss_kib": 30348,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.162578,
+          "cold_ms": 0.162578,
+          "wall_ns": 62468577,
+          "peak_rss_kib": 30264,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.15959399999999999,
+          "cold_ms": 0.15959399999999999,
+          "wall_ns": 63847198,
+          "peak_rss_kib": 30556,
+          "exit_code": 0,
+          "proof_status": "not-applicable"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": true,
+        "lazy-bv": true
+      },
+      "par2_ms": {
+        "sat-bv": 0.1594855,
+        "lazy-bv": 0.535308
+      }
+    },
+    {
+      "path": "rotate-inverse/32-unsat.smt2",
+      "sha256": "744deac039234f916314312b08ebc4d126b9c55e23f5859ec5d0c6cddf2fdb4d",
+      "bytes": 216,
+      "family": "rotate-inverse",
+      "expected": "unsat",
+      "trials": [
+        {
+          "arm": "lazy-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.8303400000000001,
+          "cold_ms": 0.8303400000000001,
+          "wall_ns": 59968535,
+          "peak_rss_kib": 30472,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.098288,
+          "cold_ms": 0.098288,
+          "wall_ns": 75495069,
+          "peak_rss_kib": 30420,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.113545,
+          "cold_ms": 0.113545,
+          "wall_ns": 66475280,
+          "peak_rss_kib": 30468,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.264691,
+          "cold_ms": 0.264691,
+          "wall_ns": 71136855,
+          "peak_rss_kib": 30516,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.075237,
+          "cold_ms": 0.075237,
+          "wall_ns": 79349434,
+          "peak_rss_kib": 30612,
+          "exit_code": 0,
+          "proof_status": "certified"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": true,
+        "lazy-bv": true
+      },
+      "par2_ms": {
+        "sat-bv": 0.1059165,
+        "lazy-bv": 0.5475155
+      }
+    },
+    {
+      "path": "rotate-inverse/8-sat.smt2",
+      "sha256": "11c5a3ee00a5d58f867a16ed939101a18654690142f7837a8773f0302dae801e",
+      "bytes": 229,
+      "family": "rotate-inverse",
+      "expected": "sat",
+      "trials": [
+        {
+          "arm": "sat-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.091849,
+          "cold_ms": 0.091849,
+          "wall_ns": 73673322,
+          "peak_rss_kib": 30568,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.45467599999999997,
+          "cold_ms": 0.45467599999999997,
+          "wall_ns": 103024812,
+          "peak_rss_kib": 30768,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.440732,
+          "cold_ms": 0.440732,
+          "wall_ns": 65390724,
+          "peak_rss_kib": 30496,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.148086,
+          "cold_ms": 0.148086,
+          "wall_ns": 79651130,
+          "peak_rss_kib": 30468,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.10173700000000001,
+          "cold_ms": 0.10173700000000001,
+          "wall_ns": 79386669,
+          "peak_rss_kib": 30396,
+          "exit_code": 0,
+          "proof_status": "not-applicable"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": true,
+        "lazy-bv": true
+      },
+      "par2_ms": {
+        "sat-bv": 0.1199675,
+        "lazy-bv": 0.447704
+      }
+    },
+    {
+      "path": "rotate-inverse/8-unsat.smt2",
+      "sha256": "10be7bf389a56bfb252e714140934e750ed02c8749d5046bde0a2a06cbbbf984",
+      "bytes": 213,
+      "family": "rotate-inverse",
+      "expected": "unsat",
+      "trials": [
+        {
+          "arm": "lazy-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.744856,
+          "cold_ms": 0.744856,
+          "wall_ns": 76462326,
+          "peak_rss_kib": 30524,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.04547,
+          "cold_ms": 0.04547,
+          "wall_ns": 78555072,
+          "peak_rss_kib": 30416,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.064806,
+          "cold_ms": 0.064806,
+          "wall_ns": 83329404,
+          "peak_rss_kib": 30424,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.325383,
+          "cold_ms": 0.325383,
+          "wall_ns": 73408630,
+          "peak_rss_kib": 30520,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 0.098096,
+          "cold_ms": 0.098096,
+          "wall_ns": 62802752,
+          "peak_rss_kib": 30560,
+          "exit_code": 0,
+          "proof_status": "certified"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": true,
+        "lazy-bv": true
+      },
+      "par2_ms": {
+        "sat-bv": 0.055138,
+        "lazy-bv": 0.5351195
+      }
+    }
+  ]
+}

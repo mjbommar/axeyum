@@ -35,3 +35,26 @@ improve mean paired PAR-2 in every family, lose no repeated verified
 decision, and produce no expected-verdict disagreement or failed
 replay. A passing result qualifies the candidate for more diverse
 validation. Preserve zero human preferences and no training approval.
+
+## Results
+
+At `bd3a42c26` the [120 raw trials](trials.tar.gz) and
+[validated summary](summary.json) contain no expected-verdict
+disagreement or failed replay. Both solve arms replayed all 12 SAT
+models in both repetitions and proved nine UNSAT cases in the
+separate proof run. The three multiplication-distribution
+refutations timed out at every width in both solve arms and in
+the eager proof arm's prerequisite solve.
+
+| Family | Eager mean PAR-2, ms | Lazy mean PAR-2, ms |
+|---|---:|---:|
+| Add/subtract inverse | 1.618 | 2.202 |
+| De Morgan | 0.144 | 0.847 |
+| Multiplication distribution | 3,002.659 | 3,000.516 |
+| Rotation inverse | 0.109 | 0.532 |
+
+Lazy routing increased mean PAR-2 in three families and fails
+the registered criterion. Keep the default route. These are
+raw-query results with rewriting off, so exercise the product
+front door before using the multiplication timeouts to justify
+a rewrite change.
