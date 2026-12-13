@@ -2689,3 +2689,45 @@ preferences.
 [Controls](../../../bench-results/solver-review-c/joint/cold-string-evidence/controls.log)
 [Paired solve observations](../../../bench-results/solver-review-c/joint/cold-string-evidence/regression-pairs.jsonl.gz)
 [Feedback audit](../../../bench-results/solver-review-c/joint/cold-string-evidence/feedback.json)
+
+### Source certificate audit of the 101 UNSAT subjects
+
+Both release probes ran at `07226978f` against the original files in the
+221-block [paired solve archive](../../../bench-results/solver-review-c/joint/cold-string-evidence/regression-pairs.jsonl.gz).
+The auditor validated each archived source digest and required 101 distinct
+UNSAT subjects. The 3-second solver configuration was separate from the
+90-second process watchdog and 8 GiB address-space limit.
+
+The report checker verified 86 of 101 on both the retained representation
+and a fresh source parse, and each accepted certificate failed on the
+changed query. All 88 historical subjects retained their prior coverage
+category. All 13 added subjects passed fresh replay: ten BV and two
+sequence term-level certificates, and one string length certificate.
+Eight source cases still report an unfaithful lowered subject. Seven
+others returned UNSAT without a certificate, comprising three array
+cases and four induction cases.
+
+The direct checker passed DRAT and LRAT on all 43 QF_BV sources, with
+changed, gutted and damaged controls rejected. Those 43 are included in
+the 86 verified reports. The export probe also found 19 Alethe proofs
+that passed checking and rejected removed premises. Seven verified
+reports list at least one uncertified translation step, so the replay
+count carries the trust entries in the raw rows.
+
+Ten report workers exceeded three seconds end to end. In seven of
+those runs, the diagnostic fragment scan alone exceeded three seconds.
+The two largest outliers were LRA scans of 35.10 and 26.96 seconds.
+Three report production calls exceeded three seconds even before the
+scan and replay. This was a coverage run alongside the push gates, so
+those timings identify targets for isolated measurement. No report or
+proof worker hit the 90-second watchdog.
+
+[Source reports](../../../bench-results/solver-review-c/joint/source-unsat-101/unsat.jsonl),
+[direct clausal controls](../../../bench-results/solver-review-c/joint/source-unsat-101/clausal.jsonl),
+and [family counts](../../../bench-results/solver-review-c/joint/source-unsat-101/summary.tsv).
+
+```sh
+python3 scripts/solver-review-evidence-summary.py bench-results/solver-review-c/joint/source-unsat-101 \
+  --archive bench-results/solver-review-c/joint/cold-string-evidence/regression-pairs.jsonl.gz \
+  --expected-unsat 101
+```

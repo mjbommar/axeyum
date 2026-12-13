@@ -1,20 +1,20 @@
 """Check coverage before summarizing C's source, export and direct replay results."""
+import argparse
 from collections import Counter, defaultdict
 from hashlib import sha256
 import json
 from pathlib import Path
 import re
 import runpy
-import sys
 
 driver = runpy.run_path(str(Path(__file__).with_name("solver-review-evidence.py")))
 archive = driver["ARCHIVE"]
 
 
-def read(path, expected, clausal):
+def read(path, expected, clausal, source_archive=archive):
     rows = {}
     builds = set()
-    digest = sha256(archive.read_bytes()).hexdigest()
+    digest = sha256(source_archive.read_bytes()).hexdigest()
     for line in path.read_text().splitlines():
         row = json.loads(line, object_pairs_hook=driver["PAIRS"]["unique_fields"])
         if (not re.fullmatch("[0-9a-f]{40}", row["revision"])
@@ -47,14 +47,14 @@ def read(path, expected, clausal):
     return rows
 
 
-def main(root):
+def main(root, source_archive=archive, expected_unsat=88):
     load = runpy.run_path(str(Path(__file__).with_name("solver-review-route-coverage.py")))["validated_blocks"]
-    expected = {b["path"]: b["sha256"] for b in load(archive) if b["category"] == "unsat-unchecked"}
+    expected = {b["path"]: b["sha256"] for b in load(source_archive) if b["category"] == "unsat-unchecked"}
     bv = {p: h for p, h in expected.items() if Path(p).parent.name == "qf_bv"}
-    if len(expected) != 88 or len(bv) != 33:
+    if len(expected) != expected_unsat or not bv or (source_archive == archive and len(bv) != 33):
         raise ValueError("changed baseline")
-    rows = read(root / "unsat.jsonl", expected, False)
-    direct = read(root / "clausal.jsonl", bv, True)
+    rows = read(root / "unsat.jsonl", expected, False, source_archive)
+    direct = read(root / "clausal.jsonl", bv, True, source_archive)
     counts = defaultdict(Counter)
     for path, row in rows.items():
         report = row["report"]
@@ -74,4 +74,13 @@ def main(root):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("root", type=Path)
+    parser.add_argument("--archive", type=Path)
+    parser.add_argument("--expected-unsat", type=int)
+    args = parser.parse_args()
+    if (args.archive is None) != (args.expected_unsat is None):
+        parser.error("--archive and --expected-unsat must be supplied together")
+    if args.expected_unsat is not None and args.expected_unsat <= 0:
+        parser.error("--expected-unsat must be positive")
+    main(args.root, args.archive or archive, args.expected_unsat or 88)
