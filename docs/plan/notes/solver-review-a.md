@@ -577,3 +577,17 @@ against each locked release build of `axeyum-ir`.
 
 The combined branch also passed the existing feature scan test with
 65 distinct shared array sorts and its expired-deadline control.
+
+### Native bit-vector conditional follow-up
+
+At `1030fdc4e`, the finite driver passed all 50 untouched inputs. The
+ten previously translated files now enter the shared parser directly.
+Each is UNSAT, with a DRAT recheck on the lowered original assertions
+and rejection against an empty query. The source hash binds the
+checker record to the input. Compared with the archived 50-input
+measurement, all verdicts, distinct and expanded term counts, CNF
+variable counts and clause counts matched. Those comparisons give no
+wall-time estimate. The archive separates the new source admission
+from the older translation records. See the
+[native finite matrix](../../../bench-results/solver-review-c/joint/bvite-native/bv.json)
+and [mode and proof evidence log](../../../bench-results/solver-review-c/joint/bvite-native/bv.tsv.gz).

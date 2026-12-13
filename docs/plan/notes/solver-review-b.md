@@ -875,3 +875,20 @@ convert a refusal or incomplete result into a training signal.
 The release Python build passed 78 tests, including a real zero-budget
 query through both interfaces and controls for SAT and command error.
 The stub generator and imported-extension signature check also passed.
+
+### Bit-vector conditional input and session parity
+
+The earlier finite audit required a diagnostic rewrite for ten cvc5
+corpus files. [ADR-8460](../../research/09-decisions/adr-8460-bvite-source-lowering.md)
+admits `bvite` in the typed application parser. The one-bit condition
+is compared with `#b1` and each branch must have the same bit-vector
+sort. An active function declaration of that name uses its own
+signature. The same parsing path feeds scoped session checks and
+`get-value`. The standard writer emits `ite` for the lowered operation.
+
+The parser and writer suite passed 275 tests. The full-feature session
+suite passed 53. Controls covered both guard polarities, invalid
+arity, wrong sorts, a conflicting function declaration, and a scoped
+SAT/UNSAT/SAT sequence with value responses under both guards. The
+parser and writer suite now runs in pre-push when the text front door
+changes. See the [test and execution log](../../../bench-results/solver-review-c/joint/bvite-native/controls.log.gz).

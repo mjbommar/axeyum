@@ -2174,3 +2174,18 @@ The memory and wall profiles were changed together in this follow-up,
 so they do not isolate a single cause for psyco's earlier failure.
 See the
 [representative coverage, dependency report and resource logs](../../../bench-results/solver-review-c/joint/quantified-lean-memory-audit.json.gz).
+
+### Source admission and regression telemetry for bvite
+
+The release ABBA diagnostic at `1030fdc4e` retained all 221 source
+hashes and all four observations per file. Only the ten `bvite`
+rows changed, from parser errors to UNSAT. The other 211 retained
+their categories. The diagnostic exited 1 with 45 errors, 14 unknown,
+57 flat SAT replays, seven source-word SAT replays and 98 UNSAT
+verdicts. The ABBA runner labels its UNSAT results unchecked. The
+separate finite runner rechecked the ten source-bound DRAT proofs;
+join only by the matching source hash. Neither run supplied human
+preferences. No latency or memory improvement is attributed to the
+source spelling. See the
+[paired telemetry](../../../bench-results/solver-review-c/joint/bvite-native/regression-pairs.jsonl.gz)
+and the [finite proof comparison](solver-review-a.md#native-bit-vector-conditional-follow-up).
