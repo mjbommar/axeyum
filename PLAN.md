@@ -113,6 +113,7 @@ measured after it are **not ledger entries** and are listed separately:
 | 2026-12-13 | Session source verdict | Reuse the exact active-prefix decision and check the proof and scope responses. |
 | 2026-12-13 | Sequence update semantics | Check an in-bounds singleton overwrite from source and retain satisfiable controls. |
 | 2026-12-13 | Sequence length spelling | Preserve declaration provenance and run the original sequence update and two controls. |
+| 2026-12-13 | Quantified e-graph admission budget | Charge input preparation against the instantiation deadline and report admission timeout separately. |
 | 2026-12-13 | Source-only proof availability | Preserve verified source evidence and report absence through the Alethe API. |
 | 2026-12-13 | Nested suffix source evidence | Check the source premises and reject incompatible or missing lengths. |
 | 2026-12-13 | Replacement corpus audit | Retain 106 verified refutations with changed-subject controls. |
@@ -349,6 +350,8 @@ Supported length-route SAT evidence now carries the original query and symbol ma
 The module-graph comparison identifies an inherited 43-module theory cycle and one added length evidence edge. The attachment now uses the existing model interface. The local error-type move reduces the reconstruction cycle but increases layer fan-out, so it remains an experiment.
 
 The exact length evidence revision preserves all 884 paired observations and passes all 110 source refutations. Its eight length evidence tests pass, including fresh SAT replay and mutated models or subjects.
+
+The quantified e-graph route now starts its deadline before assertion splitting or nested-universal extraction and carries that deadline into the instantiation loop. The new zero-budget control reports an admission timeout, and the untimed control refutes the same assertion. All 135 focused e-graph tests pass. Deadline polling within individual admission traversals remains open.
 
 **Rules-as-code (`WIP`, rules-as-code, 2026-11-09).** 18 U.S.C. § 1030 is lifted
 from GovInfo (`scripts/uscode_lift.py`: 104 provisions, 49 resolved reference

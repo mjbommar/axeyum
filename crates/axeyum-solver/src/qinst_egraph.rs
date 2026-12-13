@@ -1943,6 +1943,12 @@ pub fn prove_quantified_unsat_via_egraph_with_instances(
     config: &SolverConfig,
     certificate: &mut Option<Vec<QuantifierGroundDerivation>>,
 ) -> Result<CheckResult, SolverError> {
+    let deadline = config
+        .timeout
+        .and_then(|timeout| Instant::now().checked_add(timeout));
+    if deadline.is_some_and(|deadline| Instant::now() >= deadline) {
+        return Ok(egraph_timeout(InstantiationTimeoutSite::Admission));
+    }
     let anchor: Vec<TermId> = assertions.to_vec();
     let mut stats = QuantifierLoopStats::default();
     // Distribute top-level universals over conjunctions when that shrinks a
@@ -1967,6 +1973,7 @@ pub fn prove_quantified_unsat_via_egraph_with_instances(
             &extraction.assertions,
             &extraction.nested,
             config,
+            deadline,
             true,
             true,
             &mut stats,
@@ -1980,6 +1987,7 @@ pub fn prove_quantified_unsat_via_egraph_with_instances(
         &split,
         &[],
         config,
+        deadline,
         true,
         true,
         &mut stats,
@@ -3156,6 +3164,7 @@ fn prove_quantified_unsat_via_egraph_impl(
     assertions: &[TermId],
     nested: &[NestedRegistration],
     config: &SolverConfig,
+    deadline: Option<Instant>,
     enable_online_clauses: bool,
     enable_candidate_equalities: bool,
     stats: &mut QuantifierLoopStats,
@@ -3167,9 +3176,9 @@ fn prove_quantified_unsat_via_egraph_impl(
     anchor: &[TermId],
     certificate: &mut Option<Vec<QuantifierGroundDerivation>>,
 ) -> Result<CheckResult, SolverError> {
-    let deadline = config
-        .timeout
-        .and_then(|timeout| Instant::now().checked_add(timeout));
+    if deadline.is_some_and(|deadline| Instant::now() >= deadline) {
+        return Ok(egraph_timeout(InstantiationTimeoutSite::Admission));
+    }
     let trace_start = Instant::now();
     // Slice 3 grows this list: a universal *promoted* from a positive-position
     // replacement is a checked consequence of the input, so it joins the trust
@@ -4059,6 +4068,8 @@ fn interleaved_check_due(round: usize) -> bool {
 ///   simply no clock. This one is a genuine clock exit and has no round in it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum InstantiationTimeoutSite {
+    /// The clock expired before instantiation admission completed.
+    Admission,
     /// Deadline already passed at the top of a round; ground set discarded.
     RoundHead,
     /// Deadline passed inside a round, at an interleaved check; set discarded.
@@ -4070,12 +4081,13 @@ enum InstantiationTimeoutSite {
 impl InstantiationTimeoutSite {
     /// The `unknown` detail this site gives up with.
     ///
-    /// Every one of the three is a suffix on the historical string rather than
+    /// Each detail is a suffix on the historical string rather than
     /// a replacement, so a census keyed on the old text still matches and a
     /// census keyed on the new text can tell them apart.
     #[must_use]
     fn detail(self) -> &'static str {
         match self {
+            Self::Admission => "e-matching: instantiation time budget exhausted during admission",
             Self::RoundHead => {
                 "e-matching: instantiation time budget exhausted at a round head \
                  (no final ground check ran on the accumulated set)"
@@ -4094,6 +4106,7 @@ impl InstantiationTimeoutSite {
     #[must_use]
     fn census_kind(self) -> &'static str {
         match self {
+            Self::Admission => "timeout-admission",
             Self::RoundHead => "timeout-round-head",
             Self::MidRound => "timeout-mid-round",
             Self::GroundCheck => "timeout-ground-check",
@@ -5933,7 +5946,11 @@ fn finish_quantified_ground_check(
         CheckResult::Unknown(reason) if reason.kind == UnknownKind::Timeout => {
             Ok(CheckResult::Unknown(UnknownReason {
                 kind: UnknownKind::Timeout,
-                detail: format!("{}; final ground check: {}", loop_exit.detail(rounds_entered), reason.detail),
+                detail: format!(
+                    "{}; final ground check: {}",
+                    loop_exit.detail(rounds_entered),
+                    reason.detail
+                ),
             }))
         }
         // The detail names WHICH of the loop's three stopping conditions
@@ -11433,7 +11450,8 @@ mod tests {
     /// which is exactly the edit an A/B is tempted to make permanent.
     #[test]
     fn ground_check_only_retries_a_fragment_decline() {
-        let unsupported = SolverError::Unsupported("quantifier outside the ground backend".to_owned());
+        let unsupported =
+            SolverError::Unsupported("quantifier outside the ground backend".to_owned());
         assert!(matches!(
             ground_check_or_fragment_decline(Err(unsupported.clone()), true).unwrap(),
             CheckResult::Unknown(reason) if reason.kind == UnknownKind::Incomplete
@@ -11454,6 +11472,24 @@ mod tests {
                 error
             );
         }
+    }
+
+    #[test]
+    fn expired_instantiation_budget_is_reported_during_admission() {
+        let mut arena = TermArena::new();
+        let assertions = [arena.bool_const(false)];
+        let result = prove_quantified_unsat_via_egraph(
+            &mut arena,
+            &assertions,
+            &SolverConfig::default().with_timeout(std::time::Duration::ZERO),
+        )
+        .unwrap();
+        assert_eq!(result, egraph_timeout(InstantiationTimeoutSite::Admission));
+        assert_eq!(
+            prove_quantified_unsat_via_egraph(&mut arena, &assertions, &SolverConfig::default())
+                .unwrap(),
+            CheckResult::Unsat
+        );
     }
 
     #[test]
@@ -15066,6 +15102,7 @@ mod tests {
                 &assertions,
                 &[],
                 &SolverConfig::default(),
+                None,
                 true,
                 true,
                 &mut stats,
@@ -15120,6 +15157,7 @@ mod tests {
             &assertions,
             &[],
             &SolverConfig::default(),
+            None,
             true,
             false,
             &mut baseline_stats,
@@ -15148,6 +15186,7 @@ mod tests {
             &assertions,
             &[],
             &SolverConfig::default(),
+            None,
             true,
             true,
             &mut candidate_stats,
@@ -15798,6 +15837,7 @@ mod tests {
             &assertions,
             &[],
             &SolverConfig::default(),
+            None,
             false,
             false,
             &mut fresh_loop_stats,
@@ -15817,6 +15857,7 @@ mod tests {
             &assertions,
             &[],
             &SolverConfig::default(),
+            None,
             true,
             true,
             &mut online_loop_stats,
@@ -17040,6 +17081,7 @@ mod tests {
             &extraction.assertions,
             &extraction.nested,
             &SolverConfig::default(),
+            None,
             true,
             true,
             &mut stats,
@@ -17086,6 +17128,7 @@ mod tests {
             &extraction.assertions,
             &extraction.nested,
             &SolverConfig::default(),
+            None,
             true,
             true,
             &mut stats,
@@ -17167,6 +17210,7 @@ mod tests {
             &extraction.assertions,
             &extraction.nested,
             &SolverConfig::default(),
+            None,
             true,
             true,
             &mut stats,
@@ -17422,6 +17466,7 @@ mod tests {
             &extraction.assertions,
             &extraction.nested,
             &SolverConfig::default(),
+            None,
             true,
             true,
             &mut stats,
@@ -17496,6 +17541,7 @@ mod tests {
             &extraction.assertions,
             &extraction.nested,
             &SolverConfig::default(),
+            None,
             true,
             true,
             &mut stats,

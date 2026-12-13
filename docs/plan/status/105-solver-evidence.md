@@ -54,7 +54,10 @@ The module-graph comparison identifies an inherited 43-module theory cycle and o
 
 The exact length evidence revision preserves all 884 paired observations and passes all 110 source refutations. Its eight length evidence tests pass, including fresh SAT replay and mutated models or subjects.
 
+The quantified e-graph route now starts its deadline before assertion splitting or nested-universal extraction and carries that deadline into the instantiation loop. The new zero-budget control reports an admission timeout, and the untimed control refutes the same assertion. All 135 focused e-graph tests pass. Deadline polling within individual admission traversals remains open.
+
 <!-- plan-section: landed-changes -->
+| 2026-12-13 | Quantified e-graph admission budget | Charge input preparation against the instantiation deadline and report admission timeout separately. |
 | 2026-12-13 | Source-only proof availability | Preserve verified source evidence and report absence through the Alethe API. |
 | 2026-12-13 | Nested suffix source evidence | Check the source premises and reject incompatible or missing lengths. |
 | 2026-12-13 | Replacement corpus audit | Retain 106 verified refutations with changed-subject controls. |
