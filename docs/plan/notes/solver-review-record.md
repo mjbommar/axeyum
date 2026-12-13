@@ -3036,3 +3036,11 @@ The [exact-commit repeat](../../../bench-results/solver-review-c/joint/small-arr
 at `3b45ebabd` includes the final verifier DAG bound. It matched all
 101 source digests, evidence kinds and trust entries. Every retained
 and fresh replay verified, and every changed query was rejected.
+
+The [feedback evidence join](../../../bench-results/solver-review-c/joint/small-array-source-replay/feedback-evidence-join.json.gz)
+validates the same-revision solve blocks and source certificate reports
+at `c4fcb71a9`. It finds 101 source-replayed UNSAT cases, 72 replayed
+SAT cases, 17 unknowns and 31 errors. The join rejects changed source
+digests, failed controls, and replay from a different solver revision,
+even when that replay passes. The evidence covers whole scripts. It
+assigns no route credit, human preferences or training approval.
