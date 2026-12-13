@@ -286,6 +286,8 @@ The packed finite-set parser now declines coupled cardinality arithmetic before 
 
 Finite-set discovery now indexes canonical literals in first-appearance order, caps the table during discovery, and detects cardinality in the same walk. Declaration and witness sizing scans poll the ingest deadline. The recursive rewrite and source-domain correctness gaps remain open.
 
+The pinned release returns false UNSAT for five distinct integer sets after simultaneous let-binding. The direct assertion returns SAT with flat replay. Witness sizing needs scoped operand types.
+
 The packed parser now honors the cvc5 sequence length spelling on declared sequences. The original update-equality case reaches the solver and returns unknown. Both satisfiable controls decide, and the same-width bit-vector control is rejected.
 
 The original integer sequence update contradiction now decides from the asserted length and distinct singleton writes. The rule declines scoped or non-conjunctive premises.

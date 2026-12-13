@@ -1454,3 +1454,19 @@ come from the remaining source elements after reserving named values.
 A guard placed only on cardinality comparisons leaves false SAT
 decisions available in this fragment. Retain the four- and five-set
 controls alongside the cardinality bounds when validating the repair.
+
+Witness sizing also misses scoped names over an infinite element sort.
+On the same pinned release, declare five `(Set Int)` constants. The
+direct five-way `distinct` assertion returns SAT with flat replay in
+all four three-second trials. Binding the same constants to `a`, `b`,
+`c`, `d`, and `e` in one simultaneous `let`, then asserting
+`(distinct a b c d e)` inside its body, returns false UNSAT in all
+four trials. Five distinct singleton integer sets give a source model.
+
+The witness estimator recognizes the declaration names and set
+operators but skips the local binding names. It budgets only the two
+margin slots for the latter script, which can represent at most four
+different sets. Correct admission needs to resolve operands in scope
+before counting witnesses. Keep the direct and let-bound fixtures as
+a paired regression, since inlining a well-typed let should preserve
+the verdict.
