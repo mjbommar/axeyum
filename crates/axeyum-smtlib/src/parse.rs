@@ -6587,6 +6587,18 @@ fn desugar_sets(exprs: &mut [SExpr], deadline: Option<Instant>) -> Result<(), Sm
     // validate the sound-subset conditions.
     let mut bit_index = HashMap::new();
     let has_cardinality = scan_set_ops(exprs, &mut bit_index, deadline)?;
+    if let Some([first, second]) = two_element_set_domain(exprs, deadline)? {
+        if !bit_index.keys().all(|key| key == first || key == second) {
+            return Err(SmtError::Unsupported(
+                "finite-set literal does not belong to the explicit two-element domain".to_owned(),
+            ));
+        }
+        let index = HashMap::from([(first.to_owned(), 0), (second.to_owned(), 1)]);
+        for e in exprs {
+            rewrite_set_sexpr(e, 2, &index);
+        }
+        return Ok(());
+    }
     let d = u32::try_from(bit_index.len()).expect("literal count fits the width cap");
     // Cardinality mode: if the script uses `set.card`, widen to a *slack universe*
     // large enough to realize any model the cardinality constants demand (see the
@@ -6620,6 +6632,77 @@ fn desugar_sets(exprs: &mut [SExpr], deadline: Option<Instant>) -> Result<(), Sm
         rewrite_set_sexpr(e, width, &bit_index);
     }
     Ok(())
+}
+
+/// Recognize homogeneous Bool or BV1 sets in the fragment whose other
+/// expressions cannot have the packed set width. The downstream type checker
+/// then distinguishes set terms from the source Bool, Int and BV1 terms.
+fn two_element_set_domain(
+    exprs: &[SExpr],
+    deadline: Option<Instant>,
+) -> Result<Option<[&'static str; 2]>, SmtError> {
+    let mut domain = None;
+    for (index, node) in exprs.iter().flat_map(SExpr::descendants).enumerate() {
+        if index.is_multiple_of(4096) {
+            check_deadline(deadline, "two-element set domain scan")?;
+        }
+        let Some(items) = node.list() else {
+            if let Some(atom) = node.atom()
+                && atom.starts_with('#')
+                && !matches!(atom, "#b0" | "#b1")
+            {
+                return Ok(None);
+            }
+            continue;
+        };
+        let Some(head) = items.first().and_then(SExpr::atom) else {
+            return Ok(None);
+        };
+        match head {
+            "Set" => {
+                let keys = match items {
+                    [_, element] if element.atom() == Some("Bool") => ["b:false", "b:true"],
+                    [_, element] if is_one_bit_sort(element) => ["bv:1:0", "bv:1:1"],
+                    _ => return Ok(None),
+                };
+                if domain.is_some_and(|previous| previous != keys) {
+                    return Ok(None);
+                }
+                domain = Some(keys);
+            }
+            "declare-const" => {
+                let Some([_, _, sort]) = node.list() else {
+                    return Ok(None);
+                };
+                if !matches!(sort.atom(), Some("Bool" | "Int"))
+                    && !is_one_bit_sort(sort)
+                    && !sort
+                        .list()
+                        .is_some_and(|s| matches!(s, [head, _] if head.atom() == Some("Set")))
+                {
+                    return Ok(None);
+                }
+            }
+            "as" if matches!(items, [_, name, sort] if name.atom() == Some("set.empty")
+                && matches!(sort.list(), Some([head, _]) if head.atom() == Some("Set"))) => {}
+            "_" if is_one_bit_sort(node)
+                || matches!(items, [_, value, width]
+                    if matches!(value.atom(), Some("bv0" | "bv1")) && width.atom() == Some("1")) => {
+            }
+            "set-logic" | "assert" | "check-sat" | "push" | "pop" | "reset"
+            | "reset-assertions" | "and" | "or" | "xor" | "not" | "=>" | "ite" | "="
+            | "distinct" | "<" | "<=" | ">" | ">=" | "+" | "-" | "*" | "set.singleton"
+            | "set.union" | "set.inter" | "set.minus" | "set.member" | "set.subset"
+            | "set.card" => {}
+            _ => return Ok(None),
+        }
+    }
+    Ok(domain)
+}
+
+fn is_one_bit_sort(expr: &SExpr) -> bool {
+    matches!(expr.list(), Some([head, name, width]) if head.atom() == Some("_")
+        && name.atom() == Some("BitVec") && width.atom() == Some("1"))
 }
 
 /// Whether this node mentions the `Set` sort head or a `set.*` operator.

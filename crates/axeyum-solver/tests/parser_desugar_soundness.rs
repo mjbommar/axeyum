@@ -233,6 +233,45 @@ fn five_let_bound_integer_sets_can_be_pairwise_distinct() {
     );
 }
 
+#[test]
+fn two_element_set_domains_have_exact_cardinality_and_distinctness() {
+    for domain in ["Bool", "(_ BitVec 1)"] {
+        let one_set = format!("(declare-const s (Set {domain}))");
+        assert_sat(
+            "two elements fit",
+            &format!("{one_set} (assert (>= (set.card s) 2))"),
+        );
+        assert_unsat(
+            "three elements do not fit",
+            &format!("{one_set} (assert (>= (set.card s) 3))"),
+        );
+
+        let mut sets = String::new();
+        for name in ["a", "b", "c", "d", "e"] {
+            writeln!(sets, "(declare-const {name} (Set {domain}))").unwrap();
+        }
+        assert_sat(
+            "four subsets fit",
+            &format!("{sets} (assert (distinct a b c d))"),
+        );
+        assert_unsat(
+            "five subsets do not fit",
+            &format!("{sets} (assert (distinct a b c d e))"),
+        );
+    }
+}
+
+#[test]
+fn boolean_set_width_preserves_both_values_and_rejects_a_wrong_member_sort() {
+    let declaration = "(declare-const s (Set Bool))";
+    assert_sat(
+        "distinct Boolean elements",
+        &format!("{declaration} (assert (and (set.member true s) (not (set.member false s))))"),
+    );
+    assert!(parse_script(&format!("{declaration} (assert (set.member 0 s))")).is_err());
+    assert!(parse_script(&format!("{declaration} (assert (= s #b0))")).is_err());
+}
+
 /// Threshold control below the old cliff: FOUR free sets fit in `2^(0+2) = 4`
 /// values, so this was `sat` even before the fix. It pins that the five-set
 /// test above is about the WIDTH — a change that broke set distinctness

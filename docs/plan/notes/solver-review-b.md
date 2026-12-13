@@ -1482,3 +1482,17 @@ must still distinguish element domains, aliases and shadowed names.
 The full-feature parsing and solving suite passed all 22 verdict
 tests, including the direct and let-bound SAT controls. The 449 SMT-LIB
 tests, doctest and strict parser Clippy also passed.
+
+The first exact finite-domain route assigns two slots to a homogeneous,
+explicit Bool or one-bit BV set fragment. The slots represent the two
+actual source values even when the formula names neither value. The
+route skips witness widening, so five distinct sets and cardinality
+three are UNSAT in both domains. Four distinct sets and cardinality
+two remain satisfiable. The recognized syntax excludes operations
+that could construct an ordinary source bit-vector with the same
+width as the encoding. The route declines mismatched element literals
+within that fragment. General source-sort validation, source-model
+replay, mixed domains, aliases and wider finite domains remain open.
+
+All 24 full-feature verdict tests, 449 SMT-LIB tests, one doctest and
+strict parser Clippy passed with the exact route enabled.
