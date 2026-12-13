@@ -2,6 +2,8 @@
 
 <!-- plan-section: lane-status -->
 
+The cold integer LP probe now carries the online theory deadline into its collector and simplex. Four relaxation controls and 31 online LIA tests pass. Paired release and Wasm checks are running.
+
 The cold LIA equality fallback reuses cached strict branches in its owned arena. Both directions still require independent LP refutation before equality propagation. All 31 online LIA and 11 counter tests pass. The 11-input release regression slice preserves verdicts and replays all six SAT models. The largest observed arith_prp excess falls from 15.52 to 11.66 ms. Node and Chromium each pass 32,937 checks. The cold LP collector and simplex still need the inherited deadline.
 
 Native CDCL(T) polls the deadline at theory callback boundaries and within long theory assertion batches. The focused controls verify an expired solve invokes no theory callbacks and an incremental retry can still decide. All 77 native SAT tests and 32,937 runtime checks each in Node and Chromium pass. The four-input release repeat keeps all 16 unknown outcomes. Largest arith_prp caller-wall excess is 14.07 ms before and 19.06 ms after.

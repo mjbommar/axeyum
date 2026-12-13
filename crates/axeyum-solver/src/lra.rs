@@ -3203,8 +3203,12 @@ pub(crate) enum LpRelaxation {
 /// inconclusive about ℤ. Any overflow, an unsupported (e.g. disjunctive /
 /// disequality) atom, or the simplex backstop yields [`LpRelaxation::Unknown`] —
 /// never a wrong `Infeasible`.
-pub(crate) fn lp_relaxation_feasibility(arena: &TermArena, assertions: &[TermId]) -> LpRelaxation {
-    lp_relaxation_feasibility_with_options(arena, assertions, false)
+pub(crate) fn lp_relaxation_feasibility(
+    arena: &TermArena,
+    assertions: &[TermId],
+    deadline: Option<Instant>,
+) -> LpRelaxation {
+    lp_relaxation_feasibility_with_options(arena, assertions, false, deadline)
 }
 
 /// The same real-relaxation feasibility probe as [`lp_relaxation_feasibility`],
@@ -3215,20 +3219,25 @@ pub(crate) fn lp_relaxation_feasibility(arena: &TermArena, assertions: &[TermId]
 pub(crate) fn lp_relaxation_feasibility_opaque_apps(
     arena: &TermArena,
     assertions: &[TermId],
+    deadline: Option<Instant>,
 ) -> LpRelaxation {
-    lp_relaxation_feasibility_with_options(arena, assertions, true)
+    lp_relaxation_feasibility_with_options(arena, assertions, true, deadline)
 }
 
 fn lp_relaxation_feasibility_with_options(
     arena: &TermArena,
     assertions: &[TermId],
     allow_opaque_apps: bool,
+    deadline: Option<Instant>,
 ) -> LpRelaxation {
     lia_counters::record_lp_relaxation();
+    if past_deadline(deadline) {
+        return LpRelaxation::Unknown;
+    }
     let mut ctx = IntCollector::new(allow_opaque_apps);
     for (index, &assertion) in assertions.iter().enumerate() {
         ctx.current_origin = index;
-        if !matches!(ctx.collect_within(arena, assertion, false, None), Ok(true)) {
+        if !matches!(ctx.collect_within(arena, assertion, false, deadline), Ok(true)) {
             return LpRelaxation::Unknown;
         }
     }
@@ -3238,7 +3247,7 @@ fn lp_relaxation_feasibility_with_options(
     if ctx.trivially_unsat {
         return LpRelaxation::Infeasible;
     }
-    match simplex_feasible_lia(&ctx.constraints, ctx.variable_count(), None) {
+    match simplex_feasible_lia(&ctx.constraints, ctx.variable_count(), deadline) {
         Some(SimplexOutcome::Sat(_)) => LpRelaxation::Feasible,
         Some(SimplexOutcome::Unsat(_)) => LpRelaxation::Infeasible,
         // Iteration backstop without a verdict: stay conservative.
@@ -3292,7 +3301,7 @@ pub(crate) fn lia_lp_relaxation_unsat_core(
 
     let subset: Vec<TermId> = core.iter().map(|&i| assertions[i]).collect();
     if !matches!(
-        lp_relaxation_feasibility_with_options(arena, &subset, allow_opaque_apps),
+        lp_relaxation_feasibility_with_options(arena, &subset, allow_opaque_apps, None),
         LpRelaxation::Infeasible
     ) {
         return Err(SolverError::Backend(
@@ -3324,7 +3333,7 @@ fn minimize_lp_relaxation_core(
             .collect();
         if !trial.is_empty()
             && matches!(
-                lp_relaxation_feasibility_with_options(arena, &trial, allow_opaque_apps),
+                lp_relaxation_feasibility_with_options(arena, &trial, allow_opaque_apps, None),
                 LpRelaxation::Infeasible
             )
         {
@@ -4887,7 +4896,7 @@ mod gomory_internal_tests {
         token.request();
         let scope = StopScope::install(&token);
         assert_eq!(
-            lp_relaxation_feasibility_with_options(&arena, &[contradiction], false),
+            lp_relaxation_feasibility_with_options(&arena, &[contradiction], false, None),
             LpRelaxation::Unknown
         );
         assert_eq!(
@@ -4896,7 +4905,31 @@ mod gomory_internal_tests {
         );
         drop(scope);
         assert_eq!(
-            lp_relaxation_feasibility_with_options(&arena, &[contradiction], false),
+            lp_relaxation_feasibility_with_options(&arena, &[contradiction], false, None),
+            LpRelaxation::Infeasible
+        );
+    }
+
+    #[test]
+    fn lp_relaxation_honors_the_caller_deadline() {
+        let mut arena = TermArena::new();
+        let x = arena.int_var("x").unwrap();
+        let zero = arena.int_const(0);
+        let one = arena.int_const(1);
+        let upper = arena.int_le(x, zero).unwrap();
+        let lower = arena.int_ge(x, one).unwrap();
+        let assertions = [upper, lower];
+
+        assert_eq!(
+            lp_relaxation_feasibility(&arena, &assertions, Some(Instant::now())),
+            LpRelaxation::Unknown
+        );
+        assert_eq!(
+            lp_relaxation_feasibility_opaque_apps(&arena, &assertions, Some(Instant::now())),
+            LpRelaxation::Unknown
+        );
+        assert_eq!(
+            lp_relaxation_feasibility(&arena, &assertions, None),
             LpRelaxation::Infeasible
         );
     }

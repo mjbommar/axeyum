@@ -343,7 +343,7 @@ fn the_simplex_records_the_shape_of_the_system_it_was_handed() {
     let y_cap = arena.int_lt(var_y, ten).expect("y < 10");
 
     let guard = LiaCountersGuard::enable();
-    let relaxation = crate::lra::lp_relaxation_feasibility(&arena, &[x_pos, ordered, y_cap]);
+    let relaxation = crate::lra::lp_relaxation_feasibility(&arena, &[x_pos, ordered, y_cap], None);
     drop(guard);
     assert_eq!(relaxation, crate::lra::LpRelaxation::Feasible);
 

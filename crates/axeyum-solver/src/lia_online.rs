@@ -1231,13 +1231,10 @@ impl LiaTheory {
     }
 
     fn lp_relaxation(&self, arena: &TermArena, terms: &[TermId]) -> LpRelaxation {
-        if self.deadline_expired() {
-            return LpRelaxation::Unknown;
-        }
         if self.allow_opaque_apps {
-            lp_relaxation_feasibility_opaque_apps(arena, terms)
+            lp_relaxation_feasibility_opaque_apps(arena, terms, self.deadline)
         } else {
-            lp_relaxation_feasibility(arena, terms)
+            lp_relaxation_feasibility(arena, terms, self.deadline)
         }
     }
 

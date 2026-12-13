@@ -780,3 +780,12 @@ simplex work. The cold LP entry passes no deadline to collection or
 simplex, which leaves each probe free to finish after the outer
 deadline. The snapshots identify a path for follow-up and do not
 estimate time attributed to that path.
+
+### Deadline through the cold LP probe
+
+[ADR-8509](../../research/09-decisions/adr-8509-budget-cold-integer-relaxation-probes.md)
+passes the online LIA deadline to the cold LP collector and simplex.
+Both the ordinary and opaque-application relaxation decline on an
+expired deadline. The untimed control still refutes the same
+contradictory bounds. All four LP relaxation tests, 31 online LIA
+tests and full-feature solver library Clippy pass.
