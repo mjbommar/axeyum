@@ -1218,3 +1218,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [8498](adr-8498-poll-the-lrat-deadline-within-clause-scans.md) | Poll the LRAT deadline within clause scans | proposed |
 | [8499](adr-8499-share-the-smtlib-proof-export-deadline.md) | Share the SMT-LIB proof export deadline | proposed |
 | [8500](adr-8500-apply-the-session-timeout-to-get-proof.md) | Apply the session timeout to get-proof | proposed |
+| [8501](adr-8501-acknowledge-successful-session-scope-changes.md) | Acknowledge successful session scope changes | proposed |

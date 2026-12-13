@@ -477,6 +477,32 @@ fn print_success_acknowledges_subsequent_commands() {
     assert_eq!(out, ["success", "success"]);
 }
 
+#[test]
+fn print_success_acknowledges_only_successful_scope_changes() {
+    use SmtLibResponse::{CheckSat, Error, Success};
+
+    let out = session(
+        "(set-option :print-success true) (push 1) (assert false) (pop 1)
+         (pop 1) (check-sat) (assert false) (reset-assertions) (check-sat)
+         (set-option :print-success false) (push 1) (pop 1) (reset-assertions)",
+    );
+    assert!(
+        matches!(
+            out.as_slice(),
+            [
+                Success,
+                Success,
+                Success,
+                Error { command, .. },
+                CheckSat(CheckResult::Sat(_)),
+                Success,
+                CheckSat(CheckResult::Sat(_)),
+            ] if command == "pop"
+        ),
+        "{out:?}"
+    );
+}
+
 /// A `b_value` is exactly `true` or `false` (SMT-LIB §3.9); anything else is a
 /// malformed value, not a silent `false`.
 #[test]

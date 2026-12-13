@@ -4686,6 +4686,9 @@ fn run_session(
             ScriptCommand::Push(n) => {
                 scopes.push(*n, stack.len());
                 stack_dirty_since_check = true;
+                if full {
+                    responses.extend(session_ack(&options));
+                }
             }
             ScriptCommand::Pop(n) => {
                 match scopes.pop(*n) {
@@ -4704,6 +4707,9 @@ fn run_session(
                     Err(message) => return Err(SolverError::Parse(message)),
                 }
                 stack_dirty_since_check = true;
+                if full {
+                    responses.extend(session_ack(&options));
+                }
             }
             ScriptCommand::CheckSat if script.word_only_fallback.is_some() => {
                 let result = decide_word_only(script, &effective)?;
@@ -4778,6 +4784,9 @@ fn run_session(
                 names.clear();
                 scopes.clear();
                 stack_dirty_since_check = true;
+                if full {
+                    responses.extend(session_ack(&options));
+                }
             }
             ScriptCommand::GetAssertions => {
                 if full {

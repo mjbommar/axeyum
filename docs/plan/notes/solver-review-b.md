@@ -1583,3 +1583,10 @@ Bool and two-bit BV elements. Membership, union, intersection,
 difference, subset and cardinality comparisons in both operand orders
 match every expected verdict. The shared suites pass 32,931 checks in
 Node and Chromium. Chromium passes 430 local playground checks.
+
+[ADR-8501](../../research/09-decisions/adr-8501-acknowledge-successful-session-scope-changes.md)
+addresses eight silent scope transitions in the Python contract
+cohort. The native session gate passes 58 tests. The new control
+completes a push and pop, rejects a second pop, then confirms the
+active assertions before and after reset. It also disables
+print-success and exercises all three scope commands again.

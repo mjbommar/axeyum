@@ -96,6 +96,14 @@ def check_contract():
         "default-declaration-scope[5]": ("none", "batch-error"),
         "default-declaration-scope[6]": ("none", "batch-error"),
         "reset-assertions-default-scope[4]": ("none", "batch-error"),
+        "default-declaration-scope[2]": ("none", "success"),
+        "default-declaration-scope[4]": ("none", "success"),
+        "global-declaration-scope[3]": ("none", "success"),
+        "global-declaration-scope[5]": ("none", "success"),
+        "reset-assertions-default-scope[3]": ("none", "success"),
+        "reset-assertions-global-scope[4]": ("none", "success"),
+        "ordered-multi-query-snapshots[6]": ("none", "success"),
+        "ordered-multi-query-snapshots[9]": ("none", "success"),
     }
     changed_from_archive = len(changes)
     prefixes = compared = gaps = 0

@@ -106,6 +106,7 @@ measured after it are **not ledger entries** and are listed separately:
 | 2026-12-13 | Lazy UF refinement deadline | Share one deadline across preparation checkpoints, pair scanning and arithmetic fallbacks. |
 | 2026-12-13 | Over-cap UF probe control | Verify dispatch and refutation independently of scheduler contention. |
 | 2026-12-13 | Shared CDCL(T) interface | Move the common protocol out of EUF and measure the resulting dependency cycle. |
+| 2026-12-13 | Session scope acknowledgements | Acknowledge three successful scope commands and preserve the atomic underflow error. |
 | 2026-12-13 | Cross-runtime session and set controls | Recheck the six active queries, pin Python transcript changes and enumerate small finite-set semantics in Wasm. |
 | 2026-12-13 | Rust 1.88 sequence parsing | Preserve contextual empty sequence handling without a match guard that requires a newer compiler. |
 | 2026-12-13 | Wasm clock compatibility | Share the target clock across ingress and evidence deadline boundaries. |
@@ -291,6 +292,8 @@ The shared CDCL(T) interface extraction passes nine focused unit tests and full-
 The over-cap UF pre-LIA unit control now checks route selection and the refutation without a wall clock. The separate budget-inversion control still verifies the timed slice. Both pass on the same full-feature test build.
 
 Lazy UF refinement now checks its inherited deadline before abstraction, pre-seeding and refinement, and samples it during the congruence-pair scan. Unsupported arithmetic attempts recalculate the remaining budget before falling back. The expired-deadline control and strict library Clippy passed. Individual abstraction and replay calls can still overrun their surrounding checks.
+
+Full sessions acknowledge successful push, pop and reset-assertions when print-success is enabled. All 58 native session tests pass. The Python contract and Wasm runtime repeats are in progress.
 
 The release session rerun returns four replayed SAT and two checked UNSAT results in six active checks. The rebuilt Python wheel checks 107 prefixes and 48 cores. It records three newer batch refusals for discarded declarations, with 42 prototype category gaps still open. Independent ground set enumeration contributes 2,520 matching checks to the Node and Chromium suites.
 

@@ -299,6 +299,14 @@ export function checkRuntime(wasm) {
   equal(proofRetry.responses[2], proof.responses[1], 'proof retry uses the same active assertions');
   const errors = JSON.parse(wasm.solve_smtlib_session_json('(get-model) (set-option :not-an-option true)', 2000));
   equal(errors.responses.map(x => x.kind), ['error', 'unsupported'], 'command errors');
+  const scopeAcks = JSON.parse(wasm.solve_smtlib_session_json(`
+    (set-option :print-success true) (push 1) (assert false) (pop 1)
+    (pop 1) (check-sat) (assert false) (reset-assertions) (check-sat)
+    (set-option :print-success false) (push 1) (pop 1) (reset-assertions)`, 2000));
+  equal(scopeAcks.responses.map(response => response.status ?? response.kind),
+    ['success', 'success', 'success', 'error', 'sat', 'success', 'sat'],
+    'only successful scope transitions are acknowledged while enabled');
+  equal(scopeAcks.responses[3].command, 'pop', 'underflow retains its own error response');
   const atomic = JSON.parse(wasm.solve_smtlib_session_json(
     '(set-logic QF_EIA)(push 2)(assert false)(pop 3)(check-sat)', 2000));
   equal(atomic.responses.map(x => x.status ?? x.kind), ['error', 'unsat'], 'invalid pop preserves scope');
