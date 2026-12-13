@@ -1,0 +1,1153 @@
+{
+  "official_definition_catalog": {
+    "AUFLIA": {
+      "theories": [
+        "Ints",
+        "ArraysEx"
+      ],
+      "version": "2.7"
+    },
+    "AUFLIRA": {
+      "theories": [
+        "Reals_Ints",
+        "ArraysEx"
+      ],
+      "version": "2.7"
+    },
+    "AUFNIRA": {
+      "theories": [
+        "Reals_Ints",
+        "ArraysEx"
+      ],
+      "version": "2.7"
+    },
+    "LIA": {
+      "theories": [
+        "Ints"
+      ],
+      "version": "2.7"
+    },
+    "LRA": {
+      "theories": [
+        "Reals"
+      ],
+      "version": "2.7"
+    },
+    "QF_ABV": {
+      "theories": [
+        "FixedSizeBitVectors",
+        "ArraysEx"
+      ],
+      "version": "2.7"
+    },
+    "QF_AUFBV": {
+      "theories": [
+        "FixedSizeBitVectors",
+        "ArraysEx"
+      ],
+      "version": "2.7"
+    },
+    "QF_AUFLIA": {
+      "theories": [
+        "Ints",
+        "ArraysEx"
+      ],
+      "version": "2.7"
+    },
+    "QF_AX": {
+      "theories": [
+        "ArraysEx"
+      ],
+      "version": "2.7"
+    },
+    "QF_BV": {
+      "theories": [
+        "FixedSizeBitVectors"
+      ],
+      "version": "2.7"
+    },
+    "QF_EIA": {
+      "theories": [
+        "Ints"
+      ],
+      "version": "2.7"
+    },
+    "QF_IDL": {
+      "theories": [
+        "Ints"
+      ],
+      "version": "2.7"
+    },
+    "QF_LIA": {
+      "theories": [
+        "Ints"
+      ],
+      "version": "2.7"
+    },
+    "QF_LRA": {
+      "theories": [
+        "Reals"
+      ],
+      "version": "2.7"
+    },
+    "QF_NIA": {
+      "theories": [
+        "Ints"
+      ],
+      "version": "2.7"
+    },
+    "QF_NRA": {
+      "theories": [
+        "Reals"
+      ],
+      "version": "2.7"
+    },
+    "QF_RDL": {
+      "theories": [
+        "Reals"
+      ],
+      "version": "2.7"
+    },
+    "QF_UF": {
+      "theories": [],
+      "version": "2.7"
+    },
+    "QF_UFBV": {
+      "theories": [
+        "FixedSizeBitVectors"
+      ],
+      "version": "2.7"
+    },
+    "QF_UFIDL": {
+      "theories": [
+        "Ints"
+      ],
+      "version": "2.7"
+    },
+    "QF_UFLIA": {
+      "theories": [
+        "Ints"
+      ],
+      "version": "2.7"
+    },
+    "QF_UFLRA": {
+      "theories": [
+        "Reals"
+      ],
+      "version": "2.7"
+    },
+    "QF_UFNRA": {
+      "theories": [
+        "Reals"
+      ],
+      "version": "2.7"
+    },
+    "UFLRA": {
+      "theories": [
+        "Reals"
+      ],
+      "version": "2.7"
+    },
+    "UFNIA": {
+      "theories": [
+        "Ints"
+      ],
+      "version": "2.7"
+    }
+  },
+  "official_definitions_without_pinned_population": [
+    "LIA",
+    "QF_AUFBV",
+    "QF_AX",
+    "QF_EIA",
+    "QF_UFIDL",
+    "QF_UFNRA",
+    "UFLRA"
+  ],
+  "official_definitions_without_tracked_declaration": [
+    "AUFNIRA",
+    "QF_EIA",
+    "QF_IDL",
+    "QF_RDL",
+    "QF_UFIDL",
+    "QF_UFLRA",
+    "UFLRA"
+  ],
+  "pinned_population_names": [
+    "ABV",
+    "ALIA",
+    "AUFBV",
+    "AUFDTLIRA",
+    "AUFLIA",
+    "AUFLIRA",
+    "AUFNIRA",
+    "BV",
+    "FP",
+    "FP-fullspan",
+    "LRA",
+    "NRA",
+    "QF_ABV",
+    "QF_ABVFP",
+    "QF_AUFLIA",
+    "QF_BV",
+    "QF_BVFP",
+    "QF_DT",
+    "QF_FP",
+    "QF_IDL",
+    "QF_LIA",
+    "QF_LRA",
+    "QF_NIA",
+    "QF_NRA",
+    "QF_RDL",
+    "QF_S",
+    "QF_SLIA",
+    "QF_UF",
+    "QF_UFBV",
+    "QF_UFLIA",
+    "QF_UFLRA",
+    "UF",
+    "UFDT",
+    "UFDTLIRA",
+    "UFDTNIRA",
+    "UFLIA",
+    "UFNIA"
+  ],
+  "sources": [
+    {
+      "sha256": "0a998c015900ee8270354b4e1b2e2d8fc34f59cfb95fc1c67e94c045dce962d6",
+      "url": "https://smt-lib.org/logics-all.shtml"
+    },
+    {
+      "sha256": "ba3a4b5f231843fc15fb205c7bb0214bd959cf237d92c84cd8cba15d99bc24ab",
+      "url": "https://smt-lib.org/theories.shtml"
+    }
+  ],
+  "theory_catalog": [
+    "ArraysEx",
+    "Core",
+    "FixedSizeBitVectors",
+    "FloatingPoint",
+    "HO-Core",
+    "Ints",
+    "Reals",
+    "Reals_Ints",
+    "Strings"
+  ],
+  "tracked_declaration_file_counts": {
+    "ABV": 4,
+    "ALIA": 16,
+    "ALL": 33,
+    "AUFDTLIRA": 6,
+    "AUFLIA": 1,
+    "AUFLIRA": 12,
+    "BV": 60,
+    "LIA": 16,
+    "LRA": 3,
+    "NRA": 1,
+    "QF_ABV": 217,
+    "QF_ABVFP": 1,
+    "QF_ALIA": 7,
+    "QF_AUFBV": 53,
+    "QF_AUFLIA": 8,
+    "QF_AX": 8,
+    "QF_BV": 207,
+    "QF_BVFP": 9,
+    "QF_DT": 5,
+    "QF_FF": 30,
+    "QF_FP": 32,
+    "QF_LIA": 90,
+    "QF_LRA": 220,
+    "QF_NIA": 79,
+    "QF_NRA": 75,
+    "QF_S": 79,
+    "QF_SEQ": 6,
+    "QF_SLIA": 183,
+    "QF_UF": 74,
+    "QF_UFBV": 10,
+    "QF_UFBVFS": 1,
+    "QF_UFBVLIA": 6,
+    "QF_UFC": 3,
+    "QF_UFDTLIA": 1,
+    "QF_UFFF": 8,
+    "QF_UFLIA": 67,
+    "QF_UFLIAFS": 13,
+    "QF_UFLIRAFS": 2,
+    "QF_UFLRAFS": 1,
+    "QF_UFNIA": 5,
+    "QF_UFNIRA": 1,
+    "QF_UFNRA": 4,
+    "QF_UFNRAT": 10,
+    "QF_UFSLIA": 9,
+    "UF": 8,
+    "UFLIA": 15,
+    "UFNIA": 2
+  },
+  "tracked_file_count": 1702,
+  "tracked_revision": "b83bd2e17cae9738ce570fec1c52d2fe45cfe90d",
+  "tracked_with_repeated_logic_commands": [],
+  "tracked_without_ordinary_set_logic": [
+    "bench-results/six-divisions-headtohead-20260912/findings/declare-sort-Set.smt2"
+  ],
+  "session_recognition": {
+    "revision": "2ee2e8079",
+    "extension_sha256": "ebdb5d774c3880541c4a551f8572638b356cb347efc7091b2ca7ff3966a7df97",
+    "scope": "set-logic acknowledgement and empty check only",
+    "accepted": 25,
+    "rows": [
+      {
+        "logic": "AUFLIA",
+        "source_sha256": "9dba6b8984d405048c55847c400fc50d0fd37a0af2da1793b5ec01ceae5180dc",
+        "responses": [
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "check-sat",
+            "command": null,
+            "status": "sat"
+          }
+        ]
+      },
+      {
+        "logic": "AUFLIRA",
+        "source_sha256": "21a5a1375bd333e2c7408a8a88323c9ae3d77b4a8c2c43f82a660145be827424",
+        "responses": [
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "check-sat",
+            "command": null,
+            "status": "sat"
+          }
+        ]
+      },
+      {
+        "logic": "AUFNIRA",
+        "source_sha256": "0f5c2a42107ff5441adc460fe4fd4e00455f00af138dfb06fa9eda274647b6fd",
+        "responses": [
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "check-sat",
+            "command": null,
+            "status": "sat"
+          }
+        ]
+      },
+      {
+        "logic": "LIA",
+        "source_sha256": "b67ca3a3a0880cc2538868fee52ed8dc3832e13c0fceec6f2633fed47ddb0ab0",
+        "responses": [
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "check-sat",
+            "command": null,
+            "status": "sat"
+          }
+        ]
+      },
+      {
+        "logic": "LRA",
+        "source_sha256": "461185f7fd2511c2a6f9ed189e8900c498aa71399347a5004a58e963a89390f9",
+        "responses": [
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "check-sat",
+            "command": null,
+            "status": "sat"
+          }
+        ]
+      },
+      {
+        "logic": "QF_ABV",
+        "source_sha256": "d3fec67e0a35a2f411ec1680d48c626af6435db5ac8f4859a37ba30a8a7b69e2",
+        "responses": [
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "check-sat",
+            "command": null,
+            "status": "sat"
+          }
+        ]
+      },
+      {
+        "logic": "QF_AUFBV",
+        "source_sha256": "0c515009cd7a7088db92d105bc43ad88e74fa8d4342705bf32b273cbc722b254",
+        "responses": [
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "check-sat",
+            "command": null,
+            "status": "sat"
+          }
+        ]
+      },
+      {
+        "logic": "QF_AUFLIA",
+        "source_sha256": "90e3ce726272234b2dec3aedc13651f18ee1522232007004e3642854799791f8",
+        "responses": [
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "check-sat",
+            "command": null,
+            "status": "sat"
+          }
+        ]
+      },
+      {
+        "logic": "QF_AX",
+        "source_sha256": "9afd603a008ea9a9b6914b70092fb18e30fc75942c80ba1998bc8858a08f447b",
+        "responses": [
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "check-sat",
+            "command": null,
+            "status": "sat"
+          }
+        ]
+      },
+      {
+        "logic": "QF_BV",
+        "source_sha256": "38f0799804461d23fea53711225a73e7d1e82a3a88f0365cd19425124a293f2e",
+        "responses": [
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "check-sat",
+            "command": null,
+            "status": "sat"
+          }
+        ]
+      },
+      {
+        "logic": "QF_EIA",
+        "source_sha256": "7d7897c1e241af3239d9c2e05234fd38302f188af7d582ea4767341b2973e689",
+        "responses": [
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "check-sat",
+            "command": null,
+            "status": "sat"
+          }
+        ]
+      },
+      {
+        "logic": "QF_IDL",
+        "source_sha256": "8f12bcceba98361a6447913c6072a2525f4380b0ce459f1e659d697af67f6cbd",
+        "responses": [
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "check-sat",
+            "command": null,
+            "status": "sat"
+          }
+        ]
+      },
+      {
+        "logic": "QF_LIA",
+        "source_sha256": "f6aab847ab1209377d10f1ab723d221527725958ceb3fde348031c3a6fe71c8c",
+        "responses": [
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "check-sat",
+            "command": null,
+            "status": "sat"
+          }
+        ]
+      },
+      {
+        "logic": "QF_LRA",
+        "source_sha256": "c325ab317761a418eb88c6a3036903edf8c076b974299f0e3981924e72542fed",
+        "responses": [
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "check-sat",
+            "command": null,
+            "status": "sat"
+          }
+        ]
+      },
+      {
+        "logic": "QF_NIA",
+        "source_sha256": "06c0a99e9c14f6014cae6a50b55a1fa6a511d8589810f688843a7c28abc45489",
+        "responses": [
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "check-sat",
+            "command": null,
+            "status": "sat"
+          }
+        ]
+      },
+      {
+        "logic": "QF_NRA",
+        "source_sha256": "9608327550b3720c32d3784f13fba8770300728982736462b2b0ed8eeba45b6d",
+        "responses": [
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "check-sat",
+            "command": null,
+            "status": "sat"
+          }
+        ]
+      },
+      {
+        "logic": "QF_RDL",
+        "source_sha256": "b538d8ee3415b45804476a6dab7aeccef655ff88564cf8bbf712c0aef23e577e",
+        "responses": [
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "check-sat",
+            "command": null,
+            "status": "sat"
+          }
+        ]
+      },
+      {
+        "logic": "QF_UF",
+        "source_sha256": "40375e5def5f2c4b0985992f6c7a61f53f727da78b9ea09be649899e1961498d",
+        "responses": [
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "check-sat",
+            "command": null,
+            "status": "sat"
+          }
+        ]
+      },
+      {
+        "logic": "QF_UFBV",
+        "source_sha256": "f404fd275c5c1f3ade22494546b0ec0f6ec241c0ca8b0424ba9d05becfeb3e76",
+        "responses": [
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "check-sat",
+            "command": null,
+            "status": "sat"
+          }
+        ]
+      },
+      {
+        "logic": "QF_UFIDL",
+        "source_sha256": "217c7c197ce2628cdc0433ca37fa96ae6be7bcf033aa9b7df20c59fb9ec1f267",
+        "responses": [
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "check-sat",
+            "command": null,
+            "status": "sat"
+          }
+        ]
+      },
+      {
+        "logic": "QF_UFLIA",
+        "source_sha256": "b466d99a6c865d12eddf9bd04e7de2d3bb9a50e1453ccca250a1cfacd006a17f",
+        "responses": [
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "check-sat",
+            "command": null,
+            "status": "sat"
+          }
+        ]
+      },
+      {
+        "logic": "QF_UFLRA",
+        "source_sha256": "70b7ffbf96fec901f9927b3e512c717102a198181eca7b16e3be673dda620ea6",
+        "responses": [
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "check-sat",
+            "command": null,
+            "status": "sat"
+          }
+        ]
+      },
+      {
+        "logic": "QF_UFNRA",
+        "source_sha256": "466f18634a088f345c9a4546ddd80dbab507f7aa9c4334ce3b6377df78b4fc2b",
+        "responses": [
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "check-sat",
+            "command": null,
+            "status": "sat"
+          }
+        ]
+      },
+      {
+        "logic": "UFLRA",
+        "source_sha256": "244da47408ed2ff1f2a082bdc328fcc76178b93c75b01bb681f62b92679a752d",
+        "responses": [
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "check-sat",
+            "command": null,
+            "status": "sat"
+          }
+        ]
+      },
+      {
+        "logic": "UFNIA",
+        "source_sha256": "073e807c18ab157d6743702faa12e82c112d7b0ff6fbb3eae50f3cc3408b3076",
+        "responses": [
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "success",
+            "command": null,
+            "status": null
+          },
+          {
+            "kind": "check-sat",
+            "command": null,
+            "status": "sat"
+          }
+        ]
+      }
+    ]
+  },
+  "qfbv_path_family_screen": {
+    "scope": "exact path family names in tracked parity lists only",
+    "independent_holdout_established": false,
+    "scanned_list_count": 37,
+    "rows": [
+      {
+        "family_label": "2017-BuchwaldFried",
+        "qfbv_lists_naming_family": 1,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "20170501-Heizmann-UltimateAutomizer",
+        "qfbv_lists_naming_family": 0,
+        "other_logic_labels": [
+          "BV",
+          "FP",
+          "QF_ABVFP",
+          "QF_FP"
+        ]
+      },
+      {
+        "family_label": "20170531-Hansen-Check",
+        "qfbv_lists_naming_family": 0,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "2018-Goel-hwbench",
+        "qfbv_lists_naming_family": 0,
+        "other_logic_labels": [
+          "QF_UF",
+          "QF_UFBV"
+        ]
+      },
+      {
+        "family_label": "2018-Mann",
+        "qfbv_lists_naming_family": 0,
+        "other_logic_labels": [
+          "QF_ABV"
+        ]
+      },
+      {
+        "family_label": "2019-Mann",
+        "qfbv_lists_naming_family": 0,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "2019-Wolf-fmbench",
+        "qfbv_lists_naming_family": 0,
+        "other_logic_labels": [
+          "QF_UFBV"
+        ]
+      },
+      {
+        "family_label": "20190311-bv-term-small-rw-Noetzli",
+        "qfbv_lists_naming_family": 1,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "20190429-UltimateAutomizerSvcomp2019",
+        "qfbv_lists_naming_family": 0,
+        "other_logic_labels": [
+          "ABV",
+          "BV",
+          "FP",
+          "QF_BVFP"
+        ]
+      },
+      {
+        "family_label": "2020-Weber",
+        "qfbv_lists_naming_family": 0,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "20200328-Favaro",
+        "qfbv_lists_naming_family": 0,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "20200415-Yurichev",
+        "qfbv_lists_naming_family": 0,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "20210219-Sydr",
+        "qfbv_lists_naming_family": 1,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "20210312-Bouvier",
+        "qfbv_lists_naming_family": 1,
+        "other_logic_labels": [
+          "QF_DT",
+          "QF_IDL",
+          "QF_UFBV"
+        ]
+      },
+      {
+        "family_label": "20220315-ecrw",
+        "qfbv_lists_naming_family": 0,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "20221012-MCMPC",
+        "qfbv_lists_naming_family": 1,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "20221214-p4dfa-XiaoqiChen",
+        "qfbv_lists_naming_family": 1,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "20230221-oisc-gurtner",
+        "qfbv_lists_naming_family": 0,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "20230224-grsbits-truby",
+        "qfbv_lists_naming_family": 0,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "20230321-UltimateAutomizerSvcomp2023",
+        "qfbv_lists_naming_family": 0,
+        "other_logic_labels": [
+          "ABV",
+          "ALIA",
+          "AUFLIA",
+          "BV",
+          "QF_ABV"
+        ]
+      },
+      {
+        "family_label": "RWS",
+        "qfbv_lists_naming_family": 0,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "Sage2",
+        "qfbv_lists_naming_family": 1,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "VS3",
+        "qfbv_lists_naming_family": 0,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "asp",
+        "qfbv_lists_naming_family": 1,
+        "other_logic_labels": [
+          "QF_IDL"
+        ]
+      },
+      {
+        "family_label": "bench_ab",
+        "qfbv_lists_naming_family": 1,
+        "other_logic_labels": [
+          "QF_ABV"
+        ]
+      },
+      {
+        "family_label": "bmc-bv",
+        "qfbv_lists_naming_family": 0,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "bmc-bv-svcomp14",
+        "qfbv_lists_naming_family": 0,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "brummayerbiere",
+        "qfbv_lists_naming_family": 1,
+        "other_logic_labels": [
+          "QF_ABV"
+        ]
+      },
+      {
+        "family_label": "brummayerbiere2",
+        "qfbv_lists_naming_family": 0,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "brummayerbiere3",
+        "qfbv_lists_naming_family": 0,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "brummayerbiere4",
+        "qfbv_lists_naming_family": 0,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "bruttomesso",
+        "qfbv_lists_naming_family": 1,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "calypto",
+        "qfbv_lists_naming_family": 0,
+        "other_logic_labels": [
+          "QF_NIA"
+        ]
+      },
+      {
+        "family_label": "challenge",
+        "qfbv_lists_naming_family": 0,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "check2",
+        "qfbv_lists_naming_family": 0,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "crafted",
+        "qfbv_lists_naming_family": 0,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "dwp_formulas",
+        "qfbv_lists_naming_family": 1,
+        "other_logic_labels": [
+          "QF_ABV"
+        ]
+      },
+      {
+        "family_label": "ecc",
+        "qfbv_lists_naming_family": 0,
+        "other_logic_labels": [
+          "QF_ABV"
+        ]
+      },
+      {
+        "family_label": "fft",
+        "qfbv_lists_naming_family": 0,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "float",
+        "qfbv_lists_naming_family": 1,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "galois",
+        "qfbv_lists_naming_family": 0,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "gulwani-pldi08",
+        "qfbv_lists_naming_family": 0,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "log-slicing",
+        "qfbv_lists_naming_family": 1,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "mcm",
+        "qfbv_lists_naming_family": 1,
+        "other_logic_labels": [
+          "QF_NIA"
+        ]
+      },
+      {
+        "family_label": "pipe",
+        "qfbv_lists_naming_family": 0,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "pspace",
+        "qfbv_lists_naming_family": 0,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "rubik",
+        "qfbv_lists_naming_family": 0,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "sage",
+        "qfbv_lists_naming_family": 1,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "spear",
+        "qfbv_lists_naming_family": 1,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "stp",
+        "qfbv_lists_naming_family": 1,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "stp_samples",
+        "qfbv_lists_naming_family": 1,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "tacas07",
+        "qfbv_lists_naming_family": 0,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "uclid",
+        "qfbv_lists_naming_family": 1,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "uclid_contrib_smtcomp09",
+        "qfbv_lists_naming_family": 0,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "uum",
+        "qfbv_lists_naming_family": 0,
+        "other_logic_labels": []
+      },
+      {
+        "family_label": "wienand-cav2008",
+        "qfbv_lists_naming_family": 0,
+        "other_logic_labels": []
+      }
+    ]
+  },
+  "training_approved": false
+}

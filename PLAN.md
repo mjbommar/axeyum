@@ -377,6 +377,8 @@ The published checkpoint's Wasm build exposed deadline type mismatches at the S-
 
 Contextual `seq.empty` now performs its pattern check inside the list arm, where Rust 1.88 supports it. The locked workspace check, all 446 SMT-LIB tests and one doctest pass on Rust 1.88. The focused peer-sort regression also passes on the local nightly toolchain. The regression covers both operand positions, local shadowing and an invalid same-width bit-vector comparison.
 
+The SMT-LIB catalog census covers 25 published logic definitions, nine theory names and 1,702 tracked input files. The release session accepts all 25 catalog logic names on empty queries. Seven catalog names have no tracked declaration and seven have no matching pinned population. The cross-logic family screen remains a lead for held-out selection.
+
 The combined record reconciles 2,358 Rust paths and 17 session command variants. Its denominator check rejects stale or missing rows. The release command matrix verifies 96 observations with two pinned get-option changes. Strict route replay of the 221-input presolve archive observes 30 registered labels and 20 unregistered labels. Producer and consumer review remains open.
 
 The repaired Wasm release passes 30,408 runtime checks in both Node and Chromium and 430 local playground checks. A targeted Wasm session proof hit a 12-second watchdog. Session get-proof now uses the shared bounded Alethe emitter, and 14 native session and standalone proof tests pass. The targeted Wasm repeat now returns UNSAT and a proof timeout response in 3.24 seconds. The three new runtime controls pass in Node and Chromium.

@@ -79,6 +79,36 @@ Negative controls reject an obsolete get-option response, a stale
 session-command denominator, a missing evidence row and a reviewed
 count above the file inventory.
 
+### SMT-LIB catalog and input coverage
+
+The [catalog census](../../../bench-results/solver-review-c/joint/small-array-source-replay/smtlib-catalog-census.json)
+records the published table of 25 logic definitions and the separate
+index of nine theories. The language page lists SMT-LIB 2.7 releases.
+The logic index describes its list as incomplete. It also names
+higher-order syntax through the HO-Core theory, which needs its own
+support review. [Logic index](https://smt-lib.org/logics.shtml),
+[logic definitions](https://smt-lib.org/logics-all.shtml),
+[theory index](https://smt-lib.org/theories.shtml),
+[language releases](https://smt-lib.org/language.shtml).
+
+A lexical census of the 1,702 tracked SMT-LIB files skips comments,
+strings and quoted symbols when it looks for ordinary top-level
+`set-logic` declarations. One tracked file has no such declaration.
+Seven of the 25 catalog names have no tracked declaration, and seven
+have no pinned population under the same name. Those are different
+sets. The release Python wheel accepts all 25 logic names in a
+session with an empty check. This tests name recognition. Theory
+semantics, nonempty decisions, replay and proof coverage remain open
+for each fragment that did not already have its own controls.
+
+The 37 pinned lists name 20 of 56 archived QF_BV top-level family
+labels directly. Six of those also appear under other logic labels,
+and eight more QF_BV families have exact names that occur only under
+another logic label. This is only a path-based exposure screen. It
+does not establish independence for the remaining families or check
+semantic duplicates. Related generators and representations still
+need grouping before any held-out policy trial.
+
 ## Dependency map
 
 Derived from `cargo metadata --format-version 1 --no-deps`. Each row points
