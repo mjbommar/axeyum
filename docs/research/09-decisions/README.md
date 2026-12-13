@@ -1183,3 +1183,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [8463](adr-8463-exact-literal-sequence-replacement-comparison.md) | Compare literal sequence replacements without packing | accepted |
 | [8464](adr-8464-source-string-rewrite-refutations.md) | Check exact string rewrites against source | accepted |
 | [8465](adr-8465-small-array-refutation-evidence.md) | Recheck small array refutations at the source | accepted |
+| [8466](adr-8466-check-one-layer-bit-vector-distributivity.md) | Check one layer of bit-vector distributivity | proposed |
