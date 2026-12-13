@@ -2000,3 +2000,29 @@ miss. The generic sweep can credit a later decision while the text sweeps
 stop crediting at the first miss. Their stop counters also accumulate
 misses even after a subsequent decision. The recorded runs do not exercise
 that discrepancy in the three text families, which reached N=40.
+
+### Frontier accounting across typed and text inputs
+
+The typed and SMT-LIB families now share the curve accounting loop. For
+both front doors, the frontier is the largest on-budget correct decision
+observed. Each decision resets the consecutive miss count. The sweep
+observes the first miss plus three more consecutive misses, subject to
+the existing maximum point. Only the typed families retain their existing
+clock-edge retry policy.
+
+The regression feeds a synthetic curve starting at N=2. It has separate
+runs of misses, correct late verdicts, a hard timeout and later in-budget
+decisions. The expected frontier is N=8 and the last measured point is
+N=12. A curve with no decisions keeps the frontier at zero and ends after
+four points. These controls also run in pre-push with the worker and
+deadline controls.
+
+At `77a3c27e3` plus the harness change, the full-feature run pinned to
+CPU 10 passed 16 tests with the internal child entry ignored. All five
+timing ceilings were enforced and passed. BV reached 34, and LIA, NIA,
+NRA and string reached 40. On the same LIA observations, replaying the
+former counter stops at N=37, reporting a frontier of 35. The fixed rule
+continues to N=40 and retains SAT decisions at N=38 and N=40. The increase
+reflects the sampling rule. This series does not estimate a solver speed
+change or supply preference labels. No baselines were changed. See the
+[accounting controls and raw curves](../../../bench-results/solver-review-c/joint/progress-frontier-accounting.json.gz).

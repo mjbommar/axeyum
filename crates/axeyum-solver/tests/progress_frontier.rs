@@ -129,8 +129,8 @@ use axeyum_solver::{CheckResult, SolverConfig, SolverError, check_auto, solve_sm
 /// real solving power, not a too-tight clock.
 const BUDGET: Duration = Duration::from_secs(4);
 
-/// How far past the frontier we keep sweeping, to log the shape of the fall-off
-/// (decided → undecided) rather than stopping the instant we hit the wall.
+/// Additional consecutive misses to observe after the first miss. A decision
+/// resets this allowance because the frontier may be nonmonotone.
 const OVERSHOOT: u32 = 3;
 
 /// How many times an instance that missed **on the clock** is re-solved before
@@ -1145,10 +1145,7 @@ fn timing_regression(
 // ---------------------------------------------------------------------------
 
 /// Sweep `N = 1..` by self-checking each generated instance and recording
-/// the isolated solver's curve. The **frontier** is the largest `N` that
-/// is decided within budget and self-check-confirmed correct;
-/// we keep sweeping [`OVERSHOOT`] points past the first miss to log the shape of
-/// the fall-off.
+/// the isolated solver's curve under the shared frontier rule.
 ///
 /// A **decided-but-wrong** verdict aborts with a panic — that is the soundness
 /// guard, and it is intentionally not recoverable.
@@ -1157,11 +1154,7 @@ fn sweep(
     measurement: &Measurement,
     build: impl Fn(u32) -> Scenario,
 ) -> (u32, Vec<CurvePoint>) {
-    let mut curve = Vec::new();
-    let mut frontier = 0u32;
-    let mut consecutive_undecided = 0u32;
-
-    for n in 1..=MAX_N {
+    sweep_curve(1, |n| {
         let scenario = build(n);
         scenario
             .self_check()
@@ -1200,31 +1193,13 @@ fn sweep(
             );
         }
 
-        if solved.decided_correct {
-            // The frontier is the largest DECIDED `N`. An isolated miss below it
-            // no longer discards everything above: these families are not
-            // monotone (measured: `lia_cuts` decides N=26 in ~25 ms right after
-            // N=25 takes ~3.5 s, and decides N=30..32 after missing N=27..29),
-            // so requiring an unbroken prefix reported the position of the first
-            // knife-edge instance rather than the reach of the lever.
-            frontier = n;
-        } else {
-            consecutive_undecided += 1;
-        }
-
-        curve.push(CurvePoint {
+        CurvePoint {
             n,
             decided_correct: solved.decided_correct,
             status: solved.status,
             solve_ms: solved.solve_ms,
-        });
-
-        if consecutive_undecided > OVERSHOOT {
-            break;
         }
-    }
-
-    (frontier, curve)
+    })
 }
 
 /// Print the difficulty curve, the headline `FRONTIER` line and the reference
@@ -2137,15 +2112,9 @@ fn solve_text_point(family: &str, n: u32, budget: Duration, expect_sat: bool) ->
     }
 }
 
-/// Sweep a point-based SMT-LIB UNSAT family (`nra_degree`, `nia_unsat`),
-/// mirroring the generic [`sweep`] frontier rule but over the `solve_smtlib`
-/// path. The frontier is the largest `N` decided-correct with no undecided `N`
-/// below it; we overshoot [`OVERSHOOT`] points past the first miss to log the
-/// fall-off. A `start` lets a family begin its knob above 1.
-fn smtlib_unsat_sweep(
-    start: u32,
-    mut point: impl FnMut(u32) -> CurvePoint,
-) -> (u32, Vec<CurvePoint>) {
+/// Credit the largest on-budget decision and stop after the first miss plus
+/// [`OVERSHOOT`] additional consecutive misses.
+fn sweep_curve(start: u32, mut point: impl FnMut(u32) -> CurvePoint) -> (u32, Vec<CurvePoint>) {
     let mut curve = Vec::new();
     let mut frontier = 0u32;
     let mut consecutive_undecided = 0u32;
@@ -2153,9 +2122,8 @@ fn smtlib_unsat_sweep(
     for n in start..=MAX_N {
         let p = point(n);
         if p.decided_correct {
-            if consecutive_undecided == 0 {
-                frontier = n;
-            }
+            frontier = n;
+            consecutive_undecided = 0;
         } else {
             consecutive_undecided += 1;
         }
@@ -2171,6 +2139,36 @@ fn smtlib_unsat_sweep(
 // ===========================================================================
 // Tests.
 // ===========================================================================
+
+#[test]
+fn frontier_recovers_after_misses_and_stops_at_the_trailing_limit() {
+    let (frontier, curve) = sweep_curve(2, |n| {
+        let status = match n {
+            2 | 6 | 8 => "sat",
+            4 | 9 => "late_sat",
+            10 => "timeout",
+            3 | 5 | 7 | 11 | 12 => "unknown",
+            _ => panic!("sweep queried N={n} beyond the trailing miss allowance"),
+        };
+        CurvePoint {
+            n,
+            decided_correct: status == "sat",
+            status,
+            solve_ms: 0.0,
+        }
+    });
+    assert_eq!(frontier, 8);
+    assert!(curve.iter().map(|p| p.n).eq(2..=12));
+
+    let (frontier, curve) = sweep_curve(1, |n| CurvePoint {
+        n,
+        decided_correct: false,
+        status: "unknown",
+        solve_ms: 0.0,
+    });
+    assert_eq!(frontier, 0);
+    assert_eq!(curve.last().unwrap().n, 1 + OVERSHOOT);
+}
 
 #[test]
 fn only_on_budget_correct_results_count_toward_the_frontier() {
@@ -2272,27 +2270,8 @@ fn frontier_lia_cuts() {
 #[test]
 fn frontier_string_bound() {
     let mut measurement = Measurement::start();
-    let mut curve = Vec::new();
-    let mut frontier = 0u32;
-    let mut consecutive_undecided = 0u32;
-
-    // Strings start at length 2 (the needle is "ab"); the frontier is reported in
-    // the same units as N (so a length-`L` string is point N=L).
-    for n in 2..=MAX_N {
-        let point = string_bound_point(n, measurement.budget());
-        if point.decided_correct {
-            if consecutive_undecided == 0 {
-                frontier = n;
-            }
-        } else {
-            consecutive_undecided += 1;
-        }
-        curve.push(point);
-        if consecutive_undecided > OVERSHOOT {
-            break;
-        }
-    }
-
+    // The string frontier starts at the length of the needle "ab".
+    let (frontier, curve) = sweep_curve(2, |n| string_bound_point(n, measurement.budget()));
     report_and_assert(
         "string_bound",
         BASELINE_STRING_BOUND,
@@ -2307,7 +2286,7 @@ fn frontier_string_bound() {
 fn frontier_nra_degree() {
     let mut measurement = Measurement::start();
     let budget = measurement.budget();
-    let (frontier, curve) = smtlib_unsat_sweep(1, |n| nra_degree_point(n, budget));
+    let (frontier, curve) = sweep_curve(1, |n| nra_degree_point(n, budget));
     report_and_assert(
         "nra_degree",
         BASELINE_NRA_DEGREE,
@@ -2322,7 +2301,7 @@ fn frontier_nra_degree() {
 fn frontier_nia_unsat() {
     let mut measurement = Measurement::start();
     let budget = measurement.budget();
-    let (frontier, curve) = smtlib_unsat_sweep(1, |n| nia_unsat_point(n, budget));
+    let (frontier, curve) = sweep_curve(1, |n| nia_unsat_point(n, budget));
     report_and_assert(
         "nia_unsat",
         BASELINE_NIA_UNSAT,
