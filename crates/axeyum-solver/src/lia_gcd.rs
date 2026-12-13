@@ -64,6 +64,7 @@ pub fn prove_lia_unsat_by_gcd(arena: &TermArena, assertions: &[TermId]) -> bool 
 /// spurious `unsat`.
 #[must_use]
 pub fn prove_lia_unsat_by_diophantine(arena: &TermArena, assertions: &[TermId]) -> bool {
+    let _phase = crate::phase_breadcrumb::enter("int-linear:diophantine");
     // Collect the linear form of every top-level integer equality, normalized to
     // `Σ coeffs·x = rhs` (constants moved to the right). Non-equalities,
     // non-integer, and non-linear assertions are skipped.

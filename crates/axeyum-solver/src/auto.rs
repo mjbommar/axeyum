@@ -5539,11 +5539,8 @@ fn dispatch_int_linear_refuters(
     // `div`/`mod`-by-constant and `abs` are first eliminated into exact linear
     // constraints (equisatisfiable), so the *complete* simplex/DPLL path decides
     // them for both `sat` and `unsat` — not just the sat-only bit-blaster.
-    let elim = {
-        let _phase = crate::phase_breadcrumb::enter("int-linear:divmod");
-        axeyum_rewrite::eliminate_int_divmod(arena, assertions)
-            .map_err(|e| SolverError::Backend(e.to_string()))?
-    };
+    let elim = axeyum_rewrite::eliminate_int_divmod(arena, assertions)
+        .map_err(|e| SolverError::Backend(e.to_string()))?;
     // ADR-1730. Above `MAX_CONGRUENCE_GROUPS` the zero-divisor Ackermann lemmas are
     // NOT emitted, and the mode used to be invisible here. It is a relaxation, so
     // `unsat` transfers at every group count — but this route does not only refute:
@@ -5563,11 +5560,7 @@ fn dispatch_int_linear_refuters(
     // Diophantine system refutation: integer (fraction-free) row reduction of the
     // *system* of top-level integer equalities — a sound refutation that decides
     // even *unbounded* systems the simplex/B&B cannot terminate on.
-    let diophantine_refuted = {
-        let _phase = crate::phase_breadcrumb::enter("int-linear:diophantine");
-        crate::lia_gcd::prove_lia_unsat_by_diophantine(arena, &lin)
-    };
-    if diophantine_refuted {
+    if crate::lia_gcd::prove_lia_unsat_by_diophantine(arena, &lin) {
         with_recorder(rec, |t| t.record_decided("lia-diophantine", Verdict::Unsat));
         return Ok(Some(CheckResult::Unsat));
     }
