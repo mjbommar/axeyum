@@ -744,3 +744,12 @@ The expired one-shot control observes no theory callbacks or proof
 steps. Its untimed control reaches both unit assertions and returns
 SAT. The incremental control retries the interrupted input and
 reaches the final check on the untimed call.
+
+The [paired release receipt](../../../bench-results/solver-review-c/joint/small-array-source-replay/native-theory-deadline-repeat.json)
+records 16 unknown results over four inputs on the same caller budget.
+The largest arith_prp excess is 14.07 ms before and
+19.06 ms after. The repeat includes ingest and does
+not isolate time spent in Boolean search, theory callbacks or cleanup.
+All 77 native SAT unit tests pass, including one-shot expiry and
+incremental retry. Node and Chromium each pass 32,937 Wasm checks,
+and the playground passes 430.

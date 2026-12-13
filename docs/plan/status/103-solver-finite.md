@@ -2,7 +2,7 @@
 
 <!-- plan-section: lane-status -->
 
-Native CDCL(T) polls the deadline at theory callback boundaries and within long theory assertion batches. The focused controls verify an expired solve invokes no theory callbacks and an incremental retry can still decide. Exact release and Wasm repeats are in progress.
+Native CDCL(T) polls the deadline at theory callback boundaries and within long theory assertion batches. The focused controls verify an expired solve invokes no theory callbacks and an incremental retry can still decide. All 77 native SAT tests and 32,937 runtime checks each in Node and Chromium pass. The four-input release repeat keeps all 16 unknown outcomes. Largest arith_prp caller-wall excess is 14.07 ms before and 19.06 ms after.
 
 The oversized LIA probe uses its active deadline for difference-shape admission. Shape classification no longer adds the model's internal zero symbol. The optional pre-SAT rescue inherits the same deadline. The prior release wheel returns unknown slightly beyond the 3 s caller budget on arith_prp. All 54 difference-logic and 54 arithmetic DPLL unit tests pass. The four-input release repeat preserves all 16 unknown outcomes. The largest arith_prp excess remains about 13 ms.
 
