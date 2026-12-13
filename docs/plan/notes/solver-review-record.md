@@ -3928,3 +3928,19 @@ cooperative overshoot in the current solver and establish no latency
 gain for this fixture. The factorial certificate verifies in retained
 and fresh release replay, rejects the changed query, and takes about
 10 ms to produce after the deadline fix.
+
+The [110-report replay at `bc5646170`](../../../bench-results/solver-review-c/joint/small-array-source-replay/shared-deadline-release-unsat.jsonl.gz)
+passed all retained, fresh and changed-query controls. Every evidence
+kind and trust entry matches the pre-deadline archive. Alethe
+availability remains 19 returned and 91 absent.
+
+[ADR-8486](../../research/09-decisions/adr-8486-replay-affine-differences-of-induction-products.md)
+makes the Gauss step independently checkable. Normalizing the
+difference of its consecutive products yields the affine term
+`2k + 2`. The arithmetic refutation uses this equality and the
+source recurrence. The original query passes retained and fresh
+replay, and changing the recurrence increment to `k` is rejected.
+The producer uses affine equalities for linked products. Keeping
+both these equalities and sign implications took roughly three
+seconds in the debug step probe, while using the equalities alone
+took about 74 ms in a focused run.

@@ -751,6 +751,37 @@ pub(crate) fn match_poly_constraint(
     Some((var, cmp, poly))
 }
 
+/// Expand a small integer polynomial difference when its nonlinear terms cancel.
+pub(crate) fn affine_product_difference(
+    arena: &mut TermArena,
+    lhs: TermId,
+    rhs: TermId,
+) -> Result<Option<TermId>, axeyum_ir::IrError> {
+    // The collector visits occurrences, so charge shared children each time.
+    let mut stack = vec![lhs, rhs];
+    for _ in 0..64 {
+        let Some(term) = stack.pop() else {
+            let Some(poly) = collect_diff(arena, lhs, rhs).filter(|p| p.degree() <= 1) else {
+                return Ok(None);
+            };
+            let constant = arena.int_const(poly.c0());
+            if let Some(symbol) = poly.var
+                && poly.c1() != 0
+            {
+                let variable = arena.var(symbol);
+                let coefficient = arena.int_const(poly.c1());
+                let linear = arena.int_mul(coefficient, variable)?;
+                return arena.int_add(constant, linear).map(Some);
+            }
+            return Ok(Some(constant));
+        };
+        if let TermNode::App { args, .. } = arena.node(term) {
+            stack.extend(args.iter().copied());
+        }
+    }
+    Ok(None)
+}
+
 /// Collect `lhs − rhs` into a single-variable polynomial, or `None` to decline.
 fn collect_diff(arena: &TermArena, lhs: TermId, rhs: TermId) -> Option<Poly> {
     let l = collect(arena, lhs)?;

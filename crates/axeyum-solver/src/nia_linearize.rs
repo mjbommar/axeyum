@@ -107,13 +107,20 @@ pub(crate) fn has_nonlinear_int_product(arena: &TermArena, roots: &[TermId]) -> 
 pub(crate) fn relax_induction_products(
     arena: &mut TermArena,
     assertions: &[TermId],
+    affine: bool,
 ) -> Result<Vec<TermId>, SolverError> {
     let products = int_products(arena, assertions);
     if products.is_empty() {
         return Ok(assertions.to_vec());
     }
     if all_subterms(arena, assertions).into_iter().any(|term| {
-        matches!(arena.node(term), TermNode::App { op: Op::Forall(_) | Op::Exists(_), .. })
+        matches!(
+            arena.node(term),
+            TermNode::App {
+                op: Op::Forall(_) | Op::Exists(_),
+                ..
+            }
+        )
     }) {
         return Err(SolverError::Unsupported(
             "induction product relaxation requires ground obligations".into(),
@@ -121,6 +128,7 @@ pub(crate) fn relax_induction_products(
     }
 
     let mut replacements = HashMap::new();
+    let add_affine_differences = affine && products.len() <= 8;
     let mut operands = Vec::new();
     let mut names = (0..).map(|i| format!("!ind_product_{i}"));
     for product in products {
@@ -134,7 +142,7 @@ pub(crate) fn relax_induction_products(
         let symbol = arena.declare_internal(&name, Sort::Int).map_err(err)?;
         let variable = arena.var(symbol);
         replacements.insert(product, variable);
-        operands.push((left, right, variable));
+        operands.push((product, left, right, variable));
     }
 
     let mut memo = HashMap::new();
@@ -142,15 +150,46 @@ pub(crate) fn relax_induction_products(
         .iter()
         .map(|&root| replace_subterms(arena, root, &replacements, &mut memo).map_err(err))
         .collect::<Result<Vec<_>, _>>()?;
+    let mut linked = vec![false; operands.len()];
+    if add_affine_differences {
+        let zero = arena.int_const(0);
+        for (index, &(left, _, _, left_value)) in operands.iter().enumerate() {
+            if let Some(affine) =
+                crate::nia_square::affine_product_difference(arena, left, zero).map_err(err)?
+            {
+                relaxed.push(arena.eq(left_value, affine).map_err(err)?);
+                linked[index] = true;
+            }
+            for (previous, &(right, _, _, right_value)) in operands[..index].iter().enumerate() {
+                if let Some(difference) =
+                    crate::nia_square::affine_product_difference(arena, left, right).map_err(err)?
+                {
+                    let abstract_difference =
+                        arena.int_sub(left_value, right_value).map_err(err)?;
+                    relaxed.push(arena.eq(abstract_difference, difference).map_err(err)?);
+                    linked[index] = true;
+                    linked[previous] = true;
+                }
+            }
+        }
+    }
+
     let one = arena.int_const(1);
-    for (left, right, variable) in operands {
+    for (&(_, left, right, variable), linked) in operands.iter().zip(linked) {
+        if linked {
+            continue;
+        }
         let left = replace_subterms(arena, left, &replacements, &mut memo).map_err(err)?;
         let right = replace_subterms(arena, right, &replacements, &mut memo).map_err(err)?;
         let left_positive = arena.int_ge(left, one).map_err(err)?;
         let right_positive = arena.int_ge(right, one).map_err(err)?;
         let factors_positive = arena.and(left_positive, right_positive).map_err(err)?;
         let product_positive = arena.int_ge(variable, one).map_err(err)?;
-        relaxed.push(arena.implies(factors_positive, product_positive).map_err(err)?);
+        relaxed.push(
+            arena
+                .implies(factors_positive, product_positive)
+                .map_err(err)?,
+        );
     }
     Ok(relaxed)
 }

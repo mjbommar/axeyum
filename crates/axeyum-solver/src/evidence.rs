@@ -2843,7 +2843,8 @@ fn produce_nat_induction(
         deadline,
         |obligation_arena, obligation, remaining| {
             let mut scratch = obligation_arena.clone();
-            let relaxed = crate::nia_linearize::relax_induction_products(&mut scratch, obligation)?;
+            let relaxed =
+                crate::nia_linearize::relax_induction_products(&mut scratch, obligation, true)?;
             match certify_arith_dpll_unsat(&mut scratch, &relaxed, remaining)? {
                 ArithDpllOutcome::Unsat(proof) => {
                     proofs.push(proof);
@@ -2878,11 +2879,17 @@ fn check_nat_induction(
         None,
         |obligation_arena, obligation, _| {
             if let Some(proof) = proofs.next() {
-                let mut scratch = obligation_arena.clone();
-                let relaxed =
-                    crate::nia_linearize::relax_induction_products(&mut scratch, obligation)?;
-                if proof.verify_for(&scratch, &relaxed)? {
-                    return Ok(CheckResult::Unsat);
+                // Earlier reports may carry only the positive-product relaxation.
+                for affine in [true, false] {
+                    let mut scratch = obligation_arena.clone();
+                    let relaxed = crate::nia_linearize::relax_induction_products(
+                        &mut scratch,
+                        obligation,
+                        affine,
+                    )?;
+                    if proof.verify_for(&scratch, &relaxed)? {
+                        return Ok(CheckResult::Unsat);
+                    }
                 }
             }
             Err(SolverError::Unsupported(

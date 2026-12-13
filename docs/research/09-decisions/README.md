@@ -1203,3 +1203,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [8483](adr-8483-check-exact-fp-cancellation-at-source.md) | Check the sign of exact FP cancellation directly in source | proposed |
 | [8484](adr-8484-replay-positive-products-in-induction-obligations.md) | Replay positive products in induction obligations | proposed |
 | [8485](adr-8485-share-the-evidence-fallback-deadline.md) | Share the deadline with evidence fallback search | proposed |
+| [8486](adr-8486-replay-affine-differences-of-induction-products.md) | Replay affine differences of induction products | proposed |

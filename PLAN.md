@@ -340,6 +340,8 @@ The published checkpoint's Wasm build exposed deadline type mismatches at the S-
 
 Contextual `seq.empty` now performs its pattern check inside the list arm, where Rust 1.88 supports it. The locked workspace check, all 446 SMT-LIB tests and one doctest pass on Rust 1.88. The focused peer-sort regression also passes on the local nightly toolchain. The regression covers both operand positions, local shadowing and an invalid same-width bit-vector comparison.
 
+The shared-deadline release passes all 110 prior replay controls. Gauss now has checked induction evidence using an exact affine difference between consecutive products, with a changed-recurrence rejection control.
+
 The arithmetic probe and automatic evidence fallback now share the original deadline. Gauss remains unknown with up to 99 ms of overshoot in the paired release control. Factorial-bound release replay verifies independently in both modes.
 
 The induction reserve diagnostic changes one verdict across the 12 fixtures. Factorial-bound reaches induction in both reserve arms. A deterministic ground product relaxation now enables retained and fresh certificate replay on the original source under the default report configuration. Gauss remains unknown and its reserve-arm evidence runs overrun the report deadline.
