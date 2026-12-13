@@ -124,6 +124,15 @@ all used the LIA simplex route and returned SAT in 16.71–16.97
 seconds across both builds. The controlled repeat did not reproduce
 the original timing difference.
 
+A [QF_LIA scheduling deadline control](../../../bench-results/solver-review-c/joint/small-array-source-replay/historical-qflia-deadline-sensitivity.json)
+started from a September SAT and December unknown pair at 24 seconds.
+Two uncontended-by-the-diagnostic repeats per build returned unknown.
+Both builds returned SAT with a 48-second budget. Those extended
+wall times are diagnostic because part of the September run overlapped
+another probe on the pinned CPU. December's short trace identifies
+integer model reconstruction at deadline exhaustion. The historical
+pair remains a scored loss, with a deadline-sensitive repeat.
+
 To verify the archived QF_BV receipt, extract the [corpus manifest](../../../bench-results/solver-review-c/joint/small-array-source-replay/historical-parity-corpus.json.gz)
 as `corpus-provenance.json` and the paired output as `outcomes.jsonl` in a
 fresh directory. Save `c1d6db6fe:bench-results/parity-lists/QF_BV.txt`
