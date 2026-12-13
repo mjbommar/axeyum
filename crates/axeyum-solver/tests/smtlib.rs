@@ -22,6 +22,16 @@ fn run(text: &str) -> SmtLibOutcome {
 }
 
 #[test]
+fn literal_first_set_cardinality_comparisons_decide_from_the_source() {
+    let false_comparison =
+        "(set-logic QF_UFLIAFS) (assert (< 2 (set.card (set.singleton 1)))) (check-sat)";
+    let true_comparison =
+        "(set-logic QF_UFLIAFS) (assert (> 2 (set.card (set.singleton 1)))) (check-sat)";
+    assert!(matches!(run(false_comparison).result, CheckResult::Unsat));
+    assert!(matches!(run(true_comparison).result, CheckResult::Sat(_)));
+}
+
+#[test]
 fn original_explicit_sequence_containment_refutations_replay() {
     use axeyum_ir::{Assignment, Value, eval};
     use axeyum_solver::{UnsatProofOutcome, export_qf_bv_unsat_proof_within};
