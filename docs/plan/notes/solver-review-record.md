@@ -2608,3 +2608,45 @@ preferences.
 [Paired observations](../../../bench-results/solver-review-c/joint/symbolic-nonexpanding-splices/regression-pairs.jsonl.gz)
 [Feedback audit](../../../bench-results/solver-review-c/joint/symbolic-nonexpanding-splices/feedback.json)
 [Controls](../../../bench-results/solver-review-c/joint/symbolic-nonexpanding-splices/controls.log)
+
+### Source length certificate for a nonexpanding replacement
+
+At `3f87f3303`, the interval splice supplies the unbounded fact that
+its output length is at most the input length. An independent
+string-length checker recognizes equal-size literal replace-all
+splices, including singleton regex patterns, and re-derives their
+unchanged lengths directly from the source. It declines growing or
+shadowed replacement controls. This reflects character count and
+does not depend on byte packing or its maximum length.
+[SMT-LIB UnicodeStrings](https://smt-lib.org/theories-UnicodeStrings.shtml)
+
+The original `issue6637-replace-re-all` now returns UNSAT. Its source
+requires an input of length two and an output of length three from
+replacing one character with one character. The source certificate
+verified against both the retained and freshly parsed query, and the
+changed query failed replay. The pinned Lean 4.34.0-rc1 accepted the
+122,529-byte arithmetic module in 0.34 s. Its printed footprint lists
+the two arithmetic hypotheses and the symbolic integer length
+parameter. The Lean module checks the derived arithmetic rather than
+the SMT-LIB-to-length projection, which the source checker re-derives.
+
+The four release solve observations took 4.2 to 4.9 ms. The separate
+evidence report took 3.38 s with a three-second solver setting. In
+isolated probes the arithmetic certificate took 0.06 to 0.09 ms and
+the internal Lean module reconstruction took 3.41 to 4.44 s. This
+isolates a reconstruction cost outside the fast decision path. It
+also identifies an end-to-end evidence budget gap.
+
+Across 221 matched source hashes this was the only verdict-category
+change. There are 31 errors, 17 unknowns, 65 flat SAT replays, seven
+source-word SAT replays and 101 UNSAT verdicts in the diagnostic.
+The diagnostic itself does not check UNSAT proofs. The separate
+source-bound check covers this newly admitted refutation. The
+quantified recurrence input stayed unknown, with timeout observed
+again on some trials. There were no contradictory verdicts, replay
+failures or human preferences.
+[Paired observations](../../../bench-results/solver-review-c/joint/nonexpanding-splice-length/regression-pairs.jsonl.gz)
+[Feedback audit](../../../bench-results/solver-review-c/joint/nonexpanding-splice-length/feedback.json)
+[Evidence and timing controls](../../../bench-results/solver-review-c/joint/nonexpanding-splice-length/controls.log)
+[Exact arithmetic module](../../../bench-results/solver-review-c/joint/nonexpanding-splice-length/issue6637.lean.gz)
+[Pinned Lean replay](../../../bench-results/solver-review-c/joint/nonexpanding-splice-length/lean-replay.log.gz)

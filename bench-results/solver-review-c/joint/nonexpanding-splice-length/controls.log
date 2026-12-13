@@ -1,0 +1,13 @@
+3f87f3303be7c5dd94b8187a30d2668e4f7cd60b
+c59467fa6eaa2ba670fd9bbb2196b86759d936c3448b80169444062a994f3fc1  target/release/examples/review_evidence
+07d9fe63e47ddb973b9aa63e614e738265bff916db8dcf4afbb29f052a69a512  corpus/regression/cvc5/qf_slia/cvc5__cli__regress2__strings__issue6637-replace-re-all.smt2
+kind fragment production_ns scan_ns retained_check_ns retained fresh changed trusted_steps
+unsat-string-length	source	3377076205	346	87612573	Ok(Verified)	Ok(Verified)	Ok(Failed)	[]
+/tmp/axe-length-splice-evidence-final:test replacement_length_refutation_rechecks_the_original_source ... ok
+/tmp/axe-length-splice-evidence-final:test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 15.56s
+/tmp/axe-length-splice-solver:test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.98s
+/tmp/axe-length-splice-solver:test result: ok. 117 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.15s
+/tmp/axe-length-splice-solver:test result: ok. 54 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.96s
+Direct arithmetic producer and reconstruction, elapsed separately
+arithmetic_ns=59646 reconstruction_ns=3405829291
+a3d20dbbea44321465721421e12d2d21464d68eedfb1ea6065b5835957580758  /tmp/axe-length-splice-issued.lean
