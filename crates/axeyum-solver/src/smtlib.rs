@@ -720,12 +720,29 @@ fn source_string_route_verdict(script: &mut Script, config: &SolverConfig) -> Op
         kind: UnknownKind::Incomplete,
         detail: "source-level string routes".to_owned(),
     });
-    let result = apply_source_string_semantic_unsat(script, seed);
-    let result = apply_word_route(script, config, result);
-    let result = apply_online_string_route(script, config, result);
-    let result = apply_membership_route(script, config, result);
-    let result = apply_length_lia_route(script, config, result);
-    let result = apply_source_string_sat_problem(script, result);
+    let deadline = config
+        .timeout
+        .and_then(|timeout| crate::MonotonicInstant::now().checked_add(timeout));
+    let mut result = apply_source_string_semantic_unsat(script, seed);
+    for route in [
+        apply_word_route as fn(&mut Script, &SolverConfig, CheckResult) -> CheckResult,
+        apply_online_string_route,
+        apply_membership_route,
+        apply_length_lia_route,
+    ] {
+        if !matches!(result, CheckResult::Unknown(_)) {
+            break;
+        }
+        let remaining;
+        let route_config = if deadline.is_some() {
+            remaining = crate::auto::config_with_remaining_timeout(config, deadline)?;
+            &remaining
+        } else {
+            config
+        };
+        result = route(script, route_config, result);
+    }
+    let result = apply_source_string_sat_problem(script, result, deadline);
     match result {
         decided @ (CheckResult::Sat(_) | CheckResult::Unsat) => Some(decided),
         CheckResult::Unknown(_) => None,
@@ -940,17 +957,22 @@ fn seq_value(codepoints: &[u32]) -> Value {
 /// is strictly SAT-only: unsupported expressions, a missed witness, an exhausted
 /// deterministic assignment cap, or a witness that fails its independent replay
 /// all preserve the prior `unknown`.
-fn apply_source_string_sat_problem(script: &Script, result: CheckResult) -> CheckResult {
+fn apply_source_string_sat_problem(
+    script: &Script,
+    result: CheckResult,
+    deadline: Option<crate::MonotonicInstant>,
+) -> CheckResult {
     let CheckResult::Unknown(_) = &result else {
         return result;
     };
     let Some(problem) = &script.source_string_sat_problem else {
         return result;
     };
-    let Some(witness) = problem.bounded_witness(
+    let Some(witness) = problem.bounded_witness_within(
         SOURCE_WITNESS_MAX_ASSIGNMENTS,
         SOURCE_WITNESS_MAX_WORD_LEN,
         SOURCE_WITNESS_MAX_ALPHABET,
+        deadline,
     ) else {
         return result;
     };
@@ -967,7 +989,8 @@ fn apply_source_string_sat_problem(script: &Script, result: CheckResult) -> Chec
     // dropped binding — passes the search and fails here. `Unknown` is
     // first-class, so a failed replay declines rather than exporting a `sat`
     // whose model does not demonstrably satisfy the source.
-    if !problem.replays(&witness) {
+    if !problem.replays(&witness) || deadline.is_some_and(|at| crate::MonotonicInstant::now() >= at)
+    {
         return result;
     }
     let mut model = Model::new();
@@ -3156,7 +3179,7 @@ fn solve_smtlib_at_string_bound(
         record_front_door_stage(
             front_door_stage::SOURCE_STRING_SAT_PROBE,
             undecided,
-            apply_source_string_sat_problem(&script, result),
+            apply_source_string_sat_problem(&script, result, parse_deadline),
         )
     };
     // `bind_readable_string_values` rewrites a model's presentation; it never

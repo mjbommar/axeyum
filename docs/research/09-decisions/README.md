@@ -1230,3 +1230,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [8510](adr-8510-run-the-concrete-string-witness-probe-once.md) | Run the concrete string witness probe once | proposed |
 | [8511](adr-8511-record-source-string-entry-before-search.md) | Record source-string entry before search | proposed |
 | [8512](adr-8512-replay-packed-string-models-on-original-assertions.md) | Replay packed string models on original assertions | proposed |
+| [8513](adr-8513-share-deadlines-inside-the-source-string-ladder.md) | Share deadlines inside the source-string ladder | proposed |

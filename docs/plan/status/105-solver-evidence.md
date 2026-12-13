@@ -8,7 +8,7 @@ The historical SMT-LIB comparison uses September 11 and December 13 release buil
 
 The 200-pair QF_SLIA source-budget intervention lowered strict PAR-2 but lost two in-budget UNSAT decisions. The experimental cap does not qualify for shipment. The retry variant retained all verdicts and recovered four timing slots in 200 pairs. The instrumented 50-pair retry retained all decisions, logged source entry on both arms for every input, and improved strict PAR-2 from 11.2910 to 10.6334 seconds. The source-string entry event survives a real watchdog; all 29 route-trace tests pass.
 
-Rust solved scripts can now check a packed string model against the retained source with bounded stack and string work. The 121 parser tests and 28 focused solver tests passed, including wrong-layout, wrong-model and missing-binding controls.
+Rust solved scripts can now check a packed string model against the retained source with bounded stack and string work. The 121 parser tests and 28 focused solver tests passed, including wrong-layout, wrong-model and missing-binding controls. The source-string ladder now shares one deadline across its stages. The expired-budget witness control passed with all 122 parser tests and 28 focused solver tests.
 
 The SMT-LIB front door skips a deterministic concrete string witness retry after the source-first ladder already ran it. All 27 focused full-feature tests passed.
 

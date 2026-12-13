@@ -2053,7 +2053,22 @@ impl SourceStringSatProblem {
         max_word_len: usize,
         max_alphabet: usize,
     ) -> Option<SourceStringWitness> {
-        if max_assignments == 0 || max_alphabet == 0 {
+        self.bounded_witness_within(max_assignments, max_word_len, max_alphabet, None)
+    }
+
+    /// Enumerate and check concrete witnesses while the caller's deadline remains.
+    #[must_use]
+    pub fn bounded_witness_within(
+        &self,
+        max_assignments: usize,
+        max_word_len: usize,
+        max_alphabet: usize,
+        deadline: Option<Instant>,
+    ) -> Option<SourceStringWitness> {
+        if max_assignments == 0
+            || max_alphabet == 0
+            || deadline.is_some_and(|at| Instant::now() >= at)
+        {
             return None;
         }
         let alphabet = &self.alphabet[..self.alphabet.len().min(max_alphabet)];
@@ -2076,6 +2091,9 @@ impl SourceStringSatProblem {
         let mut string_values = vec![Vec::<u32>::new(); self.strings.len()];
         let mut int_values = vec![0i128; self.integers.len()];
         for ordinal in 0..assignments {
+            if deadline.is_some_and(|at| Instant::now() >= at) {
+                return None;
+            }
             let mut mixed_radix = ordinal;
             for &index in &self.active_strings {
                 let candidate = mixed_radix % word_candidates.len();
@@ -2090,7 +2108,8 @@ impl SourceStringSatProblem {
             if self.assertions.iter().all(|assertion| {
                 self.eval(assertion, &string_values, &int_values, 0)
                     == Some(SourceValue::Bool(true))
-            }) {
+            }) && deadline.is_none_or(|at| Instant::now() < at)
+            {
                 return Some(SourceStringWitness {
                     strings: self
                         .strings
@@ -26562,6 +26581,24 @@ mod string_escape_tests {
         assert_eq!(evaluate(&nested, &good), None);
         let long = format!("(assert (= x \"{}\"))", "A".repeat(130));
         assert_eq!(evaluate(&long, &good), None);
+    }
+
+    #[test]
+    fn concrete_source_witness_declines_an_expired_budget() {
+        let script = super::parse_session_with_string_bound_within(
+            r#"(set-logic QF_S) (declare-const s String) (assert (= s "A")) (check-sat)"#,
+            12,
+            None,
+        )
+        .unwrap();
+        let problem = script.source_string_sat_problem.unwrap();
+        let witness = problem.bounded_witness(20_000, 4, 4).unwrap();
+        assert!(problem.replays(&witness));
+        assert!(
+            problem
+                .bounded_witness_within(20_000, 4, 4, Some(crate::Instant::now()))
+                .is_none()
+        );
     }
 
     #[test]
