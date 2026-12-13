@@ -1,0 +1,35 @@
+{
+  "revision": "66407cdde91fb8b96bfba04153acbd096b1b428a",
+  "profile": "release",
+  "target": "wasm32-unknown-unknown",
+  "versions": {
+    "node": "v24.22.1",
+    "wasm_bindgen": "wasm-bindgen 0.2.123",
+    "rustc": "rustc 1.97.1 (8bab26f4f 2026-07-14)"
+  },
+  "wasm_sha256": "780aff0653a84045150c4dd2521c85d3f74bc03326d6596391da75e4a7c2fbe8",
+  "node_glue_sha256": "97331c0125f162c790903a9a968575661b35f83ada6255a2e147efd9f2be0c13",
+  "web_glue_sha256": "2ebaf574de502117fb69183b3db47faea5f093f6e679bb1848dc93db8707f999",
+  "node_checks": 30408,
+  "browser_origin": "localhost",
+  "browser": "Chrome/148.0.7778.97",
+  "browser_results": [
+    {
+      "suite": "runtime",
+      "status": "passed",
+      "checks": 30408
+    },
+    {
+      "suite": "playground",
+      "status": "passed",
+      "checks": 430
+    }
+  ],
+  "session_bv_export_control": {
+    "solver_timeout_ms": 3000,
+    "watchdog_ms": 12000,
+    "process_exit": 124,
+    "wall_seconds": 12.05,
+    "peak_rss_kib": 816800
+  }
+}

@@ -123,6 +123,7 @@ measured after it are **not ledger entries** and are listed separately:
 | 2026-12-13 | Session source verdict | Reuse the exact active-prefix decision and check the proof and scope responses. |
 | 2026-12-13 | Sequence update semantics | Check an in-bounds singleton overwrite from source and retain satisfiable controls. |
 | 2026-12-13 | Sequence length spelling | Preserve declaration provenance and run the original sequence update and two controls. |
+| 2026-12-13 | Wasm and session proof deadlines | Verify the platform-clock repair in Node and Chromium and apply the effective session timeout to get-proof. |
 | 2026-12-13 | Wasm deadline compatibility | Use the same clock at the evidence producers and callers, and retain the 110 native proof controls. |
 | 2026-12-13 | SMT-LIB export deadline | Bind ingest and proof-stage admission to one deadline and retain the residual overrun measurement. |
 | 2026-12-13 | LRAT interruption | Poll inside clause scans and retain a reproduction of the remaining export overrun. |
@@ -349,6 +350,8 @@ The pure-BV set-cardinality lowering now preserves the source order when a liter
 The published checkpoint's Wasm build exposed deadline type mismatches at the S-expression reader, finite-array enumeration and natural induction. The reader now shares the parser's platform clock, and both solver routes use the existing solver clock alias. All 446 native parser tests and one doctest pass. The same Wasm binary passed 30,408 checks in both Node and Chromium, including both literal-first cardinality cases. See the [runtime receipt](docs/plan/evidence/wasm-2026-12-12/solver-clock-runtime-receipt.json).
 
 Contextual `seq.empty` now performs its pattern check inside the list arm, where Rust 1.88 supports it. The locked workspace check, all 446 SMT-LIB tests and one doctest pass on Rust 1.88. The focused peer-sort regression also passes on the local nightly toolchain. The regression covers both operand positions, local shadowing and an invalid same-width bit-vector comparison.
+
+The repaired Wasm release passes 30,408 runtime checks in both Node and Chromium and 430 local playground checks. A targeted Wasm session proof hit a 12-second watchdog. Session get-proof now uses the shared bounded Alethe emitter, and 14 native session and standalone proof tests pass. The targeted Wasm repeat is in progress.
 
 All 110 release reports retain their replay and export controls after SMT-LIB proof budget sharing. A stable Wasm check exposed six new clock-type errors across three proof modules. The modules now use the platform clock and the Wasm compile check passes.
 

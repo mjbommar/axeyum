@@ -374,6 +374,28 @@ fn get_proof_emits_a_rechecked_alethe_refutation() {
 }
 
 #[test]
+fn proof_timeout_does_not_invalidate_the_last_unsat_check() {
+    let text = "(set-logic QF_LIA) (set-option :produce-proofs true)
+                (declare-const x Int) (assert (> x 5)) (assert (< x 3))
+                (check-sat) (set-option :timeout 0) (get-proof)
+                (set-option :timeout 2000) (get-proof)";
+    let out = session(text);
+    assert!(
+        matches!(
+            out.as_slice(),
+            [
+                SmtLibResponse::CheckSat(CheckResult::Unsat),
+                SmtLibResponse::Unsupported { command, detail },
+                SmtLibResponse::Proof(proof),
+            ] if command == "get-proof"
+                && detail == "proof export exhausted its timeout"
+                && proof.contains("(cl)")
+        ),
+        "{out:?}"
+    );
+}
+
+#[test]
 fn get_proof_without_the_option_is_an_error() {
     let text = "(set-logic QF_LIA)\n(declare-const x Int)\n(assert (> x 5))\n(assert (< x 3))\n\
                 (check-sat)\n(get-proof)\n";

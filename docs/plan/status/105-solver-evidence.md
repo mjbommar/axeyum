@@ -2,6 +2,8 @@
 
 <!-- plan-section: lane-status -->
 
+The repaired Wasm release passes 30,408 runtime checks in both Node and Chromium and 430 local playground checks. A targeted Wasm session proof hit a 12-second watchdog. Session get-proof now uses the shared bounded Alethe emitter, and 14 native session and standalone proof tests pass. The targeted Wasm repeat is in progress.
+
 All 110 release reports retain their replay and export controls after SMT-LIB proof budget sharing. A stable Wasm check exposed six new clock-type errors across three proof modules. The modules now use the platform clock and the Wasm compile check passes.
 
 The LRAT release audit preserves all 110 replay and export controls. SMT-LIB proof export shares its ingest deadline and declines late emitter starts. The targeted BV export no longer reaches the array/EUF emitter after expiry, while its wall time stays near 3.2 seconds.
@@ -121,6 +123,7 @@ The published `b9afe7998` release sweep and same-revision evidence join verify a
 The trust-ledger derivation test exposed a missing entry for the store-value array evidence route. The ledger now records checked array elimination for that route and partial coverage for the reduction overall. Both ledger suites pass and are named in the integration gate.
 
 <!-- plan-section: landed-changes -->
+| 2026-12-13 | Wasm and session proof deadlines | Verify the platform-clock repair in Node and Chromium and apply the effective session timeout to get-proof. |
 | 2026-12-13 | Wasm deadline compatibility | Use the same clock at the evidence producers and callers, and retain the 110 native proof controls. |
 | 2026-12-13 | SMT-LIB export deadline | Bind ingest and proof-stage admission to one deadline and retain the residual overrun measurement. |
 | 2026-12-13 | LRAT interruption | Poll inside clause scans and retain a reproduction of the remaining export overrun. |

@@ -4313,3 +4313,15 @@ evidence. Each now uses the same platform clock as its caller. The
 stable Wasm compile check passes. The pending native-only publication
 was stopped before the remote update so the corrected descendant can
 ship with the review evidence.
+
+The [Wasm repair receipt](../../../bench-results/solver-review-c/joint/small-array-source-replay/wasm-clock-repair-runtime.json)
+binds the release build at 66407cdde. Node and Chromium each pass
+30,408 runtime checks, and the local Chromium playground passes
+430 checks. The Node and web bindings carry byte-identical Wasm.
+
+A Node session on the measured BV proof input hits a 12-second
+watchdog with a 3-second solver setting. [ADR-8500](../../research/09-decisions/adr-8500-apply-the-session-timeout-to-get-proof.md)
+routes the session proof operation through the shared Alethe sequence
+with the effective session timeout. The typed zero-timeout control
+preserves UNSAT and permits a later proof request with more time.
+Seven session and seven standalone proof tests pass.

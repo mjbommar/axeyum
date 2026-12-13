@@ -28,6 +28,10 @@ use axeyum_strings::{
 };
 use std::fmt::Write as _;
 use std::time::Duration;
+#[cfg(not(target_arch = "wasm32"))]
+use std::time::Instant;
+#[cfg(target_arch = "wasm32")]
+use web_time::Instant;
 
 use crate::auto::{solve, unsat_core};
 use crate::backend::{
@@ -4250,14 +4254,9 @@ pub fn solve_smtlib_get_proof(
     input: &str,
     config: &SolverConfig,
 ) -> Result<Option<String>, SolverError> {
-    #[cfg(not(target_arch = "wasm32"))]
-    use std::time::Instant;
-    #[cfg(target_arch = "wasm32")]
-    use web_time::Instant;
     let deadline = config
         .timeout
         .and_then(|budget| Instant::now().checked_add(budget));
-    let budget_expired = || deadline.is_some_and(|end| Instant::now() >= end);
     let mut script = match axeyum_smtlib::parse_script_within(input, deadline) {
         Ok(script) => script,
         Err(axeyum_smtlib::SmtError::DeadlineExceeded(_)) => return Ok(None),
@@ -4293,60 +4292,7 @@ pub fn solve_smtlib_get_proof(
             return Ok(None);
         }
     }
-    let arena = &script.arena;
-    let assertions = &query.assertions;
-
-    if budget_expired() {
-        return Ok(None);
-    }
-    // QF_BV: the bitblast→CNF→resolution driver (re-checked by check_alethe).
-    if let Some(proof) = crate::qfbv_alethe::prove_within(arena, assertions, deadline)
-        && !budget_expired()
-        && matches!(check_alethe(&proof), Ok(true))
-    {
-        return Ok(Some(write_alethe(&proof)));
-    }
-    if budget_expired() {
-        return Ok(None);
-    }
-    // QF_UF (EUF) and QF_ABV: the array emitter handles a read-over-write-same
-    // disequality and otherwise falls back to the EUF congruence/transitivity
-    // emitter (which also proves array extensionality, `select`/`store` as UF). All
-    // re-checked by check_alethe. NOTE: a pure-EUF proof is Carcara-valid, but the
-    // `read_over_write_same` step (array path) is checkable only *internally*
-    // (Carcara has no array rules — see the array-proof design note).
-    if let Some(proof) = crate::prove_qf_abv_unsat_alethe(arena, assertions)
-        && !budget_expired()
-        && matches!(check_alethe(&proof), Ok(true))
-    {
-        return Ok(Some(write_alethe(&proof)));
-    }
-    if budget_expired() {
-        return Ok(None);
-    }
-    // QF_LRA: a Farkas la_generic refutation (re-checked by check_alethe_lra, which
-    // owns the arithmetic la_generic decision the plain check_alethe lacks).
-    if let Some(proof) = crate::prove_lra_unsat_alethe(arena, assertions)
-        && !budget_expired()
-        && matches!(crate::check_alethe_lra(&proof), Ok(true))
-    {
-        return Ok(Some(write_alethe(&proof)));
-    }
-    if budget_expired() {
-        return Ok(None);
-    }
-    // QF_LIA: an integer `lia_generic` refutation, re-checked by check_alethe_lra
-    // (which honors integrality). NOTE: unlike the other three fragments, this proof
-    // is checkable only *internally* — Carcara has no `lia_generic` rule, so it
-    // treats the step as a hole. Tried last so a problem also expressible over the
-    // reals takes the Carcara-valid LRA route first.
-    if let Some(proof) = crate::prove_lia_unsat_alethe(arena, assertions)
-        && !budget_expired()
-        && matches!(crate::check_alethe_lra(&proof), Ok(true))
-    {
-        return Ok(Some(write_alethe(&proof)));
-    }
-    Ok(None)
+    Ok(alethe_proof_for(&script.arena, &query.assertions, deadline))
 }
 
 /// Decides an **incremental** SMT-LIB script, returning one result per
@@ -4916,6 +4862,7 @@ fn run_session(
                         &options,
                         last.as_ref(),
                         stack_dirty_since_check,
+                        effective.timeout,
                     ));
                 }
             }
@@ -5734,6 +5681,7 @@ fn answer_get_proof(
     options: &SessionOptions,
     last: Option<&DecidedQuery>,
     dirty: bool,
+    timeout: Option<Duration>,
 ) -> SmtLibResponse {
     if !options.produce_proofs {
         return SmtLibResponse::Error {
@@ -5767,34 +5715,73 @@ fn answer_get_proof(
     }
     let arena = &script.arena;
     let assertions = &query.assertions;
-    match alethe_proof_for(arena, assertions) {
+    let deadline = timeout.and_then(|budget| Instant::now().checked_add(budget));
+    match alethe_proof_for(arena, assertions, deadline) {
         Some(proof) => SmtLibResponse::Proof(proof),
         None => SmtLibResponse::Unsupported {
             command: "get-proof".to_owned(),
-            detail: "this `unsat` is outside every Alethe fragment with an emitter".to_owned(),
+            detail: if deadline.is_some_and(|end| Instant::now() >= end) {
+                "proof export exhausted its timeout".to_owned()
+            } else {
+                "this `unsat` is outside every Alethe fragment with an emitter".to_owned()
+            },
         },
     }
 }
 
-/// The four Alethe fragments, in the order [`solve_smtlib_get_proof`] tries
-/// them, each re-checked before it is returned.
-fn alethe_proof_for(arena: &TermArena, assertions: &[TermId]) -> Option<String> {
-    if let Some(proof) = crate::prove_qf_bv_unsat_alethe(arena, assertions)
+/// Tries the same checked Alethe fragments for standalone and session export.
+fn alethe_proof_for(
+    arena: &TermArena,
+    assertions: &[TermId],
+    deadline: Option<Instant>,
+) -> Option<String> {
+    let budget_expired = || deadline.is_some_and(|end| Instant::now() >= end);
+    if budget_expired() {
+        return None;
+    }
+    // QF_BV: the bitblast→CNF→resolution driver (re-checked by check_alethe).
+    if let Some(proof) = crate::qfbv_alethe::prove_within(arena, assertions, deadline)
+        && !budget_expired()
         && matches!(check_alethe(&proof), Ok(true))
     {
         return Some(write_alethe(&proof));
     }
+    if budget_expired() {
+        return None;
+    }
+    // QF_UF (EUF) and QF_ABV: the array emitter handles a read-over-write-same
+    // disequality and otherwise falls back to the EUF congruence/transitivity
+    // emitter (which also proves array extensionality, `select`/`store` as UF). All
+    // re-checked by check_alethe. NOTE: a pure-EUF proof is Carcara-valid, but the
+    // `read_over_write_same` step (array path) is checkable only *internally*
+    // (Carcara has no array rules — see the array-proof design note).
     if let Some(proof) = crate::prove_qf_abv_unsat_alethe(arena, assertions)
+        && !budget_expired()
         && matches!(check_alethe(&proof), Ok(true))
     {
         return Some(write_alethe(&proof));
     }
+    if budget_expired() {
+        return None;
+    }
+    // QF_LRA: a Farkas la_generic refutation (re-checked by check_alethe_lra, which
+    // owns the arithmetic la_generic decision the plain check_alethe lacks).
     if let Some(proof) = crate::prove_lra_unsat_alethe(arena, assertions)
+        && !budget_expired()
         && matches!(crate::check_alethe_lra(&proof), Ok(true))
     {
         return Some(write_alethe(&proof));
     }
+    if budget_expired() {
+        return None;
+    }
+    // QF_LIA: an integer `lia_generic` refutation, re-checked by check_alethe_lra
+    // (which honors integrality). NOTE: unlike the other three fragments, this proof
+    // is checkable only *internally* — Carcara has no `lia_generic` rule, so it
+    // treats the step as a hole. Tried last so a problem also expressible over the
+    // reals takes the Carcara-valid LRA route first.
     if let Some(proof) = crate::prove_lia_unsat_alethe(arena, assertions)
+        && !budget_expired()
         && matches!(crate::check_alethe_lra(&proof), Ok(true))
     {
         return Some(write_alethe(&proof));
