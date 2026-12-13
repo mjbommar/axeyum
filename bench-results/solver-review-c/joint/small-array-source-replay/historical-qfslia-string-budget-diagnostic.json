@@ -213,5 +213,51 @@
       "user 0.38",
       "sys 0.03"
     ]
-  }
+  },
+  "in_budget_recovery_evidence": [
+    {
+      "index": 83,
+      "source_sha256": "2a880617f48da8dd58a83062e8c2f79fa6bb0c0d1c3b067b535119d067e3ac44",
+      "binary_sha256": "5bc5580cfb23be413e3f8e52f1ec441d59a9e22117e8e9cec2192736dcc59e79",
+      "baseline_wall_ns": 24471027706,
+      "diagnostic_wall_ns": 402309903,
+      "stdout": [
+        "; evidence kind=sat-model certified=1 trusted=0 recheck=na arena=none:unfaithful-subject ms=578",
+        "sat"
+      ]
+    },
+    {
+      "index": 84,
+      "source_sha256": "cde1654ab46848e631a37436d3b861b59d6d3b5911f72ffc9be44392d9f37cdd",
+      "binary_sha256": "5bc5580cfb23be413e3f8e52f1ec441d59a9e22117e8e9cec2192736dcc59e79",
+      "baseline_wall_ns": 24091655049,
+      "diagnostic_wall_ns": 185438841,
+      "stdout": [
+        "; evidence kind=sat-model certified=1 trusted=0 recheck=na arena=none:unfaithful-subject ms=198",
+        "sat"
+      ]
+    },
+    {
+      "index": 85,
+      "source_sha256": "3857fdb63f1dda5abcd9d129491bdf3118c5c199faf2540d8188aeecb4791333",
+      "binary_sha256": "5bc5580cfb23be413e3f8e52f1ec441d59a9e22117e8e9cec2192736dcc59e79",
+      "baseline_wall_ns": 24522965387,
+      "diagnostic_wall_ns": 414228526,
+      "stdout": [
+        "; evidence kind=sat-model certified=1 trusted=0 recheck=na arena=none:unfaithful-subject ms=610",
+        "sat"
+      ]
+    },
+    {
+      "index": 86,
+      "source_sha256": "10a4fabf81ce76f41ce751b0d9773ac5673097b8a910afe0815853eb4eab11fc",
+      "binary_sha256": "5bc5580cfb23be413e3f8e52f1ec441d59a9e22117e8e9cec2192736dcc59e79",
+      "baseline_wall_ns": 24154473517,
+      "diagnostic_wall_ns": 196012910,
+      "stdout": [
+        "; evidence kind=sat-model certified=1 trusted=0 recheck=na arena=none:unfaithful-subject ms=211",
+        "sat"
+      ]
+    }
+  ]
 }

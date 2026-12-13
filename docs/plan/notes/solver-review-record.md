@@ -149,8 +149,10 @@ traces attribute about 16 seconds to two long LIA DPLL attempts
 and 7.24–7.36 seconds to integer blast. Both show two parse stages.
 The trace gives timing and order but lacks the lowered query identities
 needed to establish whether those attempts repeat equivalent work.
-The focal SAT evidence run carried a model but could not bind it
-to the original source. The cap was tested on this selected cohort
+Evidence repeats for the four SAT results that moved before the wall
+deadline in the larger sweep carried models and reported an unfaithful
+subject. The generic checker withholds replay when the string query
+has only a packed view and no source-length certificate. The cap was tested on this selected cohort
 and remains outside the shipped policy.
 
 The [24-input Woorpje holdout](../../../bench-results/solver-review-c/joint/small-array-source-replay/qfslia-woorpje-budget-holdout.json)
