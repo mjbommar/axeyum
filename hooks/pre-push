@@ -1001,7 +1001,8 @@ export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$GATE_ROOT/target}"
                evidence_quant_eq_partition evidence_quant_negated_exists \
                evidence_quant_nested_xor evidence_quant_residue_cert \
                evidence_quant_vacuous_exists_counterexample evidence_uflia_cert \
-               replay_pairing_soundness \
+               replay_pairing_soundness deadline_honored \
+               qf_bvfp_budgeted_reduction_certificate \
                additive_no_overflow_never_becomes_unsat \
                lra_opaque_real_apps decline_detail_typed \
                quantifier_trigger_alternatives quantifier_positive_path \

@@ -4150,3 +4150,28 @@ alarms. One additional UF input,
 `x2015_09_10_17_05_03_974_2039882.smt_in.smt2`, moved from
 uncertified UNSAT to unknown at the 3-second budget. The repeat
 assigns zero preferences and grants no training approval.
+
+The [221-input release join at `42694bc7a`](../../../bench-results/solver-review-c/joint/small-array-source-replay/lra-evidence-deadline-release-feedback.json.gz)
+matches the previous classifications, certificate kinds, trust records
+and Alethe availability for every regression input. All 110 UNSAT
+subjects pass retained and fresh replay and reject the changed source.
+The 15 input errors and 17 unknowns keep their previous classifications.
+The diagnostic exits 1 for the pre-existing input errors and the join
+reports zero alarms and zero preferences.
+
+The [paired delta](../../../bench-results/solver-review-c/joint/small-array-source-replay/lra-evidence-deadline-release-delta.json)
+compares 884 trials with zero disagreements over 756 joint decisions.
+Both releases have 16 over-budget trials. Maximum solve overrun falls
+from 17.4 to 14.6 ms in these runs. Mean PAR-2 is 0.911 versus
+0.909 seconds. These are descriptive measurements on the fixed
+development set. The raw [solve trials](../../../bench-results/solver-review-c/joint/small-array-source-replay/lra-evidence-deadline-release-pairs.jsonl.gz)
+and [certificate trials](../../../bench-results/solver-review-c/joint/small-array-source-replay/lra-evidence-deadline-release-unsat.jsonl.gz)
+retain exact source and binary digests.
+
+Deadline robustness, BV/FP budgeted evidence and original-query witness
+pairing passed 22 tests in a full-feature run. Name the first two suites
+in the integration gate. Witness pairing already ran there. This brings
+the census to 85 gated solver suites out of 358, with 272 unreviewed.
+The joint push's unit sweep also found two new integer-probe registry
+rows out of lexicographic order. Reorder the rows without changing
+their values or solver behavior.

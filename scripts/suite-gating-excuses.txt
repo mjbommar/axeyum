@@ -54,7 +54,6 @@ datatype_injective_cert: unreviewed
 datatype_int_fields: unreviewed
 datatype_native: unreviewed
 datatype_tester_cert: unreviewed
-deadline_honored: unreviewed
 decidable_geometry: unreviewed
 difference_logic_differential_fuzz: unreviewed
 difference_logic_lean_content: unreviewed
@@ -170,7 +169,6 @@ portfolio_fused_group: unreviewed
 preprocess: unreviewed
 preprocessed_timeout_carries_the_reason: unreviewed
 prove: unreviewed
-qf_bvfp_budgeted_reduction_certificate: unreviewed
 qf_dt_differential_fuzz: unreviewed
 qf_dt_equality_differential_fuzz: unreviewed
 qf_dt_selector_differential_fuzz: unreviewed

@@ -123,6 +123,7 @@ measured after it are **not ledger entries** and are listed separately:
 | 2026-12-13 | Session source verdict | Reuse the exact active-prefix decision and check the proof and scope responses. |
 | 2026-12-13 | Sequence update semantics | Check an in-bounds singleton overwrite from source and retain satisfiable controls. |
 | 2026-12-13 | Sequence length spelling | Preserve declaration provenance and run the original sequence update and two controls. |
+| 2026-12-13 | Matched LRA evidence release | Retain all 221 solve records and 110 replay controls, and gate deadline plus BV/FP certification suites. |
 | 2026-12-13 | Pinned proof failure controls | Carry the report deadline across LRA refinement and self-check, preserve the quantified BV verdict, and archive all three original reruns. |
 | 2026-12-13 | Store-value trust ledger | Register the checked array reduction and gate both ledger suites. |
 | 2026-12-13 | Published source evidence | Recheck and join the 110 UNSAT reports at the published solver revision. |
@@ -340,6 +341,8 @@ The pure-BV set-cardinality lowering now preserves the source order when a liter
 The published checkpoint's Wasm build exposed deadline type mismatches at the S-expression reader, finite-array enumeration and natural induction. The reader now shares the parser's platform clock, and both solver routes use the existing solver clock alias. All 446 native parser tests and one doctest pass. The same Wasm binary passed 30,408 checks in both Node and Chromium, including both literal-first cardinality cases. See the [runtime receipt](docs/plan/evidence/wasm-2026-12-12/solver-clock-runtime-receipt.json).
 
 Contextual `seq.empty` now performs its pattern check inside the list arm, where Rust 1.88 supports it. The locked workspace check, all 446 SMT-LIB tests and one doctest pass on Rust 1.88. The focused peer-sort regression also passes on the local nightly toolchain. The regression covers both operand positions, local shadowing and an invalid same-width bit-vector comparison.
+
+The 221-input matched release repeat preserves all classification, proof and trust records, and all 110 UNSAT reports pass retained, fresh and changed-source controls. Deadline and BV/FP evidence suites now enter the integration gate. The full sweep caught two integer-probe registry rows out of order and the rows are now sorted.
 
 Three pinned release controls confirm that RDL returns unknown in 3.01 seconds under a 3-second deadline. The former quantified BV and AUFLIRA worker errors now return uncertified UNSAT in 25 and 59 ms. The 66-input repeat preserves all 26 checked refutations with zero worker alarms. One earlier uncertified UNSAT returns unknown under the shared budget. Certificate coverage follow-up remains open.
 
