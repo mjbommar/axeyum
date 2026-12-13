@@ -357,7 +357,7 @@ pub fn export_qf_bv_unsat_proof_with_progress(
 /// of every `export_qf_bv_unsat_proof*` variant (progress-observed or not),
 /// so the checks, `lower_terms`, and `tseitin_encode` calls exist exactly
 /// once regardless of which SAT-search entry point runs afterward.
-fn qf_bv_cnf_encoding(
+pub(crate) fn qf_bv_cnf_encoding(
     arena: &TermArena,
     assertions: &[TermId],
 ) -> Result<axeyum_cnf::CnfEncoding, SolverError> {

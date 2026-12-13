@@ -167,25 +167,25 @@ fn certify_text(text: &str, deadline_ms: u64) -> WorkerResult {
     }
 
     match certify_qf_bv_unsat_end_to_end_within(&script.arena, &script.assertions, Some(deadline)) {
-        Ok(outcome @ EndToEndUnsatOutcome::Certified { .. }) => match outcome.recheck() {
-            Ok(true) => WorkerResult {
-                status: "certified",
-                self_rechecked: true,
-                detail: None,
-            },
-            Ok(false) => WorkerResult {
-                status: "recheck-failed",
-                self_rechecked: false,
-                detail: Some(
-                    "certificate text did not independently re-derive both refutations".to_owned(),
-                ),
-            },
-            Err(error) => WorkerResult {
-                status: "recheck-failed",
-                self_rechecked: false,
-                detail: Some(format!("certificate recheck error: {error}")),
-            },
-        },
+        Ok(outcome @ EndToEndUnsatOutcome::Certified { .. }) => {
+            match outcome.recheck_against(&script.arena, &script.assertions) {
+                Ok(true) => WorkerResult {
+                    status: "certified",
+                    self_rechecked: true,
+                    detail: None,
+                },
+                Ok(false) => WorkerResult {
+                    status: "recheck-failed",
+                    self_rechecked: false,
+                    detail: Some("certificate did not verify against the active query".to_owned()),
+                },
+                Err(error) => WorkerResult {
+                    status: "recheck-failed",
+                    self_rechecked: false,
+                    detail: Some(format!("certificate recheck error: {error}")),
+                },
+            }
+        }
         Ok(EndToEndUnsatOutcome::NotCertified) => WorkerResult {
             status: "not-certified",
             self_rechecked: false,

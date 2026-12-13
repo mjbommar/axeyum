@@ -32,12 +32,15 @@ use web_time::Instant;
 use axeyum_aig::{Aig, AigInputId, AigLit, AigNode};
 use axeyum_bv::{first_unsupported_op, first_unsupported_sort, lower_terms};
 use axeyum_cnf::{
-    ProofSolveOutcome, check_drat, solve_with_drat_proof_within, tseitin_encode, write_drat,
+    CnfEncoding, ProofSolveOutcome, check_drat, solve_with_drat_proof_within, tseitin_encode,
+    write_drat,
 };
 use axeyum_ir::{Op, Sort, SymbolId, TermArena, TermId, TermNode};
 
 use crate::backend::SolverError;
-use crate::proof::{UnsatProof, UnsatProofOutcome, export_qf_bv_unsat_proof_within};
+use crate::proof::{
+    UnsatProof, UnsatProofOutcome, export_qf_bv_unsat_proof_within, qf_bv_cnf_encoding,
+};
 
 /// The outcome of [`certify_bitblast_by_miter`].
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -91,14 +94,47 @@ pub fn certify_bitblast_by_miter_within(
     roots: &[TermId],
     deadline: Option<Instant>,
 ) -> Result<BitblastMiterOutcome, SolverError> {
+    let encoding = match miter_encoding(arena, roots)? {
+        MiterEncoding::Encoded(encoding) => encoding,
+        MiterEncoding::Unsupported => return Ok(BitblastMiterOutcome::NotCertifiable),
+        MiterEncoding::WidthMismatch => return Ok(BitblastMiterOutcome::Diverged),
+    };
+    let formula = encoding.formula();
+    match solve_with_drat_proof_within(formula, deadline) {
+        ProofSolveOutcome::Sat(_) => Ok(BitblastMiterOutcome::Diverged),
+        ProofSolveOutcome::ResourceOut | ProofSolveOutcome::Interrupted => {
+            Ok(BitblastMiterOutcome::Inconclusive)
+        }
+        ProofSolveOutcome::Unsat(proof) => match check_drat(formula, &proof) {
+            Ok(true) => Ok(BitblastMiterOutcome::Certified {
+                dimacs: formula.to_dimacs(),
+                drat: write_drat(&proof),
+            }),
+            Ok(false) => Err(SolverError::Backend(
+                "bit-blast miter proof did not derive the empty clause".to_owned(),
+            )),
+            Err(error) => Err(SolverError::Backend(format!(
+                "bit-blast miter proof failed to check: {error}"
+            ))),
+        },
+    }
+}
+
+enum MiterEncoding {
+    Encoded(Box<CnfEncoding>),
+    Unsupported,
+    WidthMismatch,
+}
+
+fn miter_encoding(arena: &TermArena, roots: &[TermId]) -> Result<MiterEncoding, SolverError> {
     // Anything the production bit-blaster cannot lower is out of scope.
     if first_unsupported_sort(arena, roots).is_some()
         || first_unsupported_op(arena, roots).is_some()
     {
-        return Ok(BitblastMiterOutcome::NotCertifiable);
+        return Ok(MiterEncoding::Unsupported);
     }
     let Ok(lowering) = lower_terms(arena, roots) else {
-        return Ok(BitblastMiterOutcome::NotCertifiable);
+        return Ok(MiterEncoding::Unsupported);
     };
 
     // One combined AIG holds both encodings; shared inputs are created per
@@ -124,7 +160,7 @@ pub fn certify_bitblast_by_miter_within(
         let Some(reference_bits) =
             reference_bits(arena, root, &symbol_bit_to_shared, &mut aig, &mut memo)
         else {
-            return Ok(BitblastMiterOutcome::NotCertifiable);
+            return Ok(MiterEncoding::Unsupported);
         };
         let production_bits: Vec<AigLit> = lowering.roots()[k]
             .bits()
@@ -133,7 +169,7 @@ pub fn certify_bitblast_by_miter_within(
             .collect();
         if production_bits.len() != reference_bits.len() {
             // A width disagreement is itself a faithfulness divergence.
-            return Ok(BitblastMiterOutcome::Diverged);
+            return Ok(MiterEncoding::WidthMismatch);
         }
         for (fast, refb) in production_bits.into_iter().zip(reference_bits) {
             let differ = aig.xor(fast, refb);
@@ -141,27 +177,9 @@ pub fn certify_bitblast_by_miter_within(
         }
     }
 
-    let encoding = tseitin_encode(&aig, &[miter])
-        .map_err(|error| SolverError::Backend(format!("miter CNF encoding failed: {error}")))?;
-    let formula = encoding.formula();
-    match solve_with_drat_proof_within(formula, deadline) {
-        ProofSolveOutcome::Sat(_) => Ok(BitblastMiterOutcome::Diverged),
-        ProofSolveOutcome::ResourceOut | ProofSolveOutcome::Interrupted => {
-            Ok(BitblastMiterOutcome::Inconclusive)
-        }
-        ProofSolveOutcome::Unsat(proof) => match check_drat(formula, &proof) {
-            Ok(true) => Ok(BitblastMiterOutcome::Certified {
-                dimacs: formula.to_dimacs(),
-                drat: write_drat(&proof),
-            }),
-            Ok(false) => Err(SolverError::Backend(
-                "bit-blast miter proof did not derive the empty clause".to_owned(),
-            )),
-            Err(error) => Err(SolverError::Backend(format!(
-                "bit-blast miter proof failed to check: {error}"
-            ))),
-        },
-    }
+    tseitin_encode(&aig, &[miter])
+        .map(|encoding| MiterEncoding::Encoded(Box::new(encoding)))
+        .map_err(|error| SolverError::Backend(format!("miter CNF encoding failed: {error}")))
 }
 
 /// An **end-to-end** `QF_BV` `unsat` certificate: the reduction is certified
@@ -189,18 +207,10 @@ pub enum EndToEndUnsatOutcome {
 }
 
 impl EndToEndUnsatOutcome {
-    /// Independently re-validates a [`Certified`](EndToEndUnsatOutcome::Certified)
-    /// end-to-end certificate **from its text alone**: both the bit-blast-
-    /// faithfulness miter refutation and the CNF-`unsat` refutation must re-derive
-    /// the empty clause (RUP+RAT) under [`UnsatProof::recheck`].
+    /// Rechecks both stored DRAT proofs against their stored CNFs.
     ///
-    /// Returns `Ok(true)` only for a `Certified` outcome whose *both* DRAT proofs
-    /// re-check; `Ok(false)` for [`Satisfiable`](EndToEndUnsatOutcome::Satisfiable)
-    /// / [`NotCertified`](EndToEndUnsatOutcome::NotCertified) (no term-level
-    /// certificate to validate). The consumer-side counterpart to the
-    /// producer-side self-check, completing the self-rechecking certificate family
-    /// ([`UnsatProof::recheck`], [`crate::SafetyCertificate::recheck`],
-    /// [`crate::FarkasCertificate::verify`]).
+    /// This checks the two clause-level refutations. Use
+    /// [`Self::recheck_against`] to also bind the CNFs to a query.
     ///
     /// # Errors
     ///
@@ -224,6 +234,38 @@ impl EndToEndUnsatOutcome {
             }
             EndToEndUnsatOutcome::Satisfiable | EndToEndUnsatOutcome::NotCertified => Ok(false),
         }
+    }
+    /// Rebuilds both deterministic CNFs for the supplied assertions, compares
+    /// them with the stored CNFs, and checks both refutations.
+    ///
+    /// Returns `Ok(false)` for a different encoded query, an unsupported
+    /// miter, or an outcome without a certificate. This runs no SAT search.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if encoding fails or the stored refutation is malformed.
+    pub fn recheck_against(
+        &self,
+        arena: &TermArena,
+        assertions: &[TermId],
+    ) -> Result<bool, SolverError> {
+        let Self::Certified {
+            faithfulness_dimacs,
+            unsat,
+            ..
+        } = self
+        else {
+            return Ok(false);
+        };
+        let MiterEncoding::Encoded(miter) = miter_encoding(arena, assertions)? else {
+            return Ok(false);
+        };
+        if miter.formula().to_dimacs() != *faithfulness_dimacs
+            || qf_bv_cnf_encoding(arena, assertions)?.formula().to_dimacs() != unsat.dimacs
+        {
+            return Ok(false);
+        }
+        self.recheck()
     }
 }
 
@@ -811,6 +853,62 @@ mod end_to_end_recheck {
             outcome.recheck().unwrap(),
             "the end-to-end certificate must re-validate independently"
         );
+    }
+
+    #[test]
+    fn end_to_end_recheck_is_bound_to_both_query_encodings() {
+        let mut arena = TermArena::new();
+        let x = arena.bv_var("x", 4).unwrap();
+        let zero = arena.bv_const(4, 0).unwrap();
+        let one = arena.bv_const(4, 1).unwrap();
+        let a = arena.eq(x, zero).unwrap();
+        let b = arena.eq(x, one).unwrap();
+        let y = arena.bv_var("y", 4).unwrap();
+        let quotient = arena.bv_udiv(x, y).unwrap();
+        let quotient_is_zero = arena.eq(quotient, zero).unwrap();
+        let impossible = arena.bool_const(false);
+        let unrelated = [quotient_is_zero, impossible];
+        let roots = [a, b];
+        let exact = certify_qf_bv_unsat_end_to_end(&arena, &roots).unwrap();
+        assert!(exact.recheck_against(&arena, &roots).unwrap());
+        assert!(!exact.recheck_against(&arena, &[a]).unwrap());
+        assert!(!exact.recheck_against(&arena, &unrelated).unwrap());
+        let EndToEndUnsatOutcome::Certified {
+            faithfulness_dimacs,
+            faithfulness_drat,
+            unsat,
+        } = certify_qf_bv_unsat_end_to_end(&arena, &unrelated).unwrap()
+        else {
+            panic!("the unrelated contradiction must certify");
+        };
+        let EndToEndUnsatOutcome::Certified {
+            faithfulness_dimacs: exact_dimacs,
+            faithfulness_drat: exact_drat,
+            unsat: exact_unsat,
+        } = exact
+        else {
+            panic!("contradictory equalities must certify")
+        };
+        assert_ne!(faithfulness_dimacs, exact_dimacs);
+        assert_ne!(unsat.dimacs, exact_unsat.dimacs);
+        for swapped in [
+            EndToEndUnsatOutcome::Certified {
+                faithfulness_dimacs,
+                faithfulness_drat,
+                unsat: exact_unsat,
+            },
+            EndToEndUnsatOutcome::Certified {
+                faithfulness_dimacs: exact_dimacs,
+                faithfulness_drat: exact_drat,
+                unsat,
+            },
+        ] {
+            assert!(
+                swapped.recheck().unwrap(),
+                "each stored proof is valid alone"
+            );
+            assert!(!swapped.recheck_against(&arena, &roots).unwrap());
+        }
     }
 
     #[test]

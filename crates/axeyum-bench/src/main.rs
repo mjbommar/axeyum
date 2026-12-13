@@ -5820,20 +5820,19 @@ mod run {
             Some(deadline),
         );
         let (status, detail) = match result {
-            Ok(outcome @ EndToEndUnsatOutcome::Certified { .. }) => match outcome.recheck() {
-                Ok(true) => (EndToEndStatus::Certified, None),
-                Ok(false) => (
-                    EndToEndStatus::RecheckFailed,
-                    Some(
-                        "certificate text did not independently re-derive both refutations"
-                            .to_owned(),
+            Ok(outcome @ EndToEndUnsatOutcome::Certified { .. }) => {
+                match outcome.recheck_against(&script.arena, &script.assertions) {
+                    Ok(true) => (EndToEndStatus::Certified, None),
+                    Ok(false) => (
+                        EndToEndStatus::RecheckFailed,
+                        Some("certificate did not verify against the active query".to_owned()),
                     ),
-                ),
-                Err(error) => (
-                    EndToEndStatus::RecheckFailed,
-                    Some(format!("certificate recheck error: {error}")),
-                ),
-            },
+                    Err(error) => (
+                        EndToEndStatus::RecheckFailed,
+                        Some(format!("certificate recheck error: {error}")),
+                    ),
+                }
+            }
             Ok(EndToEndUnsatOutcome::NotCertified) => (EndToEndStatus::NotCertified, None),
             Ok(EndToEndUnsatOutcome::Satisfiable) => (
                 EndToEndStatus::SatisfiableContradiction,

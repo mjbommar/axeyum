@@ -3675,3 +3675,16 @@ its two stored CNF/proof pairs and does not take source assertions.
 A report-level route therefore needs to bind both regenerated CNFs
 to the active query before awarding a checked bit-blast step. The
 archived evidence trust flags remain unchanged.
+
+The end-to-end checker now offers query-bound replay. It rebuilds
+the reference miter CNF and the production query CNF using the
+same deterministic encoders as the producer, requires both to
+match the stored DIMACS, and rechecks both refutations without
+a SAT search. Both benchmark execution paths use this check before
+reporting certification. The old text-only method remains available
+for checking the two clause-level refutations. The mutation control
+swaps separately valid miter and query proofs from a different
+contradiction and requires rejection of each substitution. The
+general solver evidence report has yet to adopt the bound miter.
+All five end-to-end checker tests, three worker unit tests, two
+process-isolation tests, and strict full-feature solver Clippy passed.
