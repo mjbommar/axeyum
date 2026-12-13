@@ -3944,3 +3944,26 @@ The producer uses affine equalities for linked products. Keeping
 both these equalities and sign implications took roughly three
 seconds in the debug step probe, while using the equalities alone
 took about 74 ms in a focused run.
+
+At `1b42da42b`, the [paired solve sweep](../../../bench-results/solver-review-c/joint/small-array-source-replay/gauss-affine-release-pairs.jsonl.gz)
+retains all 221 release classifications. The
+[paired comparison](../../../bench-results/solver-review-c/joint/small-array-source-replay/gauss-affine-release-paired-delta.json)
+has 756 joint decisions, zero disagreements, 14 over-budget trials
+on each revision and zero late decisions. The solve command exits
+one for the 15 recorded errors, and all 221 blocks pass archive
+validation. All 110 prior refutations pass the
+[release replay](../../../bench-results/solver-review-c/joint/small-array-source-replay/gauss-affine-release-reports.jsonl.gz)
+with unchanged proof kinds, export states and trust records. The
+[same-revision join](../../../bench-results/solver-review-c/joint/small-array-source-replay/gauss-affine-release-feedback.json.gz)
+records zero alarms, zero uncertified trust steps and zero human
+preferences.
+
+A [separate evidence probe](../../../bench-results/solver-review-c/joint/small-array-source-replay/gauss-affine-release-unknown-reports.jsonl.gz)
+joins exactly the 17 ordinary unknowns by source digest and full
+revision. Fifteen evidence reports are unknown. Gauss and
+factorial-bound produce checked UNSAT evidence, with retained and
+fresh replay passing and changed queries rejected. A separate
+[focused repeat](../../../bench-results/solver-review-c/joint/small-array-source-replay/gauss-affine-release-induction.tsv)
+recorded production at 10.7 and 22.9 ms respectively. The ordinary
+solve sweep still records unknown on both subjects. Both diagnostics
+leave route credit and training approval disabled.

@@ -1,0 +1,4 @@
+efd3806b55e4a255b5ad7419d0ab56ee7d29e33ec6e9aa6249cb97cd707e1910  corpus/regression/uflia_induction/guarded_sum_gauss.smt2
+unsat-nat-induction	unscanned	10742066	0	10104632	Ok(Verified)	Ok(Verified)	Ok(Failed)	[]
+4ec7c668f6fb0f9a4fcd8d7fc959ca2b5c263c8b6f4544f559861557c7d3b805  corpus/regression/uflia_induction/guarded_product_factorial_bound.smt2
+unsat-nat-induction	unscanned	22904372	0	9605071	Ok(Verified)	Ok(Verified)	Ok(Failed)	[]

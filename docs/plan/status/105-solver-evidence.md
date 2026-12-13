@@ -2,6 +2,8 @@
 
 <!-- plan-section: lane-status -->
 
+The Gauss release matches all 221 ordinary solve classifications and all 110 prior replay controls. Two of the 17 ordinary unknowns have checked source refutations through the evidence API. The remaining 15 evidence reports are unknown.
+
 The shared-deadline release passes all 110 prior replay controls. Gauss now has checked induction evidence using an exact affine difference between consecutive products, with a changed-recurrence rejection control.
 
 The arithmetic probe and automatic evidence fallback now share the original deadline. Gauss remains unknown with up to 99 ms of overshoot in the paired release control. Factorial-bound release replay verifies independently in both modes.
