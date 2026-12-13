@@ -4,7 +4,8 @@ Build the locked release example via Cargo. Raw JSONL goes to stdout even
 for a failed diagnostic. Exit nonzero if any worker failed or any block is
 invalid. No output of this script is an UNSAT certificate or human feedback.
 """
-from collections import Counter
+from collections import argparse
+import Counter
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from hashlib import sha256
@@ -119,15 +120,18 @@ def audit_attempt(step, expected):
 
 
 WORD_TRIAL_KEYS = TRIAL_KEYS | {"source_word_replay", "source_word_replay_ns"}
+PACKED_TRIAL_KEYS = {"source_packed_replay", "source_packed_replay_ns"}
 WORKER_OK = {"sat-flat-passed", "sat-source-word-passed", "unsat-unchecked", "unknown"}
 
 
-def audit(path, source, rows, *, source_words=False):
+def audit(path, source, rows, *, source_words=False, source_packed=False):
     """Return an evidence category only after checking the individual trials."""
     if len(rows) != 4:
         raise ValueError("incomplete block")
     outcomes = set()
     expected_keys = WORD_TRIAL_KEYS if source_words else TRIAL_KEYS
+    if source_packed:
+        expected_keys = expected_keys | PACKED_TRIAL_KEYS
     for i, row in enumerate(rows):
         enabled = i in (1, 2)
         if (set(row) != expected_keys or any(type(row[k]) is not int for k in ("index", "block", "timeout_ms"))
@@ -150,6 +154,16 @@ def audit(path, source, rows, *, source_words=False):
                 raise ValueError("missing source word replay observation")
         elif word is not None or word_ns is not None:
             raise ValueError("source word replay outside the missing-flat SAT path")
+        packed = row.get("source_packed_replay")
+        packed_ns = row.get("source_packed_replay_ns")
+        if source_packed and tag == "sat" and replay != "unavailable":
+            if (packed not in {"passed", "rejected", "unavailable"}
+                    or type(packed_ns) is not int or packed_ns < 0):
+                raise ValueError("missing source packed replay observation")
+            if packed == "rejected":
+                raise ValueError("source packed replay rejected")
+        elif packed is not None or packed_ns is not None:
+            raise ValueError("source packed replay outside the packed SAT path")
         reason = row.get("reason")
         if tag == "unknown":
             if (not isinstance(reason, dict) or set(reason) != {"kind", "detail"}
@@ -186,10 +200,10 @@ def audit(path, source, rows, *, source_words=False):
                 raise ValueError("wire decision mismatch")
         elif trace is not None:
             raise ValueError("trace while disabled")
-        outcomes.add((tag, replay, word))
+        outcomes.add((tag, replay, word, packed))
     if len(outcomes) != 1:
         raise ValueError("verdict or replay changed within block")
-    tag, replay, word = outcomes.pop()
+    tag, replay, word, _packed = outcomes.pop()
     if word is not None:
         return f"sat-source-word-{word}"
     if tag == "sat":
@@ -205,15 +219,19 @@ def worker_environment():
     return {k: v for k, v in os.environ.items() if not k.startswith("AXEYUM_")}
 
 
-def run(path, *, binary):
+def run(path, *, binary, source_packed=False):
     source = digest(path)
     record = dict(path=path, sha256=source, category="invalid", rows=[], exit=None)
     try:
-        proc = subprocess.run([binary, path, str(BUDGET)], timeout=60, capture_output=True,
+        command = [binary]
+        if source_packed:
+            command.append("--source-packed")
+        command.extend((path, str(BUDGET)))
+        proc = subprocess.run(command, timeout=60, capture_output=True,
                               text=True, env=worker_environment())
         record["exit"] = proc.returncode
         record["rows"] = [json.loads(line, object_pairs_hook=unique_fields) for line in proc.stdout.splitlines()]
-        category = audit(path, source, record["rows"], source_words=True)
+        category = audit(path, source, record["rows"], source_words=True, source_packed=source_packed)
         expected = int(category not in WORKER_OK)
         if proc.returncode != expected:
             raise ValueError("unexpected worker exit")
@@ -224,6 +242,9 @@ def run(path, *, binary):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source-packed", action="store_true")
+    args = parser.parse_args()
     commit = revision()
     paths = subprocess.check_output(["git", "ls-files", "-z", "corpus/regression/*.smt2"]).decode().split("\0")[:-1]
     if len(paths) != 221 or len(set(paths)) != len(paths):
@@ -232,11 +253,13 @@ def main():
     provenance = dict(source_words=True, worker_policy=WORKER_POLICY, revision=commit, binary_sha256=digest(binary), jobs=JOBS, worker_timeout_s=60,
                       rustc=subprocess.check_output(["rustc", "-Vv"], text=True).strip(),
                       platform=platform.platform(), lock_sha256=digest("Cargo.lock"))
+    if args.source_packed:
+        provenance["source_packed"] = True
     if revision() != commit:
         sys.exit("revision changed during build")
     counts = Counter()
     with ThreadPoolExecutor(JOBS) as pool:
-        for record in pool.map(partial(run, binary=binary), paths):
+        for record in pool.map(partial(run, binary=binary, source_packed=args.source_packed), paths):
             counts[record["category"]] += 1
             print(json.dumps({**provenance, **record}, sort_keys=True), flush=True)
     if revision() != commit or digest(binary) != provenance["binary_sha256"]:

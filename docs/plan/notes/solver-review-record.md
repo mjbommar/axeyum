@@ -182,7 +182,14 @@ bounded-stack replay design and leaves the shipped checker unchanged. A subseque
 bounded pending nodes, intermediate word length and string work. It
 reused the existing bounded regex matcher and checked matching,
 nonmatching and oversized witnesses. All four source models still
-replayed, and the missing-binding and false-assertion controls held. The cap was tested on this selected cohort
+replayed, and the missing-binding and false-assertion controls held.
+
+The [paired CLI smoke](../../../bench-results/solver-review-c/joint/small-array-source-replay/packed-source-replay-route-pairs-smoke.json)
+uses `route_pairs --source-packed FILE TIMEOUT_MS`. It records the
+original-source result and replay cost separately from flat model replay.
+All four source checks passed. The default invocation retained its
+previous JSONL schema. A rejected source replay fails the opt-in
+validator and cannot qualify as feedback evidence. The cap was tested on this selected cohort
 and remains outside the shipped policy.
 
 The [full 200-input intervention](../../../bench-results/solver-review-c/joint/small-array-source-replay/qfslia-full-string-budget-pairs.jsonl.gz)

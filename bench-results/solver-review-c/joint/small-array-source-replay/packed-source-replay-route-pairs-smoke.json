@@ -1,0 +1,304 @@
+{
+  "source": "(set-logic QF_SLIA)\n(declare-const s String)\n(assert (= (str.len s) 1))\n(assert (= (str.at s 0) \"A\"))\n(check-sat)\n",
+  "binary_sha256": "d893534c35dcd35ea99c29e8326a4206f703a2a9d659f9a82d1a47c30eef81c3",
+  "default": [
+    {
+      "attribution": false,
+      "block": 0,
+      "decider_verdict": null,
+      "flat_model_replay": "passed",
+      "index": 0,
+      "path": "/tmp/axe-packed-route-pairs-smoke.HsJWqQ/query.smt2",
+      "reason": null,
+      "replay_ns": 174107,
+      "sha256": "2a3470dad2b13572e9d9de9296ad2901f649cc170b129ed1db3fcd2ad39a102f",
+      "solve_ns": 10865860,
+      "source_word_replay": null,
+      "source_word_replay_ns": null,
+      "timeout_ms": 3000,
+      "trace": null,
+      "verdict": "sat"
+    },
+    {
+      "attribution": true,
+      "block": 0,
+      "decider_verdict": "sat",
+      "flat_model_replay": "passed",
+      "index": 1,
+      "path": "/tmp/axe-packed-route-pairs-smoke.HsJWqQ/query.smt2",
+      "reason": null,
+      "replay_ns": 169057,
+      "sha256": "2a3470dad2b13572e9d9de9296ad2901f649cc170b129ed1db3fcd2ad39a102f",
+      "solve_ns": 6966472,
+      "source_word_replay": null,
+      "source_word_replay_ns": null,
+      "timeout_ms": 3000,
+      "trace": {
+        "attempts": [
+          {
+            "detail": "string_bound=12",
+            "elapsed_ns": 383567,
+            "outcome": "probe",
+            "route": "fd:parse"
+          },
+          {
+            "detail": "fragment {int}",
+            "elapsed_ns": 153957,
+            "outcome": "probe",
+            "route": "probe"
+          },
+          {
+            "detail": "normalized to k\u00b7m = c, but no asserted bound puts a factor of m outside the divisors of c/k",
+            "elapsed_ns": 56656,
+            "kind": "incomplete",
+            "outcome": "declined",
+            "reason": "incomplete",
+            "route": "cas-int-units"
+          },
+          {
+            "elapsed_ns": 4220505,
+            "outcome": "declined",
+            "reason": "not-applicable",
+            "route": "dl-online"
+          },
+          {
+            "elapsed_ns": 1545290,
+            "outcome": "decided",
+            "route": "bv2nat-blast",
+            "verdict": "sat"
+          }
+        ],
+        "features": "Int|BvOrFloat",
+        "partial": false,
+        "schema_version": 3
+      },
+      "verdict": "sat"
+    },
+    {
+      "attribution": true,
+      "block": 0,
+      "decider_verdict": "sat",
+      "flat_model_replay": "passed",
+      "index": 2,
+      "path": "/tmp/axe-packed-route-pairs-smoke.HsJWqQ/query.smt2",
+      "reason": null,
+      "replay_ns": 167725,
+      "sha256": "2a3470dad2b13572e9d9de9296ad2901f649cc170b129ed1db3fcd2ad39a102f",
+      "solve_ns": 6796029,
+      "source_word_replay": null,
+      "source_word_replay_ns": null,
+      "timeout_ms": 3000,
+      "trace": {
+        "attempts": [
+          {
+            "detail": "string_bound=12",
+            "elapsed_ns": 324524,
+            "outcome": "probe",
+            "route": "fd:parse"
+          },
+          {
+            "detail": "fragment {int}",
+            "elapsed_ns": 149597,
+            "outcome": "probe",
+            "route": "probe"
+          },
+          {
+            "detail": "normalized to k\u00b7m = c, but no asserted bound puts a factor of m outside the divisors of c/k",
+            "elapsed_ns": 43027,
+            "kind": "incomplete",
+            "outcome": "declined",
+            "reason": "incomplete",
+            "route": "cas-int-units"
+          },
+          {
+            "elapsed_ns": 4171528,
+            "outcome": "declined",
+            "reason": "not-applicable",
+            "route": "dl-online"
+          },
+          {
+            "elapsed_ns": 1526197,
+            "outcome": "decided",
+            "route": "bv2nat-blast",
+            "verdict": "sat"
+          }
+        ],
+        "features": "Int|BvOrFloat",
+        "partial": false,
+        "schema_version": 3
+      },
+      "verdict": "sat"
+    },
+    {
+      "attribution": false,
+      "block": 0,
+      "decider_verdict": null,
+      "flat_model_replay": "passed",
+      "index": 3,
+      "path": "/tmp/axe-packed-route-pairs-smoke.HsJWqQ/query.smt2",
+      "reason": null,
+      "replay_ns": 175491,
+      "sha256": "2a3470dad2b13572e9d9de9296ad2901f649cc170b129ed1db3fcd2ad39a102f",
+      "solve_ns": 6631142,
+      "source_word_replay": null,
+      "source_word_replay_ns": null,
+      "timeout_ms": 3000,
+      "trace": null,
+      "verdict": "sat"
+    }
+  ],
+  "opt_in": [
+    {
+      "attribution": false,
+      "block": 0,
+      "decider_verdict": null,
+      "flat_model_replay": "passed",
+      "index": 0,
+      "path": "/tmp/axe-packed-route-pairs-smoke.HsJWqQ/query.smt2",
+      "reason": null,
+      "replay_ns": 171180,
+      "sha256": "2a3470dad2b13572e9d9de9296ad2901f649cc170b129ed1db3fcd2ad39a102f",
+      "solve_ns": 22175378,
+      "source_packed_replay": "passed",
+      "source_packed_replay_ns": 76550,
+      "source_word_replay": null,
+      "source_word_replay_ns": null,
+      "timeout_ms": 3000,
+      "trace": null,
+      "verdict": "sat"
+    },
+    {
+      "attribution": true,
+      "block": 0,
+      "decider_verdict": "sat",
+      "flat_model_replay": "passed",
+      "index": 1,
+      "path": "/tmp/axe-packed-route-pairs-smoke.HsJWqQ/query.smt2",
+      "reason": null,
+      "replay_ns": 171006,
+      "sha256": "2a3470dad2b13572e9d9de9296ad2901f649cc170b129ed1db3fcd2ad39a102f",
+      "solve_ns": 6789620,
+      "source_packed_replay": "passed",
+      "source_packed_replay_ns": 38871,
+      "source_word_replay": null,
+      "source_word_replay_ns": null,
+      "timeout_ms": 3000,
+      "trace": {
+        "attempts": [
+          {
+            "detail": "string_bound=12",
+            "elapsed_ns": 366849,
+            "outcome": "probe",
+            "route": "fd:parse"
+          },
+          {
+            "detail": "fragment {int}",
+            "elapsed_ns": 146821,
+            "outcome": "probe",
+            "route": "probe"
+          },
+          {
+            "detail": "normalized to k\u00b7m = c, but no asserted bound puts a factor of m outside the divisors of c/k",
+            "elapsed_ns": 58121,
+            "kind": "incomplete",
+            "outcome": "declined",
+            "reason": "incomplete",
+            "route": "cas-int-units"
+          },
+          {
+            "elapsed_ns": 4056582,
+            "outcome": "declined",
+            "reason": "not-applicable",
+            "route": "dl-online"
+          },
+          {
+            "elapsed_ns": 1551003,
+            "outcome": "decided",
+            "route": "bv2nat-blast",
+            "verdict": "sat"
+          }
+        ],
+        "features": "Int|BvOrFloat",
+        "partial": false,
+        "schema_version": 3
+      },
+      "verdict": "sat"
+    },
+    {
+      "attribution": true,
+      "block": 0,
+      "decider_verdict": "sat",
+      "flat_model_replay": "passed",
+      "index": 2,
+      "path": "/tmp/axe-packed-route-pairs-smoke.HsJWqQ/query.smt2",
+      "reason": null,
+      "replay_ns": 167725,
+      "sha256": "2a3470dad2b13572e9d9de9296ad2901f649cc170b129ed1db3fcd2ad39a102f",
+      "solve_ns": 6764763,
+      "source_packed_replay": "passed",
+      "source_packed_replay_ns": 42273,
+      "source_word_replay": null,
+      "source_word_replay_ns": null,
+      "timeout_ms": 3000,
+      "trace": {
+        "attempts": [
+          {
+            "detail": "string_bound=12",
+            "elapsed_ns": 295006,
+            "outcome": "probe",
+            "route": "fd:parse"
+          },
+          {
+            "detail": "fragment {int}",
+            "elapsed_ns": 148674,
+            "outcome": "probe",
+            "route": "probe"
+          },
+          {
+            "detail": "normalized to k\u00b7m = c, but no asserted bound puts a factor of m outside the divisors of c/k",
+            "elapsed_ns": 41774,
+            "kind": "incomplete",
+            "outcome": "declined",
+            "reason": "incomplete",
+            "route": "cas-int-units"
+          },
+          {
+            "elapsed_ns": 4190636,
+            "outcome": "declined",
+            "reason": "not-applicable",
+            "route": "dl-online"
+          },
+          {
+            "elapsed_ns": 1499624,
+            "outcome": "decided",
+            "route": "bv2nat-blast",
+            "verdict": "sat"
+          }
+        ],
+        "features": "Int|BvOrFloat",
+        "partial": false,
+        "schema_version": 3
+      },
+      "verdict": "sat"
+    },
+    {
+      "attribution": false,
+      "block": 0,
+      "decider_verdict": null,
+      "flat_model_replay": "passed",
+      "index": 3,
+      "path": "/tmp/axe-packed-route-pairs-smoke.HsJWqQ/query.smt2",
+      "reason": null,
+      "replay_ns": 168751,
+      "sha256": "2a3470dad2b13572e9d9de9296ad2901f649cc170b129ed1db3fcd2ad39a102f",
+      "solve_ns": 6594612,
+      "source_packed_replay": "passed",
+      "source_packed_replay_ns": 36744,
+      "source_word_replay": null,
+      "source_word_replay_ns": null,
+      "timeout_ms": 3000,
+      "trace": null,
+      "verdict": "sat"
+    }
+  ]
+}
