@@ -8553,6 +8553,151 @@ fn explicit_sequence<'a>(
     Ok(Some(elements))
 }
 
+/// Queue a literal sequence replacement comparison without a packed element or
+/// length representation. Other sequence expressions keep their ordinary route.
+fn queue_literal_sequence_replace_comparison<'a>(
+    arena: &TermArena,
+    macros: &HashMap<String, MacroDef<'a>>,
+    items: &'a [SExpr],
+    scopes: &TermScopes<'a>,
+    frames: &mut Vec<Frame<'a>>,
+) -> Result<bool, SmtError> {
+    let [head, left, right] = items else {
+        return Ok(false);
+    };
+    let Some(op @ ("=" | "distinct")) = head.atom() else {
+        return Ok(false);
+    };
+    if [op, "seq.replace_all"]
+        .iter()
+        .any(|&name| macros.contains_key(name) || arena.find_function(name).is_some())
+    {
+        return Ok(false);
+    }
+    for (expression, expected) in [(left, right), (right, left)] {
+        let Some([replace, source, pattern, replacement]) = expression.list() else {
+            continue;
+        };
+        if replace.atom() != Some("seq.replace_all") {
+            continue;
+        }
+        let mut elements = Vec::new();
+        let mut ends = [0; 4];
+        let mut empty_sorts = [None; 4];
+        for (index, operand) in [source, pattern, replacement, expected]
+            .into_iter()
+            .enumerate()
+        {
+            if let Some([ascription, empty, sort]) = operand.list()
+                && ascription.atom() == Some("as")
+                && empty.atom() == Some("seq.empty")
+                && let Some([family, element_sort]) = sort.list()
+                && family.atom() == Some("Seq")
+            {
+                empty_sorts[index] = match element_sort.atom() {
+                    Some("Bool") => Some(Sort::Bool),
+                    Some("Int") => Some(Sort::Int),
+                    Some("Real") => Some(Sort::Real),
+                    _ => return Ok(false),
+                };
+            } else {
+                let Some(sequence) = explicit_sequence(operand, arena, macros)? else {
+                    return Ok(false);
+                };
+                if !sequence.iter().all(|element| {
+                    element.atom().is_some_and(|atom| {
+                        if scopes.visible.contains_key(atom) {
+                            return false;
+                        }
+                        if matches!(atom, "true" | "false") {
+                            return true;
+                        }
+                        let (whole, fraction) = atom.split_once('.').unwrap_or((atom, ""));
+                        !(whole.is_empty() && fraction.is_empty())
+                            && whole
+                                .bytes()
+                                .chain(fraction.bytes())
+                                .all(|byte| byte.is_ascii_digit())
+                    })
+                }) {
+                    return Ok(false);
+                }
+                elements.extend(sequence);
+            }
+            ends[index] = elements.len();
+        }
+        frames.push(Frame::ApplyLiteralSeqReplaceComparison {
+            ends,
+            empty_sorts,
+            distinct: op == "distinct",
+        });
+        frames.extend(elements.into_iter().rev().map(Frame::Eval));
+        return Ok(true);
+    }
+    Ok(false)
+}
+
+fn literal_sequence_replace_comparison(
+    arena: &mut TermArena,
+    elements: &[TermId],
+    ends: [usize; 4],
+    empty_sorts: [Option<Sort>; 4],
+    distinct: bool,
+) -> Result<TermId, SmtError> {
+    const COMPARISON_LIMIT: usize = 4096;
+    let mut sorts = elements
+        .iter()
+        .map(|&term| arena.sort_of(term))
+        .chain(empty_sorts.into_iter().flatten());
+    let sort = sorts
+        .next()
+        .expect("each sequence has scalar elements or a sort ascription");
+    if !matches!(sort, Sort::Bool | Sort::Int | Sort::Real)
+        || sorts.any(|other| other != sort)
+        || !elements.iter().all(|&term| {
+            matches!(
+                arena.node(term),
+                TermNode::BoolConst(_)
+                    | TermNode::IntConst(_)
+                    | TermNode::WideIntConst(_)
+                    | TermNode::RealConst(_)
+            )
+        })
+    {
+        return Err(SmtError::Unsupported(
+            "literal sequence replacement requires one common Bool, Int or Real scalar sort".into(),
+        ));
+    }
+    let [source_end, pattern_end, replacement_end, total] = ends;
+    let source = &elements[..source_end];
+    let pattern = &elements[source_end..pattern_end];
+    let replacement = &elements[pattern_end..replacement_end];
+    let expected = &elements[replacement_end..total];
+    if pattern.is_empty() {
+        return Ok(arena.bool_const((source == expected) != distinct));
+    }
+    if source.len().saturating_mul(pattern.len()) > COMPARISON_LIMIT {
+        return Err(SmtError::ResourceLimit(
+            "literal sequence replacement exceeds the comparison limit".into(),
+        ));
+    }
+    let mut rest = source;
+    let mut output = expected;
+    while !rest.is_empty() {
+        let (chunk, consumed) = if rest.starts_with(pattern) {
+            (replacement, pattern.len())
+        } else {
+            (&rest[..1], 1)
+        };
+        let Some(tail) = output.strip_prefix(chunk) else {
+            return Ok(arena.bool_const(distinct));
+        };
+        output = tail;
+        rest = &rest[consumed..];
+    }
+    Ok(arena.bool_const(output.is_empty() != distinct))
+}
+
 fn exact_sequence_contains(
     arena: &mut TermArena,
     elements: &[TermId],
@@ -8626,6 +8771,12 @@ enum Frame<'a> {
     ApplyExactSeqContains {
         count: usize,
         needle_start: usize,
+    },
+    /// Compare an explicit literal replacement with another explicit sequence.
+    ApplyLiteralSeqReplaceComparison {
+        ends: [usize; 4],
+        empty_sorts: [Option<Sort>; 4],
+        distinct: bool,
     },
     /// Sum the evaluated lengths of a source sequence concatenation.
     ApplySeqConcatLength {
@@ -8794,6 +8945,7 @@ fn parse_term<'a>(
                 Frame::Eval(_)
                 | Frame::Apply { .. }
                 | Frame::ApplyExactSeqContains { .. }
+                | Frame::ApplyLiteralSeqReplaceComparison { .. }
                 | Frame::ApplyMacro { .. }
                 | Frame::ReturnMacro(_)
                 | Frame::CheckSort { .. } => {}
@@ -8850,6 +9002,20 @@ fn parse_term<'a>(
             } => {
                 let elements = results.split_off(results.len() - count);
                 results.push(exact_sequence_contains(arena, &elements, needle_start)?);
+            }
+            Frame::ApplyLiteralSeqReplaceComparison {
+                ends,
+                empty_sorts,
+                distinct,
+            } => {
+                let elements = results.split_off(results.len() - ends[3]);
+                results.push(literal_sequence_replace_comparison(
+                    arena,
+                    &elements,
+                    ends,
+                    empty_sorts,
+                    distinct,
+                )?);
             }
             Frame::ApplySeqConcatLength { count } => {
                 let operands = results.split_off(results.len() - count);
@@ -9490,6 +9656,8 @@ fn queue_list_eval<'a>(
             prefix: op == "seq.prefixof",
         });
         frames.extend([right, left, part].into_iter().map(Frame::Eval));
+    } else if queue_literal_sequence_replace_comparison(arena, macros, items, scopes, frames)? {
+        // The comparison queued only its original scalar literals.
     } else if let Some(op @ ("=" | "distinct")) = head.atom()
         && !no_packed_sequences
         && let [_, a, b] = items

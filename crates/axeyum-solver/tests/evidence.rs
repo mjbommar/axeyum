@@ -2863,3 +2863,37 @@ fn arith_dpll_evidence_replays_parity_obligations_in_a_fresh_source_arena() {
         );
     }
 }
+
+#[test]
+fn literal_sequence_replacement_refutation_replays_the_original_source() {
+    let source = include_str!(
+        "../../../corpus/regression/cvc5/seq/cvc5__cli__regress0__seq__seq-eval-replace-all.smt2"
+    );
+    let produced = axeyum_solver::produce_evidence_smtlib_with_script(source, &config()).unwrap();
+    assert!(produced.arena_view_faithful);
+    assert_eq!(produced.check_outcome().unwrap(), EvidenceCheck::Verified);
+    assert_eq!(
+        produced
+            .report
+            .evidence
+            .check_smtlib_outcome(source)
+            .unwrap(),
+        EvidenceCheck::Verified
+    );
+    let satisfiable = source.replace("(seq.unit 1)))\n(check-sat)", "(seq.unit 2)))\n(check-sat)");
+    assert_ne!(source, satisfiable);
+    assert_eq!(
+        produced
+            .report
+            .evidence
+            .check_smtlib_outcome(&satisfiable)
+            .unwrap(),
+        EvidenceCheck::Failed
+    );
+    assert!(matches!(
+        axeyum_solver::solve_smtlib(&satisfiable, &config())
+            .unwrap()
+            .result,
+        axeyum_solver::CheckResult::Sat(_)
+    ));
+}

@@ -7535,3 +7535,54 @@ fn packed_string_decoder_rejects_padding_in_both_representations() {
     bits[14] = true;
     assert_eq!(decode_packed_string_value(&wide(&bits)), None);
 }
+
+#[test]
+fn explicit_literal_sequence_replacement_replays_exactly() {
+    let empty = "(as seq.empty (Seq Int))";
+    for (source, pattern, replacement, expected, equal) in [
+        (
+            "(seq.++ (seq.unit 1) (seq.unit 2))",
+            "(seq.unit 1)",
+            empty,
+            "(seq.unit 2)",
+            true,
+        ),
+        (
+            "(seq.++ (seq.unit 1) (seq.unit 1) (seq.unit 1))",
+            "(seq.++ (seq.unit 1) (seq.unit 1))",
+            "(seq.unit 2)",
+            "(seq.++ (seq.unit 2) (seq.unit 1))",
+            true,
+        ),
+        ("(seq.unit 1)", empty, "(seq.unit 2)", "(seq.unit 1)", true),
+        ("(seq.unit 1)", "(seq.unit 1)", empty, empty, true),
+        ("(seq.unit 65537)", "(seq.unit 1)", empty, empty, false),
+        (
+            "(seq.unit 0.50)",
+            "(seq.unit 0.5)",
+            "(seq.unit 0.7)",
+            "(seq.unit 0.70)",
+            true,
+        ),
+    ] {
+        let expression = format!("(seq.replace_all {source} {pattern} {replacement})");
+        for (text, expected) in [
+            (format!("(assert (= {expression} {expected}))"), equal),
+            (
+                format!("(assert (distinct {expected} {expression}))"),
+                !equal,
+            ),
+        ] {
+            let script = parse_script(&text).unwrap();
+            assert!(!script.uses_bounded_strings, "{text}");
+            assert_eq!(
+                script.arena.node(script.assertions[0]),
+                &TermNode::BoolConst(expected),
+                "{text}"
+            );
+        }
+    }
+    let mixed = "(assert (= (seq.replace_all (seq.unit 1) (seq.unit 1)
+                              (as seq.empty (Seq Bool))) (seq.unit 1)))";
+    assert!(parse_script(mixed).is_err());
+}
