@@ -48,7 +48,7 @@ The pure-BV set-cardinality lowering now preserves the source order when a liter
 
 The published checkpoint's Wasm build exposed deadline type mismatches at the S-expression reader, finite-array enumeration and natural induction. The reader now shares the parser's platform clock, and both solver routes use the existing solver clock alias. All 446 native parser tests and one doctest pass. The same Wasm binary passed 30,408 checks in both Node and Chromium, including both literal-first cardinality cases. See the [runtime receipt](../evidence/wasm-2026-12-12/solver-clock-runtime-receipt.json).
 
-Contextual `seq.empty` now performs its pattern check inside the list arm, where Rust 1.88 supports it. The locked workspace check on Rust 1.88 and the focused peer-sort regression pass. The regression covers both operand positions, local shadowing and an invalid same-width bit-vector comparison.
+Contextual `seq.empty` now performs its pattern check inside the list arm, where Rust 1.88 supports it. The locked workspace check, all 446 SMT-LIB tests and one doctest pass on Rust 1.88. The focused peer-sort regression also passes on the local nightly toolchain. The regression covers both operand positions, local shadowing and an invalid same-width bit-vector comparison.
 
 <!-- plan-section: landed-changes -->
 | 2026-12-13 | Rust 1.88 sequence parsing | Preserve contextual empty sequence handling without a match guard that requires a newer compiler. |
