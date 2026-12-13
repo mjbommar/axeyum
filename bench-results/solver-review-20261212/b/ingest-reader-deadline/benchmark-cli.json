@@ -1,0 +1,252 @@
+{
+  "revision": "8c041958e22082010297dedc2d21cef145ace417",
+  "executable_sha256": "8b8f30b1600f2d1bb8152ac6bb8073a1c7004f32e4e5c8be2218aab032096fdc",
+  "source_sha256": "b3a1542cd492b273214ccb269547823e396dd1c84264b0af57ad9f6ca2418d8d",
+  "exit_code": 0,
+  "peak_rss_kib": 6260128,
+  "wall_seconds": 8.32,
+  "address_limit_bytes": 8589934592,
+  "watchdog_ms": 15000,
+  "benchmark": {
+    "config": {
+      "backend": "axeyum-sat-bv native-cdcl",
+      "backend_kind": "sat-bv",
+      "certify_end_to_end_unsat": false,
+      "cnf_clause_budget": 5000000,
+      "cnf_inprocessing": false,
+      "cnf_variable_budget": 2000000,
+      "cnf_vivify": false,
+      "compare_backend": null,
+      "compare_z3": false,
+      "config_hash": "120bc932e77969a3",
+      "corpus": "/tmp/axe-ridecore-single.ViTNil",
+      "corpus_hash": "99641c1cb89a4d27",
+      "corpus_manifest": null,
+      "corpus_source": null,
+      "demand_bit_slicing": false,
+      "determinism": {
+        "corpus_order": "stable manifest order (or deterministic lexical path order without a manifest)",
+        "profile": "axeyum-bench-fixed-seeds-v1",
+        "sat_bv": {
+          "engine": "axeyum-native-cdcl-v1",
+          "option_source": "in-tree constants in crates/axeyum-cnf/src/proof_sat.rs",
+          "randomness": "none: no random seed, no random branching, no randomized initial activity",
+          "restart_schedule": "Luby (EMA-glue implemented and selectable, off by default)"
+        },
+        "z3": null
+      },
+      "end_to_end_deadline_ms": null,
+      "end_to_end_process_timeout_ms": null,
+      "experiment": {
+        "comparison_contract": "compare config_hash + environment_hash; source revision identifies the tested commit and may differ",
+        "environment_hash": "sha256:2a0547c01a6b43e9ec4edfffe02fe2c1867a8284d43dc83bf205a90b113e6195",
+        "hardware": {
+          "arch": "x86_64",
+          "cpu_model": "12th Gen Intel(R) Core(TM) i9-12900K",
+          "kernel": "Linux 7.0.0-42-generic x86_64 GNU/Linux",
+          "os": "linux",
+          "parallelism": 24,
+          "total_memory_bytes": 132358782976
+        },
+        "solvers": {
+          "backend": "axeyum-sat-bv native-cdcl",
+          "compare_backend": null
+        },
+        "source": {
+          "dirty": false,
+          "dirty_scope": "repository excluding bench-results/**",
+          "revision": "8c041958e22082010297dedc2d21cef145ace417"
+        },
+        "toolchain": {
+          "build_profile": "release",
+          "cargo": "cargo 1.97.0-nightly (eb9b60f1f 2026-04-24)",
+          "cargo_lock_hash": "sha256:59bcc14f9494d657ba7e771e5de6cde2f5d125d032742d976f51680949757734",
+          "rustc": "rustc 1.97.0-nightly (f53b654a8 2026-04-30)\nbinary: rustc\ncommit-hash: f53b654a8882fd5fc036c4ca7a4ff41ce32497a6\ncommit-date: 2026-04-30\nhost: x86_64-unknown-linux-gnu\nrelease: 1.97.0-nightly\nLLVM version: 22.1.4"
+        }
+      },
+      "harness": "axeyum-bench 0.1.0",
+      "jobs": 1,
+      "limit": null,
+      "logic": "QF_BV",
+      "manifest_validation_jobs": 1,
+      "min_decided_percent": null,
+      "native_cdcl": false,
+      "node_budget": 200000,
+      "parse_timeout_ms": 3000,
+      "preprocess": false,
+      "profile_bit_demand": false,
+      "profile_cnf_construction": false,
+      "prove_unsat": false,
+      "query_plan": {
+        "mode": "full",
+        "refine_adaptive_batch": false,
+        "refine_batch": 1,
+        "refine_rounds": 16,
+        "refine_select": "first",
+        "sat_replay_failure_policy": "soundness-alarm"
+      },
+      "range_demand_policy": null,
+      "range_demand_slicing": false,
+      "require_deterministic_resources": false,
+      "require_in_process_z3": false,
+      "require_reproducible_run": false,
+      "resource_limit": null,
+      "resources": {
+        "cross_backend_numeric_limits_are_work_equivalent": false,
+        "limits": {
+          "cnf_clauses": 5000000,
+          "cnf_variables": 2000000,
+          "dag_nodes": 200000,
+          "search": null
+        },
+        "profile": null,
+        "required": false,
+        "units": {
+          "cnf_clauses": "clauses in the formula submitted to SAT",
+          "cnf_variables": "variables in the formula submitted to SAT",
+          "dag_nodes": "unique reachable term DAG nodes before lowering",
+          "primary_search": "native proof-CDCL conflicts",
+          "z3_oracle_search": null
+        },
+        "wall_clock_is_deterministic": false,
+        "wall_clock_safety_timeout_ms": 3000
+      },
+      "rewrite": {
+        "base_rule_set": null,
+        "disabled_rule_ids": [],
+        "enabled_rule_ids": [],
+        "mode": "off",
+        "rule_set": null
+      },
+      "selected_families": null,
+      "solver_defaults": {
+        "canonical_constraint_cache": false,
+        "forced_phase": null,
+        "model_preference": "any",
+        "warm_keep_trail": true
+      },
+      "timeout_ms": 3000
+    },
+    "instances": [
+      {
+        "detail": "Timeout: deadline exceeded during ingest: s-expression reader",
+        "file": "/tmp/axe-ridecore-single.ViTNil/ridecore-qf_bv-bug.smt2",
+        "outcome": "unknown"
+      }
+    ],
+    "summary": {
+      "agree": 0,
+      "blocker_buckets": {
+        "unknown:Timeout": 1
+      },
+      "client_comparison": null,
+      "decided": 0,
+      "decided_percent": 0.0,
+      "disagree": 0,
+      "end_to_end_unsat": {
+        "alarm_paths": [],
+        "attempted": 0,
+        "attempted_partitioned": true,
+        "certified": 0,
+        "coverage_percent": 0.0,
+        "deadline_ms": null,
+        "elapsed": null,
+        "elapsed_s": 0.0,
+        "errors": 0,
+        "hard_timeout_paths": [],
+        "hard_timeouts": 0,
+        "isolation": "in-process-cooperative",
+        "not_certified": 0,
+        "not_certified_paths": [],
+        "process_timeout_ms": null,
+        "recheck_failures": 0,
+        "requested": false,
+        "satisfiable_contradictions": 0,
+        "timing_accounting": "separate assurance work; excluded from cold solver totals; cooperative deadline covers proof searches, not construction or completed-proof checking"
+      },
+      "errors": 0,
+      "files": 1,
+      "layer_attribution": null,
+      "manifest": {
+        "agree": 0,
+        "compared": 0,
+        "disagree": 0,
+        "expected": 0
+      },
+      "model_replay_failures": 0,
+      "oracle": {
+        "agree": 0,
+        "backend": null,
+        "compared": 0,
+        "decision_population": {
+          "accounted": 0,
+          "axeyum_only_decided": 0,
+          "both_decided": 0,
+          "neither_decided": 0,
+          "z3_only_decided": 0
+        },
+        "disagree": 0,
+        "enabled": false,
+        "skipped": 0
+      },
+      "par2_mean_s": 6.0,
+      "query_plan": {
+        "original_dag_nodes": 0,
+        "original_tree_nodes": 0,
+        "slice_changed_instances": 0,
+        "slice_dag_nodes": 0,
+        "slice_dropped_terms": 0,
+        "slice_tree_nodes": 0
+      },
+      "query_shape": null,
+      "rewrite": {
+        "applications": 0,
+        "changed_instances": 0,
+        "decision_changes": 0,
+        "decision_matches": 0,
+        "disabled_rule_ids": [],
+        "input_dag_nodes": 0,
+        "input_tree_nodes": 0,
+        "mode": "off",
+        "output_dag_nodes": 0,
+        "output_tree_nodes": 0,
+        "per_rule": {
+          "ablation_contract": "pair this artifact by manifest path with --rewrite default --rewrite-disable-rule <id> to measure causal AIG/CNF/time deltas",
+          "counting_unit": "one affected instance per rule; instances firing multiple rules appear in each rule bucket",
+          "rules": {},
+          "selected_policy_output_is_not_saved_work": true
+        },
+        "sat_unsat_conflicts": 0
+      },
+      "sat": 0,
+      "unknown": 1,
+      "unsat": 0,
+      "unsat_proof_replay": {
+        "check_time": null,
+        "check_time_s": 0.0,
+        "checked": 0,
+        "missing": 0,
+        "requested": false,
+        "timing_accounting": "nested within SAT solve time; not added again to cold total"
+      },
+      "unsupported": 0
+    },
+    "triage": {
+      "errors": [],
+      "rewrite_decision_changes": [],
+      "soundness": {
+        "end_to_end_errors": 0,
+        "end_to_end_recheck_failures": 0,
+        "end_to_end_satisfiable_contradictions": 0,
+        "manifest_disagreements": 0,
+        "model_replay_failures": 0,
+        "oracle_disagreements": 0,
+        "rewrite_sat_unsat_conflicts": 0,
+        "status_disagreements": 0,
+        "unsat_proof_replay_missing": 0
+      },
+      "unsupported": []
+    },
+    "version": 40
+  }
+}

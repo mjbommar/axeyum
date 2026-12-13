@@ -951,3 +951,39 @@ Full-session and verdict-only execution agree. Each isolated
 active query verifies on retained and fresh replay, and all eight
 cross-verdict swaps fail. This tests check identity in the diagnostic
 and keeps proof API refusal rules and training eligibility separate.
+
+### Deadline during the S-expression read
+
+The reader polls a supplied deadline at 4,096-byte intervals, including
+inside long atoms, quoted symbols, strings and comments. Untimed
+callers use the same lexer with a no-op poll. All 432 SMT-LIB unit
+and integration tests and one doctest passed. The [Ridecore repeat](../../../bench-results/solver-review-20261212/b/ingest-reader-deadline/observations.json)
+read all 2,044,326,719 bytes, returned a structured S-expression
+deadline error and exited normally under the same 8 GiB limit. The
+three-second parser deadline returned after 4.43 s, including
+unwinding, with 8,252,164 KiB peak RSS. Deadline spill and memory
+remain open, as do entry points that pass no ingest deadline.
+
+The benchmark CLI now accepts a separate `--parse-timeout-ms`.
+The parser clock starts after the source read and generates a
+`Timeout` unknown row with the existing PAR-2 penalty when the
+deadline expires. The flag enters both artifact metadata and the
+configuration fingerprint. A run without the flag follows the
+same parser budget as the published comparisons. File I/O, corpus
+hashing, proof work and solver search retain their separate budgets.
+
+All 49 benchmark binary tests passed, including a zero parser
+budget that emits an unknown row and the existing PAR-2 penalty.
+On the [original Ridecore input](../../../bench-results/solver-review-20261212/b/ingest-reader-deadline/benchmark-cli.json),
+with a three-second parser limit, three-second solve setting and
+the original 8 GiB cap, the CLI emitted `unknown:Timeout` and exited
+zero. The process took 8.32 s and peaked at 6,260,128 KiB. Wall time
+includes corpus hashing, file reading and parser cleanup.
+
+The [streamed fingerprint repeat](../../../bench-results/solver-review-20261212/b/ingest-reader-deadline/streamed-benchmark.json)
+matched both hashes and the entire per-instance timeout record. The
+corpus hashing buffer is now fixed-size. Overall wall time was 7.34 s
+versus 8.32 s, while peak RSS was 6,329,024 KiB versus 6,260,128 KiB.
+These single observations do not establish a latency or peak-memory
+improvement for the full parser-dominated process. Fifty benchmark
+tests passed, including a forced multi-chunk hash equivalence control.
