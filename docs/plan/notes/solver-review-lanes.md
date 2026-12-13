@@ -121,6 +121,25 @@ changes so paired runs can distinguish their effects.
 6. Publish the integrated revision to `main` with the affected topic tips.
    Verify that the remote `main` contains the published A, B and C tips.
 
+### Verify the Wasm target
+
+The local pre-push workspace gate lints the host target. The
+`wasm-qfbv` job in `.github/workflows/ci.yml` builds the actual target
+and executes the Node runtime suite. To reproduce those two checks
+with the lockfile's wasm-bindgen CLI from the integrated checkout:
+
+```sh
+cargo build --locked -p axeyum-wasm --target wasm32-unknown-unknown
+wasm-bindgen --target nodejs --out-dir target/wasm-smoke \
+  target/wasm32-unknown-unknown/debug/axeyum_wasm.wasm
+node scripts/check-wasm-runtime.cjs target/wasm-smoke/axeyum_wasm.js
+```
+
+Use the same build for Chromium with web-target glue. Serve
+`scripts/check-wasm-runtime-browser.html` and its imported modules from
+the same origin as the glue. Record the binary SHA and the runtime
+results for each host.
+
 ### Feedback and RLHF safeguards
 
 Axeyum supplies authoritative results. Keep external comparisons in labeled
