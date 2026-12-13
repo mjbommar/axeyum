@@ -3130,12 +3130,14 @@ fn seq_at_out_of_bounds_is_empty() {
 }
 
 #[test]
-fn seq_concat_relations_match_concrete_sequences() {
+fn seq_relations_match_concrete_sequences() {
     for (operation, expression) in [
         ("suffix", "(seq.suffixof (seq.++ a b) c)"),
         ("equal", "(= (seq.++ a b) c)"),
         ("equal", "(= c (seq.concat a b))"),
         ("distinct", "(distinct c (seq.++ a b))"),
+        ("replace-equal", "(= (seq.replace a b c) a)"),
+        ("replace-distinct", "(distinct a (seq.replace a b c))"),
     ] {
         let parsed = parse_script(&format!(
             "(declare-const a (Seq Int))
@@ -3167,7 +3169,18 @@ fn seq_concat_relations_match_concrete_sequences() {
                     let expected = match operation {
                         "suffix" => haystack.ends_with(&suffix),
                         "distinct" => haystack != suffix,
-                        _ => haystack == suffix,
+                        "equal" => haystack == suffix,
+                        "replace-equal" | "replace-distinct" => {
+                            let mut replaced = left.to_vec();
+                            if let Some(start) =
+                                (0..=left.len()).find(|&i| left[i..].starts_with(right))
+                            {
+                                replaced
+                                    .splice(start..start + right.len(), haystack.iter().copied());
+                            }
+                            (replaced == left) == (operation == "replace-equal")
+                        }
+                        _ => unreachable!(),
                     };
                     assert_eq!(matches, expected, "{operation}: {expression}");
                 }
@@ -3385,7 +3398,7 @@ fn seq_replace_grow_over_cap_declines() {
     // → a clean Unsupported, never a truncated (wrong) sequence.
     let err = parse_script(
         "(declare-fun s () (Seq Int))\n(declare-fun a () (Seq Int))\n\
-         (assert (= (seq.replace s a (seq.unit 9)) s))\n(check-sat)\n",
+         (assert (let ((r (seq.replace s a (seq.unit 9)))) (= r s)))\n(check-sat)\n",
     )
     .expect_err("over-cap seq.replace declines");
     assert!(matches!(err, SmtError::Unsupported(_)), "got {err:?}");

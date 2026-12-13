@@ -201,3 +201,16 @@ and the sum of their lengths to equal the compared length. The length
 sum is widened before addition so it cannot wrap. Binary distinctness
 negates this relation. Operand layout bounds and the unbounded verdict
 gate continue to apply.
+
+### Comparing a first replacement with its source sequence
+
+When a binary equality or distinctness compares a builtin first
+replacement with its own text, the parser can use containment and
+pattern equality. If the pattern occurs, the prefix and suffix around
+its first occurrence are shared by both sequences. Cancellation makes
+the result equal to the original exactly when the pattern equals the
+replacement. If no occurrence exists, the original is returned.
+Both occurrences of the source identifier are evaluated in order and
+must resolve to the same term for this path. The operand bounds and
+the unbounded verdict gate still apply. A consumer that needs the
+replacement sequence still uses the packed construction and its cap.

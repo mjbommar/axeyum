@@ -118,6 +118,38 @@ fn original_sequence_concat_equality_replays_on_decoded_elements() {
 }
 
 #[test]
+fn original_sequence_replacement_comparison_replays_on_decoded_elements() {
+    use axeyum_ir::Value;
+    use axeyum_solver::{check_model, solve_smtlib_with_model};
+
+    let source = include_str!(
+        "../../../corpus/regression/cvc5/qf_slia/cvc5__cli__regress0__seq__seq-ex5.smt2"
+    );
+    let solved = solve_smtlib_with_model(source, &config()).unwrap();
+    assert!(matches!(solved.outcome.result, CheckResult::Sat(_)));
+    let model = solved.model.as_ref().expect("packed sequence model");
+    assert!(check_model(&solved.script.arena, &solved.assertions, model).unwrap());
+    let symbol = solved.script.arena.find_symbol("i").unwrap();
+    let Value::Int(value) = model.get(symbol).unwrap() else {
+        panic!("expected an integer");
+    };
+    assert!(value > 777);
+    let target = i16::try_from(value).unwrap();
+    let original = decode_packed_int_sequence(&solved, "z");
+    let replacement = decode_packed_int_sequence(&solved, "w");
+    let position = original
+        .iter()
+        .position(|&element| element == target)
+        .unwrap();
+    let mut replaced = original.clone();
+    replaced.splice(position..=position, replacement);
+    assert_ne!(replaced, original);
+    let mut unchanged = original.clone();
+    unchanged.splice(position..=position, [target]);
+    assert_eq!(unchanged, original);
+}
+
+#[test]
 fn packed_concat_length_preserves_the_unbounded_verdict_gate() {
     let query = "(declare-const s (Seq Int))
                  (assert (= (seq.len (seq.++ s s)) 14))

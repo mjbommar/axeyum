@@ -8628,6 +8628,11 @@ enum Frame<'a> {
         concat_on_left: bool,
         distinct: bool,
     },
+    /// Compare a first replacement with the original sequence.
+    ApplySeqReplaceEquality {
+        replace_on_left: bool,
+        distinct: bool,
+    },
     /// Pop the evaluated string operand of `(str.in_re s R)` and encode the
     /// bounded regex match against the regex s-expression `re_expr` (which is
     /// **not** a term and so is compiled, not evaluated, by [`crate::regex`]).
@@ -8821,6 +8826,20 @@ fn parse_term<'a>(
                     [operands[1], operands[2], operands[0]]
                 };
                 let equal = seq_concat_equal(arena, seq, lenabs, left, right, whole)?;
+                results.push(if distinct { arena.not(equal)? } else { equal });
+            }
+            Frame::ApplySeqReplaceEquality {
+                replace_on_left,
+                distinct,
+            } => {
+                let operands = results.split_off(results.len() - 4);
+                let [text, pattern, replacement, other] = if replace_on_left {
+                    [operands[0], operands[1], operands[2], operands[3]]
+                } else {
+                    [operands[1], operands[2], operands[3], operands[0]]
+                };
+                let equal =
+                    seq_replace_equal(arena, seq, lenabs, text, pattern, replacement, other)?;
                 results.push(if distinct { arena.not(equal)? } else { equal });
             }
             Frame::ApplyInRe { re_expr } => {
@@ -9296,6 +9315,39 @@ fn queue_list_eval<'a>(
             [other, right, left]
         } else {
             [right, left, other]
+        };
+        frames.extend(reversed.into_iter().map(Frame::Eval));
+    } else if let Some(op @ ("=" | "distinct")) = head.atom()
+        && !no_packed_sequences
+        && let [_, a, b] = items
+        && arena.find_function(op).is_none()
+        && !macros.contains_key("seq.replace")
+        && arena.find_function("seq.replace").is_none()
+        && let Some((replace_on_left, text, pattern, replacement, other)) =
+            [(true, a, b), (false, b, a)]
+                .into_iter()
+                .find_map(|(on_left, replaced, other)| {
+                    let [head, text, pattern, replacement] = replaced.list()? else {
+                        return None;
+                    };
+                    let name = text.atom()?;
+                    (head.atom() == Some("seq.replace") && other.atom() == Some(name)).then_some((
+                        on_left,
+                        text,
+                        pattern,
+                        replacement,
+                        other,
+                    ))
+                })
+    {
+        frames.push(Frame::ApplySeqReplaceEquality {
+            replace_on_left,
+            distinct: op == "distinct",
+        });
+        let reversed = if replace_on_left {
+            [other, replacement, pattern, text]
+        } else {
+            [replacement, pattern, text, other]
         };
         frames.extend(reversed.into_iter().map(Frame::Eval));
     } else if let Some(name @ ("seq.contains" | "str.contains")) = head.atom()
@@ -20166,6 +20218,39 @@ fn seq_const_len(arena: &mut TermArena, v: TermId, m: u32) -> u32 {
         Ok(axeyum_ir::Value::Bv { value, .. }) => u32::try_from(value).unwrap_or(0).min(m),
         _ => 0,
     }
+}
+
+/// A first replacement changes the text exactly when the pattern occurs and
+/// differs from the replacement. The common prefix and suffix cancel even
+/// when the pattern is empty.
+fn seq_replace_equal(
+    arena: &mut TermArena,
+    seq: &SeqInfo,
+    lenabs: &LenAbs,
+    text: TermId,
+    pattern: TermId,
+    replacement: TermId,
+    other: TermId,
+) -> Result<TermId, SmtError> {
+    lenabs.mark_used();
+    if text != other {
+        // A named term in an operand can change how the repeated atom resolves.
+        let replaced = seq_replace(arena, seq, text, pattern, replacement)?;
+        return seq_equal(arena, seq, replaced, other);
+    }
+
+    let found = seq_contains(arena, seq, text, pattern)?;
+    let same = seq_equal(arena, seq, pattern, replacement)?;
+    let text_len = lenabs.len_expr_seq(arena, text)?;
+    let pattern_len = lenabs.len_expr_seq(arena, pattern)?;
+    let replacement_len = lenabs.len_expr_seq(arena, replacement)?;
+    let fits = arena.int_le(pattern_len, text_len)?;
+    lenabs.note_atom_fact(arena, found, fits)?;
+    let lengths_equal = arena.eq(pattern_len, replacement_len)?;
+    lenabs.note_atom_fact(arena, same, lengths_equal)?;
+    let differs = arena.not(same)?;
+    let changed = arena.and(found, differs)?;
+    arena.not(changed).map_err(SmtError::Ir)
 }
 
 /// `(seq.replace s a b)` — replace the **first leftmost** occurrence of the
