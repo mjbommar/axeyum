@@ -1,0 +1,18 @@
+c523d12d20cd5000290328bdd507bab332a46e93
+643e237413e9b07ba65994ef3ba5d4e58eb16c8f74e46194e464a028ba2acd32  target/release/axeyum
+c4563389294c67d669833845d61f2c74ddb464c3321a9eaa85ae818b5778cf01  corpus/regression/cvc5/qf_slia/cvc5__cli__regress1__strings__issue6057-replace-re-all-jiwonparc.smt2
+unknown
+d1ce0a54ea4dd3b0e4473ca8eefd19d2a89759155f8b6bc7f97d5bf01c3765dc  corpus/regression/cvc5/qf_slia/cvc5__cli__regress1__strings__issue6057-replace-re.smt2
+sat
+5fda9517d54b7c7d6cb2138455e406246c712bcdcd2ec3a1285c5491a6762114  corpus/regression/cvc5/qf_slia/cvc5__cli__regress1__strings__issue6203-6-replace-re.smt2
+sat
+f8187214c775a2acb1f587142b0af01e11386eb527309f0434c5150f54a88a53  corpus/regression/cvc5/qf_slia/cvc5__cli__regress1__strings__issue9269-rei-nconst.smt2
+sat
+07d9fe63e47ddb973b9aa63e614e738265bff916db8dcf4afbb29f052a69a512  corpus/regression/cvc5/qf_slia/cvc5__cli__regress2__strings__issue6637-replace-re-all.smt2
+unknown
+fd351ce0146ffef9d2dd302de4edfb32626618c87734f682ff3516c857d76468  corpus/regression/cvc5/qf_slia/cvc5__cli__regress2__strings__issue6636-replace-re-all.smt2
+error: parse error: unsupported: regex interval replacement can grow
+/tmp/axe-regex-splice-source-final:test original_symbolic_splice_models_replay_on_source_words ... ok
+/tmp/axe-regex-splice-source-final:test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 116 filtered out; finished in 1.39s
+/tmp/axe-regex-splice-parser-verified:test symbolic_interval_replacement_respects_subject_length_and_match_policy ... ok
+/tmp/axe-regex-splice-parser-verified:test result: ok. 287 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.98s

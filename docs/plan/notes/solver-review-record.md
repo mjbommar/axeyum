@@ -2573,3 +2573,38 @@ to incomplete without changing its unknown verdict.
 [Paired observations](../../../bench-results/solver-review-c/joint/symbolic-regex-intervals/regression-pairs.jsonl.gz)
 [Feedback audit](../../../bench-results/solver-review-c/joint/symbolic-regex-intervals/feedback.json)
 [Controls](../../../bench-results/solver-review-c/joint/symbolic-regex-intervals/controls.log)
+
+### Nonexpanding replacements on symbolic subjects
+
+At `c523d12d2`, the shared interval matcher also supports first regex
+replacement with an empty replacement and replace-all with a ground
+zero- or one-byte replacement on a symbolic subject. Plain symbolic
+replace-all uses a singleton interval table. Every candidate interval
+ends within the actual subject length. The scan preserves shortest
+match priority, copies untouched input after the first match, and
+skips empty matches for replace-all. These cases cannot outgrow the
+input layout. Existing ground folds remain in use.
+[SMT-LIB UnicodeStrings](https://smt-lib.org/theories-UnicodeStrings.shtml)
+
+Three original inputs move from errors to SAT with all four flat
+replays passing. The source test decodes each returned string and
+checks its original operations independently of the packed circuit.
+For `issue6057-replace-re` it scans the leftmost deletion and checks
+membership in the resulting repeated alternatives. For
+`issue6203-6-replace-re` it checks the first deletion and the original
+difference-language or lexicographic condition. For
+`issue9269-rei-nconst` it checks the self-replacement identity and
+both source membership conditions.
+
+Two inputs move from errors to incomplete. The bounded refutations
+of `issue6057-replace-re-all-jiwonparc` and
+`issue6637-replace-re-all` did not pass the unbounded gate.
+`issue6636-replace-re-all` still declines because its replacement can
+grow the result. The matched 221-input run records 31 errors,
+18 unknowns, 65 flat SAT replays, seven source-word SAT replays and
+100 unchecked UNSAT verdicts. The telemetry audit found zero
+contradictory verdicts and replay failures and collected zero human
+preferences.
+[Paired observations](../../../bench-results/solver-review-c/joint/symbolic-nonexpanding-splices/regression-pairs.jsonl.gz)
+[Feedback audit](../../../bench-results/solver-review-c/joint/symbolic-nonexpanding-splices/feedback.json)
+[Controls](../../../bench-results/solver-review-c/joint/symbolic-nonexpanding-splices/controls.log)
