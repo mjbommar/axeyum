@@ -1,0 +1,50 @@
+# Hardware QF_BV routing comparison
+
+Register the comparison before running any selected input. The cohort
+contains every SMT-LIB 2024 non-incremental QF_BV input in the 2018 and
+2019 Mann directories and in 2019 Wolf fmbench. Treat the two Mann
+directories as one group. The [membership file](../../../bench-results/solver-review-c/joint/hardware-routing/membership.json)
+pins all 24 files, totaling 2,234,897,267 bytes. None of their SHA-256
+digests match the 1,117 distinct tracked SMT-LIB corpus digests. With
+two groups, report results per group and
+avoid a population-wide confidence interval.
+
+The September QF_BV control already exercised members of FFT, Galois,
+Rubik and ECC. The P4DFA slice also has published routing baselines.
+Use those groups as development evidence. The selected hardware groups
+lack direct QF_BV outcome references in the screened committed text
+reports. Related Mann and Wolf cases appear in historical QF_ABV and
+QF_UFBV reports. Verify cross-logic lineage and inspect archived
+outcome manifests before assigning held-out status. Until that check
+passes, treat this as a frozen hardware comparison with uncertain
+exposure. Preserve the complete cohort if exposure is found.
+
+Use the same locked release executable for both arms. Compare eager
+`sat-bv` with `lazy-bv` on the original source, with a 3,000 ms solver
+budget, 200,000 node budget, two million CNF variables and five million
+clauses, with rewriting off and the full-query plan in both arms. Run one worker at a time, with a separate cold process for
+each query and arm. Run eager, lazy, lazy, eager on alternating sorted
+input positions and reverse the order on the other positions. Fix an
+8 GiB process address-space limit and a 15-second end-to-end watchdog.
+Capture command, input and executable digests, commit, order, timing,
+process status and peak RSS per run.
+
+Use original-model replay for SAT. Request separately timed
+eager proof production and source-bound replay for UNSAT because the
+benchmark CLI exposes proof production only on the eager backend. Use
+`--prove-unsat --certify-end-to-end-unsat --end-to-end-deadline-ms 10000
+--end-to-end-process-timeout-ms 15000` for the separate proof run.
+Retain a verdict with missing evidence as an unchecked result. Count
+any mismatch, replay failure or contradiction with a checked verdict
+as a correctness stop, and retain the raw record. Score a decision at
+its observed solver time only when it is within budget. Use twice the
+budget for on-budget nondecisions in PAR-2 and report watchdog kills,
+allocation failures, evidence gaps and late results individually.
+Keep the command-level wall and memory cost of the evidence run
+outside the solve-only timing comparison.
+
+Keep the default route unless the candidate improves paired PAR-2 in
+both groups, loses no verified on-budget decision and adds no
+correctness or replay failure. A passing comparison supports a
+follow-up across more independent groups with trace and evidence
+validation. Assign zero human preference labels to this experiment.

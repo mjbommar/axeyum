@@ -1,0 +1,152 @@
+{
+  "corpus": "SMT-LIB 2024 non-incremental QF_BV",
+  "source_root": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_BV",
+  "revision": "a1ff71fb5b34b28d4711fd702e1eed8d128c9e89",
+  "tracked_corpus_unique_digests_checked": 1117,
+  "files": [
+    {
+      "path": "2018-Mann/arbiter_cex_w8d8q8n4b10.smt2",
+      "sha256": "eac2bbc1575d97295fa858c64d906ccfeca3061f599327f4093ee2e9652ff118",
+      "bytes": 1632998,
+      "family": "Mann"
+    },
+    {
+      "path": "2018-Mann/arbiter_data_integrity_n4q8w8d8b10.smt2",
+      "sha256": "cca8455d549e6260737ab204afc9be6ca0d0735b7a6204b9bd827e99910ae763",
+      "bytes": 1483555,
+      "family": "Mann"
+    },
+    {
+      "path": "2018-Mann/arbiter_data_integrity_n4q8w8d8b30.smt2",
+      "sha256": "e76f0c082bd1a602cbda28500fe0235f721e413b459b1af21fc950f3f6991d93",
+      "bytes": 4522575,
+      "family": "Mann"
+    },
+    {
+      "path": "2018-Mann/fifo_data_integrity_w8d8b10.smt2",
+      "sha256": "2ae1606d5cd9c3540f60ae7fcf82344069a5a3dd20163199605af10985134f40",
+      "bytes": 371364,
+      "family": "Mann"
+    },
+    {
+      "path": "2018-Mann/fifo_data_integrity_w8d8b30.smt2",
+      "sha256": "d1396d012afb7aaad5943e7e0dedcb0c9527fe9c06b8f85b92b64009b34d2f7e",
+      "bytes": 1126675,
+      "family": "Mann"
+    },
+    {
+      "path": "2019-Mann/digital-estimation-convergence-bmc-fwd.smt2",
+      "sha256": "b1c38a9343d9d760f434c17d2a133d4a1b7b31af4759440bdb96482790cfa797",
+      "bytes": 952877,
+      "family": "Mann"
+    },
+    {
+      "path": "2019-Mann/digital-estimation-convergence-fwd_prove_ind.smt2",
+      "sha256": "7513c3e4f6a287b1857c7c497a8520245bd45a06b16cfa2bc2ba4b6b8f867325",
+      "bytes": 265730,
+      "family": "Mann"
+    },
+    {
+      "path": "2019-Mann/ridecore-qf_bv-bug.smt2",
+      "sha256": "b3a1542cd492b273214ccb269547823e396dd1c84264b0af57ad9f6ca2418d8d",
+      "bytes": 2044326719,
+      "family": "Mann"
+    },
+    {
+      "path": "2019-Wolf-fmbench/2018E/VexRiscv-regch0-15-unrolled-nomem.smt2",
+      "sha256": "12a7cf9c95cc37f0694fbadde14fedd7ac2b87fdf6d2059b781a3c9013a51858",
+      "bytes": 1362731,
+      "family": "Wolf-fmbench"
+    },
+    {
+      "path": "2019-Wolf-fmbench/2018E/VexRiscv-regch0-20-unrolled-nomem.smt2",
+      "sha256": "fd8dd088d39d68624c81688dbbe14a153af1bc268219c9361ca9d98765f4d3fb",
+      "bytes": 1798576,
+      "family": "Wolf-fmbench"
+    },
+    {
+      "path": "2019-Wolf-fmbench/2018E/VexRiscv-regch0-30-unrolled-nomem.smt2",
+      "sha256": "1d90967150dfa24af4afec63326cfab725b3f1596c0a7f1ab8df6fba1e8234bb",
+      "bytes": 2670266,
+      "family": "Wolf-fmbench"
+    },
+    {
+      "path": "2019-Wolf-fmbench/2018E/picorv32-check-unrolled-nomem.smt2",
+      "sha256": "9fa207e8e301a57abe4bb10f84205adcc7578765889f3c9db3ae3c46df3f649d",
+      "bytes": 3094653,
+      "family": "Wolf-fmbench"
+    },
+    {
+      "path": "2019-Wolf-fmbench/2018E/picorv32-pcregs-unrolled-nomem.smt2",
+      "sha256": "9ca67c350879219b7aeedff154baac96672fc0f8776781b8da7d0399fc9a8cea",
+      "bytes": 2570917,
+      "family": "Wolf-fmbench"
+    },
+    {
+      "path": "2019-Wolf-fmbench/2018E/ponylink-slaveTXlen-sat-unrolled-nomem.smt2",
+      "sha256": "ac2632499dacb66ab2fc60fcb5c5a0564ea5da6665a5c206ce071f1d6861c742",
+      "bytes": 62247542,
+      "family": "Wolf-fmbench"
+    },
+    {
+      "path": "2019-Wolf-fmbench/2018E/ponylink-slaveTXlen-unsat-unrolled-nomem.smt2",
+      "sha256": "a3c68e1162428711f3375ff4363a7cd3f7e2083f408396b6188e015e416ba434",
+      "bytes": 62531511,
+      "family": "Wolf-fmbench"
+    },
+    {
+      "path": "2019-Wolf-fmbench/2018E/zipcpu-busdelay-unrolled-nomem.smt2",
+      "sha256": "089094d943d5fb9d7dd17e940847e82f5ef867a7f0609954d2c928865eec010f",
+      "bytes": 4917674,
+      "family": "Wolf-fmbench"
+    },
+    {
+      "path": "2019-Wolf-fmbench/2018E/zipcpu-pfcache-unrolled-nomem.smt2",
+      "sha256": "dacd6696971508615f47fb92542502ae76b53e314438da1885ec328dcca6f684",
+      "bytes": 10331359,
+      "family": "Wolf-fmbench"
+    },
+    {
+      "path": "2019-Wolf-fmbench/2018E/zipcpu-zipmmu-unrolled-nomem.smt2",
+      "sha256": "6d29da955febfee2ac8d54d6f13ffd966d09682b0fa8f5d668a1f840d31da6f3",
+      "bytes": 2280936,
+      "family": "Wolf-fmbench"
+    },
+    {
+      "path": "2019-Wolf-fmbench/2019A/picorv32_mutAX_QF_BV_NONINCR.smt2",
+      "sha256": "231dfa79ce308d007700263750f4e616e52f40755318389837781ee2fcd1401b",
+      "bytes": 4494800,
+      "family": "Wolf-fmbench"
+    },
+    {
+      "path": "2019-Wolf-fmbench/2019A/picorv32_mutAY_QF_BV_NONINCR.smt2",
+      "sha256": "d763dcdd1d1e31821a303ba96f54590f856aefd1bdf84e5acd1a4377f1caca6d",
+      "bytes": 3443824,
+      "family": "Wolf-fmbench"
+    },
+    {
+      "path": "2019-Wolf-fmbench/2019A/picorv32_mutBX_QF_BV_NONINCR.smt2",
+      "sha256": "40abc269aab7bf9969adf4f5ff59d7a2bc39432e23de5745a8a0d31f673411cc",
+      "bytes": 5213713,
+      "family": "Wolf-fmbench"
+    },
+    {
+      "path": "2019-Wolf-fmbench/2019A/picorv32_mutBY_QF_BV_NONINCR.smt2",
+      "sha256": "4ad76ea6fb907a97e2907a81872954c682a2ecc159507ced3f305455c775446c",
+      "bytes": 4023052,
+      "family": "Wolf-fmbench"
+    },
+    {
+      "path": "2019-Wolf-fmbench/2019A/picorv32_mutCX_QF_BV_NONINCR.smt2",
+      "sha256": "fcfac5cb18cf687fc8221ea3f1e02fb15b9d4f7fae946eb661529b4b9d35500e",
+      "bytes": 5211940,
+      "family": "Wolf-fmbench"
+    },
+    {
+      "path": "2019-Wolf-fmbench/2019A/picorv32_mutCY_QF_BV_NONINCR.smt2",
+      "sha256": "943a983c3178780588e57c096e872b7725be53884dfe7c52586d0a5d2fceccdc",
+      "bytes": 4021280,
+      "family": "Wolf-fmbench"
+    }
+  ]
+}
