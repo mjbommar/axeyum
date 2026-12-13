@@ -1,0 +1,162 @@
+{
+  "extension_sha256": "65c8ca3d38b06ea1beb6b6d83ca4b107bfdbd987a7a082f6178d587292353497",
+  "timeout_ms": 3000,
+  "cases": [
+    {
+      "source": "(set-logic QF_ALIA)\n(declare-const x Int) (declare-const a (Array Int Int))\n(assert (= x 0))\n(assert (= a ((as const (Array Int Int)) x)))\n(assert (let ((x 1)) (= (select a 0) 0)))\n(check-sat)\n",
+      "expected": "sat",
+      "observed": "unsat",
+      "sha256": "1612843b5e63ac33bbab97d6192ef8d02a32ee4912a49e3c1e19a8f61501793a",
+      "candidate": "sat"
+    },
+    {
+      "source": "(set-logic QF_ALIA)\n(declare-const x Int) (declare-const a (Array Int Int))\n(assert (= x 0))\n(assert (= a ((as const (Array Int Int)) x)))\n(assert (let ((x 1)) (= (select a 0) 1)))\n(check-sat)\n",
+      "expected": "unsat",
+      "observed": "sat",
+      "sha256": "7b38a2f823c561a743f7409731ffa3f0aef59b7ccbc3545bd0760cff256654b0",
+      "candidate": "unsat"
+    },
+    {
+      "source": "(set-logic QF_ALIA)\n(declare-const x Int) (declare-const a (Array Int Int))\n(assert (= x 0))\n(assert (= a ((as const (Array Int Int)) x)))\n(assert (let ((y 1)) (= (select a 0) 0)))\n(check-sat)\n",
+      "expected": "sat",
+      "observed": "sat",
+      "sha256": "b1cde2607703029f0474aabf2fe350044c5863a15db2fc9551a5417523caff3b",
+      "candidate": "sat"
+    },
+    {
+      "source": "(set-logic QF_ALIA)\n(declare-const x Int) (declare-const a (Array Int Int))\n(assert (= x 0))\n(assert (and (= a ((as const (Array Int Int)) x)) true))\n(assert (let ((x 1)) (= (select a 0) 0)))\n(check-sat)\n",
+      "expected": "sat",
+      "observed": "sat",
+      "sha256": "eedcffc3e0f3ac0ba3dc257cc9b98d926d6be42c3947098683cf8308a5624ea2",
+      "candidate": "sat"
+    },
+    {
+      "source": "(set-logic QF_ALIA)\n(declare-const x Int) (declare-const a (Array Int Int))\n(assert (= x 0))\n(assert (and (= a ((as const (Array Int Int)) x)) true))\n(assert (let ((x 1)) (= (select a 0) 1)))\n(check-sat)\n",
+      "expected": "unsat",
+      "observed": "unsat",
+      "sha256": "96f0bab275921ca995972270ca1acfe39e73234fee490def39a84c57420c4530",
+      "candidate": "unsat"
+    }
+  ],
+  "candidate_extension_sha256": "04e705011b678760bd3ab977049664ba8ad684b2dfa9db91efef42c967c97433",
+  "baseline_revision": "c60bd9ba235102b5db015cd2ee4a6bb4806593eb",
+  "candidate_revision": "ed0d3327614e0885a1533ec9bb4300e1631fe6bf",
+  "native_session_tests": 61,
+  "unchanged_corpus_responses": [
+    {
+      "path": "corpus/public-curated/non-incremental/QF_ABV/bitwuzla-regress-clean/solver__array__constarray.smt2",
+      "sha256": "763bcb08f2331fc19f6908706bd83002a7f69e3f1169878c74a1af799e4122f9",
+      "responses": [
+        {
+          "kind": "check-sat",
+          "status": "sat"
+        }
+      ]
+    },
+    {
+      "path": "corpus/public-curated/non-incremental/QF_ABV/bitwuzla-regress-clean/solver__array__issue135.smt2",
+      "sha256": "a827cf35a6f4ad28a439af42992bb223215e4f16c489c0e43b8cfdfd4a6481e2",
+      "responses": [
+        {
+          "kind": "check-sat",
+          "status": "sat"
+        }
+      ]
+    },
+    {
+      "path": "corpus/public-curated/non-incremental/QF_ABV/cvc5-regress-clean/cli__regress0__arrays__issue5925.smt2",
+      "sha256": "8d90226dc4fc3c2ace7215427a559c0a1011bd9aafa09b1a460b045651d5243e",
+      "responses": [
+        {
+          "kind": "check-sat",
+          "status": "unsat"
+        }
+      ]
+    },
+    {
+      "path": "corpus/public-curated/non-incremental/QF_ALIA/cvc5-regress-clean/cli__regress0__arrays__constarr.smt2",
+      "sha256": "3d7f0262b73b71784c54c4240a862c30d8de0861e945a55d6bb7ec1776749f2b",
+      "responses": [
+        {
+          "kind": "check-sat",
+          "status": "unsat"
+        }
+      ]
+    },
+    {
+      "path": "corpus/public-curated/non-incremental/QF_ALIA/cvc5-regress-clean/cli__regress0__arrays__constarr2.smt2",
+      "sha256": "6a41243f3e5fea7003417f38d8365446c5d91bee5e15041a0ace1173bdd1d551",
+      "responses": [
+        {
+          "kind": "check-sat",
+          "status": "unsat"
+        }
+      ]
+    },
+    {
+      "path": "corpus/public-curated/non-incremental/QF_ALIA/cvc5-regress-clean/cli__regress0__arrays__issue4414-2.smt2",
+      "sha256": "0baab5c66ff62098acbe49017972d1c6d8e80cb48d560171b57bc247f0981c54",
+      "responses": [
+        {
+          "kind": "unsupported",
+          "status": null
+        },
+        {
+          "kind": "unsupported",
+          "status": null
+        },
+        {
+          "kind": "check-sat",
+          "status": "sat"
+        }
+      ]
+    },
+    {
+      "path": "corpus/public-curated/non-incremental/QF_ALIA/cvc5-regress-clean/cli__regress1__constarr3.smt2",
+      "sha256": "378910abb53f639daecf7ecac31b7487f04071bda6650c514a3d9d39430a6797",
+      "responses": [
+        {
+          "kind": "check-sat",
+          "status": "unsat"
+        }
+      ]
+    },
+    {
+      "path": "corpus/regression/cvc5/qf_abv/cvc5__cli__regress0__arrays__issue5925.smt2",
+      "sha256": "8d90226dc4fc3c2ace7215427a559c0a1011bd9aafa09b1a460b045651d5243e",
+      "responses": [
+        {
+          "kind": "check-sat",
+          "status": "unsat"
+        }
+      ]
+    }
+  ],
+  "python_contract": {
+    "category_gaps": 21,
+    "changed_from_archive": 26,
+    "checked_prefixes": 107,
+    "checked_string_cores": 48,
+    "extension_sha256": "04e705011b678760bd3ab977049664ba8ad684b2dfa9db91efef42c967c97433",
+    "prototype_points": 106,
+    "training_approved": false
+  },
+  "wheel_sha256": "12a6441bdbbc0b8a831068a759c289da2b1d7c11cc291c5caa4a474f34085dbf",
+  "wasm_sha256": "65c990b48653f2f84a962ebbba88cd82f293ca174ef5e3f0925ef2f3fdd6fe82",
+  "wasm_runtime_node_checks": 32936,
+  "wasm_browser": {
+    "browser": "Chrome/148.0.7778.97",
+    "results": [
+      {
+        "suite": "runtime",
+        "status": "passed",
+        "checks": 32936
+      },
+      {
+        "suite": "playground",
+        "status": "passed",
+        "checks": 430
+      }
+    ]
+  }
+}

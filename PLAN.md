@@ -293,7 +293,7 @@ The over-cap UF pre-LIA unit control now checks route selection and the refutati
 
 Lazy UF refinement now checks its inherited deadline before abstraction, pre-seeding and refinement, and samples it during the congruence-pair scan. Unsupported arithmetic attempts recalculate the remaining budget before falling back. The expired-deadline control and strict library Clippy passed. Individual abstraction and replay calls can still overrun their surrounding checks.
 
-A constant-array alias rewrite reversed SAT and UNSAT when a let shadowed a free name in the substituted definition. The parser now keeps aliases mentioned beneath binders for typed array solving. All 61 native session tests pass, including both wrong-answer reproducers and a fresh-name control.
+A constant-array alias rewrite reversed SAT and UNSAT when a let shadowed a free name in the substituted definition. The parser now keeps aliases mentioned beneath binders for typed array solving. All 61 native session tests pass, including both wrong-answer reproducers and a fresh-name control. Both verdicts also correct in the rebuilt Python wheel. Eight tracked constant-array inputs retain their response categories. Node and Chromium each pass 32,936 runtime checks and the local playground passes 430.
 
 Full sessions acknowledge typed assertions and newly registered term declarations while print-success is enabled. Array lowering preserves acknowledgement positions for eliminated commands. All 60 native session tests pass, and the release Python wheel reports 21 remaining contract gaps. The identical Wasm binary passes 32,935 checks in Node and Chromium and 430 local playground checks.
 

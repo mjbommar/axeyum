@@ -1655,3 +1655,12 @@ retains aliases mentioned inside a binder for the typed route. All
 61 native session tests pass, including both previously reversed
 verdicts and the fresh-name control. The guard is conservative and can
 also send capture-free uses through the typed route.
+
+The [paired runtime receipt](../../../bench-results/solver-review-c/joint/small-array-source-replay/constant-array-binder-runtime.json)
+records both wrong verdicts and their corrections, the fresh-name
+control and two controls that bypass substitution. The two wheels
+return the same response categories on all eight tracked SMT-LIB
+files containing literal constant-array syntax. The Python contract
+still has 21 gaps across 107 prefixes, and 48 string-core controls
+pass. Node and Chromium each pass 32,936 checks and the playground
+passes 430.
