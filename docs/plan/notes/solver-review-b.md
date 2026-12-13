@@ -951,3 +951,15 @@ Full-session and verdict-only execution agree. Each isolated
 active query verifies on retained and fresh replay, and all eight
 cross-verdict swaps fail. This tests check identity in the diagnostic
 and keeps proof API refusal rules and training eligibility separate.
+
+### Deadline during the S-expression read
+
+The reader polls a supplied deadline at 4,096-byte intervals, including
+inside long atoms, quoted symbols, strings and comments. Untimed
+callers use the same lexer with a no-op poll. All 432 SMT-LIB unit
+and integration tests and one doctest passed. The [Ridecore repeat](../../../bench-results/solver-review-20261212/b/ingest-reader-deadline/observations.json)
+read all 2,044,326,719 bytes, returned a structured S-expression
+deadline error and exited normally under the same 8 GiB limit. The
+three-second parser deadline returned after 4.43 s, including
+unwinding, with 8,252,164 KiB peak RSS. Deadline spill and memory
+remain open, as do entry points that pass no ingest deadline.
