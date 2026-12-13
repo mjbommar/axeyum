@@ -14,7 +14,7 @@ The homogeneous Bool and small BV set fragment now uses exactly the source domai
 
 Set operations now require their packed operand width before lowering membership, relations and popcounts. The 26-test verdict suite covers malformed raw words of different widths. Same-width source values and mixed element sorts still need source typing.
 
-Known direct source operands are now checked before set packing, including scoped declarations and simple sort aliases. Mixed set equality and wrong member sorts are rejected. The check now follows simultaneous let bindings and explicit quantified binders. General compound results and pattern bindings still need source elaboration.
+Known direct source operands are now checked before set packing, including scoped declarations and simple sort aliases. Mixed set equality and wrong member sorts are rejected. The check now follows simultaneous let bindings and explicit quantified binders. Simple compound set results now carry their element sorts through constructors, conditionals, annotations and lets. Function applications, arrays and pattern bindings still need source elaboration.
 
 The packed parser now honors the cvc5 sequence length spelling on declared sequences. The original update-equality case reaches the solver and returns unknown. Both satisfiable controls decide, and the same-width bit-vector control is rejected.
 

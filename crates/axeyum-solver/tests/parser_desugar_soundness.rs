@@ -378,6 +378,33 @@ fn source_set_sort_check_respects_simultaneous_let_and_shadowing() {
     );
 }
 
+#[test]
+fn compound_set_operands_preserve_source_element_sorts() {
+    let declarations = "(declare-const ints (Set Int)) (declare-const flags (Set Bool))";
+    for assertion in [
+        "(= (set.union flags flags) ints)",
+        "(= (ite true flags flags) ints)",
+        "(= (ite true flags ints) flags)",
+        "(set.subset (set.singleton true) ints)",
+        "(= (let ((s flags)) s) ints)",
+        "(let ((s (set.union flags flags))) (= s ints))",
+        "(= (! flags :named f) ints)",
+    ] {
+        assert!(
+            parse_script(&format!("{declarations} (assert {assertion})")).is_err(),
+            "unexpectedly accepted {assertion}"
+        );
+    }
+    assert_sat(
+        "nested Boolean set expressions",
+        &format!(
+            "{declarations}
+            (assert (let ((s (set.union flags (set.singleton true))))
+                      (set.member true (ite true s flags))))"
+        ),
+    );
+}
+
 /// Threshold control below the old cliff: FOUR free sets fit in `2^(0+2) = 4`
 /// values, so this was `sat` even before the fix. It pins that the five-set
 /// test above is about the WIDTH — a change that broke set distinctness

@@ -1539,3 +1539,13 @@ the shadowed name in the body. General compound result inference and
 pattern bindings remain open.
 All 28 full-feature verdict tests, 449 SMT-LIB tests, one doctest
 and strict parser Clippy passed.
+
+The source validator now summarizes compound terms after visiting
+their operands. It carries known element sorts through union,
+intersection, difference, singleton literals, conditionals,
+annotations and let results. It records a let body's sort before
+restoring the outer scope. Bare numeric singleton literals retain
+contextual typing for Real sets. General function applications,
+array selections and pattern matches still need source elaboration.
+All 29 full-feature verdict tests, 449 SMT-LIB tests, one doctest
+and strict parser Clippy passed.

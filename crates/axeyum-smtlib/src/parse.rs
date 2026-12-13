@@ -6780,6 +6780,7 @@ fn validate_explicit_set_sorts(exprs: &[SExpr], deadline: Option<Instant>) -> Re
 
 enum SetSortEvent<'a> {
     Term(&'a SExpr),
+    Finish(&'a SExpr),
     Bind {
         bindings: &'a [SExpr],
         declared: bool,
@@ -6793,9 +6794,10 @@ fn validate_set_assertion_sorts(
     aliases: &Definitions<ExplicitSetSort>,
     deadline: Option<Instant>,
 ) -> Result<(), SmtError> {
-    use SetSortEvent::{Bind, Pop, Term};
+    use SetSortEvent::{Bind, Finish, Pop, Term};
     let mut stack = vec![Term(term)];
     let mut locals: Definitions<Option<ExplicitSetSort>> = Definitions::default();
+    let mut compound_sorts = HashMap::new();
     let mut visited = 0usize;
     while let Some(event) = stack.pop() {
         visited += 1;
@@ -6806,9 +6808,21 @@ fn validate_set_assertion_sorts(
             if let Some(sort) = arg.atom().and_then(|name| locals.get(name)) {
                 return *sort;
             }
-            explicit_set_operand(arg, symbols, aliases)
+            compound_sorts
+                .get(&std::ptr::from_ref(arg))
+                .copied()
+                .or_else(|| explicit_set_operand(arg, symbols, aliases))
         };
         match event {
+            Finish(node) => {
+                let Some((head, args)) = node.list().and_then(<[_]>::split_first) else {
+                    continue;
+                };
+                let sort = validate_set_operator_sorts(head.atom(), args, known)?;
+                if let Some(sort) = sort {
+                    compound_sorts.insert(std::ptr::from_ref(node), sort);
+                }
+            }
             Pop => locals.apply(&ScopeEffect::Pop(1)),
             Bind { bindings, declared } => {
                 // Resolve all RHS sorts in the enclosing scope before adding
@@ -6844,7 +6858,7 @@ fn validate_set_assertion_sorts(
                             continue;
                         };
                         let declared = binder != "let";
-                        stack.extend([Pop, Term(body), Bind { bindings, declared }]);
+                        stack.extend([Pop, Finish(node), Term(body), Bind { bindings, declared }]);
                         if !declared {
                             stack.extend(bindings.iter().rev().filter_map(|binding| {
                                 let [_, value] = binding.list()? else {
@@ -6855,8 +6869,8 @@ fn validate_set_assertion_sorts(
                         }
                     }
                     (Some("let" | "forall" | "exists" | "lambda" | "match"), _) => {}
-                    (head, _) => {
-                        validate_set_operator_sorts(head, args, known)?;
+                    _ => {
+                        stack.push(Finish(node));
                         stack.extend(args.iter().rev().map(Term));
                     }
                 }
@@ -6870,9 +6884,23 @@ fn validate_set_operator_sorts<'a>(
     head: Option<&str>,
     args: &'a [SExpr],
     known: impl Fn(&'a SExpr) -> Option<ExplicitSetSort>,
-) -> Result<(), SmtError> {
+) -> Result<Option<ExplicitSetSort>, SmtError> {
     use ExplicitSetSort::{Scalar, Set};
-    match (head, args) {
+    let result = match (head, args) {
+        (Some("let"), [_, body]) | (Some("!"), [body, ..]) => known(body),
+        (Some("forall" | "exists"), _) => Some(Scalar(SetElementSort::Bool)),
+        (Some("set.singleton"), [element]) => match known(element) {
+            // An unadorned numeral can be contextual in a Real set.
+            Some(Scalar(SetElementSort::Int))
+                if element
+                    .atom()
+                    .is_some_and(|atom| atom.bytes().all(|byte| byte.is_ascii_digit())) =>
+            {
+                None
+            }
+            Some(Scalar(sort)) => Some(Set(sort)),
+            _ => None,
+        },
         (Some("set.member"), [element, set]) => {
             let set_sort = known(set);
             if matches!(set_sort, Some(Scalar(_))) {
@@ -6888,18 +6916,24 @@ fn validate_set_operator_sorts<'a>(
                     "set.member element has source sort {element:?}, expected {expected:?}"
                 )));
             }
+            Some(Scalar(SetElementSort::Bool))
         }
         (
             Some(
-                op @ ("=" | "distinct" | "set.union" | "set.inter" | "set.minus" | "set.subset"
-                | "set.card"),
+                op @ ("=" | "distinct" | "ite" | "set.union" | "set.inter" | "set.minus"
+                | "set.subset" | "set.card"),
             ),
             _,
         ) => {
             let requires_sets = op.starts_with("set.");
             let mut set_sort = None;
             let mut has_scalar = false;
-            for sort in args.iter().filter_map(known) {
+            let operands = if op == "ite" {
+                args.get(1..).unwrap_or_default()
+            } else {
+                args
+            };
+            for sort in operands.iter().filter_map(known) {
                 match sort {
                     Set(element)
                         if !has_scalar && set_sort.is_none_or(|previous| previous == element) =>
@@ -6916,10 +6950,15 @@ fn validate_set_operator_sorts<'a>(
                     }
                 }
             }
+            match op {
+                "=" | "distinct" | "set.subset" => Some(Scalar(SetElementSort::Bool)),
+                "set.card" => Some(Scalar(SetElementSort::Int)),
+                _ => set_sort.map(Set),
+            }
         }
-        _ => {}
-    }
-    Ok(())
+        _ => None,
+    };
+    Ok(result)
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
