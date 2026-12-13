@@ -1,0 +1,63 @@
+{
+  "passed": false,
+  "pairs": 50,
+  "mean_par2_seconds": {
+    "baseline": 11.30364705254,
+    "diagnostic": 11.58227271492
+  },
+  "lost_in_budget_decisions": [
+    45
+  ],
+  "changed_verdicts_requiring_source_check": [
+    45
+  ],
+  "opposing_in_budget_decisions": [],
+  "source_status_conflicts": [],
+  "required_route": "fd:source-string",
+  "missing_route_coverage": [
+    [
+      27,
+      "baseline"
+    ],
+    [
+      28,
+      "baseline"
+    ],
+    [
+      29,
+      "baseline"
+    ],
+    [
+      30,
+      "baseline"
+    ],
+    [
+      31,
+      "baseline"
+    ],
+    [
+      32,
+      "baseline"
+    ],
+    [
+      33,
+      "baseline"
+    ],
+    [
+      34,
+      "baseline"
+    ],
+    [
+      35,
+      "baseline"
+    ],
+    [
+      38,
+      "baseline"
+    ],
+    [
+      40,
+      "baseline"
+    ]
+  ]
+}
