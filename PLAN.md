@@ -271,7 +271,7 @@ unblocked item. Tracks may run in parallel, one lane per item.
 
 The combined A/B/C checkpoint `b9afe7998` passed the configured pre-push gate and was confirmed on remote `main` and all three lane refs. That gate includes the host workspace lint, corpus and solver unit sweeps, focused dispatch and incremental controls, and evidence and parser suites. The module graph ratchet and the full review checklist remain open. The exact release replay repeat and the post-checkpoint lazy UF deadline follow-up are in progress.
 
-The cold integer LP probe now carries the online theory deadline into its collector and simplex. Four relaxation controls and 31 online LIA tests pass. Paired release and Wasm checks are running.
+The cold integer LP probe now carries the online theory deadline into its collector and simplex. Four relaxation controls and 31 online LIA tests pass. All 16 paired deadline outcomes remain unknown. The largest arith_prp excess is 14.14 ms before and 11.52 ms after. Node and Chromium each pass 32,937 Wasm checks.
 
 The cold LIA equality fallback reuses cached strict branches in its owned arena. Both directions still require independent LP refutation before equality propagation. All 31 online LIA and 11 counter tests pass. The 11-input release regression slice preserves verdicts and replays all six SAT models. The largest observed arith_prp excess falls from 15.52 to 11.66 ms. Node and Chromium each pass 32,937 checks. The cold LP collector and simplex still need the inherited deadline.
 

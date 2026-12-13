@@ -789,3 +789,10 @@ Both the ordinary and opaque-application relaxation decline on an
 expired deadline. The untimed control still refutes the same
 contradictory bounds. All four LP relaxation tests, 31 online LIA
 tests and full-feature solver library Clippy pass.
+
+The [paired release receipt](../../../bench-results/solver-review-c/joint/small-array-source-replay/lia-cold-lp-deadline-repeat.json)
+records 16 unknown outcomes over four inputs. The largest arith_prp caller-wall
+excess was 14.14 ms before and 11.52 ms after.
+The 11-input LIA regression slice preserves all categories and all six
+SAT models replay. Node and Chromium each pass 32,937 runtime checks,
+and the playground passes 430.
