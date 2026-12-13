@@ -1206,3 +1206,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [8486](adr-8486-replay-affine-differences-of-induction-products.md) | Replay affine differences of induction products | proposed |
 | [8487](adr-8487-retain-oversized-arithmetic-probe-outcomes.md) | Retain oversized arithmetic probe outcomes | proposed |
 | [8488](adr-8488-reuse-the-admitted-arithmetic-skeleton.md) | Reuse the admitted arithmetic skeleton | proposed |
+| [8489](adr-8489-dont-retain-the-arithmetic-skeleton-during-online-search.md) | Release the admission skeleton before online search | proposed |

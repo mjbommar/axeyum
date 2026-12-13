@@ -4354,13 +4354,14 @@ fn check_auto_with_recorder(
         with_recorder(rec, |t| t.record_result("array-unsat-refuter", &result));
         return Ok(result);
     }
-    if features.has_int
-        && !has_quantifier
-        && !contains_smtlib_unspecified_arith(arena, assertions)
-        && let Some(result) = decide_bounded_int_box_by_evaluation(arena, assertions)
-    {
-        with_recorder(rec, |t| t.record_result("int-box-eval", &result));
-        return Ok(result);
+    if features.has_int && !has_quantifier {
+        let _phase = crate::phase_breadcrumb::enter("int-box:early-probe");
+        if !contains_smtlib_unspecified_arith(arena, assertions)
+            && let Some(result) = decide_bounded_int_box_by_evaluation(arena, assertions)
+        {
+            with_recorder(rec, |t| t.record_result("int-box-eval", &result));
+            return Ok(result);
+        }
     }
 
     // A finite-domain fallback placed only *after* nonlinear dispatch is
@@ -5523,6 +5524,7 @@ fn dispatch_int_linear_refuters(
     dispatch_deadline: Option<Instant>,
     rec: &mut Recorder<'_>,
 ) -> Result<Option<CheckResult>, SolverError> {
+    let _phase = crate::phase_breadcrumb::enter("int-linear:dispatch");
     // `bv2nat(b)` finite-range refutation (G2): abstract each distinct `bv2nat(b)`
     // to a fresh range-bounded `Int` var and try the exact refuters; an `unsat` of
     // the relaxation transfers soundly. Only ever turns `unknown` into `unsat`.
@@ -5537,8 +5539,11 @@ fn dispatch_int_linear_refuters(
     // `div`/`mod`-by-constant and `abs` are first eliminated into exact linear
     // constraints (equisatisfiable), so the *complete* simplex/DPLL path decides
     // them for both `sat` and `unsat` — not just the sat-only bit-blaster.
-    let elim = axeyum_rewrite::eliminate_int_divmod(arena, assertions)
-        .map_err(|e| SolverError::Backend(e.to_string()))?;
+    let elim = {
+        let _phase = crate::phase_breadcrumb::enter("int-linear:divmod");
+        axeyum_rewrite::eliminate_int_divmod(arena, assertions)
+            .map_err(|e| SolverError::Backend(e.to_string()))?
+    };
     // ADR-1730. Above `MAX_CONGRUENCE_GROUPS` the zero-divisor Ackermann lemmas are
     // NOT emitted, and the mode used to be invisible here. It is a relaxation, so
     // `unsat` transfers at every group count — but this route does not only refute:
@@ -5558,7 +5563,11 @@ fn dispatch_int_linear_refuters(
     // Diophantine system refutation: integer (fraction-free) row reduction of the
     // *system* of top-level integer equalities — a sound refutation that decides
     // even *unbounded* systems the simplex/B&B cannot terminate on.
-    if crate::lia_gcd::prove_lia_unsat_by_diophantine(arena, &lin) {
+    let diophantine_refuted = {
+        let _phase = crate::phase_breadcrumb::enter("int-linear:diophantine");
+        crate::lia_gcd::prove_lia_unsat_by_diophantine(arena, &lin)
+    };
+    if diophantine_refuted {
         with_recorder(rec, |t| t.record_decided("lia-diophantine", Verdict::Unsat));
         return Ok(Some(CheckResult::Unsat));
     }
@@ -10258,7 +10267,11 @@ fn decide_bounded_int_box_by_evaluation(
     arena: &TermArena,
     assertions: &[TermId],
 ) -> Option<CheckResult> {
-    match prove_int_box(arena, assertions) {
+    let proven = {
+        let _phase = crate::phase_breadcrumb::enter("int-box:prove-bounds");
+        prove_int_box(arena, assertions)
+    };
+    match proven {
         // The early-dispatch probe uses the FAST cap: larger boxes fall
         // through to the exact blast route, which decides them 20-30× faster
         // (the full-budget enumeration only runs after the blast declines).

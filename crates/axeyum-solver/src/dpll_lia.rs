@@ -698,16 +698,15 @@ pub fn check_with_arith_dpll(
     // BEFORE the online probe below spends its share of the caller's
     // reserve. See [`arith_dpll_admission_preflight`] for the measured
     // defect this closes.
-    let mut solver = IncrementalArithDpll::new_within(arena, assertions, deadline)?;
+    let admission = arith_dpll_admission_preflight(arena, assertions, deadline)?;
     let remaining = config_with_deadline(config, deadline);
-    if solver.ctx.timed_out || remaining.timeout == Some(Duration::ZERO) {
+    if remaining.timeout == Some(Duration::ZERO) {
         return Ok(CheckResult::Unknown(UnknownReason {
             kind: UnknownKind::Timeout,
             detail: "linear-arithmetic admission exhausted the caller's deadline".to_owned(),
         }));
     }
-    if let Some(mut reason) = arith_dpll_admission_preflight(&solver) {
-        drop(solver);
+    if let Some(mut reason) = admission {
         // Keep the admission refusal and the outcome of any subsequent probe.
         match oversized_admission_probe(arena, assertions, config, deadline)? {
             Some(CheckResult::Unknown(probe)) => {
@@ -740,9 +739,7 @@ pub fn check_with_arith_dpll(
             detail,
         }));
     }
-    // The online probe only borrows the arena. The admitted skeleton and its
-    // term bindings can pass directly to the fallback.
-    solver.solve(arena, assertions, &fallback)
+    Ok(run_arith_dpll(arena, assertions, &fallback)?.result)
 }
 
 /// The share of the caller's wall clock the online CDCL(T) probe gets before the
@@ -1676,11 +1673,19 @@ fn pre_sat_skeleton_boundary_reason(
 /// constant compares against, and building it is the "t=0" moment the
 /// existing "declining before the first SAT round" message already assumes —
 /// it is cheap relative to the online probe's multi-second search, not free.
-/// The caller builds the abstraction once for this check and the fallback.
-/// Admission, the probe and fallback share the caller deadline.
+/// The preflight builds the abstraction to compute those counts. Admission,
+/// the online probe and legacy search draw from the same caller deadline.
 /// A timed-out preflight leaves the boundary unknown. The caller then
 /// reports a timeout before starting the next phase.
-fn arith_dpll_admission_preflight(solver: &IncrementalArithDpll) -> Option<UnknownReason> {
+fn arith_dpll_admission_preflight(
+    arena: &mut TermArena,
+    assertions: &[TermId],
+    deadline: Option<Instant>,
+) -> Result<Option<UnknownReason>, SolverError> {
+    let solver = IncrementalArithDpll::new_within(arena, assertions, deadline)?;
+    if solver.ctx.timed_out {
+        return Ok(None);
+    }
     if exceeds_pre_sat_skeleton_boundary(solver.ctx.atoms.len(), solver.prop_solver.next_var) {
         // ADR-2035 ordered probe. This site's rescue is unconditional and
         // SHIPPED, so the line is emitted here rather than through
@@ -1694,16 +1699,16 @@ fn arith_dpll_admission_preflight(solver: &IncrementalArithDpll) -> Option<Unkno
                 solver.prop_solver.next_var,
             );
         }
-        return Some(pre_sat_skeleton_boundary_reason(
+        return Ok(Some(pre_sat_skeleton_boundary_reason(
             solver.ctx.atoms.len(),
             solver.prop_solver.next_var,
             solver.initial_clauses.len(),
             solver.blocking.len(),
             "declining before the online CDCL(T) probe (dispatch-overrun fix: admission \
              evaluated before the reserve was spent)",
-        ));
+        )));
     }
-    None
+    Ok(None)
 }
 
 /// S2-followup (`docs/plan/archive/lanes/s2-followup-lia-probe.md`): an oversized
@@ -6042,25 +6047,6 @@ mod tests {
             "fixture must be one the rescue DECIDES, or the polarity test cannot \
              fail; got {decided:?}"
         );
-    }
-
-    #[test]
-    fn arithmetic_fallback_uses_the_admitted_skeleton() {
-        let mut arena = TermArena::new();
-        let x = arena.real_var("reuse_x").unwrap();
-        let zero = arena.real_const(axeyum_ir::Rational::integer(0));
-        let one = arena.real_const(axeyum_ir::Rational::integer(1));
-        let upper = arena.real_le(x, zero).unwrap();
-        let lower = arena.real_le(one, x).unwrap();
-
-        let breadcrumb = crate::phase_breadcrumb::PhaseBreadcrumb::new();
-        let _guard = crate::phase_breadcrumb::install(&breadcrumb);
-        let result =
-            check_with_arith_dpll(&mut arena, &[upper, lower], &SolverConfig::default()).unwrap();
-        assert!(matches!(result, CheckResult::Unsat));
-        let phases = breadcrumb.snapshot().enters;
-        assert!(phases.contains(&("dpll-lia:solve", 1)));
-        assert!(phases.contains(&("dpll-lia:new", 1)));
     }
 
     #[test]

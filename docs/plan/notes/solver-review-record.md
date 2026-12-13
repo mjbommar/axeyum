@@ -4026,3 +4026,23 @@ changed queries were rejected. The evidence kinds, trust records
 and Alethe availability match the Gauss checkpoint, including 19
 returned exports and 91 absent ones. The strict same-revision
 feedback join remains tied to the solve binary's actual revision.
+
+The [shipped-limit comparison](../../../bench-results/solver-review-c/joint/small-array-source-replay/arith-reuse-qf-lia-historical-pairs.jsonl.gz)
+covers all 27 inputs on the existing historical QF_LIA loss list.
+Both revisions reached the 30-second worker watchdog before
+emitting any trial on RC-09, RC-11 and RC-15. All 96 corresponding
+verdict slots agree on the other 24 pairs, including 12 SAT and
+84 unknown trials per arm. Peak RSS rises in 20 complete pairs,
+with a median increase of 8.7% and a range of −2.2% to +23.9%.
+The median process-time change is +0.02 seconds across those
+pairs. The first collector stopped after misreading an abnormal
+GNU time record; the resumed run preserved the seven completed
+pairs and reran the remaining 20 with explicit watchdog records.
+
+[ADR-8489](../../research/09-decisions/adr-8489-dont-retain-the-arithmetic-skeleton-during-online-search.md)
+restores the earlier admission-state lifetime based on the
+observed memory cost and lack of a demonstrated latency gain.
+The [watchdog phase traces](../../../bench-results/solver-review-c/joint/small-array-source-replay/arith-qf-lia-watchdog-phases.jsonl.gz)
+locate RC-09 and RC-11 inside integer-box bound proving and
+RC-15 inside Diophantine elimination. These are partial snapshots.
+They identify phases to make deadline-aware.
