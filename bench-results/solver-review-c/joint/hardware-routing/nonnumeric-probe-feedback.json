@@ -1,0 +1,98 @@
+{
+  "counts": {
+    "always_replayed_sat": 64,
+    "always_source_word_replayed_sat": 7,
+    "duplicate_input": 1,
+    "nested_decisions": 1,
+    "stable_single_route_replay": 62
+  },
+  "distinct_inputs": 220,
+  "exceptions": [
+    {
+      "classes": [
+        "sat-flat-passed"
+      ],
+      "final_routes": [
+        "qf-bv"
+      ],
+      "flags": [
+        "duplicate_input"
+      ],
+      "paths": [
+        "corpus/regression/cvc5/qf_s/cvc5__cli__regress0__strings__escchar.smt2",
+        "corpus/regression/cvc5/qf_s/cvc5__cli__regress0__strings__escchar_25.smt2"
+      ],
+      "sha256": "08ab2a3b94ee300c66804b40cb9f572f1009acd38c25b336ed8c79ea965c070d",
+      "unknown_kinds": [],
+      "verdicts_by_run": [
+        [
+          "sat"
+        ],
+        [
+          "sat"
+        ]
+      ]
+    },
+    {
+      "classes": [
+        "sat-flat-passed"
+      ],
+      "final_routes": [
+        "q:skolem-qf"
+      ],
+      "flags": [
+        "nested_decisions"
+      ],
+      "paths": [
+        "corpus/regression/uflia_induction/unguarded_int_nonneg.smt2"
+      ],
+      "sha256": "2e07e7fb6fe1c2d5cf14d2530ce5123ce9d5f0dd37cd2f58ed7b91198945ac2b",
+      "unknown_kinds": [],
+      "verdicts_by_run": [
+        [
+          "sat"
+        ],
+        [
+          "sat"
+        ]
+      ]
+    }
+  ],
+  "human_preferences": 0,
+  "inputs": [
+    {
+      "archive": "regression-pairs.jsonl.gz",
+      "archive_sha256": "a0512f7437b352e8a8b6178f500bd618e8a1d76cf106cd5ff899b38f49998b3f",
+      "binary_sha256": "2d10e8b503f13a5055473f56ba0538ca8a54447c7027c90e97ae6f72922dca0b",
+      "categories": {
+        "error": 31,
+        "sat-flat-passed": 65,
+        "sat-source-word-passed": 7,
+        "unknown": 17,
+        "unsat-unchecked": 101
+      },
+      "paths": 221,
+      "revision": "c4fcb71a9f7dddecd3296c2f64e65a2afdf35a05",
+      "source_words": true,
+      "worker_policy": "axeyum-environment-cleared-v1"
+    },
+    {
+      "archive": "nonnumeric-probe-regression.jsonl.gz",
+      "archive_sha256": "8fa2fb48041c41a6c60e391614ca722305b2a113f03040478c34a5cb0472bcf4",
+      "binary_sha256": "ed6dfc5bf0562581079e4fcf983dceec4bf589ca84e44106a18466b18b4a620e",
+      "categories": {
+        "error": 31,
+        "sat-flat-passed": 65,
+        "sat-source-word-passed": 7,
+        "unknown": 17,
+        "unsat-unchecked": 101
+      },
+      "paths": 221,
+      "revision": "bd3a42c2627085d133168d9a1e0cde037fd85c2d",
+      "source_words": true,
+      "worker_policy": "axeyum-environment-cleared-v1"
+    }
+  ],
+  "purpose": "inspected regression diagnostics",
+  "training_approved": false
+}

@@ -611,3 +611,18 @@ LIA preflight invokes the same scanner and does not isolate these
 allocations. The evidence producer uses a scratch arena. This
 control establishes that the declined path mutates the arena.
 Its wall-time and memory impact on actual LIA workloads is open.
+
+The [221-input parity sweep](../../../bench-results/solver-review-c/joint/hardware-routing/nonnumeric-probe-regression.jsonl.gz)
+at `bd3a42c26` matched every baseline path, source digest, solve
+category and individual trial's verdict and replay disposition.
+It retained 65 flat SAT replays, seven source-word SAT replays,
+101 UNSAT decisions in the solve-only diagnostic, 31 errors and
+17 unknowns. The [feedback comparison](../../../bench-results/solver-review-c/joint/hardware-routing/nonnumeric-probe-feedback.json)
+found no contradiction or replay failure.
+
+The candidate still labels `dl-online` the longest recorded segment
+in 158 traced QF_BV decisions, versus 159 at baseline. The direct
+counter separately demonstrates that the route is skipped when the
+lifted query contains no numeric terms. The segment includes preceding
+dispatch work, so its duration cannot establish the probe's own cost
+or an end-to-end speedup.
