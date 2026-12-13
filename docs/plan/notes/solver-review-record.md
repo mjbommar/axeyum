@@ -2148,3 +2148,29 @@ reconstruction stress test. The positive-universal instance set and
 conjunctive source-instance Lean checks remain open. There are no human
 preference judgments in these records. See the
 [exact export hashes, checks and controls](../../../bench-results/solver-review-c/joint/quantified-lean-export-layout.json.gz).
+
+### External Lean memory comparison and representative assurance
+
+At `01943d3f4`, pinned Lean accepted all 78 representative modules with
+zero budget skips. A separate content inventory over those families
+classified 38 representatives as theory reconstructions and 40 as
+structural attestations. Across all 173 inventoried modules the split
+was 102 theory and 71 structural. The external acceptance result covers
+the representative slice of 78. Keep the content class when evaluating
+these results as proof coverage or feedback.
+
+The two remaining large corpus exports were checked as diagnostic
+whitespace variants with a one-million-heartbeat budget and one
+pinned worker each. Both ran out of memory with 12 GiB of address
+space and an 8 GiB Lean memory setting. With 20 GiB of address space
+and a 12 GiB Lean setting, psyco-107-bv passed in 109.95 s at
+6,849,252 KiB peak RSS. Lean reported 30 dependencies, comprising
+27 abstract proposition symbols, two source hypotheses and one
+excluded-middle axiom for a proposition. Its original export
+remains externally unverified. The larger conjunctive module
+cond-var-elim-binary hit the 190-second process deadline at
+11,884,772 KiB peak RSS and remains externally unverified.
+The memory and wall profiles were changed together in this follow-up,
+so they do not isolate a single cause for psyco's earlier failure.
+See the
+[representative coverage, dependency report and resource logs](../../../bench-results/solver-review-c/joint/quantified-lean-memory-audit.json.gz).
