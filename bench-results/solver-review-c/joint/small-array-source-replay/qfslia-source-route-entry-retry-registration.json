@@ -1,0 +1,18 @@
+{
+  "base_revision": "17a9d264d7950291f1efe975fb1f573433ca0f7c",
+  "candidate_patch_sha256": "5d6965925bf7d751ffb0374121c8531d8ab3944f1507c91bba1872ab55154dc0",
+  "source_registration": "qfslia-source-route-evaluation.json",
+  "source_registration_sha256": "aea9baa2243622c61c63394ccc8c2660f415682e19ab3096e4ef08055631ee9c",
+  "expected_pairs": 50,
+  "solver_timeout_ms": 24000,
+  "watchdog_seconds": 29,
+  "cpu_pin": 22,
+  "required_trace": "fd:source-string-entry",
+  "accept_partial_trace": true,
+  "acceptance": {
+    "opposing_verdicts": 0,
+    "lost_in_budget_decisions": 0,
+    "require_source_check_for_changed_decisions": true,
+    "require_strict_par2_improvement": true
+  }
+}
