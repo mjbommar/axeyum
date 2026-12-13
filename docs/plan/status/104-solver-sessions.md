@@ -6,6 +6,8 @@
 
 The packed finite-set parser now declines coupled cardinality arithmetic before allocating slots. The 447 SMT-LIB tests and doctest pass. The finite-domain defect also affects pointwise constraints. Five pairwise distinct Boolean sets falsely return SAT with flat replay. Source sort checks, finite-domain realization, and exact arithmetic over cardinalities remain open.
 
+Finite-set discovery now indexes canonical literals in first-appearance order, caps the table during discovery, and detects cardinality in the same walk. Declaration and witness sizing scans poll the ingest deadline. The recursive rewrite and source-domain correctness gaps remain open.
+
 The packed parser now honors the cvc5 sequence length spelling on declared sequences. The original update-equality case reaches the solver and returns unknown. Both satisfiable controls decide, and the same-width bit-vector control is rejected.
 
 The original integer sequence update contradiction now decides from the asserted length and distinct singleton writes. The rule declines scoped or non-conjunctive premises.

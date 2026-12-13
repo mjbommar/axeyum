@@ -6542,10 +6542,8 @@ fn const_array_value(e: &SExpr) -> Option<&SExpr> {
 /// finite projection) or otherwise fall outside the sound `BitVec` subset; any
 /// occurrence makes [`desugar_sets`] decline the whole script.
 ///
-/// `set.card` is **not** here: it is soundly modeled as a popcount over a
-/// *slack universe* large enough to realize any model the formula's cardinality
-/// constants demand (see [`set_card_universe_width`] and the module note,
-/// "Cardinality over a slack universe").
+/// Direct comparisons of `set.card` with a literal use the separate sizing
+/// check in [`set_card_universe_width`].
 const UNSUPPORTED_SET_OPS: &[&str] = &[
     "set.complement",
     "set.universe",
@@ -6587,9 +6585,9 @@ fn desugar_sets(exprs: &mut [SExpr], deadline: Option<Instant>) -> Result<(), Sm
     }
     // Collect the distinct (literal) element terms, in first-appearance order, and
     // validate the sound-subset conditions.
-    let mut element_keys: Vec<String> = Vec::new();
-    scan_set_ops(exprs, &mut element_keys, deadline)?;
-    let d = u32::try_from(element_keys.len()).unwrap_or(u32::MAX);
+    let mut bit_index = HashMap::new();
+    let has_cardinality = scan_set_ops(exprs, &mut bit_index, deadline)?;
+    let d = u32::try_from(bit_index.len()).expect("literal count fits the width cap");
     // Cardinality mode: if the script uses `set.card`, widen to a *slack universe*
     // large enough to realize any model the cardinality constants demand (see the
     // module note, "Cardinality over a slack universe"). Otherwise the named-domain
@@ -6598,8 +6596,8 @@ fn desugar_sets(exprs: &mut [SExpr], deadline: Option<Instant>) -> Result<(), Sm
     // never names (module note, condition 3). Without these the universe is
     // `2^(d+2)` values wide however many set variables the script declares, and
     // an `N`-way `distinct` over free sets is refuted by pigeonhole.
-    let witnesses = set_relation_witness_demand(exprs);
-    let width = if exprs.iter().any(uses_set_card) {
+    let witnesses = set_relation_witness_demand(exprs, deadline)?;
+    let width = if has_cardinality {
         set_card_universe_width(exprs, d, witnesses, deadline)?
     } else {
         let demand = u64::from(d)
@@ -6618,11 +6616,6 @@ fn desugar_sets(exprs: &mut [SExpr], deadline: Option<Instant>) -> Result<(), Sm
         }
         u32::try_from(demand).expect("demand <= MAX_SET_WIDTH fits u32")
     };
-    let bit_index: HashMap<String, u32> = element_keys
-        .into_iter()
-        .enumerate()
-        .map(|(i, k)| (k, u32::try_from(i).expect("index fits (width capped)")))
-        .collect();
     for e in exprs.iter_mut() {
         rewrite_set_sexpr(e, width, &bit_index);
     }
@@ -6635,15 +6628,6 @@ fn is_set_syntax(node: &SExpr) -> bool {
         SExpr::Atom(a) => a.starts_with("set."),
         SExpr::List(items) => items.first().and_then(SExpr::atom) == Some("Set"),
     }
-}
-
-/// Whether `e` uses the `(set.card ...)` operator anywhere.
-fn uses_set_card(e: &SExpr) -> bool {
-    // Iterative scan: see [`SExpr::descendants`].
-    e.descendants().any(|n| match n {
-        SExpr::Atom(_) => false,
-        SExpr::List(items) => items.first().and_then(SExpr::atom) == Some("set.card"),
-    })
 }
 
 /// The slack-universe width `N` for a script that uses `set.card` (see the module
@@ -6734,34 +6718,44 @@ fn set_card_universe_width(
 /// `Int` equalities that demand nothing. An operand counts only when it is a
 /// declared `(Set …)` symbol or a `set.*` application, which is the shape every
 /// set-relation atom in the accepted subset actually has.
-fn set_relation_witness_demand(exprs: &[SExpr]) -> u64 {
-    let set_symbols = declared_set_symbols(exprs);
+fn set_relation_witness_demand(
+    exprs: &[SExpr],
+    deadline: Option<Instant>,
+) -> Result<u64, SmtError> {
+    let set_symbols = declared_set_symbols(exprs, deadline)?;
     let mut demand: u64 = 0;
-    for e in exprs {
-        for node in e.descendants() {
-            let SExpr::List(items) = node else { continue };
-            let Some(head) = items.first().and_then(SExpr::atom) else {
-                continue;
-            };
-            let args = &items[1..];
-            match head {
-                "set.subset" => demand = demand.saturating_add(1),
-                "=" | "distinct" if args.iter().any(|a| is_set_valued(a, &set_symbols)) => {
-                    let n = args.len() as u64;
-                    demand = demand.saturating_add(n.saturating_mul(n.saturating_sub(1)) / 2);
-                }
-                _ => {}
+    for (index, node) in exprs.iter().flat_map(SExpr::descendants).enumerate() {
+        if index.is_multiple_of(4096) {
+            check_deadline(deadline, "finite-set witness scan")?;
+        }
+        let SExpr::List(items) = node else { continue };
+        let Some(head) = items.first().and_then(SExpr::atom) else {
+            continue;
+        };
+        let args = &items[1..];
+        match head {
+            "set.subset" => demand = demand.saturating_add(1),
+            "=" | "distinct" if args.iter().any(|a| is_set_valued(a, &set_symbols)) => {
+                let n = args.len() as u64;
+                demand = demand.saturating_add(n.saturating_mul(n.saturating_sub(1)) / 2);
             }
+            _ => {}
         }
     }
-    demand
+    Ok(demand)
 }
 
 /// Names declared with a `(Set …)` result sort, via `declare-const` or a 0-ary
 /// `declare-fun`.
-fn declared_set_symbols(exprs: &[SExpr]) -> HashSet<String> {
+fn declared_set_symbols(
+    exprs: &[SExpr],
+    deadline: Option<Instant>,
+) -> Result<HashSet<String>, SmtError> {
     let mut out = HashSet::new();
-    for e in exprs {
+    for (index, e) in exprs.iter().enumerate() {
+        if index.is_multiple_of(4096) {
+            check_deadline(deadline, "finite-set declaration scan")?;
+        }
         let Some(items) = e.list() else { continue };
         let head = items.first().and_then(SExpr::atom);
         let (name, sort) = match head {
@@ -6777,7 +6771,7 @@ fn declared_set_symbols(exprs: &[SExpr]) -> HashSet<String> {
             out.insert(name.to_owned());
         }
     }
-    out
+    Ok(out)
 }
 
 /// Whether `e` is plausibly a set-sorted expression: a declared `(Set …)`
@@ -6799,7 +6793,8 @@ fn is_set_valued(e: &SExpr, set_symbols: &HashSet<String>) -> bool {
 }
 
 /// Validates the sound-subset conditions and collects the distinct literal element
-/// terms (first-appearance order) into `element_keys`.
+/// terms into `bit_index` in first-appearance order. Returns whether the script
+/// uses cardinality.
 ///
 /// # Errors
 ///
@@ -6807,9 +6802,10 @@ fn is_set_valued(e: &SExpr, set_symbols: &HashSet<String>) -> bool {
 /// non-literal `set.singleton`/`set.member` element term.
 fn scan_set_ops(
     exprs: &[SExpr],
-    element_keys: &mut Vec<String>,
+    bit_index: &mut HashMap<String, u32>,
     deadline: Option<Instant>,
-) -> Result<(), SmtError> {
+) -> Result<bool, SmtError> {
+    let mut has_cardinality = false;
     for (index, node) in exprs.iter().flat_map(SExpr::descendants).enumerate() {
         if index.is_multiple_of(4096) {
             check_deadline(deadline, "finite-set operator scan")?;
@@ -6818,6 +6814,7 @@ fn scan_set_ops(
         let Some(head) = items.first().and_then(SExpr::atom) else {
             continue;
         };
+        has_cardinality |= head == "set.card";
         if UNSUPPORTED_SET_OPS.contains(&head) {
             return Err(SmtError::Unsupported(format!(
                 "finite-set operator `{head}` is outside the sound BitVec subset \
@@ -6834,12 +6831,16 @@ fn scan_set_ops(
                     elem.to_text()
                 ))
             })?;
-            if !element_keys.contains(&key) {
-                element_keys.push(key);
+            let next = u32::try_from(bit_index.len()).expect("literal count fits the width cap");
+            bit_index.entry(key).or_insert(next);
+            if bit_index.len() > MAX_SET_WIDTH as usize {
+                return Err(SmtError::Unsupported(format!(
+                    "finite-set literal elements exceed the {MAX_SET_WIDTH}-bit cap"
+                )));
             }
         }
     }
-    Ok(())
+    Ok(has_cardinality)
 }
 
 /// The canonical bit-position key for a set element term, or `None` if the term
@@ -28843,8 +28844,13 @@ mod term_deadline_tests {
             node = SExpr::List(vec![atom("not"), node]);
         }
         let forms = [node];
-        let mut elements = Vec::new();
-        scan_set_ops(&forms, &mut elements, None).unwrap();
+        let mut elements = HashMap::new();
+        assert!(scan_set_ops(&forms, &mut elements, None).unwrap());
+        assert_eq!(set_relation_witness_demand(&forms, None).unwrap(), 0);
+        assert!(matches!(
+            set_relation_witness_demand(&forms, Some(Instant::now())),
+            Err(SmtError::DeadlineExceeded(site)) if site == "finite-set declaration scan"
+        ));
         assert!(elements.is_empty());
         assert_eq!(
             set_card_universe_width(&forms, 0, 0, None).unwrap(),
@@ -28858,6 +28864,25 @@ mod term_deadline_tests {
         assert!(matches!(
             set_card_universe_width(&forms, 0, 0, expired),
             Err(SmtError::DeadlineExceeded(site)) if site == "finite-set cardinality scan"
+        ));
+    }
+
+    #[test]
+    fn finite_set_literal_index_is_stable_and_bounded() {
+        let forms =
+            crate::read_all("(set.singleton 3) (set.singleton 7) (set.singleton 003)").unwrap();
+        let mut bits = HashMap::new();
+        assert!(!scan_set_ops(&forms, &mut bits, None).unwrap());
+        assert_eq!(bits.len(), 2);
+        assert_eq!(bits["q:3"], 0);
+        assert_eq!(bits["q:7"], 1);
+
+        let forms: Vec<_> = (0..=MAX_SET_WIDTH)
+            .map(|i| SExpr::List(vec![atom("set.singleton"), atom(&i.to_string())]))
+            .collect();
+        assert!(matches!(
+            scan_set_ops(&forms, &mut HashMap::new(), None),
+            Err(SmtError::Unsupported(reason)) if reason.contains("literal elements exceed")
         ));
     }
 
