@@ -4068,3 +4068,21 @@ passes the deadline into each branch-and-bound simplex call. Tableau
 creation, pivoting, row updates and model extraction can now stop
 inside one node. The expired inner-call regression and existing
 Gomory and relaxation-core controls pass. RC-15 needs a release rerun.
+
+At `52d23ae05`, the [221-input solve sweep](../../../bench-results/solver-review-c/joint/small-array-source-replay/lia-simplex-deadline-release-pairs.jsonl.gz)
+preserves classifications with zero disagreements over 756 joint
+decisions. The [paired comparison](../../../bench-results/solver-review-c/joint/small-array-source-replay/lia-simplex-deadline-release-delta.json)
+records 16 then 15 over-budget trials and no late decisions. All
+110 previous subjects pass the
+[evidence replay](../../../bench-results/solver-review-c/joint/small-array-source-replay/lia-simplex-deadline-release-unsat.jsonl.gz).
+
+The [RC release controls](../../../bench-results/solver-review-c/joint/small-array-source-replay/lia-simplex-deadline-rc-controls.jsonl.gz)
+show RC-11 returning the integer-box timeout and RC-15 returning a
+branch-and-bound timeout. RC-09 still hits the watchdog in the
+main run and all three repeats. A debugger sample locates the
+post-timeout work in integer algebraic refutation.
+[ADR-8492](../../research/09-decisions/adr-8492-budget-integer-polynomial-identity-refutation.md)
+bounds the fallback and moves its no-target check ahead of the pair
+scan. An early capped nonlinear probe preserves the identity
+refutation that main dispatch used to starve. All five
+integer-algebraic integration controls pass.

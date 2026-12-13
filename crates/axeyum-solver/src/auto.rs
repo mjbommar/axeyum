@@ -3766,7 +3766,7 @@ pub fn check_auto(
     let result = check_auto_with_recorder(arena, assertions, config, &mut None)?;
     if matches!(result, CheckResult::Unknown(_)) {
         // Integer-algebraic identity refutation (QF_NIA): cheap, exact, unsat-only.
-        if crate::nra_real_root::integer_algebraic_refutation(arena, assertions) {
+        if crate::nra_real_root::integer_algebraic_refutation_within(arena, assertions, deadline) {
             return Ok(CheckResult::Unsat);
         }
         if let Some(unsat) = try_conjunct_refutation(arena, assertions, config, deadline)? {
@@ -4205,7 +4205,7 @@ fn check_auto_explained_into(
     // matches the upgraded `unsat`. Run BEFORE the invariant block so it sees the
     // final verdict.
     let result = if matches!(result, CheckResult::Unknown(_))
-        && crate::nra_real_root::integer_algebraic_refutation(arena, assertions)
+        && crate::nra_real_root::integer_algebraic_refutation_within(arena, assertions, deadline)
     {
         trace.record_decided("integer-algebraic-refutation", Verdict::Unsat);
         CheckResult::Unsat
@@ -4382,17 +4382,33 @@ fn check_auto_with_recorder(
     if features.has_int
         && !has_quantifier
         && crate::nia_linearize::has_nonlinear_int_product(arena, assertions)
-        && let Some(verdict) = try_finite_domain_split(arena, assertions, config, deadline)?
     {
-        let recorded = if matches!(verdict, CheckResult::Sat(_)) {
-            Verdict::Sat
-        } else {
-            Verdict::Unsat
-        };
-        with_recorder(rec, |t| {
-            t.record_decided("finite-domain-split", recorded);
-        });
-        return Ok(verdict);
+        if let Some(end) = deadline {
+            let now = Instant::now();
+            let slice = INTEGER_ALGEBRAIC_PROBE_SLICE.slice_of(end.saturating_duration_since(now));
+            let probe_deadline = now.checked_add(slice).unwrap_or(end);
+            if crate::nra_real_root::integer_algebraic_refutation_within(
+                arena,
+                assertions,
+                Some(probe_deadline),
+            ) {
+                with_recorder(rec, |t| {
+                    t.record_decided("integer-algebraic-refutation", Verdict::Unsat);
+                });
+                return Ok(CheckResult::Unsat);
+            }
+        }
+        if let Some(verdict) = try_finite_domain_split(arena, assertions, config, deadline)? {
+            let recorded = if matches!(verdict, CheckResult::Sat(_)) {
+                Verdict::Sat
+            } else {
+                Verdict::Unsat
+            };
+            with_recorder(rec, |t| {
+                t.record_decided("finite-domain-split", recorded);
+            });
+            return Ok(verdict);
+        }
     }
 
     // The early finite-domain probe is part of this call's wall-clock budget.
@@ -7436,6 +7452,15 @@ fn mbqi_first_refusal(
         Err(error) => Err(error),
     }
 }
+
+// Small early share for identities that otherwise wait behind bounded search.
+const INTEGER_ALGEBRAIC_PROBE_CEILING: Duration = Duration::from_millis(50);
+const INTEGER_ALGEBRAIC_PROBE_SHARE: u32 = 10;
+const INTEGER_ALGEBRAIC_PROBE_SLICE: LadderSlice = LadderSlice::capped_fraction(
+    "integer-algebraic-refutation",
+    INTEGER_ALGEBRAIC_PROBE_SHARE,
+    INTEGER_ALGEBRAIC_PROBE_CEILING,
+);
 
 /// Ceiling on the pre-LIA UF probe's slice: it is a quick screen, so its
 /// usefulness does not scale with the clock.

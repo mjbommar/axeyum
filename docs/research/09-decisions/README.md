@@ -1209,3 +1209,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [8489](adr-8489-dont-retain-the-arithmetic-skeleton-during-online-search.md) | Release the admission skeleton before online search | proposed |
 | [8490](adr-8490-bound-integer-box-and-diophantine-work.md) | Apply the solver deadline to arithmetic prechecks | proposed |
 | [8491](adr-8491-honor-the-lia-deadline-inside-simplex.md) | Carry the LIA deadline through each simplex solve | proposed |
+| [8492](adr-8492-budget-integer-polynomial-identity-refutation.md) | Budget integer polynomial identity refutation | proposed |

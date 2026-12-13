@@ -6985,15 +6985,28 @@ fn collect_multi_uncached(
 /// when the assertions are proven UNSATISFIABLE (see the section comment); `false`
 /// declines on every other shape and never claims sat. All arithmetic is exact
 /// rational; overflow declines.
-pub fn integer_algebraic_refutation(arena: &TermArena, assertions: &[TermId]) -> bool {
+pub(crate) fn integer_algebraic_refutation_within(
+    arena: &TermArena,
+    assertions: &[TermId],
+    deadline: Option<Instant>,
+) -> bool {
+    let _phase = crate::phase_breadcrumb::enter("integer-algebraic-refutation");
     // 1. Collect every assertion as an integer polynomial comparison `poly ⋈ 0`.
     let mut atoms: Vec<MultiAtom> = Vec::new();
     for &a in assertions {
-        if collect_int_multi_conjuncts(arena, a, &mut atoms).is_none() {
+        if axeyum_ir::stop::past_deadline(deadline)
+            || collect_int_multi_conjuncts(arena, a, &mut atoms).is_none()
+        {
             return false; // non-integer / non-polynomial shape ⇒ decline
         }
     }
-    if atoms.is_empty() {
+    // Disequality targets `p ≠ 0`. With none, there is no identity to refute.
+    let mut neqs: Vec<MultiPoly> = atoms
+        .iter()
+        .filter(|a| matches!(a.cmp, Cmp::Ne))
+        .map(|a| a.poly.clone())
+        .collect();
+    if neqs.is_empty() {
         return false;
     }
     // 2. Equalities to substitute: the asserted `Eq` atoms, plus integer
@@ -7005,24 +7018,27 @@ pub fn integer_algebraic_refutation(arena: &TermArena, assertions: &[TermId]) ->
             eqs.push(atom.poly.clone());
         }
     }
-    let ge_polys: Vec<MultiPoly> = atoms.iter().filter_map(atom_as_ge).collect();
+    let mut ge_polys = Vec::new();
+    for atom in &atoms {
+        if axeyum_ir::stop::past_deadline(deadline) {
+            return false;
+        }
+        ge_polys.extend(atom_as_ge(atom));
+    }
     for i in 0..ge_polys.len() {
+        if axeyum_ir::stop::past_deadline(deadline) {
+            return false;
+        }
         for j in (i + 1)..ge_polys.len() {
+            if j % 256 == 0 && axeyum_ir::stop::past_deadline(deadline) {
+                return false;
+            }
             if let Some(sum) = ge_polys[i].add(&ge_polys[j])
                 && sum.is_zero()
             {
                 eqs.push(ge_polys[i].clone()); // g ≥ 0 ∧ −g ≥ 0 ⇒ g = 0
             }
         }
-    }
-    // 3. Disequality targets `p ≠ 0`. With none, there is no identity to refute.
-    let mut neqs: Vec<MultiPoly> = atoms
-        .iter()
-        .filter(|a| matches!(a.cmp, Cmp::Ne))
-        .map(|a| a.poly.clone())
-        .collect();
-    if neqs.is_empty() {
-        return false;
     }
     // 4. Substitution fixpoint: eliminate a variable from an equality (`y = L`,
     //    linear or standalone-linear via `solve_for_var`) into the other equalities
@@ -7035,6 +7051,9 @@ pub fn integer_algebraic_refutation(arena: &TermArena, assertions: &[TermId]) ->
         }
         let mut found: Option<(usize, SymbolId, MultiPoly)> = None;
         for (i, p) in eqs.iter().enumerate() {
+            if axeyum_ir::stop::past_deadline(deadline) {
+                return false;
+            }
             if let Some((y, l)) = p.as_solvable_definition() {
                 found = Some((i, y, l));
                 break;
@@ -7043,6 +7062,9 @@ pub fn integer_algebraic_refutation(arena: &TermArena, assertions: &[TermId]) ->
         let Some((idx, y, l)) = found else { break };
         let mut next_eqs: Vec<MultiPoly> = Vec::with_capacity(eqs.len().saturating_sub(1));
         for (i, p) in eqs.iter().enumerate() {
+            if axeyum_ir::stop::past_deadline(deadline) {
+                return false;
+            }
             if i == idx {
                 continue;
             }
@@ -7060,6 +7082,9 @@ pub fn integer_algebraic_refutation(arena: &TermArena, assertions: &[TermId]) ->
         }
         eqs = next_eqs;
         for d in &mut neqs {
+            if axeyum_ir::stop::past_deadline(deadline) {
+                return false;
+            }
             let Some(q) = d.substitute(y, &l) else {
                 return false;
             };
@@ -8026,6 +8051,24 @@ fn is_psd_exact(matrix: &[Vec<Rational>]) -> Option<bool> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn integer_algebraic_fallback_declines_after_deadline() {
+        let script = axeyum_smtlib::parse_script(
+            "(declare-const x Int) (assert (= x 1)) (assert (not (= x 1))) (check-sat)",
+        )
+        .unwrap();
+        assert!(integer_algebraic_refutation_within(
+            &script.arena,
+            &script.assertions,
+            None
+        ));
+        assert!(!integer_algebraic_refutation_within(
+            &script.arena,
+            &script.assertions,
+            Some(Instant::now())
+        ));
+    }
 
     fn ipoly(coeffs: &[i128]) -> Vec<i128> {
         coeffs.to_vec()

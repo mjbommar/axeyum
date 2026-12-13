@@ -2,6 +2,8 @@
 
 <!-- plan-section: lane-status -->
 
+RC-15 now returns a simplex deadline in release. RC-09 still hit the watchdog after bound proving. A stack capture located the late polynomial fallback. The fallback now shares the deadline, with an early capped identity probe preserving the nonlinear regression.
+
 Integer-box bound proving and Diophantine row reduction now poll the existing deadline. Verdict-only row reduction omits certificate provenance. RC-09 and RC-11 return solver timeouts. RC-15 exposed a second deadline omission in simplex, now addressed inside each branch-and-bound node. The previous revision passes all 110 release evidence controls.
 
 The 27-input historical LIA comparison, with three matched watchdog exits, shows higher peak RSS in 20 of 24 completed pairs. Restored the earlier admission-state lifetime. New phase breadcrumbs locate the three deadline overruns in integer-box bound proving and Diophantine elimination.
