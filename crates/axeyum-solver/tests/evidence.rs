@@ -854,6 +854,43 @@ fn plain_bv_report_keeps_the_query_bound_miter() {
 }
 
 #[test]
+fn float_carrier_miter_keeps_source_translation_trust_separate() {
+    let source = include_str!(
+        "../../../corpus/regression/cvc5/qf_fp/cvc5__cli__regress0__fp__abs-unsound2.smt2"
+    );
+    let result = axeyum_solver::produce_evidence_smtlib_with_script(source, &config()).unwrap();
+    assert!(matches!(
+        result.report.evidence,
+        Evidence::UnsatBvMiter { .. }
+    ));
+    let trusts = |id| {
+        result
+            .report
+            .trusted_steps
+            .iter()
+            .find(|step| step.id == id)
+            .unwrap()
+            .certified
+    };
+    assert!(trusts(TrustId::BitBlast));
+    assert!(!trusts(TrustId::Fpa2Bv));
+    assert_eq!(result.check_outcome().unwrap(), EvidenceCheck::Verified);
+    assert_eq!(
+        result.report.evidence.check_smtlib_outcome(source).unwrap(),
+        EvidenceCheck::Verified
+    );
+    let changed = source.replace("(fp.abs (fp.neg x))", "(fp.neg x)");
+    assert_eq!(
+        result
+            .report
+            .evidence
+            .check_smtlib_outcome(&changed)
+            .unwrap(),
+        EvidenceCheck::Failed
+    );
+}
+
+#[test]
 fn tampered_sat_evidence_fails_its_own_check() {
     // A model that does not satisfy the query must fail `check` (the replay
     // guard catches a bogus "sat" certificate).

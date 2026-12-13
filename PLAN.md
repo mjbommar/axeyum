@@ -340,6 +340,8 @@ The published checkpoint's Wasm build exposed deadline type mismatches at the S-
 
 Contextual `seq.empty` now performs its pattern check inside the list arm, where Rust 1.88 supports it. The locked workspace check, all 446 SMT-LIB tests and one doctest pass on Rust 1.88. The focused peer-sort regression also passes on the local nightly toolchain. The regression covers both operand positions, local shadowing and an invalid same-width bit-vector comparison.
 
+The miter independently checks Float-carrier canonicalization and reinterpretation. The original abs query certifies its BitBlast step while retaining uncertified Fpa2Bv.
+
 The evidence-only miter estimate now admits the explicitly zero-padded 65-bit multiplication. Its retained and fresh controls pass and a changed satisfiable query is rejected. The production memory estimate still charges full widths.
 
 End-to-end benchmark replay now regenerates both CNFs for the active query and rejects independently valid proofs substituted from a different query. The plain BV DRAT fallback now retains a query-bound miter when the bounded attempt succeeds. The plain-BV release rerun upgrades two reports while retaining all 110 replay controls. The store-value route also attaches a miter to its re-derived equality, with targeted source and mutation replay passing on both original inputs.

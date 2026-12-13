@@ -3734,3 +3734,22 @@ memory-admission estimate is unchanged. The original padded
 multiplication now returns miter evidence in the focused verdict
 test, passes retained and fresh replay, and rejects a changed
 satisfiable subject. Strict solver Clippy passed.
+
+The remaining bit-blast gap in `abs-unsound2` used a Float carrier
+and a bit reinterpretation node. The reference circuit now handles
+those IR shapes and independently maps all IEEE NaN encodings to
+the canonical carrier. Exhaustive FP8 comparisons against the
+evaluator exercise zero, infinity, and multiple NaN payloads and
+signs. The original source is checked through the miter with
+`BitBlast` certified and `Fpa2Bv` still uncertified. Removing
+`fp.abs` makes the source satisfiable and invalidates the
+certificate. No source FP arithmetic or rounding assumption is
+discharged by this change.
+
+The [release sweep at `87a39d542`](../../../bench-results/solver-review-c/joint/small-array-source-replay/padded-miter-release-unsat.jsonl.gz)
+passed all 110 retained, fresh, and changed-query controls. The
+three pure-BV reports and both store-value reports now certify
+bit-blasting. Four uncertified steps remained across three FP
+reports. The Float-carrier change above passed its exhaustive
+reference test, original-source evidence test, and strict solver
+Clippy. Its full release result is still pending.

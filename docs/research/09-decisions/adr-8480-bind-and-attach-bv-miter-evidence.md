@@ -52,3 +52,9 @@ active partial-product area and a full-width pass. The solver's
 production memory-admission estimate continues to charge the full
 word width. Construction and proof replay still use the original
 terms and their full widths.
+
+The reference miter also accepts Float carriers when all lowered IR
+operators are covered. It independently implements NaN canonicalization
+on Float-producing terms and handles the bit reinterpretation node.
+This checks the IR-to-bit-circuit step. It leaves the front end's
+SMT-LIB FP operations and rounding translation in the FP trust step.

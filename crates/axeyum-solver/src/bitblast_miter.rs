@@ -397,6 +397,7 @@ fn term_width(arena: &TermArena, term: TermId) -> Option<u32> {
     match arena.sort_of(term) {
         Sort::Bool => Some(1),
         Sort::BitVec(width) => Some(width),
+        Sort::Float { exp, sig } => exp.checked_add(sig),
         _ => None,
     }
 }
@@ -436,7 +437,41 @@ fn reference_bits(
         // Integer/real constants never reach the bit-blaster.
         TermNode::IntConst(_) | TermNode::WideIntConst(_) | TermNode::RealConst(_) => return None,
     };
+    let bits = match arena.sort_of(term) {
+        Sort::Float { exp, sig } => reference_float_carrier(aig, bits, exp, sig)?,
+        _ => bits,
+    };
     memo.insert(term, bits.clone());
+    Some(bits)
+}
+
+/// Independently map IEEE NaN encodings to the canonical float carrier.
+/// This is bit lowering of existing IR terms. The SMT-LIB FP operations
+/// that produced those terms are outside the miter.
+fn reference_float_carrier(
+    aig: &mut Aig,
+    mut bits: Vec<AigLit>,
+    exp: u32,
+    sig: u32,
+) -> Option<Vec<AigLit>> {
+    let fraction_width = usize::try_from(sig.checked_sub(1)?).ok()?;
+    let exponent_width = usize::try_from(exp).ok()?;
+    let exponent_end = fraction_width.checked_add(exponent_width)?;
+    if fraction_width == 0 || exponent_width == 0 || exponent_end.checked_add(1)? != bits.len() {
+        return None;
+    }
+    let all_ones = vec![AigLit::TRUE; exponent_width];
+    let all_zeros = vec![AigLit::FALSE; fraction_width];
+    let exponent_max = ref_eq_bits(aig, &bits[fraction_width..exponent_end], &all_ones);
+    let fraction_zero = ref_eq_bits(aig, &bits[..fraction_width], &all_zeros);
+    let nan = aig.and(exponent_max, fraction_zero.negated());
+    for (index, bit) in bits.iter_mut().enumerate() {
+        *bit = if ((fraction_width - 1)..exponent_end).contains(&index) {
+            aig.or(*bit, nan)
+        } else {
+            aig.and(*bit, nan.negated())
+        };
+    }
     Some(bits)
 }
 
@@ -508,6 +543,9 @@ fn reference_op(op: Op, args: &[Vec<AigLit>], aig: &mut Aig) -> Option<Vec<AigLi
         // --- structural -------------------------------------------------------
         // `concat(hi, lo)`: SMT-LIB puts the first operand at the high end; in
         // LSB-first order that is the low operand's bits followed by the high's.
+        // Reinterpret the bits first. Reference float canonicalization is
+        // applied to the result of every Float-producing term.
+        Op::FpFromBits { .. } => args[0].clone(),
         Op::Concat => {
             let mut bits = args[1].clone();
             bits.extend_from_slice(&args[0]);
@@ -1086,6 +1124,19 @@ mod reference_grounding {
                 ref_value, term_value,
                 "reference disagrees with the evaluator at input mask {mask}"
             );
+        }
+    }
+
+    #[test]
+    fn reference_float_carrier_matches_the_evaluator_exhaustively() {
+        let mut arena = TermArena::new();
+        let raw = arena.bv_var("raw", 8).unwrap();
+        let as_float = arena.fp_from_bits(raw, 3, 5).unwrap();
+        for encoding in [0x00, 0x80, 0x70, 0xf0, 0x71, 0xf1, 0x78, 0xff] {
+            let word = arena.bv_const(8, encoding).unwrap();
+            let value = arena.fp_from_bits(word, 3, 5).unwrap();
+            let same = arena.eq(as_float, value).unwrap();
+            check_exhaustive(&arena, same);
         }
     }
 
