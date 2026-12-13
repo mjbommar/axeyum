@@ -62,3 +62,12 @@ Audit the complete trial matrix with
 `python3 scripts/solver-review-hardware-summary.py OUTPUT_DIRECTORY`.
 The summary recomputes PAR-2 and independently tracks proof coverage,
 late results, replay failures and contradictions.
+
+The locked release CLI passed six preflight invocations on two new
+4-bit controls outside the cohort. Both solve arms replayed the SAT
+model and returned UNSAT on a contradiction. The separate proof arm
+certified the contradiction and classified the SAT control as
+inapplicable to UNSAT certification. Peak RSS was captured for all six
+processes. A synthetic full-size trial log also verified the summary's
+handling of a late verdict, contradictory decisions, missing proof and
+truncated trial matrix. The controls do not enter the cohort totals.
