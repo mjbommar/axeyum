@@ -38,7 +38,9 @@ benchmark CLI exposes proof production only on the eager backend. Use
 Retain a verdict with missing evidence as an unchecked result. Count
 any mismatch, replay failure or contradiction with a checked verdict
 as a correctness stop, and retain the raw record. Score a decision at
-its observed solver time only when it is within budget. Use twice the
+the benchmark’s cold total only when it is within budget. This field
+includes translation, solving, model lifting and replay. Process wall
+time includes input reading and parsing and is reported separately. Use twice the
 budget for on-budget nondecisions in PAR-2 and report watchdog kills,
 allocation failures, evidence gaps and late results individually.
 Keep the command-level wall and memory cost of the evidence run
@@ -55,3 +57,8 @@ Run from the repository root with
 The runner builds the locked release CLI, verifies source digests,
 and preserves the raw benchmark artifact, logs, peak RSS and exit
 status for each cold process.
+
+Audit the complete trial matrix with
+`python3 scripts/solver-review-hardware-summary.py OUTPUT_DIRECTORY`.
+The summary recomputes PAR-2 and independently tracks proof coverage,
+late results, replay failures and contradictions.

@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""Audit the frozen hardware routing trial records and summarize paired results."""
+from collections import Counter
+import hashlib
+import json
+from pathlib import Path
+import statistics
+import sys
+
+
+MEMBERSHIP = Path("bench-results/solver-review-c/joint/hardware-routing/membership.json")
+EAGER, LAZY, PROOF = "sat-bv", "lazy-bv", "eager-proof"
+BUDGET_MS = 3000
+VERDICTS = {"sat", "unsat"}
+
+
+def require(condition, reason):
+    if not condition:
+        raise ValueError(reason)
+
+
+def observation(row, directory):
+    proof_status = None
+    elapsed_ms = None
+    expected = None
+    if row["artifact"] is not None:
+        artifact = directory / Path(row["artifact"]).parent.name / "bench.json"
+        instances = json.loads(artifact.read_text())["instances"]
+        instance, = instances
+        require(Path(instance["file"]).name == Path(row["path"]).name, "benchmark subject mismatch")
+        outcome = instance["outcome"]
+        elapsed_ms = instance.get("cold_total_ms")
+        expected = instance.get("expected")
+        proof_status = instance.get("end_to_end_unsat", {}).get("status")
+        detail = instance.get("detail")
+    else:
+        outcome = "watchdog" if row["watchdog"] else "process-error"
+        detail = None
+    decided = (row["exit_code"] == 0 and outcome in VERDICTS
+               and elapsed_ms is not None and 0 <= elapsed_ms <= BUDGET_MS)
+    return dict(arm=row["arm"], outcome=outcome, detail=detail, expected=expected,
+                on_budget=decided, late=outcome in VERDICTS and elapsed_ms is not None
+                and elapsed_ms > BUDGET_MS, par2_ms=elapsed_ms if decided else 2 * BUDGET_MS,
+                cold_ms=elapsed_ms, wall_ns=row["wall_ns"], peak_rss_kib=row["peak_rss_kib"],
+                exit_code=row["exit_code"], proof_status=proof_status)
+
+
+def summarize(directory):
+    frozen = MEMBERSHIP.read_bytes()
+    members = sorted(json.loads(frozen)["files"], key=lambda member: member["path"])
+    rows = [json.loads(line) for line in (directory / "trials.jsonl").read_text().splitlines()]
+    require(len(rows) == 5 * len(members), "incomplete or extra trials")
+    require({r["membership_sha256"] for r in rows} == {hashlib.sha256(frozen).hexdigest()},
+            "unexpected cohort digest")
+    for key in ("revision", "binary_sha256", "host"):
+        require(len({r[key] for r in rows}) == 1, f"mixed {key}")
+    cases = []
+    for index, member in enumerate(members):
+        block = rows[5 * index:5 * (index + 1)]
+        first, second = (EAGER, LAZY) if index % 2 == 0 else (LAZY, EAGER)
+        require([r["arm"] for r in block] == [first, second, second, first, PROOF]
+                and [r["trial"] for r in block] == list(range(5))
+                and all(all(r[k] == v for k, v in member.items()) for r in block),
+                f"bad trial block for {member['path']}")
+        controls = [observation(r, directory) for r in block]
+        timings, proof = controls[:4], controls[4]
+        verdicts = {r["outcome"] for r in controls if r["outcome"] in VERDICTS}
+        independent_unsat = proof["proof_status"] == "certified" and proof["exit_code"] == 0
+        if independent_unsat:
+            verdicts.add("unsat")
+        alarm = (len(verdicts) > 1
+                 or any(r["outcome"] == "model-replay-error" for r in controls)
+                 or proof["proof_status"] in {"satisfiable-contradiction", "recheck-failed"})
+        decisions = {
+            arm: all(r["on_budget"] and (r["outcome"] == "sat" or independent_unsat)
+                     for r in timings if r["arm"] == arm)
+            for arm in (EAGER, LAZY)
+        }
+        par2 = {arm: statistics.mean(r["par2_ms"] for r in timings if r["arm"] == arm)
+                for arm in (EAGER, LAZY)}
+        cases.append(dict(**member, trials=controls, alarm=alarm, verified=decisions, par2_ms=par2))
+    groups = {}
+    for family in sorted({case["family"] for case in cases}):
+        group = [case for case in cases if case["family"] == family]
+        groups[family] = {
+            "inputs": len(group),
+            "alarms": sum(case["alarm"] for case in group),
+            "verified_losses": sum(case["verified"][EAGER] and not case["verified"][LAZY]
+                                   for case in group),
+            "arms": {
+                arm: dict(mean_par2_ms=statistics.mean(case["par2_ms"][arm] for case in group),
+                          outcomes=Counter(r["outcome"] for case in group for r in case["trials"]
+                                           if r["arm"] == arm),
+                          late=sum(r["late"] for case in group for r in case["trials"]
+                                   if r["arm"] == arm))
+                for arm in (EAGER, LAZY)
+            },
+        }
+    return dict(revision=rows[0]["revision"], binary_sha256=rows[0]["binary_sha256"],
+                host=rows[0]["host"], human_preferences=0, groups=groups, cases=cases)
+
+
+if __name__ == "__main__":
+    print(json.dumps(summarize(Path(sys.argv[1])), indent=2))
