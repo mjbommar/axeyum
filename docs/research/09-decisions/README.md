@@ -1227,3 +1227,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [8507](adr-8507-poll-deadlines-around-native-theory-callbacks.md) | Poll deadlines around native theory callbacks | proposed |
 | [8508](adr-8508-cache-integer-equality-probe-terms.md) | Cache integer equality probe terms | proposed |
 | [8509](adr-8509-budget-cold-integer-relaxation-probes.md) | Budget cold integer relaxation probes | proposed |
+| [8510](adr-8510-run-the-concrete-string-witness-probe-once.md) | Run the concrete string witness probe once | proposed |

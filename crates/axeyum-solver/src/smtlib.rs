@@ -3112,11 +3112,15 @@ fn solve_smtlib_at_string_bound(
     // miss or a budget excess preserves the prior Unknown.
     let undecided =
         matches!(result, CheckResult::Unknown(_)) && script.source_string_sat_problem.is_some();
-    let result = record_front_door_stage(
-        front_door_stage::SOURCE_STRING_SAT_PROBE,
-        undecided,
-        apply_source_string_sat_problem(&script, result),
-    );
+    let result = if source_string_routes_tried {
+        result
+    } else {
+        record_front_door_stage(
+            front_door_stage::SOURCE_STRING_SAT_PROBE,
+            undecided,
+            apply_source_string_sat_problem(&script, result),
+        )
+    };
     // `bind_readable_string_values` rewrites a model's presentation; it never
     // changes the verdict, so it is not a route and gets no attribution entry.
     let result = bind_readable_string_values(&script, result);
