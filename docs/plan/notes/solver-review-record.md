@@ -3967,3 +3967,18 @@ fresh replay passing and changed queries rejected. A separate
 recorded production at 10.7 and 22.9 ms respectively. The ordinary
 solve sweep still records unknown on both subjects. Both diagnostics
 leave route credit and training approval disabled.
+
+The [large LIA admission comparison](../../../bench-results/solver-review-c/joint/small-array-source-replay/large-lia-admission-abba.jsonl.gz)
+reruns `arith_prp-13-24` with the Gauss release binary, alternating
+the shipped envelope and a 24,576-CNF-variable envelope. The latter
+admits the observed 6,504 atoms and 20,520 CNF variables. All 16
+trials remain unknown at the 3-second setting. The widened traces
+reach model reconstruction or the arithmetic search timeout.
+Process peak RSS was 61,252–61,348 KiB with shipped limits and
+63,284–64,288 KiB with widened limits. These are process peaks
+over four trials each on one input.
+
+[ADR-8487](../../research/09-decisions/adr-8487-retain-oversized-arithmetic-probe-outcomes.md)
+preserves the bounded online probe's unknown reason alongside the
+preflight refusal. The old trace's refusal alone could not account
+for the seconds spent by the subsequent probe.

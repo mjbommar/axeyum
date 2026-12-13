@@ -655,7 +655,9 @@ pub fn check_with_arith_dpll(
     assertions: &[TermId],
     config: &SolverConfig,
 ) -> Result<CheckResult, SolverError> {
-    let deadline = config.timeout.and_then(|timeout| Instant::now().checked_add(timeout));
+    let deadline = config
+        .timeout
+        .and_then(|timeout| Instant::now().checked_add(timeout));
     if contains_smtlib_unspecified_arith(arena, assertions) {
         return Err(SolverError::Unsupported(
             "lazy arithmetic: integer/real division or modulo with a divisor \
@@ -688,7 +690,9 @@ pub fn check_with_arith_dpll(
     // argued: it is only taken when the *whole* query is nonlinear-integer, and any
     // frontier movement means it is too aggressive.
     if crate::nia_linearize::has_nonlinear_int_product(arena, assertions) {
-        return Ok(run_arith_dpll(arena, assertions, &config_with_deadline(config, deadline))?.result);
+        return Ok(
+            run_arith_dpll(arena, assertions, &config_with_deadline(config, deadline))?.result,
+        );
     }
     // S2 dispatch-overrun fix: evaluate the pre-SAT skeleton size admission
     // BEFORE the online probe below spends its share of the caller's
@@ -702,24 +706,34 @@ pub fn check_with_arith_dpll(
             detail: "linear-arithmetic admission exhausted the caller's deadline".to_owned(),
         }));
     }
-    if let Some(reason) = admission {
-        // Non-difference-logic queries can still decide through the online
-        // probe within the caller's remaining time.
-        if let Some(result) = oversized_admission_probe(arena, assertions, config, deadline)? {
-            return Ok(result);
+    if let Some(mut reason) = admission {
+        // Keep the admission refusal and the outcome of any subsequent probe.
+        match oversized_admission_probe(arena, assertions, config, deadline)? {
+            Some(CheckResult::Unknown(probe)) => {
+                reason.detail = format!(
+                    "{}; bounded online CDCL(T) probe returned [{:?}] {}",
+                    reason.detail, probe.kind, probe.detail
+                );
+            }
+            Some(decided) => return Ok(decided),
+            None => {}
         }
         return Ok(CheckResult::Unknown(reason));
     }
     // Certification calls run_arith_dpll directly for its refutation artifact.
     let probe_config = online_lia_probe_config(&remaining);
-    let reason = match crate::lia_theory::check_qf_lia_online_cdclt(arena, assertions, &probe_config)? {
-        CheckResult::Sat(model) => return Ok(CheckResult::Sat(model)),
-        CheckResult::Unsat => return Ok(CheckResult::Unsat),
-        CheckResult::Unknown(reason) => reason,
-    };
+    let reason =
+        match crate::lia_theory::check_qf_lia_online_cdclt(arena, assertions, &probe_config)? {
+            CheckResult::Sat(model) => return Ok(CheckResult::Sat(model)),
+            CheckResult::Unsat => return Ok(CheckResult::Unsat),
+            CheckResult::Unknown(reason) => reason,
+        };
     let fallback = config_with_deadline(config, deadline);
     if fallback.timeout == Some(Duration::ZERO) {
-        let detail = format!("linear-arithmetic online probe exhausted the caller's deadline: {}", reason.detail);
+        let detail = format!(
+            "linear-arithmetic online probe exhausted the caller's deadline: {}",
+            reason.detail
+        );
         return Ok(CheckResult::Unknown(UnknownReason {
             kind: UnknownKind::Timeout,
             detail,
@@ -1733,9 +1747,8 @@ fn arith_dpll_admission_preflight(
 /// reused rather than re-derived so this cannot silently diverge from what
 /// `dl-online` actually accepts.
 ///
-/// Returns `Ok(None)` whenever the probe does not decide (including when the
-/// shape gate skips it), leaving the caller to return the original decline
-/// reason unchanged.
+/// Returns `Ok(None)` when the shape or deadline gate skips the probe.
+/// A probe that ran returns its outcome, including its reason for giving up.
 fn oversized_admission_probe(
     arena: &mut TermArena,
     assertions: &[TermId],
@@ -1751,10 +1764,7 @@ fn oversized_admission_probe(
         Some(caller) => caller.min(OVERSIZED_ADMISSION_PROBE_BUDGET),
         None => OVERSIZED_ADMISSION_PROBE_BUDGET,
     });
-    match crate::lia_theory::check_qf_lia_online_cdclt(arena, assertions, &probe_config)? {
-        result @ (CheckResult::Sat(_) | CheckResult::Unsat) => Ok(Some(result)),
-        CheckResult::Unknown(_) => Ok(None),
-    }
+    crate::lia_theory::check_qf_lia_online_cdclt(arena, assertions, &probe_config).map(Some)
 }
 
 /// ADR-2035 **ordered probe**: `AXEYUM_PRESATPROBE=1` prints one line per
@@ -1924,7 +1934,7 @@ fn pre_sat_boundary_rescue(
              rescue=ran outcome={outcome}"
         );
     }
-    Ok(rescued)
+    Ok(rescued.filter(|result| !matches!(result, CheckResult::Unknown(_))))
 }
 
 fn run_arith_dpll(
@@ -6030,7 +6040,8 @@ mod tests {
         let mut arena = TermArena::new();
         let assertion = non_dl_decidable_query(&mut arena);
         let decided =
-            oversized_admission_probe(&mut arena, &[assertion], &SolverConfig::default(), None).unwrap();
+            oversized_admission_probe(&mut arena, &[assertion], &SolverConfig::default(), None)
+                .unwrap();
         assert!(
             matches!(decided, Some(CheckResult::Unsat)),
             "fixture must be one the rescue DECIDES, or the polarity test cannot \

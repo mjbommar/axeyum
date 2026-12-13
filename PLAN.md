@@ -340,6 +340,8 @@ The published checkpoint's Wasm build exposed deadline type mismatches at the S-
 
 Contextual `seq.empty` now performs its pattern check inside the list arm, where Rust 1.88 supports it. The locked workspace check, all 446 SMT-LIB tests and one doctest pass on Rust 1.88. The focused peer-sort regression also passes on the local nightly toolchain. The regression covers both operand positions, local shadowing and an invalid same-width bit-vector comparison.
 
+Widening arithmetic admission for the large LIA regression leaves all 16 paired trials unknown. The oversized-arithmetic trace now preserves the bounded probe outcome alongside the initial admission refusal.
+
 The Gauss release matches all 221 ordinary solve classifications and all 110 prior replay controls. Two of the 17 ordinary unknowns have checked source refutations through the evidence API. The remaining 15 evidence reports are unknown.
 
 The shared-deadline release passes all 110 prior replay controls. Gauss now has checked induction evidence using an exact affine difference between consecutive products, with a changed-recurrence rejection control.
