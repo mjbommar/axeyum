@@ -5,6 +5,7 @@
 **Solver review C (`WIP`, solver-evidence, 2026-12-12).** The [evidence review](../notes/solver-review-c.md) verifies 73/88 previously unchecked UNSAT paths with timed production and two more offline. Eight lack a faithful subject, one array remains bare and four induction claims have only residual checks. Keep export, replay and kernel admission separate. All 18 quantified labels occurred across regression and focused runs. The combined run still has unstable bug615, 55 errors and an untimed BV module timeout.
 
 <!-- plan-section: landed-changes -->
+| 2026-12-12 | Release Lean export stress | Execute all three ignored quantified replay reconstruction tests in release and retain raw results. |
 | 2026-12-12 | Quantified certificate gate | Execute 74 evidence tests and add twelve native suites with 65 tests to pre-push. |
 | 2026-12-12 | Frontier telemetry | Separate late verdicts from on-budget decisions, surface worker panics and compare calibrated sweeps. |
 | 2026-12-12 | Active-query evidence gate | Fix a local-reset fixture and gate dispatch, quantified UF, regex and source evidence controls. |

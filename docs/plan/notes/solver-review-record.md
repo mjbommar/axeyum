@@ -1949,3 +1949,15 @@ reconstruction stays outside the push hook. These are certificate and
 tamper controls for known inputs, with no independent held-out policy
 evaluation or human preferences. See the
 [native test log](../../../bench-results/solver-review-c/joint/quantified-evidence-gate-audit.log.gz).
+
+The same three ignored tests passed when invoked explicitly in release
+with `full` on `55eb24a3d` plus the frontier lint correction. The
+negated-existential control reconstructed modules for NUM878, ari-syqi
+and ari118 in 2.74 s. The public conjunctive BV instance and positive
+BV instance set reconstruction tests took 109.59 s and 15.94 s.
+These timings include the tests' source and reconstruction checks.
+The tests exercise typed reconstruction and inspect generated module
+text. They did not run an external Lean executable on the emitted
+modules. The results support keeping the stress tests outside the
+general push hook and recording them separately. See the
+[release stress log](../../../bench-results/solver-review-c/joint/quantified-lean-release-stress.log.gz).
