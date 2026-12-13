@@ -1,0 +1,98 @@
+{
+  "counts": {
+    "always_replayed_sat": 56,
+    "always_source_word_replayed_sat": 7,
+    "duplicate_input": 1,
+    "nested_decisions": 1,
+    "stable_single_route_replay": 54
+  },
+  "distinct_inputs": 220,
+  "exceptions": [
+    {
+      "classes": [
+        "sat-flat-passed"
+      ],
+      "final_routes": [
+        "qf-bv"
+      ],
+      "flags": [
+        "duplicate_input"
+      ],
+      "paths": [
+        "corpus/regression/cvc5/qf_s/cvc5__cli__regress0__strings__escchar.smt2",
+        "corpus/regression/cvc5/qf_s/cvc5__cli__regress0__strings__escchar_25.smt2"
+      ],
+      "sha256": "08ab2a3b94ee300c66804b40cb9f572f1009acd38c25b336ed8c79ea965c070d",
+      "unknown_kinds": [],
+      "verdicts_by_run": [
+        [
+          "sat"
+        ],
+        [
+          "sat"
+        ]
+      ]
+    },
+    {
+      "classes": [
+        "sat-flat-passed"
+      ],
+      "final_routes": [
+        "q:skolem-qf"
+      ],
+      "flags": [
+        "nested_decisions"
+      ],
+      "paths": [
+        "corpus/regression/uflia_induction/unguarded_int_nonneg.smt2"
+      ],
+      "sha256": "2e07e7fb6fe1c2d5cf14d2530ce5123ce9d5f0dd37cd2f58ed7b91198945ac2b",
+      "unknown_kinds": [],
+      "verdicts_by_run": [
+        [
+          "sat"
+        ],
+        [
+          "sat"
+        ]
+      ]
+    }
+  ],
+  "human_preferences": 0,
+  "inputs": [
+    {
+      "archive": "regression-pairs.jsonl.gz",
+      "archive_sha256": "1b6ec6e856aead9c0073bd3ce45fe5e5443c0aebf43e9e79a6f337347c068220",
+      "binary_sha256": "31624f045c7331fcaccc9f965be2a1c8be9c3ae0ea144e4202f384f8c3f52c2c",
+      "categories": {
+        "error": 42,
+        "sat-flat-passed": 57,
+        "sat-source-word-passed": 7,
+        "unknown": 15,
+        "unsat-unchecked": 100
+      },
+      "paths": 221,
+      "revision": "dabe5580bf7882fb6c1bb71642b36f3486756121",
+      "source_words": true,
+      "worker_policy": "axeyum-environment-cleared-v1"
+    },
+    {
+      "archive": "regression-pairs.jsonl.gz",
+      "archive_sha256": "a1b1f638938b9efc4ffbb6df5bf898184a441c8f12caafa290f5c2845368294b",
+      "binary_sha256": "cce08acfff1e590c052af71d81d4b1a5e30145f4e5d2330abf74671b1bfd5978",
+      "categories": {
+        "error": 42,
+        "sat-flat-passed": 57,
+        "sat-source-word-passed": 7,
+        "unknown": 15,
+        "unsat-unchecked": 100
+      },
+      "paths": 221,
+      "revision": "bdaa01125830ae72ca165c61374e98de105fa2d3",
+      "source_words": true,
+      "worker_policy": "axeyum-environment-cleared-v1"
+    }
+  ],
+  "purpose": "inspected regression diagnostics",
+  "training_approved": false
+}

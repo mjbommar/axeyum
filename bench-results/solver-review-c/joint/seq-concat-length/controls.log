@@ -1,0 +1,17 @@
+bdaa01125830ae72ca165c61374e98de105fa2d3
+198a46802d3cad3e3a7b5d7524d4c20d3f10ae82d6ce728b545887eb7ab5d33d  target/release/axeyum
+packed let binding: 83 arena nodes
+(declare-const p Bool)(declare-const q Bool)(declare-const s (Seq Bool))(assert (= (let ((cat (seq.++ (seq.unit p) (seq.unit q)))) (seq.len cat)) 2))(check-sat)
+direct projection: 72 arena nodes
+(declare-const p Bool)(declare-const q Bool)(declare-const s (Seq Bool))(assert (= (seq.len (seq.++ (seq.unit p) (seq.unit q))) 2))(check-sat)
+(declare-const s (Seq Int))(assert (= (seq.len (seq.++ s s)) 14))(check-sat)
+sat
+(declare-const s (Seq Int))(assert (= (seq.len (seq.++ s s)) 16))(check-sat)
+unknown
+8e1f4e59113908264959751465b67aa5b6d22905554a836b039c9f5414ad296f  corpus/regression/cvc5/qf_slia/cvc5__cli__regress0__seq__issue5547-seq-len-unit.smt2
+error: parse error: unsupported: seq.++ result of bounded max length 8 (over 16-bit elements) exceeds the packed-sequence bound (ADR-0029)
+/tmp/axe-seq-len-solver-verified:test packed_concat_length_preserves_the_unbounded_verdict_gate ... ok
+/tmp/axe-seq-len-solver-verified:test result: ok. 111 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.39s
+/tmp/axe-seq-len-solver-verified:test result: ok. 54 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.25s
+/tmp/axe-seq-len-parser-verified:test seq_concat_length_can_exceed_packed_content_capacity ... ok
+/tmp/axe-seq-len-parser-verified:test result: ok. 282 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s

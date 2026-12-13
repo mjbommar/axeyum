@@ -2329,3 +2329,36 @@ verdict. The four other packed-length refusals remain open.
 [Paired observations](../../../bench-results/solver-review-c/joint/seq-at-concat/regression-pairs.jsonl.gz)
 [Feedback audit](../../../bench-results/solver-review-c/joint/seq-at-concat/feedback.json)
 [CLI and test controls](../../../bench-results/solver-review-c/joint/seq-at-concat/controls.log)
+
+### Length-only sequence concatenation
+
+At `bdaa01125`, a direct `seq.len` of a builtin concatenation adds the
+operands' decoded integer lengths. The parser validates their packed
+element widths and supplies the matching integer sum to the unbounded
+length abstraction. The change avoids building concatenated contents
+for that consumer. A same-revision control on two Boolean units parsed
+to 72 arena nodes through the direct projection and 83 through a let
+binding that forced the existing packed concat route. These totals
+include the arena's declarations and abstraction nodes. They measure
+parser allocation in that control, with no wall-time or solver speedup
+inferred. [cvc5 sequence reference](https://cvc5.github.io/docs/cvc5-1.4.2/theories/sequences.html#semantics)
+
+The concrete parser check accepts two copies of a seven-element operand
+at length 14 and rejects the length-14 constraint on a six-element
+operand. The native solver returns SAT for length 14 and unknown for
+length 16, whose eight-element witness exceeds the operand cap. The
+original `issue5547-seq-len-unit` now passes the inner length-only
+concatenation and declines at the outer content concatenation. Its
+first reported capacity fell from 14 to eight 16-bit slots. The latter
+requires 132 bits including the length field and still exceeds the
+existing packed ceiling.
+
+All 221 paths, source hashes and result categories match the prior
+diagnostic. The original regression's first error detail was the sole
+reason change across the four observations per path. Counts remain 42
+errors, 15 unknowns, 64 SAT replays and 100 unchecked UNSAT verdicts.
+The telemetry audit found zero contradictory verdicts and zero replay
+failures. It collected no human preferences.
+[Paired observations](../../../bench-results/solver-review-c/joint/seq-concat-length/regression-pairs.jsonl.gz)
+[Feedback audit](../../../bench-results/solver-review-c/joint/seq-concat-length/feedback.json)
+[Controls and arena counts](../../../bench-results/solver-review-c/joint/seq-concat-length/controls.log)
