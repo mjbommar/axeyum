@@ -1528,3 +1528,14 @@ expressions. This closes the direct reproductions while leaving full
 source elaboration and model validation open.
 All 27 full-feature verdict tests, 449 SMT-LIB tests, the doctest and
 strict parser Clippy passed.
+
+The source-sort check now walks simultaneous let and explicitly
+typed quantifier bodies. Each let RHS is visited and resolved in the
+enclosing scope. The body sees all the new bindings, and validation
+restores the enclosing sorts when it exits. Known mixed-sort let and
+quantifier controls are rejected. A valid shadowing control uses
+the original integer set in a sibling RHS and the Boolean set under
+the shadowed name in the body. General compound result inference and
+pattern bindings remain open.
+All 28 full-feature verdict tests, 449 SMT-LIB tests, one doctest
+and strict parser Clippy passed.

@@ -6722,7 +6722,7 @@ fn explicit_set_operand(
 
 /// Check known source operands before all packed sets acquire a common BV
 /// sort. The scope tracker matches ordinary declarations and sort aliases.
-/// Binder bodies and unknown result types still need source elaboration.
+/// Compound result types outside the explicit checks still need elaboration.
 fn validate_explicit_set_sorts(exprs: &[SExpr], deadline: Option<Instant>) -> Result<(), SmtError> {
     let mut mode = DefinitionMode::default();
     let mut aliases = Definitions::default();
@@ -6778,74 +6778,146 @@ fn validate_explicit_set_sorts(exprs: &[SExpr], deadline: Option<Instant>) -> Re
     Ok(())
 }
 
+enum SetSortEvent<'a> {
+    Term(&'a SExpr),
+    Bind {
+        bindings: &'a [SExpr],
+        declared: bool,
+    },
+    Pop,
+}
+
 fn validate_set_assertion_sorts(
     term: &SExpr,
     symbols: &Definitions<ExplicitSetSort>,
     aliases: &Definitions<ExplicitSetSort>,
     deadline: Option<Instant>,
 ) -> Result<(), SmtError> {
-    use ExplicitSetSort::{Scalar, Set};
-    let mut stack = vec![term];
+    use SetSortEvent::{Bind, Pop, Term};
+    let mut stack = vec![Term(term)];
+    let mut locals: Definitions<Option<ExplicitSetSort>> = Definitions::default();
     let mut visited = 0usize;
-    while let Some(node) = stack.pop() {
+    while let Some(event) = stack.pop() {
         visited += 1;
         if visited.is_multiple_of(4096) {
             check_deadline(deadline, "finite-set source sorts")?;
         }
-        let Some((head, args)) = node.list().and_then(<[_]>::split_first) else {
-            continue;
+        let known = |arg: &SExpr| {
+            if let Some(sort) = arg.atom().and_then(|name| locals.get(name)) {
+                return *sort;
+            }
+            explicit_set_operand(arg, symbols, aliases)
         };
-        let known = |arg| explicit_set_operand(arg, symbols, aliases);
-        match (head.atom(), args) {
-            (Some("let" | "forall" | "exists" | "lambda" | "match"), _) => continue,
-            (Some("set.member"), [element, set]) => {
-                let set_sort = known(set);
-                if matches!(set_sort, Some(Scalar(_))) {
-                    return Err(SmtError::Syntax(
-                        "set.member expects a set operand".to_owned(),
-                    ));
+        match event {
+            Pop => locals.apply(&ScopeEffect::Pop(1)),
+            Bind { bindings, declared } => {
+                // Resolve all RHS sorts in the enclosing scope before adding
+                // any names from this simultaneous binding.
+                let mut resolved = Vec::with_capacity(bindings.len());
+                for (index, binding) in bindings.iter().enumerate() {
+                    if index.is_multiple_of(4096) {
+                        check_deadline(deadline, "finite-set source sorts")?;
+                    }
+                    if let Some([name, value]) = binding.list()
+                        && let Some(name) = name.atom()
+                    {
+                        let sort = if declared {
+                            explicit_set_sort(value, aliases)
+                        } else {
+                            known(value)
+                        };
+                        resolved.push((name, sort));
+                    }
                 }
-                if let (Some(element), Some(Set(expected))) = (known(element), set_sort)
-                    && element != Scalar(expected)
-                    && (element, expected) != (Scalar(SetElementSort::Int), SetElementSort::Real)
-                {
-                    return Err(SmtError::Syntax(format!(
-                        "set.member element has source sort {element:?}, expected {expected:?}"
-                    )));
+                locals.apply(&ScopeEffect::Push(1));
+                for (name, sort) in resolved {
+                    locals.insert(name.to_owned(), sort);
                 }
             }
-            (
-                Some(
-                    op @ ("=" | "distinct" | "set.union" | "set.inter" | "set.minus" | "set.subset"
-                    | "set.card"),
-                ),
-                _,
-            ) => {
-                let requires_sets = op.starts_with("set.");
-                let mut set_sort = None;
-                let mut has_scalar = false;
-                for sort in args.iter().filter_map(known) {
-                    match sort {
-                        Set(element)
-                            if !has_scalar
-                                && set_sort.is_none_or(|previous| previous == element) =>
-                        {
-                            set_sort = Some(element);
+            Term(node) => {
+                let Some((head, args)) = node.list().and_then(<[_]>::split_first) else {
+                    continue;
+                };
+                match (head.atom(), args) {
+                    (Some(binder @ ("let" | "forall" | "exists" | "lambda")), [bindings, body]) => {
+                        let Some(bindings) = bindings.list() else {
+                            continue;
+                        };
+                        let declared = binder != "let";
+                        stack.extend([Pop, Term(body), Bind { bindings, declared }]);
+                        if !declared {
+                            stack.extend(bindings.iter().rev().filter_map(|binding| {
+                                let [_, value] = binding.list()? else {
+                                    return None;
+                                };
+                                Some(Term(value))
+                            }));
                         }
-                        Scalar(_) if !requires_sets && set_sort.is_none() => {
-                            has_scalar = true;
-                        }
-                        _ => {
-                            return Err(SmtError::Syntax(
-                                "set operands have incompatible source sorts".to_owned(),
-                            ));
-                        }
+                    }
+                    (Some("let" | "forall" | "exists" | "lambda" | "match"), _) => {}
+                    (head, _) => {
+                        validate_set_operator_sorts(head, args, known)?;
+                        stack.extend(args.iter().rev().map(Term));
                     }
                 }
             }
-            _ => {}
         }
-        stack.extend(args.iter().rev());
+    }
+    Ok(())
+}
+
+fn validate_set_operator_sorts<'a>(
+    head: Option<&str>,
+    args: &'a [SExpr],
+    known: impl Fn(&'a SExpr) -> Option<ExplicitSetSort>,
+) -> Result<(), SmtError> {
+    use ExplicitSetSort::{Scalar, Set};
+    match (head, args) {
+        (Some("set.member"), [element, set]) => {
+            let set_sort = known(set);
+            if matches!(set_sort, Some(Scalar(_))) {
+                return Err(SmtError::Syntax(
+                    "set.member expects a set operand".to_owned(),
+                ));
+            }
+            if let (Some(element), Some(Set(expected))) = (known(element), set_sort)
+                && element != Scalar(expected)
+                && (element, expected) != (Scalar(SetElementSort::Int), SetElementSort::Real)
+            {
+                return Err(SmtError::Syntax(format!(
+                    "set.member element has source sort {element:?}, expected {expected:?}"
+                )));
+            }
+        }
+        (
+            Some(
+                op @ ("=" | "distinct" | "set.union" | "set.inter" | "set.minus" | "set.subset"
+                | "set.card"),
+            ),
+            _,
+        ) => {
+            let requires_sets = op.starts_with("set.");
+            let mut set_sort = None;
+            let mut has_scalar = false;
+            for sort in args.iter().filter_map(known) {
+                match sort {
+                    Set(element)
+                        if !has_scalar && set_sort.is_none_or(|previous| previous == element) =>
+                    {
+                        set_sort = Some(element);
+                    }
+                    Scalar(_) if !requires_sets && set_sort.is_none() => {
+                        has_scalar = true;
+                    }
+                    _ => {
+                        return Err(SmtError::Syntax(
+                            "set operands have incompatible source sorts".to_owned(),
+                        ));
+                    }
+                }
+            }
+        }
+        _ => {}
     }
     Ok(())
 }

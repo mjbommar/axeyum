@@ -353,6 +353,31 @@ fn explicit_set_source_sorts_are_checked_before_packing() {
     );
 }
 
+#[test]
+fn source_set_sort_check_respects_simultaneous_let_and_shadowing() {
+    let declarations = "(declare-const ints (Set Int)) (declare-const flags (Set Bool))";
+    for assertion in [
+        "(let ((a ints) (b flags)) (= a b))",
+        "(let ((a ints)) (set.member true a))",
+        "(let ((ints flags) (saved ints)) (= ints saved))",
+        "(forall ((a (Set Int))) (= a flags))",
+    ] {
+        assert!(
+            parse_script(&format!("{declarations} (assert {assertion})")).is_err(),
+            "unexpectedly accepted {assertion}"
+        );
+    }
+    assert_sat(
+        "local shadowing retains each original sort",
+        &format!(
+            "{declarations}
+            (assert (let ((ints flags) (saved ints))
+                      (and (set.member true ints) (set.member 1 saved))))
+            (assert (set.member 2 ints))"
+        ),
+    );
+}
+
 /// Threshold control below the old cliff: FOUR free sets fit in `2^(0+2) = 4`
 /// values, so this was `sat` even before the fix. It pins that the five-set
 /// test above is about the WIDTH — a change that broke set distinctness
