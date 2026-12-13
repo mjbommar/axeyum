@@ -2534,3 +2534,42 @@ replay for the empty-word case.
 [Paired observations](../../../bench-results/solver-review-c/joint/symbolic-regex-nullability/regression-pairs.jsonl.gz)
 [Feedback audit](../../../bench-results/solver-review-c/joint/symbolic-regex-nullability/feedback.json)
 [Controls](../../../bench-results/solver-review-c/joint/symbolic-regex-nullability/controls.log)
+
+### Symbolic regex substring intervals
+
+At `00f277583`, a shared table evaluates a composite symbolic regex on
+each substring of a packed subject. Concatenation considers splits,
+Boolean operators combine the corresponding entries, and repetition
+uses positive-length steps to avoid epsilon cycles. Membership selects
+the entry ending at the actual packed length. The same table lets
+`str.replace_re_all` choose leftmost-shortest nonempty matches on a
+ground subject with a ground zero- or one-byte replacement. The table
+is capped at 24 subject slots and 64 regex nodes. A CLI control over
+the subject cap reports a resource-limit diagnostic. Tests exercise
+nullable repetition, a nonempty subject, shortest-match selection, and
+complement when the symbolic singleton is empty or equals the subject.
+[SMT-LIB UnicodeStrings](https://smt-lib.org/theories-UnicodeStrings.shtml)
+
+All 221 paths and source hashes match the preceding diagnostic.
+`issue6639-replace-re-all` was the sole category change. It reaches the
+solver and returns incomplete in all four observations because bounded
+UNSAT was not confirmed by the unbounded abstraction. In the source,
+the equality fixes the regex singleton to the empty word, so its
+complement accepts the one-byte subject and replacement produces the
+literal whose membership is negated. This direct argument explains
+the expected UNSAT, while the original Axeyum run remains unknown.
+
+Three former symbolic-conversion errors now expose the next consumer
+failures. `issue6057-replace-re-all-jiwonparc` and
+`issue6057-replace-re` require regex replacement on a symbolic subject.
+`issue9269-rei-nconst` requires symbolic plain `str.replace_all`.
+The previously unsupported `issue6636-replace-re-all` still needs a
+symbolic subject for the new interval consumer. The run totals are
+36 errors, 16 unknowns, 62 flat SAT replays, seven source-word SAT
+replays and 100 unchecked UNSAT verdicts. The feedback audit found
+no contradictory verdicts or replay failures and collected no human
+preferences. A prior timeout in `unguarded_recurrence_nonneg` returned
+to incomplete without changing its unknown verdict.
+[Paired observations](../../../bench-results/solver-review-c/joint/symbolic-regex-intervals/regression-pairs.jsonl.gz)
+[Feedback audit](../../../bench-results/solver-review-c/joint/symbolic-regex-intervals/feedback.json)
+[Controls](../../../bench-results/solver-review-c/joint/symbolic-regex-intervals/controls.log)

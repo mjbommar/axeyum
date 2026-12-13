@@ -1,0 +1,10 @@
+00f27758397bf4572941ba6d0312adad88069581
+68508552c79c9570e65ff2f9940dc3592cf0dba35c38f466bd6e1ccdaadb2426  target/release/axeyum
+2456f94c7d807cd9eaaf450afe48509ce28878779281f4327c87dce1300455f7  corpus/regression/cvc5/qf_slia/cvc5__cli__regress2__strings__issue6639-replace-re-all.smt2
+unknown
+(declare-const s String)(declare-const t String)(assert (= s "aab"))(assert (= t "a"))(assert (str.in_re s (re.++ (re.* (str.to_re t)) (str.to_re "b"))))(check-sat)
+sat
+(declare-const s String)(assert (str.in_re (str.++ s s s) (re.++ (str.to_re s) re.all)))(check-sat)
+error: parse error: resource limit during ingest: symbolic regex interval capacity exceeds 24 bytes
+test symbolic_regex_intervals_preserve_repetition_and_shortest_matches ... ok
+test result: ok. 286 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.64s
