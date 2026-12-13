@@ -219,6 +219,19 @@ def test_replay_unavailable_is_distinct_from_replay_failed() -> None:
     assert int(ground.model["k"]) > 3
 
 
+def test_length_route_replays_original_strings_and_integers() -> None:
+    outcome = smt.solve(
+        "(set-logic QF_SLIA)"
+        "(declare-const x String)(declare-const n Int)"
+        "(assert (= n 19))(assert (= (str.len x) (+ n 1)))(check-sat)",
+        timeout_ms=TIMEOUT_MS,
+    )
+    assert outcome.status == "sat"
+    assert outcome.model == {"x": "a" * 20, "n": 19}
+    assert outcome.replay_available
+    assert outcome.replay() is True
+
+
 # ---------------------------------------------------------------- sessions
 
 

@@ -107,6 +107,10 @@ impl ScriptTerm {
 
 /// Keep only the assignments and the terms that belong to the same run.
 enum ReplayState {
+    Length {
+        problem: SourceStringSatProblem,
+        witness: axeyum_smtlib::SourceStringWitness,
+    },
     Skeleton(Box<SmtLibSolved>),
     Flat {
         arena: Box<TermArena>,
@@ -122,6 +126,13 @@ enum ReplayState {
 impl ReplayState {
     fn check(&self) -> Result<bool, SolverError> {
         match self {
+            Self::Length { problem, witness } => {
+                problem.check_length_witness(witness).ok_or_else(|| {
+                    SolverError::Backend(
+                        "admitted source length replay lost its assignment".to_owned(),
+                    )
+                })
+            }
             Self::Skeleton(solved) => solved.replay_word_skeleton().ok_or_else(|| {
                 SolverError::Backend("admitted word skeleton lost its assignment".to_owned())
             }),
@@ -522,7 +533,8 @@ fn finish(mut solved: SmtLibSolved) -> Finished {
                 std::mem::take(&mut solved.assertions),
                 model,
             ),
-            None => word_replay_state(&mut solved),
+            None => word_replay_state(&mut solved)
+                .or_else(|reason| length_replay_state(&mut solved).ok_or(reason)),
         };
         match built {
             Ok((state, named)) => (Some(state), None, named),
@@ -606,6 +618,7 @@ fn word_replay_state(
         .take()
         .ok_or_else(|| "missing source word assertions".to_owned())?;
     if problem.check_word_bindings(&bindings).is_none() {
+        solved.script.source_string_sat_problem = Some(problem);
         return Err("source word replay unavailable for this assertion or size".to_owned());
     }
     // Render the same bindings we checked. A separate packed lookup may
@@ -626,6 +639,15 @@ fn word_replay_state(
         })
         .collect();
     Ok((ReplayState::Words { problem, bindings }, named))
+}
+
+fn length_replay_state(solved: &mut SmtLibSolved) -> Option<(ReplayState, Vec<(String, Value)>)> {
+    let witness = solved.source_length_witness()?;
+    let problem = solved.script.source_string_sat_problem.as_ref()?;
+    problem.check_length_witness(&witness)?;
+    let named = source_route_model(&solved.script, &solved.outcome.result);
+    let problem = solved.script.source_string_sat_problem.take()?;
+    Some((ReplayState::Length { problem, witness }, named))
 }
 
 /// Gives each visible unconstrained symbol the solver's own

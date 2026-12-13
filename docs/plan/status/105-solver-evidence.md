@@ -46,6 +46,8 @@ The feedback audit excludes a copied trial block or a source absent from a compa
 
 The evidence join checks each observed trust ID against the registry at the pinned solver revision. An injected unregistered reduction fails the join and all genuine archived trust records still validate.
 
+The paired sweep can record source replay for a retained length-route model, including long strings and integer bindings. Wrong values fail replay and ill-typed bindings are unavailable.
+
 <!-- plan-section: landed-changes -->
 | 2026-12-13 | Source-only proof availability | Preserve verified source evidence and report absence through the Alethe API. |
 | 2026-12-13 | Nested suffix source evidence | Check the source premises and reject incompatible or missing lengths. |

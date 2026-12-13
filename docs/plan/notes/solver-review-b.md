@@ -1348,3 +1348,18 @@ at `99d97d762` changes only the original fixture from error to
 UNSAT. The 220 other inputs match on all four verdict and replay
 observations. The added refutation verifies on the retained
 and fresh source, and the changed proposition is rejected.
+
+## Replay a retained length-route assignment
+
+The focused length route control `(= (str.len x) 20)` returns a
+concrete sequence whose length exceeds the packed model's bound.
+It now replays its original expression from the returned assignment.
+The mixed control binds an integer to 19 and checks that the string
+length equals the integer plus one. A changed integer or word length
+fails replay, and an ill-typed value makes replay unavailable.
+
+The source evaluator reads the retained String and Int values, checks
+the active original assertions, and never invokes the solver for
+replay. Python keeps the source expressions and witness, so it can
+release the bounded arena. The benchmark measures this check in
+the source replay interval.

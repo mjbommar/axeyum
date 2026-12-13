@@ -256,6 +256,42 @@ fn the_length_lia_route_withholds_past_the_packed_cap() {
     );
     assert_sat_via("length-lia", front_door_stage::LENGTH_LIA, &row);
     assert_withholds("length-lia", &row.0);
+    assert_eq!(row.0.replay_source_length(), Some(true));
+}
+
+#[test]
+fn length_lia_source_replay_checks_words_and_integers_from_the_same_solve() {
+    let (mut solved, route) = solve(
+        "(set-logic QF_SLIA)
+         (declare-const x String)
+         (declare-const n Int)
+         (assert (= n 19))
+         (assert (= (str.len x) (+ n 1)))
+         (check-sat)",
+    );
+    assert_eq!(route, front_door_stage::LENGTH_LIA);
+    assert_withholds("length-lia integers", &solved);
+    assert_eq!(solved.replay_source_length(), Some(true));
+    let x = solved.script.arena.find_internal_symbol("!weq!x").unwrap();
+    let n = solved.script.arena.find_symbol("n").unwrap();
+    let CheckResult::Sat(model) = &mut solved.outcome.result else {
+        panic!("expected the length-route witness");
+    };
+    model.set(n, Value::Int(18));
+    assert_eq!(solved.replay_source_length(), Some(false));
+
+    let CheckResult::Sat(model) = &mut solved.outcome.result else {
+        unreachable!();
+    };
+    model.set(n, Value::Int(19));
+    model.set(x, Value::Seq(Vec::new()));
+    assert_eq!(solved.replay_source_length(), Some(false));
+
+    let CheckResult::Sat(model) = &mut solved.outcome.result else {
+        unreachable!();
+    };
+    model.set(x, Value::Bool(true));
+    assert_eq!(solved.replay_source_length(), None);
 }
 
 /// **The control for the row above**, differing in one numeral. Twelve is the

@@ -1471,6 +1471,47 @@ impl SmtLibSolved {
         problem.check_word_bindings(&self.source_word_bindings()?)
     }
 
+    /// Re-evaluate the original length-coupled assertions with the retained
+    /// sequence and integer model. The packed view remains unavailable when
+    /// the concrete words exceed its length bound.
+    #[must_use]
+    pub fn replay_source_length(&self) -> Option<bool> {
+        let problem = self.script.source_string_sat_problem.as_ref()?;
+        problem.check_length_witness(&self.source_length_witness()?)
+    }
+
+    /// Recover the string and integer bindings for source-length replay.
+    /// Keeping the witness and source expressions is sufficient for replay.
+    #[must_use]
+    pub fn source_length_witness(&self) -> Option<axeyum_smtlib::SourceStringWitness> {
+        if self.model.is_some() || self.script.length_skeleton.is_empty() {
+            return None;
+        }
+        let CheckResult::Sat(model) = &self.outcome.result else {
+            return None;
+        };
+        let problem = self.script.source_string_sat_problem.as_ref()?;
+        let mut strings = Vec::new();
+        for (name, source_symbol) in problem.string_variables() {
+            if strings.len() >= 32 {
+                return None;
+            }
+            let symbol = self.script.arena.find_internal_symbol(&format!("!weq!{name}"))?;
+            strings.push((source_symbol, Self::checked_word(model.get_ref(symbol)?)?));
+        }
+        let mut integers = Vec::new();
+        for symbol in problem.integer_symbols() {
+            if integers.len() >= 32 {
+                return None;
+            }
+            let Value::Int(value) = model.get_ref(symbol)? else {
+                return None;
+            };
+            integers.push((symbol, *value));
+        }
+        Some(axeyum_smtlib::SourceStringWitness { strings, integers })
+    }
+
     /// Recover the exact word assignments used by [`Self::replay_source_words`].
     /// Consumers retaining only the source problem can discard the packed
     /// arena. The assignment alone does not establish that the assertions hold.

@@ -36,6 +36,8 @@ The singleton-prefix source rule handles the original nested sequence of strings
 
 The pinned singleton-prefix run resolves only its target fixture. The remaining population has 15 errors and 17 unknowns.
 
+The Rust and Python length-route replay paths evaluate original string and integer expressions using the witness from the same solve. The packed view remains reserved for faithful packed assignments.
+
 <!-- plan-section: landed-changes -->
 | 2026-12-13 | Sequence self-update congruence | Recheck both read operands over the original opaque sort. |
 | 2026-12-13 | Nested Boolean suffixes | Check source nesting and the active length-one premise. |

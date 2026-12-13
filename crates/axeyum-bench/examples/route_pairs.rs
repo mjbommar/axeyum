@@ -80,7 +80,9 @@ fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
                             };
                         } else {
                             let start = Instant::now();
-                            let checked = solved.replay_source_words();
+                            let checked = solved
+                                .replay_source_words()
+                                .or_else(|| solved.replay_source_length());
                             word_replay_ns = Some(start.elapsed().as_nanos());
                             word_replay = Some(match checked {
                                 Some(true) => "passed",

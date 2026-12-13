@@ -2038,14 +2038,44 @@ impl SourceStringSatProblem {
         Some(valid)
     }
 
+    /// The original integer bindings expected by this source problem.
+    pub fn integer_symbols(&self) -> impl Iterator<Item = SymbolId> + '_ {
+        self.integers.iter().map(|var| var.symbol)
+    }
+
     /// Whether `witness` re-evaluates every original source assertion to true.
     pub fn replays(&self, witness: &SourceStringWitness) -> bool {
+        self.evaluate_witness(witness, false) == Some(true)
+    }
+
+    /// Check a retained length-route witness on the original expressions.
+    /// Unsupported expressions, incomplete assignments, and inputs above the
+    /// diagnostic work bound have no replay result.
+    pub fn check_length_witness(&self, witness: &SourceStringWitness) -> Option<bool> {
+        let mut nodes = 128usize;
+        let mut literal_bytes = 4096usize;
+        for expr in self.assertions.iter().flat_map(SExpr::descendants) {
+            nodes = nodes.checked_sub(1)?;
+            if let Some(atom) = expr.atom().filter(|atom| atom.starts_with('"')) {
+                literal_bytes = literal_bytes.checked_sub(atom.len())?;
+            }
+        }
+        if witness.strings.len() > 32
+            || witness.strings.iter().any(|(_, word)| word.len() > 128)
+            || witness.integers.len() > 32
+        {
+            return None;
+        }
+        self.evaluate_witness(witness, true)
+    }
+
+    fn evaluate_witness(&self, witness: &SourceStringWitness, evaluate_all: bool) -> Option<bool> {
         if witness
             .strings
             .iter()
             .any(|(_, word)| word.iter().any(|&code| code > SMTLIB_MAX_CODE_POINT))
         {
-            return false;
+            return None;
         }
         let string_symbols: BTreeSet<SymbolId> =
             witness.strings.iter().map(|(symbol, _)| *symbol).collect();
@@ -2056,9 +2086,9 @@ impl SourceStringSatProblem {
             || witness.integers.len() != self.integers.len()
             || integer_symbols.len() != self.integers.len()
         {
-            return false;
+            return None;
         }
-        let Some(string_values) = self
+        let string_values = self
             .strings
             .iter()
             .map(|var| {
@@ -2068,11 +2098,8 @@ impl SourceStringSatProblem {
                     .find(|(symbol, _)| *symbol == var.symbol)
                     .map(|(_, value)| value.clone())
             })
-            .collect::<Option<Vec<_>>>()
-        else {
-            return false;
-        };
-        let Some(int_values) = self
+            .collect::<Option<Vec<_>>>()?;
+        let int_values = self
             .integers
             .iter()
             .map(|var| {
@@ -2082,13 +2109,15 @@ impl SourceStringSatProblem {
                     .find(|(symbol, _)| *symbol == var.symbol)
                     .map(|(_, value)| *value)
             })
-            .collect::<Option<Vec<_>>>()
-        else {
-            return false;
-        };
-        self.assertions.iter().all(|assertion| {
-            self.eval(assertion, &string_values, &int_values, 0) == Some(SourceValue::Bool(true))
-        })
+            .collect::<Option<Vec<_>>>()?;
+        let mut valid = true;
+        for assertion in &self.assertions {
+            valid &= source_bool(self.eval(assertion, &string_values, &int_values, 0)?)?;
+            if !valid && !evaluate_all {
+                break;
+            }
+        }
+        Some(valid)
     }
 }
 
