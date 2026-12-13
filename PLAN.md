@@ -340,6 +340,8 @@ The published checkpoint's Wasm build exposed deadline type mismatches at the S-
 
 Contextual `seq.empty` now performs its pattern check inside the list arm, where Rust 1.88 supports it. The locked workspace check, all 446 SMT-LIB tests and one doctest pass on Rust 1.88. The focused peer-sort regression also passes on the local nightly toolchain. The regression covers both operand positions, local shadowing and an invalid same-width bit-vector comparison.
 
+The pinned proof diagnostic returns 26 checked refutations, six with uncertified steps, plus 20 bare UNSAT, 17 unknown, two errors and one watchdog. Integer blast helper freshness and combined replay sharing address two observed failures; quantified BV lowering is still open.
+
 The final RC release returns six solver timeouts with zero watchdog exits. A frozen pinned proof diagnostic adds 66 subjects across 34 existing lists for fresh replay and trust measurement.
 
 RC-15 now returns a simplex deadline in release. RC-09 still hit the watchdog after bound proving. A stack capture located the late polynomial fallback. The fallback now shares the deadline, with an early capped identity probe preserving the nonlinear regression.

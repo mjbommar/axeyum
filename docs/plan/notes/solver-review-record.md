@@ -4107,3 +4107,27 @@ membership file as its argument. The locked release worker retains
 production and check times, fresh and changed-query outcomes,
 worker status and trust steps. The probe supplies no route credit,
 human preferences or training approval.
+
+The [same-revision release join at `876607ead`](../../../bench-results/solver-review-c/joint/small-array-source-replay/algebraic-deadline-release-feedback.json.gz)
+records all 221 ordinary classifications and all 110 checked prior
+UNSAT reports, with zero alarms and zero uncertified trust steps.
+The [matched solve comparison](../../../bench-results/solver-review-c/joint/small-array-source-replay/algebraic-deadline-release-delta.json)
+has zero disagreements over 756 joint decisions and 15 versus 16
+over-budget trials.
+
+The [66-input pinned proof audit](../../../bench-results/solver-review-c/joint/small-array-source-replay/pinned-proof-diagnostic-reports.jsonl.gz)
+records 20 checked refutations with no uncertified steps, six checked
+refutations with uncertified steps, 20 uncertified UNSAT reports and
+17 unknowns. Two workers errored and one timed out. The
+[population summary](../../../bench-results/solver-review-c/joint/small-array-source-replay/pinned-proof-diagnostic-summary.json)
+retains all outcomes and grants no route or training credit.
+The two errors were an internal integer-BV symbol collision on
+AUFLIRA and an unsupported quantified BV lowering. The
+[QF_RDL stack](../../../bench-results/solver-review-c/joint/small-array-source-replay/pinned-proof-rdl-stack.log.gz)
+places the watchdog in combined model replay.
+
+[ADR-8493](../../research/09-decisions/adr-8493-isolate-integer-blast-bindings-and-share-model-replay.md)
+avoids reusing occupied integer-blast helpers and shares the fixed
+projected assignment's memo across original assertions. The quantified
+BV error is separate and remains open. Release controls on the two
+original inputs are pending.

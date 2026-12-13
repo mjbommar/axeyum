@@ -1,0 +1,145 @@
+{
+  "alarms": 3,
+  "binary_sha256": "2e090c2f5ef6f630440058c599be5239a4185c17a147180bdfe8b984f568a84a",
+  "counts": {
+    "unknown": 17,
+    "unsat-checked": 20,
+    "unsat-checked-with-uncertified-trust": 6,
+    "unsat-uncertified": 20,
+    "worker-error": 2,
+    "worker-timeout": 1
+  },
+  "human_preferences": 0,
+  "membership_sha256": "174cc84b89897252aa30b3eb9e0e3021d014fb395f41dec11c16ab4e49adb483",
+  "populations": {
+    "ABV": {
+      "unknown": 1
+    },
+    "ALIA": {
+      "unknown": 2
+    },
+    "AUFBV": {
+      "unknown": 1
+    },
+    "AUFDTLIRA": {
+      "unsat-checked": 1,
+      "unsat-uncertified": 1
+    },
+    "AUFLIA": {
+      "unknown": 1,
+      "unsat-uncertified": 1
+    },
+    "AUFLIRA": {
+      "unsat-uncertified": 1,
+      "worker-error": 1
+    },
+    "AUFNIRA": {
+      "unsat-checked": 1,
+      "unsat-uncertified": 1
+    },
+    "BV": {
+      "unsat-checked": 1,
+      "worker-error": 1
+    },
+    "LRA": {
+      "unknown": 1,
+      "unsat-uncertified": 1
+    },
+    "NRA": {
+      "unsat-uncertified": 2
+    },
+    "QF_ABV": {
+      "unsat-checked": 1,
+      "unsat-uncertified": 1
+    },
+    "QF_ABVFP": {
+      "unsat-checked-with-uncertified-trust": 1,
+      "unsat-uncertified": 1
+    },
+    "QF_AUFLIA": {
+      "unknown": 1,
+      "unsat-uncertified": 1
+    },
+    "QF_BV": {
+      "unknown": 1,
+      "unsat-checked-with-uncertified-trust": 1
+    },
+    "QF_BVFP": {
+      "unsat-checked-with-uncertified-trust": 2
+    },
+    "QF_DT": {
+      "unsat-checked": 1,
+      "unsat-uncertified": 1
+    },
+    "QF_FP": {
+      "unsat-checked-with-uncertified-trust": 2
+    },
+    "QF_IDL": {
+      "unknown": 1,
+      "unsat-checked": 1
+    },
+    "QF_LIA": {
+      "unsat-checked": 2
+    },
+    "QF_LRA": {
+      "unsat-checked": 1,
+      "unsat-uncertified": 1
+    },
+    "QF_NIA": {
+      "unknown": 2
+    },
+    "QF_NRA": {
+      "unknown": 1,
+      "unsat-checked": 1
+    },
+    "QF_RDL": {
+      "unsat-uncertified": 1,
+      "worker-timeout": 1
+    },
+    "QF_S": {
+      "unsat-checked": 2
+    },
+    "QF_UF": {
+      "unsat-checked": 1,
+      "unsat-uncertified": 1
+    },
+    "QF_UFBV": {
+      "unknown": 1,
+      "unsat-checked": 1
+    },
+    "QF_UFLIA": {
+      "unknown": 1,
+      "unsat-uncertified": 1
+    },
+    "QF_UFLRA": {
+      "unsat-checked": 2
+    },
+    "UF": {
+      "unknown": 1,
+      "unsat-uncertified": 1
+    },
+    "UFDT": {
+      "unsat-checked": 1,
+      "unsat-uncertified": 1
+    },
+    "UFDTLIRA": {
+      "unsat-checked": 1,
+      "unsat-uncertified": 1
+    },
+    "UFDTNIRA": {
+      "unknown": 1,
+      "unsat-uncertified": 1
+    },
+    "UFLIA": {
+      "unsat-checked": 1,
+      "unsat-uncertified": 1
+    },
+    "UFNIA": {
+      "unknown": 1,
+      "unsat-checked": 1
+    }
+  },
+  "revision": "876607eadd22cf45420bd709a617e8f6a570447d",
+  "route_credit": false,
+  "training_approved": false
+}

@@ -31,7 +31,7 @@ use std::time::Instant;
 #[cfg(target_arch = "wasm32")]
 use web_time::Instant;
 
-use axeyum_ir::{TermArena, TermId, Value, eval};
+use axeyum_ir::{FastMap, TermArena, TermId, Value, eval_with_memo};
 use axeyum_rewrite::{
     ArrayElimError, FuncElimError, IntBlastError, blast_integers, eliminate_arrays,
     eliminate_functions,
@@ -224,8 +224,10 @@ pub fn check_with_all_theories<B: SolverBackend>(
     // alarm; with bounded integers a `false`/indeterminate replay is bounded
     // wraparound. Either way the *sound* outcome is a decline to `Unknown` — never an
     // emitted (possibly wrong) `Sat`, and matching euf's strictness.
+    // The projected assignment stays fixed for every original assertion.
+    let mut replay_memo = FastMap::default();
     for &assertion in assertions {
-        match eval(arena, assertion, &projected) {
+        match eval_with_memo(arena, assertion, &projected, &mut replay_memo) {
             Ok(Value::Bool(true)) => {}
             Ok(Value::Bool(false)) => {
                 if has_integers {
@@ -249,6 +251,8 @@ pub fn check_with_all_theories<B: SolverBackend>(
             }
         }
     }
+
+    drop(replay_memo);
 
     // Build a model over the original query, dropping every internal fresh
     // variable and carrying symbol values, array values, and integer values.

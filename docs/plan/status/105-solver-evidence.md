@@ -2,6 +2,8 @@
 
 <!-- plan-section: lane-status -->
 
+The pinned proof diagnostic returns 26 checked refutations, six with uncertified steps, plus 20 bare UNSAT, 17 unknown, two errors and one watchdog. Integer blast helper freshness and combined replay sharing address two observed failures; quantified BV lowering is still open.
+
 The final RC release returns six solver timeouts with zero watchdog exits. A frozen pinned proof diagnostic adds 66 subjects across 34 existing lists for fresh replay and trust measurement.
 
 RC-15 now returns a simplex deadline in release. RC-09 still hit the watchdog after bound proving. A stack capture located the late polynomial fallback. The fallback now shares the deadline, with an early capped identity probe preserving the nonlinear regression.

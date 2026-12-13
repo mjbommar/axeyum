@@ -615,8 +615,13 @@ impl Blaster {
         if let Some(&cached) = self.symbol_memo.get(&symbol) {
             return Ok(cached);
         }
-        let name = format!("!int_bv_{}", self.fresh_counter);
-        self.fresh_counter += 1;
+        let name = loop {
+            let name = format!("!int_bv_{}", self.fresh_counter);
+            self.fresh_counter += 1;
+            if arena.find_internal_symbol(&name).is_none() {
+                break name;
+            }
+        };
         let bv_sym = arena.declare_internal(&name, Sort::BitVec(self.width))?;
         self.symbol_memo.insert(symbol, bv_sym);
         self.vars.push((symbol, bv_sym));
@@ -712,6 +717,26 @@ mod tests {
         );
         assert_eq!(arena.find_symbol("!int_bv_0"), Some(user));
         assert_eq!(arena.find_internal_symbol("!int_bv_0"), Some(internal));
+    }
+
+    #[test]
+    fn repeated_integer_blasts_keep_distinct_model_bindings() {
+        let mut arena = TermArena::new();
+        let symbol = arena.declare("x", Sort::Int).unwrap();
+        let x = arena.var(symbol);
+        let one = arena.int_const(1);
+        let eq = arena.eq(x, one).unwrap();
+
+        let first = blast_integers(&mut arena, &[eq], 32).unwrap();
+        let second = blast_integers(&mut arena, &[eq], 11).unwrap();
+        let third = blast_integers(&mut arena, &[eq], 11).unwrap();
+        assert_eq!(first.vars[0].0, symbol);
+        assert_eq!(second.vars[0].0, symbol);
+        assert_eq!(third.vars[0].0, symbol);
+        assert_ne!(first.vars[0].1, second.vars[0].1);
+        assert_ne!(second.vars[0].1, third.vars[0].1);
+        assert_eq!(arena.symbol(first.vars[0].1).1, Sort::BitVec(32));
+        assert_eq!(arena.symbol(second.vars[0].1).1, Sort::BitVec(11));
     }
 
     #[test]
