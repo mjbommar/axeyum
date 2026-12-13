@@ -3110,3 +3110,9 @@ among 358, with 276 explicitly unreviewed. The full-feature solver
 unit sweep in the push hook already includes the new BV admission
 control. The evidence gate also runs the separate decision and
 evidence agreement suite on solver changes.
+
+The [integrated ingest repeat](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-ingest-unsat.jsonl.gz)
+at `bcd9feeca` matched all 101 source digests, certificate kinds
+and trust records. Every retained and fresh replay verified, and
+every changed-source control was rejected. All 54 session tests
+also passed on the same integrated revision.
