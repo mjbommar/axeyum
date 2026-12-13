@@ -1394,3 +1394,19 @@ term conversion. Regression controls need both malformed assertions
 and valid scripts using separate element sorts, including scoped
 declarations. Treat these observations as diagnostics rather than
 positive source-level solver feedback.
+
+The same pinned binary returns SAT with passing flat replay for
+`(assert (>= (set.card s) 3))` when `s` has sort `(Set Bool)`
+or `(Set (_ BitVec 1))`. Both element domains contain exactly two
+values, so these are well-sorted false SAT results. The `(Set Bool)`
+control with lower bound two returns SAT. Each case agreed across all
+four three-second trials.
+
+The cardinality lowering's slack-universe argument assumes enough
+distinct elements to realize the bit positions. Bool and one-bit BV
+violate that assumption. A repair must account for the owning
+element domain before encoding. Finite domains need a bit layout or
+constraints that prevent phantom elements, and infinite domains need
+the existing conservative witness bound. Keep the source sort
+through aliases and scopes, and require source-level replay before
+crediting the affected route.
