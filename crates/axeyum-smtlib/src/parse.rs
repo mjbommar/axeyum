@@ -9803,20 +9803,20 @@ fn queue_eval<'a>(
 ) -> Result<(), SmtError> {
     match expr {
         SExpr::Atom(a) => results.push(parse_atom(arena, a, aliases, named, scopes)?),
-        SExpr::List(items)
+        SExpr::List(items) => {
             if !no_packed_sequences
                 && let Some(peer) = contextual_empty_peer(items)
                 && !aliases.contains_key("seq.empty")
                 && !named.contains_key("seq.empty")
                 && !scopes.visible.contains_key("seq.empty")
                 && arena.find_symbol("seq.empty").is_none()
-                && arena.find_function("seq.empty").is_none() =>
-        {
-            frames.push(Frame::Apply { items, argc: 2 });
-            frames.push(Frame::EvalContextualSeqEmpty);
-            frames.push(Frame::Eval(peer));
-        }
-        SExpr::List(items)
+                && arena.find_function("seq.empty").is_none()
+            {
+                frames.push(Frame::Apply { items, argc: 2 });
+                frames.push(Frame::EvalContextualSeqEmpty);
+                frames.push(Frame::Eval(peer));
+                return Ok(());
+            }
             if queue_explicit_extract_empty_comparison(
                 arena,
                 macros,
@@ -9828,8 +9828,9 @@ fn queue_eval<'a>(
                         || arena.find_symbol(name).is_some()
                 },
                 frames,
-            )? => {}
-        SExpr::List(items) => {
+            )? {
+                return Ok(());
+            }
             queue_list_eval(
                 arena,
                 items,
