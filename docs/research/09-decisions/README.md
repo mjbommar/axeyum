@@ -1177,3 +1177,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [8457](adr-8457-decode-wide-packed-model-strings.md) | Decode wide packed string model values | accepted |
 | [8458](adr-8458-complete-unused-function-models.md) | Complete unused function interpretations in model output | accepted |
 | [8459](adr-8459-structured-wasm-unknown-reasons.md) | Expose structured unknown reasons in WebAssembly | accepted |
+| [8460](adr-8460-bvite-source-lowering.md) | Lower the bvite source extension to typed core terms | accepted |

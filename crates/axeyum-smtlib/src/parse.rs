@@ -21626,6 +21626,32 @@ fn apply_op(
             };
             arena.ite(args[0], branches[0], branches[1])?
         }
+        "bvite" => {
+            // Preserve the script's declaration if it uses this extension name.
+            if let Some(function) = arena.find_function(op) {
+                return Ok(arena.apply(function, args)?);
+            }
+            need(3)?;
+            let guard_sort = arena.sort_of(args[0]);
+            if guard_sort != Sort::BitVec(1) {
+                return Err(axeyum_ir::IrError::SortMismatch {
+                    expected: "one-bit bit-vector guard",
+                    found: guard_sort,
+                }
+                .into());
+            }
+            let branch_sort = arena.sort_of(args[1]);
+            if !matches!(branch_sort, Sort::BitVec(_)) {
+                return Err(axeyum_ir::IrError::SortMismatch {
+                    expected: "bit-vector branch",
+                    found: branch_sort,
+                }
+                .into());
+            }
+            let one = arena.bv_const(1, 1)?;
+            let guard = arena.eq(args[0], one)?;
+            arena.ite(guard, args[1], args[2])?
+        }
         "bvnot" => {
             need(1)?;
             arena.bv_not(args[0])?

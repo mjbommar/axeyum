@@ -272,34 +272,9 @@ fn regression_matrix() {
     assert_eq!(files.len(), 50);
     for file in files {
         let text = std::fs::read_to_string(&file).unwrap();
-        let (script, derived) = match axeyum_smtlib::parse_script(&text) {
-            Ok(script) => (script, None),
-            Err(axeyum_smtlib::SmtError::Unsupported(op)) if op == "operator `bvite`" => {
-                // Diagnostic only. These seven one-bit guards cover the ten
-                // inspected cvc5 fixtures. Preserve the original refusal.
-                let mut lowered = text;
-                for guard in [
-                    "c",
-                    "c0",
-                    "c1",
-                    "(bvand (bvnot c0) c1)",
-                    "(bvand c0 c1)",
-                    "(bvnor c0 c1)",
-                    "(bvand c0 (bvnot c1))",
-                ] {
-                    lowered = lowered.replace(
-                        &format!("(bvite {guard} "),
-                        &format!("(ite (= {guard} #b1) "),
-                    );
-                }
-                assert!(!lowered.contains("bvite"));
-                (
-                    axeyum_smtlib::parse_script(&lowered).unwrap(),
-                    Some(lowered),
-                )
-            }
-            Err(error) => panic!("{}: {error}", file.display()),
-        };
+        let script = axeyum_smtlib::parse_script(&text)
+            .unwrap_or_else(|error| panic!("{}: {error}", file.display()));
+        let source_uses_bvite = text.contains("(bvite ");
         let roots = &script.assertions;
         assert!(!roots.is_empty());
         let stats = TermStats::compute(&script.arena, roots);
@@ -310,15 +285,15 @@ fn regression_matrix() {
             stats.dag_nodes,
             stats.tree_nodes
         );
-        if let Some(source) = &derived {
-            println!("DERIVED\tbvite\t{source:?}");
+        if source_uses_bvite {
+            println!("NATIVE_BVITE");
         }
         let expected = counted(
             &script.arena,
             roots,
             file.starts_with(repo.join("corpus/regression/qf_bv")),
         );
-        if derived.is_some() {
+        if source_uses_bvite {
             assert!(!expected);
         }
         for reverse in [false, true, true, false] {

@@ -28,6 +28,55 @@ fn parses_core_benchmark_shape() {
 }
 
 #[test]
+fn bvite_lowers_to_standard_ite_and_replays_both_guards() {
+    let input = "(declare-const g (_ BitVec 1))(assert (= (bvite g #x3 #xc) #x3))";
+    let script = parse_script(input).unwrap();
+    let canonical = write_script(&script.arena, &script.assertions);
+    assert!(canonical.contains("(ite "));
+    assert!(!canonical.contains("bvite"));
+    let roundtrip = parse_script(&canonical).unwrap();
+    for script in [script, roundtrip] {
+        let guard = script.arena.find_symbol("g").unwrap();
+        for value in [0, 1] {
+            let mut assignment = Assignment::new();
+            assignment.set(guard, Value::Bv { width: 1, value });
+            assert_eq!(
+                eval(&script.arena, script.assertions[0], &assignment).unwrap(),
+                Value::Bool(value == 1)
+            );
+        }
+    }
+}
+
+#[test]
+fn bvite_rejects_wrong_arity_and_non_bit_vector_sorts() {
+    for expression in [
+        "(bvite #b1 #x0)",
+        "(bvite true #x0 #x1)",
+        "(bvite #b01 #x0 #x1)",
+        "(bvite #b1 true false)",
+        "(bvite #b1 #x0 #b1)",
+        "(bvite #b1 #x0 0)",
+    ] {
+        assert!(
+            parse_script(&format!("(assert (= {expression} {expression}))")).is_err(),
+            "{expression}"
+        );
+    }
+}
+
+#[test]
+fn bvite_preserves_a_script_declared_function() {
+    let text = "(declare-fun bvite (Bool Int Int) Int)
+                (assert (= (bvite true 7 9) 8))";
+    let script = parse_script(text).unwrap();
+    assert!(write_script(&script.arena, &script.assertions).contains("(bvite true 7 9)"));
+    let wrong_signature = "(declare-fun bvite (Bool Int Int) Int)
+                           (assert (= (bvite #b1 #x0 #x1) #x0))";
+    assert!(parse_script(wrong_signature).is_err());
+}
+
+#[test]
 fn let_bindings_shadow_and_share() {
     let text = r"
         (set-logic QF_BV)

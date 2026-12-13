@@ -1139,6 +1139,8 @@ export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$GATE_ROOT/target}"
       'crates/axeyum-solver/src/*regex*' \
       'crates/axeyum-solver/src/*str*' | head -1)" ]; then
     echo "pre-push: parser/string route changed — front-door integration suites" >&2
+    gated_test "SMT-LIB parser and writer" \
+      cargo test -p axeyum-smtlib --quiet --test smtlib
     # `--features full` is LOAD-BEARING: all four suites are `#![cfg(feature =
     # "full")]`, so without it each one compiles to an empty binary and reports
     # "running 0 tests ... ok" — an inert gate that is indistinguishable from a

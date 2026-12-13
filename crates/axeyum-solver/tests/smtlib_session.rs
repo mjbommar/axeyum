@@ -107,6 +107,28 @@ fn incremental_front_door_still_answers_only_check_sat() {
 // get-value / get-model
 // ---------------------------------------------------------------------------
 
+#[test]
+fn bvite_uses_the_active_guard_in_session_and_values() {
+    let source = "(set-logic QF_BV)
+                  (set-option :produce-models true)
+                  (declare-const g (_ BitVec 1))
+                  (push 1)(assert (= g #b1))(check-sat)
+                  (get-value ((bvite g #x3 #xc)))
+                  (assert (= (bvite g #x3 #xc) #xc))(check-sat)
+                  (pop 1)(assert (= g #b0))(check-sat)
+                  (get-value ((bvite g #x3 #xc)))";
+    assert_eq!(
+        lines(source),
+        [
+            "sat",
+            "(((bvite g #x3 #xc) #b0011))",
+            "unsat",
+            "sat",
+            "(((bvite g #x3 #xc) #b1100))",
+        ]
+    );
+}
+
 /// z3 4.13.3 prints `((x 6) ((+ x 1) 7))` for this script [measured].
 #[test]
 fn get_value_echoes_the_term_as_written() {

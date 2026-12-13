@@ -52,10 +52,10 @@ def summarize(raw, cases):
                                  tree=int(tree), modes=[], reuse=[], maps=0)
             continue
         row = rows[current]
-        if kind == "DERIVED":
-            source = json.loads(fields[2])
-            require(fields[1] == "bvite" and "bvite" not in source and "bvite" in Path(current).read_text(), line)
-            row.update(source_error="unsupported bvite", derived_sha256=hashlib.sha256(source.encode()).hexdigest())
+        if kind == "NATIVE_BVITE":
+            require(len(fields) == 1 and "native_bvite" not in row
+                    and "(bvite " in Path(current).read_text(), line)
+            row["native_bvite"] = True
         elif kind == "RAW":
             require("verdict" not in row and fields[1] in ("true", "false"), line)
             row["verdict"] = "sat" if fields[1] == "true" else "unsat"
@@ -77,7 +77,7 @@ def summarize(raw, cases):
         else:
             raise ValueError(line)
     require(rows.keys() == cases.keys(), "incomplete case population")
-    require(sum("derived_sha256" in r for r in rows.values()) == 10, "revisit parser coverage")
+    require(sum(r.get("native_bvite", False) for r in rows.values()) == 10, "expected ten native bvite inputs")
     for path, row in rows.items():
         require(row.pop("modes") == ORDER, path)
         require(row.pop("reuse") == [[k, p] for k in ("false", "true") for p in "01"], path)
@@ -109,8 +109,8 @@ def main():
                   harness_sha256=digest("crates/axeyum-solver/tests/finite_review.rs"),
                   build=build, args=args, max_rss_kib=usage.ru_maxrss,
                   compiler=subprocess.check_output(["rustc", "-Vv"], text=True))
-    out = ROOT / "a"
-    out.mkdir(exist_ok=True)
+    out = Path("bench-results/solver-review-c/joint/bvite-native")
+    out.mkdir(parents=True, exist_ok=True)
     data = gzip.compress(raw.encode(), mtime=0)
     report["raw_sha256"] = hashlib.sha256(data).hexdigest()
     (out / "bv.tsv.gz").write_bytes(data)
