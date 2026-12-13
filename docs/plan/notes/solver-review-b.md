@@ -1623,3 +1623,18 @@ command text and both response categories. On the verified option wheel
 it reproduces all 32 gap records from the receipt and enumerates all 15
 accepted archive deltas. Strict mode returns the same report with exit
 status 1. The report keeps training approval false.
+
+### Source acknowledgements through array lowering
+
+[ADR-8503](../../research/09-decisions/adr-8503-keep-source-acknowledgements-through-array-lowering.md)
+covers acknowledgements for typed assertions and newly registered
+constant and function declarations. It preserves response positions
+when constant-array substitution eliminates a declaration and equality.
+The native test places echoes between those commands and verifies the
+unchanged refutation. All 60 native session tests pass.
+
+The first Python audit after the parser change checked 107 prefixes and
+48 string cores. Eleven acknowledgement gaps closed, leaving 21.
+The Python response adapter subsequently reused one constructor for
+text-only payloads to address the workspace Clippy length gate.
+Final wheel and Wasm repeats are in progress.

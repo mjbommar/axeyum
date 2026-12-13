@@ -2,6 +2,8 @@
 
 <!-- plan-section: lane-status -->
 
+Full sessions acknowledge typed assertions and newly registered term declarations while print-success is enabled. Array lowering preserves acknowledgement positions for eliminated commands. All 60 native session tests pass, and the first Python repeat reports 21 remaining contract gaps. Final wheel and Wasm repeats are in progress.
+
 The Python session audit now emits each observed archive delta and every prototype gap with its fixture and command index. The rebuilt option wheel reproduces all 15 expected deltas and 32 unresolved gaps. Strict mode still exits 1.
 
 Full sessions expose seven effective option values at the command point. All 59 native session tests pass. The rebuilt Python audit checks 107 prefixes and 48 string cores, and its strict comparison identifies 32 remaining category gaps. Node and Chromium each pass 32,934 Wasm runtime checks, and the local playground passes 430 checks.

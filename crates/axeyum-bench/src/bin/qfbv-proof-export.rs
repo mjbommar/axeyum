@@ -156,6 +156,7 @@ fn is_flat(command: &ScriptCommand) -> bool {
         | ScriptCommand::GetValue(_)
         | ScriptCommand::GetUnsatCore
         | ScriptCommand::GetProof
+        | ScriptCommand::Accepted
         | ScriptCommand::GetOption(_)
         | ScriptCommand::UnansweredOutput(_) => true,
         // These move the assertion stack, or decide something other than the
@@ -185,6 +186,7 @@ fn command_name(command: &ScriptCommand) -> &'static str {
         ScriptCommand::GetValue(_) => "get-value",
         ScriptCommand::GetUnsatCore => "get-unsat-core",
         ScriptCommand::GetProof => "get-proof",
+        ScriptCommand::Accepted => "accepted",
         ScriptCommand::GetOption(_) => "get-option",
         ScriptCommand::Echo(_) => "echo",
         ScriptCommand::UnansweredOutput(keyword) => {

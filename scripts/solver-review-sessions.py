@@ -108,6 +108,17 @@ def check_contract():
         "ordered-multi-query-snapshots[9]": ("none", "success"),
         "get-option-command-point[1]": ("unsupported", "option=true"),
         "get-option-command-point[3]": ("unsupported", "option=false"),
+        "default-declaration-scope[3]": ("none", "success"),
+        "global-declaration-scope[4]": ("none", "success"),
+        "global-declaration-scope[6]": ("none", "success"),
+        "reset-assertions-default-scope[2]": ("none", "success"),
+        "reset-assertions-global-scope[3]": ("none", "success"),
+        "reset-assertions-global-scope[5]": ("none", "success"),
+        "pop-underflow-atomic[3]": ("none", "success"),
+        "ordered-multi-query-snapshots[3]": ("none", "success"),
+        "ordered-multi-query-snapshots[7]": ("none", "success"),
+        "duplicate-declaration-atomic[2]": ("none", "success"),
+        "duplicate-declaration-atomic[4]": ("none", "success"),
     }
     deltas = []
     gaps = []

@@ -957,6 +957,19 @@ impl Response {
 }
 
 /// The verdict text of a `CheckResult`.
+impl Response {
+    fn text_response(kind: &'static str, text: String) -> Self {
+        Self {
+            kind,
+            text: Some(text),
+            status: None,
+            values: None,
+            command: None,
+            reason: None,
+        }
+    }
+}
+
 fn verdict_name(result: &CheckResult) -> &'static str {
     match result {
         CheckResult::Sat(_) => "sat",
@@ -1001,14 +1014,7 @@ fn session(py: Python<'_>, script: &str, timeout_ms: u64) -> PyResult<Vec<Respon
                         _ => None,
                     },
                 },
-                SmtLibResponse::Model(text) => Response {
-                    kind: "model",
-                    text: Some(text),
-                    status: None,
-                    values: None,
-                    command: None,
-                    reason: None,
-                },
+                SmtLibResponse::Model(text) => Response::text_response("model", text),
                 SmtLibResponse::Values(pairs) => Response {
                     kind: "values",
                     text: None,
@@ -1025,14 +1031,7 @@ fn session(py: Python<'_>, script: &str, timeout_ms: u64) -> PyResult<Vec<Respon
                     command: None,
                     reason: None,
                 },
-                SmtLibResponse::Proof(text) => Response {
-                    kind: "proof",
-                    text: Some(text),
-                    status: None,
-                    values: None,
-                    command: None,
-                    reason: None,
-                },
+                SmtLibResponse::Proof(text) => Response::text_response("proof", text),
                 SmtLibResponse::OptionValue { key, value } => Response {
                     kind: "option",
                     text: Some(value),
@@ -1041,14 +1040,7 @@ fn session(py: Python<'_>, script: &str, timeout_ms: u64) -> PyResult<Vec<Respon
                     command: Some("get-option".to_owned()),
                     reason: None,
                 },
-                SmtLibResponse::Echo(text) => Response {
-                    kind: "echo",
-                    text: Some(text),
-                    status: None,
-                    values: None,
-                    command: None,
-                    reason: None,
-                },
+                SmtLibResponse::Echo(text) => Response::text_response("echo", text),
                 SmtLibResponse::Assertions(texts) => Response {
                     kind: "assertions",
                     text: None,
@@ -1360,6 +1352,7 @@ impl PyScript {
                     entry.set_item("kind", "echo")?;
                     entry.set_item("text", text)?;
                 }
+                ScriptCommand::Accepted => entry.set_item("kind", "accepted")?,
                 ScriptCommand::GetOption(key) => {
                     entry.set_item("kind", "get-option")?;
                     entry.set_item("key", key)?;

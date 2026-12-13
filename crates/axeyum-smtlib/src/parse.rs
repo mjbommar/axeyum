@@ -86,6 +86,8 @@ pub enum ScriptCommand {
     Echo(String),
     /// `(get-option :key)` — read the option at this command point.
     GetOption(String),
+    /// A successful source declaration or assertion with no payload.
+    Accepted,
     /// An output command this parser accepts syntactically and no driver here
     /// answers, carrying its keyword (`get-assignment`, `get-info`,
     /// `get-objectives`, `get-unsat-assumptions`).
@@ -884,8 +886,8 @@ pub fn parse_script(input: &str) -> Result<Script, SmtError> {
 /// As [`parse_script`], plus [`SmtError::DeadlineExceeded`]. A caller must map
 /// both resource variants to `unknown` — neither is a verdict.
 pub fn parse_script_within(input: &str, deadline: Option<Instant>) -> Result<Script, SmtError> {
-    let (forms, depth) = prepare_forms(input, deadline)?;
-    lower_query(&forms, depth, STRING_MAX_LEN, deadline)
+    let (forms, depth) = prepare_forms(input, deadline, None)?;
+    lower_query(&forms, depth, STRING_MAX_LEN, deadline, None)
 }
 
 /// [`parse_script`] with the ADR-2000 `distinct` lever given explicitly rather
@@ -909,8 +911,14 @@ pub fn parse_script_with_distinct_lever(
     input: &str,
     lever: Option<&str>,
 ) -> Result<Script, SmtError> {
-    let (forms, _) = prepare_forms(input, None)?;
-    parse_script_bounded_inner(&forms, STRING_MAX_LEN, None, DistinctLinear::parse(lever))
+    let (forms, _) = prepare_forms(input, None, None)?;
+    parse_script_bounded_inner(
+        &forms,
+        STRING_MAX_LEN,
+        None,
+        DistinctLinear::parse(lever),
+        None,
+    )
 }
 
 /// Returns `Err(DeadlineExceeded)` when `deadline` has passed.
@@ -972,8 +980,8 @@ pub fn parse_script_with_string_bound_within(
     deadline: Option<Instant>,
 ) -> Result<Script, SmtError> {
     let floor = floor.clamp(STRING_MAX_LEN, STRING_BOUND_CAP);
-    let (forms, depth) = prepare_forms(input, deadline)?;
-    lower_query(&forms, depth, floor, deadline)
+    let (forms, depth) = prepare_forms(input, deadline, None)?;
+    lower_query(&forms, depth, floor, deadline, None)
 }
 
 /// Lower for execution, retaining the full script whenever possible.
@@ -991,8 +999,9 @@ pub fn parse_session_with_string_bound_within(
     deadline: Option<Instant>,
 ) -> Result<Script, SmtError> {
     let floor = floor.clamp(STRING_MAX_LEN, STRING_BOUND_CAP);
-    let (forms, depth) = prepare_forms(input, deadline)?;
-    let result = lower_query(&forms, depth, floor, deadline);
+    let mut eliminated = Vec::new();
+    let (forms, depth) = prepare_forms(input, deadline, Some(&mut eliminated))?;
+    let result = lower_query(&forms, depth, floor, deadline, Some(&eliminated));
     if let Err(error) = &result
         && bounded_capacity_decline(error)
         && let Some(query) = single_query_forms(&forms)
@@ -1009,7 +1018,13 @@ pub fn parse_session_with_string_bound_within(
                 .all(|form| matches!(form.list(), Some([head, _]) if head.atom() == Some("assert")))
         {
             check_deadline(deadline, "active query retry")?;
-            return lower_query(query, depth, floor, deadline);
+            return lower_query(
+                query,
+                depth,
+                floor,
+                deadline,
+                Some(&eliminated[..eliminated.partition_point(|&position| position < query.len())]),
+            );
         }
     }
     result
@@ -1020,9 +1035,16 @@ fn lower_query(
     source_depth: usize,
     floor: u32,
     deadline: Option<Instant>,
+    eliminated: Option<&[usize]>,
 ) -> Result<Script, SmtError> {
     const MAX_DEPTH: usize = 2_048;
-    match parse_script_bounded_inner(forms, floor, deadline, DistinctLinear::from_env()) {
+    match parse_script_bounded_inner(
+        forms,
+        floor,
+        deadline,
+        DistinctLinear::from_env(),
+        eliminated,
+    ) {
         // Only a bounded-encoding decline is eligible for source-level recovery.
         // The fallback has recursive consumers, so bound its source nesting.
         Err(error @ (SmtError::Unsupported(_) | SmtError::Ir(_))) if source_depth <= MAX_DEPTH => {
@@ -1064,7 +1086,7 @@ pub fn flat_string_queries_on_decline(
     if !bounded_capacity_decline(error) {
         return None;
     }
-    let (forms, depth) = prepare_forms(input, None).ok()?;
+    let (forms, depth) = prepare_forms(input, None, None).ok()?;
     let mut checks = 0;
     for (i, form) in forms.iter().enumerate() {
         let items = form.list()?;
@@ -1086,7 +1108,7 @@ pub fn flat_string_queries_on_decline(
         if !check {
             return None;
         }
-        let result = lower_query(&prefix, depth, STRING_MAX_LEN, None);
+        let result = lower_query(&prefix, depth, STRING_MAX_LEN, None, None);
         prefix.pop();
         Some(result)
     }))
@@ -1110,7 +1132,11 @@ pub(crate) fn single_query_forms(forms: &[SExpr]) -> Option<&[SExpr]> {
 }
 
 /// Both routes consume the same desugared syntax and retain the original source depth.
-fn prepare_forms(input: &str, deadline: Option<Instant>) -> Result<(Vec<SExpr>, usize), SmtError> {
+fn prepare_forms(
+    input: &str,
+    deadline: Option<Instant>,
+    eliminated: Option<&mut Vec<usize>>,
+) -> Result<(Vec<SExpr>, usize), SmtError> {
     let (mut exprs, depth) = read_all_with_depth(input, deadline)?;
     check_deadline(deadline, "after read_all")?;
     // Finite-set theory: model every `(Set E)` as a `BitVec(W)` over the finite
@@ -1128,7 +1154,7 @@ fn prepare_forms(input: &str, deadline: Option<Instant>) -> Result<(Vec<SExpr>, 
     // scripts that use no const arrays, and a clean [`SmtError::Unsupported`] for the
     // const-array shapes outside the provably-sound subset (see
     // [`desugar_const_arrays`]).
-    desugar_const_arrays(&mut exprs, deadline)?;
+    desugar_const_arrays(&mut exprs, deadline, eliminated)?;
     Ok((exprs, depth))
 }
 
@@ -1160,6 +1186,7 @@ fn parse_script_bounded_inner(
     floor: u32,
     deadline: Option<Instant>,
     distinct_linear: DistinctLinear,
+    eliminated: Option<&[usize]>,
 ) -> Result<Script, SmtError> {
     // Bounded finite-sequence theory: build the packed-width → element-width
     // registry for every `(Seq E)` over a fixed-width element sort, once, up front.
@@ -1201,11 +1228,19 @@ fn parse_script_bounded_inner(
     let mut script = Script::default();
     let mut definitions = ScriptDefinitions::default();
     let mut declarations = DeclarationScopes::default();
+    let mut removed = eliminated.unwrap_or_default().iter().copied().peekable();
+    let mut print_success = false;
+    let mut acknowledge_source = eliminated.is_some();
     for (command_index, command) in exprs.iter().enumerate() {
         // One clock read per 64 commands: enough to cut a runaway ingest short,
         // cheap enough to be invisible on ordinary scripts.
         if command_index % 64 == 0 {
             check_deadline(deadline, "parse_command_loop")?;
+        }
+        while removed.next_if_eq(&command_index).is_some() {
+            if acknowledge_source && print_success {
+                script.commands.push(ScriptCommand::Accepted);
+            }
         }
         definitions.advance(command)?;
         let counts = DeclarationWatermark::from_script(&script);
@@ -1224,6 +1259,41 @@ fn parse_script_bounded_inner(
             distinct_linear,
         )?;
         declarations.update(&mut script, command, counts, definitions.mode.global);
+        if acknowledge_source {
+            if let Some(ScriptCommand::SetOption { key, value }) = script.commands.last()
+                && key == ":print-success"
+                && matches!(value.as_str(), "true" | "false")
+            {
+                print_success = value == "true";
+            }
+            let head = command
+                .list()
+                .and_then(|items| items.first())
+                .and_then(SExpr::atom);
+            // The batch parser still validates the suffix after exit.
+            acknowledge_source = head != Some("exit");
+            // A repeated declaration can intern the old ID without inserting.
+            if print_success
+                && match head {
+                    Some("declare-const" | "declare-fun") => {
+                        script.model_symbols.len() > counts.constants
+                            || script.model_functions.len() > counts.functions
+                    }
+                    Some("assert") => script
+                        .assertions
+                        .last()
+                        .is_some_and(|term| script.arena.sort_of(*term) == Sort::Bool),
+                    _ => false,
+                }
+            {
+                script.commands.push(ScriptCommand::Accepted);
+            }
+        }
+    }
+    if print_success {
+        script
+            .commands
+            .extend(removed.map(|_| ScriptCommand::Accepted));
     }
     let (len_map, len_facts, len_bounds, len_coarse, ops_used) = lenabs.export();
     script.len_abstraction_map = len_map;
@@ -5682,7 +5752,11 @@ fn seq_from_code_points(arena: &mut TermArena, code_points: &[u32]) -> Option<Te
 /// Fast path: a script that mentions no `as const` form is left untouched (and
 /// unallocated). Unsupported residual array forms are declined later by
 /// [`parse_sort`]/term conversion.
-fn desugar_const_arrays(exprs: &mut Vec<SExpr>, deadline: Option<Instant>) -> Result<(), SmtError> {
+fn desugar_const_arrays(
+    exprs: &mut Vec<SExpr>,
+    deadline: Option<Instant>,
+    mut eliminated: Option<&mut Vec<usize>>,
+) -> Result<(), SmtError> {
     // Fast path: nothing const-array-related anywhere.
     if !syntax_contains(
         exprs,
@@ -5713,6 +5787,9 @@ fn desugar_const_arrays(exprs: &mut Vec<SExpr>, deadline: Option<Instant>) -> Re
     let mut rewritten: Vec<SExpr> = Vec::with_capacity(exprs.len());
     for e in exprs.drain(..) {
         if is_alias_declaration(&e, &alias_value) || is_alias_definition(&e, &alias_value) {
+            if let Some(positions) = eliminated.as_deref_mut() {
+                positions.push(rewritten.len());
+            }
             continue;
         }
         let mut e = e;

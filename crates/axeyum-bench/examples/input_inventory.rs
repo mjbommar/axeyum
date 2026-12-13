@@ -132,6 +132,7 @@ fn typed_coverage(script: &Script) -> Value {
             | ScriptCommand::GetUnsatCore
             | ScriptCommand::GetProof
             | ScriptCommand::Echo(_)
+            | ScriptCommand::Accepted
             | ScriptCommand::GetOption(_)
             | ScriptCommand::UnansweredOutput(_) => {}
         }

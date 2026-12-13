@@ -2129,6 +2129,7 @@ fn smtlib_single_query(script: &Script) -> Result<SmtLibSingleQuery, SolverError
             | ScriptCommand::GetUnsatCore
             | ScriptCommand::GetProof
             | ScriptCommand::Echo(_)
+            | ScriptCommand::Accepted
             | ScriptCommand::GetOption(_)
             | ScriptCommand::UnansweredOutput(_) => {}
         }
@@ -3856,6 +3857,7 @@ pub fn solve_smtlib_get_assertions(
             | ScriptCommand::GetUnsatCore
             | ScriptCommand::GetProof
             | ScriptCommand::Echo(_)
+            | ScriptCommand::Accepted
             | ScriptCommand::GetOption(_)
             | ScriptCommand::UnansweredOutput(_) => {}
         }
@@ -4833,6 +4835,11 @@ fn run_session(
             ScriptCommand::Echo(text) => {
                 if full {
                     responses.push(SmtLibResponse::Echo(text.clone()));
+                }
+            }
+            ScriptCommand::Accepted => {
+                if full {
+                    responses.extend(session_ack(&options));
                 }
             }
             ScriptCommand::GetOption(key) => {

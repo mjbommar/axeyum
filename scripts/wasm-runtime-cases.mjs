@@ -314,9 +314,16 @@ export function checkRuntime(wasm) {
     (pop 1) (check-sat) (assert false) (reset-assertions) (check-sat)
     (set-option :print-success false) (push 1) (pop 1) (reset-assertions)`, 2000));
   equal(scopeAcks.responses.map(response => response.status ?? response.kind),
-    ['success', 'success', 'success', 'error', 'sat', 'success', 'sat'],
-    'only successful scope transitions are acknowledged while enabled');
-  equal(scopeAcks.responses[3].command, 'pop', 'underflow retains its own error response');
+    ['success', 'success', 'success', 'success', 'error', 'sat', 'success', 'success', 'sat'],
+    'successful assertions and scope transitions are acknowledged while enabled');
+  equal(scopeAcks.responses[4].command, 'pop', 'underflow retains its own error response');
+  const loweredAcks = JSON.parse(wasm.solve_smtlib_session_json(
+    '(set-option :print-success true) (declare-const a (Array Int Int)) (echo "declared") ' +
+    '(assert (= a ((as const (Array Int Int)) 1))) (echo "defined") ' +
+    '(assert (not (= (select a 0) 1))) (check-sat)', 2000));
+  equal(loweredAcks.responses.map(response => response.status ?? response.kind),
+    ['success', 'success', 'echo', 'success', 'echo', 'success', 'unsat'],
+    'eliminated array declaration and assertion preserve their acknowledgement positions');
   const atomic = JSON.parse(wasm.solve_smtlib_session_json(
     '(set-logic QF_EIA)(push 2)(assert false)(pop 3)(check-sat)', 2000));
   equal(atomic.responses.map(x => x.status ?? x.kind), ['error', 'unsat'], 'invalid pop preserves scope');

@@ -527,13 +527,36 @@ fn print_success_acknowledges_only_successful_scope_changes() {
                 Success,
                 Success,
                 Success,
+                Success,
                 Error { command, .. },
                 CheckSat(CheckResult::Sat(_)),
+                Success,
                 Success,
                 CheckSat(CheckResult::Sat(_)),
             ] if command == "pop"
         ),
         "{out:?}"
+    );
+}
+
+#[test]
+fn print_success_keeps_eliminated_array_commands_in_order() {
+    let source = r#"(set-option :print-success true)
+        (declare-const a (Array Int Int)) (echo "declared")
+        (assert (= a ((as const (Array Int Int)) 1))) (echo "defined")
+        (assert (not (= (select a 0) 1))) (check-sat)
+        (set-option :print-success false) (assert false)"#;
+    assert_eq!(
+        lines(source),
+        [
+            "success",
+            "success",
+            r#""declared""#,
+            "success",
+            r#""defined""#,
+            "success",
+            "unsat"
+        ]
     );
 }
 
