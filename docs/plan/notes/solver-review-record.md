@@ -2821,3 +2821,13 @@ the DAG. The source audit still records uncertified UNSAT on this fixture and
 the generic quantified retry remains the evidence fallback.
 
 [Handoff trace observations](../../../bench-results/solver-review-c/joint/induction-obligation-budget/handoff.jsonl).
+
+Two smaller parity ground controls use a manually instantiated base and
+step. Both produced arithmetic DPLL refutations with verified retained
+replay. Both failed same-source replay on a fresh parse. The step control
+uses the recurrence instance at the predecessor required by the proof.
+The experiment isolates a portability gap in the available ground evidence
+and leaves the source-bound induction proof open. Keep the original-query
+binding and foreign-source controls when addressing this failure.
+
+[Ground controls and replay outcomes](../../../bench-results/solver-review-c/joint/induction-obligation-budget/parity-ground-controls.jsonl).
