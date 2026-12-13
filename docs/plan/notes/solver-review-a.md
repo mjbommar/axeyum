@@ -719,3 +719,14 @@ isolate the shape scan or an unpolled search segment.
 All 54 difference-logic and 54 arithmetic DPLL unit tests pass. The
 admission control also verifies that an expired clock declines and
 that the solver still installs its zero symbol on an untimed scan.
+
+The [paired release repeat](../../../bench-results/solver-review-c/joint/small-array-source-replay/arithmetic-shape-deadline-repeat.json)
+uses four fixed inputs and a baseline, candidate, candidate, baseline
+order through the Python solve entry point. All 16 calls return unknown.
+The largest arith_prp excess is 12.75 ms before and 12.82 ms after.
+The two candidate arith_prp observations are 12.48 and 12.82 ms over
+the caller budget. The change removes an unbudgeted classification
+step and an arena side effect, with no observed improvement in the
+largest overrun. Next isolate the online driver's search and cleanup
+on arith_prp. Both decision-and-evidence integration tests and
+full-feature solver library Clippy pass.

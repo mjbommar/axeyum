@@ -1,0 +1,175 @@
+{
+  "baseline_revision": "885078025c7fffad3e9b84fc6873521cfb27de89",
+  "candidate_revision": "cb96022df19094bce92180af076de10285931cff",
+  "baseline_wheel_sha256": "38a7d275cb11fb0520ab6f442efb297e910f80e3105176d0be74bf814f796c3d",
+  "candidate_wheel_sha256": "f55401133cb060c454a1e266ec1ca04430767ac6cb1bd2883909ad08731dda63",
+  "entry_point": "axeyum.smt.solve including ingest",
+  "difference_logic_unit_tests": 54,
+  "arith_dpll_unit_tests": 54,
+  "decision_and_evidence_integration_tests": 2,
+  "full_solver_library_clippy": "passed",
+  "causal_timing_estimate": false,
+  "training_approved": false,
+  "observations": [
+    {
+      "path": "corpus/regression/cvc5/qf_lia/cvc5__cli__regress3__arith_prp-13-24.smt2",
+      "source_sha256": "fe196d5b926907f6222379027ded7d85b4be41f8edfc89854ccfdd70ecca846c",
+      "arm": "baseline",
+      "caller_wall_ns": 3012754059,
+      "timeout_ms": 3000,
+      "status": "unknown",
+      "detail": "UnknownReason { kind: Timeout, detail: \"preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [ResourceLimit] lazy linear arithmetic pre-SAT skeleton exceeds the joint resource boundary (atoms=6504, cnf_vars=20520, base_trigger=>1024/>4096, moderate_envelope<=10240/<=16384, initial_clauses=8192, blocking_lemmas=0); declining before the online CDCL(T) probe (dispatch-overrun fix: admission evaluated before the reserve was spent); bounded online CDCL(T) probe returned [Timeout] timeout in the online CDCL(T) LIA driver\" }",
+      "extension_sha256": "6216ff87db6172d7cf6299f2d09c1f66d8c066cc347320ca5e288e3236b6a325"
+    },
+    {
+      "path": "corpus/regression/uflia_induction/guarded_product_factorial_bound.smt2",
+      "source_sha256": "4ec7c668f6fb0f9a4fcd8d7fc959ca2b5c263c8b6f4544f559861557c7d3b805",
+      "arm": "baseline",
+      "caller_wall_ns": 3002431791,
+      "timeout_ms": 3000,
+      "status": "unknown",
+      "detail": "UnknownReason { kind: Timeout, detail: \"quantified solve time budget exhausted after e-matching; the refuter returned [Timeout] e-matching instantiation reached fixpoint without refuting after 3 rounds (no further instance to admit; more rounds cannot help); final ground check: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] lazy function-consistency CEGAR inconclusive (applications=25, function_groups=1, potential_pairs=300, solve_rounds=2, elapsed_ms=25, sat_candidates=1, first_candidate_ms=8, last_candidate_ms=8, pair_checks=300, equal_arg_pairs=132, violated_pairs=11, preseeded_lemmas=0, sibling_lemmas=0, lemmas_added=132, last_new_lemmas=132, lemma_batch_cap=off): auto-dispatch timeout after nonlinear integer linearization\" }",
+      "extension_sha256": "6216ff87db6172d7cf6299f2d09c1f66d8c066cc347320ca5e288e3236b6a325"
+    },
+    {
+      "path": "corpus/regression/uflia_induction/guarded_sum_gauss.smt2",
+      "source_sha256": "efd3806b55e4a255b5ad7419d0ab56ee7d29e33ec6e9aa6249cb97cd707e1910",
+      "arm": "baseline",
+      "caller_wall_ns": 3001261786,
+      "timeout_ms": 3000,
+      "status": "unknown",
+      "detail": "UnknownReason { kind: Timeout, detail: \"quantified solve time budget exhausted after e-matching; the refuter returned [Timeout] e-matching: instantiation time budget exhausted mid-round (the interleaved ground check did not decide the set inside the deadline)\" }",
+      "extension_sha256": "6216ff87db6172d7cf6299f2d09c1f66d8c066cc347320ca5e288e3236b6a325"
+    },
+    {
+      "path": "corpus/regression/uflia_induction/unguarded_recurrence_nonneg.smt2",
+      "source_sha256": "8d4c74bf7eb430556d7e388cab91ea8c8d1ce94c57eb342b4fed78181c8592e6",
+      "arm": "baseline",
+      "caller_wall_ns": 3000975585,
+      "timeout_ms": 3000,
+      "status": "unknown",
+      "detail": "UnknownReason { kind: Timeout, detail: \"quantified solve time budget exhausted after e-matching; the refuter returned [Timeout] e-matching instantiation reached fixpoint without refuting after 3 rounds (no further instance to admit; more rounds cannot help); final ground check: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] lazy function-consistency CEGAR inconclusive (applications=25, function_groups=1, potential_pairs=300, solve_rounds=3, elapsed_ms=291, sat_candidates=2, first_candidate_ms=0, last_candidate_ms=109, pair_checks=489, equal_arg_pairs=126, violated_pairs=75, preseeded_lemmas=0, sibling_lemmas=0, lemmas_added=126, last_new_lemmas=15, lemma_batch_cap=off): linear-arithmetic sat-model reconstruction declined in the integer theory: lia simplex: wall-clock deadline passed while collecting integer constraints\" }",
+      "extension_sha256": "6216ff87db6172d7cf6299f2d09c1f66d8c066cc347320ca5e288e3236b6a325"
+    },
+    {
+      "path": "corpus/regression/cvc5/qf_lia/cvc5__cli__regress3__arith_prp-13-24.smt2",
+      "source_sha256": "fe196d5b926907f6222379027ded7d85b4be41f8edfc89854ccfdd70ecca846c",
+      "arm": "candidate",
+      "caller_wall_ns": 3012823162,
+      "timeout_ms": 3000,
+      "status": "unknown",
+      "detail": "UnknownReason { kind: Timeout, detail: \"preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [ResourceLimit] lazy linear arithmetic pre-SAT skeleton exceeds the joint resource boundary (atoms=6504, cnf_vars=20520, base_trigger=>1024/>4096, moderate_envelope<=10240/<=16384, initial_clauses=8192, blocking_lemmas=0); declining before the online CDCL(T) probe (dispatch-overrun fix: admission evaluated before the reserve was spent); bounded online CDCL(T) probe returned [Timeout] timeout in the online CDCL(T) LIA driver\" }",
+      "extension_sha256": "18d82ab4d8ca6e67eb44e1af350bd2ce879859f044d7a77f9182689e70eb984a"
+    },
+    {
+      "path": "corpus/regression/uflia_induction/guarded_product_factorial_bound.smt2",
+      "source_sha256": "4ec7c668f6fb0f9a4fcd8d7fc959ca2b5c263c8b6f4544f559861557c7d3b805",
+      "arm": "candidate",
+      "caller_wall_ns": 3001917265,
+      "timeout_ms": 3000,
+      "status": "unknown",
+      "detail": "UnknownReason { kind: Timeout, detail: \"quantified solve time budget exhausted after e-matching; the refuter returned [Timeout] e-matching instantiation reached fixpoint without refuting after 3 rounds (no further instance to admit; more rounds cannot help); final ground check: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] lazy function-consistency CEGAR inconclusive (applications=25, function_groups=1, potential_pairs=300, solve_rounds=2, elapsed_ms=24, sat_candidates=1, first_candidate_ms=8, last_candidate_ms=8, pair_checks=300, equal_arg_pairs=132, violated_pairs=11, preseeded_lemmas=0, sibling_lemmas=0, lemmas_added=132, last_new_lemmas=132, lemma_batch_cap=off): auto-dispatch timeout after nonlinear integer linearization\" }",
+      "extension_sha256": "18d82ab4d8ca6e67eb44e1af350bd2ce879859f044d7a77f9182689e70eb984a"
+    },
+    {
+      "path": "corpus/regression/uflia_induction/guarded_sum_gauss.smt2",
+      "source_sha256": "efd3806b55e4a255b5ad7419d0ab56ee7d29e33ec6e9aa6249cb97cd707e1910",
+      "arm": "candidate",
+      "caller_wall_ns": 3000654220,
+      "timeout_ms": 3000,
+      "status": "unknown",
+      "detail": "UnknownReason { kind: Timeout, detail: \"quantified solve time budget exhausted after e-matching; the refuter returned [Timeout] e-matching: instantiation time budget exhausted mid-round (the interleaved ground check did not decide the set inside the deadline)\" }",
+      "extension_sha256": "18d82ab4d8ca6e67eb44e1af350bd2ce879859f044d7a77f9182689e70eb984a"
+    },
+    {
+      "path": "corpus/regression/uflia_induction/unguarded_recurrence_nonneg.smt2",
+      "source_sha256": "8d4c74bf7eb430556d7e388cab91ea8c8d1ce94c57eb342b4fed78181c8592e6",
+      "arm": "candidate",
+      "caller_wall_ns": 3001510273,
+      "timeout_ms": 3000,
+      "status": "unknown",
+      "detail": "UnknownReason { kind: Timeout, detail: \"quantified solve time budget exhausted after e-matching; the refuter returned [Timeout] e-matching instantiation reached fixpoint without refuting after 3 rounds (no further instance to admit; more rounds cannot help); final ground check: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] lazy function-consistency CEGAR inconclusive (applications=25, function_groups=1, potential_pairs=300, solve_rounds=3, elapsed_ms=340, sat_candidates=2, first_candidate_ms=0, last_candidate_ms=108, pair_checks=489, equal_arg_pairs=126, violated_pairs=75, preseeded_lemmas=0, sibling_lemmas=0, lemmas_added=126, last_new_lemmas=15, lemma_batch_cap=off): linear-arithmetic sat-model reconstruction declined in the integer theory: lia simplex: wall-clock deadline passed while collecting integer constraints\" }",
+      "extension_sha256": "18d82ab4d8ca6e67eb44e1af350bd2ce879859f044d7a77f9182689e70eb984a"
+    },
+    {
+      "path": "corpus/regression/cvc5/qf_lia/cvc5__cli__regress3__arith_prp-13-24.smt2",
+      "source_sha256": "fe196d5b926907f6222379027ded7d85b4be41f8edfc89854ccfdd70ecca846c",
+      "arm": "candidate",
+      "caller_wall_ns": 3012481382,
+      "timeout_ms": 3000,
+      "status": "unknown",
+      "detail": "UnknownReason { kind: Timeout, detail: \"preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [ResourceLimit] lazy linear arithmetic pre-SAT skeleton exceeds the joint resource boundary (atoms=6504, cnf_vars=20520, base_trigger=>1024/>4096, moderate_envelope<=10240/<=16384, initial_clauses=8192, blocking_lemmas=0); declining before the online CDCL(T) probe (dispatch-overrun fix: admission evaluated before the reserve was spent); bounded online CDCL(T) probe returned [Timeout] timeout in the online CDCL(T) LIA driver\" }",
+      "extension_sha256": "18d82ab4d8ca6e67eb44e1af350bd2ce879859f044d7a77f9182689e70eb984a"
+    },
+    {
+      "path": "corpus/regression/uflia_induction/guarded_product_factorial_bound.smt2",
+      "source_sha256": "4ec7c668f6fb0f9a4fcd8d7fc959ca2b5c263c8b6f4544f559861557c7d3b805",
+      "arm": "candidate",
+      "caller_wall_ns": 3001445451,
+      "timeout_ms": 3000,
+      "status": "unknown",
+      "detail": "UnknownReason { kind: Timeout, detail: \"quantified solve time budget exhausted after e-matching; the refuter returned [Timeout] e-matching instantiation reached fixpoint without refuting after 3 rounds (no further instance to admit; more rounds cannot help); final ground check: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] lazy function-consistency CEGAR inconclusive (applications=25, function_groups=1, potential_pairs=300, solve_rounds=2, elapsed_ms=22, sat_candidates=1, first_candidate_ms=8, last_candidate_ms=8, pair_checks=300, equal_arg_pairs=132, violated_pairs=11, preseeded_lemmas=0, sibling_lemmas=0, lemmas_added=132, last_new_lemmas=132, lemma_batch_cap=off): auto-dispatch timeout after nonlinear integer linearization\" }",
+      "extension_sha256": "18d82ab4d8ca6e67eb44e1af350bd2ce879859f044d7a77f9182689e70eb984a"
+    },
+    {
+      "path": "corpus/regression/uflia_induction/guarded_sum_gauss.smt2",
+      "source_sha256": "efd3806b55e4a255b5ad7419d0ab56ee7d29e33ec6e9aa6249cb97cd707e1910",
+      "arm": "candidate",
+      "caller_wall_ns": 3001356278,
+      "timeout_ms": 3000,
+      "status": "unknown",
+      "detail": "UnknownReason { kind: Timeout, detail: \"quantified solve time budget exhausted after e-matching; the refuter returned [Timeout] e-matching: instantiation time budget exhausted mid-round (the interleaved ground check did not decide the set inside the deadline)\" }",
+      "extension_sha256": "18d82ab4d8ca6e67eb44e1af350bd2ce879859f044d7a77f9182689e70eb984a"
+    },
+    {
+      "path": "corpus/regression/uflia_induction/unguarded_recurrence_nonneg.smt2",
+      "source_sha256": "8d4c74bf7eb430556d7e388cab91ea8c8d1ce94c57eb342b4fed78181c8592e6",
+      "arm": "candidate",
+      "caller_wall_ns": 2782634355,
+      "timeout_ms": 3000,
+      "status": "unknown",
+      "detail": "UnknownReason { kind: Incomplete, detail: \"instantiation is satisfiable; the universal may still be violated outside the instantiated terms\" }",
+      "extension_sha256": "18d82ab4d8ca6e67eb44e1af350bd2ce879859f044d7a77f9182689e70eb984a"
+    },
+    {
+      "path": "corpus/regression/cvc5/qf_lia/cvc5__cli__regress3__arith_prp-13-24.smt2",
+      "source_sha256": "fe196d5b926907f6222379027ded7d85b4be41f8edfc89854ccfdd70ecca846c",
+      "arm": "baseline",
+      "caller_wall_ns": 3011637806,
+      "timeout_ms": 3000,
+      "status": "unknown",
+      "detail": "UnknownReason { kind: Timeout, detail: \"preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [ResourceLimit] lazy linear arithmetic pre-SAT skeleton exceeds the joint resource boundary (atoms=6504, cnf_vars=20520, base_trigger=>1024/>4096, moderate_envelope<=10240/<=16384, initial_clauses=8192, blocking_lemmas=0); declining before the online CDCL(T) probe (dispatch-overrun fix: admission evaluated before the reserve was spent); bounded online CDCL(T) probe returned [Timeout] timeout in the online CDCL(T) LIA driver\" }",
+      "extension_sha256": "6216ff87db6172d7cf6299f2d09c1f66d8c066cc347320ca5e288e3236b6a325"
+    },
+    {
+      "path": "corpus/regression/uflia_induction/guarded_product_factorial_bound.smt2",
+      "source_sha256": "4ec7c668f6fb0f9a4fcd8d7fc959ca2b5c263c8b6f4544f559861557c7d3b805",
+      "arm": "baseline",
+      "caller_wall_ns": 3000856321,
+      "timeout_ms": 3000,
+      "status": "unknown",
+      "detail": "UnknownReason { kind: Timeout, detail: \"quantified solve time budget exhausted after e-matching; the refuter returned [Timeout] e-matching instantiation reached fixpoint without refuting after 3 rounds (no further instance to admit; more rounds cannot help); final ground check: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] lazy function-consistency CEGAR inconclusive (applications=25, function_groups=1, potential_pairs=300, solve_rounds=2, elapsed_ms=25, sat_candidates=1, first_candidate_ms=8, last_candidate_ms=8, pair_checks=300, equal_arg_pairs=132, violated_pairs=11, preseeded_lemmas=0, sibling_lemmas=0, lemmas_added=132, last_new_lemmas=132, lemma_batch_cap=off): auto-dispatch timeout after nonlinear integer linearization\" }",
+      "extension_sha256": "6216ff87db6172d7cf6299f2d09c1f66d8c066cc347320ca5e288e3236b6a325"
+    },
+    {
+      "path": "corpus/regression/uflia_induction/guarded_sum_gauss.smt2",
+      "source_sha256": "efd3806b55e4a255b5ad7419d0ab56ee7d29e33ec6e9aa6249cb97cd707e1910",
+      "arm": "baseline",
+      "caller_wall_ns": 3000777646,
+      "timeout_ms": 3000,
+      "status": "unknown",
+      "detail": "UnknownReason { kind: Timeout, detail: \"quantified solve time budget exhausted after e-matching; the refuter returned [Timeout] e-matching: instantiation time budget exhausted mid-round (the interleaved ground check did not decide the set inside the deadline)\" }",
+      "extension_sha256": "6216ff87db6172d7cf6299f2d09c1f66d8c066cc347320ca5e288e3236b6a325"
+    },
+    {
+      "path": "corpus/regression/uflia_induction/unguarded_recurrence_nonneg.smt2",
+      "source_sha256": "8d4c74bf7eb430556d7e388cab91ea8c8d1ce94c57eb342b4fed78181c8592e6",
+      "arm": "baseline",
+      "caller_wall_ns": 3001034370,
+      "timeout_ms": 3000,
+      "status": "unknown",
+      "detail": "UnknownReason { kind: Timeout, detail: \"quantified solve time budget exhausted after e-matching; the refuter returned [Timeout] e-matching instantiation reached fixpoint without refuting after 3 rounds (no further instance to admit; more rounds cannot help); final ground check: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] lazy function-consistency CEGAR inconclusive (applications=25, function_groups=1, potential_pairs=300, solve_rounds=3, elapsed_ms=313, sat_candidates=2, first_candidate_ms=0, last_candidate_ms=107, pair_checks=489, equal_arg_pairs=126, violated_pairs=75, preseeded_lemmas=0, sibling_lemmas=0, lemmas_added=126, last_new_lemmas=15, lemma_batch_cap=off): lazy linear arithmetic exhausted the configured timeout after 187 rounds this solve (solve_calls=3, total_rounds=342, atoms=505, bound_lemmas=26, blocking_lemmas=340, core_len_last=9, core_len_min=2, core_len_max=14, core_len_avg=5.2, core_src_bound=0, core_src_diff=340, core_src_affine=0, core_src_lp=0, core_src_minimized=0, core_src_large=0, core_large_literals=0, support_attempts=342, support_unavailable=0, support_conflict_batches=340, support_model_attempts=2, support_replay_failures=0, full_fallbacks=0, min_oracle_calls=0, min_oracle_budget_left=32768, min_declined_cores=0)\" }",
+      "extension_sha256": "6216ff87db6172d7cf6299f2d09c1f66d8c066cc347320ca5e288e3236b6a325"
+    }
+  ]
+}

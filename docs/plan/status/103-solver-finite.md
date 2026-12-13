@@ -2,7 +2,7 @@
 
 <!-- plan-section: lane-status -->
 
-The oversized LIA probe uses its active deadline for difference-shape admission. Shape classification no longer adds the model's internal zero symbol. The optional pre-SAT rescue inherits the same deadline. The prior release wheel returns unknown slightly beyond the 3 s caller budget on arith_prp. All 54 difference-logic and 54 arithmetic DPLL unit tests pass.
+The oversized LIA probe uses its active deadline for difference-shape admission. Shape classification no longer adds the model's internal zero symbol. The optional pre-SAT rescue inherits the same deadline. The prior release wheel returns unknown slightly beyond the 3 s caller budget on arith_prp. All 54 difference-logic and 54 arithmetic DPLL unit tests pass. The four-input release repeat preserves all 16 unknown outcomes. The largest arith_prp excess remains about 13 ms.
 
 **Solver review A (`WIP`, solver-finite, 2026-12-12).** The [lane record](../notes/solver-review-a.md) compares direct, eager, lazy, automatic and incremental finite solving. The 50-input fixed matrix now admits the ten original `bvite` files and rechecks their DRAT proofs. Verdicts, DAG sizes and CNF sizes match the former translated matrix. Earlier controls covered DIMACS overflow, structural-key collisions, zero-conflict fallback, checked optimization rays, offline covers and interpolation vocabulary. All 5,184 linear arithmetic calls agreed with independent expectations in the recorded run. Remaining work includes full ground-engine records, broader finite and arithmetic workloads, CAS, distributed search and source derivations for Horn refutations.
 
