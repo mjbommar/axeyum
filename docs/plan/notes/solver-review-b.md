@@ -926,3 +926,18 @@ the session suite passed 54. Controls checked matched and mismatched
 contiguous windows over unbounded integer elements, source sorts, the
 resource reason and scoped `get-value` responses. See the
 [execution log](../../../bench-results/solver-review-c/joint/explicit-seq-native/controls.log.gz).
+
+### Check-level replay for the three multi-check regressions
+
+The [six observations](../../../bench-results/solver-review-20261212/b/per-check-replay/observations.json)
+bind the original source digest, zero-based check index and standalone
+query digest. The [release probe](../../../bench-results/solver-review-20261212/b/per-check-replay/probe.rs)
+compares full session with verdict-only execution on the original text.
+For these three assertion-only scripts, each separate evidence request
+uses the original prefix through the selected check, with earlier
+standalone check commands removed. The four array models and two
+array refutations pass retained and fresh replay. SAT models reject
+a false query and UNSAT certificates reject a true query.
+The two UNSAT checks have identical assertion contexts and contribute
+one additional source refutation case. The 221-input single-result
+diagnostic still counts these three multi-check scripts as refusals.
