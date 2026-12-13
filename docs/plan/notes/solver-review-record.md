@@ -4016,3 +4016,13 @@ binds the exact `725bf3932` stable debug build and runtime outputs.
 Node and Chromium Headless each passed 30,408 runtime checks, and
 Chromium passed 430 playground checks against a local bundle. Node
 and browser bindings produced the same Wasm payload digest.
+
+The [arithmetic reuse evidence replay](../../../bench-results/solver-review-c/joint/small-array-source-replay/arith-reuse-release-unsat.jsonl.gz)
+at `6bd3a4799` covers the 110 UNSAT subjects selected by the
+`725bf3932` solve sweep. The intervening commit changes plan
+and benchmark evidence artifacts only; solver and harness code
+are identical. All 110 retained and fresh reports verified and the
+changed queries were rejected. The evidence kinds, trust records
+and Alethe availability match the Gauss checkpoint, including 19
+returned exports and 91 absent ones. The strict same-revision
+feedback join remains tied to the solve binary's actual revision.

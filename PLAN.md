@@ -340,6 +340,8 @@ The published checkpoint's Wasm build exposed deadline type mismatches at the S-
 
 Contextual `seq.empty` now performs its pattern check inside the list arm, where Rust 1.88 supports it. The locked workspace check, all 446 SMT-LIB tests and one doctest pass on Rust 1.88. The focused peer-sort regression also passes on the local nightly toolchain. The regression covers both operand positions, local shadowing and an invalid same-width bit-vector comparison.
 
+All 110 arithmetic-reuse release evidence reports pass retained and fresh replay plus changed-query controls at the documentation descendant. Evidence kinds, trust records and Alethe availability match the prior release.
+
 Arithmetic fallback reuses the admitted Boolean skeleton. The phase control requires one build and one fallback solve. All 55 arithmetic DPLL tests pass. The 221-input release sweep preserves verdicts. Widened large LIA peak RSS rises from about 60 to 73–74 MiB. Exact-revision Wasm Node and Chromium runtime checks and the Chromium playground pass.
 
 Widening arithmetic admission for the large LIA regression leaves all 16 paired trials unknown. The oversized-arithmetic trace now preserves the bounded probe outcome alongside the initial admission refusal.
