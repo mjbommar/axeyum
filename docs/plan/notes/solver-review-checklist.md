@@ -346,6 +346,33 @@ Check all explicit `parse_command` branches, including refusals, against source-
 - [ ] `IntNestedXor`, `IntEuclideanResidue`, `IntAffineGrowth`, `SinglePivotEqualityPartition`, `QuantifiedCounterexampleCover`, `BvPositiveUniversalInstanceSet`
 - [ ] `BvConjunctiveUniversalInstance`, `NegatedExistentialWitness`, `Exists`, `WordEquation`, `Unsupported`
 
+### Evidence (72) in `axeyum-solver/src/evidence.rs`
+
+- [ ] `Sat`, `Unsat`, `UnsatSourceFpAbs`, `UnsatSourceFpIntegral`, `UnsatSourceFpCancellation`, `UnsatBvMiter`
+- [ ] `UnsatAletheProof`, `UnsatArithAletheProof`, `UnsatGuardedQuantAletheProof`, `UnsatIntEuclideanResidue`, `UnsatIntAffineGrowth`, `UnsatIntNestedXor`
+- [ ] `UnsatClosedUniversalCounterexample`, `UnsatVacuousExistsUniversalCounterexample`, `UnsatNegatedExistentialWitness`, `UnsatBvAlternationCounterexample`, `UnsatBvConjunctiveUniversalInstance`, `UnsatBvPositiveUniversalInstanceSet`
+- [ ] `UnsatBvPairedExistentialTransfer`, `UnsatEqualityPartition`, `UnsatQuantifiedCounterexampleCover`, `UnsatQuantInstanceSet`, `UnsatTermLevel`, `UnsatFiniteDomainEnum`
+- [ ] `UnsatBvDefinedEnum`, `UnsatBvForallNonconstant`, `UnsatBvUfLocal`, `UnsatSetCardinality`, `UnsatFarkas`, `UnsatLraDpll`
+- [ ] `UnsatArithDpll`, `UnsatNatInduction`, `UnsatSos`, `UnsatIntQuadraticNegativeDiscriminant`, `UnsatIntUnivariatePoly`, `UnsatNraEvenPower`
+- [ ] `UnsatRealZeroProduct`, `UnsatRealProduct`, `UnsatRealHandelman`, `UnsatMonomialBound`, `UnsatDiophantine`, `UnsatBoundedIntBlast`
+- [ ] `UnsatFiniteDomainPigeonhole`, `UnsatBoolUfExhaustive`, `UnsatBoolEufExhaustive`, `UnsatBoolEufOnline`, `UnsatUfArithCongruence`, `UnsatDatatypeStructural`
+- [ ] `UnsatFiniteArrayExtensionality`, `UnsatBoolArrayReadCollapse`, `UnsatArrayAxiom`, `UnsatConstArrayDefaultMismatch`, `UnsatStoreChainReadback`, `UnsatBoolArrayEnum`
+- [ ] `UnsatStoreValue`, `UnsatCrossStoreArrayDisequality`, `UnsatTermIdentity`, `UnsatBoolSimplification`, `UnsatBvAbstraction`, `UnsatAlignedWriteChainCommutation`
+- [ ] `UnsatTwoByteMemcpy`, `UnsatTwoElementBubbleSort`, `UnsatTwoElementSelectionSort`, `UnsatTwoCellXorSwap`, `UnsatTwoByteXorSwapRoundtrip`, `UnsatBinarySearch16`
+- [ ] `UnsatFifoBc04`, `UnsatRegexEmptiness`, `UnsatWordClash`, `UnsatStringLength`, `UnsatStringRewrite`, `Unknown`
+
+### EvidenceCheck (3) in `axeyum-solver/src/evidence.rs`
+
+- [ ] `Verified`, `NothingToCheck`, `Failed`
+
+### NoCheckReason (4) in `axeyum-solver/src/evidence.rs`
+
+- [ ] `UncertifiedUnsat`, `Undecided`, `EmptySubject`, `UnfaithfulSubject`
+
+### PortableArtifact (2) in `axeyum-solver/src/evidence.rs`
+
+- [ ] `Drat`, `Alethe`
+
 ### Coverage outside the pinned lists
 
 - [ ] Extract all logic names from the parser, corpus metadata, harnesses and capability reports. Include extensions for finite sets, finite fields, sequences, Horn clauses, optimization and mixed logics. Check unrecognized names, `ALL` and inference without a declaration.
@@ -395,7 +422,7 @@ The 37 lists under `bench-results/parity-lists/` are distinct populations. Keep 
 
 ## 11. Workspace file inventory
 
-The root workspace has 27 crates and 2,357 Rust files including the review diagnostics. Each path below is relative to its crate. Expand a crate to see the list. Review solver implementations wherever they live. For unrelated files, record the boundary and justification. Tests, examples, fixtures and benches can contain independent implementations or witnesses. A file may contain multiple algorithms.
+The root workspace has 27 crates and 2,358 Rust files including the review diagnostics. Each path below is relative to its crate. Expand a crate to see the list. Review solver implementations wherever they live. For unrelated files, record the boundary and justification. Tests, examples, fixtures and benches can contain independent implementations or witnesses. A file may contain multiple algorithms.
 
 | Crate | src | tests | examples | benches |
 |---|---:|---:|---:|---:|
@@ -421,7 +448,7 @@ The root workspace has 27 crates and 2,357 Rust files including the review diagn
 | `axeyum-scenarios` | 38 | 0 | 0 | 0 |
 | `axeyum-search` | 18 | 3 | 23 | 0 |
 | `axeyum-smtlib` | 10 | 4 | 4 | 1 |
-| `axeyum-solver` | 236 | 362 | 20 | 3 |
+| `axeyum-solver` | 237 | 362 | 20 | 3 |
 | `axeyum-strings` | 14 | 19 | 0 | 0 |
 | `axeyum-verify` | 30 | 59 | 1 | 0 |
 | `axeyum-verify-macros` | 2 | 0 | 0 | 0 |
@@ -452,7 +479,7 @@ print(len(members), "crates,", len(actual), "Rust files accounted for")
 ```
 
 <details>
-<summary>crates/axeyum-solver (621 files)</summary>
+<summary>crates/axeyum-solver (622 files)</summary>
 
 - [ ] `src/abduct.rs`
 - [ ] `src/abv.rs`
@@ -661,6 +688,7 @@ print(len(members), "crates,", len(actual), "Rust files accounted for")
 - [ ] `src/simplex.rs`
 - [ ] `src/skolem_alethe.rs`
 - [ ] `src/smtlib.rs`
+- [ ] `src/source_fp_evidence.rs`
 - [ ] `src/solver.rs`
 - [ ] `src/span_log.rs`
 - [ ] `src/strategy.rs`

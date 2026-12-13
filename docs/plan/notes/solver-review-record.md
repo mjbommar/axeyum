@@ -3801,3 +3801,27 @@ verify, and changes to the mode, magnitude and infinity status
 give satisfiable controls that the checker rejects.
 The four focused FP evidence tests, strict solver Clippy, and the
 workspace all-targets and all-features check passed.
+
+The [release replay at `3de6a8c26`](../../../bench-results/solver-review-c/joint/small-array-source-replay/fp-source-cancel-release-unsat.jsonl.gz)
+verified all 110 retained and fresh UNSAT reports and rejected all
+110 changed-query controls. No uncertified trust steps were recorded in
+this population. The [same-revision feedback join](../../../bench-results/solver-review-c/joint/small-array-source-replay/fp-source-cancel-release-feedback.json.gz)
+records 72 flat-model and seven source-word SAT replays, 17 unknowns,
+15 errors, 19 returned Alethe exports, zero join alarms and zero
+human preferences. Route credit and training approval remain disabled.
+
+The [paired solve archive](../../../bench-results/solver-review-c/joint/small-array-source-replay/fp-source-cancel-release-pairs.jsonl.gz)
+contains 221 four-trial blocks. The [comparison against the repaired
+finite-set release](../../../bench-results/solver-review-c/joint/small-array-source-replay/fp-source-cancel-release-paired-delta.json)
+records 756 joint decisions with zero disagreements and no late verdicts.
+The over-budget trial count went from 13 to 14. These timings are
+observations from one run per revision.
+
+The inventory gate passed for 27 crates and 2,358 Rust files. All
+7,383 distinct paths in the 37 pinned populations were present. The
+[typed input scan](../../../bench-results/solver-review-c/joint/small-array-source-replay/fp-source-cancel-input-summary.json)
+emitted 8,618 records, including 8,442 typed inputs and 88 word-only
+inputs. It recorded 59 unsupported inputs, 19 term errors, six
+resource limits, two syntax errors and two QF_UFLIA worker timeouts.
+The timeouts blocked the coverage matrix. The next matrix run needs
+complete records for those two inputs.

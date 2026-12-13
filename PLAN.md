@@ -340,6 +340,8 @@ The published checkpoint's Wasm build exposed deadline type mismatches at the S-
 
 Contextual `seq.empty` now performs its pattern check inside the list arm, where Rust 1.88 supports it. The locked workspace check, all 446 SMT-LIB tests and one doctest pass on Rust 1.88. The focused peer-sort regression also passes on the local nightly toolchain. The regression covers both operand positions, local shadowing and an invalid same-width bit-vector comparison.
 
+The exact-cancellation release verifies all 110 retained and fresh UNSAT reports, rejects all changed-query controls and records zero uncertified trust steps in the 221-input population. The matched solve comparison found zero disagreements over 756 joint decisions. The feedback join records zero alarms and zero human preferences. An 8,618-input scan left two QF_UFLIA timeouts that block the coverage matrix.
+
 The miter independently checks Float-carrier canonicalization and reinterpretation. The release rerun verifies all 110 reports and leaves three Fpa2Bv steps. A source proof of the original negative absolute-value query bypasses FP translation, and its release sweep passes all 110 controls with two remaining Fpa2Bv steps. The round-to-integral release passes all 110 controls with one remaining Fpa2Bv step. The original exact-cancellation case now has a source proof with changed-mode, magnitude and infinity controls.
 
 The evidence-only miter estimate now admits the explicitly zero-padded 65-bit multiplication. Its retained and fresh controls pass and a changed satisfiable query is rejected. The production memory estimate still charges full widths.
