@@ -107,6 +107,14 @@ as `list`, then run `python3 scripts/solver-review-historical-parity.py QF_BV RU
 with the recorded corpus paths mounted. Verification rehashes the
 source bytes and reproduces the archived summary.
 
+A [late QF_SLIA SAT pair](../../../bench-results/solver-review-c/joint/small-array-source-replay/historical-qfslia-late-source-probe.json)
+exceeded the 24-second caller budget in both releases. The December
+trace repeat took 24.32 seconds. The source-string probe used 24.1185
+seconds and returned no verdict, and the integer blast ladder then
+returned SAT in 25.6 milliseconds. This identifies where the measured
+time went. The probe's deadline behavior and an earlier route to the
+integer query remain open.
+
 The [catalog census](../../../bench-results/solver-review-c/joint/small-array-source-replay/smtlib-catalog-census.json)
 records the published table of 25 logic definitions and the separate
 index of nine theories. The language page lists SMT-LIB 2.7 releases.
