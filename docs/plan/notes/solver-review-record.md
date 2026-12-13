@@ -3722,3 +3722,15 @@ source conjunct before validating the two BV CNFs. On both original
 store-value controls, retained and fresh replay pass, changed
 source queries fail, and independently damaging the miter or the
 query CNF fails.
+
+The remaining pure-BV subject multiplies two 25-bit values
+inside explicitly zero-padded 65-bit words. In the raw release
+probe it created 5,900 AIG gates and had only one reachable CNF
+clause. The general solver estimate charged the full quadratic
+65-bit product and excluded the miter. The evidence-only estimate
+now discounts explicit zero padding on both inputs of a small
+multiplier, while charging a full-width pass. The production
+memory-admission estimate is unchanged. The original padded
+multiplication now returns miter evidence in the focused verdict
+test, passes retained and fresh replay, and rejects a changed
+satisfiable subject. Strict solver Clippy passed.

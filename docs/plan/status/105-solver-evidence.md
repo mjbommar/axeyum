@@ -2,6 +2,8 @@
 
 <!-- plan-section: lane-status -->
 
+The evidence-only miter estimate now admits the explicitly zero-padded 65-bit multiplication. Its retained and fresh controls pass and a changed satisfiable query is rejected. The production memory estimate still charges full widths.
+
 End-to-end benchmark replay now regenerates both CNFs for the active query and rejects independently valid proofs substituted from a different query. The plain BV DRAT fallback now retains a query-bound miter when the bounded attempt succeeds. The plain-BV release rerun upgrades two reports while retaining all 110 replay controls. The store-value route also attaches a miter to its re-derived equality, with targeted source and mutation replay passing on both original inputs.
 
 Hosted Wasm and MSRV passed on `cfbe2df4f`. An isolated historical-byte control restored the Lean U2 contract check and all 12 dependency tests. The live runner differs from the frozen contract and remains unqualified by it.

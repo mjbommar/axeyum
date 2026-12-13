@@ -815,35 +815,42 @@ fn qf_bv_unsat_outside_alethe_uses_the_reference_miter() {
 
 #[test]
 fn plain_bv_report_keeps_the_query_bound_miter() {
-    let source = include_str!(
-        "../../../corpus/regression/cvc5/qf_bv/cvc5__cli__regress0__bv__holes__extract-concat.smt2"
-    );
-    let produced = axeyum_solver::produce_evidence_smtlib_with_script(source, &config()).unwrap();
-    let evidence = &produced.report.evidence;
-    assert!(
-        matches!(evidence, Evidence::UnsatBvMiter { .. }),
-        "{evidence:?}"
-    );
-    assert!(
-        produced
-            .report
-            .trusted_steps
-            .iter()
-            .any(|step| step.id == TrustId::BitBlast && step.certified)
-    );
-    assert_eq!(produced.check_outcome().unwrap(), EvidenceCheck::Verified);
-    assert_eq!(
-        evidence.check_smtlib_outcome(source).unwrap(),
-        EvidenceCheck::Verified
-    );
-    assert_eq!(
-        evidence
-            .check_smtlib_outcome(
-                "(declare-const y (_ BitVec 4)) (assert (= y #b0000)) (check-sat)"
-            )
-            .unwrap(),
-        EvidenceCheck::Failed
-    );
+    for source in [
+        include_str!(
+            "../../../corpus/regression/cvc5/qf_bv/cvc5__cli__regress0__bv__holes__extract-concat.smt2"
+        ),
+        include_str!(
+            "../../../corpus/regression/cvc5/qf_bv/cvc5__cli__regress0__bv__holes__extract-mult-leading-bit.smt2"
+        ),
+    ] {
+        let produced =
+            axeyum_solver::produce_evidence_smtlib_with_script(source, &config()).unwrap();
+        let evidence = &produced.report.evidence;
+        assert!(
+            matches!(evidence, Evidence::UnsatBvMiter { .. }),
+            "{evidence:?}"
+        );
+        assert!(
+            produced
+                .report
+                .trusted_steps
+                .iter()
+                .any(|step| step.id == TrustId::BitBlast && step.certified)
+        );
+        assert_eq!(produced.check_outcome().unwrap(), EvidenceCheck::Verified);
+        assert_eq!(
+            evidence.check_smtlib_outcome(source).unwrap(),
+            EvidenceCheck::Verified
+        );
+        assert_eq!(
+            evidence
+                .check_smtlib_outcome(
+                    "(declare-const y (_ BitVec 4)) (assert (= y #b0000)) (check-sat)"
+                )
+                .unwrap(),
+            EvidenceCheck::Failed
+        );
+    }
 }
 
 #[test]

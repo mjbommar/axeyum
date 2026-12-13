@@ -45,3 +45,10 @@ the equality follows. The miter cannot replace that source check.
 The replay first verifies the original array conjunct and derives its
 last-write value equality. It then binds both BV proof subjects to
 the equality before checking their refutations.
+
+The miter estimate can discount explicit zero padding on both operands
+of a multiplier whose full width is at most 128 bits. It charges the
+active partial-product area and a full-width pass. The solver's
+production memory-admission estimate continues to charge the full
+word width. Construction and proof replay still use the original
+terms and their full widths.

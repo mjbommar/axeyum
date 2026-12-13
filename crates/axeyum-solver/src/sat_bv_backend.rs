@@ -2194,12 +2194,27 @@ pub(crate) fn estimate_blast_clauses(arena: &TermArena, assertions: &[TermId]) -
     estimate_new_blast_clauses(arena, assertions, &HashSet::new()).0
 }
 
+/// Evidence-only estimate for small multipliers with explicit unsigned padding.
+/// The solver memory-admission estimate continues to charge full word width.
+pub(crate) fn estimate_miter_blast_clauses(arena: &TermArena, assertions: &[TermId]) -> u64 {
+    estimate_blast_clauses_impl(arena, assertions, &HashSet::new(), true).0
+}
+
 /// Project the additional cost of a batch against one persistent lowering.
 /// The caller commits the returned nodes only when lowering succeeds.
 pub(crate) fn estimate_new_blast_clauses(
     arena: &TermArena,
     assertions: &[TermId],
     encoded: &HashSet<TermId>,
+) -> (u64, HashSet<TermId>) {
+    estimate_blast_clauses_impl(arena, assertions, encoded, false)
+}
+
+fn estimate_blast_clauses_impl(
+    arena: &TermArena,
+    assertions: &[TermId],
+    encoded: &HashSet<TermId>,
+    miter: bool,
 ) -> (u64, HashSet<TermId>) {
     use axeyum_ir::{Op, TermNode};
 
@@ -2209,6 +2224,17 @@ pub(crate) fn estimate_new_blast_clauses(
             Sort::BitVec(w) => u64::from(w),
             _ => 0,
         }
+    };
+    let significant_width = |term: TermId| match arena.node(term) {
+        TermNode::App {
+            op: Op::ZeroExt { .. },
+            args,
+        } => width(args[0]),
+        TermNode::App {
+            op: Op::Concat,
+            args,
+        } if matches!(arena.node(args[0]), TermNode::BvConst { value: 0, .. }) => width(args[1]),
+        _ => width(term),
     };
     let mut visited: HashSet<TermId> = HashSet::new();
     let mut stack: Vec<TermId> = assertions.to_vec();
@@ -2220,6 +2246,18 @@ pub(crate) fn estimate_new_blast_clauses(
         if let TermNode::App { op, args } = arena.node(t) {
             let w = width(t);
             let cost = match op {
+                // Discard constant-zero partial products in the miter's
+                // admission estimate for small padded words. Charge one
+                // full-width pass too. Keep the full production memory charge.
+                Op::BvMul if miter && w <= 128 => {
+                    let lhs = significant_width(args[0]);
+                    let rhs = significant_width(args[1]);
+                    if lhs < w && rhs < w {
+                        (lhs * rhs + w) * 8
+                    } else {
+                        w * w * 8
+                    }
+                }
                 // A shift-and-add multiplier is `w²` partial-product AND gates PLUS a
                 // carry-save adder tree (~`w` ripple-carry adds of `w`-bit numbers,
                 // ~7 AIG nodes per full adder) ≈ 8·w² gates total. Charging only `w²`

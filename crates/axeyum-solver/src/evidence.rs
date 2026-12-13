@@ -2649,7 +2649,7 @@ fn try_bv_miter(
     let search_deadline = now + METERED_PROOF_SEARCH;
     let limit = deadline.map_or(search_deadline, |caller| caller.min(search_deadline));
     if now < limit
-        && crate::sat_bv_backend::estimate_blast_clauses(arena, assertions)
+        && crate::sat_bv_backend::estimate_miter_blast_clauses(arena, assertions)
             <= METERED_CLAUSE_ESTIMATE
         && Instant::now() < limit
     {
