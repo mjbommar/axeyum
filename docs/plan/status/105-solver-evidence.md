@@ -2,7 +2,7 @@
 
 <!-- plan-section: lane-status -->
 
-The miter independently checks Float-carrier canonicalization and reinterpretation. The release rerun verifies all 110 reports and leaves three Fpa2Bv steps. A source proof of the original negative absolute-value query bypasses FP translation, and its release sweep passes all 110 controls with two remaining Fpa2Bv steps. The original round-to-integral case now has a source fixed-point proof.
+The miter independently checks Float-carrier canonicalization and reinterpretation. The release rerun verifies all 110 reports and leaves three Fpa2Bv steps. A source proof of the original negative absolute-value query bypasses FP translation, and its release sweep passes all 110 controls with two remaining Fpa2Bv steps. The round-to-integral release passes all 110 controls with one remaining Fpa2Bv step. The original exact-cancellation case now has a source proof with changed-mode, magnitude and infinity controls.
 
 The evidence-only miter estimate now admits the explicitly zero-padded 65-bit multiplication. Its retained and fresh controls pass and a changed satisfiable query is rejected. The production memory estimate still charges full widths.
 

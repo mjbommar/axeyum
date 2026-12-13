@@ -396,6 +396,8 @@ pub enum Evidence {
     UnsatSourceFpAbs,
     /// Source-level contradiction from rounding an already rounded Float.
     UnsatSourceFpIntegral,
+    /// Source-level contradiction about the sign of exact FP cancellation.
+    UnsatSourceFpCancellation,
     /// A query-bound BV refutation with an independent bit-blast miter.
     UnsatBvMiter {
         /// DIMACS of the independently re-derived bit-blast miter.
@@ -987,6 +989,7 @@ impl Evidence {
             Evidence::Unsat(Some(_)) => "unsat-drat",
             Evidence::UnsatSourceFpAbs => "unsat-source-fp-abs",
             Evidence::UnsatSourceFpIntegral => "unsat-source-fp-integral",
+            Evidence::UnsatSourceFpCancellation => "unsat-source-fp-cancellation",
             Evidence::UnsatBvMiter { .. } => "unsat-bv-miter",
             Evidence::Unsat(None) => "unsat-uncertified",
             Evidence::UnsatAletheProof(_) => "unsat-alethe",
@@ -1130,7 +1133,9 @@ impl Evidence {
                     NoCheckReason::UncertifiedUnsat,
                 ));
             }
-            Evidence::UnsatSourceFpAbs | Evidence::UnsatSourceFpIntegral => {
+            Evidence::UnsatSourceFpAbs
+            | Evidence::UnsatSourceFpIntegral
+            | Evidence::UnsatSourceFpCancellation => {
                 return Ok(EvidenceCheck::NothingToCheck(
                     NoCheckReason::UnfaithfulSubject,
                 ));
@@ -1475,7 +1480,7 @@ impl Evidence {
             // calling here; `false` (never `true`) is the conservative value if
             // that guard is ever bypassed, so no route can resurrect the
             // "vacuously checked" behavior ADR-0384 removed.
-            Evidence::Unsat(None) | Evidence::UnsatSourceFpAbs | Evidence::UnsatSourceFpIntegral | Evidence::Unknown(_) => Ok(false),
+            Evidence::Unsat(None) | Evidence::UnsatSourceFpAbs | Evidence::UnsatSourceFpIntegral | Evidence::UnsatSourceFpCancellation | Evidence::Unknown(_) => Ok(false),
         }
     }
 
@@ -1489,6 +1494,7 @@ impl Evidence {
                 | Evidence::Unsat(Some(_))
                 | Evidence::UnsatSourceFpAbs
                 | Evidence::UnsatSourceFpIntegral
+                | Evidence::UnsatSourceFpCancellation
                 | Evidence::UnsatBvMiter { .. }
                 | Evidence::UnsatAletheProof(_)
                 | Evidence::UnsatArithAletheProof(_)
@@ -4453,6 +4459,7 @@ impl Evidence {
         match self {
             Self::UnsatSourceFpAbs => Some(SourceFpRule::NegativeAbs),
             Self::UnsatSourceFpIntegral => Some(SourceFpRule::IntegralIdempotence),
+            Self::UnsatSourceFpCancellation => Some(SourceFpRule::ExactCancellation),
             _ => None,
         }
     }
@@ -4526,7 +4533,11 @@ fn produce_source_fp_evidence(
     if !script.fp_usage.uses_fp || axeyum_ir::stop::past_deadline(deadline) {
         return Ok(None);
     }
-    for evidence in [Evidence::UnsatSourceFpAbs, Evidence::UnsatSourceFpIntegral] {
+    for evidence in [
+        Evidence::UnsatSourceFpAbs,
+        Evidence::UnsatSourceFpIntegral,
+        Evidence::UnsatSourceFpCancellation,
+    ] {
         let Some(rule) = evidence.source_fp_rule() else {
             continue;
         };
@@ -5451,6 +5462,7 @@ pub fn prove(
         Evidence::Unsat(_)
         | Evidence::UnsatSourceFpAbs
         | Evidence::UnsatSourceFpIntegral
+        | Evidence::UnsatSourceFpCancellation
         | Evidence::UnsatBvMiter { .. }
         | Evidence::UnsatAletheProof(_)
         | Evidence::UnsatArithAletheProof(_)

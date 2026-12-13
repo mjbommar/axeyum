@@ -949,6 +949,46 @@ fn repeated_float_round_to_integral_checks_original_source() {
 }
 
 #[test]
+fn exact_float_cancellation_checks_original_source() {
+    let source =
+        include_str!("../../../corpus/regression/qf_fp/unsat_rtn_exact_cancellation_sign.smt2");
+    let result = axeyum_solver::produce_evidence_smtlib_with_script(source, &config()).unwrap();
+    let evidence = &result.report.evidence;
+    assert!(matches!(evidence, Evidence::UnsatSourceFpCancellation));
+    assert!(result.report.trusted_steps.is_empty());
+    assert_eq!(result.check_outcome().unwrap(), EvidenceCheck::Verified);
+    assert_eq!(
+        evidence.check_smtlib_outcome(source).unwrap(),
+        EvidenceCheck::Verified
+    );
+
+    let hex = source
+        .replace("(_ bv1065353216 32)", "#x3f800000")
+        .replace("(_ bv3212836864 32)", "#xbf800000");
+    assert_eq!(
+        evidence.check_smtlib_outcome(&hex).unwrap(),
+        EvidenceCheck::Verified
+    );
+    for changed in [
+        source.replace("roundTowardNegative", "RNE"),
+        source.replace("3212836864", "3204448256"),
+        source
+            .replace("1065353216", "2139095040")
+            .replace("3212836864", "4286578688"),
+    ] {
+        assert_eq!(
+            evidence.check_smtlib_outcome(&changed).unwrap(),
+            EvidenceCheck::Failed
+        );
+        let solved = axeyum_solver::solve_smtlib(&changed, &config()).unwrap();
+        assert!(
+            matches!(solved.result, axeyum_solver::CheckResult::Sat(_)),
+            "{changed}"
+        );
+    }
+}
+
+#[test]
 fn tampered_sat_evidence_fails_its_own_check() {
     // A model that does not satisfy the query must fail `check` (the replay
     // guard catches a bogus "sat" certificate).

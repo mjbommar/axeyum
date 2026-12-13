@@ -8,6 +8,7 @@ use axeyum_smtlib::SExpr;
 pub(crate) enum SourceFpRule {
     NegativeAbs,
     IntegralIdempotence,
+    ExactCancellation,
 }
 
 impl SourceFpRule {
@@ -15,6 +16,7 @@ impl SourceFpRule {
         match self {
             Self::NegativeAbs => "fp.abs",
             Self::IntegralIdempotence => "fp.roundToIntegral",
+            Self::ExactCancellation => "fp.add",
         }
     }
 }
@@ -22,7 +24,7 @@ impl SourceFpRule {
 pub(crate) fn refutes(commands: &[SExpr], rule: SourceFpRule) -> bool {
     let mut names = HashSet::new();
     let mut floats = HashMap::new();
-    let mut negative_abs = false;
+    let mut contradiction = false;
     let mut rounds = HashSet::new();
     let mut distinct = HashSet::new();
     let mut checked = false;
@@ -57,7 +59,10 @@ pub(crate) fn refutes(commands: &[SExpr], rule: SourceFpRule) -> bool {
                     }
                     match rule {
                         SourceFpRule::NegativeAbs => {
-                            negative_abs |= has_negative_absolute_value(term, &floats);
+                            contradiction |= has_negative_absolute_value(term, &floats);
+                        }
+                        SourceFpRule::ExactCancellation => {
+                            contradiction |= has_exact_cancellation_sign_conflict(term);
                         }
                         SourceFpRule::IntegralIdempotence => {
                             if let Some(round) = rounded_definition(term, &floats) {
@@ -74,7 +79,7 @@ pub(crate) fn refutes(commands: &[SExpr], rule: SourceFpRule) -> bool {
         }
     }
     match rule {
-        SourceFpRule::NegativeAbs => negative_abs,
+        SourceFpRule::NegativeAbs | SourceFpRule::ExactCancellation => contradiction,
         SourceFpRule::IntegralIdempotence => {
             // A rounding result is integral or a fixed special value (signed
             // zero, infinity or NaN). Every mode leaves it unchanged on the
@@ -101,7 +106,15 @@ fn bind_constant<'a>(
     };
     if matches!(
         name,
-        "fp.abs" | "fp.neg" | "fp.isNegative" | "fp.roundToIntegral" | "and" | "not" | "="
+        "fp.abs"
+            | "fp.neg"
+            | "fp.isNegative"
+            | "fp.roundToIntegral"
+            | "fp.add"
+            | "to_fp"
+            | "and"
+            | "not"
+            | "="
     ) || rounding_mode(name)
         || !names.insert(name)
     {
@@ -146,11 +159,15 @@ fn fp_format(sort: &SExpr) -> Option<(u32, u32)> {
             if marker.atom()? != "_" || constructor.atom()? != "FloatingPoint" {
                 return None;
             }
-            let exp = exp.atom()?.parse::<u32>().ok()?;
-            let sig = sig.atom()?.parse::<u32>().ok()?;
-            (exp > 1 && sig > 1 && exp.checked_add(sig)? <= 128).then_some((exp, sig))
+            checked_fp_format(exp, sig)
         }
     }
+}
+
+fn checked_fp_format(exp: &SExpr, sig: &SExpr) -> Option<(u32, u32)> {
+    let exp = decimal_index(exp)?;
+    let sig = decimal_index(sig)?;
+    (exp > 1 && sig > 1 && exp.checked_add(sig)? <= 128).then_some((exp, sig))
 }
 
 /// abs clears the sign of finite values, infinity and signed zero. NaN
@@ -209,4 +226,98 @@ fn unequal_float_names<'a>(term: &'a SExpr, floats: &FloatNames<'_>) -> Option<(
     let left = source_name(left)?;
     let right = source_name(right)?;
     (floats.get(left)? == floats.get(right)?).then_some((left, right))
+}
+
+/// Equal finite nonzero magnitudes with opposite signs sum exactly to zero.
+/// `RoundTowardNegative` gives the exact zero a negative sign.
+fn has_exact_cancellation_sign_conflict(term: &SExpr) -> bool {
+    let Some([negation, predicate]) = term.list() else {
+        return false;
+    };
+    let Some([negative, sum]) = predicate.list() else {
+        return false;
+    };
+    let Some([add, mode, left, right]) = sum.list() else {
+        return false;
+    };
+    if negation.atom() != Some("not")
+        || negative.atom() != Some("fp.isNegative")
+        || add.atom() != Some("fp.add")
+        || !matches!(mode.atom(), Some("RTN" | "roundTowardNegative"))
+    {
+        return false;
+    }
+    let Some((left_format, left)) = reinterpreted_fp_literal(left) else {
+        return false;
+    };
+    let Some((right_format, right)) = reinterpreted_fp_literal(right) else {
+        return false;
+    };
+    if left_format != right_format {
+        return false;
+    }
+    let (exp, sig) = left_format;
+    let sign = 1u128 << (exp + sig - 1);
+    let magnitude = left & (sign - 1);
+    let exponent_max = (1u128 << exp) - 1;
+    left ^ right == sign && magnitude != 0 && (magnitude >> (sig - 1)) != exponent_max
+}
+
+/// The one-operand indexed `to_fp` form reinterprets a bit-vector of the
+/// exact format width. No numeric conversion or rounding is involved.
+fn reinterpreted_fp_literal(term: &SExpr) -> Option<((u32, u32), u128)> {
+    let [operator, word] = term.list()? else {
+        return None;
+    };
+    let [index, name, exp, sig] = operator.list()? else {
+        return None;
+    };
+    if index.atom()? != "_" || name.atom()? != "to_fp" {
+        return None;
+    }
+    let (exp, sig) = checked_fp_format(exp, sig)?;
+    let (value, width) = literal_word(word)?;
+    (width == exp + sig && (width == 128 || value < (1u128 << width)))
+        .then_some(((exp, sig), value))
+}
+
+fn literal_word(term: &SExpr) -> Option<(u128, u32)> {
+    if let Some(atom) = term.atom() {
+        if let Some(bits) = atom.strip_prefix("#b") {
+            if !bits.bytes().all(|bit| matches!(bit, b'0' | b'1')) {
+                return None;
+            }
+            return Some((
+                u128::from_str_radix(bits, 2).ok()?,
+                u32::try_from(bits.len()).ok()?,
+            ));
+        }
+        let digits = atom.strip_prefix("#x")?;
+        if !digits.bytes().all(|digit| digit.is_ascii_hexdigit()) {
+            return None;
+        }
+        return Some((
+            u128::from_str_radix(digits, 16).ok()?,
+            u32::try_from(digits.len()).ok()?.checked_mul(4)?,
+        ));
+    }
+    let [index, value, width] = term.list()? else {
+        return None;
+    };
+    if index.atom()? != "_" {
+        return None;
+    }
+    let digits = value.atom()?.strip_prefix("bv")?;
+    if !digits.bytes().all(|digit| digit.is_ascii_digit()) {
+        return None;
+    }
+    Some((digits.parse().ok()?, decimal_index(width)?))
+}
+
+fn decimal_index(term: &SExpr) -> Option<u32> {
+    let digits = term.atom()?;
+    if !digits.bytes().all(|digit| digit.is_ascii_digit()) {
+        return None;
+    }
+    digits.parse().ok()
 }

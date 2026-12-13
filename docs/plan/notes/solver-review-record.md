@@ -3784,3 +3784,20 @@ already integral or a fixed special value. The exact-cancellation
 case still needs its own source proof.
 The three focused FP evidence tests, the workspace all-targets
 and all-features check, and strict solver Clippy passed.
+
+The [release replay at `0c53a52a8`](../../../bench-results/solver-review-c/joint/small-array-source-replay/fp-source-integral-release-unsat.jsonl.gz)
+passed all 110 retained, fresh and changed-query controls. The
+round-to-integral report now has no FP translation step. One
+uncertified step remains in that release, on the exact-cancellation
+report.
+
+[ADR-8483](../../research/09-decisions/adr-8483-check-exact-fp-cancellation-at-source.md)
+adds a source proof of exact cancellation. For equal finite nonzero
+magnitudes with opposite signs, round-toward-negative chooses
+negative zero. The checker reads both source bit patterns, matches
+their formats and checks finiteness and the rounding mode without
+using the FP translation. The original and hexadecimal controls
+verify, and changes to the mode, magnitude and infinity status
+give satisfiable controls that the checker rejects.
+The four focused FP evidence tests, strict solver Clippy, and the
+workspace all-targets and all-features check passed.

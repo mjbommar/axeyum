@@ -74,6 +74,7 @@ fn evidence_kind(evidence: &Evidence) -> &'static str {
         Evidence::UnsatBvMiter { .. } => "bv-miter-unsat",
         Evidence::UnsatSourceFpAbs => "source-fp-abs-unsat",
         Evidence::UnsatSourceFpIntegral => "source-fp-integral-unsat",
+        Evidence::UnsatSourceFpCancellation => "source-fp-cancellation-unsat",
         Evidence::Unsat(None) => "bare-unsat",
         Evidence::UnsatAletheProof(_) => "alethe-unsat",
         Evidence::UnsatArithAletheProof(_) => "arith-alethe-unsat",
