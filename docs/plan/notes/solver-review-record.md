@@ -2954,3 +2954,47 @@ gate and the solver unit sweep. The wide Float128 FMA correctness test
 hit the shared 30-second limit in the SMT-LIB suite. Its dedicated
 120-second test configuration keeps the same symbolic query and SAT
 assertion and gives the expensive debug solve time under parallel gates.
+
+### Exact string rewrite and containment replay
+
+The [source string rewrite decision](../../research/09-decisions/adr-8464-source-string-rewrite-refutations.md)
+adds a certificate for a false source conjunct or incompatible literal
+containment requirements. Replay validates the flat source declarations,
+active assertions, and expression sorts before checking the selected rule.
+The certificate preserves the source commands and cites only active
+conjuncts. Neither the packed arena nor a new solver verdict is needed.
+
+The guarded normalizer now handles first replacement in a literal
+subject with a literal needle and a symbolic replacement. It uses the
+first code-point match and keeps the replacement between exact literal
+prefix and suffix. The containment rule checks that both requirements
+have the same subject and the forbidden literal is a factor of the
+required literal. Controls reject malformed sorts, shadowed operators,
+out-of-scope or disjunctive premises, different subjects and non-factors.
+
+At `315b762e5`, all seven formerly unfaithful source-string reports
+became verified. These are the only changes in the 101-subject rerun.
+It records 98 verified and three uncertified array-related results.
+Both candidate processes on each of the seven inputs passed retained
+and fresh replay and rejected changed source. Archived report times
+span 7.0–345.8 ms before and 5.9–333.2 ms after across distinct
+fixtures, so the ranges serve as timing context for the proof coverage
+gain. All 290 parser tests and six focused evidence front-door tests
+passed. The broader string-length suite passed all seven tests before
+the containment extension.
+
+[Source audit](../../../bench-results/solver-review-c/joint/exact-string-rewrite-replay/unsat.jsonl)
+and [paired observations](../../../bench-results/solver-review-c/joint/exact-string-rewrite-replay/paired.jsonl).
+
+The first 221-input paired solve sweep had one invalid block. One
+unattributed run of `bug615` returned unknown near the three-second
+budget and the other three runs replayed SAT. The same executable
+repeated the full sweep and replayed all four checks on that subject.
+The repeat matched the baseline categories on all 221 inputs. Its
+feedback audit found no contradiction or replay failure and collected
+zero human preferences. The failed block remains available as a timing
+diagnostic.
+
+[Repeated solve sweep](../../../bench-results/solver-review-c/joint/exact-string-rewrite-replay/regression-pairs.jsonl.gz),
+[feedback audit](../../../bench-results/solver-review-c/joint/exact-string-rewrite-replay/feedback.json),
+and [unstable first block](../../../bench-results/solver-review-c/joint/exact-string-rewrite-replay/unstable-bug615.jsonl).
