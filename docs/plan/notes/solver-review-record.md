@@ -3519,3 +3519,27 @@ evidence kinds, replay dispositions, trust fields and Alethe availability
 match the earlier 110-report archive. The same-revision feedback join
 reports zero alarms, 19 Alethe exports and eight verified reports with
 an uncertified trust step.
+
+### Lowering assumptions in the published evidence join
+
+The eight reports with an uncertified trust step account for nine
+uncertified steps. Four ordinary DRAT reports and two store-value
+DRAT reports flag bit-blasting. Floating-point lowering is flagged
+on one ordinary DRAT report, one BV defined-enumeration report and
+one term-level report. One ordinary DRAT report carries both flags.
+
+For the store-value route, `small_array_proof` traces an array equality
+to a forced last-write value equality. The report carries checked
+array elimination, Tseitin encoding and SAT refutation. Its DRAT proof
+does not establish the translation from the value equality to the bit
+circuit. The ordinary BV route has a separate Alethe branch whose
+checker rederives the bit-blast steps, with a capped attempt before
+clausal fallback. Coverage of that branch cannot certify the clausal
+reports that used a different path.
+
+The floating-point trust row records the producer's operator and
+format classification separately from replay over the lowered
+subject. Verification on the lowered subject leaves the rounding
+translation assumption in place. Measure bit-blast and floating-point
+checking separately before giving these eight reports stronger
+assurance in feedback.
