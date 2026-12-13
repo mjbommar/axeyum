@@ -11,7 +11,7 @@ rg -n 'QF_LRA' docs/plan/archive/lanes/      # every archived lane that mentions
 rg -n '<lane-or-topic>' docs/plan/CATALOG.md  # find the file, then open it
 ```
 
-Counts: 801 archived lanes (191 not DONE when archived), 55 older archive files, 341 dated plan notes, 117 lane notes, 508 strand and planning documents.
+Counts: 801 archived lanes (191 not DONE when archived), 55 older archive files, 341 dated plan notes, 118 lane notes, 508 strand and planning documents.
 
 ## Lanes that were not DONE when archived
 
@@ -1287,6 +1287,7 @@ Result notes, designs, handoffs and earlier queues. Evidence for claims; never t
 |  | [`docs/plan/notes/wasm-combined-integration.md`](notes/wasm-combined-integration.md) | Combined WASM capability integration |
 |  | [`docs/plan/notes/solver-review-record.md`](notes/solver-review-record.md) | Solver review record |
 |  | [`docs/plan/notes/solver-review-lanes.md`](notes/solver-review-lanes.md) | Solver review lanes A, B and C |
+|  | [`docs/plan/notes/solver-review-hardware-routing.md`](notes/solver-review-hardware-routing.md) | Hardware QF_BV routing comparison |
 |  | [`docs/plan/notes/solver-review-b.md`](notes/solver-review-b.md) | Solver review B — source, sessions and application semantics |
 |  | [`docs/plan/notes/solver-review-a.md`](notes/solver-review-a.md) | Solver review A — finite search and ground theories |
 |  | [`docs/plan/notes/reals-design.md`](notes/reals-design.md) | Notes: reals-design |
