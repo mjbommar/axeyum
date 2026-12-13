@@ -3044,3 +3044,23 @@ SAT cases, 17 unknowns and 31 errors. The join rejects changed source
 digests, failed controls, and replay from a different solver revision,
 even when that replay passes. The evidence covers whole scripts. It
 assigns no route credit, human preferences or training approval.
+
+### Separate the final route from the longest recorded attempt
+
+The [paired timing audit](../../../bench-results/solver-review-c/joint/small-array-source-replay/trace-timing.json.gz)
+at `c4fcb71a9` covers 221 complete ABBA blocks and 442 attributed
+trials. Of the 346 trials with a final decision, 261 have a different
+route on the longest completed segment. In 159 trials the final
+route was QF_BV and the longest segment was the online difference
+logic attempt. Six traced solves exceeded the 3 s setting. Recorded
+segments sum to at most the measured solve time in all 442 trials.
+The remainder is unassigned. That accounting check alone cannot
+establish exclusive time or prove the absence of overlap.
+
+Across the 221 subject-level pairs, the median attributed minus
+unattributed solve time is −0.228 ms. Differences range from −66.057
+to +36.549 ms under the archived four-worker schedule. These are
+paired observations with fixed ABBA order and concurrent workers.
+They do not establish causal recorder overhead. Keep the decider,
+costliest completed segment and unassigned interval as distinct
+fields for feedback and optimization.
