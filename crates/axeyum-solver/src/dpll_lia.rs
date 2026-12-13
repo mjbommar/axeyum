@@ -713,7 +713,8 @@ pub fn check_with_arith_dpll(
     // Certification calls run_arith_dpll directly for its refutation artifact.
     let probe_config = online_lia_probe_config(&remaining);
     let reason = match crate::lia_theory::check_qf_lia_online_cdclt(arena, assertions, &probe_config)? {
-        decided @ (CheckResult::Sat(_) | CheckResult::Unsat) => return Ok(decided),
+        CheckResult::Sat(model) => return Ok(CheckResult::Sat(model)),
+        CheckResult::Unsat => return Ok(CheckResult::Unsat),
         CheckResult::Unknown(reason) => reason,
     };
     let fallback = config_with_deadline(config, deadline);
