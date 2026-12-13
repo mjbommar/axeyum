@@ -143,7 +143,12 @@ A [seven-input diagnostic](../../../bench-results/solver-review-c/joint/small-ar
 gave the first source-string attempt 100 milliseconds and supplied
 the remaining request time to the packed solver. All paired verdicts
 agreed. The three late SAT controls fell from 24.13–24.32 seconds
-to 0.18–0.30 seconds. One unknown still took about 25 seconds.
+to 0.18–0.30 seconds. The remaining watchdog-triggered unknown
+did not enter the source-string probe in either arm. The partial
+traces attribute about 16 seconds to two long LIA DPLL attempts
+and 7.24–7.36 seconds to integer blast. Both show two parse stages.
+The trace gives timing and order but lacks the lowered query identities
+needed to establish whether those attempts repeat equivalent work.
 The focal SAT evidence run carried a model but could not bind it
 to the original source. The cap was tested on this selected cohort
 and remains outside the shipped policy.
