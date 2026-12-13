@@ -152,7 +152,13 @@ needed to establish whether those attempts repeat equivalent work.
 Evidence repeats for the four SAT results that moved before the wall
 deadline in the larger sweep carried models and reported an unfaithful
 subject. The generic checker withholds replay when the string query
-has only a packed view and no source-length certificate. The cap was tested on this selected cohort
+has only a packed view and no source-length certificate. A diagnostic
+decoded both declared words in all four packed models and passed
+them to the general source evaluator. The models for indices 84
+and 86 passed. Indices 83 and 85 did not establish replay because the
+Boolean API merges unsupported evaluation with a false assertion.
+The bounded source replay API declined all four. The two unverified
+SAT witnesses require triage before a routing change. The cap was tested on this selected cohort
 and remains outside the shipped policy.
 
 The [24-input Woorpje holdout](../../../bench-results/solver-review-c/joint/small-array-source-replay/qfslia-woorpje-budget-holdout.json)

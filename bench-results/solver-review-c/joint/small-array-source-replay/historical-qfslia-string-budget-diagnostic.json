@@ -259,5 +259,28 @@
         "sat"
       ]
     }
-  ]
+  ],
+  "decoded_source_replay": {
+    "indices": [
+      83,
+      84,
+      85,
+      86
+    ],
+    "example": "use axeyum_solver::{CheckResult, SolverConfig, solve_smtlib_with_model};\nuse std::time::Duration;\n\nfn main() -> Result<(), Box<dyn std::error::Error>> {\n    let config = SolverConfig::new().with_timeout(Duration::from_secs(24));\n    for file in std::env::args_os().skip(1) {\n        let source = std::fs::read_to_string(&file)?;\n        let solved = solve_smtlib_with_model(&source, &config)?;\n        let CheckResult::Sat(model) = &solved.outcome.result else {\n            return Err(format!(\"expected SAT on {file:?}\").into());\n        };\n        let subject = solved.script.source_string_sat_problem.as_ref();\n        println!(\n            \"{file:?}: model_bindings={} packed_assertions={} packed_witness={} source_problem={} source_words={:?} source_length={:?}\",\n            model.len(), solved.assertions.len(), solved.model.is_some(), subject.is_some(),\n            solved.replay_source_words(), solved.replay_source_length(),\n        );\n        if let Some(subject) = subject {\n            let bindings = subject.string_variables().map(|(name, _)| {\n                let symbol = solved.script.arena.find_symbol(name)?;\n                let bytes = axeyum_smtlib::decode_packed_string_value(model.get_ref(symbol)?)?;\n                Some((name.to_owned(), bytes.into_iter().map(u32::from).collect::<Vec<_>>()))\n            }).collect::<Option<std::collections::BTreeMap<_, _>>>();\n            println!(\"source_strings={} source_ints={} decoded={} word_check={:?}\", subject.string_variables().count(), subject.integer_symbols().count(),\n                bindings.as_ref().map_or(0, std::collections::BTreeMap::len),\n                bindings.as_ref().and_then(|values| subject.check_word_bindings(values)));\n            if let Some(bindings) = bindings {\n                let witness = axeyum_smtlib::SourceStringWitness {\n                    strings: subject.string_variables().map(|(name, symbol)| (symbol, bindings[name].clone())).collect(),\n                    integers: vec![],\n                };\n                println!(\"concrete_source_replay={} bounded_source_replay={:?}\",\n                    subject.replays(&witness), subject.check_length_witness(&witness));\n            }\n        }\n    }\n    Ok(())\n}\n",
+    "stdout": [
+      "\"/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20180523-Reynolds/pyex/peterc-pyex-doc-cav17-zz/httplib2/httplib2-entry-disposition/19b9f9b1c0e8755567fc4cbac3df2e979b5a4b35fa5a3cd57dd17639.smt2\": model_bindings=286 packed_assertions=3 packed_witness=true source_problem=true source_words=None source_length=None",
+      "source_strings=2 source_ints=0 decoded=2 word_check=None",
+      "concrete_source_replay=false bounded_source_replay=None",
+      "\"/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20180523-Reynolds/pyex/peterc-pyex-doc-cav17-zz/httplib2/httplib2-entry-disposition/2424fcbfb39930f8020af9b8e61b7472852e5aed1b06d72eeaeeba27.smt2\": model_bindings=119 packed_assertions=3 packed_witness=true source_problem=true source_words=None source_length=None",
+      "source_strings=2 source_ints=0 decoded=2 word_check=None",
+      "concrete_source_replay=true bounded_source_replay=None",
+      "\"/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20180523-Reynolds/pyex/peterc-pyex-doc-cav17-zz/httplib2/httplib2-entry-disposition/2f86026bdb894bf239848c9012b54ce6eecda8dab5ba9c0ace22aa8a.smt2\": model_bindings=288 packed_assertions=3 packed_witness=true source_problem=true source_words=None source_length=None",
+      "source_strings=2 source_ints=0 decoded=2 word_check=None",
+      "concrete_source_replay=false bounded_source_replay=None",
+      "\"/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20180523-Reynolds/pyex/peterc-pyex-doc-cav17-zz/httplib2/httplib2-entry-disposition/3ab99205fb43437813f1b0792dc037c825e18dc7dbbfd72769a661db.smt2\": model_bindings=137 packed_assertions=3 packed_witness=true source_problem=true source_words=None source_length=None",
+      "source_strings=2 source_ints=0 decoded=2 word_check=None",
+      "concrete_source_replay=true bounded_source_replay=None"
+    ]
+  }
 }
