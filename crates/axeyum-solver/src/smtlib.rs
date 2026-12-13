@@ -1505,6 +1505,38 @@ impl SmtLibSolved {
         problem.check_length_witness(&self.source_length_witness()?)
     }
 
+    /// Decode the packed model and re-evaluate every original string assertion.
+    ///
+    /// Returns `None` when the source subject or a required binding is missing,
+    /// or when bounded source evaluation declines.
+    #[must_use]
+    pub fn replay_source_packed(&self) -> Option<bool> {
+        let model = self.model.as_ref()?;
+        let problem = self.script.source_string_sat_problem.as_ref()?;
+        let strings = problem.string_variables().map(|(name, source)| {
+            let declared = self.script.arena.find_symbol(name)?;
+            let &(_, maximum) = self.script.declared_strings.iter().find(|&&(symbol, _)| symbol == declared)?;
+            let value = model.get_ref(declared)?;
+            let width = match value {
+                Value::Bv { width, .. } => *width,
+                Value::WideBv(bits) => bits.width(),
+                _ => return None,
+            };
+            if packed_string_max_len(width) != Some(maximum) {
+                return None;
+            }
+            let bytes = axeyum_smtlib::decode_packed_string_value(value)?;
+            Some((source, bytes.into_iter().map(u32::from).collect()))
+        }).collect::<Option<_>>()?;
+        let integers = problem.integer_symbols().map(|symbol| {
+            let Value::Int(value) = model.get_ref(symbol)? else {
+                return None;
+            };
+            Some((symbol, *value))
+        }).collect::<Option<_>>()?;
+        problem.check_concrete_witness(&axeyum_smtlib::SourceStringWitness { strings, integers })
+    }
+
     /// Recover the string and integer bindings for source-length replay.
     /// Keeping the witness and source expressions is sufficient for replay.
     #[must_use]
@@ -5966,6 +5998,46 @@ mod solve_smtlib_with_model_tests {
             }
         }
         false
+    }
+
+    #[test]
+    fn packed_model_replays_deep_original_string_assertions() {
+        let source = format!(
+            "(set-logic QF_SLIA)(declare-const x String)(assert {}(= (str.len x) 1){})(check-sat)",
+            "(not ".repeat(320),
+            ")".repeat(320)
+        );
+        let script = axeyum_smtlib::parse_session_with_string_bound_within(&source, 12, None).unwrap();
+        let (symbol, maximum) = script.declared_strings[0];
+        let width = 8 * maximum + super::len_width(maximum);
+        let word = super::seq_value(&[u32::from(b'a')]);
+        let axeyum_ir::Value::Seq(elements) = word else {
+            unreachable!("source string uses a sequence value");
+        };
+        let packed = super::pack_source_string(width, &elements).unwrap();
+        let mut model = crate::Model::new();
+        model.set(symbol, axeyum_ir::Value::Bv { width, value: packed });
+        let mut solved = super::SmtLibSolved {
+            outcome: super::SmtLibOutcome {
+                result: crate::CheckResult::Sat(model.clone()),
+                logic: None,
+                expected_status: None,
+            },
+            script,
+            assertions: Vec::new(),
+            model: Some(model),
+        };
+        assert_eq!(solved.replay_source_packed(), Some(true));
+        let model = solved.model.as_mut().unwrap();
+        model.set(symbol, axeyum_ir::Value::Bv { width, value: 0 });
+        assert_eq!(solved.replay_source_packed(), Some(false));
+        solved.model.as_mut().unwrap().set(symbol, axeyum_ir::Value::Bv {
+            width: 8 * (maximum - 1) + super::len_width(maximum - 1),
+            value: 0,
+        });
+        assert_eq!(solved.replay_source_packed(), None);
+        solved.model = Some(crate::Model::new());
+        assert_eq!(solved.replay_source_packed(), None);
     }
 
     #[test]

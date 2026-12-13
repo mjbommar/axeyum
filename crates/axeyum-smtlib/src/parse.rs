@@ -2238,7 +2238,36 @@ impl SourceStringSatProblem {
         self.evaluate_witness(witness, true)
     }
 
+    /// Replay concrete bindings against every original assertion using an
+    /// explicit work stack. Missing bindings, unsupported expressions and
+    /// exhausted replay budgets return `None`.
+    pub fn check_concrete_witness(&self, witness: &SourceStringWitness) -> Option<bool> {
+        if self.assertions.is_empty()
+            || witness.strings.len() > 32
+            || witness.integers.len() > 32
+            || witness.strings.iter().any(|(_, word)| word.len() > 8_192)
+        {
+            return None;
+        }
+        let mut steps = 100_000;
+        let mut string_work = 1_000_000;
+        self.evaluate_witness_with(witness, true, |assertion, strings, integers| {
+            self.eval_with_work_stack(assertion, strings, integers, &mut steps, &mut string_work)
+        })
+    }
+
     fn evaluate_witness(&self, witness: &SourceStringWitness, evaluate_all: bool) -> Option<bool> {
+        self.evaluate_witness_with(witness, evaluate_all, |assertion, strings, integers| {
+            self.eval(assertion, strings, integers, 0)
+        })
+    }
+
+    fn evaluate_witness_with(
+        &self,
+        witness: &SourceStringWitness,
+        evaluate_all: bool,
+        mut evaluate: impl FnMut(&SExpr, &[Vec<u32>], &[i128]) -> Option<SourceValue>,
+    ) -> Option<bool> {
         if witness
             .strings
             .iter()
@@ -2281,7 +2310,7 @@ impl SourceStringSatProblem {
             .collect::<Option<Vec<_>>>()?;
         let mut valid = true;
         for assertion in &self.assertions {
-            valid &= source_bool(self.eval(assertion, &string_values, &int_values, 0)?)?;
+            valid &= source_bool(evaluate(assertion, &string_values, &int_values)?)?;
             if !valid && !evaluate_all {
                 break;
             }
@@ -2353,50 +2382,59 @@ impl SourceStringSatProblem {
         if depth > 256 {
             return None;
         }
+        self.eval_one(expression, strings, integers, |child| {
+            self.eval(child, strings, integers, depth + 1)
+        })
+    }
+
+    fn eval_one(
+        &self,
+        expression: &SExpr,
+        strings: &[Vec<u32>],
+        integers: &[i128],
+        mut child: impl FnMut(&SExpr) -> Option<SourceValue>,
+    ) -> Option<SourceValue> {
         if let Some(atom) = expression.atom() {
             return self.eval_atom(atom, strings, integers);
         }
         let items = expression.list()?;
         let head = items.first().and_then(SExpr::atom)?;
-        let next = depth + 1;
         match head {
-            "!" if items.len() >= 2 => self.eval(&items[1], strings, integers, next),
-            "not" if items.len() == 2 => Some(SourceValue::Bool(!source_bool(
-                self.eval(&items[1], strings, integers, next)?,
-            )?)),
+            "!" if items.len() >= 2 => child(&items[1]),
+            "not" if items.len() == 2 => Some(SourceValue::Bool(!source_bool(child(&items[1])?)?)),
             "and" => {
                 let mut value = true;
                 for item in &items[1..] {
-                    value &= source_bool(self.eval(item, strings, integers, next)?)?;
+                    value &= source_bool(child(item)?)?;
                 }
                 Some(SourceValue::Bool(value))
             }
             "or" => {
                 let mut value = false;
                 for item in &items[1..] {
-                    value |= source_bool(self.eval(item, strings, integers, next)?)?;
+                    value |= source_bool(child(item)?)?;
                 }
                 Some(SourceValue::Bool(value))
             }
             "xor" if items.len() >= 3 => {
                 let mut value = false;
                 for item in &items[1..] {
-                    value ^= source_bool(self.eval(item, strings, integers, next)?)?;
+                    value ^= source_bool(child(item)?)?;
                 }
                 Some(SourceValue::Bool(value))
             }
             "=>" if items.len() >= 3 => {
-                let mut value = source_bool(self.eval(items.last()?, strings, integers, next)?)?;
+                let mut value = source_bool(child(items.last()?)?)?;
                 for item in items[1..items.len() - 1].iter().rev() {
-                    let antecedent = source_bool(self.eval(item, strings, integers, next)?)?;
+                    let antecedent = source_bool(child(item)?)?;
                     value = !antecedent || value;
                 }
                 Some(SourceValue::Bool(value))
             }
             "ite" if items.len() == 4 => {
-                let condition = source_bool(self.eval(&items[1], strings, integers, next)?)?;
-                let when_true = self.eval(&items[2], strings, integers, next)?;
-                let when_false = self.eval(&items[3], strings, integers, next)?;
+                let condition = source_bool(child(&items[1])?)?;
+                let when_true = child(&items[2])?;
+                let when_false = child(&items[3])?;
                 source_values_same_sort(&when_true, &when_false).then_some(if condition {
                     when_true
                 } else {
@@ -2406,7 +2444,7 @@ impl SourceStringSatProblem {
             "=" if items.len() >= 3 => {
                 let values = items[1..]
                     .iter()
-                    .map(|item| self.eval(item, strings, integers, next))
+                    .map(|item| child(item))
                     .collect::<Option<Vec<_>>>()?;
                 let first = values.first()?;
                 Some(SourceValue::Bool(
@@ -2416,7 +2454,7 @@ impl SourceStringSatProblem {
             "distinct" if items.len() >= 3 => {
                 let values = items[1..]
                     .iter()
-                    .map(|item| self.eval(item, strings, integers, next))
+                    .map(|item| child(item))
                     .collect::<Option<Vec<_>>>()?;
                 for left in 0..values.len() {
                     if values[left + 1..].contains(&values[left]) {
@@ -2428,20 +2466,18 @@ impl SourceStringSatProblem {
             "+" if items.len() >= 2 => {
                 let mut sum = 0i128;
                 for item in &items[1..] {
-                    sum =
-                        sum.checked_add(source_int(self.eval(item, strings, integers, next)?)?)?;
+                    sum = sum.checked_add(source_int(child(item)?)?)?;
                 }
                 Some(SourceValue::Int(sum))
             }
             "-" if items.len() >= 2 => {
-                let first = source_int(self.eval(&items[1], strings, integers, next)?)?;
+                let first = source_int(child(&items[1])?)?;
                 if items.len() == 2 {
                     Some(SourceValue::Int(first.checked_neg()?))
                 } else {
                     let mut value = first;
                     for item in &items[2..] {
-                        value = value
-                            .checked_sub(source_int(self.eval(item, strings, integers, next)?)?)?;
+                        value = value.checked_sub(source_int(child(item)?)?)?;
                     }
                     Some(SourceValue::Int(value))
                 }
@@ -2449,15 +2485,14 @@ impl SourceStringSatProblem {
             "*" if items.len() >= 2 => {
                 let mut product = 1i128;
                 for item in &items[1..] {
-                    product = product
-                        .checked_mul(source_int(self.eval(item, strings, integers, next)?)?)?;
+                    product = product.checked_mul(source_int(child(item)?)?)?;
                 }
                 Some(SourceValue::Int(product))
             }
             "<" | "<=" | ">" | ">=" if items.len() >= 3 => {
                 let values = items[1..]
                     .iter()
-                    .map(|item| source_int(self.eval(item, strings, integers, next)?))
+                    .map(|item| source_int(child(item)?))
                     .collect::<Option<Vec<_>>>()?;
                 let holds = values.windows(2).all(|pair| match head {
                     "<" => pair[0] < pair[1],
@@ -2470,16 +2505,16 @@ impl SourceStringSatProblem {
             "str.++" if items.len() >= 2 => {
                 let mut value = Vec::new();
                 for item in &items[1..] {
-                    value.extend(source_string(self.eval(item, strings, integers, next)?)?);
+                    value.extend(source_string(child(item)?)?);
                 }
                 Some(SourceValue::String(value))
             }
             "str.len" if items.len() == 2 => {
-                let value = source_string(self.eval(&items[1], strings, integers, next)?)?;
+                let value = source_string(child(&items[1])?)?;
                 Some(SourceValue::Int(i128::try_from(value.len()).ok()?))
             }
             "str.in_re" if items.len() == 3 => {
-                let word = source_string(self.eval(&items[1], strings, integers, next)?)?;
+                let word = source_string(child(&items[1])?)?;
                 let regex = &items[2];
                 if word.len() > 128 || !bounded_source_regex_replay(regex) {
                     return None;
@@ -2491,26 +2526,26 @@ impl SourceStringSatProblem {
                 )))
             }
             "str.contains" if items.len() == 3 => {
-                let haystack = source_string(self.eval(&items[1], strings, integers, next)?)?;
-                let needle = source_string(self.eval(&items[2], strings, integers, next)?)?;
+                let haystack = source_string(child(&items[1])?)?;
+                let needle = source_string(child(&items[2])?)?;
                 Some(SourceValue::Bool(
                     first_occurrence(&haystack, &needle).is_some(),
                 ))
             }
             "str.prefixof" if items.len() == 3 => {
-                let prefix = source_string(self.eval(&items[1], strings, integers, next)?)?;
-                let word = source_string(self.eval(&items[2], strings, integers, next)?)?;
+                let prefix = source_string(child(&items[1])?)?;
+                let word = source_string(child(&items[2])?)?;
                 Some(SourceValue::Bool(word.starts_with(&prefix)))
             }
             "str.suffixof" if items.len() == 3 => {
-                let suffix = source_string(self.eval(&items[1], strings, integers, next)?)?;
-                let word = source_string(self.eval(&items[2], strings, integers, next)?)?;
+                let suffix = source_string(child(&items[1])?)?;
+                let word = source_string(child(&items[2])?)?;
                 Some(SourceValue::Bool(word.ends_with(&suffix)))
             }
             "str.replace_all" if items.len() == 4 => {
-                let word = source_string(self.eval(&items[1], strings, integers, next)?)?;
-                let needle = source_string(self.eval(&items[2], strings, integers, next)?)?;
-                let replacement = source_string(self.eval(&items[3], strings, integers, next)?)?;
+                let word = source_string(child(&items[1])?)?;
+                let needle = source_string(child(&items[2])?)?;
+                let replacement = source_string(child(&items[3])?)?;
                 Some(SourceValue::String(source_replace_all(
                     &word,
                     &needle,
@@ -2518,9 +2553,9 @@ impl SourceStringSatProblem {
                 )?))
             }
             "str.replace" if items.len() == 4 => {
-                let haystack = source_string(self.eval(&items[1], strings, integers, next)?)?;
-                let needle = source_string(self.eval(&items[2], strings, integers, next)?)?;
-                let replacement = source_string(self.eval(&items[3], strings, integers, next)?)?;
+                let haystack = source_string(child(&items[1])?)?;
+                let needle = source_string(child(&items[2])?)?;
+                let replacement = source_string(child(&items[3])?)?;
                 Some(SourceValue::String(source_replace(
                     &haystack,
                     &needle,
@@ -2528,7 +2563,7 @@ impl SourceStringSatProblem {
                 )))
             }
             "str.rev" | "str.to_upper" | "str.to_lower" if items.len() == 2 => {
-                let mut word = source_string(self.eval(&items[1], strings, integers, next)?)?;
+                let mut word = source_string(child(&items[1])?)?;
                 if head == "str.rev" {
                     word.reverse();
                 } else {
@@ -2545,14 +2580,14 @@ impl SourceStringSatProblem {
                 Some(SourceValue::String(word))
             }
             "str.substr" if items.len() == 4 => {
-                let word = source_string(self.eval(&items[1], strings, integers, next)?)?;
-                let offset = source_int(self.eval(&items[2], strings, integers, next)?)?;
-                let len = source_int(self.eval(&items[3], strings, integers, next)?)?;
+                let word = source_string(child(&items[1])?)?;
+                let offset = source_int(child(&items[2])?)?;
+                let len = source_int(child(&items[3])?)?;
                 Some(SourceValue::String(substr_code_points(&word, offset, len)))
             }
             "str.at" if items.len() == 3 => {
-                let word = source_string(self.eval(&items[1], strings, integers, next)?)?;
-                let index = source_int(self.eval(&items[2], strings, integers, next)?)?;
+                let word = source_string(child(&items[1])?)?;
+                let index = source_int(child(&items[2])?)?;
                 let value = usize::try_from(index)
                     .ok()
                     .and_then(|index| word.get(index).copied())
@@ -2561,21 +2596,21 @@ impl SourceStringSatProblem {
                 Some(SourceValue::String(value))
             }
             "str.indexof" if items.len() == 4 => {
-                let word = source_string(self.eval(&items[1], strings, integers, next)?)?;
-                let needle = source_string(self.eval(&items[2], strings, integers, next)?)?;
-                let offset = source_int(self.eval(&items[3], strings, integers, next)?)?;
+                let word = source_string(child(&items[1])?)?;
+                let needle = source_string(child(&items[2])?)?;
+                let offset = source_int(child(&items[3])?)?;
                 Some(SourceValue::Int(source_indexof(&word, &needle, offset)))
             }
             "str.from_int" if items.len() == 2 => {
-                let value = source_int(self.eval(&items[1], strings, integers, next)?)?;
+                let value = source_int(child(&items[1])?)?;
                 Some(SourceValue::String(decimal_code_points(value)))
             }
             "str.to_int" if items.len() == 2 => {
-                let value = source_string(self.eval(&items[1], strings, integers, next)?)?;
+                let value = source_string(child(&items[1])?)?;
                 Some(SourceValue::Int(to_int_of_code_points(&value)?))
             }
             "str.to_code" if items.len() == 2 => {
-                let value = source_string(self.eval(&items[1], strings, integers, next)?)?;
+                let value = source_string(child(&items[1])?)?;
                 Some(SourceValue::Int(if value.len() == 1 {
                     i128::from(value[0])
                 } else {
@@ -2583,7 +2618,7 @@ impl SourceStringSatProblem {
                 }))
             }
             "str.from_code" if items.len() == 2 => {
-                let value = source_int(self.eval(&items[1], strings, integers, next)?)?;
+                let value = source_int(child(&items[1])?)?;
                 let word = u32::try_from(value)
                     .ok()
                     .filter(|&code_point| code_point <= 0x2ffff)
@@ -2592,14 +2627,14 @@ impl SourceStringSatProblem {
                 Some(SourceValue::String(word))
             }
             "str.is_digit" if items.len() == 2 => {
-                let value = source_string(self.eval(&items[1], strings, integers, next)?)?;
+                let value = source_string(child(&items[1])?)?;
                 Some(SourceValue::Bool(
                     value.len() == 1 && (u32::from(b'0')..=u32::from(b'9')).contains(&value[0]),
                 ))
             }
             "str.<" | "str.<=" if items.len() == 3 => {
-                let left = source_string(self.eval(&items[1], strings, integers, next)?)?;
-                let right = source_string(self.eval(&items[2], strings, integers, next)?)?;
+                let left = source_string(child(&items[1])?)?;
+                let right = source_string(child(&items[2])?)?;
                 Some(SourceValue::Bool(if head == "str.<" {
                     left < right
                 } else {
@@ -2608,6 +2643,88 @@ impl SourceStringSatProblem {
             }
             _ => None,
         }
+    }
+
+    fn eval_with_work_stack(
+        &self,
+        expression: &SExpr,
+        strings: &[Vec<u32>],
+        integers: &[i128],
+        remaining: &mut usize,
+        string_work: &mut usize,
+    ) -> Option<SourceValue> {
+        const MAX_WORD: usize = 8_192;
+        let mut open = vec![(expression, false)];
+        let mut values = std::collections::HashMap::new();
+        if strings.iter().any(|word| word.len() > MAX_WORD) {
+            return None;
+        }
+        while let Some((node, ready)) = open.pop() {
+            *remaining = remaining.checked_sub(1)?;
+            if let Some(atom) = node.atom()
+                && atom.starts_with('"')
+                && atom.len() > 4 * MAX_WORD
+            {
+                return None;
+            }
+            if let Some(children) = node.list() {
+                let operator = children.first()?.atom()?;
+                if !ready {
+                    let arguments = match operator {
+                        "!" | "str.in_re" => children.get(1..2)?,
+                        _ => &children[1..],
+                    };
+                    if open.len().checked_add(arguments.len())?.checked_add(1)? > *remaining {
+                        return None;
+                    }
+                    open.push((node, true));
+                    open.extend(arguments.iter().rev().map(|arg| (arg, false)));
+                    continue;
+                }
+                if operator == "str.++" {
+                    let mut length = 0_usize;
+                    for arg in &children[1..] {
+                        let SourceValue::String(word) = values.get(&std::ptr::from_ref(arg))?
+                        else {
+                            return None;
+                        };
+                        length = length.checked_add(word.len())?;
+                    }
+                    if length > MAX_WORD {
+                        return None;
+                    }
+                }
+                if matches!(
+                    operator,
+                    "str.indexof" | "str.contains" | "str.replace" | "str.replace_all"
+                ) && children.len() >= 3
+                {
+                    let SourceValue::String(haystack) =
+                        values.get(&std::ptr::from_ref(&children[1]))?
+                    else {
+                        return None;
+                    };
+                    let SourceValue::String(needle) =
+                        values.get(&std::ptr::from_ref(&children[2]))?
+                    else {
+                        return None;
+                    };
+                    *string_work = string_work
+                        .checked_sub(haystack.len().checked_mul(needle.len().max(1))?)?;
+                }
+            }
+            let value = self.eval_one(node, strings, integers, |arg| {
+                values.remove(&std::ptr::from_ref(arg))
+            })?;
+            if let SourceValue::String(word) = &value {
+                if word.len() > MAX_WORD {
+                    return None;
+                }
+                *string_work = string_work.checked_sub(word.len())?;
+            }
+            values.insert(std::ptr::from_ref(node), value);
+        }
+        values.remove(&std::ptr::from_ref(expression))
     }
 
     fn eval_atom(

@@ -383,6 +383,8 @@ The historical SMT-LIB comparison uses September 11 and December 13 release buil
 
 The 200-pair QF_SLIA source-budget intervention lowered strict PAR-2 but lost two in-budget UNSAT decisions. The experimental cap does not qualify for shipment. The retry variant retained all verdicts and recovered four timing slots in 200 pairs. The 50-pair route-selected repeat retained decisions and improved strict PAR-2, but the old binaries lack entry telemetry on eleven watchdog pairs. The source-string entry event survives a real watchdog; all 29 route-trace tests pass.
 
+Rust solved scripts can now check a packed string model against the retained source with bounded stack and string work. The 121 parser tests and 28 focused solver tests passed, including wrong-layout, wrong-model and missing-binding controls.
+
 The SMT-LIB front door skips a deterministic concrete string witness retry after the source-first ladder already ran it. All 27 focused full-feature tests passed.
 
 The SMT-LIB catalog census covers 25 published logic definitions, nine theory names and 1,702 tracked input files. The release session accepts all 25 catalog logic names on empty queries. Seven catalog names have no tracked declaration and seven have no matching pinned population. The cross-logic family screen remains a lead for held-out selection.
