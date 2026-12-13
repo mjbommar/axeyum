@@ -100,6 +100,13 @@ with no late decisions. The [paired output](../../../bench-results/solver-review
 and [verifier output](../../../bench-results/solver-review-c/joint/small-array-source-replay/historical-qfbv-summary.txt)
 record the complete result. QF_SLIA is running and QF_LIA is queued.
 
+To verify the archived QF_BV receipt, extract the [corpus manifest](../../../bench-results/solver-review-c/joint/small-array-source-replay/historical-parity-corpus.json.gz)
+as `corpus-provenance.json` and the paired output as `outcomes.jsonl` in a
+fresh directory. Save `c1d6db6fe:bench-results/parity-lists/QF_BV.txt`
+as `list`, then run `python3 scripts/solver-review-historical-parity.py QF_BV RUN_DIRECTORY`
+with the recorded corpus paths mounted. Verification rehashes the
+source bytes and reproduces the archived summary.
+
 The [catalog census](../../../bench-results/solver-review-c/joint/small-array-source-replay/smtlib-catalog-census.json)
 records the published table of 25 logic definitions and the separate
 index of nine theories. The language page lists SMT-LIB 2.7 releases.
