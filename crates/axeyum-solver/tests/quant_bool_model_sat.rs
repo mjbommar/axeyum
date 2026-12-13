@@ -188,6 +188,12 @@ fn large_arith_dpll_closure_uses_source_bound_drat() {
     assert!(refutation.verify_for(&arena, &assertions).unwrap());
     let unrelated = [arena.bool_const(false)];
     assert!(!refutation.verify_for(&arena, &unrelated).unwrap());
+    assert_eq!(
+        Evidence::UnsatArithDpll(refutation)
+            .portable_artifact()
+            .map(|artifact| artifact.label()),
+        Some("drat")
+    );
 }
 
 #[test]

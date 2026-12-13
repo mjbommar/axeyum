@@ -18471,15 +18471,22 @@ mod tests {
         ] {
             let mut arena = TermArena::new();
             let assertions = overbound_uflia_unsat(&mut arena, k);
-            let config = SolverConfig::new().with_timeout(Duration::from_secs(5));
+            let config = SolverConfig::new();
+            let features = Features::scan_within(&arena, &assertions, None).unwrap();
             let _policy = UfArithOverboundPolicyGuard::set(policy);
             let _stats = crate::UfArithOverboundStatsGuard::enable();
-            let started = Instant::now();
-            let verdict = check_auto(&mut arena, &assertions, &config).unwrap();
-            let elapsed = started.elapsed();
+            let outcome = dispatch_uf_arith_overbound(
+                &mut arena,
+                &assertions,
+                &config,
+                &features,
+                None,
+                &mut None,
+            )
+            .unwrap();
             assert!(
-                matches!(verdict, CheckResult::Unknown(_)),
-                "policy {} admitted a pathological query: {verdict:?}",
+                matches!(outcome, OverboundOutcome::Answer(CheckResult::Unknown(_))),
+                "policy {} must refuse before attempting CEGAR or falling through",
                 policy.name()
             );
             let stats = crate::last_uf_arith_overbound_stats();
@@ -18491,10 +18498,6 @@ mod tests {
             );
             assert_eq!(stats.terminal_unknown, 1);
             assert_eq!(stats.fell_through, 0);
-            assert!(
-                elapsed < Duration::from_secs(5),
-                "the pathological refusal must be taken before the budget, took {elapsed:?}"
-            );
         }
     }
 

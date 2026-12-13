@@ -852,8 +852,8 @@ impl Evidence {
     /// `unsat-drat` and the Alethe kinds. But `BoundedIntBlastCertificate`
     /// carries a full DRAT refutation of its bit-blasted CNF in `bv_proof`,
     /// re-checkable by `check_drat`, and its label reads
-    /// `unsat-bounded-int-blast`. So do `ArithDpllRefutation` and three
-    /// quantified-BV certificates. The metric undercounted the thing it existed
+    /// `unsat-bounded-int-blast`. Large `ArithDpllRefutation` closures and
+    /// three quantified-BV certificates also carry DRAT. The metric undercounted the thing it existed
     /// to measure, and did so in the direction that made the project look worse.
     ///
     /// The wildcard below **undercounts by construction**: a new proof-carrying
@@ -893,10 +893,14 @@ impl Evidence {
             // tampered proof is rejected).
             Evidence::Unsat(Some(_))
             | Evidence::UnsatBoundedIntBlast(_)
-            | Evidence::UnsatArithDpll(_)
             | Evidence::UnsatBvAlternationCounterexample(_)
             | Evidence::UnsatBvConjunctiveUniversalInstance(_)
             | Evidence::UnsatBvPositiveUniversalInstanceSet(_) => Some(PortableArtifact::Drat),
+            // Small arithmetic closures are checked by enumeration.
+            Evidence::UnsatArithDpll(refutation) => refutation
+                .propositional_proof
+                .as_ref()
+                .map(|_| PortableArtifact::Drat),
             // Alethe: checkable by Carcara, a Rust Alethe checker — but only
             // when every rule in the artifact is one Carcara checks.
             //

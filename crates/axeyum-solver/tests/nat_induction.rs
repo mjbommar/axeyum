@@ -294,3 +294,93 @@ fn induction_recognition_walks_shared_terms_once() {
         .join()
         .unwrap();
 }
+
+#[test]
+fn generated_parity_obligations_have_independent_ground_replay() {
+    use axeyum_ir::{TermArena, TermId};
+    use axeyum_solver::{
+        ArithDpllOutcome, ArithDpllRefutation, SolverError, certify_arith_dpll_unsat,
+    };
+    use std::cell::RefCell;
+
+    thread_local! {
+        static PROOFS: RefCell<Vec<ArithDpllRefutation>> = const { RefCell::new(Vec::new()) };
+        static NEXT: RefCell<usize> = const { RefCell::new(0) };
+    }
+
+    fn collect(
+        arena: &mut TermArena,
+        assertions: &[TermId],
+        config: &SolverConfig,
+    ) -> Result<CheckResult, SolverError> {
+        // Preserve the induction arena so that the next obligation is allocated
+        // identically by the producer and the verifier.
+        let ArithDpllOutcome::Unsat(proof) =
+            certify_arith_dpll_unsat(&mut arena.clone(), assertions, config)?
+        else {
+            panic!("expected a ground refutation");
+        };
+        assert!(proof.verify_for(arena, assertions)?);
+        assert!(proof.propositional_proof.is_none());
+        let evidence = axeyum_solver::Evidence::UnsatArithDpll(proof.clone());
+        assert!(evidence.portable_artifact().is_none());
+        PROOFS.with_borrow_mut(|proofs| proofs.push(proof));
+        Ok(CheckResult::Unsat)
+    }
+
+    fn check(
+        arena: &mut TermArena,
+        assertions: &[TermId],
+        _: &SolverConfig,
+    ) -> Result<CheckResult, SolverError> {
+        PROOFS.with_borrow(|proofs| {
+            let index = NEXT.with_borrow_mut(|next| {
+                let index = *next;
+                *next += 1;
+                index
+            });
+            if proofs[index].verify_for(arena, assertions)? {
+                Ok(CheckResult::Unsat)
+            } else {
+                Err(SolverError::Backend("ground certificate rejected".into()))
+            }
+        })
+    }
+
+    let source =
+        include_str!("../../../corpus/regression/uflia_induction/guarded_parity_range.smt2");
+    let config = SolverConfig::default();
+    let mut parsed = parse_script(source).unwrap();
+    assert_eq!(
+        prove_by_nat_induction(&mut parsed.arena, &parsed.assertions, &config, collect).unwrap(),
+        Some(CheckResult::Unsat)
+    );
+    assert_eq!(PROOFS.with_borrow(Vec::len), 2);
+
+    let mut fresh = parse_script(source).unwrap();
+    assert_eq!(
+        prove_by_nat_induction(&mut fresh.arena, &fresh.assertions, &config, check).unwrap(),
+        Some(CheckResult::Unsat)
+    );
+    assert_eq!(NEXT.with_borrow(|next| *next), 2);
+
+    for changed in [
+        source.replace("(p 0) 0", "(p 0) 2"),
+        source.replace("(- 1 (p k))", "(+ 1 (p k))"),
+    ] {
+        NEXT.with_borrow_mut(|next| *next = 0);
+        let mut changed = parse_script(&changed).unwrap();
+        assert!(matches!(
+            prove_by_nat_induction(&mut changed.arena, &changed.assertions, &config, check),
+            Err(SolverError::Backend(message)) if message == "ground certificate rejected"
+        ));
+    }
+
+    PROOFS.with_borrow_mut(|proofs| proofs.swap(0, 1));
+    NEXT.with_borrow_mut(|next| *next = 0);
+    let mut fresh = parse_script(source).unwrap();
+    assert!(matches!(
+        prove_by_nat_induction(&mut fresh.arena, &fresh.assertions, &config, check),
+        Err(SolverError::Backend(message)) if message == "ground certificate rejected"
+    ));
+}

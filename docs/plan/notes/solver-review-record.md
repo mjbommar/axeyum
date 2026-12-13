@@ -2859,3 +2859,25 @@ induction proof remains open.
 
 [Paired ground rerun](../../../bench-results/solver-review-c/joint/arith-dpll-fresh-replay/parity-pairs.jsonl)
 and [full source rerun](../../../bench-results/solver-review-c/joint/arith-dpll-fresh-replay/unsat.jsonl).
+
+### Generated parity obligations and artifact reporting
+
+A regression test now invokes the induction route to construct the
+guarded parity obligations from the original SMT-LIB source. It produces
+an arithmetic DPLL refutation for each obligation in scratch space.
+A fresh source parse regenerates both obligations and checks the recorded
+proofs. Changes to the base premise or recurrence and swapping the two
+proofs are rejected. This covers source-derived ground replay. The
+public evidence envelope for the full induction rule remains open.
+
+Small arithmetic DPLL refutations prove propositional closure by
+enumeration. They now report an external DRAT artifact only when the
+refutation actually carries one. A large propositional closure serves
+as the positive artifact control. That artifact checks the propositional
+closure. The arithmetic lemmas still require their own checks.
+
+The release gate also exposed a wall-clock assumption in the terminal
+UF overbound test. It now invokes the actual dispatch stage for each
+policy and verifies the terminal pathological refusal and its counters.
+That control is independent of time spent in unrelated earlier stages
+of the full dispatcher.
