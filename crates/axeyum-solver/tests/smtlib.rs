@@ -24,6 +24,7 @@ fn run(text: &str) -> SmtLibOutcome {
 #[test]
 fn original_explicit_sequence_containment_refutations_replay() {
     use axeyum_ir::{Assignment, Value, eval};
+    use axeyum_solver::{UnsatProofOutcome, export_qf_bv_unsat_proof_within};
 
     for text in [
         include_str!(
@@ -40,6 +41,22 @@ fn original_explicit_sequence_containment_refutations_replay() {
             Value::Bool(false),
         );
         assert!(matches!(run(text).result, CheckResult::Unsat));
+        let proof = export_qf_bv_unsat_proof_within(
+            &script.arena,
+            &script.assertions,
+            Some(std::time::Instant::now() + Duration::from_secs(3)),
+        )
+        .expect("clausal export for the original source query");
+        let UnsatProofOutcome::Proved(proof) = proof else {
+            panic!("explicit sequence refutation must be proved");
+        };
+        assert!(
+            proof
+                .recheck_for_bool_terms(&script.arena, &script.assertions)
+                .unwrap()
+        );
+        assert!(!proof.recheck_for_bool_terms(&script.arena, &[]).unwrap());
+        assert_eq!(proof.recheck_lrat().unwrap(), Some(true));
     }
 }
 

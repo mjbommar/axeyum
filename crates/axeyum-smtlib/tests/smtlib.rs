@@ -107,6 +107,34 @@ fn explicit_sequence_containment_replays_contiguous_windows_without_narrowing() 
 }
 
 #[test]
+fn explicit_literal_sequence_containment_returns_a_boolean_constant() {
+    for (elements, needle, expected) in [
+        ("(seq.unit true) (seq.unit false)", "false", true),
+        ("(seq.unit 1) (seq.unit 2)", "0", false),
+        ("(seq.unit 0.5) (seq.unit 0.25)", "0.50", true),
+        ("(seq.unit 0.5) (seq.unit 0.25)", "0.2501", false),
+        (
+            "(seq.unit 0) (seq.unit 170141183460469231731687303715884105728)",
+            "170141183460469231731687303715884105728",
+            true,
+        ),
+        (
+            "(seq.unit 0) (seq.unit 170141183460469231731687303715884105728)",
+            "170141183460469231731687303715884105729",
+            false,
+        ),
+    ] {
+        let source = format!("(assert (seq.contains (seq.++ {elements}) (seq.unit {needle})))");
+        let script = parse_script(&source).unwrap();
+        assert_eq!(
+            script.arena.node(script.assertions[0]),
+            &TermNode::BoolConst(expected),
+            "{source}"
+        );
+    }
+}
+
+#[test]
 fn explicit_sequence_containment_validates_elements_before_using_lengths() {
     for input in [
         "(seq.contains (seq.unit 0) (seq.++ (seq.unit 0) (seq.unit false)))",

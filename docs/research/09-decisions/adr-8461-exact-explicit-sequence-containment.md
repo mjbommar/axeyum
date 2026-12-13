@@ -25,6 +25,12 @@ existing Boolean and scalar arithmetic paths. General sequence values,
 different element sorts and sequence-valued elements remain outside
 this route.
 
+For all-literal operands, check the same bounded set of windows over
+canonical interned scalar constants. Equal values have equal IDs for
+Booleans, narrow and wide integers, and reduced rational values. Emit
+a Boolean constant so the direct clausal path can check the original
+query after parsing. Symbolic comparisons still use typed equality.
+
 In the packed route, require the exact declared element sort before
 applying `seq.unit`'s carrier conversion. A Bool and a one-bit BV, or
 an Int and a 16-bit BV, can share a representation width while retaining

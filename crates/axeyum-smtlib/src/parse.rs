@@ -8579,6 +8579,20 @@ fn exact_sequence_contains(
             "explicit sequence containment exceeds the comparison limit".to_owned(),
         ));
     }
+    // Same-sort scalar literals have canonical interned nodes, including
+    // promoted integers and reduced rational values. Compare the IDs directly.
+    // The result has no scalar operands for the clausal exporter to lower.
+    if elements.iter().all(|&element| {
+        matches!(
+            arena.node(element),
+            TermNode::BoolConst(_)
+                | TermNode::IntConst(_)
+                | TermNode::WideIntConst(_)
+                | TermNode::RealConst(_)
+        )
+    }) {
+        return Ok(arena.bool_const(windows.into_iter().any(|window| window == needle)));
+    }
     let mut misses = Vec::with_capacity(windows.len());
     for window in windows {
         let equalities = window
