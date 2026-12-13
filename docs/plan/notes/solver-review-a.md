@@ -689,3 +689,11 @@ both retry sites, their inherited budget, and source-derived certificates.
 Moving a helper or hiding an import would leave the dispatch relationship
 intact. Use the quantified retry-share, ground-session soundness and
 decision/evidence parity controls when evaluating a candidate.
+
+The follow-up scan at `42bb4793c` measures 97,183 lines in the largest
+component. Relative to `b3d680cbe`, no module became cyclic and six
+left the cycle set: `cdclt`, `lia_online`, `lia_theory`, `lra_theory`,
+`mbp` and `native_cdclt`. All seven evidence-layer fan-out counts
+match that parent. The theory component still contributes zero
+incoming edges into the evidence layer. The repository's older
+ratchet remains red and supplies the longer-term target.
