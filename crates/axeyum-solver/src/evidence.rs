@@ -75,7 +75,9 @@ use crate::array_sort2::{TwoElementBubbleSortCertificate, TwoElementSelectionSor
 use crate::array_write_chain::AlignedWriteChainCommutationCertificate;
 use crate::array_xor_swap::{TwoByteXorSwapRoundtripCertificate, TwoCellXorSwapCertificate};
 use crate::auto::{BoundedIntBlastCertificate, certify_bounded_int_blast, solve};
-use crate::backend::{CheckResult, SolverBackend, SolverConfig, SolverError, UnknownReason};
+use crate::backend::{
+    CheckResult, SolverBackend, SolverConfig, SolverError, UnknownKind, UnknownReason,
+};
 use crate::bool_euf::{BoolEufExhaustiveCertificate, BoolEufOnlineCertificate};
 use crate::bool_simplify::BoolSimplificationRefutationCertificate;
 use crate::bv_defined_enum::BvDefinedEnumRefutationCertificate;
@@ -4419,8 +4421,29 @@ pub fn produce_evidence_smtlib_with_script(
     let deadline = config
         .timeout
         .and_then(|budget| Instant::now().checked_add(budget));
-    let mut script = axeyum_smtlib::parse_script(input)
-        .map_err(|error| SolverError::Parse(error.to_string()))?;
+    let mut script = match axeyum_smtlib::parse_script_within(input, deadline) {
+        Ok(script) => script,
+        Err(
+            error @ (axeyum_smtlib::SmtError::DeadlineExceeded(_)
+            | axeyum_smtlib::SmtError::ResourceLimit(_)),
+        ) => {
+            let kind = if matches!(error, axeyum_smtlib::SmtError::DeadlineExceeded(_)) {
+                UnknownKind::Timeout
+            } else {
+                UnknownKind::ResourceLimit
+            };
+            return Ok(EvidenceWithScript {
+                report: EvidenceReport {
+                    evidence: Evidence::Unknown(UnknownReason::new(kind, error.to_string())),
+                    provenance: Provenance::for_query(config, "smtlib-ingest".to_owned(), 0),
+                    trusted_steps: Vec::new(),
+                },
+                script: axeyum_smtlib::Script::default(),
+                arena_view_faithful: false,
+            });
+        }
+        Err(error) => return Err(SolverError::Parse(error.to_string())),
+    };
     // A string script is one that used the bounded string/sequence encoding, or one
     // the bounded encoder declined wholesale (word-first fallback). Both cases carry
     // their decidable content in the parser side channels, NOT in the flat arena
@@ -5515,7 +5538,6 @@ mod tests {
         assert!(!proof.check(&a, &[]).unwrap());
     }
     use super::*;
-    use crate::backend::UnknownKind;
 
     #[test]
     fn expired_evidence_budget_skips_quantified_certificate_retry() {
@@ -5856,6 +5878,24 @@ mod tests {
     /// ADR-0384 (A4): a generous `SolverConfig::timeout` must not cost the
     /// certificate — the whole-call budget is threaded, not spent by the
     /// decision phase alone.
+    #[test]
+    fn text_evidence_preserves_ingest_timeout_without_a_checking_subject() {
+        let config = SolverConfig::new().with_timeout(std::time::Duration::ZERO);
+        let result = produce_evidence_smtlib_with_script("(assert false)(check-sat)", &config)
+            .expect("an exhausted parser deadline is an unknown");
+        assert!(matches!(
+            &result.report.evidence,
+            Evidence::Unknown(reason) if reason.kind == UnknownKind::Timeout
+        ));
+        assert_eq!(result.report.provenance.backend, "smtlib-ingest");
+        assert!(result.report.trusted_steps.is_empty());
+        assert!(!result.arena_view_faithful);
+        assert_eq!(
+            result.check_outcome().unwrap(),
+            EvidenceCheck::NothingToCheck(NoCheckReason::UnfaithfulSubject)
+        );
+    }
+
     #[test]
     fn produce_qf_bv_evidence_keeps_its_certificate_under_a_generous_timeout() {
         let (arena, assertions) = unsat_bv_query();
