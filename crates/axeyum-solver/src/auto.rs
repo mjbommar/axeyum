@@ -10228,7 +10228,9 @@ fn decide_bounded_int_blast_explained(
         IntBoxProof::TriviallyUnsat => return Ok(Some(CheckResult::Unsat)),
         IntBoxProof::Decline => {
             *why = Some(if axeyum_ir::stop::past_deadline(deadline) {
-                DeclineReason::Budget(Budget::Timeout)
+                DeclineReason::Budget(Budget::Timeout(
+                    "integer-box bound proof exceeded the deadline".into(),
+                ))
             } else {
                 DeclineReason::NotApplicable
             });
