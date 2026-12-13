@@ -178,7 +178,11 @@ and reused the same operator evaluation. It replayed all four models
 with the recursive cap still at 256, rejected a missing binding, and
 returned false when an impossible source assertion was added. Its
 scope excludes regular-expression membership. All 121 existing parser-library tests passed on the scratch patch. The result supports a
-bounded-stack replay design and leaves the shipped checker unchanged. The cap was tested on this selected cohort
+bounded-stack replay design and leaves the shipped checker unchanged. A subsequent scratch run
+bounded pending nodes, intermediate word length and string work. It
+reused the existing bounded regex matcher and checked matching,
+nonmatching and oversized witnesses. All four source models still
+replayed, and the missing-binding and false-assertion controls held. The cap was tested on this selected cohort
 and remains outside the shipped policy.
 
 The [full 200-input intervention](../../../bench-results/solver-review-c/joint/small-array-source-replay/qfslia-full-string-budget-pairs.jsonl.gz)
