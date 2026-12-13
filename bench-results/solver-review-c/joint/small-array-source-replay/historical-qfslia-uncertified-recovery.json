@@ -49,5 +49,10 @@
   "evidence": [
     "; evidence kind=unsat-uncertified certified=0 trusted=0 recheck=na arena=none:unfaithful-subject ms=368",
     "unsat"
-  ]
+  ],
+  "independent_source_argument": {
+    "checker": "scripts/solver-review-qfslia-length-conflict.py",
+    "sink_length_lower_bound": 51,
+    "length_sum_strict_upper_bound": 40
+  }
 }

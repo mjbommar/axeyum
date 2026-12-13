@@ -110,7 +110,12 @@ and [summary](../../../bench-results/solver-review-c/joint/small-array-source-re
 retain both arms. The only changed verdict is an [uncertified UNSAT](../../../bench-results/solver-review-c/joint/small-array-source-replay/historical-qfslia-uncertified-recovery.json)
 through the string gate on `str_replace_all62.smt2`. The input declares
 unknown and the source evidence run reports an unfaithful subject.
-Treat the verdict as an unresolved evidence gap. QF_LIA is now running.
+A separate [source length check](../../../scripts/solver-review-qfslia-length-conflict.py)
+verifies the pinned input directly. The activated concatenations force
+the sink to contain a literal of length at least 51, while the source
+requires its length plus another nonnegative length to be less than 40.
+The source contradiction supports the verdict. The generic evidence
+route still lacks a certificate bound to the source. QF_LIA is running.
 
 To verify the archived QF_BV receipt, extract the [corpus manifest](../../../bench-results/solver-review-c/joint/small-array-source-replay/historical-parity-corpus.json.gz)
 as `corpus-provenance.json` and the paired output as `outcomes.jsonl` in a
