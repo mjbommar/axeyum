@@ -157,9 +157,11 @@ class FeedbackAudit(unittest.TestCase):
 
     def test_source_word_success_is_not_flat_replay_or_a_preference(self):
         source = dict(self.block(), category="sat-source-word-passed")
-        counts = self.report([source], [source])["counts"]
+        repeat = deepcopy(source)
+        repeat["rows"][0]["solve_ns"] = 77
+        counts = self.report([source], [repeat])["counts"]
         self.assertEqual(counts, {"always_source_word_replayed_sat": 1})
-        counts = self.report([source], [self.block()])["counts"]
+        counts = self.report([repeat], [self.block()])["counts"]
         self.assertEqual(counts, {"evidence_changed": 1})
         rejected = dict(source, category="sat-source-word-rejected")
         self.assertEqual(self.report([source], [rejected])["counts"]["replay_failure"], 1)
@@ -173,10 +175,31 @@ class FeedbackAudit(unittest.TestCase):
         self.assertNotEqual(identity([block]), identity([changed]))
 
     def test_replay_is_never_a_preference(self):
-        result = self.report([self.block()], [self.block()])
+        base = self.block()
+        repeat = deepcopy(base)
+        repeat["rows"][0]["solve_ns"] = 77
+        result = self.report([base], [repeat])
         self.assertFalse(result["training_approved"])
+        self.assertFalse(result["route_credit"])
         self.assertEqual(result["human_preferences"], 0)
         self.assertEqual(result["counts"]["stable_single_route_replay"], 1)
+
+    def test_a_copied_subject_cannot_borrow_independence_from_the_run(self):
+        base = self.block()
+        other = dict(self.block("other"), sha256="b" * 64)
+        independent = deepcopy(other)
+        independent["rows"][0]["solve_ns"] = 77
+        result = self.report([base, other], [deepcopy(base), independent])
+        self.assertEqual(result["counts"]["reused_trial_block"], 1)
+        self.assertEqual(result["counts"]["stable_single_route_replay"], 1)
+        self.assertEqual(result["exceptions"][0]["paths"], ["a"])
+
+    def test_missing_subjects_do_not_count_as_stable_across_runs(self):
+        base = self.block()
+        other = dict(self.block("other"), sha256="b" * 64)
+        result = self.report([base], [other])
+        self.assertEqual(result["counts"]["missing_run_observation"], 2)
+        self.assertNotIn("stable_single_route_replay", result["counts"])
 
     def test_duplicate_content_never_counts_twice(self):
         blocks = [self.block(), self.block("b")]

@@ -42,6 +42,8 @@ The 221-input repeat preserves all verdict and replay fields and confirms distin
 
 Ground refutation retries preserve operational errors when a quantified conjunction has a quantifier-free subset. Only an unsupported-fragment error takes the subset retry.
 
+The feedback audit excludes a copied trial block or a source absent from a compared run from its stable replay diagnostic. Three verified archives yield 68 diagnostics and zero human preferences. The single-block copy control is flagged.
+
 <!-- plan-section: landed-changes -->
 | 2026-12-13 | Source-only proof availability | Preserve verified source evidence and report absence through the Alethe API. |
 | 2026-12-13 | Nested suffix source evidence | Check the source premises and reject incompatible or missing lengths. |

@@ -3341,3 +3341,20 @@ The incremental arithmetic SAT loop now reports wall-clock expiry as
 a timeout before starting another round. Resource-limit status continues
 to identify the core-size and skeleton-size guards. An expired-clock
 control verifies that the SAT loop starts zero rounds.
+
+### Distinct observations per source
+
+The feedback audit validates each source's trial block in addition to
+rejecting a wholly copied archive. An identical block reused in a later
+run is flagged for that source, even if the remaining run contains new
+trials. Eligibility for the stable replay diagnostic also requires a
+source observation in every compared run and a single observed final
+decider.
+
+The [three-archive diagnostic](../../../bench-results/solver-review-c/joint/small-array-source-replay/feedback-distinct-observations.json.gz)
+at `1ca7c3be1`, `99d97d762`, and `3506dc2e3` yields 68 stable replay
+diagnostics. Neither a copied block nor a missing subject occurs in
+these archives. Replacing one SAT block in the last archive with its
+earlier trial rows passes archive validation and flags exactly that
+source in the feedback audit. The report assigns zero human
+preferences, route credit, or training approval.

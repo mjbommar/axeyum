@@ -12,6 +12,10 @@ import runpy
 import sys
 
 
+def trial_identity(block):
+    return sha256(json.dumps(block["rows"], sort_keys=True).encode()).hexdigest()
+
+
 def summarize(runs):
     if len(runs) < 2:
         raise ValueError("need at least two observations")
@@ -43,6 +47,10 @@ def summarize(runs):
         sequences = {tuple(tuple(step.get(k) for k in keys) for step in row["trace"]["attempts"])
                      for block in group for row in block["rows"][1:3]}
         flags = []
+        if any(digest not in run for run in by_run):
+            flags.append("missing_run_observation")
+        if len({trial_identity(block) for block in group}) != len(group):
+            flags.append("reused_trial_block")
         if len(sequences) > 1:
             flags.append("attempt_sequence_changed")
         if {"sat", "unsat"} <= decisions:
@@ -79,10 +87,10 @@ def summarize(runs):
             counts["always_source_word_replayed_sat"] += 1
         if classes == ["sat-flat-passed"]:
             counts["always_replayed_sat"] += 1
-            if not flags:
+            if not flags and len(final_routes) == 1:
                 counts["stable_single_route_replay"] += 1
     return dict(distinct_inputs=len(groups), counts=dict(counts), exceptions=exceptions,
-                purpose="inspected regression diagnostics", human_preferences=0,
+                purpose="inspected regression diagnostics", route_credit=False, human_preferences=0,
                 training_approved=False)
 
 
