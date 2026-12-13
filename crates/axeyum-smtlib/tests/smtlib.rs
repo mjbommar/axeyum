@@ -3130,6 +3130,31 @@ fn seq_at_out_of_bounds_is_empty() {
 }
 
 #[test]
+fn seq_concat_length_can_exceed_packed_content_capacity() {
+    let text = "(declare-const s (Seq Int))
+                (assert (= (seq.len (seq.++ s s)) 14))
+                (check-sat)";
+    assert!(eval_seq_script(
+        text,
+        "s",
+        SEQ_INT_TOTAL,
+        pack_seq_int(&[1, 2, 3, 4, 5, 6, 7])
+    ));
+    assert!(!eval_seq_script(
+        text,
+        "s",
+        SEQ_INT_TOTAL,
+        pack_seq_int(&[1, 2, 3, 4, 5, 6])
+    ));
+
+    let malformed = "(declare-const s (Seq Int))
+                     (declare-const b (Seq Bool))
+                     (assert (= (seq.len (seq.++ s b)) 0))
+                     (check-sat)";
+    assert!(parse_script(malformed).is_err());
+}
+
+#[test]
 fn seq_at_composes_with_reverse_and_concat_within_the_packed_bound() {
     let text = "(declare-const s (Seq Int))
                  (assert (= (seq.++ (seq.at s 1) (seq.rev (seq.at s 0)))

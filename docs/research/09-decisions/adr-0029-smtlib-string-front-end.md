@@ -167,3 +167,13 @@ the first element at the original layout's offset. A compact result must
 still decode to the same element width. This rule supplies an exact
 intermediate bound within the existing encoding, and bounded exhaustion
 still passes through the source verdict gate.
+
+### Length of packed sequence concatenations
+
+For a direct `seq.len` of a builtin concatenation, evaluate and validate the
+packed operands, then add the decoded length fields as integers. This avoids
+constructing packed concatenated contents for a scalar consumer and allows
+the sum to exceed the content ceiling. The unbounded length abstraction
+uses the sum of the operand abstractions. Bounds on declared operands and
+the source verdict gate continue to apply. User-defined heads and consumers
+that require concatenated contents follow the existing term parser.

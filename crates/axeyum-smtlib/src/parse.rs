@@ -8619,6 +8619,8 @@ enum Frame<'a> {
     Apply { items: &'a [SExpr], argc: usize },
     /// Compare evaluated scalar elements of two source sequence constructors.
     ApplyExactSeqContains { count: usize, needle_start: usize },
+    /// Sum the evaluated lengths of a source sequence concatenation.
+    ApplySeqConcatLength { count: usize },
     /// Pop the evaluated string operand of `(str.in_re s R)` and encode the
     /// bounded regex match against the regex s-expression `re_expr` (which is
     /// **not** a term and so is compiled, not evaluated, by [`crate::regex`]).
@@ -8792,6 +8794,10 @@ fn parse_term<'a>(
             } => {
                 let elements = results.split_off(results.len() - count);
                 results.push(exact_sequence_contains(arena, &elements, needle_start)?);
+            }
+            Frame::ApplySeqConcatLength { count } => {
+                let operands = results.split_off(results.len() - count);
+                results.push(seq_concat_length(arena, seq, lenabs, &operands)?);
             }
             Frame::ApplyInRe { re_expr } => {
                 let s = results
@@ -9216,6 +9222,20 @@ fn queue_list_eval<'a>(
                 argc: items.len() - 1,
             },
         );
+    } else if head.atom() == Some("seq.len")
+        && !no_packed_sequences
+        && items.len() == 2
+        && arena.find_function("seq.len").is_none()
+        && let Some((concat, operands @ [_, _, ..])) =
+            items[1].list().and_then(|args| args.split_first())
+        && let Some(name @ ("seq.++" | "seq.concat")) = concat.atom()
+        && !macros.contains_key(name)
+        && arena.find_function(name).is_none()
+    {
+        frames.push(Frame::ApplySeqConcatLength {
+            count: operands.len(),
+        });
+        frames.extend(operands.iter().rev().map(Frame::Eval));
     } else if let Some(name @ ("seq.contains" | "str.contains")) = head.atom()
         && no_packed_sequences
         && items.len() == 3
@@ -19209,6 +19229,35 @@ fn seq_len(arena: &mut TermArena, seq: &SeqInfo, s: TermId) -> Result<TermId, Sm
     let (_ew, m) = seq_max_len(arena, seq, s)?;
     let len = seq_len_field(arena, s, m)?;
     arena.bv2nat(len).map_err(SmtError::Ir)
+}
+
+/// Length is additive even if the concatenated contents would exceed the
+/// packed result width. Each operand must have the same element width.
+fn seq_concat_length(
+    arena: &mut TermArena,
+    seq: &SeqInfo,
+    lenabs: &LenAbs,
+    operands: &[TermId],
+) -> Result<TermId, SmtError> {
+    let ew = seq_ew(arena, seq, operands[0])?;
+    let mut packed = arena.int_const(0);
+    let mut abstract_sum = packed;
+    for &operand in operands {
+        let (actual, layout) = seq_max_len(arena, seq, operand)?;
+        if actual != ew {
+            return Err(SmtError::Unsupported(format!(
+                "seq.++ over differing element widths ({ew} vs {actual})"
+            )));
+        }
+        let field = seq_len_field(arena, operand, layout)?;
+        let length = arena.bv2nat(field)?;
+        packed = arena.int_add(packed, length)?;
+        let length = lenabs.len_expr_seq(arena, operand)?;
+        abstract_sum = arena.int_add(abstract_sum, length)?;
+    }
+    lenabs.mark_used();
+    lenabs.note_repl(packed, abstract_sum);
+    Ok(packed)
 }
 
 /// Semantic sequence equality (equal length, equal elements below the length,

@@ -61,6 +61,20 @@ fn original_explicit_sequence_containment_refutations_replay() {
 }
 
 #[test]
+fn packed_concat_length_preserves_the_unbounded_verdict_gate() {
+    let query = "(declare-const s (Seq Int))
+                 (assert (= (seq.len (seq.++ s s)) 14))
+                 (check-sat)";
+    assert!(matches!(run(query).result, CheckResult::Sat(_)));
+    // An eight-element s is a source witness outside the packed operand bound.
+    let outside_operand_bound = query.replace("14", "16");
+    assert!(matches!(
+        run(&outside_operand_bound).result,
+        CheckResult::Unknown(_)
+    ));
+}
+
+#[test]
 fn packed_sequence_at_concat_does_not_prove_unbounded_unsat() {
     let source = include_str!(
         "../../../corpus/regression/cvc5/seq/cvc5__cli__regress1__seq__proj-issue733-mbqi-w.smt2"
