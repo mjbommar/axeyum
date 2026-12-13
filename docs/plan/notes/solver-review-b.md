@@ -1211,3 +1211,33 @@ The original literal-pattern fixture returns SAT with replacement
 regex self-replacement fixture returns UNSAT and passes retained and
 fresh source replay. Replacing the whole word with a different
 literal yields SAT and rejects the original certificate.
+
+The [221-input replacement sweep](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-replacement-pairs.jsonl.gz)
+at `d8c618f2a` moved only the two original replacement inputs from
+errors to decided results. The SAT case took 11.0–12.2 ms across four
+trials and the UNSAT case took 0.94–1.34 ms. The other 219 verdict and
+replay records matched. The sweep retained 21 errors and 17 unknowns.
+
+## Symbolic Unicode code-point conversion
+
+The decimal observer of `str.from_code` now lowers directly to integer
+arithmetic for any code point. The packed conversion admits symbolic
+inputs under an assertion-local representability guard. Invalid code
+points still produce empty strings. Valid code points from 256 through
+`0x2FFFF` require a source route or an undecided result when they cannot
+be represented. The guard-free abstraction continues to decide whether
+a packed refutation transfers. A one-slot replacement with a literal
+needle uses one equality and a selection between the two output words.
+
+The [106-source replacement replay audit](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-replacement-unsat.jsonl.gz)
+passed on every retained and fresh refutation and rejected every changed
+query. All 105 earlier evidence kinds, outcomes and trust fields matched.
+
+Both original code-point fixtures return SAT. The numeric witness
+selects a code point from 48 through 57 and yields that digit's
+integer value. The string witness passes packed replay and independent
+source replay, including its digit-language membership. The guard
+control remains undecided when the only model requires U+012C and
+returns SAT after popping the guarded assertion. An empty result with
+a source lower bound of 128 has a model only beyond `0x2FFFF`; the
+recorded packed witness satisfies that condition.

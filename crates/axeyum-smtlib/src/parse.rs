@@ -1656,10 +1656,17 @@ fn shadows_source_string_transform(items: &[SExpr]) -> bool {
         items.first().and_then(SExpr::atom),
         Some("declare-fun" | "declare-const" | "define-fun" | "define-const" | "define-fun-rec"),
     ) && items.get(1).and_then(SExpr::atom).is_some_and(|name| {
-        matches!(
-            name.trim_matches('|'),
-            "str.rev" | "str.to_upper" | "str.to_lower" | "str.replace_all"
-        )
+        let name = name.trim_matches('|');
+        name.starts_with("re.")
+            || matches!(
+                name,
+                "str.rev"
+                    | "str.to_upper"
+                    | "str.to_lower"
+                    | "str.replace_all"
+                    | "str.in_re"
+                    | "str.to_re"
+            )
     })
 }
 
@@ -2030,6 +2037,30 @@ impl SourceStringSatProblem {
     }
 }
 
+fn bounded_source_regex_replay(regex: &SExpr) -> bool {
+    let mut nodes = 128usize;
+    let mut literal_bytes = 128usize;
+    for expr in regex.descendants() {
+        if nodes == 0 {
+            return false;
+        }
+        nodes -= 1;
+        if let Some(token) = expr.atom() {
+            if token.starts_with('"') {
+                let Some(remaining) = literal_bytes.checked_sub(token.len()) else {
+                    return false;
+                };
+                literal_bytes = remaining;
+            } else if token.as_bytes().first().is_some_and(u8::is_ascii_digit)
+                && !token.parse::<u32>().is_ok_and(|value| value <= 64)
+            {
+                return false;
+            }
+        }
+    }
+    true
+}
+
 /// Flatten a source concatenation without passing through the packed encoder.
 fn replay_word(expr: &SExpr, bindings: &BTreeMap<String, Vec<u32>>) -> Option<Vec<u32>> {
     let mut pending = vec![expr];
@@ -2193,6 +2224,18 @@ impl SourceStringSatProblem {
             "str.len" if items.len() == 2 => {
                 let value = source_string(self.eval(&items[1], strings, integers, next)?)?;
                 Some(SourceValue::Int(i128::try_from(value.len()).ok()?))
+            }
+            "str.in_re" if items.len() == 3 => {
+                let word = source_string(self.eval(&items[1], strings, integers, next)?)?;
+                let regex = &items[2];
+                if word.len() > 128 || !bounded_source_regex_replay(regex) {
+                    return None;
+                }
+                let translated = crate::regex_membership::translate_regex(regex)?;
+                Some(SourceValue::Bool(axeyum_strings::regex::matches(
+                    &translated,
+                    &word,
+                )))
             }
             "str.contains" if items.len() == 3 => {
                 let haystack = source_string(self.eval(&items[1], strings, integers, next)?)?;
@@ -7140,7 +7183,7 @@ fn contains_quantifier(arena: &TermArena, root: TermId) -> bool {
 
 /// Conjoin the bounded-representation guards created while parsing one
 /// assertion. This keeps guards under the same `push`/`pop` lifetime as the
-/// sequence term that needs them.
+/// term that needs them.
 fn attach_encoding_guards(
     arena: &mut TermArena,
     mut term: TermId,
@@ -7152,7 +7195,7 @@ fn attach_encoding_guards(
     }
     if contains_quantifier(arena, term) {
         return Err(SmtError::Unsupported(format!(
-            "symbolic bounded-sequence element guard inside `{context}` quantifier"
+            "bounded encoding guard inside `{context}` quantifier"
         )));
     }
     for &guard in guards {
@@ -7173,7 +7216,7 @@ fn reject_new_encoding_guards(
         Ok(())
     } else {
         Err(SmtError::Unsupported(format!(
-            "symbolic bounded-sequence element in `{context}` has no assertion scope"
+            "bounded encoding guard in `{context}` has no assertion scope"
         )))
     }
 }
@@ -7442,7 +7485,7 @@ fn parse_command<'a>(
                     .any(|&term| contains_quantifier(&script.arena, term))
             {
                 return Err(SmtError::Unsupported(
-                    "symbolic bounded-sequence element guard inside `check-sat-assuming` \
+                    "bounded encoding guard inside `check-sat-assuming` \
                      quantifier"
                         .to_owned(),
                 ));
@@ -9016,6 +9059,7 @@ enum Frame<'a> {
     /// regex-driven replace against the regex s-expression `re_expr` (the middle
     /// `RegLan` argument, which is **compiled**, not evaluated as a term).
     /// `all` selects `str.replace_re_all` over `str.replace_re`.
+    ApplyCodeToDecimal,
     CheckRegexSelfReplacement,
     ApplyReplaceRe {
         re_expr: &'a SExpr,
@@ -9428,6 +9472,21 @@ fn parse_term<'a>(
                 }
                 results.push(atom);
             }
+            Frame::ApplyCodeToDecimal => {
+                let code = results.pop().expect("code point");
+                let actual = arena.sort_of(code);
+                if actual != Sort::Int {
+                    return Err(SmtError::Ir(IrError::SortsDiffer(Sort::Int, actual)));
+                }
+                let first = arena.int_const(i128::from(b'0'));
+                let last = arena.int_const(i128::from(b'9'));
+                let ge = arena.int_le(first, code)?;
+                let le = arena.int_le(code, last)?;
+                let digit = arena.and(ge, le)?;
+                let value = arena.int_sub(code, first)?;
+                let invalid = arena.int_const(-1);
+                results.push(arena.ite(digit, value, invalid)?);
+            }
             Frame::CheckRegexSelfReplacement => {
                 let subject = *results.last().expect("replacement subject");
                 string_max_len(arena, subject)?;
@@ -9771,6 +9830,23 @@ fn queue_list_eval<'a>(
         // array form is an *application* whose head is itself `(as const S)`;
         // it has a list head and is handled in [`apply_op`], not here.
         frames.push(Frame::Eval(&items[1]));
+    } else if head.atom() == Some("str.to_int")
+        && let [_, from_code] = items
+        && let Some([op, code]) = from_code.list()
+        && op.atom() == Some("str.from_code")
+        && [
+            "str.to_int",
+            "str.from_code",
+            "|str.to_int|",
+            "|str.from_code|",
+        ]
+        .iter()
+        .all(|&name| !macros.contains_key(name) && arena.find_function(name).is_none())
+    {
+        // Only ASCII digits have a nonnegative decimal interpretation,
+        // independent of the alphabet used to encode strings.
+        frames.push(Frame::ApplyCodeToDecimal);
+        frames.push(Frame::Eval(code));
     } else if head.atom() == Some("str.in_re") && items.len() == 3 {
         if let Some(word) = symbolic_regex_word(&items[2])
             && !crate::regex::regex_sexpr_too_deep(&items[2])
@@ -12528,6 +12604,19 @@ fn string_replace_all(
         {
             return string_replace_all_constant_pattern(arena, lenabs, s, &subject, &needle, b);
         }
+        if string_max_len(arena, s)? == 1
+            && let Some(needle) = string_const_bytes(arena, a)
+        {
+            string_max_len(arena, b)?;
+            match needle.len() {
+                0 | 2.. => return Ok(s),
+                1 => {
+                    let hit = string_equal(arena, s, a)?;
+                    let (input, replacement, _) = string_align(arena, s, b)?;
+                    return Ok(arena.ite(hit, replacement, input)?);
+                }
+            }
+        }
         if string_const_bytes(arena, b).is_some_and(|bytes| bytes.len() <= 1) {
             let table = crate::regex::symbolic_intervals(
                 arena,
@@ -12834,14 +12923,10 @@ fn string_to_code(arena: &mut TermArena, s: TermId) -> Result<TermId, SmtError> 
 ///   `(= (to_code (from_code i)) i)`. So we **decline** (`Unsupported` → the query
 ///   is reported `Unknown`), never a wrong verdict.
 ///
-/// A **symbolic** `i` could be assigned by the solver anywhere, including the
-/// unrepresentable `256..=0x2FFFF` window where no byte-model encoding is sound
-/// (an empty/`mod 256`/fresh-byte result each admits a wrong-sat or a wrong-unsat
-/// on `to_code ∘ from_code`). Since the argument is not provably `≤ 255` at parse
-/// time, a non-constant argument declines wholesale — conservative (loses some
-/// symbolic completeness) but never wrong. Constant arguments — the common case,
-/// including the P0 — fold exactly.
-fn string_from_code(arena: &mut TermArena, i: TermId) -> Result<TermId, SmtError> {
+/// Symbolic code points use a scoped representability guard. Every packed
+/// model satisfies it, and bounded refutations pass through the ordinary
+/// guard-free source confirmation.
+fn string_from_code(arena: &mut TermArena, lenabs: &LenAbs, i: TermId) -> Result<TermId, SmtError> {
     /// SMT-LIB `UnicodeStrings` maximum code point.
     const MAX_CODE_POINT: i128 = 0x2FFFF;
     // `constant_int_value` folds literals *and* constant arithmetic (e.g. the
@@ -12867,15 +12952,29 @@ fn string_from_code(arena: &mut TermArena, i: TermId) -> Result<TermId, SmtError
             )))
         };
     }
-    // Symbolic argument: the solver could assign `i` into the unrepresentable
-    // 256..=0x2FFFF window, where no byte-model encoding is sound. Decline.
-    Err(SmtError::Unsupported(
-        "str.from_code over a symbolic code point is outside the sound byte-model \
-         subset: an argument in 256..=0x2FFFF is a valid non-empty character the \
-         8-bit alphabet cannot represent, and no byte encoding decides that window \
-         soundly, so a non-constant argument is declined (ADR-0029; task #46)"
-            .to_owned(),
-    ))
+    if arena.sort_of(i) != Sort::Int {
+        return Err(SmtError::Ir(IrError::SortsDiffer(
+            Sort::Int,
+            arena.sort_of(i),
+        )));
+    }
+    let zero = arena.int_const(0);
+    let max_byte = arena.int_const(255);
+    let max_code = arena.int_const(MAX_CODE_POINT);
+    let nonnegative = arena.int_le(zero, i)?;
+    let at_most_byte = arena.int_le(i, max_byte)?;
+    let representable = arena.and(nonnegative, at_most_byte)?;
+    let invalid_high = arena.int_lt(max_code, i)?;
+    let invalid_low = arena.int_lt(i, zero)?;
+    let invalid = arena.or(invalid_low, invalid_high)?;
+    let guard = arena.or(representable, invalid)?;
+    lenabs.note_encoding_guard(arena, guard);
+
+    let byte = arena.int2bv(8, i)?;
+    let one = arena.bv_const(1, 1)?;
+    let unit = arena.concat(byte, one)?;
+    let empty = arena.bv_const(9, 0)?;
+    Ok(arena.ite(representable, unit, empty)?)
 }
 
 /// Maximum number of decimal digits a `str.from_int` result string carries (the
@@ -23439,6 +23538,27 @@ fn apply_op(
             }
             string_replace_all(arena, lenabs, args[0], args[1], args[2])?
         }
+        "str.is_digit" => {
+            need(1)?;
+            let word = args[0];
+            let capacity = string_max_len(arena, word)?;
+            let length = string_len_field(arena, word, capacity)?;
+            let one = arena.bv_const(len_width(capacity), 1)?;
+            let singleton = arena.eq(length, one)?;
+            let byte = string_byte_m(arena, word, 0, capacity)?;
+            let first = arena.bv_const(8, u128::from(b'0'))?;
+            let last = arena.bv_const(8, u128::from(b'9'))?;
+            let ge = arena.bv_ule(first, byte)?;
+            let le = arena.bv_ule(byte, last)?;
+            let in_range = arena.and(ge, le)?;
+            let atom = arena.and(singleton, in_range)?;
+            let source_length = lenabs.len_expr_string(arena, word)?;
+            let one_int = arena.int_const(1);
+            let required = arena.eq(source_length, one_int)?;
+            lenabs.note_atom_fact(arena, atom, required)?;
+            lenabs.coarse.set(true);
+            atom
+        }
         // `str.to_code s` — the code point of the single char of `s`, else `-1`
         // (an `Int`, composes with arithmetic). Byte model: code is `s[0]`
         // (0..=255) when `|s| = 1` (ADR-0029 slice 3).
@@ -23451,14 +23571,11 @@ fn apply_op(
             lenabs.note_code_bridge(arena, args[0], r)?;
             r
         }
-        // `str.from_code i` — the length-1 byte string of code point `i` for a
-        // constant `0 ≤ i ≤ 255` (exact, round-trips `str.to_code`), `""` for an
-        // invalid code point (`i < 0` or `i > 0x2FFFF`), and a decline (Unknown)
-        // for the valid-but-unrepresentable `256..=0x2FFFF` window or any symbolic
-        // argument. The partial inverse of `str.to_code` (task #46).
+        // Convert a byte-range code point or an invalid code point directly.
+        // A symbolic code point carries a scoped representability guard.
         "str.from_code" => {
             need(1)?;
-            let r = string_from_code(arena, args[0])?;
+            let r = string_from_code(arena, lenabs, args[0])?;
             // `len(str.from_code i) ≤ 1` universally.
             let lr = lenabs.len_expr_string(arena, r)?;
             let one = arena.int_const(1);

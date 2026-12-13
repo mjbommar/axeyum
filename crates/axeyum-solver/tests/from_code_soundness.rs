@@ -3,8 +3,8 @@
 //! `str.from_code i` must be the exact partial inverse of `str.to_code` over the
 //! byte alphabet's representable range `0..=255`, `""` for a genuinely invalid
 //! code point (`i < 0` or `i > 0x2FFFF`), and — for the valid-but-unrepresentable
-//! `256..=0x2FFFF` window or any symbolic argument — a **decline** (`Unknown`/
-//! parse-error), never a wrong verdict.
+//! `256..=0x2FFFF` window — a decline for the packed result. Symbolic
+//! searches retain a scoped guard and replay every SAT witness.
 //!
 //! The bug this closes: `string_from_code` folded every `i > 127` to the empty
 //! string, so `(= (str.from_code 200) "")` was decided **Sat** while the correct
@@ -37,8 +37,7 @@ fn decide(text: &str) -> Outcome {
             CheckResult::Unsat => Outcome::Unsat,
             CheckResult::Unknown(_) => Outcome::Declined,
         },
-        // A parse decline (`Unsupported` for the unrepresentable window / symbolic
-        // argument) surfaces here — adjudication-neutral, never a wrong verdict.
+        // A parse decline for an unrepresentable literal has no verdict.
         Err(_) => Outcome::Declined,
     }
 }
@@ -180,20 +179,46 @@ fn bar4_unrepresentable_window_no_wrong_verdict() {
 }
 
 // ---------------------------------------------------------------------------
-// Bar 5 (companion): a symbolic argument the query does not pin into 0..=255 is
-// declined — never a wrong verdict on `(from_code n) = ""` (which the buggy
-// engine could have wrong-sat'd by picking n in 128..=255 or 256..=0x2FFFF).
-// ---------------------------------------------------------------------------
+// A symbolic argument may make the string empty only outside the source range.
 #[test]
-fn bar5_symbolic_argument_declines() {
-    let text = "(set-logic QF_SLIA)\n(declare-const n Int)\n\
-                (assert (>= n 128))\n(assert (= (str.from_code n) \"\"))\n(check-sat)\n";
-    let got = decide(text);
-    // Sat would be a wrong verdict for n in 128..=0x2FFFF (non-empty char). Unsat
-    // would be wrong too (n = 0x30000 makes it empty). Decline is the sound answer.
-    assert_ne!(
-        got,
-        Outcome::Sat,
-        "symbolic from_code = \"\" must not be Sat"
+fn symbolic_empty_result_has_an_invalid_source_code_point() {
+    let text =
+        qf_slia("(declare-const n Int)\n(assert (>= n 128))\n(assert (= (str.from_code n) \"\"))");
+    let solved = axeyum_solver::solve_smtlib_with_model(&text, &SolverConfig::new()).unwrap();
+    assert!(matches!(solved.outcome.result, CheckResult::Sat(_)));
+    let n = solved.script.arena.find_symbol("n").unwrap();
+    let model = solved.model.as_ref().expect("packed witness");
+    assert!(matches!(model.get(n), Some(axeyum_ir::Value::Int(value)) if value >= 196_608));
+    assert!(axeyum_solver::check_model(&solved.script.arena, &solved.assertions, model).unwrap());
+}
+
+#[test]
+fn symbolic_encoding_guard_cannot_refute_a_unicode_only_model() {
+    let text = qf_slia(
+        "(declare-const n Int)\n(assert (= n 300))\n(assert (distinct (str.from_code n) \"\"))",
     );
+    assert_ne!(decide(&text), Outcome::Unsat);
+
+    let scoped = "(declare-const n Int)
+        (assert (= n 300))
+        (push 1)
+        (assert (distinct (str.from_code n) \"\"))
+        (check-sat)
+        (pop 1)
+        (check-sat)";
+    let verdicts = axeyum_solver::solve_smtlib_incremental(scoped, &SolverConfig::new()).unwrap();
+    assert!(matches!(
+        verdicts.as_slice(),
+        [CheckResult::Unknown(_), CheckResult::Sat(_)]
+    ));
+}
+
+#[test]
+fn decimal_observer_is_exact_outside_the_packed_alphabet() {
+    for (code, result) in [(48, "0"), (57, "9"), (58, "(- 1)"), (300, "(- 1)")] {
+        let text = qf_slia(&format!(
+            "(declare-const n Int)\n(assert (= n {code}))\n(assert (distinct (str.to_int (str.from_code n)) {result}))"
+        ));
+        assert_eq!(decide(&text), Outcome::Unsat, "{text}");
+    }
 }

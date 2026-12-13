@@ -3296,3 +3296,43 @@ fn literal_match_schedule_with_symbolic_replacement_replays() {
         integers: vec![],
     }));
 }
+
+#[test]
+fn original_symbolic_code_point_cases_replay() {
+    use axeyum_smtlib::{SourceStringWitness, decode_packed_string_value};
+    use axeyum_solver::{check_model, solve_smtlib_with_model};
+
+    let numeric = include_str!(
+        "../../../corpus/regression/cvc5/qf_slia/cvc5__cli__regress0__strings__simple-nth-fail.smt2"
+    );
+    let solved = solve_smtlib_with_model(numeric, &config()).unwrap();
+    assert!(matches!(solved.outcome.result, CheckResult::Sat(_)));
+    let model = solved.model.as_ref().unwrap();
+    let n = solved.script.arena.find_symbol("n").unwrap();
+    let i = solved.script.arena.find_symbol("i").unwrap();
+    let Some(axeyum_ir::Value::Int(n)) = model.get(n) else {
+        panic!("expected a code point");
+    };
+    assert!((48..=57).contains(&n));
+    assert_eq!(model.get(i), Some(axeyum_ir::Value::Int(n - 48)));
+
+    let word = include_str!(
+        "../../../corpus/regression/cvc5/qf_slia/cvc5__cli__regress1__strings__issue8944-sygus-inst.smt2"
+    );
+    let solved = solve_smtlib_with_model(word, &config()).unwrap();
+    assert!(matches!(solved.outcome.result, CheckResult::Sat(_)));
+    let model = solved.model.as_ref().unwrap();
+    assert!(check_model(&solved.script.arena, &solved.assertions, model).unwrap());
+    let packed = solved.script.arena.find_symbol("s").unwrap();
+    let bytes = decode_packed_string_value(model.get_ref(packed).unwrap()).unwrap();
+    let y = solved.script.arena.find_symbol("y").unwrap();
+    let Some(axeyum_ir::Value::Int(code)) = model.get(y) else {
+        panic!("expected a code point");
+    };
+    let source = solved.script.source_string_sat_problem.as_ref().unwrap();
+    let (_, symbol) = source.string_variables().next().unwrap();
+    assert!(source.replays(&SourceStringWitness {
+        strings: vec![(symbol, bytes.into_iter().map(u32::from).collect())],
+        integers: vec![(y, code)],
+    }));
+}

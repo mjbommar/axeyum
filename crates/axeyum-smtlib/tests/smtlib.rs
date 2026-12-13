@@ -7842,3 +7842,18 @@ fn known_pattern_replace_all_uses_the_original_nonoverlapping_positions() {
         .replace("\"aabaa\"", "\"aaabaaa\"");
     assert!(eval_string_script(&empty, pack_str(b"x")));
 }
+
+#[test]
+fn string_digit_requires_one_ascii_code_point() {
+    let source = "(declare-const s String) (assert (str.is_digit s)) (check-sat)";
+    for (word, expected) in [
+        (&b""[..], false),
+        (&b"0"[..], true),
+        (&b"9"[..], true),
+        (&b"09"[..], false),
+        (&b"/"[..], false),
+        (&b":"[..], false),
+    ] {
+        assert_eq!(eval_string_script(source, pack_str(word)), expected);
+    }
+}
