@@ -81,6 +81,16 @@ count above the file inventory.
 
 ### SMT-LIB catalog and input coverage
 
+The [221-input packed-source replay release sweep](../../../bench-results/solver-review-c/joint/small-array-source-replay/packed-source-replay-release-221.jsonl.gz)
+records four blocks per input at `8dbe0764e`, with source-word and packed-source
+checks enabled. All four blocks agreed on the outcome category for each input.
+There were 72 inputs with flat SAT replay, seven with source-word SAT replay,
+110 with unchecked UNSAT, 17 unknown and 15 front-door refusals. Packed replay
+passed in every block on 13 SAT inputs, all of which also passed flat replay.
+The 15 refusals comprise three scripts with multiple checks and 12 parser
+refusals. No packed replay rejection was recorded. This measures coverage at this
+revision and provides no training approval.
+
 The [first recovered QF_BV decision](../../../bench-results/solver-review-c/joint/small-array-source-replay/historical-qfbv-sage2-10451.json)
 compares the September and December release binaries on identical
 `Sage2/bench_10451.smt2` input bytes. September returned unknown in
@@ -115,7 +125,18 @@ verifies the pinned input directly. The activated concatenations force
 the sink to contain a literal of length at least 51, while the source
 requires its length plus another nonnegative length to be less than 40.
 The source contradiction supports the verdict. The generic evidence
-route still lacks a certificate bound to the source. QF_LIA is running.
+route still lacks a certificate bound to the source.
+
+The [complete QF_LIA capture](../../../bench-results/solver-review-c/joint/small-array-source-replay/historical-qflia-september-december.jsonl.gz)
+and [verifier summary](../../../bench-results/solver-review-c/joint/small-array-source-replay/historical-qflia-summary.txt)
+cover 200 inputs per arm. Both builds decided 118 inputs, with 117 agreeing
+joint decisions, one SAT gain and one SAT loss. Strict caller-wall PAR-2
+fell from 20.6308 to 20.5827 seconds and overruns fell from 70 to 38.
+Total CPU fell from 2,025.54
+to 1,894.62 seconds, while median peak RSS rose from 12,886 to 15,290 KiB
+and maximum peak RSS rose from 1,920,324 to 3,837,056 KiB. The median
+December-to-September wall ratio for joint decisions was 1.0367. The
+new SAT slot on `prp-0-47.smt2` has the historical verdict evidence only.
 
 The [early QF_LIA timing repeat](../../../bench-results/solver-review-c/joint/small-array-source-replay/historical-qflia-slow-pair-repeat.json)
 retested a pair that initially took 11.95 seconds in September and
