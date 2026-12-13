@@ -132,6 +132,15 @@ returned SAT in 25.6 milliseconds. This identifies where the measured
 time went. The probe's deadline behavior and an earlier route to the
 integer query remain open.
 
+A [seven-input diagnostic](../../../bench-results/solver-review-c/joint/small-array-source-replay/historical-qfslia-string-budget-diagnostic.json)
+gave the first source-string attempt 100 milliseconds and supplied
+the remaining request time to the packed solver. All paired verdicts
+agreed. The three late SAT controls fell from 24.13–24.32 seconds
+to 0.18–0.30 seconds. One unknown still took about 25 seconds.
+The focal SAT evidence run carried a model but could not bind it
+to the original source. The cap was tested on this selected cohort
+and remains outside the shipped policy.
+
 The [catalog census](../../../bench-results/solver-review-c/joint/small-array-source-replay/smtlib-catalog-census.json)
 records the published table of 25 logic definitions and the separate
 index of nine theories. The language page lists SMT-LIB 2.7 releases.
