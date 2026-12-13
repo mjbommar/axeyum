@@ -2498,3 +2498,39 @@ regex conversions and three single-result API refusals.
 [Paired observations](../../../bench-results/solver-review-c/joint/seq-symbolic-replace-all/regression-pairs.jsonl.gz)
 [Feedback audit](../../../bench-results/solver-review-c/joint/seq-symbolic-replace-all/feedback.json)
 [Controls](../../../bench-results/solver-review-c/joint/seq-symbolic-replace-all/controls.log)
+
+### Symbolic regex singletons and empty-word membership
+
+At `250c61e07`, direct membership in `str.to_re` compares the subject
+with the singleton word. A literal empty subject under a composite
+regex uses the empty-word predicate of each component. For a symbolic
+singleton the only relevant property is its decoded length. The
+supported Boolean operators combine those predicates without building a
+state machine for the symbolic language. The term parser still checks
+all operands, including under star and option. The regex depth guard
+and the bounded verdict gate still apply. Unbounded relaxation leaves
+the packed singleton predicates opaque.
+[SMT-LIB UnicodeStrings](https://smt-lib.org/theories-UnicodeStrings.shtml)
+
+The original `issue4674-recomp-nf` now returns SAT. The test checks flat
+replay and decodes the original string binding independently. The
+complement of the one-character language contains the empty word, so
+the original concatenation accepts it exactly when that binding is
+empty. Concrete tests reject a nonempty binding for this case and
+cover the opposite polarity under difference, plus, intersection and
+union. They also reject a non-string singleton under star. A CLI
+control requiring a singleton word longer than 96 characters still
+returns unknown. The existing unsupported-language fallback test now
+uses a composite symbolic regex on a general subject.
+
+The 221 matched paths and input hashes show one category change. The
+original fixture passes flat replay in all four observations. Totals
+are 37 errors, 15 unknowns, 62 flat SAT replays, seven source-word SAT
+replays and 100 unchecked UNSAT verdicts. The audit found no conflicting
+verdicts or replay failures and collected no human preferences. Four
+original symbolic-regex conversion failures remain across general
+membership and replacement. The run establishes source admission and
+replay for the empty-word case.
+[Paired observations](../../../bench-results/solver-review-c/joint/symbolic-regex-nullability/regression-pairs.jsonl.gz)
+[Feedback audit](../../../bench-results/solver-review-c/joint/symbolic-regex-nullability/feedback.json)
+[Controls](../../../bench-results/solver-review-c/joint/symbolic-regex-nullability/controls.log)

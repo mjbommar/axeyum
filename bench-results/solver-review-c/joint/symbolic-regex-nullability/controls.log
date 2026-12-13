@@ -1,0 +1,12 @@
+250c61e07b28f952391ab7d9c0f724cbdb308517
+5ef22425c684570c7b3bfe6d38172e9e8054e32f46374e19d2481ee086df65cf  target/release/axeyum
+07ae2261517cca3c940afededbbf18053d97be44793917441f2308d064be19a5  corpus/regression/cvc5/qf_s/cvc5__cli__regress0__strings__issue4674-recomp-nf.smt2
+sat
+(declare-const s String)(declare-const t String)(assert (> (str.len s) 96))(assert (str.in_re s (str.to_re t)))(check-sat)
+unknown
+/tmp/axe-symbolic-re-solver-final:test regex_membership_ground_false_refutes_unsupported_dynamic_regex ... ok
+/tmp/axe-symbolic-re-solver-final:test original_symbolic_regex_nullability_replays_on_decoded_word ... ok
+/tmp/axe-symbolic-re-solver-final:test result: ok. 116 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.59s
+/tmp/axe-symbolic-re-solver-final:test result: ok. 54 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.27s
+/tmp/axe-symbolic-re-parser-verified:test symbolic_regex_singleton_and_empty_word_membership_replay ... ok
+/tmp/axe-symbolic-re-parser-verified:test result: ok. 285 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.63s
