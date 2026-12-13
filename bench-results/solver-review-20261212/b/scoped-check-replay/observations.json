@@ -1,0 +1,105 @@
+{
+  "source": "(set-logic QF_UF)\n(declare-const p Bool)\n(assert p)\n(check-sat-assuming ((not p)))\n(check-sat)\n(push 1)\n(assert (not p))\n(check-sat)\n(pop 1)\n(check-sat)\n",
+  "source_sha256": "0382b5e166a1f6728b96754ed007348fddff68761a887465a0ec8eeb66425d51",
+  "probe_sha256": "9346b6dc6bd48c13155e42aaccc15f1aa9f9c64f9ddf615d16bbc203d156a635",
+  "executable_sha256": "690ac690580553e14a5dc958740cbfc56254e9b1bf00825fa8b745bb654e8592",
+  "solver_library_sha256": "b74e7843823e6683288f22961032febf94283ebc1b1a55dc4483c492ab1e0af5",
+  "revision": "c8b0a25a2a0e421f7078613bfd1f3d17c223881f",
+  "features": [
+    "full"
+  ],
+  "solver_timeout_ms": 3000,
+  "worker_timeout_s": 25,
+  "queries": [
+    {
+      "check_index": 0,
+      "source": "(set-logic QF_UF)\n(declare-const p Bool)\n(assert p)\n(check-sat-assuming ((not p)))\n",
+      "sha256": "8f67ff5ba633e2b8cd5bcbed907f3900332bdf2601c88daf0596644deddf1867",
+      "verdict": "unsat"
+    },
+    {
+      "check_index": 1,
+      "source": "(set-logic QF_UF)\n(declare-const p Bool)\n(assert p)\n(check-sat)\n",
+      "sha256": "48f25b0e5b706b465eb86b2ce7bcd5bf2734bb4f1915d6303283f922f0078877",
+      "verdict": "sat"
+    },
+    {
+      "check_index": 2,
+      "source": "(set-logic QF_UF)\n(declare-const p Bool)\n(assert p)\n(push 1)\n(assert (not p))\n(check-sat)\n",
+      "sha256": "986010cbf5e8771990e71bf2b939dfa8ee7a855d4171edb1b1297ecb729d93e8",
+      "verdict": "unsat"
+    },
+    {
+      "check_index": 3,
+      "source": "(set-logic QF_UF)\n(declare-const p Bool)\n(assert p)\n(push 1)\n(assert (not p))\n(pop 1)\n(check-sat)\n",
+      "sha256": "e65091bb7ec74fe10d9716df8348f71e9a445376699708cbe0ac852f1a1ecfdd",
+      "verdict": "sat"
+    }
+  ],
+  "checks": [
+    {
+      "check_index": 0,
+      "other_check_index": 1,
+      "kind": "unsat-term-level",
+      "retained": "Ok(Verified)",
+      "fresh": "Ok(Verified)",
+      "changed": "Ok(Failed)"
+    },
+    {
+      "check_index": 0,
+      "other_check_index": 3,
+      "kind": "unsat-term-level",
+      "retained": "Ok(Verified)",
+      "fresh": "Ok(Verified)",
+      "changed": "Ok(Failed)"
+    },
+    {
+      "check_index": 1,
+      "other_check_index": 0,
+      "kind": "sat-model",
+      "retained": "Ok(Verified)",
+      "fresh": "Ok(Verified)",
+      "changed": "Ok(Failed)"
+    },
+    {
+      "check_index": 1,
+      "other_check_index": 2,
+      "kind": "sat-model",
+      "retained": "Ok(Verified)",
+      "fresh": "Ok(Verified)",
+      "changed": "Ok(Failed)"
+    },
+    {
+      "check_index": 2,
+      "other_check_index": 1,
+      "kind": "unsat-term-level",
+      "retained": "Ok(Verified)",
+      "fresh": "Ok(Verified)",
+      "changed": "Ok(Failed)"
+    },
+    {
+      "check_index": 2,
+      "other_check_index": 3,
+      "kind": "unsat-term-level",
+      "retained": "Ok(Verified)",
+      "fresh": "Ok(Verified)",
+      "changed": "Ok(Failed)"
+    },
+    {
+      "check_index": 3,
+      "other_check_index": 0,
+      "kind": "sat-model",
+      "retained": "Ok(Verified)",
+      "fresh": "Ok(Verified)",
+      "changed": "Ok(Failed)"
+    },
+    {
+      "check_index": 3,
+      "other_check_index": 2,
+      "kind": "sat-model",
+      "retained": "Ok(Verified)",
+      "fresh": "Ok(Verified)",
+      "changed": "Ok(Failed)"
+    }
+  ]
+}

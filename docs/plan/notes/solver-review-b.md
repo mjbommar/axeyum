@@ -941,3 +941,13 @@ a false query and UNSAT certificates reject a true query.
 The two UNSAT checks have identical assertion contexts and contribute
 one additional source refutation case. The 221-input single-result
 diagnostic still counts these three multi-check scripts as refusals.
+
+A [scope and assumption control](../../../bench-results/solver-review-20261212/b/scoped-check-replay/observations.json)
+holds the source script fixed across four checks. Negating the
+permanent assertion via a check assumption returns UNSAT. The
+following plain check returns SAT. Asserting the negation inside a
+pushed scope returns UNSAT, and popping the scope restores SAT.
+Full-session and verdict-only execution agree. Each isolated
+active query verifies on retained and fresh replay, and all eight
+cross-verdict swaps fail. This tests check identity in the diagnostic
+and keeps proof API refusal rules and training eligibility separate.
