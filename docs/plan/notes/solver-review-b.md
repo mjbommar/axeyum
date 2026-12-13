@@ -1035,3 +1035,17 @@ the same assertions. The audit rejects duplicate indices, a changed
 query digest, failed mutation controls and duplicate benchmark rows.
 These cross-revision observations carry no route credit,
 human preferences or training approval.
+
+## Sequence length spelling in the cvc5 corpus
+
+The packed parser accepts `str.len` on terms originating from declared sequences
+in the vendored cvc5 dialect. It lowers them through the same path as `seq.len`.
+It checks declaration provenance because ordinary bit-vectors can have the same
+packed width. The parser regression compares both spellings and rejects a
+same-width bit-vector in the same script.
+
+With a 3-second limit, the session CLI now returns `unknown` for the original
+`update-eq-unsat` input. The variants with identical replacement values and
+with a zero-length base both return `sat`. The original has a length-one base,
+so the two updates overwrite the sole element with distinct values. A checkable
+source derivation of that contradiction remains open.

@@ -7638,3 +7638,28 @@ fn string_containment_witness_requires_guaranteed_premises_on_the_same_word() {
         assert!(string_rewrite_refutation(read_all(&changed).unwrap()).is_none());
     }
 }
+
+#[test]
+fn sequence_length_alias_requires_a_source_sequence_declaration() {
+    let source = r"
+        (set-logic ALL)
+        (declare-fun x () (Seq Int))
+        (declare-const y (Seq Int))
+        (assert (= (str.len x) (seq.len y)))
+        (check-sat)
+    ";
+    let alias = parse_script(source).unwrap();
+    let canonical = parse_script(&source.replace("str.len", "seq.len")).unwrap();
+    assert_eq!(alias.assertions, canonical.assertions);
+
+    let (_, Sort::BitVec(width)) = alias.arena.symbol(alias.model_symbols[0]) else {
+        panic!("expected a packed sequence symbol");
+    };
+    let ordinary_bv = source
+        .replace(
+            "(assert",
+            &format!("(declare-const bits (_ BitVec {width})) (assert"),
+        )
+        .replace("str.len x", "str.len bits");
+    assert!(parse_script(&ordinary_bv).is_err());
+}

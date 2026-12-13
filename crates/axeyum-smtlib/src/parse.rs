@@ -7396,10 +7396,10 @@ fn parse_command<'a>(
             script.commands.push(ScriptCommand::CheckSat);
         }
         "declare-fun" => {
-            parse_declare_fun(script, sort_aliases, ff, string_symbol_bounds, items)?;
+            parse_declare_fun(script, sort_aliases, seq, ff, string_symbol_bounds, items)?;
         }
         "declare-const" => {
-            parse_declare_const(script, sort_aliases, ff, string_symbol_bounds, items)?;
+            parse_declare_const(script, sort_aliases, seq, ff, string_symbol_bounds, items)?;
         }
         "declare-datatype" => parse_declare_datatype(script, sort_aliases, items)?,
         "declare-datatypes" => parse_declare_datatypes(script, sort_aliases, items)?,
@@ -7553,6 +7553,7 @@ fn named_label(body: &SExpr, named: &Definitions<TermId>) -> Result<Option<Strin
 fn parse_declare_fun(
     script: &mut Script,
     sort_aliases: &HashMap<String, Sort>,
+    seq: &SeqInfo,
     ff: &FfInfo,
     string_symbol_bounds: &BTreeMap<String, u32>,
     items: &[SExpr],
@@ -7599,7 +7600,7 @@ fn parse_declare_fun(
     if args.is_empty()
         && let Some(ew) = seq_decl_elem_width(sexpr_at(items, 3)?)
     {
-        declare_seq_symbol(script, name, ew)?;
+        declare_seq_symbol(script, seq, name, ew)?;
         return Ok(());
     }
     let result = parse_sort(&mut script.arena, sort_aliases, sexpr_at(items, 3)?)?;
@@ -7726,6 +7727,7 @@ fn parse_declare_datatypes(
 fn parse_declare_const(
     script: &mut Script,
     sort_aliases: &HashMap<String, Sort>,
+    seq: &SeqInfo,
     ff: &FfInfo,
     string_symbol_bounds: &BTreeMap<String, u32>,
     items: &[SExpr],
@@ -7759,7 +7761,7 @@ fn parse_declare_const(
     // A `(Seq E)` constant: the packed sequence bit-vector plus its canonical
     // well-formedness constraint (ADR-0029), exactly like a `String` symbol.
     if let Some(ew) = seq_decl_elem_width(sexpr_at(items, 2)?) {
-        return declare_seq_symbol(script, name, ew);
+        return declare_seq_symbol(script, seq, name, ew);
     }
     let sort = parse_sort(&mut script.arena, sort_aliases, sexpr_at(items, 2)?)?;
     let symbol = script.arena.declare(name, sort)?;
@@ -7867,7 +7869,12 @@ fn seq_decl_elem_width(sort: &SExpr) -> Option<u32> {
 /// constraint (length ≤ max; padding elements zero), asserted in both the flat and
 /// incremental views so `=`/`distinct` and the `seq.*` operators decide via the
 /// BV path (ADR-0029). Shared by `declare-const`/0-ary `declare-fun` of `(Seq E)`.
-fn declare_seq_symbol(script: &mut Script, name: &str, ew: u32) -> Result<(), SmtError> {
+fn declare_seq_symbol(
+    script: &mut Script,
+    seq: &SeqInfo,
+    name: &str,
+    ew: u32,
+) -> Result<(), SmtError> {
     script.uses_bounded_strings = true;
     let m = seq_max_len_for(ew).ok_or_else(|| {
         SmtError::Unsupported(format!(
@@ -7879,6 +7886,7 @@ fn declare_seq_symbol(script: &mut Script, name: &str, ew: u32) -> Result<(), Sm
     record_model_symbol(script, sym);
     let v = script.arena.var(sym);
     let wf = seq_wellformed(&mut script.arena, v, m, ew)?;
+    seq.declared_terms.borrow_mut().insert(v);
     script.assertions.push(wf);
     script.assertion_names.push(None);
     script.commands.push(ScriptCommand::Assert(wf));
@@ -19298,6 +19306,8 @@ pub(crate) struct NthApp {
 /// **not** a sequence, so a non-sequence operand to a `seq.*` op declines cleanly.
 #[derive(Debug, Default)]
 pub(crate) struct SeqInfo {
+    /// Packed terms with a source sequence declaration, independent of BV width.
+    declared_terms: std::cell::RefCell<HashSet<TermId>>,
     /// `packed_width → elem_width`. Built injectively: a width is inserted only
     /// for one element width; a would-be second, different element width at the
     /// same total width makes the *declaration* decline (see [`seq_register`]).
@@ -21499,6 +21509,12 @@ fn apply_seq_op(
         } else {
             Err(SmtError::Syntax(format!("`{op}` expects {k} arguments")))
         }
+    };
+    // cvc5 also spells length on declared sequences as str.len. Require
+    // source declaration provenance since ordinary bit-vectors can share the layout.
+    let op = match (op, args) {
+        ("str.len", [arg]) if seq.declared_terms.borrow().contains(arg) => "seq.len",
+        _ => op,
     };
     let term = match op {
         "seq.len" => {
