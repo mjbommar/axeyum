@@ -1120,7 +1120,7 @@ fn prepare_forms(input: &str, deadline: Option<Instant>) -> Result<(Vec<SExpr>, 
     // A no-op (and no allocation) for scripts that use no sets; an
     // [`SmtError::Unsupported`] for a script whose set usage falls outside the
     // provably-sound subset (see [`desugar_sets`]).
-    desugar_sets(&mut exprs)?;
+    desugar_sets(&mut exprs, deadline)?;
     // Constant-array elimination: a `(select ((as const A) v) i)` always denotes
     // `v` (a const array maps *every* index to `v`), so const-array formulas can be
     // decided without an `Int`-array IR sort by rewriting them away on the
@@ -1129,8 +1129,31 @@ fn prepare_forms(input: &str, deadline: Option<Instant>) -> Result<(Vec<SExpr>, 
     // scripts that use no const arrays, and a clean [`SmtError::Unsupported`] for the
     // const-array shapes outside the provably-sound subset (see
     // [`desugar_const_arrays`]).
-    desugar_const_arrays(&mut exprs);
+    desugar_const_arrays(&mut exprs, deadline)?;
     Ok((exprs, depth))
+}
+
+/// Scans a script without recursion, polling by node count even within one command.
+fn syntax_contains(
+    exprs: &[SExpr],
+    deadline: Option<Instant>,
+    phase: &str,
+    mut matches: impl FnMut(&SExpr) -> bool,
+) -> Result<bool, SmtError> {
+    check_deadline(deadline, phase)?;
+    let mut nodes = exprs.iter().flat_map(SExpr::descendants);
+    let Some(deadline) = deadline else {
+        return Ok(nodes.any(matches));
+    };
+    for (index, node) in nodes.enumerate() {
+        if index.is_multiple_of(4096) {
+            check_deadline(Some(deadline), phase)?;
+        }
+        if matches(node) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 fn parse_script_bounded_inner(
@@ -5658,13 +5681,17 @@ fn seq_from_code_points(arena: &mut TermArena, code_points: &[u32]) -> Option<Te
 /// machinery to decline (never given a wrong verdict).
 ///
 /// Fast path: a script that mentions no `as const` form is left untouched (and
-/// unallocated). This pass never fails — unsupported residual array forms are
-/// declined later by [`parse_sort`]/term conversion — so it returns `()` rather
-/// than a `Result` (unlike the fallible [`desugar_sets`]).
-fn desugar_const_arrays(exprs: &mut Vec<SExpr>) {
+/// unallocated). Unsupported residual array forms are declined later by
+/// [`parse_sort`]/term conversion.
+fn desugar_const_arrays(exprs: &mut Vec<SExpr>, deadline: Option<Instant>) -> Result<(), SmtError> {
     // Fast path: nothing const-array-related anywhere.
-    if !exprs.iter().any(mentions_const_array) {
-        return;
+    if !syntax_contains(
+        exprs,
+        deadline,
+        "constant-array syntax scan",
+        is_const_array_head,
+    )? {
+        return Ok(());
     }
     // Phase A — collect const-array aliases: symbols bound *exactly once* by a
     // top-level `(assert (= s ca))` / `(assert (= ca s))` whose `ca` is a
@@ -5678,7 +5705,7 @@ fn desugar_const_arrays(exprs: &mut Vec<SExpr>) {
         for e in exprs.iter_mut() {
             reduce_const_array_sexpr(e);
         }
-        return;
+        return Ok(());
     }
     // Phase B — rewrite the command list:
     //   * drop the `declare-const`/`declare-fun` of every aliased symbol,
@@ -5695,6 +5722,7 @@ fn desugar_const_arrays(exprs: &mut Vec<SExpr>) {
         rewritten.push(e);
     }
     *exprs = rewritten;
+    Ok(())
 }
 
 /// The const-array aliases [`desugar_const_arrays`] may safely eliminate:
@@ -6175,16 +6203,15 @@ fn mentions_symbol(e: &SExpr, symbol: &str) -> bool {
     e.descendants().any(|n| n.atom() == Some(symbol))
 }
 
-/// Whether `e` mentions an `(as const …)` constant-array head anywhere.
-fn mentions_const_array(e: &SExpr) -> bool {
-    // Iterative scan: see [`SExpr::descendants`].
-    e.descendants().any(|n| match n {
+/// Whether this node is an `(as const …)` constant-array head.
+fn is_const_array_head(node: &SExpr) -> bool {
+    match node {
         SExpr::Atom(_) => false,
         SExpr::List(items) => {
             items.first().and_then(SExpr::atom) == Some("as")
                 && items.get(1).and_then(SExpr::atom) == Some("const")
         }
-    })
+    }
 }
 
 /// Whether `e` is a constant-array *expression*: a literal `((as const A) v)`, or
@@ -6557,9 +6584,9 @@ const MAX_SET_WIDTH: u32 = 128;
 /// provably-sound subset (an unsupported operator, a non-literal element term, or
 /// a modeled width over [`MAX_SET_WIDTH`]). Declining is *sound*: an unsupported
 /// file is reported as such rather than risking a wrong verdict.
-fn desugar_sets(exprs: &mut [SExpr]) -> Result<(), SmtError> {
+fn desugar_sets(exprs: &mut [SExpr], deadline: Option<Instant>) -> Result<(), SmtError> {
     // Fast path: nothing set-related anywhere.
-    if !exprs.iter().any(mentions_sets) {
+    if !syntax_contains(exprs, deadline, "finite-set syntax scan", is_set_syntax)? {
         return Ok(());
     }
     // Collect the distinct (literal) element terms, in first-appearance order, and
@@ -6606,14 +6633,12 @@ fn desugar_sets(exprs: &mut [SExpr]) -> Result<(), SmtError> {
     Ok(())
 }
 
-/// Whether `e` mentions the `Set` sort head or any `set.*` operator anywhere.
-fn mentions_sets(e: &SExpr) -> bool {
-    // Iterative scan: see [`SExpr::descendants`] — a recursive one aborts the
-    // process on a deeply nested source instead of returning an answer.
-    e.descendants().any(|n| match n {
+/// Whether this node mentions the `Set` sort head or a `set.*` operator.
+fn is_set_syntax(node: &SExpr) -> bool {
+    match node {
         SExpr::Atom(a) => a.starts_with("set."),
         SExpr::List(items) => items.first().and_then(SExpr::atom) == Some("Set"),
-    })
+    }
 }
 
 /// Whether `e` uses the `(set.card ...)` operator anywhere.
@@ -28793,6 +28818,22 @@ mod declared_name_wins_tests {
 #[cfg(test)]
 mod term_deadline_tests {
     use super::*;
+
+    #[test]
+    fn syntax_scans_report_their_own_deadline() {
+        let (forms, _) = read_all_with_depth("(assert (= x y))", None).unwrap();
+        for (phase, predicate) in [
+            (
+                "finite-set syntax scan",
+                is_set_syntax as fn(&SExpr) -> bool,
+            ),
+            ("constant-array syntax scan", is_const_array_head),
+        ] {
+            let result = syntax_contains(&forms, Some(Instant::now()), phase, predicate);
+            assert!(matches!(result, Err(SmtError::DeadlineExceeded(site)) if site == phase));
+            assert!(!syntax_contains(&forms, None, phase, predicate).unwrap());
+        }
+    }
 
     #[test]
     fn deadline_applies_inside_one_term() {

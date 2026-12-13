@@ -40,7 +40,10 @@ The Rust and Python length-route replay paths evaluate original string and integ
 
 The rebuilt Python SMT suite passes 47 tests, with 28 CLI differential cases skipped. The over-cap parse control now asserts the word-only fallback and withheld flat view.
 
+Finite-set and constant-array syntax discovery now polls by S-expression node count, including within one command. The phase-specific timeout controls pass, as do 444 SMT-LIB tests, one doctest and strict all-target parser Clippy. The theory rewrites after discovery and the cost of reclaiming the partial tree still need measurement.
+
 <!-- plan-section: landed-changes -->
+| 2026-12-13 | Deadline-aware syntax discovery | Poll the ingest budget during finite-set and constant-array scans. |
 | 2026-12-13 | Sequence self-update congruence | Recheck both read operands over the original opaque sort. |
 | 2026-12-13 | Nested Boolean suffixes | Check source nesting and the active length-one premise. |
 | 2026-12-13 | Symbolic code points | Check exact decimal observation, guarded packed conversion and scope rollback. |
