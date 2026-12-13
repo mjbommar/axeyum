@@ -1892,3 +1892,45 @@ constraints leaking into the active query. The gate census counts 65 of
 entries. Six progress-frontier controls also passed. The six measurement
 tests were filtered while other jobs shared the host. See the
 [dispatch and evidence log](../../../bench-results/solver-review-c/joint/dispatch-evidence-gate-audit.log.gz).
+
+### Progress frontier deadline and worker integrity
+
+The `progress_frontier` sweep is an oracle-free correctness and performance
+control across ground BV and arithmetic, text strings, NIA and NRA. It
+runs independently generated instances with known verdicts. Review on
+`d1e23ba9d` found two problems in the measurement harness itself.
+
+- Typed, string and arithmetic worker receivers previously mapped both
+  disconnection and elapsed receive deadlines to a timeout. The shared
+  receiver now propagates a worker panic to the test. An injected panic
+  confirms the behavior without depending on a solver crash.
+- The worker previously received the calibrated budget plus one second of
+  grace, and any correct verdict in that interval earned frontier credit.
+  In the baseline BV sweep the configured budget was 3,959 ms. N=35
+  through N=39 finished in 4,226–4,837 ms and were counted. The largest
+  on-budget solution in that trace was N=34, against a floor of 30.
+  The corrected harness preserves `late_sat` and `late_unsat` in curve
+  telemetry without frontier or pinned timing credit. Wrong observed
+  answers still fail, including during the grace interval. The boundary
+  control covers elapsed time equal to and greater than the budget.
+
+The unpinned corrected sweep reached the existing five frontier floors.
+NRA timing exceeded the 23.0 ms calibrated ceiling at 27.3 ms, producing
+13 passes and one failure. Five subsequent unpinned NRA-only runs were
+retained to show the spread. A controlled comparison rebuilt both
+binaries, checked their executable hashes and alternated baseline and
+corrected variants in two ABBA blocks pinned to CPU 10 (a performance
+core). All eight isolated runs passed. The baseline was 6.4–6.8 ms and
+the corrected harness 6.2–7.5 ms. These results do not isolate the
+cause of the unpinned failures or establish a solver speed change.
+
+The complete corrected sweep pinned to CPU 10 passed all 14 tests in
+222.94 s, with all five timing gates enforced. Frontiers were BV 34,
+LIA 35, NIA 40, NRA 40 and string 40. No baseline was updated. The worker
+receive timeout still bounds observation rather than terminating a
+noncooperative solver thread. A hard overrun can therefore affect subsequent
+measurements. The retries remain per-instance measurements rather than
+single-attempt latency or throughput evidence. Preserve both limitations
+when using the curves as diagnostic feedback. The sweep contains no human
+preference signals. See the
+[raw runs, curves and controls](../../../bench-results/solver-review-c/joint/progress-frontier-deadlines.json.gz).

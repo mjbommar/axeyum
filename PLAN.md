@@ -146,6 +146,7 @@ measured after it are **not ledger entries** and are listed separately:
 | 2026-12-12 | `ebc27f46a` | Validate the full command sequence and declaration order on word recovery. Record 621 paired parses and 3320 timed fallback parses. |
 | 2026-12-12 | `6691ee697` | Keep Python replay tied to the first SAT assignment and check Boolean membership definitions. |
 | 2026-12-12 | `62a93a5cb`, `d66540f51` | Replay active string assertions on the returned words and distinguish source coverage from flat coverage in the benchmark and audit. |
+| 2026-12-12 | Frontier telemetry | Separate late verdicts from on-budget decisions, surface worker panics and compare calibrated sweeps. |
 | 2026-12-12 | Active-query evidence gate | Fix a local-reset fixture and gate dispatch, quantified UF, regex and source evidence controls. |
 | 2026-12-12 | Cross-lane regression gate | Run and gate 33 incremental solving, statistics, proof export and grading tests. Record the single-maintainer integration and publication protocol. |
 | 2026-12-12 | Solver gate execution | Run five previously uncovered suites, repair global reset fixtures, and share attribution corpus observations. |

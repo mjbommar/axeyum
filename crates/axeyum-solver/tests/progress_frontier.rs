@@ -17,6 +17,8 @@
 //! lever improves. We commit `BASELINE_<family>` = the measured current
 //! frontier; the test asserts `frontier >= baseline` and prints the live value
 //! plus a `PROGRESS` flag when it exceeds the floor.
+//! The worker has one second of grace to report its outcome. A correct late
+//! verdict is recorded separately and earns no frontier or timing credit.
 //!
 //! An isolated miss below the frontier does **not** discard the reach above it.
 //! These families are not monotone in `N` — `lia_cuts` decides `N=26` in ~25 ms
@@ -315,10 +317,9 @@ const TIMING_NIA_UNSAT: TimingBaseline = TimingBaseline {
 #[derive(Clone)]
 struct CurvePoint {
     n: u32,
-    /// `true` iff the solver returned sat/unsat *and* the self-check confirmed
-    /// that verdict is the correct one.
+    /// A correct verdict received within the wall-clock budget.
     decided_correct: bool,
-    /// `"sat"`, `"unsat"`, `"unknown"`, `"timeout"`, or `"error"`.
+    /// Includes `"late_sat"` and `"late_unsat"` for correct results in the grace period.
     status: &'static str,
     solve_ms: f64,
 }
@@ -339,14 +340,32 @@ struct Solved {
     solve_ms: f64,
 }
 
+impl Solved {
+    fn within_budget(mut self, budget: Duration) -> Self {
+        if self.decided_correct && self.solve_ms > budget.as_secs_f64() * 1000.0 {
+            self.decided_correct = false;
+            self.status = if self.status == "sat" {
+                "late_sat"
+            } else {
+                "late_unsat"
+            };
+        }
+        self
+    }
+
+    fn is_late(&self) -> bool {
+        matches!(self.status, "late_sat" | "late_unsat")
+    }
+}
+
 /// Whether an undecided outcome looks like it ran out of *clock* rather than
 /// hitting a capability wall — the only kind of miss worth retrying.
 ///
 /// See [`ATTEMPTS`] for the measurements that motivate this.
 fn is_timing_edge(solved: &Solved, budget_ms: f64) -> bool {
-    !solved.decided_correct
-        && matches!(solved.status, "unknown" | "timeout")
-        && solved.solve_ms >= budget_ms * TIMING_EDGE_FRACTION
+    solved.is_late()
+        || (matches!(solved.status, "unknown" | "timeout")
+            && solved.solve_ms >= budget_ms * TIMING_EDGE_FRACTION)
 }
 
 /// The 1-minute load average, when the platform exposes it.
@@ -712,39 +731,47 @@ fn check_verdict(family: &str, n: u32, solved: &Solved, expect_sat: bool) {
     );
 }
 
-/// Run `check_auto` on a worker thread under [`BUDGET`]; degrade to a sound
-/// timeout on overrun.
-///
-/// A generous stack mirrors `corpus_regression.rs` — deep bit-blasting can
-/// recurse — and the wall-clock cap means a hard instance degrades to a sound
-/// timeout (`unknown`), never a hang/OOM.
-fn solve_capped(mut instance: Instance, config: SolverConfig, budget: Duration) -> Solved {
-    let expect_sat = instance.expect_sat;
+/// Measure solver wall time with a grace period for its own deadline.
+fn run_solver_worker<T: Send + 'static>(
+    budget: Duration,
+    solve: impl FnOnce() -> T + Send + 'static,
+) -> (Option<T>, f64) {
     let (tx, rx) = mpsc::channel();
     let t0 = Instant::now();
-    thread::Builder::new()
+    let worker = thread::Builder::new()
         .stack_size(256 * 1024 * 1024)
         .spawn(move || {
-            let res = check_auto(&mut instance.arena, &instance.assertions, &config);
-            let _ = tx.send(res);
+            let _ = tx.send(solve());
         })
         .expect("spawn solver thread");
-
-    // Give the thread the budget plus a small margin to deliver its own
-    // timeout-driven `unknown` before we declare a hard overrun.
     let outcome = rx.recv_timeout(budget + Duration::from_secs(1));
     let solve_ms = t0.elapsed().as_secs_f64() * 1000.0;
+    let result = match outcome {
+        Ok(result) => Some(result),
+        Err(mpsc::RecvTimeoutError::Timeout) => None,
+        Err(mpsc::RecvTimeoutError::Disconnected) => match worker.join() {
+            Err(panic) => std::panic::resume_unwind(panic),
+            Ok(()) => panic!("solver worker exited without a result"),
+        },
+    };
+    (result, solve_ms)
+}
 
+fn solve_capped(mut instance: Instance, config: SolverConfig, budget: Duration) -> Solved {
+    let expect_sat = instance.expect_sat;
+    let (outcome, solve_ms) = run_solver_worker(budget, move || {
+        check_auto(&mut instance.arena, &instance.assertions, &config)
+    });
     classify(&outcome, expect_sat, solve_ms)
 }
 
 fn classify(
-    outcome: &Result<Result<CheckResult, SolverError>, mpsc::RecvTimeoutError>,
+    outcome: &Option<Result<CheckResult, SolverError>>,
     expect_sat: bool,
     solve_ms: f64,
 ) -> Solved {
     match outcome {
-        Ok(Ok(CheckResult::Sat(_))) => Solved {
+        Some(Ok(CheckResult::Sat(_))) => Solved {
             // Decided sat: correct iff ground truth is sat. A sat against a
             // self-checked UNSAT ground truth is a soundness failure (caught in
             // `sweep`).
@@ -752,22 +779,22 @@ fn classify(
             status: "sat",
             solve_ms,
         },
-        Ok(Ok(CheckResult::Unsat)) => Solved {
+        Some(Ok(CheckResult::Unsat)) => Solved {
             decided_correct: !expect_sat,
             status: "unsat",
             solve_ms,
         },
-        Ok(Ok(CheckResult::Unknown(_))) => Solved {
+        Some(Ok(CheckResult::Unknown(_))) => Solved {
             decided_correct: false,
             status: "unknown",
             solve_ms,
         },
-        Ok(Err(_)) => Solved {
+        Some(Err(_)) => Solved {
             decided_correct: false,
             status: "error",
             solve_ms,
         },
-        Err(_) => Solved {
+        None => Solved {
             decided_correct: false,
             status: "timeout",
             solve_ms,
@@ -1003,7 +1030,7 @@ fn timing_regression(
 
 /// Sweep `N = 1..` building + self-checking each instance, solving under
 /// `config`, and recording the curve. The **frontier** is the largest `N` that
-/// is decided *and* self-check-confirmed correct with no undecided `N` below it;
+/// is decided within budget and self-check-confirmed correct;
 /// we keep sweeping [`OVERSHOOT`] points past the first miss to log the shape of
 /// the fall-off.
 ///
@@ -1029,6 +1056,7 @@ fn sweep(
         let expect_sat = instance.expect_sat;
         let mut solved = solve_capped(instance, config.clone(), measurement.budget());
         check_verdict(family, n, &solved, expect_sat);
+        solved = solved.within_budget(measurement.budget());
 
         // RETRY THE CLOCK, NOT THE WALL. A miss that burned most of its budget
         // may just be the box being busy (see [`ATTEMPTS`]); a fast decline is a
@@ -1041,8 +1069,11 @@ fn sweep(
             let again = solve_capped(retry, config.clone(), measurement.budget());
             attempts += 1;
             check_verdict(family, n, &again, expect_sat);
-            let improved = again.decided_correct || again.solve_ms < solved.solve_ms;
-            if improved {
+            let again = again.within_budget(measurement.budget());
+            if again.decided_correct
+                || (again.is_late() && !solved.is_late())
+                || (again.is_late() == solved.is_late() && again.solve_ms < solved.solve_ms)
+            {
                 solved = again;
             }
             if solved.decided_correct {
@@ -1740,37 +1771,34 @@ fn string_bound_point(n: u32, config: &SolverConfig, budget: Duration) -> CurveP
 
     let text = string_bound_smtlib(n);
     let cfg = config.clone();
-    let (tx, rx) = mpsc::channel();
-    let t0 = Instant::now();
-    thread::Builder::new()
-        .stack_size(256 * 1024 * 1024)
-        .spawn(move || {
-            let res = solve_smtlib(&text, &cfg).map(|o| o.result);
-            let _ = tx.send(res);
-        })
-        .expect("spawn string solver thread");
-    let outcome = rx.recv_timeout(budget + Duration::from_secs(1));
-    let solve_ms = t0.elapsed().as_secs_f64() * 1000.0;
+    let (outcome, solve_ms) =
+        run_solver_worker(budget, move || solve_smtlib(&text, &cfg).map(|o| o.result));
 
     // Ground truth is SAT (a witness provably exists). A wrong `unsat` is a hard
     // failure; `unknown` past the bound is the expected benign fall-off.
     let (decided_correct, status) = match outcome {
-        Ok(Ok(CheckResult::Sat(_))) => (true, "sat"),
-        Ok(Ok(CheckResult::Unsat)) => {
+        Some(Ok(CheckResult::Sat(_))) => (true, "sat"),
+        Some(Ok(CheckResult::Unsat)) => {
             panic!(
                 "SOUNDNESS FAILURE [string_bound N={n}]: solver said unsat but witness \
                  {witness:?} (len {n}, contains {STRING_NEEDLE:?}) provably satisfies it",
             );
         }
-        Ok(Ok(CheckResult::Unknown(_))) => (false, "unknown"),
-        Ok(Err(_)) => (false, "error"),
-        Err(_) => (false, "timeout"),
+        Some(Ok(CheckResult::Unknown(_))) => (false, "unknown"),
+        Some(Err(_)) => (false, "error"),
+        None => (false, "timeout"),
     };
 
-    CurvePoint {
-        n,
+    let solved = Solved {
         decided_correct,
         status,
+        solve_ms,
+    }
+    .within_budget(budget);
+    CurvePoint {
+        n,
+        decided_correct: solved.decided_correct,
+        status: solved.status,
         solve_ms,
     }
 }
@@ -2061,35 +2089,32 @@ fn solve_smtlib_unsat_point(
 ) -> CurvePoint {
     let text = text.to_string();
     let cfg = config.clone();
-    let (tx, rx) = mpsc::channel();
-    let t0 = Instant::now();
-    thread::Builder::new()
-        .stack_size(256 * 1024 * 1024)
-        .spawn(move || {
-            let res = solve_smtlib(&text, &cfg).map(|o| o.result);
-            let _ = tx.send(res);
-        })
-        .expect("spawn smtlib solver thread");
-    let outcome = rx.recv_timeout(budget + Duration::from_secs(1));
-    let solve_ms = t0.elapsed().as_secs_f64() * 1000.0;
+    let (outcome, solve_ms) =
+        run_solver_worker(budget, move || solve_smtlib(&text, &cfg).map(|o| o.result));
 
     let (decided_correct, status) = match outcome {
-        Ok(Ok(CheckResult::Unsat)) => (true, "unsat"),
-        Ok(Ok(CheckResult::Sat(_))) => {
+        Some(Ok(CheckResult::Unsat)) => (true, "unsat"),
+        Some(Ok(CheckResult::Sat(_))) => {
             panic!(
                 "SOUNDNESS FAILURE [{family} N={n}]: solver said sat but the instance is \
                  UNSAT by an independent self-check (nonnegativity / exhaustive enumeration)",
             );
         }
-        Ok(Ok(CheckResult::Unknown(_))) => (false, "unknown"),
-        Ok(Err(_)) => (false, "error"),
-        Err(_) => (false, "timeout"),
+        Some(Ok(CheckResult::Unknown(_))) => (false, "unknown"),
+        Some(Err(_)) => (false, "error"),
+        None => (false, "timeout"),
     };
 
-    CurvePoint {
-        n,
+    let solved = Solved {
         decided_correct,
         status,
+        solve_ms,
+    }
+    .within_budget(budget);
+    CurvePoint {
+        n,
+        decided_correct: solved.decided_correct,
+        status: solved.status,
         solve_ms,
     }
 }
@@ -2142,6 +2167,48 @@ fn scenario_to_instance(scenario: &Scenario) -> Instance {
 // ===========================================================================
 // Tests.
 // ===========================================================================
+
+#[test]
+fn only_on_budget_correct_results_count_toward_the_frontier() {
+    let budget = Duration::from_millis(100);
+    for (status, late_status) in [("sat", "late_sat"), ("unsat", "late_unsat")] {
+        let on_time = Solved {
+            decided_correct: true,
+            status,
+            solve_ms: 100.0,
+        }
+        .within_budget(budget);
+        assert!(on_time.decided_correct);
+        assert_eq!(on_time.status, status);
+
+        let late = Solved {
+            decided_correct: true,
+            status,
+            solve_ms: 101.0,
+        }
+        .within_budget(budget);
+        assert!(!late.decided_correct);
+        assert_eq!(late.status, late_status);
+        assert!(is_timing_edge(&late, 100.0));
+
+        let wrong = Solved {
+            decided_correct: false,
+            status,
+            solve_ms: 101.0,
+        }
+        .within_budget(budget);
+        assert_eq!(wrong.status, status);
+        assert!(!is_timing_edge(&wrong, 100.0));
+    }
+}
+
+#[test]
+#[should_panic(expected = "frontier worker control panic")]
+fn solver_worker_panics_propagate_to_the_test() {
+    run_solver_worker(Duration::from_secs(1), || {
+        panic!("frontier worker control panic");
+    });
+}
 
 #[test]
 fn artifact_directory_override_is_explicit_and_absolute() {
