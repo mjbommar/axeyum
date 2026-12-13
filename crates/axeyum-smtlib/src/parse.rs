@@ -9645,15 +9645,14 @@ fn queue_nullable_regex<'a>(
 
     if let Some((head, args)) = expr.list().and_then(<[SExpr]>::split_first)
         && let Some(op) = head.atom()
+        && regex_boolean_operator(op, args.len())
     {
-        if regex_boolean_operator(op, args.len()) {
-            frames.push(Frame::ApplyNullableRegex {
-                op,
-                count: args.len(),
-            });
-            frames.extend(args.iter().rev().map(Frame::EvalNullableRegex));
-            return Ok(());
-        }
+        frames.push(Frame::ApplyNullableRegex {
+            op,
+            count: args.len(),
+        });
+        frames.extend(args.iter().rev().map(Frame::EvalNullableRegex));
+        return Ok(());
     }
 
     let nullable = crate::regex::compile_regex(expr)?.matches(&[]);

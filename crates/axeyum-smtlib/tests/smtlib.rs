@@ -5112,6 +5112,12 @@ fn symbolic_regex_intervals_preserve_repetition_and_shortest_matches() {
         (check-sat)"#;
     assert!(eval_string_script(replacement, pack_str(b"ab")));
     assert!(eval_string_script(replacement, pack_str(b"")));
+    let dynamic_complement = r#"
+        (declare-const s String)
+        (assert (= (str.replace_re_all "b" (re.comp (str.to_re s)) "a") "a"))
+        (check-sat)"#;
+    assert!(eval_string_script(dynamic_complement, pack_str(b"")));
+    assert!(!eval_string_script(dynamic_complement, pack_str(b"b")));
 }
 
 /// The `ReDoS` corpus defines regexes through 0-ary `RegLan` aliases and finishes

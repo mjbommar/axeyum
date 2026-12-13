@@ -1214,12 +1214,16 @@ fn combine_intervals(
     if matches!(op, "re.*" | "re.+") {
         let part = children.pop().expect("unary repetition");
         for i in (0..n).rev() {
-            output[i][i] = arena.bool_const(true);
-            for j in i + 1..n {
-                let candidates = (i + 1..=j)
-                    .map(|k| arena.and(part[i][k], output[k][j]))
+            let (prefix, later) = output.split_at_mut(i + 1);
+            let row = &mut prefix[i];
+            row[i] = arena.bool_const(true);
+            for (j, entry) in row.iter_mut().enumerate().skip(i + 1) {
+                let candidates = later[..j - i]
+                    .iter()
+                    .enumerate()
+                    .map(|(k, tail)| arena.and(part[i][i + 1 + k], tail[j]))
                     .collect::<Result<Vec<_>, _>>()?;
-                output[i][j] = balanced_or(arena, &candidates)?;
+                *entry = balanced_or(arena, &candidates)?;
             }
         }
         if op == "re.+" {
