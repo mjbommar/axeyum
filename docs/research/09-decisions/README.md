@@ -1228,3 +1228,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [8508](adr-8508-cache-integer-equality-probe-terms.md) | Cache integer equality probe terms | proposed |
 | [8509](adr-8509-budget-cold-integer-relaxation-probes.md) | Budget cold integer relaxation probes | proposed |
 | [8510](adr-8510-run-the-concrete-string-witness-probe-once.md) | Run the concrete string witness probe once | proposed |
+| [8511](adr-8511-record-source-string-entry-before-search.md) | Record source-string entry before search | proposed |

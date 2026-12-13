@@ -143,6 +143,8 @@ declare_routes! {
     FdWordOnlyFallback => "fd:word-only-fallback",
     /// The source-level FP prefix monotonic fold.
     FdSourceFpPrefix => "fd:source-fp-prefix",
+    /// Entry into the source-level string route ladder.
+    FdSourceStringEntry => "fd:source-string-entry",
     /// The source-level string route ladder.
     FdSourceString => "fd:source-string",
     /// The flat auto-dispatch seen as one front-door stage.
@@ -1492,6 +1494,8 @@ pub mod front_door_stage {
     pub const WORD_ONLY_FALLBACK: &str = super::Route::FdWordOnlyFallback.as_str();
     /// The source-level FP prefix monotonic fold.
     pub const SOURCE_FP_PREFIX: &str = super::Route::FdSourceFpPrefix.as_str();
+    /// The boundary before a source-first string attempt starts.
+    pub const SOURCE_STRING_ENTRY: &str = super::Route::FdSourceStringEntry.as_str();
     /// The source-level string route ladder, given first refusal ahead of the
     /// bounded encoding.
     pub const SOURCE_STRING: &str = super::Route::FdSourceString.as_str();
@@ -2538,6 +2542,7 @@ mod route_enum_tests {
                 "fd:word-only-fallback",
             ),
             (front_door_stage::SOURCE_FP_PREFIX, "fd:source-fp-prefix"),
+            (front_door_stage::SOURCE_STRING_ENTRY, "fd:source-string-entry"),
             (front_door_stage::SOURCE_STRING, "fd:source-string"),
             (front_door_stage::DISPATCH, "fd:dispatch"),
             (front_door_stage::STRING_GATE, "fd:string-gate"),
@@ -2579,8 +2584,8 @@ mod route_enum_tests {
         ];
         assert_eq!(
             pinned.len(),
-            32,
-            "the two constant modules declare 32 labels"
+            33,
+            "the two constant modules declare 33 labels"
         );
         for (actual, expected) in pinned {
             assert_eq!(actual, expected, "route label changed bytes");
@@ -2597,6 +2602,7 @@ mod route_enum_tests {
             front_door_stage::PARSE,
             front_door_stage::WORD_ONLY_FALLBACK,
             front_door_stage::SOURCE_FP_PREFIX,
+            front_door_stage::SOURCE_STRING_ENTRY,
             front_door_stage::SOURCE_STRING,
             front_door_stage::DISPATCH,
             front_door_stage::STRING_GATE,
@@ -2618,10 +2624,10 @@ mod route_enum_tests {
         assert_eq!(
             Route::ALL.len(),
             front_door.len() + quant_rung::ALL.len() + 1,
-            "Route must be exactly the 32 declared constants plus the \
+            "Route must be exactly the 33 declared constants plus the \
              hardcoded \"probe\" label and nothing else"
         );
-        assert_eq!(Route::ALL.len(), 33);
+        assert_eq!(Route::ALL.len(), 34);
     }
 
     /// `as_str` and `from_wire` are inverse, in both directions, over the whole

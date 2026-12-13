@@ -3009,6 +3009,12 @@ fn solve_smtlib_at_string_bound(
     let source_string_routes_tried =
         script.prefer_source_string_routes || !script.word_skeleton.is_empty();
     if source_string_routes_tried {
+        if crate::route_trace::attribution_collecting() {
+            crate::route_trace::record_front_door(
+                front_door_stage::SOURCE_STRING_ENTRY,
+                crate::route_trace::RouteOutcome::Probe("first source attempt".into()),
+            );
+        }
         if let Some(result) = source_string_route_verdict(&mut script, config) {
             record_front_door_result(front_door_stage::SOURCE_STRING, &result);
             return Ok(SmtLibSolved::without_replay(script, result));

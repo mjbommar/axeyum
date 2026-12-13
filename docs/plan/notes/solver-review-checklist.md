@@ -206,6 +206,7 @@ Source authorities are `DispatchRoute` in `auto.rs` and `Route::ALL` in `route_t
 - [ ] `fd:parse` (FdParse)
 - [ ] `fd:word-only-fallback` (FdWordOnlyFallback)
 - [ ] `fd:source-fp-prefix` (FdSourceFpPrefix)
+- [ ] `fd:source-string-entry` (FdSourceStringEntry)
 - [ ] `fd:source-string` (FdSourceString)
 - [ ] `fd:dispatch` (FdDispatch)
 - [ ] `fd:string-gate` (FdStringGate)

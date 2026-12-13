@@ -6,7 +6,7 @@ The release wheel decides 19 of 22 nonempty controls for 11 catalog gaps, with a
 
 The historical SMT-LIB comparison uses September 11 and December 13 release builds and the ledger’s pinned QF_BV, QF_SLIA, and QF_LIA lists. QF_BV finished with 187 versus 186 decisions, zero SAT/UNSAT disagreements, and 11.1% lower strict wall PAR-2. QF_SLIA completed with one extra uncertified UNSAT and no opposing verdicts. QF_LIA is running. The first QF_BV recovery is a source-replayed SAT on Sage2 bench 10451. The tracked capture command reproduces the September limits and saves each revision, source digest, binary digest, stdout, stderr, exit code and caller-wall duration. The verifier requires full input coverage and rejects conflicting SAT and UNSAT decisions.
 
-The 200-pair QF_SLIA source-budget intervention lowered strict PAR-2 but lost two in-budget UNSAT decisions. The experimental cap does not qualify for shipment.
+The 200-pair QF_SLIA source-budget intervention lowered strict PAR-2 but lost two in-budget UNSAT decisions. The experimental cap does not qualify for shipment. The source-string entry event survives a real watchdog; all 29 route-trace tests pass.
 
 The SMT-LIB front door skips a deterministic concrete string witness retry after the source-first ladder already ran it. All 27 focused full-feature tests passed.
 
