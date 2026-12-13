@@ -1,4 +1,3 @@
-
 # ADR-8463: Compare literal sequence replacements without packing
 
 Status: accepted

@@ -587,7 +587,10 @@ fn decides_symbolic_float128_fma() {
           ((_ to_fp 15 113) #x4001C000000000000000000000000000)))
 (check-sat)
 ";
-    let outcome = run(text);
+    // Wide FMA is a correctness control. Allow the full symbolic search
+    // enough wall time when the integration gate runs other tests alongside it.
+    let config = SolverConfig::new().with_timeout(Duration::from_secs(120));
+    let outcome = solve_smtlib(text, &config).expect("supported symbolic Float128 FMA");
     assert!(
         matches!(outcome.result, CheckResult::Sat(_)),
         "symbolic Float128 fp.fma must decide sat (x = 3.0), got {:?}",

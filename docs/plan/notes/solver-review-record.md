@@ -2915,3 +2915,42 @@ checkable in-tree, and whole-proof Lean export remains open.
 [Initial timing block](../../../bench-results/solver-review-c/joint/native-induction/initial-pairs.jsonl),
 [final timing block](../../../bench-results/solver-review-c/joint/native-induction/paired.jsonl),
 and [101-subject evidence rerun](../../../bench-results/solver-review-c/joint/native-induction/unsat.jsonl).
+
+### Exact literal sequence replacement replay
+
+The [literal sequence replacement decision](../../research/09-decisions/adr-8463-exact-literal-sequence-replacement-comparison.md)
+adds an exact lowering for literal replacement comparisons. It compares
+output fragments against the expected sequence, using the scalar terms
+parsed from the original source. The matcher consumes non-overlapping
+occurrences from left to right and treats an empty pattern as identity.
+The explicit comparison introduces no packed sequence or element width.
+The ordinary term-level refutation checker can now replay the original
+cvc5 sequence replacement input. A changed expected sequence is SAT and
+the original refutation fails on it.
+
+At `35115faeb`, 91 of 101 UNSAT reports verified by fresh source replay.
+Seven remained unfaithful and three remained uncertified. The original
+sequence replacement was the only change in proof coverage or report
+category and neither build exported a standalone proof for it. Paired
+cold reports on that fixture took 23.0–26.2 ms before and 7.1–8.6 ms
+after. Both new retained and fresh checks passed and the changed query
+failed. The parser suite passed all 288 tests.
+
+[Source evidence rerun](../../../bench-results/solver-review-c/joint/literal-sequence-replace-replay/unsat.jsonl)
+and [paired fixture measurements](../../../bench-results/solver-review-c/joint/literal-sequence-replace-replay/paired.jsonl).
+
+The 221-input paired solve sweep preserved every result category across
+the pinned sources. It recorded 65 flat SAT replays, seven source-word
+SAT replays, 101 UNSAT verdicts in the solve-only diagnostic, 17
+unknowns and 31 errors. The feedback audit found no verdict
+contradiction or replay failure and collected zero human preferences.
+It records changed route attribution separately.
+
+[Paired solve observations](../../../bench-results/solver-review-c/joint/literal-sequence-replace-replay/regression-pairs.jsonl.gz)
+and [feedback audit](../../../bench-results/solver-review-c/joint/literal-sequence-replace-replay/feedback.json).
+
+The previous integration attempt passed the complete workspace Clippy
+gate and the solver unit sweep. The wide Float128 FMA correctness test
+hit the shared 30-second limit in the SMT-LIB suite. Its dedicated
+120-second test configuration keeps the same symbolic query and SAT
+assertion and gives the expensive debug solve time under parallel gates.
