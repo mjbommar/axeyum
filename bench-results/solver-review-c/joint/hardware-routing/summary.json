@@ -1,0 +1,2151 @@
+{
+  "revision": "bd3a42c2627085d133168d9a1e0cde037fd85c2d",
+  "binary_sha256": "5aa641690161eb3e5318aba3e3447edd7b424ca6bbd869ea34d7657c7755e14d",
+  "host": "server0",
+  "alarms": 0,
+  "passes_comparison": false,
+  "human_preferences": 0,
+  "training_approved": false,
+  "groups": {
+    "Mann": {
+      "inputs": 8,
+      "alarms": 0,
+      "verified_losses": 0,
+      "arms": {
+        "sat-bv": {
+          "mean_par2_ms": 3242.0363353125,
+          "outcomes": {
+            "sat": 2,
+            "unsat": 6,
+            "unknown": 6,
+            "allocation-failure": 2
+          },
+          "late": 0
+        },
+        "lazy-bv": {
+          "mean_par2_ms": 3236.7232374375,
+          "outcomes": {
+            "sat": 2,
+            "unsat": 6,
+            "unknown": 6,
+            "allocation-failure": 2
+          },
+          "late": 0
+        }
+      }
+    },
+    "Wolf-fmbench": {
+      "inputs": 16,
+      "alarms": 0,
+      "verified_losses": 0,
+      "arms": {
+        "sat-bv": {
+          "mean_par2_ms": 5147.79268103125,
+          "outcomes": {
+            "unknown": 26,
+            "unsat": 6
+          },
+          "late": 0
+        },
+        "lazy-bv": {
+          "mean_par2_ms": 5480.26880265625,
+          "outcomes": {
+            "unknown": 28,
+            "unsat": 4
+          },
+          "late": 0
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "path": "2018-Mann/arbiter_cex_w8d8q8n4b10.smt2",
+      "sha256": "eac2bbc1575d97295fa858c64d906ccfeca3061f599327f4093ee2e9652ff118",
+      "bytes": 1632998,
+      "family": "Mann",
+      "trials": [
+        {
+          "arm": "sat-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 76.279747,
+          "cold_ms": 76.279747,
+          "wall_ns": 215018061,
+          "peak_rss_kib": 52176,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 257.640449,
+          "cold_ms": 257.640449,
+          "wall_ns": 377650838,
+          "peak_rss_kib": 60652,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 255.322742,
+          "cold_ms": 255.322742,
+          "wall_ns": 370449821,
+          "peak_rss_kib": 60496,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 73.363224,
+          "cold_ms": 73.363224,
+          "wall_ns": 204580390,
+          "peak_rss_kib": 52668,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "sat",
+          "detail": null,
+          "expected": "sat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 71.700438,
+          "cold_ms": 71.700438,
+          "wall_ns": 184873294,
+          "peak_rss_kib": 52456,
+          "exit_code": 0,
+          "proof_status": "not-applicable"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": true,
+        "lazy-bv": true
+      },
+      "par2_ms": {
+        "sat-bv": 74.8214855,
+        "lazy-bv": 256.4815955
+      }
+    },
+    {
+      "path": "2018-Mann/arbiter_data_integrity_n4q8w8d8b10.smt2",
+      "sha256": "cca8455d549e6260737ab204afc9be6ca0d0735b7a6204b9bd827e99910ae763",
+      "bytes": 1483555,
+      "family": "Mann",
+      "trials": [
+        {
+          "arm": "lazy-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 364.21763899999996,
+          "cold_ms": 364.21763899999996,
+          "wall_ns": 492600519,
+          "peak_rss_kib": 60628,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 183.232372,
+          "cold_ms": 183.232372,
+          "wall_ns": 335123286,
+          "peak_rss_kib": 48972,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 180.985262,
+          "cold_ms": 180.985262,
+          "wall_ns": 308469991,
+          "peak_rss_kib": 48344,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 380.249715,
+          "cold_ms": 380.249715,
+          "wall_ns": 482134298,
+          "peak_rss_kib": 60240,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 280.576084,
+          "cold_ms": 280.576084,
+          "wall_ns": 1184611454,
+          "peak_rss_kib": 60384,
+          "exit_code": 0,
+          "proof_status": "certified"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": true,
+        "lazy-bv": true
+      },
+      "par2_ms": {
+        "sat-bv": 182.108817,
+        "lazy-bv": 372.23367699999994
+      }
+    },
+    {
+      "path": "2018-Mann/arbiter_data_integrity_n4q8w8d8b30.smt2",
+      "sha256": "e76f0c082bd1a602cbda28500fe0235f721e413b459b1af21fc950f3f6991d93",
+      "bytes": 4522575,
+      "family": "Mann",
+      "trials": [
+        {
+          "arm": "sat-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3022.3353660000002,
+          "wall_ns": 3216349812,
+          "peak_rss_kib": 148536,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] combined-theory timeout after scalar backend",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3037.6586049999996,
+          "wall_ns": 3224111780,
+          "peak_rss_kib": 180196,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] combined-theory timeout after scalar backend",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3030.266401,
+          "wall_ns": 3217809977,
+          "peak_rss_kib": 180104,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3015.546225,
+          "wall_ns": 3276671722,
+          "peak_rss_kib": 150100,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3013.0767020000003,
+          "wall_ns": 3244592851,
+          "peak_rss_kib": 150340,
+          "exit_code": 0,
+          "proof_status": "not-applicable"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": false,
+        "lazy-bv": false
+      },
+      "par2_ms": {
+        "sat-bv": 6000,
+        "lazy-bv": 6000
+      }
+    },
+    {
+      "path": "2018-Mann/fifo_data_integrity_w8d8b10.smt2",
+      "sha256": "2ae1606d5cd9c3540f60ae7fcf82344069a5a3dd20163199605af10985134f40",
+      "bytes": 371364,
+      "family": "Mann",
+      "trials": [
+        {
+          "arm": "lazy-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 232.094059,
+          "cold_ms": 232.094059,
+          "wall_ns": 332584445,
+          "peak_rss_kib": 30520,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 180.299496,
+          "cold_ms": 180.299496,
+          "wall_ns": 320787922,
+          "peak_rss_kib": 30332,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 180.36097700000002,
+          "cold_ms": 180.36097700000002,
+          "wall_ns": 298128624,
+          "peak_rss_kib": 30588,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 229.857413,
+          "cold_ms": 229.857413,
+          "wall_ns": 343783684,
+          "peak_rss_kib": 30568,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 282.544034,
+          "cold_ms": 282.544034,
+          "wall_ns": 1078139287,
+          "peak_rss_kib": 31232,
+          "exit_code": 0,
+          "proof_status": "certified"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": true,
+        "lazy-bv": true
+      },
+      "par2_ms": {
+        "sat-bv": 180.3302365,
+        "lazy-bv": 230.97573599999998
+      }
+    },
+    {
+      "path": "2018-Mann/fifo_data_integrity_w8d8b30.smt2",
+      "sha256": "d1396d012afb7aaad5943e7e0dedcb0c9527fe9c06b8f85b92b64009b34d2f7e",
+      "bytes": 1126675,
+      "family": "Mann",
+      "trials": [
+        {
+          "arm": "sat-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3020.6129530000003,
+          "wall_ns": 3190888139,
+          "peak_rss_kib": 86764,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] combined-theory timeout after scalar backend",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3017.742459,
+          "wall_ns": 3128299547,
+          "peak_rss_kib": 98296,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] combined-theory timeout after scalar backend",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3021.4945279999997,
+          "wall_ns": 3115339502,
+          "peak_rss_kib": 96576,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3004.299456,
+          "wall_ns": 3131479977,
+          "peak_rss_kib": 86748,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3009.982242,
+          "wall_ns": 3138276920,
+          "peak_rss_kib": 90500,
+          "exit_code": 0,
+          "proof_status": "not-applicable"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": false,
+        "lazy-bv": false
+      },
+      "par2_ms": {
+        "sat-bv": 6000,
+        "lazy-bv": 6000
+      }
+    },
+    {
+      "path": "2019-Mann/digital-estimation-convergence-bmc-fwd.smt2",
+      "sha256": "b1c38a9343d9d760f434c17d2a133d4a1b7b31af4759440bdb96482790cfa797",
+      "bytes": 952877,
+      "family": "Mann",
+      "trials": [
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] combined-theory timeout after scalar backend",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3008.475249,
+          "wall_ns": 3177789013,
+          "peak_rss_kib": 91832,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3010.246716,
+          "wall_ns": 3168890037,
+          "peak_rss_kib": 128564,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3019.232789,
+          "wall_ns": 3153570523,
+          "peak_rss_kib": 128484,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] combined-theory timeout after scalar backend",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3010.108523,
+          "wall_ns": 3194337495,
+          "peak_rss_kib": 89312,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3014.843253,
+          "wall_ns": 3138519711,
+          "peak_rss_kib": 126376,
+          "exit_code": 0,
+          "proof_status": "not-applicable"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": false,
+        "lazy-bv": false
+      },
+      "par2_ms": {
+        "sat-bv": 6000,
+        "lazy-bv": 6000
+      }
+    },
+    {
+      "path": "2019-Mann/digital-estimation-convergence-fwd_prove_ind.smt2",
+      "sha256": "7513c3e4f6a287b1857c7c497a8520245bd45a06b16cfa2bc2ba4b6b8f867325",
+      "bytes": 265730,
+      "family": "Mann",
+      "trials": [
+        {
+          "arm": "sat-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 1509.877293,
+          "cold_ms": 1509.877293,
+          "wall_ns": 1612029658,
+          "peak_rss_kib": 41536,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 1032.707974,
+          "cold_ms": 1032.707974,
+          "wall_ns": 1150863209,
+          "peak_rss_kib": 37928,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 1035.481808,
+          "cold_ms": 1035.481808,
+          "wall_ns": 1155518242,
+          "peak_rss_kib": 38676,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 1488.182994,
+          "cold_ms": 1488.182994,
+          "wall_ns": 1632770547,
+          "peak_rss_kib": 41668,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 1720.97423,
+          "cold_ms": 1720.97423,
+          "wall_ns": 4780583222,
+          "peak_rss_kib": 74144,
+          "exit_code": 0,
+          "proof_status": "certified"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": true,
+        "lazy-bv": true
+      },
+      "par2_ms": {
+        "sat-bv": 1499.0301435000001,
+        "lazy-bv": 1034.094891
+      }
+    },
+    {
+      "path": "2019-Mann/ridecore-qf_bv-bug.smt2",
+      "sha256": "b3a1542cd492b273214ccb269547823e396dd1c84264b0af57ad9f6ca2418d8d",
+      "bytes": 2044326719,
+      "family": "Mann",
+      "trials": [
+        {
+          "arm": "lazy-bv",
+          "outcome": "allocation-failure",
+          "detail": "allocator failed requesting 128 bytes",
+          "expected": null,
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": null,
+          "wall_ns": 9508153293,
+          "peak_rss_kib": 7849512,
+          "exit_code": 134,
+          "proof_status": null
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "allocation-failure",
+          "detail": "allocator failed requesting 128 bytes",
+          "expected": null,
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": null,
+          "wall_ns": 9390117585,
+          "peak_rss_kib": 7849960,
+          "exit_code": 134,
+          "proof_status": null
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "allocation-failure",
+          "detail": "allocator failed requesting 128 bytes",
+          "expected": null,
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": null,
+          "wall_ns": 9474586722,
+          "peak_rss_kib": 7849656,
+          "exit_code": 134,
+          "proof_status": null
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "allocation-failure",
+          "detail": "allocator failed requesting 128 bytes",
+          "expected": null,
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": null,
+          "wall_ns": 9525065942,
+          "peak_rss_kib": 7849156,
+          "exit_code": 134,
+          "proof_status": null
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "allocation-failure",
+          "detail": "allocator failed requesting 128 bytes",
+          "expected": null,
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": null,
+          "wall_ns": 9487940086,
+          "peak_rss_kib": 7849840,
+          "exit_code": 134,
+          "proof_status": null
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": false,
+        "lazy-bv": false
+      },
+      "par2_ms": {
+        "sat-bv": 6000,
+        "lazy-bv": 6000
+      }
+    },
+    {
+      "path": "2019-Wolf-fmbench/2018E/VexRiscv-regch0-15-unrolled-nomem.smt2",
+      "sha256": "12a7cf9c95cc37f0694fbadde14fedd7ac2b87fdf6d2059b781a3c9013a51858",
+      "bytes": 1362731,
+      "family": "Wolf-fmbench",
+      "trials": [
+        {
+          "arm": "sat-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3003.415161,
+          "wall_ns": 3231874967,
+          "peak_rss_kib": 210268,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] combined-theory timeout after scalar backend",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3025.905937,
+          "wall_ns": 3214767497,
+          "peak_rss_kib": 194316,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] combined-theory timeout after scalar backend",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3025.929282,
+          "wall_ns": 3174806632,
+          "peak_rss_kib": 196456,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3000.8428519999998,
+          "wall_ns": 3176277920,
+          "peak_rss_kib": 209916,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3003.9158939999998,
+          "wall_ns": 3172806248,
+          "peak_rss_kib": 210108,
+          "exit_code": 0,
+          "proof_status": "not-applicable"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": false,
+        "lazy-bv": false
+      },
+      "par2_ms": {
+        "sat-bv": 6000,
+        "lazy-bv": 6000
+      }
+    },
+    {
+      "path": "2019-Wolf-fmbench/2018E/VexRiscv-regch0-20-unrolled-nomem.smt2",
+      "sha256": "fd8dd088d39d68624c81688dbbe14a153af1bc268219c9361ca9d98765f4d3fb",
+      "bytes": 1798576,
+      "family": "Wolf-fmbench",
+      "trials": [
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] combined-theory timeout after scalar backend",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3039.470996,
+          "wall_ns": 3231196247,
+          "peak_rss_kib": 265132,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3013.36504,
+          "wall_ns": 3191487102,
+          "peak_rss_kib": 249424,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3020.562481,
+          "wall_ns": 3211722713,
+          "peak_rss_kib": 248936,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] combined-theory timeout after scalar backend",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3036.9169930000003,
+          "wall_ns": 3202683480,
+          "peak_rss_kib": 281896,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3006.024035,
+          "wall_ns": 3205390577,
+          "peak_rss_kib": 249820,
+          "exit_code": 0,
+          "proof_status": "not-applicable"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": false,
+        "lazy-bv": false
+      },
+      "par2_ms": {
+        "sat-bv": 6000,
+        "lazy-bv": 6000
+      }
+    },
+    {
+      "path": "2019-Wolf-fmbench/2018E/VexRiscv-regch0-30-unrolled-nomem.smt2",
+      "sha256": "1d90967150dfa24af4afec63326cfab725b3f1596c0a7f1ab8df6fba1e8234bb",
+      "bytes": 2670266,
+      "family": "Wolf-fmbench",
+      "trials": [
+        {
+          "arm": "sat-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3002.473849,
+          "wall_ns": 3260614819,
+          "peak_rss_kib": 404056,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] combined-theory timeout after scalar backend",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3050.265287,
+          "wall_ns": 3288840923,
+          "peak_rss_kib": 351272,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] combined-theory timeout after scalar backend",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3053.6107389999997,
+          "wall_ns": 3340326789,
+          "peak_rss_kib": 351000,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3002.482142,
+          "wall_ns": 3257486432,
+          "peak_rss_kib": 404100,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3001.470311,
+          "wall_ns": 3253674298,
+          "peak_rss_kib": 404268,
+          "exit_code": 0,
+          "proof_status": "not-applicable"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": false,
+        "lazy-bv": false
+      },
+      "par2_ms": {
+        "sat-bv": 6000,
+        "lazy-bv": 6000
+      }
+    },
+    {
+      "path": "2019-Wolf-fmbench/2018E/picorv32-check-unrolled-nomem.smt2",
+      "sha256": "9fa207e8e301a57abe4bb10f84205adcc7578765889f3c9db3ae3c46df3f649d",
+      "bytes": 3094653,
+      "family": "Wolf-fmbench",
+      "trials": [
+        {
+          "arm": "lazy-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 1711.966768,
+          "cold_ms": 1711.966768,
+          "wall_ns": 1969680440,
+          "peak_rss_kib": 348808,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 852.24575,
+          "cold_ms": 852.24575,
+          "wall_ns": 1129318852,
+          "peak_rss_kib": 373596,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 826.378384,
+          "cold_ms": 826.378384,
+          "wall_ns": 1128901303,
+          "peak_rss_kib": 373316,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 1580.92853,
+          "cold_ms": 1580.92853,
+          "wall_ns": 1867327158,
+          "peak_rss_kib": 350492,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "watchdog",
+          "detail": null,
+          "expected": null,
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": null,
+          "wall_ns": 15025781384,
+          "peak_rss_kib": 468152,
+          "exit_code": 124,
+          "proof_status": null
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": false,
+        "lazy-bv": false
+      },
+      "par2_ms": {
+        "sat-bv": 839.3120670000001,
+        "lazy-bv": 1646.447649
+      }
+    },
+    {
+      "path": "2019-Wolf-fmbench/2018E/picorv32-pcregs-unrolled-nomem.smt2",
+      "sha256": "9ca67c350879219b7aeedff154baac96672fc0f8776781b8da7d0399fc9a8cea",
+      "bytes": 2570917,
+      "family": "Wolf-fmbench",
+      "trials": [
+        {
+          "arm": "sat-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3009.8238180000003,
+          "wall_ns": 3274960241,
+          "peak_rss_kib": 272808,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] combined-theory timeout after scalar backend",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3081.8355309999997,
+          "wall_ns": 3296714949,
+          "peak_rss_kib": 338708,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] combined-theory timeout after scalar backend",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3061.868402,
+          "wall_ns": 3266871358,
+          "peak_rss_kib": 326212,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3026.0162259999997,
+          "wall_ns": 3235638046,
+          "peak_rss_kib": 272712,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3024.210494,
+          "wall_ns": 3255360601,
+          "peak_rss_kib": 274048,
+          "exit_code": 0,
+          "proof_status": "not-applicable"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": false,
+        "lazy-bv": false
+      },
+      "par2_ms": {
+        "sat-bv": 6000,
+        "lazy-bv": 6000
+      }
+    },
+    {
+      "path": "2019-Wolf-fmbench/2018E/ponylink-slaveTXlen-sat-unrolled-nomem.smt2",
+      "sha256": "ac2632499dacb66ab2fc60fcb5c5a0564ea5da6665a5c206ce071f1d6861c742",
+      "bytes": 62247542,
+      "family": "Wolf-fmbench",
+      "trials": [
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessing timeout before reduced dispatch",
+          "expected": "sat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 5196.98581,
+          "wall_ns": 8812399376,
+          "peak_rss_kib": 2300988,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unknown",
+          "detail": "NodeBudget: query has 1175445 DAG nodes, budget 200000",
+          "expected": "sat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 0.0,
+          "wall_ns": 3960035818,
+          "peak_rss_kib": 1213416,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unknown",
+          "detail": "NodeBudget: query has 1175445 DAG nodes, budget 200000",
+          "expected": "sat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 0.0,
+          "wall_ns": 3864035785,
+          "peak_rss_kib": 1213900,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessing timeout before reduced dispatch",
+          "expected": "sat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 4946.058738,
+          "wall_ns": 8537959272,
+          "peak_rss_kib": 2301140,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "unknown",
+          "detail": "NodeBudget: query has 1175445 DAG nodes, budget 200000",
+          "expected": "sat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 0.0,
+          "wall_ns": 4094710986,
+          "peak_rss_kib": 1213484,
+          "exit_code": 0,
+          "proof_status": "not-applicable"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": false,
+        "lazy-bv": false
+      },
+      "par2_ms": {
+        "sat-bv": 6000,
+        "lazy-bv": 6000
+      }
+    },
+    {
+      "path": "2019-Wolf-fmbench/2018E/ponylink-slaveTXlen-unsat-unrolled-nomem.smt2",
+      "sha256": "a3c68e1162428711f3375ff4363a7cd3f7e2083f408396b6188e015e416ba434",
+      "bytes": 62531511,
+      "family": "Wolf-fmbench",
+      "trials": [
+        {
+          "arm": "sat-bv",
+          "outcome": "unknown",
+          "detail": "NodeBudget: query has 1181266 DAG nodes, budget 200000",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 0.0,
+          "wall_ns": 3962279600,
+          "peak_rss_kib": 1218172,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessing timeout before reduced dispatch",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 4879.631837,
+          "wall_ns": 8445870878,
+          "peak_rss_kib": 2305556,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessing timeout before reduced dispatch",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 5156.496894,
+          "wall_ns": 8782551040,
+          "peak_rss_kib": 2306052,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unknown",
+          "detail": "NodeBudget: query has 1181266 DAG nodes, budget 200000",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 0.0,
+          "wall_ns": 4211900397,
+          "peak_rss_kib": 1218540,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "unknown",
+          "detail": "NodeBudget: query has 1181266 DAG nodes, budget 200000",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 0.0,
+          "wall_ns": 3953011197,
+          "peak_rss_kib": 1217860,
+          "exit_code": 0,
+          "proof_status": "not-applicable"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": false,
+        "lazy-bv": false
+      },
+      "par2_ms": {
+        "sat-bv": 6000,
+        "lazy-bv": 6000
+      }
+    },
+    {
+      "path": "2019-Wolf-fmbench/2018E/zipcpu-busdelay-unrolled-nomem.smt2",
+      "sha256": "089094d943d5fb9d7dd17e940847e82f5ef867a7f0609954d2c928865eec010f",
+      "bytes": 4917674,
+      "family": "Wolf-fmbench",
+      "trials": [
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] combined-theory timeout after scalar backend",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3078.975274,
+          "wall_ns": 3415698158,
+          "peak_rss_kib": 427324,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 2474.655654,
+          "cold_ms": 2474.655654,
+          "wall_ns": 2878355626,
+          "peak_rss_kib": 308776,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 2489.490945,
+          "cold_ms": 2489.490945,
+          "wall_ns": 2904506371,
+          "peak_rss_kib": 308184,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] combined-theory timeout after scalar backend",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3090.9497300000003,
+          "wall_ns": 3450635522,
+          "peak_rss_kib": 426088,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "watchdog",
+          "detail": null,
+          "expected": null,
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": null,
+          "wall_ns": 15024759220,
+          "peak_rss_kib": 335856,
+          "exit_code": 124,
+          "proof_status": null
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": false,
+        "lazy-bv": false
+      },
+      "par2_ms": {
+        "sat-bv": 2482.0732995,
+        "lazy-bv": 6000
+      }
+    },
+    {
+      "path": "2019-Wolf-fmbench/2018E/zipcpu-pfcache-unrolled-nomem.smt2",
+      "sha256": "dacd6696971508615f47fb92542502ae76b53e314438da1885ec328dcca6f684",
+      "bytes": 10331359,
+      "family": "Wolf-fmbench",
+      "trials": [
+        {
+          "arm": "sat-bv",
+          "outcome": "unknown",
+          "detail": "NodeBudget: query has 237968 DAG nodes, budget 200000",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 0.0,
+          "wall_ns": 648251862,
+          "peak_rss_kib": 226132,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] auto-dispatch timeout during arithmetic normalization",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3244.589731,
+          "wall_ns": 3854470588,
+          "peak_rss_kib": 544092,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] auto-dispatch timeout during arithmetic normalization",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3314.6330239999998,
+          "wall_ns": 3937260161,
+          "peak_rss_kib": 708456,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unknown",
+          "detail": "NodeBudget: query has 237968 DAG nodes, budget 200000",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 0.0,
+          "wall_ns": 680623621,
+          "peak_rss_kib": 226372,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "unknown",
+          "detail": "NodeBudget: query has 237968 DAG nodes, budget 200000",
+          "expected": "unsat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 0.0,
+          "wall_ns": 669827219,
+          "peak_rss_kib": 225932,
+          "exit_code": 0,
+          "proof_status": "not-applicable"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": false,
+        "lazy-bv": false
+      },
+      "par2_ms": {
+        "sat-bv": 6000,
+        "lazy-bv": 6000
+      }
+    },
+    {
+      "path": "2019-Wolf-fmbench/2018E/zipcpu-zipmmu-unrolled-nomem.smt2",
+      "sha256": "6d29da955febfee2ac8d54d6f13ffd966d09682b0fa8f5d668a1f840d31da6f3",
+      "bytes": 2280936,
+      "family": "Wolf-fmbench",
+      "trials": [
+        {
+          "arm": "lazy-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 2024.669034,
+          "cold_ms": 2024.669034,
+          "wall_ns": 2246424640,
+          "peak_rss_kib": 178296,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 1065.1548289999998,
+          "cold_ms": 1065.1548289999998,
+          "wall_ns": 1305632000,
+          "peak_rss_kib": 140068,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 1021.4402309999999,
+          "cold_ms": 1021.4402309999999,
+          "wall_ns": 1267438079,
+          "peak_rss_kib": 139952,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unsat",
+          "detail": null,
+          "expected": "unsat",
+          "on_budget": true,
+          "late": false,
+          "par2_ms": 2051.0373529999997,
+          "cold_ms": 2051.0373529999997,
+          "wall_ns": 2261582797,
+          "peak_rss_kib": 182332,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "watchdog",
+          "detail": null,
+          "expected": null,
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": null,
+          "wall_ns": 15020403913,
+          "peak_rss_kib": 169224,
+          "exit_code": 124,
+          "proof_status": null
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": false,
+        "lazy-bv": false
+      },
+      "par2_ms": {
+        "sat-bv": 1043.2975299999998,
+        "lazy-bv": 2037.8531934999999
+      }
+    },
+    {
+      "path": "2019-Wolf-fmbench/2019A/picorv32_mutAX_QF_BV_NONINCR.smt2",
+      "sha256": "231dfa79ce308d007700263750f4e616e52f40755318389837781ee2fcd1401b",
+      "bytes": 4494800,
+      "family": "Wolf-fmbench",
+      "trials": [
+        {
+          "arm": "sat-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "sat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3041.811625,
+          "wall_ns": 3429073163,
+          "peak_rss_kib": 400832,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] combined-theory timeout after scalar backend",
+          "expected": "sat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3110.252279,
+          "wall_ns": 3439736351,
+          "peak_rss_kib": 515500,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] combined-theory timeout after scalar backend",
+          "expected": "sat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3098.19385,
+          "wall_ns": 3423290536,
+          "peak_rss_kib": 501360,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "sat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3063.103586,
+          "wall_ns": 3445239208,
+          "peak_rss_kib": 401408,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "sat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3074.316054,
+          "wall_ns": 3464733437,
+          "peak_rss_kib": 401340,
+          "exit_code": 0,
+          "proof_status": "not-applicable"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": false,
+        "lazy-bv": false
+      },
+      "par2_ms": {
+        "sat-bv": 6000,
+        "lazy-bv": 6000
+      }
+    },
+    {
+      "path": "2019-Wolf-fmbench/2019A/picorv32_mutAY_QF_BV_NONINCR.smt2",
+      "sha256": "d763dcdd1d1e31821a303ba96f54590f856aefd1bdf84e5acd1a4377f1caca6d",
+      "bytes": 3443824,
+      "family": "Wolf-fmbench",
+      "trials": [
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] combined-theory timeout after scalar backend",
+          "expected": "sat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3081.004615,
+          "wall_ns": 3367916328,
+          "peak_rss_kib": 354264,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "sat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3040.213463,
+          "wall_ns": 3359697078,
+          "peak_rss_kib": 392220,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "sat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3007.8433609999997,
+          "wall_ns": 3317506893,
+          "peak_rss_kib": 391984,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] combined-theory timeout after scalar backend",
+          "expected": "sat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3065.518658,
+          "wall_ns": 3343997423,
+          "peak_rss_kib": 354668,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "sat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3016.016846,
+          "wall_ns": 3370194512,
+          "peak_rss_kib": 391932,
+          "exit_code": 0,
+          "proof_status": "not-applicable"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": false,
+        "lazy-bv": false
+      },
+      "par2_ms": {
+        "sat-bv": 6000,
+        "lazy-bv": 6000
+      }
+    },
+    {
+      "path": "2019-Wolf-fmbench/2019A/picorv32_mutBX_QF_BV_NONINCR.smt2",
+      "sha256": "40abc269aab7bf9969adf4f5ff59d7a2bc39432e23de5745a8a0d31f673411cc",
+      "bytes": 5213713,
+      "family": "Wolf-fmbench",
+      "trials": [
+        {
+          "arm": "sat-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "sat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3024.6819290000003,
+          "wall_ns": 3510141979,
+          "peak_rss_kib": 457140,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] combined-theory timeout after scalar backend",
+          "expected": "sat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3159.2989820000003,
+          "wall_ns": 3513430595,
+          "peak_rss_kib": 588972,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] combined-theory timeout after scalar backend",
+          "expected": "sat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3201.52753,
+          "wall_ns": 3555483921,
+          "peak_rss_kib": 554560,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "sat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 2998.5097189999997,
+          "wall_ns": 3406075818,
+          "peak_rss_kib": 456768,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "sat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 2993.932262,
+          "wall_ns": 3397682173,
+          "peak_rss_kib": 457316,
+          "exit_code": 0,
+          "proof_status": "not-applicable"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": false,
+        "lazy-bv": false
+      },
+      "par2_ms": {
+        "sat-bv": 6000,
+        "lazy-bv": 6000
+      }
+    },
+    {
+      "path": "2019-Wolf-fmbench/2019A/picorv32_mutBY_QF_BV_NONINCR.smt2",
+      "sha256": "4ad76ea6fb907a97e2907a81872954c682a2ecc159507ced3f305455c775446c",
+      "bytes": 4023052,
+      "family": "Wolf-fmbench",
+      "trials": [
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] combined-theory timeout after scalar backend",
+          "expected": "sat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3095.1205449999998,
+          "wall_ns": 3386946892,
+          "peak_rss_kib": 473364,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "sat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3058.716488,
+          "wall_ns": 3407399608,
+          "peak_rss_kib": 428140,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "sat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3071.57355,
+          "wall_ns": 3453227680,
+          "peak_rss_kib": 428252,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] combined-theory timeout after scalar backend",
+          "expected": "sat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3100.2915089999997,
+          "wall_ns": 3449051044,
+          "peak_rss_kib": 472744,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "sat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3012.616957,
+          "wall_ns": 3386183075,
+          "peak_rss_kib": 428180,
+          "exit_code": 0,
+          "proof_status": "not-applicable"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": false,
+        "lazy-bv": false
+      },
+      "par2_ms": {
+        "sat-bv": 6000,
+        "lazy-bv": 6000
+      }
+    },
+    {
+      "path": "2019-Wolf-fmbench/2019A/picorv32_mutCX_QF_BV_NONINCR.smt2",
+      "sha256": "fcfac5cb18cf687fc8221ea3f1e02fb15b9d4f7fae946eb661529b4b9d35500e",
+      "bytes": 5211940,
+      "family": "Wolf-fmbench",
+      "trials": [
+        {
+          "arm": "sat-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "sat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 2990.06418,
+          "wall_ns": 3434089835,
+          "peak_rss_kib": 456068,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] combined-theory timeout after scalar backend",
+          "expected": "sat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3134.15022,
+          "wall_ns": 3494706269,
+          "peak_rss_kib": 540996,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] combined-theory timeout after scalar backend",
+          "expected": "sat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3134.873706,
+          "wall_ns": 3497142334,
+          "peak_rss_kib": 556092,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "sat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3001.975662,
+          "wall_ns": 3423136374,
+          "peak_rss_kib": 456332,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "sat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3045.185195,
+          "wall_ns": 3469206134,
+          "peak_rss_kib": 455656,
+          "exit_code": 0,
+          "proof_status": "not-applicable"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": false,
+        "lazy-bv": false
+      },
+      "par2_ms": {
+        "sat-bv": 6000,
+        "lazy-bv": 6000
+      }
+    },
+    {
+      "path": "2019-Wolf-fmbench/2019A/picorv32_mutCY_QF_BV_NONINCR.smt2",
+      "sha256": "943a983c3178780588e57c096e872b7725be53884dfe7c52586d0a5d2fceccdc",
+      "bytes": 4021280,
+      "family": "Wolf-fmbench",
+      "trials": [
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] combined-theory timeout after scalar backend",
+          "expected": "sat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3111.2078300000003,
+          "wall_ns": 3434305067,
+          "peak_rss_kib": 473408,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "sat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3004.074115,
+          "wall_ns": 3366422964,
+          "peak_rss_kib": 428084,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "sat-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "sat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3061.648785,
+          "wall_ns": 3405473566,
+          "peak_rss_kib": 426976,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "lazy-bv",
+          "outcome": "unknown",
+          "detail": "Timeout: preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] combined-theory timeout after scalar backend",
+          "expected": "sat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3111.268847,
+          "wall_ns": 3395445360,
+          "peak_rss_kib": 473124,
+          "exit_code": 0,
+          "proof_status": "not-requested"
+        },
+        {
+          "arm": "eager-proof",
+          "outcome": "unknown",
+          "detail": "Timeout: pure-Rust BV backend timeout after SAT search",
+          "expected": "sat",
+          "on_budget": false,
+          "late": false,
+          "par2_ms": 6000,
+          "cold_ms": 3027.999169,
+          "wall_ns": 3379218320,
+          "peak_rss_kib": 427820,
+          "exit_code": 0,
+          "proof_status": "not-applicable"
+        }
+      ],
+      "alarm": false,
+      "verified": {
+        "sat-bv": false,
+        "lazy-bv": false
+      },
+      "par2_ms": {
+        "sat-bv": 6000,
+        "lazy-bv": 6000
+      }
+    }
+  ]
+}

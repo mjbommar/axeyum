@@ -91,3 +91,25 @@ single lexer pass or phase. The standalone follow-up will hold the
 8 GiB address-space limit fixed, mark completion of the file read,
 and compare untimed ingestion with a three-second parser deadline.
 It will run after the timing and correctness queues complete.
+
+### Completed comparison
+
+At `bd3a42c26` all 120 trials produced recorded outcomes for the
+24 inputs. The [summary](../../../bench-results/solver-review-c/joint/hardware-routing/summary.json)
+and [raw trial archive](../../../bench-results/solver-review-c/joint/hardware-routing/trials.tar.gz)
+retain inputs, limits, original artifacts, logs and process metrics.
+
+| Family | Inputs | Eager mean PAR-2, ms | Lazy mean PAR-2, ms |
+|---|---:|---:|---:|
+| Mann | 8 | 3,242.04 | 3,236.72 |
+| Wolf fmbench | 16 | 5,147.79 | 5,480.27 |
+
+Both eager trials returned UNSAT on Wolf's ZipCPU bus-delay case,
+and both lazy trials returned unknown. The separate proof process
+hit its watchdog, so that difference is an unchecked eager decision.
+Three proof runs certified UNSAT. The audit recorded no conflicting
+verdict or failed replay, five allocation failures, and three
+watchdog kills. Lazy routing fails the registered acceptance
+criterion because it increases mean PAR-2 for Wolf fmbench. Keep
+the default routing and use the generated evaluation for the
+separate synthetic comparison.
