@@ -117,6 +117,13 @@ requires its length plus another nonnegative length to be less than 40.
 The source contradiction supports the verdict. The generic evidence
 route still lacks a certificate bound to the source. QF_LIA is running.
 
+The [early QF_LIA timing repeat](../../../bench-results/solver-review-c/joint/small-array-source-replay/historical-qflia-slow-pair-repeat.json)
+retested a pair that initially took 11.95 seconds in September and
+14.08 seconds in December. Four alternating, CPU-pinned trace runs
+all used the LIA simplex route and returned SAT in 16.71–16.97
+seconds across both builds. The controlled repeat did not reproduce
+the original timing difference.
+
 To verify the archived QF_BV receipt, extract the [corpus manifest](../../../bench-results/solver-review-c/joint/small-array-source-replay/historical-parity-corpus.json.gz)
 as `corpus-provenance.json` and the paired output as `outcomes.jsonl` in a
 fresh directory. Save `c1d6db6fe:bench-results/parity-lists/QF_BV.txt`

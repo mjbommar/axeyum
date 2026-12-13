@@ -1,0 +1,120 @@
+{
+  "original": [
+    {
+      "index": 8,
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_LIA/20180326-Bromberger/more_slacked/CAV_2009_benchmarks/smt/45-vars/v45_problem_2__011.smt2.slack.smt2",
+      "sha256": "f702778d40c8a0b50bd2c42596dc39b642298edf22abf1113f8d25375deadecb",
+      "arm": "september",
+      "revision": "c1d6db6fe8605c869492336e97e38964573e3e97",
+      "binary_sha256": "7ca2bf6eb4e404a61b890a3056da0862e6caceecac135b7ffdd8facee28c2b64",
+      "elapsed_ns": 11950288090,
+      "exit": 0,
+      "user_cpu_seconds": 11.92,
+      "system_cpu_seconds": 0.02,
+      "peak_rss_kib": 12420,
+      "verdict": "sat",
+      "stdout": "sat\n",
+      "stderr": ""
+    },
+    {
+      "index": 8,
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_LIA/20180326-Bromberger/more_slacked/CAV_2009_benchmarks/smt/45-vars/v45_problem_2__011.smt2.slack.smt2",
+      "sha256": "f702778d40c8a0b50bd2c42596dc39b642298edf22abf1113f8d25375deadecb",
+      "arm": "december",
+      "revision": "78818f436ccc527979273094e33d3d07b72c79c9",
+      "binary_sha256": "41556ac90632d48448bbbb3c37614cfc0dfa3e715b63a055375d2ee9cc0b65ac",
+      "elapsed_ns": 14077772978,
+      "exit": 0,
+      "user_cpu_seconds": 13.96,
+      "system_cpu_seconds": 0.01,
+      "peak_rss_kib": 13332,
+      "verdict": "sat",
+      "stdout": "sat\n",
+      "stderr": ""
+    }
+  ],
+  "repeat": {
+    "cpu": 21,
+    "option": "--trace",
+    "runs": [
+      {
+        "arm": "september",
+        "wall_seconds": 16.97,
+        "user_seconds": 16.94,
+        "system_seconds": 0.02,
+        "peak_rss_kib": 14100,
+        "binary_sha256": "7ca2bf6eb4e404a61b890a3056da0862e6caceecac135b7ffdd8facee28c2b64",
+        "load": "10.52 9.11 7.46 6/5295 390319",
+        "trace": [
+          "; config digest=a4a74cd79f67d0c9 entries=481 dated=94 undated=387",
+          "; front-door parse_ms=2",
+          "; dl-online total_ms=0",
+          "; lia offline=measured offline_calls=1 offline_constraints=120 offline_early_exits=0 tightened=0 gomory_calls=1 gomory_decided=0 gomory_rounds=5 gomory_cuts=4 gomory_pivots=193 gomory_rows=120 gomory_columns=180 bnb_roots=1 bnb_nodes=72 bnb_budget_exhausted=0 simplex_solves=72 simplex_pivots=29718 simplex_rows=11196 simplex_columns=17676 simplex_declines=0 lp_relaxations=0 theory=not-reached theory_asserts=0 feasibility_checks=0 arena_clones=0 arena_clone_nodes=0 live_literals=0 filter_refuted=0 filter_integral=0 filter_inconclusive=0 filter_skipped=0 core_minimizations=0 core_minimization_probes=0 propagation=not-reached propagate_calls=0 propagate_atoms=0 propagate_probes=0 propagations_offered=0 warm=not-reached warm_checks=0 warm_updates=0 warm_rebuilds=0 warm_unchanged=0 warm_extended=0 warm_shortened=0 warm_diverged=0 warm_cold_start=0 warm_policy_cold=0 warm_delta_added=0 warm_delta_removed=0 warm_delta_kept=0 warm_literal_collections=0 warm_literal_cache_hits=0 warm_literal_cache_evicted=0 warm_constraints_copied=0",
+          "; lazy-smt reading=not-reached lra_entries=0 lra_rounds=0 nra_entries=0 nra_rounds=0 nia_entries=0 nia_rounds=0 lra_hist=- lra_max_ms=0 lra_max_round=0 nra_hist=- nra_max_ms=0 nra_max_round=0 nia_hist=- nia_max_ms=0 nia_max_round=0 pending_round_ms=0 skeleton_ms=0 skeleton_sat=0 skeleton_unsat=0 skeleton_unknown=0 theory_ms=0 theory_sat=0 theory_unsat=0 theory_unknown=0 core_ms=0 blocking_clauses=0 blocking_literals=0 atoms=0 cores_reused=0 cores_rederived=0 cores_rederived_absent=0 cores_rederived_stale=0 cores_rederived_unverified=0 cores_full_assignment=0 accounted_ms=0 cube_flips=0 cube_identical=0 cube_decisions=0 cube_collect_ms=0 cube_fm_ms=0 cube_fm_declines=0 cube_simplex_ms=0 cube_simplex_calls=0 cube_matrices=0 online_probe=not-probed",
+          "; route decided_by=lia-simplex bound_by=lia-simplex last=lia-simplex bound_ms=16951 total_ms=16958 attempts=4",
+          "; route-trail {\"schema_version\":1,\"attempts\":[{\"route\":\"fd:parse\",\"outcome\":\"probe\",\"detail\":\"string_bound=12\",\"elapsed_ns\":2296896},{\"route\":\"probe\",\"outcome\":\"probe\",\"detail\":\"fragment {int}\",\"elapsed_ns\":635900},{\"route\":\"dl-online\",\"outcome\":\"declined\",\"reason\":\"not-applicable\",\"elapsed_ns\":4013559},{\"route\":\"lia-simplex\",\"outcome\":\"decided\",\"verdict\":\"sat\",\"elapsed_ns\":16951738891}]}",
+          "sat"
+        ]
+      },
+      {
+        "arm": "december",
+        "wall_seconds": 16.96,
+        "user_seconds": 16.86,
+        "system_seconds": 0.01,
+        "peak_rss_kib": 15336,
+        "binary_sha256": "41556ac90632d48448bbbb3c37614cfc0dfa3e715b63a055375d2ee9cc0b65ac",
+        "load": "8.78 8.81 7.39 5/5299 395631",
+        "trace": [
+          "; config digest=f4ef552f9a01ff3c entries=542 dated=143 undated=399",
+          "; front-door parse_ms=1",
+          "; dl-online total_ms=0",
+          "; lia offline=measured offline_calls=1 offline_constraints=120 offline_early_exits=0 tightened=0 gomory_calls=1 gomory_decided=0 gomory_rounds=5 gomory_cuts=4 gomory_pivots=193 gomory_rows=120 gomory_columns=180 bnb_roots=1 bnb_nodes=72 bnb_budget_exhausted=0 simplex_solves=72 simplex_pivots=29718 simplex_rows=11196 simplex_columns=17676 simplex_declines=0 lp_relaxations=0 theory=not-reached theory_asserts=0 feasibility_checks=0 arena_clones=0 arena_clone_nodes=0 live_literals=0 filter_refuted=0 filter_integral=0 filter_inconclusive=0 filter_skipped=0 core_minimizations=0 core_minimization_probes=0 propagation=not-reached propagate_calls=0 propagate_atoms=0 propagate_probes=0 propagations_offered=0 warm=not-reached warm_checks=0 warm_updates=0 warm_rebuilds=0 warm_unchanged=0 warm_extended=0 warm_shortened=0 warm_diverged=0 warm_cold_start=0 warm_policy_cold=0 warm_delta_added=0 warm_delta_removed=0 warm_delta_kept=0 warm_literal_collections=0 warm_literal_cache_hits=0 warm_literal_cache_evicted=0 warm_constraints_copied=0",
+          "; lazy-smt reading=not-reached lra_entries=0 lra_rounds=0 nra_entries=0 nra_rounds=0 nia_entries=0 nia_rounds=0 lra_hist=- lra_max_ms=0 lra_max_round=0 nra_hist=- nra_max_ms=0 nra_max_round=0 nia_hist=- nia_max_ms=0 nia_max_round=0 pending_round_ms=0 skeleton_ms=0 skeleton_sat=0 skeleton_unsat=0 skeleton_unknown=0 theory_ms=0 theory_sat=0 theory_unsat=0 theory_unknown=0 core_ms=0 blocking_clauses=0 blocking_literals=0 atoms=0 cores_reused=0 cores_rederived=0 cores_rederived_absent=0 cores_rederived_stale=0 cores_rederived_unverified=0 cores_full_assignment=0 accounted_ms=0 cube_flips=0 cube_identical=0 cube_decisions=0 cube_collect_ms=0 cube_fm_ms=0 cube_fm_declines=0 cube_simplex_ms=0 cube_simplex_calls=0 cube_matrices=0 simplex_cold_builds=0 simplex_cold_build_ms=0 simplex_cold_ms=0 simplex_cold_pivots=0 warm_cube_checks=0 warm_cube_declines=0 warm_cube_retractions=0 warm_cube_assertions=0 warm_cube_cold_restarts=0 warm_cube_fill_peak=0 warm_cube_entry_nnz=0 warm_cube_solve_ms=0 warm_cube_sync_ms=0 warm_cube_build=off online_probe=not-probed",
+          "; route decided_by=lia-simplex bound_by=lia-simplex last=lia-simplex bound_ms=16947 total_ms=16953 attempts=4",
+          "; route-trail {\"schema_version\":3,\"partial\":false,\"features\":\"Int\",\"attempts\":[{\"route\":\"fd:parse\",\"outcome\":\"probe\",\"detail\":\"string_bound=12\",\"elapsed_ns\":1548975},{\"route\":\"probe\",\"outcome\":\"probe\",\"detail\":\"fragment {int}\",\"elapsed_ns\":403201},{\"route\":\"dl-online\",\"outcome\":\"declined\",\"reason\":\"not-applicable\",\"elapsed_ns\":4358807},{\"route\":\"lia-simplex\",\"outcome\":\"decided\",\"verdict\":\"sat\",\"elapsed_ns\":16947247203}]}",
+          "; features Int",
+          "sat"
+        ]
+      },
+      {
+        "arm": "december",
+        "wall_seconds": 16.88,
+        "user_seconds": 16.86,
+        "system_seconds": 0.02,
+        "peak_rss_kib": 15288,
+        "binary_sha256": "41556ac90632d48448bbbb3c37614cfc0dfa3e715b63a055375d2ee9cc0b65ac",
+        "load": "8.00 8.64 7.36 5/5264 400186",
+        "trace": [
+          "; config digest=f4ef552f9a01ff3c entries=542 dated=143 undated=399",
+          "; front-door parse_ms=1",
+          "; dl-online total_ms=0",
+          "; lia offline=measured offline_calls=1 offline_constraints=120 offline_early_exits=0 tightened=0 gomory_calls=1 gomory_decided=0 gomory_rounds=5 gomory_cuts=4 gomory_pivots=193 gomory_rows=120 gomory_columns=180 bnb_roots=1 bnb_nodes=72 bnb_budget_exhausted=0 simplex_solves=72 simplex_pivots=29718 simplex_rows=11196 simplex_columns=17676 simplex_declines=0 lp_relaxations=0 theory=not-reached theory_asserts=0 feasibility_checks=0 arena_clones=0 arena_clone_nodes=0 live_literals=0 filter_refuted=0 filter_integral=0 filter_inconclusive=0 filter_skipped=0 core_minimizations=0 core_minimization_probes=0 propagation=not-reached propagate_calls=0 propagate_atoms=0 propagate_probes=0 propagations_offered=0 warm=not-reached warm_checks=0 warm_updates=0 warm_rebuilds=0 warm_unchanged=0 warm_extended=0 warm_shortened=0 warm_diverged=0 warm_cold_start=0 warm_policy_cold=0 warm_delta_added=0 warm_delta_removed=0 warm_delta_kept=0 warm_literal_collections=0 warm_literal_cache_hits=0 warm_literal_cache_evicted=0 warm_constraints_copied=0",
+          "; lazy-smt reading=not-reached lra_entries=0 lra_rounds=0 nra_entries=0 nra_rounds=0 nia_entries=0 nia_rounds=0 lra_hist=- lra_max_ms=0 lra_max_round=0 nra_hist=- nra_max_ms=0 nra_max_round=0 nia_hist=- nia_max_ms=0 nia_max_round=0 pending_round_ms=0 skeleton_ms=0 skeleton_sat=0 skeleton_unsat=0 skeleton_unknown=0 theory_ms=0 theory_sat=0 theory_unsat=0 theory_unknown=0 core_ms=0 blocking_clauses=0 blocking_literals=0 atoms=0 cores_reused=0 cores_rederived=0 cores_rederived_absent=0 cores_rederived_stale=0 cores_rederived_unverified=0 cores_full_assignment=0 accounted_ms=0 cube_flips=0 cube_identical=0 cube_decisions=0 cube_collect_ms=0 cube_fm_ms=0 cube_fm_declines=0 cube_simplex_ms=0 cube_simplex_calls=0 cube_matrices=0 simplex_cold_builds=0 simplex_cold_build_ms=0 simplex_cold_ms=0 simplex_cold_pivots=0 warm_cube_checks=0 warm_cube_declines=0 warm_cube_retractions=0 warm_cube_assertions=0 warm_cube_cold_restarts=0 warm_cube_fill_peak=0 warm_cube_entry_nnz=0 warm_cube_solve_ms=0 warm_cube_sync_ms=0 warm_cube_build=off online_probe=not-probed",
+          "; route decided_by=lia-simplex bound_by=lia-simplex last=lia-simplex bound_ms=16869 total_ms=16875 attempts=4",
+          "; route-trail {\"schema_version\":3,\"partial\":false,\"features\":\"Int\",\"attempts\":[{\"route\":\"fd:parse\",\"outcome\":\"probe\",\"detail\":\"string_bound=12\",\"elapsed_ns\":1414209},{\"route\":\"probe\",\"outcome\":\"probe\",\"detail\":\"fragment {int}\",\"elapsed_ns\":407652},{\"route\":\"dl-online\",\"outcome\":\"declined\",\"reason\":\"not-applicable\",\"elapsed_ns\":4129353},{\"route\":\"lia-simplex\",\"outcome\":\"decided\",\"verdict\":\"sat\",\"elapsed_ns\":16869184136}]}",
+          "; features Int",
+          "sat"
+        ]
+      },
+      {
+        "arm": "september",
+        "wall_seconds": 16.72,
+        "user_seconds": 16.69,
+        "system_seconds": 0.01,
+        "peak_rss_kib": 14596,
+        "binary_sha256": "7ca2bf6eb4e404a61b890a3056da0862e6caceecac135b7ffdd8facee28c2b64",
+        "load": "7.09 8.39 7.30 4/5268 403579",
+        "trace": [
+          "; config digest=a4a74cd79f67d0c9 entries=481 dated=94 undated=387",
+          "; front-door parse_ms=1",
+          "; dl-online total_ms=0",
+          "; lia offline=measured offline_calls=1 offline_constraints=120 offline_early_exits=0 tightened=0 gomory_calls=1 gomory_decided=0 gomory_rounds=5 gomory_cuts=4 gomory_pivots=193 gomory_rows=120 gomory_columns=180 bnb_roots=1 bnb_nodes=72 bnb_budget_exhausted=0 simplex_solves=72 simplex_pivots=29718 simplex_rows=11196 simplex_columns=17676 simplex_declines=0 lp_relaxations=0 theory=not-reached theory_asserts=0 feasibility_checks=0 arena_clones=0 arena_clone_nodes=0 live_literals=0 filter_refuted=0 filter_integral=0 filter_inconclusive=0 filter_skipped=0 core_minimizations=0 core_minimization_probes=0 propagation=not-reached propagate_calls=0 propagate_atoms=0 propagate_probes=0 propagations_offered=0 warm=not-reached warm_checks=0 warm_updates=0 warm_rebuilds=0 warm_unchanged=0 warm_extended=0 warm_shortened=0 warm_diverged=0 warm_cold_start=0 warm_policy_cold=0 warm_delta_added=0 warm_delta_removed=0 warm_delta_kept=0 warm_literal_collections=0 warm_literal_cache_hits=0 warm_literal_cache_evicted=0 warm_constraints_copied=0",
+          "; lazy-smt reading=not-reached lra_entries=0 lra_rounds=0 nra_entries=0 nra_rounds=0 nia_entries=0 nia_rounds=0 lra_hist=- lra_max_ms=0 lra_max_round=0 nra_hist=- nra_max_ms=0 nra_max_round=0 nia_hist=- nia_max_ms=0 nia_max_round=0 pending_round_ms=0 skeleton_ms=0 skeleton_sat=0 skeleton_unsat=0 skeleton_unknown=0 theory_ms=0 theory_sat=0 theory_unsat=0 theory_unknown=0 core_ms=0 blocking_clauses=0 blocking_literals=0 atoms=0 cores_reused=0 cores_rederived=0 cores_rederived_absent=0 cores_rederived_stale=0 cores_rederived_unverified=0 cores_full_assignment=0 accounted_ms=0 cube_flips=0 cube_identical=0 cube_decisions=0 cube_collect_ms=0 cube_fm_ms=0 cube_fm_declines=0 cube_simplex_ms=0 cube_simplex_calls=0 cube_matrices=0 online_probe=not-probed",
+          "; route decided_by=lia-simplex bound_by=lia-simplex last=lia-simplex bound_ms=16708 total_ms=16714 attempts=4",
+          "; route-trail {\"schema_version\":1,\"attempts\":[{\"route\":\"fd:parse\",\"outcome\":\"probe\",\"detail\":\"string_bound=12\",\"elapsed_ns\":1382605},{\"route\":\"probe\",\"outcome\":\"probe\",\"detail\":\"fragment {int}\",\"elapsed_ns\":408529},{\"route\":\"dl-online\",\"outcome\":\"declined\",\"reason\":\"not-applicable\",\"elapsed_ns\":3520243},{\"route\":\"lia-simplex\",\"outcome\":\"decided\",\"verdict\":\"sat\",\"elapsed_ns\":16708733117}]}",
+          "sat"
+        ]
+      }
+    ]
+  }
+}
