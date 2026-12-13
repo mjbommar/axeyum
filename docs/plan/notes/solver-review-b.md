@@ -987,3 +987,13 @@ versus 8.32 s, while peak RSS was 6,329,024 KiB versus 6,260,128 KiB.
 These single observations do not establish a latency or peak-memory
 improvement for the full parser-dominated process. Fifty benchmark
 tests passed, including a forced multi-chunk hash equivalence control.
+
+The [cleanup comparison](../../../bench-results/solver-review-20261212/b/ingest-reader-deadline/drop-comparison.json)
+retains list allocations through their owning iterators instead of
+copying siblings into a widening worklist. It still dismantles
+the tree iteratively. In one Ridecore ABBA block, the original
+cleanup aborted once and returned a structured deadline once. Both
+iterator runs returned the deadline under 8 GiB in 5.35–5.36 s wall
+time. The successful original run took 5.51 s and had a lower peak
+RSS than either iterator run. This reproduces a robustness difference
+on the capped input but leaves general performance and memory costs open.

@@ -1,0 +1,47 @@
+{
+  "baseline_revision": "7be2f933c",
+  "candidate_parent": "a6a2b466d2842224a0e32d1a3a58c2a39cdbf679",
+  "source_sha256": "b3a1542cd492b273214ccb269547823e396dd1c84264b0af57ad9f6ca2418d8d",
+  "executable_sha256": {
+    "reader-candidate": "3f9a93de1e0651f054fef2d2b4b9914c6b105d6d8eddd99d3c06c7bc5dd9922b",
+    "iterator-drop": "bc56e76df55e0a05f3544aad8808930d773d293fb0d897fa2da396ff9babd360"
+  },
+  "parse_timeout_ms": 3000,
+  "address_limit_bytes": 8589934592,
+  "watchdog_ms": 15000,
+  "order": "ABBA",
+  "runs": [
+    {
+      "index": 0,
+      "arm": "reader-candidate",
+      "exit_code": 134,
+      "peak_rss_kib": 8383680,
+      "wall_seconds": 6.2,
+      "output": "READ bytes=2044326719 elapsed_ns=760622856\nmemory allocation of 128 bytes failed\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+    },
+    {
+      "index": 1,
+      "arm": "iterator-drop",
+      "exit_code": 0,
+      "peak_rss_kib": 8031772,
+      "wall_seconds": 5.35,
+      "output": "READ bytes=2044326719 elapsed_ns=763355742\nPARSE error=deadline exceeded during ingest: s-expression reader elapsed_ns=4246962372"
+    },
+    {
+      "index": 2,
+      "arm": "iterator-drop",
+      "exit_code": 0,
+      "peak_rss_kib": 8021996,
+      "wall_seconds": 5.36,
+      "output": "READ bytes=2044326719 elapsed_ns=778778657\nPARSE error=deadline exceeded during ingest: s-expression reader elapsed_ns=4249596827"
+    },
+    {
+      "index": 3,
+      "arm": "reader-candidate",
+      "exit_code": 0,
+      "peak_rss_kib": 7632456,
+      "wall_seconds": 5.51,
+      "output": "READ bytes=2044326719 elapsed_ns=803958872\nPARSE error=deadline exceeded during ingest: s-expression reader elapsed_ns=4372947541"
+    }
+  ]
+}

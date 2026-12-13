@@ -326,11 +326,25 @@ impl Drop for SExpr {
         if items.is_empty() {
             return;
         }
-        let mut work: Vec<SExpr> = std::mem::take(items);
-        while let Some(mut node) = work.pop() {
-            if let SExpr::List(children) = &mut node {
-                // Moves the grandchildren out, so `node` drops at depth 1.
-                work.append(children);
+        let mut pending = Vec::new();
+        let mut current = std::mem::take(items).into_iter();
+        loop {
+            if let Some(mut node) = current.next() {
+                if let SExpr::List(children) = &mut node
+                    && !children.is_empty()
+                {
+                    // Retain the existing list allocations. Descending into
+                    // a last child does not need a frame for its parent.
+                    let next = std::mem::take(children).into_iter();
+                    if !current.as_slice().is_empty() {
+                        pending.push(current);
+                    }
+                    current = next;
+                }
+            } else if let Some(next) = pending.pop() {
+                current = next;
+            } else {
+                break;
             }
         }
     }
@@ -388,6 +402,15 @@ mod tests {
     fn dropping_a_deeply_nested_tree_does_not_overflow() {
         const DEPTH: usize = 200_000;
         drop(nested(DEPTH));
+    }
+
+    #[test]
+    fn dropping_a_deep_tree_with_pending_siblings_does_not_recurse() {
+        let mut tree = SExpr::Atom("a".to_owned());
+        for _ in 0..200_000 {
+            tree = SExpr::List(vec![tree, SExpr::Atom("sibling".to_owned())]);
+        }
+        drop(tree);
     }
 
     /// The reader is iterative, so the same depth survives parsing — and the
