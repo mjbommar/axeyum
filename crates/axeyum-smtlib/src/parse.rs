@@ -7191,20 +7191,20 @@ fn rewrite_set_sexpr(e: &mut SExpr, width: u32, bit_index: &HashMap<String, u32>
         }
         "set.member" if items.len() == 3 => {
             // `(set.member e S)` → bit `i` of `S` is set:
-            //   `(= ((_ extract i i) S) #b1)`.
-            *e = member_sexpr(&items[1], &items[2], bit_index);
+            //   `(= ((_ extract i i) (bvor S (_ bv0 W))) #b1)`.
+            *e = member_sexpr(&items[1], &items[2], width, bit_index);
         }
         "set.union" if items.len() >= 2 => {
-            *e = fold_set_sexpr("bvor", &items[1..]);
+            *e = fold_set_sexpr("bvor", &items[1..], width);
         }
         "set.inter" if items.len() >= 2 => {
-            *e = fold_set_sexpr("bvand", &items[1..]);
+            *e = fold_set_sexpr("bvand", &items[1..], width);
         }
         "set.minus" if items.len() == 3 => {
             // `a \ b` = `a & ~b`.
             *e = SExpr::List(vec![
                 atom("bvand"),
-                items[1].clone(),
+                checked_set_width(items[1].clone(), width),
                 SExpr::List(vec![atom("bvnot"), items[2].clone()]),
             ]);
         }
@@ -7215,7 +7215,7 @@ fn rewrite_set_sexpr(e: &mut SExpr, width: u32, bit_index: &HashMap<String, u32>
             *e = SExpr::List(vec![
                 atom("="),
                 a.clone(),
-                SExpr::List(vec![atom("bvand"), a, b]),
+                SExpr::List(vec![atom("bvand"), checked_set_width(a, width), b]),
             ]);
         }
         "set.card" if items.len() == 2 => {
@@ -7224,7 +7224,7 @@ fn rewrite_set_sexpr(e: &mut SExpr, width: u32, bit_index: &HashMap<String, u32>
             // Each bit's `bv2nat` is `0` or `1`, so the sum is exactly `|S|` over the
             // modeled universe (see the module note, "Cardinality over a slack
             // universe").
-            *e = card_popcount_sexpr(&items[1], width);
+            *e = card_popcount_sexpr(&checked_set_width(items[1].clone(), width), width);
         }
         _ => {}
     }
@@ -7238,6 +7238,11 @@ fn bitvec_sort(width: u32) -> SExpr {
 /// `(_ bv0 width)` — the empty bit-set / all-zeros constant.
 fn bv_zero(width: u32) -> SExpr {
     SExpr::List(vec![atom("_"), atom("bv0"), atom(&width.to_string())])
+}
+
+/// Preserve the value while requiring the operand to have the packed width.
+fn checked_set_width(set: SExpr, width: u32) -> SExpr {
+    SExpr::List(vec![atom("bvor"), set, bv_zero(width)])
 }
 
 /// `(set.singleton e)` → the one-hot constant `(_ bv(1<<i) W)` for `e`'s bit `i`.
@@ -7255,10 +7260,10 @@ fn singleton_sexpr(elem: &SExpr, width: u32, bit_index: &HashMap<String, u32>) -
     ])
 }
 
-/// `(set.member e S)` → `(= ((_ extract i i) S) #b1)`, the bit-`i` membership test.
+/// Tests bit `i` of a packed set at the chosen encoding width.
 /// A `set.member` whose element has no bit (impossible after [`scan_set_ops`])
 /// becomes `false` (the element is in no modeled set), which is sound here.
-fn member_sexpr(elem: &SExpr, set: &SExpr, bit_index: &HashMap<String, u32>) -> SExpr {
+fn member_sexpr(elem: &SExpr, set: &SExpr, width: u32, bit_index: &HashMap<String, u32>) -> SExpr {
     let Some(i) = set_element_key(elem).and_then(|k| bit_index.get(&k).copied()) else {
         return atom("false");
     };
@@ -7269,14 +7274,14 @@ fn member_sexpr(elem: &SExpr, set: &SExpr, bit_index: &HashMap<String, u32>) -> 
             atom(&i.to_string()),
             atom(&i.to_string()),
         ]),
-        set.clone(),
+        checked_set_width(set.clone(), width),
     ]);
     SExpr::List(vec![atom("="), extract, atom("#b1")])
 }
 
 /// Folds a set operator `op` (`bvor`/`bvand`) over `args` (≥ 1), left-associating.
-fn fold_set_sexpr(op: &str, args: &[SExpr]) -> SExpr {
-    let mut acc = args[0].clone();
+fn fold_set_sexpr(op: &str, args: &[SExpr], width: u32) -> SExpr {
+    let mut acc = checked_set_width(args[0].clone(), width);
     for next in &args[1..] {
         acc = SExpr::List(vec![atom(op), acc, next.clone()]);
     }
@@ -7289,8 +7294,8 @@ fn fold_set_sexpr(op: &str, args: &[SExpr]) -> SExpr {
 /// `(bv-cmp (popcount_bv S) (_ bv k CW))` at a popcount width `CW` wide enough to
 /// hold the universe size `width`. The set expression `S` is itself recursively
 /// set-rewritten. Returns `None` for any other shape (the caller then uses the
-/// generic bottom-up rewrite). The input scan has already established that
-/// every cardinality occurrence belongs to a literal comparison.
+/// generic bottom-up rewrite). The slack-universe route requires a direct
+/// comparison. The exact finite-domain route also admits integer popcounts.
 ///
 /// Soundness: popcount and `k` are both non-negative and fit in `CW` bits, so the
 /// unsigned BV comparison is exact and equals the `Int` comparison.
@@ -7308,7 +7313,7 @@ fn try_card_compare_bv(
     // Recursively set-rewrite the inner set expression `S` to its `BitVec(width)`.
     let mut set_expr = card_arg.clone();
     rewrite_set_sexpr(&mut set_expr, width, bit_index);
-    let pc = popcount_bv_sexpr(&set_expr, width, cw);
+    let pc = popcount_bv_sexpr(&checked_set_width(set_expr, width), width, cw);
     let kbv = SExpr::List(vec![
         atom("_"),
         atom(&format!("bv{k}")),

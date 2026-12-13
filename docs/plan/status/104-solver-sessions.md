@@ -12,6 +12,8 @@ The pinned release returns false UNSAT for five distinct integer sets after simu
 
 The homogeneous Bool and small BV set fragment now uses exactly the source domain cardinality, up to 128 slots for BV7. The exact route recognizes explicit domains with a restricted command and term vocabulary. Full typing, mixed sorts, aliases and wider domains remain open.
 
+Set operations now require their packed operand width before lowering membership, relations and popcounts. The 26-test verdict suite covers malformed raw words of different widths. Same-width source values and mixed element sorts still need source typing.
+
 The packed parser now honors the cvc5 sequence length spelling on declared sequences. The original update-equality case reaches the solver and returns unknown. Both satisfiable controls decide, and the same-width bit-vector control is rejected.
 
 The original integer sequence update contradiction now decides from the asserted length and distinct singleton writes. The rule declines scoped or non-conjunctive premises.

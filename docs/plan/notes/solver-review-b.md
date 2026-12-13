@@ -1506,3 +1506,11 @@ five to be UNSAT. Binary and indexed spellings of a named element
 share the same slot, while an element of the wrong width is refused.
 The full-feature verdict suite passed all 25 tests. The SMT-LIB
 suite passed 449 tests and the doctest, and strict parser Clippy passed.
+
+Packed set operators now impose their encoding width before consuming
+a set operand. An extract by itself could accept a word that was too
+narrow or wide for the set representation. Membership, subset,
+difference, union, intersection and both popcount forms now reject the
+wrong-width controls. Same-width source terms still require a source
+sort check. All 26 full-feature verdict tests, 449 SMT-LIB tests, one
+doctest and strict parser Clippy passed.

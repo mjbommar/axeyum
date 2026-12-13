@@ -294,6 +294,25 @@ fn boolean_set_width_preserves_both_values_and_rejects_a_wrong_member_sort() {
     assert!(parse_script(&format!("{declaration} (assert (= s #b0))")).is_err());
 }
 
+#[test]
+fn set_operators_reject_operands_of_the_wrong_packed_width() {
+    let declaration = "(declare-const s (Set Bool))";
+    for assertion in [
+        "(set.member false #b0)",
+        "(set.subset #b0 #b1)",
+        "(= (set.minus #b0 #b1) #b0)",
+        "(= (set.union #b0) #b0)",
+        "(= (set.inter #b0 #b1) #b0)",
+        "(= (set.card #b00000000) 0)",
+        "(= (+ (set.card #b0) 1) 1)",
+    ] {
+        assert!(
+            parse_script(&format!("{declaration} (assert {assertion})")).is_err(),
+            "unexpectedly accepted {assertion}"
+        );
+    }
+}
+
 /// Threshold control below the old cliff: FOUR free sets fit in `2^(0+2) = 4`
 /// values, so this was `sat` even before the fix. It pins that the five-set
 /// test above is about the WIDTH — a change that broke set distinctness
