@@ -1558,3 +1558,28 @@ controls through both forms confirm the bounds of two members
 and four distinct subsets.
 All 30 full-feature verdict tests, 449 SMT-LIB tests, one doctest
 and strict parser Clippy passed.
+
+The [six per-check replay records at 951cd1917](../../../bench-results/solver-review-c/joint/small-array-source-replay/session-proof-per-check-observations.json)
+reproduce four SAT and two UNSAT verdicts. Full session and
+verdict-only output match. Retained and fresh replay verify all six
+against their active assertion prefixes. The
+[feedback join](../../../bench-results/solver-review-c/joint/small-array-source-replay/session-proof-per-check-feedback.json)
+checks both changed-query outcomes for each record and identifies
+five distinct contexts. Ten mutation controls reject forged query
+digests or replay results. No record grants a training preference.
+
+The [locked Python wheel audit](../../../bench-results/solver-review-c/joint/small-array-source-replay/python-current-session-audit.json.gz)
+checks 107 stable prefixes and 48 string cores. Since the two
+archive option acknowledgements changed, three prefixes now report
+batch errors for discarded declarations after pop or reset assertions.
+The expected archive delta records those three responses explicitly.
+The strict prototype comparison still exits 1 with 42 category gaps.
+The Python session also preserves UNSAT through a proof timeout and
+returns a proof on a later request.
+
+The [Wasm finite-set receipt](../../../bench-results/solver-review-c/joint/small-array-source-replay/wasm-finite-set-enumeration-runtime.json)
+records 2,520 comparisons with an independent explicit set model for
+Bool and two-bit BV elements. Membership, union, intersection,
+difference, subset and cardinality comparisons in both operand orders
+match every expected verdict. The shared suites pass 32,931 checks in
+Node and Chromium. Chromium passes 430 local playground checks.

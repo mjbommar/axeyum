@@ -88,9 +88,16 @@ def check_contract():
     path = ROOT / "docs/plan/smtlib-session-contract-v1.json"
     archive = load_snapshot("session-contract")
     require(digest(path) == archive["contract_sha256"], "contract changed since observation")
-    # ADR-8449. Both start-mode commands now acknowledge the global option.
-    # Keep the archived Rust run immutable and require the exact two changes.
-    changes = {"global-declaration-scope[1]", "reset-assertions-global-scope[1]"}
+    # The scope checks reject the batch at the first reference to a
+    # discarded name. A later valid command does not repair that source.
+    changes = {
+        "global-declaration-scope[1]": ("unsupported", "success"),
+        "reset-assertions-global-scope[1]": ("unsupported", "success"),
+        "default-declaration-scope[5]": ("none", "batch-error"),
+        "default-declaration-scope[6]": ("none", "batch-error"),
+        "reset-assertions-default-scope[4]": ("none", "batch-error"),
+    }
+    changed_from_archive = len(changes)
     prefixes = compared = gaps = 0
     for row in contract_rows(json.loads(path.read_bytes()), archive):
         prior = []
@@ -110,16 +117,16 @@ def check_contract():
                 prior = current
             target = baseline["response"]
             if key in changes:
-                require(target == "unsupported" and row["expected"][index] == "success", key)
-                changes.remove(key)
-                target = "success"
+                previous, accepted = changes.pop(key)
+                require(target == previous, f"archived response changed at {key}")
+                target = accepted
             require(observed == target, f"{key}: {observed} vs {target}")
             if index < len(row["expected"]):
                 compared += 1
                 gaps += observed != row["expected"][index]
     require(not changes, "missing option controls")
     require((prefixes, compared) == (107, 106), "incomplete prefix comparison")
-    return prefixes, compared, gaps
+    return prefixes, compared, gaps, changed_from_archive
 
 
 def check_cores():
@@ -158,13 +165,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--require-contract", action="store_true")
     args = parser.parse_args()
-    prefixes, compared, gaps = check_contract()
+    prefixes, compared, gaps, changed_from_archive = check_contract()
     print(
         json.dumps(
             {
                 "extension_sha256": digest(Path(axeyum._native.__file__)),
                 "checked_prefixes": prefixes,
-                "changed_from_archive": 2,
+                "changed_from_archive": changed_from_archive,
                 "prototype_points": compared,
                 "category_gaps": gaps,
                 "checked_string_cores": check_cores(),

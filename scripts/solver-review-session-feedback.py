@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Audit the per-check evidence for the three pinned multi-check fixtures."""
+import argparse
 from collections import Counter
 import gzip
 from hashlib import sha256
@@ -43,6 +44,13 @@ def projections(source):
 def summarize(observations, benchmark):
     require(observations["probe_sha256"] == digest((BASE / "probe.rs").read_bytes()),
             "probe digest mismatch")
+    require(observations["features"] == ["full"]
+            and observations["solver_timeout_ms"] == 3000
+            and observations["worker_timeout_s"] == 25, "per-check replay limits changed")
+    for key in ("executable_sha256", "solver_library_sha256"):
+        value = observations[key]
+        require(len(value) == 64 and all(c in "0123456789abcdef" for c in value),
+                f"invalid {key}")
     session_rev = observations["revision"]
     bench_rev = benchmark["config"]["experiment"]["source"]["revision"]
     for revision in (session_rev, bench_rev):
@@ -75,9 +83,10 @@ def summarize(observations, benchmark):
             proof = row["evidence"]
             require(row["session_verdict"] == verdict and proof["kind"].startswith(verdict),
                     f"verdict mismatch: {path}")
+            on_true = "Ok(Verified)" if verdict == "sat" else "Ok(Failed)"
             require(proof["retained"] == proof["fresh"] == "Ok(Verified)"
-                    and proof["on_false" if verdict == "sat" else "on_true"] == "Ok(Failed)",
-                    f"failed replay or mutation: {path}")
+                    and proof["on_true"] == on_true and proof["on_false"] == "Ok(Failed)",
+                    f"failed replay or changed-query control: {path} check {row['check_index']}")
             rows.append(dict(**row, context_sha256=context,
                              single_result_outcome=indexed[path]["outcome"]))
     return dict(session_revision=session_rev, benchmark_revision=bench_rev,
@@ -90,7 +99,9 @@ def summarize(observations, benchmark):
 if __name__ == "__main__":
     helpers = Path(__file__).with_name("solver-review-pairs.py")
     parse = runpy.run_path(str(helpers))["unique_fields"]
-    observations = (BASE / "observations.json").read_bytes()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--observations", type=Path, default=BASE / "observations.json")
+    observations = parser.parse_args().observations.read_bytes()
     bench = BENCHMARK.read_bytes()
     result = summarize(json.loads(observations, object_pairs_hook=parse),
                        json.loads(gzip.decompress(bench), object_pairs_hook=parse))

@@ -4,6 +4,7 @@ import { checkSequenceModels } from './wasm-sequence-model-cases.mjs';
 import {checkSequences} from './wasm-sequence-cases.mjs';
 import {checkQueryExport} from './wasm-export-cases.mjs';
 import {checkStrings} from './wasm-string-cases.mjs';
+import {checkFiniteSets} from './wasm-finite-set-cases.mjs';
 import {checkFPSelect} from './wasm-fp-select-cases.mjs';
 import {checkFPRemainder} from './wasm-fp-remainder-cases.mjs';
 import {checkFPToReal} from './wasm-fp-to-real-cases.mjs';
@@ -2163,6 +2164,7 @@ export function checkRuntime(wasm) {
   exactGeometry.conclusions[0] = {id: 'c', description: 'x=0', poly: poly(1), cofactors: [poly(0)]};
   const exactGeometryText = JSON.stringify(exactGeometry).replaceAll('"BIG_A"', '1000000000000000000000000000000000001').replaceAll('"BIG_B"', '-1000000000000000000000000000000000000');
   equal(geometryCheck(exactGeometryText).status, 'verified', 'exact native integer codec bypasses floating round trips');
+  checkFiniteSets(wasm, equal);
   checkRootRuntime(wasm, equal);
   checkMatrixActions(wasm, equal);
   checkIntegerNormalForms(wasm, equal);

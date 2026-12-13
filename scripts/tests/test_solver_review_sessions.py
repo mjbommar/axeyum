@@ -1,5 +1,6 @@
 """Negative controls for the live binding and session contract comparison."""
 
+import gzip
 import json
 import runpy
 import unittest
@@ -13,6 +14,22 @@ cores = review["check_cores"]
 
 
 class SessionEvidence(unittest.TestCase):
+    def test_per_check_feedback_rejects_replay_and_query_mutations(self):
+        script = Path(__file__).parents[1] / "solver-review-session-feedback.py"
+        feedback = runpy.run_path(str(script))
+        source = feedback["BASE"] / "observations.json"
+        benchmark = json.loads(gzip.decompress(feedback["BENCHMARK"].read_bytes()))
+        summarize = feedback["summarize"]
+        self.assertEqual(summarize(json.loads(source.read_bytes()), benchmark)["check_count"], 6)
+        for verdict in ("sat", "unsat"):
+            for field in ("retained", "fresh", "on_true", "on_false", "query_sha256"):
+                observations = json.loads(source.read_bytes())
+                row = next(r for r in observations["rows"] if r["session_verdict"] == verdict)
+                target = row if field == "query_sha256" else row["evidence"]
+                target[field] = "changed"
+                with self.subTest(verdict=verdict, field=field), self.assertRaises(ValueError):
+                    summarize(observations, benchmark)
+
     def test_missing_fixture_or_prefix_is_not_a_match(self):
         path = review["ROOT"] / "docs/plan/smtlib-session-contract-v1.json"
         manifest = json.loads(path.read_bytes())

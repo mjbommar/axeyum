@@ -1,0 +1,127 @@
+{
+  "session_archive_sha256": "a47a9aa7c288af2c084dd9a9460ec707440bb0d990d6e5ab3805eb6ff2060d11",
+  "benchmark_archive_sha256": "92e62290db0065c7f21a84f8b71e1e960d4183829bb15d0b5aa379fb44eb9042",
+  "session_revision": "951cd1917578d57164e60272a918db0404dba30b",
+  "benchmark_revision": "35f0565c87ac730e6f53c3600280658e40c003c0",
+  "purpose": "cross-revision diagnostics",
+  "script_count": 3,
+  "check_count": 6,
+  "distinct_contexts": 5,
+  "session_outcomes": {
+    "sat": 4,
+    "unsat": 2
+  },
+  "route_credit": false,
+  "human_preferences": 0,
+  "training_approved": false,
+  "records": [
+    {
+      "path": "corpus/regression/cvc5/qf_abv/cvc5__cli__regress0__arrays__issue9043_3.smt2",
+      "source_sha256": "7e0fad613fd83359f9c6c42e3260cec1de1653eb1ce553b09d99656559a9e05a",
+      "check_index": 0,
+      "query_sha256": "d7ef811cc370a59f022cb702dcaaa263a756385a2b8f1a939308371eac14dc03",
+      "session_verdict": "sat",
+      "session_worker_ns": 12649624,
+      "evidence_worker_ns": 4462141,
+      "evidence": {
+        "kind": "sat-model",
+        "retained": "Ok(Verified)",
+        "fresh": "Ok(Verified)",
+        "on_true": "Ok(Verified)",
+        "on_false": "Ok(Failed)"
+      },
+      "context_sha256": "84d2365ea351d74a88e6c8192b7b1656a767d72fa8dabf1cc7b76f07b2d0e52b",
+      "single_result_outcome": "unsupported"
+    },
+    {
+      "path": "corpus/regression/cvc5/qf_abv/cvc5__cli__regress0__arrays__issue9043_3.smt2",
+      "source_sha256": "7e0fad613fd83359f9c6c42e3260cec1de1653eb1ce553b09d99656559a9e05a",
+      "check_index": 1,
+      "query_sha256": "199cc220095842c2d775ce23dc10da93d0cb185b4c073fbf8c3c1d16ec361ea9",
+      "session_verdict": "sat",
+      "session_worker_ns": 12649624,
+      "evidence_worker_ns": 3848674,
+      "evidence": {
+        "kind": "sat-model",
+        "retained": "Ok(Verified)",
+        "fresh": "Ok(Verified)",
+        "on_true": "Ok(Verified)",
+        "on_false": "Ok(Failed)"
+      },
+      "context_sha256": "7307664ac8e80e9af49fbc297844c1aa1cfec4e680ce2186e663b0039dcfb921",
+      "single_result_outcome": "unsupported"
+    },
+    {
+      "path": "corpus/regression/cvc5/qf_abv/cvc5__cli__regress0__arrays__issue9043_4.smt2",
+      "source_sha256": "3d5b02c8fe4ca0ff4727331907b87c3d5359d270eaa011a28b6ba7419e496ca3",
+      "check_index": 0,
+      "query_sha256": "7d14818e977967075862e1e32b3c60d60e0a80bc5cb92134b272e6870d0a752f",
+      "session_verdict": "sat",
+      "session_worker_ns": 23062084,
+      "evidence_worker_ns": 2465278,
+      "evidence": {
+        "kind": "sat-model",
+        "retained": "Ok(Verified)",
+        "fresh": "Ok(Verified)",
+        "on_true": "Ok(Verified)",
+        "on_false": "Ok(Failed)"
+      },
+      "context_sha256": "f33ec47952fac8a76b50a38993c598724804eaf01d0dd4ba60deda28e21cfdc3",
+      "single_result_outcome": "unsupported"
+    },
+    {
+      "path": "corpus/regression/cvc5/qf_abv/cvc5__cli__regress0__arrays__issue9043_4.smt2",
+      "source_sha256": "3d5b02c8fe4ca0ff4727331907b87c3d5359d270eaa011a28b6ba7419e496ca3",
+      "check_index": 1,
+      "query_sha256": "66a8d8b406678889b96fe9cf032c3404aac3f2fdd0d655059c13faf30bafa129",
+      "session_verdict": "sat",
+      "session_worker_ns": 23062084,
+      "evidence_worker_ns": 8571478,
+      "evidence": {
+        "kind": "sat-model",
+        "retained": "Ok(Verified)",
+        "fresh": "Ok(Verified)",
+        "on_true": "Ok(Verified)",
+        "on_false": "Ok(Failed)"
+      },
+      "context_sha256": "accdd6905c9fa6bb95f917d3c22fa30aecfe45ba829862a6e870069b308a4fbe",
+      "single_result_outcome": "unsupported"
+    },
+    {
+      "path": "corpus/regression/cvc5/qf_abv/cvc5__cli__regress0__bv__issue10057.smt2",
+      "source_sha256": "adb3146b7635f0daa27316f5b6b12bdd8ebdde6b7dfcc83d8526fdf2f3cf18ad",
+      "check_index": 0,
+      "query_sha256": "16635d4e61603b922aaca4341f667f7a7ac8930a171d34cd248863a4f0c9ac30",
+      "session_verdict": "unsat",
+      "session_worker_ns": 10236010,
+      "evidence_worker_ns": 2438431,
+      "evidence": {
+        "kind": "unsat-array-axiom",
+        "retained": "Ok(Verified)",
+        "fresh": "Ok(Verified)",
+        "on_true": "Ok(Failed)",
+        "on_false": "Ok(Failed)"
+      },
+      "context_sha256": "9dde80b514749ed8eb79d7a0359f33cd2b1de600e6c9cdf185f51f07072ff352",
+      "single_result_outcome": "unsupported"
+    },
+    {
+      "path": "corpus/regression/cvc5/qf_abv/cvc5__cli__regress0__bv__issue10057.smt2",
+      "source_sha256": "adb3146b7635f0daa27316f5b6b12bdd8ebdde6b7dfcc83d8526fdf2f3cf18ad",
+      "check_index": 1,
+      "query_sha256": "1eec17321a7821c073e08079b1f5b8b6a9447e80985fb33a9d42ce340b8d5f82",
+      "session_verdict": "unsat",
+      "session_worker_ns": 10236010,
+      "evidence_worker_ns": 2222785,
+      "evidence": {
+        "kind": "unsat-array-axiom",
+        "retained": "Ok(Verified)",
+        "fresh": "Ok(Verified)",
+        "on_true": "Ok(Failed)",
+        "on_false": "Ok(Failed)"
+      },
+      "context_sha256": "9dde80b514749ed8eb79d7a0359f33cd2b1de600e6c9cdf185f51f07072ff352",
+      "single_result_outcome": "unsupported"
+    }
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "revision": "951cd1917578d57164e60272a918db0404dba30b",
+  "profile": "release",
+  "target": "wasm32-unknown-unknown",
+  "wasm_sha256": "6e6ebbcd610f1fa85b68db64410e7a9ba9bca0703ea3af7dbede53630867e99d",
+  "node_runtime_checks": 32931,
+  "browser": {
+    "browser": "Chrome/148.0.7778.97",
+    "results": [
+      {
+        "suite": "runtime",
+        "status": "passed",
+        "checks": 32931
+      },
+      {
+        "suite": "playground",
+        "status": "passed",
+        "checks": 430
+      }
+    ]
+  },
+  "oracle_checks": 2520,
+  "ground_oracle_verdict_counts": {
+    "sat": 1254,
+    "unsat": 1266
+  },
+  "oracle_disagreements": 0,
+  "original_scope_controls": [
+    {
+      "sort": "Bool",
+      "size": 4,
+      "mode": "direct",
+      "source": "(declare-const s0 (Set Bool))\n(declare-const s1 (Set Bool))\n(declare-const s2 (Set Bool))\n(declare-const s3 (Set Bool))\n(assert (distinct s0 s1 s2 s3))\n(check-sat)",
+      "status": "sat",
+      "detail": ""
+    },
+    {
+      "sort": "Bool",
+      "size": 4,
+      "mode": "let",
+      "source": "(declare-const s0 (Set Bool))\n(declare-const s1 (Set Bool))\n(declare-const s2 (Set Bool))\n(declare-const s3 (Set Bool))\n(assert (let ((v0 s0) (v1 s1) (v2 s2) (v3 s3)) (distinct v0 v1 v2 v3)))\n(check-sat)",
+      "status": "sat",
+      "detail": ""
+    },
+    {
+      "sort": "Bool",
+      "size": 5,
+      "mode": "direct",
+      "source": "(declare-const s0 (Set Bool))\n(declare-const s1 (Set Bool))\n(declare-const s2 (Set Bool))\n(declare-const s3 (Set Bool))\n(declare-const s4 (Set Bool))\n(assert (distinct s0 s1 s2 s3 s4))\n(check-sat)",
+      "status": "unsat",
+      "detail": ""
+    },
+    {
+      "sort": "Bool",
+      "size": 5,
+      "mode": "let",
+      "source": "(declare-const s0 (Set Bool))\n(declare-const s1 (Set Bool))\n(declare-const s2 (Set Bool))\n(declare-const s3 (Set Bool))\n(declare-const s4 (Set Bool))\n(assert (let ((v0 s0) (v1 s1) (v2 s2) (v3 s3) (v4 s4)) (distinct v0 v1 v2 v3 v4)))\n(check-sat)",
+      "status": "unsat",
+      "detail": ""
+    },
+    {
+      "sort": "(_ BitVec 1)",
+      "size": 4,
+      "mode": "direct",
+      "source": "(declare-const s0 (Set (_ BitVec 1)))\n(declare-const s1 (Set (_ BitVec 1)))\n(declare-const s2 (Set (_ BitVec 1)))\n(declare-const s3 (Set (_ BitVec 1)))\n(assert (distinct s0 s1 s2 s3))\n(check-sat)",
+      "status": "sat",
+      "detail": ""
+    },
+    {
+      "sort": "(_ BitVec 1)",
+      "size": 4,
+      "mode": "let",
+      "source": "(declare-const s0 (Set (_ BitVec 1)))\n(declare-const s1 (Set (_ BitVec 1)))\n(declare-const s2 (Set (_ BitVec 1)))\n(declare-const s3 (Set (_ BitVec 1)))\n(assert (let ((v0 s0) (v1 s1) (v2 s2) (v3 s3)) (distinct v0 v1 v2 v3)))\n(check-sat)",
+      "status": "sat",
+      "detail": ""
+    },
+    {
+      "sort": "(_ BitVec 1)",
+      "size": 5,
+      "mode": "direct",
+      "source": "(declare-const s0 (Set (_ BitVec 1)))\n(declare-const s1 (Set (_ BitVec 1)))\n(declare-const s2 (Set (_ BitVec 1)))\n(declare-const s3 (Set (_ BitVec 1)))\n(declare-const s4 (Set (_ BitVec 1)))\n(assert (distinct s0 s1 s2 s3 s4))\n(check-sat)",
+      "status": "unsat",
+      "detail": ""
+    },
+    {
+      "sort": "(_ BitVec 1)",
+      "size": 5,
+      "mode": "let",
+      "source": "(declare-const s0 (Set (_ BitVec 1)))\n(declare-const s1 (Set (_ BitVec 1)))\n(declare-const s2 (Set (_ BitVec 1)))\n(declare-const s3 (Set (_ BitVec 1)))\n(declare-const s4 (Set (_ BitVec 1)))\n(assert (let ((v0 s0) (v1 s1) (v2 s2) (v3 s3) (v4 s4)) (distinct v0 v1 v2 v3 v4)))\n(check-sat)",
+      "status": "unsat",
+      "detail": ""
+    },
+    {
+      "sort": "Int",
+      "size": 4,
+      "mode": "direct",
+      "source": "(declare-const s0 (Set Int))\n(declare-const s1 (Set Int))\n(declare-const s2 (Set Int))\n(declare-const s3 (Set Int))\n(assert (distinct s0 s1 s2 s3))\n(check-sat)",
+      "status": "sat",
+      "detail": ""
+    },
+    {
+      "sort": "Int",
+      "size": 4,
+      "mode": "let",
+      "source": "(declare-const s0 (Set Int))\n(declare-const s1 (Set Int))\n(declare-const s2 (Set Int))\n(declare-const s3 (Set Int))\n(assert (let ((v0 s0) (v1 s1) (v2 s2) (v3 s3)) (distinct v0 v1 v2 v3)))\n(check-sat)",
+      "status": "sat",
+      "detail": ""
+    },
+    {
+      "sort": "Int",
+      "size": 5,
+      "mode": "direct",
+      "source": "(declare-const s0 (Set Int))\n(declare-const s1 (Set Int))\n(declare-const s2 (Set Int))\n(declare-const s3 (Set Int))\n(declare-const s4 (Set Int))\n(assert (distinct s0 s1 s2 s3 s4))\n(check-sat)",
+      "status": "sat",
+      "detail": ""
+    },
+    {
+      "sort": "Int",
+      "size": 5,
+      "mode": "let",
+      "source": "(declare-const s0 (Set Int))\n(declare-const s1 (Set Int))\n(declare-const s2 (Set Int))\n(declare-const s3 (Set Int))\n(declare-const s4 (Set Int))\n(assert (let ((v0 s0) (v1 s1) (v2 s2) (v3 s3) (v4 s4)) (distinct v0 v1 v2 v3 v4)))\n(check-sat)",
+      "status": "sat",
+      "detail": ""
+    }
+  ]
+}
