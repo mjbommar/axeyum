@@ -2362,3 +2362,37 @@ failures. It collected no human preferences.
 [Paired observations](../../../bench-results/solver-review-c/joint/seq-concat-length/regression-pairs.jsonl.gz)
 [Feedback audit](../../../bench-results/solver-review-c/joint/seq-concat-length/feedback.json)
 [Controls and arena counts](../../../bench-results/solver-review-c/joint/seq-concat-length/controls.log)
+
+### Suffix of a two-part sequence without concatenation materialization
+
+At `3f0357db5`, the direct builtin form
+`(seq.suffixof (seq.++ a b) s)` compares two adjacent intervals of the
+existing packed haystack. The left interval ends where the right starts.
+The right interval ends at the decoded haystack length. Segment-length
+tests ensure that empty operands and the ends of the haystack are handled
+without looking at unused padding. The parser shares comparison prefixes
+across interval lengths and retains the source length implication in the
+unbounded abstraction. The packed declaration limits still apply.
+[cvc5 sequence semantics](https://cvc5.github.io/docs/cvc5-1.4.2/theories/sequences.html#semantics)
+
+The original `issue5547-seq-len-unit` moves from a parser refusal to SAT via
+`int-blast-ladder`. Flat replay checks the active assertions on the returned
+assignment. An independent test decodes all three original sequence
+bindings and reconstructs the source suffix from their elements and the
+length of the original inner concatenation. It accepts the witness and
+rejects a changed first suffix element. A parser control compares 343
+concrete triples against a literal suffix test. In a same-revision size
+control using two Boolean units, direct matching used 196 arena nodes.
+A let-bound control that materialized the concatenation used 269. These
+are parser node counts for one control.
+
+All 221 source hashes match the preceding diagnostic. Only the original
+fixture changed category, with flat SAT replay in all four observations.
+The total is 41 errors, 15 unknowns, 58 flat SAT replays, seven source-word
+SAT replays, and 100 unchecked UNSAT verdicts. The feedback audit found
+no contradictory verdicts or replay failures and collected no human
+preferences. Three packed-length refusals remain in the original
+population.
+[Paired observations](../../../bench-results/solver-review-c/joint/seq-concat-suffix/regression-pairs.jsonl.gz)
+[Feedback audit](../../../bench-results/solver-review-c/joint/seq-concat-suffix/feedback.json)
+[CLI, tests, and arena counts](../../../bench-results/solver-review-c/joint/seq-concat-suffix/controls.log)

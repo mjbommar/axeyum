@@ -1,0 +1,13 @@
+3f0357db5657c3abc212bd2d66293c36a213075e
+f2ab6f6818abfd22e301433ce40a626817b001bd2509000adecaa1688f966606  target/release/axeyum
+packed let binding: 269 arena nodes
+(declare-const p Bool)(declare-const q Bool)(declare-const s (Seq Bool))(assert (let ((cat (seq.++ (seq.unit p) (seq.unit q)))) (seq.suffixof cat s)))(check-sat)
+direct split: 196 arena nodes
+(declare-const p Bool)(declare-const q Bool)(declare-const s (Seq Bool))(assert (seq.suffixof (seq.++ (seq.unit p) (seq.unit q)) s))(check-sat)
+8e1f4e59113908264959751465b67aa5b6d22905554a836b039c9f5414ad296f  corpus/regression/cvc5/qf_slia/cvc5__cli__regress0__seq__issue5547-seq-len-unit.smt2
+sat
+/tmp/axe-seq-suffix-solver-verified:test original_sequence_suffix_fixture_replays_on_decoded_elements ... ok
+/tmp/axe-seq-suffix-solver-verified:test result: ok. 112 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.60s
+/tmp/axe-seq-suffix-solver-verified:test result: ok. 54 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.36s
+/tmp/axe-seq-suffix-parser-final:test seq_concat_suffix_matches_concrete_sequences ... ok
+/tmp/axe-seq-suffix-parser-final:test result: ok. 283 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
