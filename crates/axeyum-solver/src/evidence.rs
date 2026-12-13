@@ -541,6 +541,10 @@ pub enum Evidence {
     /// refutation (Boolean skeleton plus exact-theory checked lemmas) whose
     /// [`ArithDpllRefutation::verify`] is the evidence.
     UnsatArithDpll(ArithDpllRefutation),
+    /// Natural induction over a guarded integer universal. The checker rebuilds
+    /// the base and step from the original assertions and verifies these proofs
+    /// in that order.
+    UnsatNatInduction(Box<[ArithDpllRefutation; 2]>),
     /// Unsatisfiable (`NRA`): a self-checking degree-2 sum-of-squares / PSD
     /// refutation of a STRICT quadratic inequality atom. The `certificate`'s
     /// [`SosCertificate::verify`] (an exact-rational `LDLᵀ` reconstruction, fully
@@ -975,6 +979,7 @@ impl Evidence {
             Evidence::UnsatFarkas(_) => "unsat-farkas",
             Evidence::UnsatLraDpll(_) => "unsat-lra-dpll",
             Evidence::UnsatArithDpll(_) => "unsat-arith-dpll",
+            Evidence::UnsatNatInduction(_) => "unsat-nat-induction",
             Evidence::UnsatSos { .. } => "unsat-sos",
             Evidence::UnsatIntQuadraticNegativeDiscriminant(_) => {
                 "unsat-int-quadratic-negative-discriminant"
@@ -1189,6 +1194,7 @@ impl Evidence {
             Evidence::UnsatFarkas(certificate) => Ok(certificate.verify_for(arena, assertions)),
             Evidence::UnsatLraDpll(refutation) => refutation.verify_for(arena, assertions),
             Evidence::UnsatArithDpll(refutation) => refutation.verify_for(arena, assertions),
+            Evidence::UnsatNatInduction(proofs) => check_nat_induction(arena, assertions, proofs),
             // Degree-2 SOS/PSD refutation: re-validate the self-contained
             // certificate (rebuilds the Gram matrix from its own terms and confirms
             // the carried LDLᵀ factors reconstruct it with D ≥ 0). When a Lean module
@@ -1425,6 +1431,7 @@ impl Evidence {
                 | Evidence::UnsatFarkas(_)
                 | Evidence::UnsatLraDpll(_)
                 | Evidence::UnsatArithDpll(_)
+                | Evidence::UnsatNatInduction(_)
                 | Evidence::UnsatSos { .. }
                 | Evidence::UnsatIntQuadraticNegativeDiscriminant(_)
                 | Evidence::UnsatIntUnivariatePoly(_)
@@ -2601,6 +2608,78 @@ fn produce_arith_dpll_evidence(
         Ok(ArithDpllOutcome::Unknown(_)) | Err(SolverError::Unsupported(_)) => Ok(None),
         Err(error) => Err(error),
     }
+}
+
+fn produce_nat_induction(
+    arena: &TermArena,
+    assertions: &[TermId],
+    config: &SolverConfig,
+    deadline: Option<Instant>,
+) -> Result<Option<Evidence>, SolverError> {
+    // Preserve time for the general decision routes if the proof probe declines.
+    let deadline = deadline.and_then(|end| {
+        let now = Instant::now();
+        let fraction = end.saturating_duration_since(now) / 10;
+        now.checked_add(fraction.min(Duration::from_millis(250)))
+    });
+    let mut proofs = Vec::new();
+    let result = crate::nat_induction::prove_in_scratch(
+        arena,
+        assertions,
+        config,
+        deadline,
+        |obligation_arena, obligation, remaining| match certify_arith_dpll_unsat(
+            &mut obligation_arena.clone(),
+            obligation,
+            remaining,
+        )? {
+            ArithDpllOutcome::Unsat(proof) => {
+                if !proof.verify_for(obligation_arena, obligation)? {
+                    return Err(SolverError::Backend(
+                        "natural induction ground proof failed independent replay".into(),
+                    ));
+                }
+                proofs.push(proof);
+                Ok(CheckResult::Unsat)
+            }
+            ArithDpllOutcome::Sat(model) => Ok(CheckResult::Sat(model)),
+            ArithDpllOutcome::Unknown(reason) => Ok(CheckResult::Unknown(reason)),
+        },
+    )?;
+    if !matches!(result, Some(CheckResult::Unsat)) {
+        return Ok(None);
+    }
+    let proofs = proofs.try_into().map_err(|_| {
+        SolverError::Backend(
+            "natural induction did not produce exactly two ground refutations".into(),
+        )
+    })?;
+    Ok(Some(Evidence::UnsatNatInduction(Box::new(proofs))))
+}
+
+fn check_nat_induction(
+    arena: &TermArena,
+    assertions: &[TermId],
+    proofs: &[ArithDpllRefutation; 2],
+) -> Result<bool, SolverError> {
+    let mut proofs = proofs.iter();
+    let verdict = crate::nat_induction::prove_in_scratch(
+        arena,
+        assertions,
+        &SolverConfig::default(),
+        None,
+        |obligation_arena, obligation, _| {
+            if let Some(proof) = proofs.next()
+                && proof.verify_for(obligation_arena, obligation)?
+            {
+                return Ok(CheckResult::Unsat);
+            }
+            Err(SolverError::Unsupported(
+                "natural induction ground refutation rejected".into(),
+            ))
+        },
+    )?;
+    Ok(matches!(verdict, Some(CheckResult::Unsat)) && proofs.next().is_none())
 }
 
 fn contains_arithmetic_content(arena: &TermArena, assertions: &[TermId]) -> bool {
@@ -3833,6 +3912,17 @@ fn produce_evidence_with_deadline(
     {
         return Ok(report);
     }
+    if let Some(evidence) = produce_nat_induction(arena, assertions, config, evidence_deadline)? {
+        return Ok(EvidenceReport {
+            evidence,
+            provenance: Provenance {
+                backend: "nat-induction-arith-dpll".into(),
+                prove_unsat: true,
+                ..provenance
+            },
+            trusted_steps: Vec::new(),
+        });
+    }
     if let Some(report) = direct_pre_solve_structural_report(arena, assertions, &provenance) {
         return Ok(report);
     }
@@ -5028,6 +5118,7 @@ pub fn prove(
         | Evidence::UnsatFarkas(_)
         | Evidence::UnsatLraDpll(_)
         | Evidence::UnsatArithDpll(_)
+        | Evidence::UnsatNatInduction(_)
         | Evidence::UnsatSos { .. }
         | Evidence::UnsatIntQuadraticNegativeDiscriminant(_)
         | Evidence::UnsatIntUnivariatePoly(_)

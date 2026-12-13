@@ -272,7 +272,11 @@ fn refuted(
     query: &[TermId],
     config: &SolverConfig,
     deadline: Option<Instant>,
-    discharge: Discharge,
+    discharge: &mut impl FnMut(
+        &mut TermArena,
+        &[TermId],
+        &SolverConfig,
+    ) -> Result<CheckResult, SolverError>,
 ) -> Result<bool, SolverError> {
     if axeyum_ir::stop::past_deadline(deadline) {
         return Ok(false);
@@ -326,21 +330,68 @@ pub fn prove_by_nat_induction(
         return Ok(None);
     };
 
+    discharge_obligations(arena, assertions, &goal, config, deadline, discharge)
+}
+
+/// Rebuild obligations in a fresh copy, without allocating scratch state for
+/// queries outside the induction fragment.
+pub(crate) fn prove_in_scratch(
+    arena: &TermArena,
+    assertions: &[TermId],
+    config: &SolverConfig,
+    deadline: Option<Instant>,
+    discharge: impl FnMut(&mut TermArena, &[TermId], &SolverConfig) -> Result<CheckResult, SolverError>,
+) -> Result<Option<CheckResult>, SolverError> {
+    if axeyum_ir::stop::past_deadline(deadline) {
+        return Ok(None);
+    }
+    let Some(goal) = recognise(arena, assertions) else {
+        return Ok(None);
+    };
+    discharge_obligations(
+        &mut arena.clone(),
+        assertions,
+        &goal,
+        config,
+        deadline,
+        discharge,
+    )
+}
+
+fn discharge_obligations(
+    arena: &mut TermArena,
+    assertions: &[TermId],
+    goal: &Goal,
+    config: &SolverConfig,
+    deadline: Option<Instant>,
+    mut discharge: impl FnMut(
+        &mut TermArena,
+        &[TermId],
+        &SolverConfig,
+    ) -> Result<CheckResult, SolverError>,
+) -> Result<Option<CheckResult>, SolverError> {
     // Base: hyps ∧ ¬concl(0).
     let zero = arena.int_const(0);
     let base_case = at(arena, goal.conclusion, goal.var, zero)?;
     let negated_base = arena
         .not(base_case)
         .map_err(|e| SolverError::Backend(e.to_string()))?;
-    let mut base_query = hypotheses(arena, assertions, &goal, &[zero])?;
+    let mut base_query = hypotheses(arena, assertions, goal, &[zero])?;
     base_query.push(negated_base);
-    if !refuted(arena, &base_query, config, deadline, discharge)? {
+    if !refuted(arena, &base_query, config, deadline, &mut discharge)? {
         return Ok(None);
     }
 
     // Step: hyps ∧ k ≥ 0 ∧ concl(k) ∧ ¬concl(k+1), for fresh unconstrained `k`.
     let err = |e: axeyum_ir::IrError| SolverError::Backend(e.to_string());
-    let k_symbol = arena.declare_internal("!ind_k", Sort::Int).map_err(err)?;
+    let mut name = "!ind_k".to_owned();
+    for suffix in 1.. {
+        if arena.find_internal_symbol(&name).is_none() {
+            break;
+        }
+        name = format!("!ind_k_{suffix}");
+    }
+    let k_symbol = arena.declare_internal(&name, Sort::Int).map_err(err)?;
     let k = arena.var(k_symbol);
     let one = arena.int_const(1);
     let k_plus_one = arena.int_add(k, one).map_err(err)?;
@@ -350,11 +401,11 @@ pub fn prove_by_nat_induction(
     let at_k1 = at(arena, goal.conclusion, goal.var, k_plus_one)?;
     let negated_step = arena.not(at_k1).map_err(err)?;
 
-    let mut step_query = hypotheses(arena, assertions, &goal, &[k, k_plus_one])?;
+    let mut step_query = hypotheses(arena, assertions, goal, &[k, k_plus_one])?;
     step_query.push(k_nonneg);
     step_query.push(at_k);
     step_query.push(negated_step);
-    if !refuted(arena, &step_query, config, deadline, discharge)? {
+    if !refuted(arena, &step_query, config, deadline, &mut discharge)? {
         return Ok(None);
     }
 

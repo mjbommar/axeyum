@@ -1179,3 +1179,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [8459](adr-8459-structured-wasm-unknown-reasons.md) | Expose structured unknown reasons in WebAssembly | accepted |
 | [8460](adr-8460-bvite-source-lowering.md) | Lower the bvite source extension to typed core terms | accepted |
 | [8461](adr-8461-exact-explicit-sequence-containment.md) | Lower containment over explicit sequence constructors exactly | accepted |
+| [8462](adr-8462-checked-natural-induction-obligations.md) | Check natural induction through source-derived obligations | accepted |

@@ -102,6 +102,7 @@ fn evidence_kind(evidence: &Evidence) -> &'static str {
         Evidence::UnsatFarkas(_) => "farkas-unsat",
         Evidence::UnsatLraDpll(_) => "lra-dpll-unsat",
         Evidence::UnsatArithDpll(_) => "arith-dpll-unsat",
+        Evidence::UnsatNatInduction(_) => "nat-induction-unsat",
         Evidence::UnsatSos { .. } => "sos-unsat",
         Evidence::UnsatIntQuadraticNegativeDiscriminant(_) => {
             "int-quadratic-negative-discriminant-unsat"
