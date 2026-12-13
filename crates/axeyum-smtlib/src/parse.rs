@@ -1181,6 +1181,90 @@ fn syntax_contains(
     Ok(false)
 }
 
+#[allow(clippy::too_many_arguments)]
+fn lower_source_commands(
+    exprs: &[SExpr],
+    deadline: Option<Instant>,
+    distinct_linear: DistinctLinear,
+    eliminated: Option<&[usize]>,
+    seq: &SeqInfo,
+    ff: &FfInfo,
+    lenabs: &LenAbs,
+    string_symbol_bounds: &BTreeMap<String, u32>,
+) -> Result<Script, SmtError> {
+    let mut script = Script::default();
+    let mut definitions = ScriptDefinitions::default();
+    let mut declarations = DeclarationScopes::default();
+    let mut removed = eliminated.unwrap_or_default().iter().copied().peekable();
+    let mut print_success = false;
+    let mut acknowledge_source = eliminated.is_some();
+    for (command_index, command) in exprs.iter().enumerate() {
+        // One clock read per 64 commands: enough to cut a runaway ingest short,
+        // cheap enough to be invisible on ordinary scripts.
+        if command_index % 64 == 0 {
+            check_deadline(deadline, "parse_command_loop")?;
+        }
+        while removed.next_if_eq(&command_index).is_some() {
+            if acknowledge_source && print_success {
+                script.commands.push(ScriptCommand::Accepted);
+            }
+        }
+        definitions.advance(command)?;
+        let counts = DeclarationWatermark::from_script(&script);
+        parse_command(
+            deadline,
+            &mut script,
+            &mut definitions.aliases,
+            &mut definitions.macros,
+            &mut definitions.sort_aliases,
+            &mut definitions.named,
+            seq,
+            ff,
+            lenabs,
+            string_symbol_bounds,
+            command,
+            distinct_linear,
+        )?;
+        declarations.update(&mut script, command, counts, definitions.mode.global);
+        if acknowledge_source {
+            if let Some(ScriptCommand::SetOption { key, value }) = script.commands.last()
+                && key == ":print-success"
+                && matches!(value.as_str(), "true" | "false")
+            {
+                print_success = value == "true";
+            }
+            let head = command
+                .list()
+                .and_then(|items| items.first())
+                .and_then(SExpr::atom);
+            // The batch parser still validates the suffix after exit.
+            acknowledge_source = head != Some("exit");
+            // A repeated declaration can intern the old ID without inserting.
+            if print_success
+                && match head {
+                    Some("declare-const" | "declare-fun") => {
+                        script.model_symbols.len() > counts.constants
+                            || script.model_functions.len() > counts.functions
+                    }
+                    Some("assert") => script
+                        .assertions
+                        .last()
+                        .is_some_and(|term| script.arena.sort_of(*term) == Sort::Bool),
+                    _ => false,
+                }
+            {
+                script.commands.push(ScriptCommand::Accepted);
+            }
+        }
+    }
+    if acknowledge_source && print_success {
+        script
+            .commands
+            .extend(removed.map(|_| ScriptCommand::Accepted));
+    }
+    Ok(script)
+}
+
 fn parse_script_bounded_inner(
     exprs: &[SExpr],
     floor: u32,
@@ -1225,76 +1309,16 @@ fn parse_script_bounded_inner(
         admit_split_replace_rejoin: split_replace_rejoin_count <= SPLIT_REPLACE_REJOIN_PACKED_LIMIT,
         ..LenAbs::default()
     };
-    let mut script = Script::default();
-    let mut definitions = ScriptDefinitions::default();
-    let mut declarations = DeclarationScopes::default();
-    let mut removed = eliminated.unwrap_or_default().iter().copied().peekable();
-    let mut print_success = false;
-    let mut acknowledge_source = eliminated.is_some();
-    for (command_index, command) in exprs.iter().enumerate() {
-        // One clock read per 64 commands: enough to cut a runaway ingest short,
-        // cheap enough to be invisible on ordinary scripts.
-        if command_index % 64 == 0 {
-            check_deadline(deadline, "parse_command_loop")?;
-        }
-        while removed.next_if_eq(&command_index).is_some() {
-            if acknowledge_source && print_success {
-                script.commands.push(ScriptCommand::Accepted);
-            }
-        }
-        definitions.advance(command)?;
-        let counts = DeclarationWatermark::from_script(&script);
-        parse_command(
-            deadline,
-            &mut script,
-            &mut definitions.aliases,
-            &mut definitions.macros,
-            &mut definitions.sort_aliases,
-            &mut definitions.named,
-            &seq,
-            &ff,
-            &lenabs,
-            &string_symbol_bounds,
-            command,
-            distinct_linear,
-        )?;
-        declarations.update(&mut script, command, counts, definitions.mode.global);
-        if acknowledge_source {
-            if let Some(ScriptCommand::SetOption { key, value }) = script.commands.last()
-                && key == ":print-success"
-                && matches!(value.as_str(), "true" | "false")
-            {
-                print_success = value == "true";
-            }
-            let head = command
-                .list()
-                .and_then(|items| items.first())
-                .and_then(SExpr::atom);
-            // The batch parser still validates the suffix after exit.
-            acknowledge_source = head != Some("exit");
-            // A repeated declaration can intern the old ID without inserting.
-            if print_success
-                && match head {
-                    Some("declare-const" | "declare-fun") => {
-                        script.model_symbols.len() > counts.constants
-                            || script.model_functions.len() > counts.functions
-                    }
-                    Some("assert") => script
-                        .assertions
-                        .last()
-                        .is_some_and(|term| script.arena.sort_of(*term) == Sort::Bool),
-                    _ => false,
-                }
-            {
-                script.commands.push(ScriptCommand::Accepted);
-            }
-        }
-    }
-    if print_success {
-        script
-            .commands
-            .extend(removed.map(|_| ScriptCommand::Accepted));
-    }
+    let mut script = lower_source_commands(
+        exprs,
+        deadline,
+        distinct_linear,
+        eliminated,
+        &seq,
+        &ff,
+        &lenabs,
+        &string_symbol_bounds,
+    )?;
     let (len_map, len_facts, len_bounds, len_coarse, ops_used) = lenabs.export();
     script.len_abstraction_map = len_map;
     script.len_abstraction_facts = len_facts;

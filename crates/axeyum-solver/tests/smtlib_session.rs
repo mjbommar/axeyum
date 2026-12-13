@@ -558,6 +558,11 @@ fn print_success_keeps_eliminated_array_commands_in_order() {
             "unsat"
         ]
     );
+    let after_exit = "(set-option :print-success true)
+        (declare-const a (Array Int Int))
+        (exit)
+        (assert (= a ((as const (Array Int Int)) 1)))";
+    assert_eq!(lines(after_exit), ["success", "success"]);
 }
 
 /// A `b_value` is exactly `true` or `false` (SMT-LIB §3.9); anything else is a
