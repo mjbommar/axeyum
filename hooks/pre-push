@@ -677,9 +677,8 @@ export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$GATE_ROOT/target}"
   #                              plans from are read off exactly those strings,
   #                              so a silent `unsupported` corrupts the roadmap,
   #                              not just a log line.
-  #   route_attribution        — DELIBERATELY NOT HERE: same family, but 113 s,
-  #                              a 20% addition to this battery. It needs a
-  #                              decision about budget, not a quiet include.
+  #   route_attribution       — focused controls run below. The three
+  #                              corpus controls run separately.
   #   dt_uf_gate               — ADR-1920's capability gate.
   #   dt_capability_1935       — ADR-1935's exactness precondition and the
   #                              messages the blocker census is read from.
@@ -991,6 +990,7 @@ export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$GATE_ROOT/target}"
                dispatch_rung_refusal_declines quant_egraph_reserve_row \
                quant_valid_universal_reserve_row qinst_egraph_retry_share_row \
                distinct_linear_soundness parser_desugar_soundness smtlib_session \
+               distinct records smtlib strings \
                replay_pairing_soundness \
                additive_no_overflow_never_becomes_unsat \
                lra_opaque_real_apps decline_detail_typed \
@@ -1004,6 +1004,12 @@ export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$GATE_ROOT/target}"
     gated_test "dispatch/reason: $suite" \
       cargo test -p axeyum-solver --features full --quiet --test "$suite"
   done
+  gated_test "focused route attribution controls" \
+    cargo test -p axeyum-solver --features full --quiet --test route_attribution \
+      -- --skip attribution_does_not_change_any_verdict \
+      --skip attribution_is_not_vacuous \
+      --skip decided_by_agrees_with_the_returned_verdict
+
 
   # ADR-2127's ARMED arm. See the `quant_macro_inline_route` note above: the
   # lever ships OFF and is read once per process, so the loop's run above covers

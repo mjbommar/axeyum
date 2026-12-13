@@ -112,34 +112,72 @@ fn solve_both(text: &str) -> (&'static str, &'static str, RouteTrace) {
     (plain, attributed, trace)
 }
 
-/// THE non-negotiable property: enabling attribution changes no verdict.
+#[derive(Default)]
+struct CorpusAttribution {
+    checked: usize,
+    with_attempts: usize,
+    with_decider: usize,
+    routes: std::collections::BTreeSet<&'static str>,
+    verdict_mismatches: Vec<String>,
+    credit_mismatches: Vec<String>,
+}
+
+// All three corpus controls inspect the same off/on pair. Share only their
+// reduced observations, with no retained arenas, traces or solver state.
+fn corpus_attribution() -> &'static CorpusAttribution {
+    static OBSERVED: std::sync::OnceLock<CorpusAttribution> = std::sync::OnceLock::new();
+    OBSERVED.get_or_init(|| {
+        let mut out = CorpusAttribution::default();
+        for path in corpus_files() {
+            let Ok(text) = std::fs::read_to_string(&path) else {
+                continue;
+            };
+            let (plain, attributed, trace) = solve_both(&text);
+            out.checked += 1;
+            out.with_attempts += usize::from(!trace.is_empty());
+            out.routes
+                .extend(trace.attempts().iter().map(|attempt| attempt.route));
+            if plain != attributed {
+                out.verdict_mismatches
+                    .push(format!("{}: off={plain} on={attributed}", path.display()));
+            }
+            let credited = trace
+                .decided_by()
+                .map(|(_, attempt, _)| match attempt.outcome {
+                    RouteOutcome::Decided(Verdict::Sat) => "sat",
+                    RouteOutcome::Decided(Verdict::Unsat) => "unsat",
+                    _ => unreachable!("decided_by returns a decision"),
+                });
+            out.with_decider += usize::from(credited.is_some());
+            let expected = matches!(attributed, "sat" | "unsat").then_some(attributed);
+            if credited != expected {
+                out.credit_mismatches.push(format!(
+                    "{}: verdict={attributed}, credited={credited:?}",
+                    path.display()
+                ));
+            }
+        }
+        out
+    })
+}
+
 #[test]
 fn attribution_does_not_change_any_verdict() {
-    let files = corpus_files();
-    let mut mismatches = Vec::new();
-    let mut checked = 0usize;
-    for path in &files {
-        let Ok(text) = std::fs::read_to_string(path) else {
-            continue;
-        };
-        checked += 1;
-        let (plain, attributed, _) = solve_both(&text);
-        if plain != attributed {
-            mismatches.push(format!("{}: off={plain} on={attributed}", path.display()));
-        }
-    }
+    let observed = corpus_attribution();
     assert!(
-        checked >= 100,
-        "only {checked} files were actually read and solved — a gate that \
-         examines nothing exits 0"
+        observed.checked >= 100,
+        "only {} files examined",
+        observed.checked
     );
     assert!(
-        mismatches.is_empty(),
-        "route attribution changed {} verdict(s), which it must never do:\n{}",
-        mismatches.len(),
-        mismatches.join("\n")
+        observed.verdict_mismatches.is_empty(),
+        "route attribution changed verdicts:\n{}",
+        observed.verdict_mismatches.join("\n")
     );
-    eprintln!("verdict invariance: {checked} files, 0 mismatches");
+    eprintln!(
+        "verdict invariance: {} files, 0 mismatches",
+        observed.checked
+    );
 }
 
 /// Verdict invariance on the axis the corpus sweep passes over vacuously.
@@ -195,56 +233,19 @@ fn route_attribution_is_verdict_identical_under_a_memory_budget() {
 /// detect a collector that silently went dead. This one fails if it does.
 #[test]
 fn attribution_is_not_vacuous() {
-    let files = corpus_files();
-    let mut with_attempts = 0usize;
-    let mut with_decider = 0usize;
-    let mut distinct_routes = std::collections::BTreeSet::new();
-    let mut checked = 0usize;
-    for path in &files {
-        let Ok(text) = std::fs::read_to_string(path) else {
-            continue;
-        };
-        checked += 1;
-        let (_, _, trace) = solve_both(&text);
-        if !trace.is_empty() {
-            with_attempts += 1;
-        }
-        for a in trace.attempts() {
-            distinct_routes.insert(a.route);
-        }
-        if trace.decided_by().is_some() {
-            with_decider += 1;
-        }
-    }
-    // Every front-door call parses, and parse is a recorded stage, so a file
-    // that produced no attempts at all means collection did not reach the front
-    // door.
-    assert_eq!(
-        with_attempts,
-        checked,
-        "{} of {checked} files recorded no attribution at all",
-        checked - with_attempts
-    );
-    // The corpus is overwhelmingly decidable at this budget; if almost nothing
-    // has a deciding route, `decided_by` is broken rather than the solver.
+    let observed = corpus_attribution();
+    assert_eq!(observed.with_attempts, observed.checked);
+    assert!(observed.with_decider * 2 > observed.checked);
     assert!(
-        with_decider * 2 > checked,
-        "only {with_decider} of {checked} decided files named a deciding route"
-    );
-    // A single route label everywhere would mean the labels carry no
-    // information — the exact failure mode of a dispatch table that cannot
-    // fail to "produce".
-    assert!(
-        distinct_routes.len() >= 5,
-        "attribution used only {} distinct route labels ({:?}) — that is a \
-         constant, not a measurement",
-        distinct_routes.len(),
-        distinct_routes
+        observed.routes.len() >= 5,
+        "only these routes: {:?}",
+        observed.routes
     );
     eprintln!(
-        "coverage: {checked} files, {with_decider} with a deciding route, \
-         {} distinct route labels",
-        distinct_routes.len()
+        "coverage: {} files, {} with a deciding route, {} distinct route labels",
+        observed.checked,
+        observed.with_decider,
+        observed.routes.len()
     );
 }
 
@@ -331,34 +332,16 @@ fn bound_by_is_separable_from_printed_last() {
 /// names a decisive route, and an `unknown` names none.
 #[test]
 fn decided_by_agrees_with_the_returned_verdict() {
-    let files = corpus_files();
-    let mut disagreements = Vec::new();
-    let mut checked = 0usize;
-    for path in &files {
-        let Ok(text) = std::fs::read_to_string(path) else {
-            continue;
-        };
-        checked += 1;
-        let (_, attributed, trace) = solve_both(&text);
-        let credited = trace.decided_by().map(|(_, a, _)| match a.outcome {
-            RouteOutcome::Decided(Verdict::Sat) => "sat",
-            RouteOutcome::Decided(Verdict::Unsat) => "unsat",
-            _ => unreachable!("decided_by returns a decision"),
-        });
-        let expected = matches!(attributed, "sat" | "unsat").then_some(attributed);
-        if credited != expected {
-            disagreements.push(format!(
-                "{}: verdict={attributed}, credited={credited:?}",
-                path.display()
-            ));
-        }
-    }
-    assert!(checked >= 100, "only {checked} files examined");
+    let observed = corpus_attribution();
     assert!(
-        disagreements.is_empty(),
-        "{} file(s) had inconsistent decision attribution:\n{}",
-        disagreements.len(),
-        disagreements.join("\n")
+        observed.checked >= 100,
+        "only {} files examined",
+        observed.checked
+    );
+    assert!(
+        observed.credit_mismatches.is_empty(),
+        "inconsistent decision attribution:\n{}",
+        observed.credit_mismatches.join("\n")
     );
 }
 

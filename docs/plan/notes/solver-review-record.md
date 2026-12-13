@@ -1845,3 +1845,27 @@ are tracked as unreviewed. Two already had entries. Controls reject
 comments, echo statements, commands for other crates, and argument
 filters passed after `--`. They accept the actual static loops and
 wrapped commands used by the hook.
+
+Five previously uncovered native suites ran with `full`. The SMT-LIB
+suite initially found three reset fixtures that assumed declarations
+would persist in local mode. The fixtures now request global mode
+explicitly so they still test assertion clearing. The repaired suite
+passed all 107 tests in 20.59 s. Distinct passed three tests, records
+passed four and strings passed 29. Added all four suites to the hook.
+
+The attribution suite ran 221 corpus inputs and retained its three
+independent checks for unchanged verdicts, useful trace coverage and
+consistent decision credit. Those checks now share one trace-off and
+one trace-on solve per input. Corpus solve calls fell from 1,326 to
+442. The new run found zero verdict mismatches, 149 paths with a
+deciding route and 48 distinct route labels. Full suite wall times
+were 102.55 s and 100.10 s under different scheduling. The reduction
+in duplicate work did not establish a wall-time gain.
+
+The hook runs the eight focused attribution tests and names the three
+corpus exclusions explicitly. The focused suite took 0.53 s.
+The census now reports 54 of 358 named suite targets, including this
+partial target. The native tests have no external oracle dependencies.
+The two remaining newly identified suites, `differential` and `z3`,
+require a separate oracle comparison profile. See the
+[execution log](../../../bench-results/solver-review-c/joint/suite-gate-audit.log.gz).

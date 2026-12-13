@@ -316,9 +316,4 @@ xor_cdcl_curated_measure: unreviewed
 xor_cdcl_fallback: unreviewed
 # Reclassified 2026-12-12 after excluding comments and prose from hook coverage.
 differential: unreviewed: previously counted from hook comments
-distinct: unreviewed: previously counted from hook comments
-records: unreviewed: previously counted from hook comments
-route_attribution: unreviewed: hook comment explicitly excludes this suite
-smtlib: unreviewed: no solver test invocation in the hook
-strings: unreviewed: previously counted from hook comments
 z3: unreviewed: previously counted from hook comments

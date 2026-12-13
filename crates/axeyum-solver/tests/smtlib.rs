@@ -626,6 +626,7 @@ fn flat_front_door_honors_single_push_pop_scope() {
 #[test]
 fn flat_front_door_honors_single_reset_assertions() {
     let text = "\
+(set-option :global-declarations true)
 (set-logic QF_BV)
 (declare-const x (_ BitVec 8))
 (assert (= x #x05))
@@ -1012,6 +1013,7 @@ fn model_accessor_does_not_require_get_model_and_coexists_with_get_value() {
 fn get_assertions_returns_scoped_snapshots() {
     use axeyum_solver::solve_smtlib_get_assertions;
     let text = "\
+(set-option :global-declarations true)
 (set-logic QF_BV)
 (declare-const x (_ BitVec 8))
 (assert (= x #x01))
@@ -1718,6 +1720,7 @@ fn reset_assertions_clears_assertions_not_a_no_op() {
     // x=5 ∧ x=6 ∧ x=7 and report UNSAT — solving a DIFFERENT problem than the
     // script asked. With it cleared, only `x=7` is active → sat.
     let text = "\
+(set-option :global-declarations true)
 (set-logic QF_BV)
 (declare-const x (_ BitVec 8))
 (assert (= x #x05))
