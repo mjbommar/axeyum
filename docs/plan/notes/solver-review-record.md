@@ -3487,3 +3487,18 @@ appear in cycles relative to the old baseline, and the evidence,
 reconstruction and SMT-LIB modules exceed their fan-out baselines.
 The interface extraction reduced the theory component against its
 immediate parent. The older ratchet remains the outstanding target.
+
+### Published checkpoint repeat
+
+The [release sweep at `b9afe7998`](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-cardinality-release-pairs.jsonl.gz)
+validated all 221 ABBA blocks. All 884 verdict and replay fields match the
+quantified admission sweep. Both runs have zero decision disagreements,
+late decisions and replay failures. Total deadline overruns were 16 in
+the prior run and 15 in this run. The [paired delta](../../../bench-results/solver-review-c/joint/small-array-source-replay/cardinality-release-paired-delta.json.gz)
+retains the per-family timing spread and route changes. Fifteen input
+blocks still return errors through the single-result front door.
+
+The separate full-feature unit sweep with the lazy UF deadline follow-up
+at `a5ffc1932` passed all 1,746 selected tests. The invocation excluded
+321 tests with the reconstruction selector and exercises the tested
+native feature set.
