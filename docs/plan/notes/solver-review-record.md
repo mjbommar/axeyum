@@ -173,7 +173,12 @@ SAT witnesses require triage before a routing change. A scratch diagnostic with 
 against the original assertions. The shipped evaluator still stops
 at depth 256. The result isolates depth as the limitation of this
 diagnostic path and supplies no rationale to raise the production
-stack budget. The cap was tested on this selected cohort
+stack budget. A second scratch evaluator used an explicit stack
+and reused the same operator evaluation. It replayed all four models
+with the recursive cap still at 256, rejected a missing binding, and
+returned false when an impossible source assertion was added. Its
+scope excludes regular-expression membership. The result supports a
+bounded-stack replay design and leaves the shipped checker unchanged. The cap was tested on this selected cohort
 and remains outside the shipped policy.
 
 The [full 200-input intervention](../../../bench-results/solver-review-c/joint/small-array-source-replay/qfslia-full-string-budget-pairs.jsonl.gz)
