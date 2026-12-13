@@ -1,0 +1,251 @@
+{
+  "wheel_extension_sha256": "ebdb5d774c3880541c4a551f8572638b356cb347efc7091b2ca7ff3966a7df97",
+  "timeout_ms_per_entry_point": 1000,
+  "training_approved": false,
+  "cases": [
+    {
+      "logic": "AUFNIRA",
+      "expected": "sat",
+      "justification": "Read-over-write returns x*x, which is 4 when x=2.",
+      "source": "(set-logic AUFNIRA)\n(declare-const x Int)(declare-const a (Array Int Int))(assert (= x 2))\n(assert (= (to_real (select (store a 0 (* x x)) 0)) 4.0))\n(check-sat)\n",
+      "source_sha256": "c7a19b71db6431bcdc9931398ad4d5dcc2a78bd2d34c26fe7636d38438d4032e",
+      "parser": "accepted",
+      "solver": "sat",
+      "reason": null,
+      "model_replay": true
+    },
+    {
+      "logic": "AUFNIRA",
+      "expected": "unsat",
+      "justification": "Read-over-write returns x*x, which is 4 when x=2.",
+      "source": "(set-logic AUFNIRA)\n(declare-const x Int)(declare-const a (Array Int Int))(assert (= x 2))\n(assert (= (to_real (select (store a 0 (* x x)) 0)) 5.0))\n(check-sat)\n",
+      "source_sha256": "762cc866b5a2f20344caa640ed4cdba72c447ec5f34a19fd0a0cc6df0d07776f",
+      "parser": "accepted",
+      "solver": "unsat",
+      "reason": null,
+      "alethe_sha256": null
+    },
+    {
+      "logic": "LIA",
+      "expected": "sat",
+      "justification": "The first existential has witness 3. An even integer cannot equal 7.",
+      "source": "(set-logic LIA)\n\n(assert (exists ((x Int)) (= (* 2 x) 6)))\n(check-sat)\n",
+      "source_sha256": "87e7bb921b39eb1591fb53e88851a7eb6509b9122e41f919dd7d8ab450abe3c2",
+      "parser": "accepted",
+      "solver": "sat",
+      "reason": null,
+      "model_replay": true
+    },
+    {
+      "logic": "LIA",
+      "expected": "unsat",
+      "justification": "The first existential has witness 3. An even integer cannot equal 7.",
+      "source": "(set-logic LIA)\n\n(assert (exists ((x Int)) (= (* 2 x) 7)))\n(check-sat)\n",
+      "source_sha256": "6e0ca9e7a67e36162a704d25db7ade60f92a454b65cfebf5066574d9572a10ef",
+      "parser": "accepted",
+      "solver": "unsat",
+      "reason": null,
+      "alethe_sha256": null
+    },
+    {
+      "logic": "QF_AUFBV",
+      "expected": "sat",
+      "justification": "Reading at the written index returns the value f(0).",
+      "source": "(set-logic QF_AUFBV)\n(declare-fun f ((_ BitVec 4)) (_ BitVec 4))(declare-const a (Array (_ BitVec 4) (_ BitVec 4)))\n(assert (= (select (store a #x0 (f #x0)) #x0) (f #x0)))\n(check-sat)\n",
+      "source_sha256": "4cae030458594e4142f85c983cb003f75162e478a3872b81719f7d9682b07df8",
+      "parser": "accepted",
+      "solver": "sat",
+      "reason": null,
+      "model_replay": true
+    },
+    {
+      "logic": "QF_AUFBV",
+      "expected": "unsat",
+      "justification": "Reading at the written index returns the value f(0).",
+      "source": "(set-logic QF_AUFBV)\n(declare-fun f ((_ BitVec 4)) (_ BitVec 4))(declare-const a (Array (_ BitVec 4) (_ BitVec 4)))\n(assert (distinct (select (store a #x0 (f #x0)) #x0) (f #x0)))\n(check-sat)\n",
+      "source_sha256": "5cf8cf9667b7425f6eac9c48be872397bb9861b64fd4babda14b30060258aa80",
+      "parser": "accepted",
+      "solver": "unsat",
+      "reason": null,
+      "alethe_sha256": null
+    },
+    {
+      "logic": "QF_AX",
+      "expected": "sat",
+      "justification": "Read-over-write is valid in every array model. The opposite is impossible.",
+      "source": "(set-logic QF_AX)\n(declare-sort Index 0)(declare-sort Elem 0)(declare-const a (Array Index Elem))(declare-const i Index)(declare-const v Elem)\n(assert (= (select (store a i v) i) v))\n(check-sat)\n",
+      "source_sha256": "f229a04bbaa075b33ef66396f1020e97a0a556a105a68e23a08cc7194cb7d5e2",
+      "parser": "accepted",
+      "solver": "sat",
+      "reason": null,
+      "model_replay": true
+    },
+    {
+      "logic": "QF_AX",
+      "expected": "unsat",
+      "justification": "Read-over-write is valid in every array model. The opposite is impossible.",
+      "source": "(set-logic QF_AX)\n(declare-sort Index 0)(declare-sort Elem 0)(declare-const a (Array Index Elem))(declare-const i Index)(declare-const v Elem)\n(assert (distinct (select (store a i v) i) v))\n(check-sat)\n",
+      "source_sha256": "fc938d20625130e56dcc0dc5c69ecb29cb92d6c2d321ec80b6cd8786bcd4eba6",
+      "parser": "accepted",
+      "solver": "unsat",
+      "reason": null,
+      "alethe_sha256": "c48008cd9233b198cd55950c7915faaefb9031345a4673f13799b8a5620b7020"
+    },
+    {
+      "logic": "QF_EIA",
+      "expected": "sat",
+      "justification": "The standard's integer exponentiation gives 2 cubed = 8.",
+      "source": "(set-logic QF_EIA)\n\n(assert (= (** 2 3) 8))\n(check-sat)\n",
+      "source_sha256": "386c20f053a21d50817b7c0b79e7f3107dfd7a33b61d5746cdbf013457ae6356",
+      "parser": "parse-error",
+      "parse_detail": "unsupported: operator `**`",
+      "solver": "parse-error",
+      "solver_detail": "unsupported: operator `**`"
+    },
+    {
+      "logic": "QF_EIA",
+      "expected": "unsat",
+      "justification": "The standard's integer exponentiation gives 2 cubed = 8.",
+      "source": "(set-logic QF_EIA)\n\n(assert (= (** 2 3) 9))\n(check-sat)\n",
+      "source_sha256": "c96dedc20b5357fa8c24c9fa651cec30bd5bb83bb0c6fe5040988c6f9bdcfe73",
+      "parser": "parse-error",
+      "parse_detail": "unsupported: operator `**`",
+      "solver": "parse-error",
+      "solver_detail": "unsupported: operator `**`"
+    },
+    {
+      "logic": "QF_IDL",
+      "expected": "sat",
+      "justification": "x=y=0 is a witness. The second query requires x-y at least 3 and at most 2.",
+      "source": "(set-logic QF_IDL)\n(declare-const x Int)(declare-const y Int)(assert (<= (- x y) 2))\n(assert (<= (- y x) 0))\n(check-sat)\n",
+      "source_sha256": "312cb50161b95c5b39aa5db0d6f4147286bcb30859b6325d2364ca7a5e9a687e",
+      "parser": "accepted",
+      "solver": "sat",
+      "reason": null,
+      "model_replay": true
+    },
+    {
+      "logic": "QF_IDL",
+      "expected": "unsat",
+      "justification": "x=y=0 is a witness. The second query requires x-y at least 3 and at most 2.",
+      "source": "(set-logic QF_IDL)\n(declare-const x Int)(declare-const y Int)(assert (<= (- x y) 2))\n(assert (<= (- y x) (- 3)))\n(check-sat)\n",
+      "source_sha256": "62ac72adb3306c806d33e9af5f40846c89e48a8c3a3ce1313ab755dd9afa8a27",
+      "parser": "accepted",
+      "solver": "unsat",
+      "reason": null,
+      "alethe_sha256": "5c5dfdc6580b3b5a8bb0914d3a97cdd58b844157a548560548e8cb8df91f3a74"
+    },
+    {
+      "logic": "QF_RDL",
+      "expected": "sat",
+      "justification": "x=y=0 is a witness. The second query combines a strict upper bound with its closed lower complement.",
+      "source": "(set-logic QF_RDL)\n(declare-const x Real)(declare-const y Real)(assert (< (- x y) (/ 1 2)))\n(assert (<= (- y x) 0))\n(check-sat)\n",
+      "source_sha256": "35ad3cffce2d2507d0d0ded0c218214706c17f6a33da3f068bf9986efe855037",
+      "parser": "accepted",
+      "solver": "sat",
+      "reason": null,
+      "model_replay": true
+    },
+    {
+      "logic": "QF_RDL",
+      "expected": "unsat",
+      "justification": "x=y=0 is a witness. The second query combines a strict upper bound with its closed lower complement.",
+      "source": "(set-logic QF_RDL)\n(declare-const x Real)(declare-const y Real)(assert (< (- x y) (/ 1 2)))\n(assert (<= (- y x) (- (/ 1 2))))\n(check-sat)\n",
+      "source_sha256": "0266db9879b2db3881d98c575a3972cd34d54b42a5738df0b28f7a3138bad596",
+      "parser": "accepted",
+      "solver": "unsat",
+      "reason": null,
+      "alethe_sha256": "70aa8334a103f5d8088b2a2eeb66b638947ddb7af694c14528ba20080ab5e62c"
+    },
+    {
+      "logic": "QF_UFIDL",
+      "expected": "sat",
+      "justification": "x=0 and constant f=2 witness the first query. The second query has inconsistent bounds on f(x).",
+      "source": "(set-logic QF_UFIDL)\n(declare-const x Int)(declare-fun f (Int) Int)(assert (<= (f x) (+ x 2)))\n(assert (>= (f x) (+ x 2)))\n(check-sat)\n",
+      "source_sha256": "c71482aec59e821ae6473a8583e5f317a927900c715a1e80d0f33ad622295988",
+      "parser": "accepted",
+      "solver": "sat",
+      "reason": null,
+      "model_replay": true
+    },
+    {
+      "logic": "QF_UFIDL",
+      "expected": "unsat",
+      "justification": "x=0 and constant f=2 witness the first query. The second query has inconsistent bounds on f(x).",
+      "source": "(set-logic QF_UFIDL)\n(declare-const x Int)(declare-fun f (Int) Int)(assert (<= (f x) (+ x 2)))\n(assert (>= (f x) (+ x 3)))\n(check-sat)\n",
+      "source_sha256": "165ba0083bc20093d923e2b8d6091d59c5ee32307c02c41aebc7277ef9da502b",
+      "parser": "accepted",
+      "solver": "unsat",
+      "reason": null,
+      "alethe_sha256": null
+    },
+    {
+      "logic": "QF_UFLRA",
+      "expected": "sat",
+      "justification": "The constant function 1/2 satisfies the first query. The lower bound 1 contradicts the equality.",
+      "source": "(set-logic QF_UFLRA)\n(declare-fun f (Real) Real)(assert (= (f 0.0) (/ 1 2)))\n(assert (<= (f 0.0) 1.0))\n(check-sat)\n",
+      "source_sha256": "f33a723394b31fa86985ff05856d5dac9ad85681e1c22965ba8878f4305ce5b8",
+      "parser": "accepted",
+      "solver": "sat",
+      "reason": null,
+      "model_replay": true
+    },
+    {
+      "logic": "QF_UFLRA",
+      "expected": "unsat",
+      "justification": "The constant function 1/2 satisfies the first query. The lower bound 1 contradicts the equality.",
+      "source": "(set-logic QF_UFLRA)\n(declare-fun f (Real) Real)(assert (= (f 0.0) (/ 1 2)))\n(assert (>= (f 0.0) 1.0))\n(check-sat)\n",
+      "source_sha256": "539b1c041f57cbde2d448e738afb1bdadbe3d243fa7d729034e3e14a0a4d8aa2",
+      "parser": "accepted",
+      "solver": "unsat",
+      "reason": null,
+      "alethe_sha256": null
+    },
+    {
+      "logic": "QF_UFNRA",
+      "expected": "sat",
+      "justification": "The constant function 2 witnesses the first query. Its squared value is 4, not 9.",
+      "source": "(set-logic QF_UFNRA)\n(declare-fun f (Real) Real)(assert (= (f 0.0) 2.0))\n(assert (= (* (f 0.0) (f 0.0)) 4.0))\n(check-sat)\n",
+      "source_sha256": "4f90090865e45fb6c8bf34b07f019ff3ee4299e81f5d7fc8ee45a005f2ba2988",
+      "parser": "accepted",
+      "solver": "sat",
+      "reason": null,
+      "model_replay": true
+    },
+    {
+      "logic": "QF_UFNRA",
+      "expected": "unsat",
+      "justification": "The constant function 2 witnesses the first query. Its squared value is 4, not 9.",
+      "source": "(set-logic QF_UFNRA)\n(declare-fun f (Real) Real)(assert (= (f 0.0) 2.0))\n(assert (= (* (f 0.0) (f 0.0)) 9.0))\n(check-sat)\n",
+      "source_sha256": "81b8f597d50e8e4fe1b29097229c3f6d5f85e86a35d81bc40b5f2226b6929a92",
+      "parser": "accepted",
+      "solver": "unsat",
+      "reason": null,
+      "alethe_sha256": null
+    },
+    {
+      "logic": "UFLRA",
+      "expected": "sat",
+      "justification": "The function f(x)=x+1 witnesses the first query. Instantiation at zero refutes the second.",
+      "source": "(set-logic UFLRA)\n(declare-fun f (Real) Real)(assert (forall ((x Real)) (= (f x) (+ x 1.0))))\n(assert (= (f 0.0) 1.0))\n(check-sat)\n",
+      "source_sha256": "8077ff23d4d9615cdb9f68147ea66fa8a6a35518fe09503d800843e7b018a883",
+      "parser": "accepted",
+      "solver": "unknown",
+      "reason": "incomplete",
+      "solver_detail": "instantiation is satisfiable; the universal may still be violated outside the instantiated terms"
+    },
+    {
+      "logic": "UFLRA",
+      "expected": "unsat",
+      "justification": "The function f(x)=x+1 witnesses the first query. Instantiation at zero refutes the second.",
+      "source": "(set-logic UFLRA)\n(declare-fun f (Real) Real)(assert (forall ((x Real)) (= (f x) (+ x 1.0))))\n(assert (= (f 0.0) 2.0))\n(check-sat)\n",
+      "source_sha256": "7993ad5ab684e71278e1d155209345dd7da50bf7a75c6be329f41e49bef40543",
+      "parser": "accepted",
+      "solver": "unsat",
+      "reason": null,
+      "alethe_sha256": null
+    }
+  ],
+  "wheel_revision": "2ee2e80798cb4feb8880fd0305adcbf6892e1566",
+  "wheel_sha256": "421122a849bcb6eb1d59950b14bf27ac4314cde224f7a84aaa6a26aead2df411"
+}

@@ -109,6 +109,25 @@ does not establish independence for the remaining families or check
 semantic duplicates. Related generators and representations still
 need grouping before any held-out policy trial.
 
+### Nonempty controls for catalog gaps
+
+The [control receipt](../../../bench-results/solver-review-c/joint/small-array-source-replay/smtlib-logic-gap-controls.json)
+covers the union of the two catalog gap lists. Each of the 11 logics gets
+one SAT and one UNSAT query with a nonempty assertion set and an explicit
+source justification. Replay the receipt with
+`python3 scripts/solver-review-logic-controls.py` using the release wheel.
+The checker rejects changed source digests, missing cases, changed
+solver results, failed model replay and changed proof availability.
+
+The wheel decides 19 controls as expected, and all nine SAT models
+replay. Three of ten UNSAT results export Alethe. The two QF_EIA cases
+reach an unsupported operator error for standard binary integer
+exponentiation, even though the logic name is accepted. The SAT UFLRA
+case gives an incomplete result because the instantiations cannot
+establish the universal function interpretation. Its contradiction
+is decided. These controls leave full-logic coverage open.
+[SMT-LIB Ints declaration](https://smt-lib.org/theories-Ints.shtml)
+
 ## Dependency map
 
 Derived from `cargo metadata --format-version 1 --no-deps`. Each row points
