@@ -3433,3 +3433,16 @@ The eight length evidence tests pass, including retained and fresh
 SAT replay, a transplanted subject, and a changed integer binding.
 The [raw paired run](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-length-evidence-pairs.jsonl.gz)
 records the original outcomes and route attempts.
+
+### Quantified e-graph admission deadline
+
+The [221-input paired release run](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-qinst-admission-pairs.jsonl.gz)
+at `eea7510bb` matches all 884 verdict and replay fields against the
+earlier source-bound length evidence run. The runner exited one on the
+same 15 error blocks. There are no replay failures or late decisions in
+either archive. Each arm records 16 deadline overruns. The largest
+quantified-family overrun falls from 5.61 to 4.58 ms in this run.
+The [paired delta](../../../bench-results/solver-review-c/joint/small-array-source-replay/qinst-admission-paired-delta.json.gz)
+includes the timing spread and route changes. The revision includes the
+shared CDCL(T) interface extraction, so the timings do not isolate the
+admission change.
