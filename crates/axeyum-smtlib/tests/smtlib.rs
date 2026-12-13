@@ -7615,3 +7615,26 @@ fn string_rewrite_witness_checks_scope_and_source_sorts() {
         );
     }
 }
+
+#[test]
+fn string_containment_witness_requires_guaranteed_premises_on_the_same_word() {
+    use axeyum_smtlib::{read_all, string_rewrite_refutation};
+
+    let source = r#"(declare-const x String)(declare-const y String)
+        (assert (str.contains x "xy")) (assert (not (str.contains x "x"))) (check-sat)"#;
+    assert!(
+        string_rewrite_refutation(read_all(source).unwrap())
+            .unwrap()
+            .check()
+    );
+    for changed in [
+        source.replace("(str.contains x \"x\")", "(str.contains y \"x\")"),
+        source.replace("\"xy\"", "\"zy\""),
+        source.replace(
+            "(assert (str.contains x \"xy\"))",
+            "(assert (or (str.contains x \"xy\") true))",
+        ),
+    ] {
+        assert!(string_rewrite_refutation(read_all(&changed).unwrap()).is_none());
+    }
+}

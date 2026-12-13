@@ -290,6 +290,9 @@ fn exact_string_rewrites_verify_the_original_sources() {
 
     for source in [
         include_str!(
+            "../../../corpus/regression/cvc5/qf_s/cvc5__cli__regress0__strings__bug612.smt2"
+        ),
+        include_str!(
             "../../../corpus/regression/cvc5/qf_slia/cvc5__cli__regress0__strings__replace-find-base.smt2"
         ),
         include_str!(

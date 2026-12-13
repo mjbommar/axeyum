@@ -814,7 +814,7 @@ pub enum Evidence {
         /// The rendered Lean module, when the reconstruction succeeded.
         lean_module: Option<String>,
     },
-    /// A well-typed original string conjunct normalizes to false.
+    /// A checked source rewrite or containment contradiction.
     UnsatStringRewrite(axeyum_smtlib::StringRewriteRefutation),
     /// Undecided, with the classified reason.
     Unknown(UnknownReason),

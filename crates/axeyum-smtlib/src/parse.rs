@@ -17141,12 +17141,18 @@ fn exact_rewrite_contradiction(conjuncts: &[&SExpr]) -> bool {
     })
 }
 
-/// Exact source rewrite refutation over a validated flat scalar/string fragment.
-/// The index identifies a conjunct in the deterministic source traversal.
+/// Exact source refutation over a validated flat scalar/string fragment.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StringRewriteRefutation {
     commands: Box<[SExpr]>,
-    conjunct: usize,
+    witness: StringRewriteWitness,
+}
+
+/// The indices select conjuncts in the deterministic source traversal.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum StringRewriteWitness {
+    FalseConjunct(usize),
+    ContainedFactor { positive: usize, negative: usize },
 }
 
 impl StringRewriteRefutation {
@@ -17156,29 +17162,103 @@ impl StringRewriteRefutation {
         &self.commands
     }
 
-    /// Rebuild the source environment and validate the cited conjunct.
+    /// Rebuild the source environment and validate the cited conjuncts.
     #[must_use]
     pub fn check(&self) -> bool {
         let Some(forms) = string_rewrite_context(&self.commands) else {
             return false;
         };
-        guaranteed_top_level_conjuncts(forms)
-            .get(self.conjunct)
-            .is_some_and(|conjunct| exact_string_false_conjunct(conjunct))
+        let conjuncts = guaranteed_top_level_conjuncts(forms);
+        match self.witness {
+            StringRewriteWitness::FalseConjunct(index) => conjuncts
+                .get(index)
+                .is_some_and(|conjunct| exact_string_false_conjunct(conjunct)),
+            StringRewriteWitness::ContainedFactor { positive, negative } => {
+                let Some((subject, word)) = conjuncts
+                    .get(positive)
+                    .and_then(|part| literal_contains(part))
+                else {
+                    return false;
+                };
+                let Some((other, factor)) = conjuncts
+                    .get(negative)
+                    .and_then(|part| negated_literal_contains(part))
+                else {
+                    return false;
+                };
+                contained_factor_conflict(subject, &word, other, &factor)
+            }
+        }
     }
 }
 
-/// Find a false conjunct without invoking a bounded encoding or a solver.
+/// Find a false conjunct or contradictory containment requirements without
+/// invoking a bounded encoding or a solver.
 #[must_use]
 pub fn string_rewrite_refutation(commands: Vec<SExpr>) -> Option<StringRewriteRefutation> {
     let forms = string_rewrite_context(&commands)?;
-    let conjunct = guaranteed_top_level_conjuncts(forms)
+    let conjuncts = guaranteed_top_level_conjuncts(forms);
+    let witness = conjuncts
         .iter()
-        .position(|conjunct| exact_string_false_conjunct(conjunct))?;
+        .position(|conjunct| exact_string_false_conjunct(conjunct))
+        .map(StringRewriteWitness::FalseConjunct)
+        .or_else(|| contained_factor_witness(&conjuncts))?;
     Some(StringRewriteRefutation {
         commands: commands.into_boxed_slice(),
-        conjunct,
+        witness,
     })
+}
+
+fn literal_contains(expression: &SExpr) -> Option<(&SExpr, Vec<u32>)> {
+    let [head, subject, needle] = expression.list()? else {
+        return None;
+    };
+    (head.atom() == Some("str.contains")).then_some(())?;
+    Some((subject, literal_pattern_cps(needle)?))
+}
+
+fn negated_literal_contains(expression: &SExpr) -> Option<(&SExpr, Vec<u32>)> {
+    let [head, child] = expression.list()? else {
+        return None;
+    };
+    (head.atom() == Some("not")).then_some(())?;
+    literal_contains(child)
+}
+
+fn contained_factor_conflict(subject: &SExpr, word: &[u32], other: &SExpr, factor: &[u32]) -> bool {
+    subject == other
+        && word.len().saturating_mul(factor.len()) <= 32_768
+        && (factor.is_empty() || word.windows(factor.len()).any(|part| part == factor))
+}
+
+fn contained_factor_witness(conjuncts: &[&SExpr]) -> Option<StringRewriteWitness> {
+    let negatives: Vec<_> = conjuncts
+        .iter()
+        .enumerate()
+        .filter_map(|(index, conjunct)| {
+            let (subject, factor) = negated_literal_contains(conjunct)?;
+            Some((index, subject, factor))
+        })
+        .collect();
+    if negatives.is_empty() {
+        return None;
+    }
+    let mut work_left = 100_000usize;
+    for (positive, conjunct) in conjuncts.iter().enumerate() {
+        let Some((subject, word)) = literal_contains(conjunct) else {
+            continue;
+        };
+        for (negative, other, factor) in &negatives {
+            work_left = work_left.checked_sub(word.len().saturating_mul(factor.len().max(1)))?;
+            if contained_factor_conflict(subject, &word, other, factor) {
+                return Some(StringRewriteWitness::ContainedFactor {
+                    positive,
+                    negative: *negative,
+                });
+            }
+        }
+    }
+    None
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -17287,14 +17367,16 @@ fn string_rewrite_sort(
         .map(|arg| string_rewrite_sort(arg, sorts))
         .collect::<Option<Vec<_>>>()?;
     match (head.atom()?, args.as_slice()) {
-        ("not", [Bool]) => Some(Bool),
         ("and" | "or", [Bool, Bool, ..]) if args.iter().all(|&sort| sort == Bool) => Some(Bool),
         ("=" | "distinct", [first, _, ..]) if args.iter().all(|sort| sort == first) => Some(Bool),
         ("str.++", [Word, Word, ..]) if args.iter().all(|&sort| sort == Word) => Some(Word),
-        ("str.replace", [Word, Word, Word]) => Some(Word),
-        ("str.prefixof" | "str.suffixof" | "str.contains", [Word, Word]) => Some(Bool),
+        ("not", [Bool]) | ("str.prefixof" | "str.suffixof" | "str.contains", [Word, Word]) => {
+            Some(Bool)
+        }
         ("str.indexof", [Word, Word, Int]) => Some(Int),
-        ("str.at", [Word, Int]) | ("str.from_int", [Int]) => Some(Word),
+        ("str.replace", [Word, Word, Word]) | ("str.at", [Word, Int]) | ("str.from_int", [Int]) => {
+            Some(Word)
+        }
         _ => None,
     }
 }
