@@ -971,3 +971,11 @@ deadline expires. The flag enters both artifact metadata and the
 configuration fingerprint. A run without the flag follows the
 same parser budget as the published comparisons. File I/O, corpus
 hashing, proof work and solver search retain their separate budgets.
+
+All 49 benchmark binary tests passed, including a zero parser
+budget that emits an unknown row and the existing PAR-2 penalty.
+On the [original Ridecore input](../../../bench-results/solver-review-20261212/b/ingest-reader-deadline/benchmark-cli.json),
+with a three-second parser limit, three-second solve setting and
+the original 8 GiB cap, the CLI emitted `unknown:Timeout` and exited
+zero. The process took 8.32 s and peaked at 6,260,128 KiB. Wall time
+includes corpus hashing, file reading and parser cleanup.
