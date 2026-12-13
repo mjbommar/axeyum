@@ -886,7 +886,7 @@ pub fn parse_script(input: &str) -> Result<Script, SmtError> {
 /// As [`parse_script`], plus [`SmtError::DeadlineExceeded`]. A caller must map
 /// both resource variants to `unknown` — neither is a verdict.
 pub fn parse_script_within(input: &str, deadline: Option<Instant>) -> Result<Script, SmtError> {
-    let (forms, depth) = prepare_forms(input, deadline, None)?;
+    let (forms, depth) = prepare_forms(input, STRING_MAX_LEN, deadline, None)?;
     lower_query(&forms, depth, STRING_MAX_LEN, deadline, None)
 }
 
@@ -911,7 +911,7 @@ pub fn parse_script_with_distinct_lever(
     input: &str,
     lever: Option<&str>,
 ) -> Result<Script, SmtError> {
-    let (forms, _) = prepare_forms(input, None, None)?;
+    let (forms, _) = prepare_forms(input, STRING_MAX_LEN, None, None)?;
     parse_script_bounded_inner(
         &forms,
         STRING_MAX_LEN,
@@ -980,7 +980,7 @@ pub fn parse_script_with_string_bound_within(
     deadline: Option<Instant>,
 ) -> Result<Script, SmtError> {
     let floor = floor.clamp(STRING_MAX_LEN, STRING_BOUND_CAP);
-    let (forms, depth) = prepare_forms(input, deadline, None)?;
+    let (forms, depth) = prepare_forms(input, floor, deadline, None)?;
     lower_query(&forms, depth, floor, deadline, None)
 }
 
@@ -1000,7 +1000,7 @@ pub fn parse_session_with_string_bound_within(
 ) -> Result<Script, SmtError> {
     let floor = floor.clamp(STRING_MAX_LEN, STRING_BOUND_CAP);
     let mut eliminated = Vec::new();
-    let (forms, depth) = prepare_forms(input, deadline, Some(&mut eliminated))?;
+    let (forms, depth) = prepare_forms(input, floor, deadline, Some(&mut eliminated))?;
     let result = lower_query(&forms, depth, floor, deadline, Some(&eliminated));
     if let Err(error) = &result
         && bounded_capacity_decline(error)
@@ -1086,7 +1086,7 @@ pub fn flat_string_queries_on_decline(
     if !bounded_capacity_decline(error) {
         return None;
     }
-    let (forms, depth) = prepare_forms(input, None, None).ok()?;
+    let (forms, depth) = prepare_forms(input, STRING_MAX_LEN, None, None).ok()?;
     let mut checks = 0;
     for (i, form) in forms.iter().enumerate() {
         let items = form.list()?;
@@ -1134,6 +1134,7 @@ pub(crate) fn single_query_forms(forms: &[SExpr]) -> Option<&[SExpr]> {
 /// Both routes consume the same desugared syntax and retain the original source depth.
 fn prepare_forms(
     input: &str,
+    floor: u32,
     deadline: Option<Instant>,
     eliminated: Option<&mut Vec<usize>>,
 ) -> Result<(Vec<SExpr>, usize), SmtError> {
@@ -1154,7 +1155,7 @@ fn prepare_forms(
     // scripts that use no const arrays, and a clean [`SmtError::Unsupported`] for the
     // const-array shapes outside the provably-sound subset (see
     // [`desugar_const_arrays`]).
-    desugar_const_arrays(&mut exprs, deadline, eliminated)?;
+    desugar_const_arrays(&mut exprs, floor, deadline, eliminated)?;
     Ok((exprs, depth))
 }
 
@@ -5764,9 +5765,8 @@ fn seq_from_code_points(arena: &mut TermArena, code_points: &[u32]) -> Option<Te
 //   * A const array of a non-modelable element sort declines when its value `v`
 //     reaches term conversion.
 //
-// Soundness rests only on the array axioms (read-over-write and constant-array
-// extensionality), so no wrong `sat`/`unsat` is possible: every rewrite step is a
-// denotation-preserving equality.
+// The typed lowering validates the original operands before these array
+// identities are used to remove terms.
 
 /// Constant-array elimination over the whole script's s-expression tree
 /// (in place), before any term is built. See the module note above for the
@@ -5778,6 +5778,7 @@ fn seq_from_code_points(arena: &mut TermArena, code_points: &[u32]) -> Option<Te
 /// [`parse_sort`]/term conversion.
 fn desugar_const_arrays(
     exprs: &mut Vec<SExpr>,
+    floor: u32,
     deadline: Option<Instant>,
     mut eliminated: Option<&mut Vec<usize>>,
 ) -> Result<(), SmtError> {
@@ -5797,6 +5798,37 @@ fn desugar_const_arrays(
     // decline through the normal path rather than risk an unsound substitution).
     let mut alias_value = eligible_const_array_aliases(exprs);
     exclude_aliases_under_binders(exprs, &mut alias_value, deadline)?;
+    if alias_value.is_empty()
+        && !syntax_contains(
+            exprs,
+            deadline,
+            "constant-array rewrite sites",
+            |e| match e.list() {
+                Some([head, array, _]) if head.atom() == Some("select") => is_const_array_literal(
+                    array,
+                ) || array
+                    .list()
+                    .is_some_and(
+                        |items| matches!(items, [store, _, _, _] if store.atom() == Some("store")),
+                    ),
+                Some([head, lhs, rhs]) if head.atom() == Some("=") => {
+                    is_const_array_literal(lhs) && is_const_array_literal(rhs)
+                }
+                _ => false,
+            },
+        )?
+    {
+        return Ok(());
+    }
+    // The ordinary typed lowering must see indices, values and array sorts
+    // before substitution can erase them. Preserve the original forms if
+    // typed lowering declines so its usual fallback and errors still apply.
+    match parse_script_bounded_inner(exprs, floor, deadline, DistinctLinear::from_env(), None) {
+        Ok(typed) => drop(typed),
+        Err(error @ SmtError::DeadlineExceeded(_)) => return Err(error),
+        Err(_) => return Ok(()),
+    }
+
     if alias_value.is_empty() {
         // No safely-inlinable const-array alias; only literal const-array forms (if
         // any) remain, which `reduce_const_array_sexpr` handles directly below.

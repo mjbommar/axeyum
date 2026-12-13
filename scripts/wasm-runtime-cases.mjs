@@ -330,6 +330,15 @@ export function checkRuntime(wasm) {
     (assert (let ((x 1)) (= (select a 0) ${value}))) (check-sat)`;
   equal([0, 1].map(value => JSON.parse(wasm.solve_smtlib_session_json(binderSource(value), 3000))
     .responses[0].status), ['sat', 'unsat'], 'array alias values retain their lexical bindings');
+  const malformedConstantArrays = [
+    '(= (select ((as const (Array Int Int)) 1) false) 1)',
+    '(= (select ((as const (Array Int Int)) 1) missing) 1)',
+    '(= (select ((as const (Array Int Bool)) 1) 0) 1)',
+    '(= ((as const (Array Int Int)) 1) ((as const (Array Bool Int)) 1))',
+  ];
+  equal(malformedConstantArrays.map(body => JSON.parse(
+    wasm.solve_smtlib_session_json(`(assert ${body})(check-sat)`, 3000)).status),
+    Array(4).fill('error'), 'constant-array reduction validates source operands before erasing them');
   const atomic = JSON.parse(wasm.solve_smtlib_session_json(
     '(set-logic QF_EIA)(push 2)(assert false)(pop 3)(check-sat)', 2000));
   equal(atomic.responses.map(x => x.status ?? x.kind), ['error', 'unsat'], 'invalid pop preserves scope');

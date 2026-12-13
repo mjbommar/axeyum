@@ -1664,3 +1664,14 @@ files containing literal constant-array syntax. The Python contract
 still has 21 gaps across 107 prefixes, and 48 string-core controls
 pass. Node and Chromium each pass 32,936 checks and the playground
 passes 430.
+
+### Array operand validation before reduction
+
+The release binder-fix wheel returned SAT on four malformed source
+queries whose constant-array reductions erased an index, a value sort,
+or an array sort. [ADR-8505](../../research/09-decisions/adr-8505-check-array-operands-before-source-reduction.md)
+requires the existing typed lowering to accept source operands before
+the rewrite runs. A failed check leaves the forms intact for the
+usual parse failure or fallback. All 303 parser integration tests and
+61 native session tests pass. The parser and session-parser regression
+also rejects an unused alias whose defining value is undeclared.

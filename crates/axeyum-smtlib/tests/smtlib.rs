@@ -5939,6 +5939,25 @@ fn ff_two_distinct_width_primes_parse() {
     assert_eq!(script.arena.sort_of(bv), Sort::BitVec(3));
 }
 
+#[test]
+fn constant_array_reduction_validates_erased_source_operands() {
+    for assertion in [
+        "(assert (= (select ((as const (Array Int Int)) 1) false) 1))",
+        "(assert (= (select ((as const (Array Int Int)) 1) missing) 1))",
+        "(assert (= (select ((as const (Array Int Bool)) 1) 0) 1))",
+        "(assert (= ((as const (Array Int Int)) 1) ((as const (Array Bool Int)) 1)))",
+        "(declare-const a (Array Int Int))
+         (assert (= a ((as const (Array Int Int)) missing)))",
+    ] {
+        let source = format!("{assertion}(check-sat)");
+        assert!(parse_script(&source).is_err(), "accepted {source}");
+        assert!(
+            axeyum_smtlib::parse_session_with_string_bound_within(&source, 12, None).is_err(),
+            "session accepted {source}"
+        );
+    }
+}
+
 /// Const-array `select` over an `Int`-indexed/valued array — which axeyum cannot
 /// otherwise represent — is rewritten to the array's value, so the whole formula
 /// reduces to pure `Int` constraints. `all1 = (as const) 1`, `a = select(all1, i)`,
