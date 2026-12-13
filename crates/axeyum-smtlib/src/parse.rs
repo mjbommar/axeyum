@@ -886,7 +886,13 @@ pub fn parse_script(input: &str) -> Result<Script, SmtError> {
 /// As [`parse_script`], plus [`SmtError::DeadlineExceeded`]. A caller must map
 /// both resource variants to `unknown` — neither is a verdict.
 pub fn parse_script_within(input: &str, deadline: Option<Instant>) -> Result<Script, SmtError> {
-    let (forms, depth) = prepare_forms(input, STRING_MAX_LEN, deadline, None)?;
+    let (forms, depth) = prepare_forms(
+        input,
+        STRING_MAX_LEN,
+        deadline,
+        DistinctLinear::from_env(),
+        None,
+    )?;
     lower_query(&forms, depth, STRING_MAX_LEN, deadline, None)
 }
 
@@ -911,13 +917,14 @@ pub fn parse_script_with_distinct_lever(
     input: &str,
     lever: Option<&str>,
 ) -> Result<Script, SmtError> {
-    let (forms, _) = prepare_forms(input, STRING_MAX_LEN, None, None)?;
+    let distinct_linear = DistinctLinear::parse(lever);
+    let (forms, _) = prepare_forms(input, STRING_MAX_LEN, None, distinct_linear, None)?;
     parse_script_bounded_inner(
         &forms,
         STRING_MAX_LEN,
         None,
-        DistinctLinear::parse(lever),
-        None,
+        distinct_linear,
+        LoweringPurpose::Execute(None),
     )
 }
 
@@ -980,7 +987,7 @@ pub fn parse_script_with_string_bound_within(
     deadline: Option<Instant>,
 ) -> Result<Script, SmtError> {
     let floor = floor.clamp(STRING_MAX_LEN, STRING_BOUND_CAP);
-    let (forms, depth) = prepare_forms(input, floor, deadline, None)?;
+    let (forms, depth) = prepare_forms(input, floor, deadline, DistinctLinear::from_env(), None)?;
     lower_query(&forms, depth, floor, deadline, None)
 }
 
@@ -1000,7 +1007,13 @@ pub fn parse_session_with_string_bound_within(
 ) -> Result<Script, SmtError> {
     let floor = floor.clamp(STRING_MAX_LEN, STRING_BOUND_CAP);
     let mut eliminated = Vec::new();
-    let (forms, depth) = prepare_forms(input, floor, deadline, Some(&mut eliminated))?;
+    let (forms, depth) = prepare_forms(
+        input,
+        floor,
+        deadline,
+        DistinctLinear::from_env(),
+        Some(&mut eliminated),
+    )?;
     let result = lower_query(&forms, depth, floor, deadline, Some(&eliminated));
     if let Err(error) = &result
         && bounded_capacity_decline(error)
@@ -1043,7 +1056,7 @@ fn lower_query(
         floor,
         deadline,
         DistinctLinear::from_env(),
-        eliminated,
+        LoweringPurpose::Execute(eliminated),
     ) {
         // Only a bounded-encoding decline is eligible for source-level recovery.
         // The fallback has recursive consumers, so bound its source nesting.
@@ -1086,7 +1099,14 @@ pub fn flat_string_queries_on_decline(
     if !bounded_capacity_decline(error) {
         return None;
     }
-    let (forms, depth) = prepare_forms(input, STRING_MAX_LEN, None, None).ok()?;
+    let (forms, depth) = prepare_forms(
+        input,
+        STRING_MAX_LEN,
+        None,
+        DistinctLinear::from_env(),
+        None,
+    )
+    .ok()?;
     let mut checks = 0;
     for (i, form) in forms.iter().enumerate() {
         let items = form.list()?;
@@ -1136,6 +1156,7 @@ fn prepare_forms(
     input: &str,
     floor: u32,
     deadline: Option<Instant>,
+    distinct_linear: DistinctLinear,
     eliminated: Option<&mut Vec<usize>>,
 ) -> Result<(Vec<SExpr>, usize), SmtError> {
     let (mut exprs, depth) = read_all_with_depth(input, deadline)?;
@@ -1155,7 +1176,7 @@ fn prepare_forms(
     // scripts that use no const arrays, and a clean [`SmtError::Unsupported`] for the
     // const-array shapes outside the provably-sound subset (see
     // [`desugar_const_arrays`]).
-    desugar_const_arrays(&mut exprs, floor, deadline, eliminated)?;
+    desugar_const_arrays(&mut exprs, floor, deadline, distinct_linear, eliminated)?;
     Ok((exprs, depth))
 }
 
@@ -1266,12 +1287,18 @@ fn lower_source_commands(
     Ok(script)
 }
 
+#[derive(Clone, Copy)]
+enum LoweringPurpose<'a> {
+    Execute(Option<&'a [usize]>),
+    ValidateArraySource,
+}
+
 fn parse_script_bounded_inner(
     exprs: &[SExpr],
     floor: u32,
     deadline: Option<Instant>,
     distinct_linear: DistinctLinear,
-    eliminated: Option<&[usize]>,
+    purpose: LoweringPurpose<'_>,
 ) -> Result<Script, SmtError> {
     // Bounded finite-sequence theory: build the packed-width → element-width
     // registry for every `(Seq E)` over a fixed-width element sort, once, up front.
@@ -1310,6 +1337,10 @@ fn parse_script_bounded_inner(
         admit_split_replace_rejoin: split_replace_rejoin_count <= SPLIT_REPLACE_REJOIN_PACKED_LIMIT,
         ..LenAbs::default()
     };
+    let eliminated = match purpose {
+        LoweringPurpose::Execute(eliminated) => eliminated,
+        LoweringPurpose::ValidateArraySource => None,
+    };
     let mut script = lower_source_commands(
         exprs,
         deadline,
@@ -1320,6 +1351,11 @@ fn parse_script_bounded_inner(
         &lenabs,
         &string_symbol_bounds,
     )?;
+    if matches!(purpose, LoweringPurpose::ValidateArraySource) {
+        // This arena is discarded. The execution pass alone builds route
+        // side channels and contributes to the published script totals.
+        return Ok(script);
+    }
     let (len_map, len_facts, len_bounds, len_coarse, ops_used) = lenabs.export();
     script.len_abstraction_map = len_map;
     script.len_abstraction_facts = len_facts;
@@ -5780,6 +5816,7 @@ fn desugar_const_arrays(
     exprs: &mut Vec<SExpr>,
     floor: u32,
     deadline: Option<Instant>,
+    distinct_linear: DistinctLinear,
     mut eliminated: Option<&mut Vec<usize>>,
 ) -> Result<(), SmtError> {
     // Fast path: nothing const-array-related anywhere.
@@ -5823,7 +5860,13 @@ fn desugar_const_arrays(
     // The ordinary typed lowering must see indices, values and array sorts
     // before substitution can erase them. Preserve the original forms if
     // typed lowering declines so its usual fallback and errors still apply.
-    match parse_script_bounded_inner(exprs, floor, deadline, DistinctLinear::from_env(), None) {
+    match parse_script_bounded_inner(
+        exprs,
+        floor,
+        deadline,
+        distinct_linear,
+        LoweringPurpose::ValidateArraySource,
+    ) {
         Ok(typed) => drop(typed),
         Err(error @ SmtError::DeadlineExceeded(_)) => return Err(error),
         Err(_) => return Ok(()),

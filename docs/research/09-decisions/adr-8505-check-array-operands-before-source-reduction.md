@@ -24,3 +24,7 @@ The preflight reuses the current parser's typing and scope rules and
 adds ingest work on affected files. Moving the identities to typed IR
 could avoid that extra work. Alias elimination would also need to
 retain the source bindings for model and assertion reconstruction.
+
+The preflight stops after command lowering. The execution parse alone
+exports source route summaries and records final script totals.
+An explicitly selected distinct lowering policy applies to both passes.

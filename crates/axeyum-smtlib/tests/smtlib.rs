@@ -5958,6 +5958,28 @@ fn constant_array_reduction_validates_erased_source_operands() {
     }
 }
 
+#[test]
+fn constant_array_preflight_does_not_count_a_second_script() {
+    use axeyum_smtlib::{IngestStatsGuard, last_ingest_stats};
+
+    let _stats = IngestStatsGuard::enable();
+    let script = parse_script(
+        "(declare-const a (Array Int Int))
+         (declare-const x Int)
+         (assert (= a ((as const (Array Int Int)) 1)))
+         (assert (= x (select a 0)))
+         (check-sat)",
+    )
+    .unwrap();
+    assert_eq!(script.assertions.len(), 1);
+    assert_eq!(script.arena.symbols().count(), 1);
+
+    let stats = last_ingest_stats();
+    assert_eq!(stats.top_level_forms, 5);
+    assert_eq!(stats.assertions, 1);
+    assert_eq!(stats.symbols_declared, 1);
+}
+
 /// Const-array `select` over an `Int`-indexed/valued array — which axeyum cannot
 /// otherwise represent — is rewritten to the array's value, so the whole formula
 /// reduces to pure `Int` constraints. `all1 = (as const) 1`, `a = select(all1, i)`,

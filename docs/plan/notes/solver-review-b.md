@@ -1689,3 +1689,10 @@ per call. The four native BV inputs move from 10.77 to 11.15
 microseconds, and one non-array control moves from 3.41 to 3.57.
 These are ingest measurements on the pinned inputs. The extra pass
 has a measurable cost on the path it protects.
+
+The array preflight now stops after typed command lowering. The
+execution parse alone builds source route summaries and contributes
+assertion, symbol and sort totals to ingest telemetry. A regression
+checks that one parsed script contributes its final lowered counts
+once even when array validation uses a second arena. All 304 parser
+integration tests pass.
