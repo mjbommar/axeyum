@@ -1017,6 +1017,9 @@ export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$GATE_ROOT/target}"
   gated_test "string length evidence active-query control" \
     cargo test -p axeyum-solver --features full --quiet --test evidence_string_length_cert \
       -- future_constraints_cannot_refute_the_current_length_query --exact
+  gated_test "native quantified reconstruction controls" \
+    cargo test -p axeyum-solver --features full --quiet --test quant_affine_growth_lean \
+      --test quant_counterexample_cover --test quant_residue_lean -- --skip _checks_in_real_lean
   gated_test "frontier accounting and worker controls" \
     cargo test -p axeyum-solver --features full --quiet --test progress_frontier \
       -- solver_worker_ only_on_budget_correct_results_count_toward_the_frontier \

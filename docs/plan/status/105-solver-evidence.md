@@ -5,6 +5,7 @@
 **Solver review C (`WIP`, solver-evidence, 2026-12-12).** The [evidence review](../notes/solver-review-c.md) verifies 73/88 previously unchecked UNSAT paths with timed production and two more offline. Eight lack a faithful subject, one array remains bare and four induction claims have only residual checks. Keep export, replay and kernel admission separate. All 18 quantified labels occurred across regression and focused runs. The combined run still has unstable bug615, 55 errors and an untimed BV module timeout.
 
 <!-- plan-section: landed-changes -->
+| 2026-12-12 | External Lean phase audit | Isolate source declaration costs, verify two reformatted corpus proofs, and gate 14 native quantitative reconstruction tests. |
 | 2026-12-12 | External Lean validation | Check 16 committed fixture modules and one of five corpus exports on the pinned Lean. Record four external deadlines and a mutation control. |
 | 2026-12-12 | Frontier accounting | Unify typed and text sweep stopping rules and verify later on-budget LIA decisions. |
 | 2026-12-12 | Frontier worker isolation | Kill and reap overdue solves before continuing the curve, with a process-level regression gate. |

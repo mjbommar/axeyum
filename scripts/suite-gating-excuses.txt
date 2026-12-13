@@ -201,12 +201,10 @@ qfbv_self_check: unreviewed
 qfbv_width_frontier: unreviewed
 qfufbv_proof: unreviewed
 qinst_bounded_instance_soundness: unreviewed
-quant_affine_growth_lean: unreviewed
 quant_bool_model_sat: unreviewed
 quant_bv_alternation_counterexample: unreviewed
 quant_bv_model_sat: unreviewed
 quant_closed_counterexample_lean: unreviewed
-quant_counterexample_cover: unreviewed
 quant_eq_partition_lean: unreviewed
 quant_exists_witness: unreviewed
 quant_fourier_motzkin: unreviewed
@@ -218,7 +216,6 @@ quant_int_fm_valid: unreviewed
 quant_int_open_gap: unreviewed
 quant_nested_xor_lean: unreviewed
 quant_open_disjunctive_no_hang: unreviewed
-quant_residue_lean: unreviewed
 quant_sat_certificate: unreviewed
 quant_skolem_egraph_routing: unreviewed
 quant_unsat_universal: unreviewed

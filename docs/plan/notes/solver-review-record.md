@@ -2063,3 +2063,52 @@ these records. The runs supply no human preferences. The
 [evidence archive](../../../bench-results/solver-review-c/joint/quantified-external-lean-audit.json.gz)
 contains the accepted module, source and module hashes, replay commands,
 exporter source, and raw diagnostics.
+
+### Lean elaboration and declaration costs
+
+The next audit reproduced the five modules from `69ea317fb`'s evidence
+record on pinned Lean under the same resource settings. It tested
+separate complete prefixes ending before the first source hypothesis,
+before the final theorem, and before the axiom report. All five
+preludes passed. ari-syqi passed both longer prefixes. The other four
+declaration-only prefixes and theorem-without-report variants hit
+45-second deadlines. Adding the first source hypothesis was enough to
+hit a 20-second deadline in each unresolved case. For NUM878 and
+ari118 the declaration contains one long source assumption. The
+conjunctive and positive-instance modules also have substantial
+generated declarations before the final theorem.
+
+Two renderer experiments measured the trade-off. A temporary
+computational-witness compact renderer shrank NUM878 from 3,533,888
+to 2,577,014 bytes and ari118 from 7,018,351 to 3,942,381. NUM878
+then reached a Lean `isDefEq` heartbeat failure at the source axiom
+under the default 200,000-heartbeat limit. Ari118 still hit the
+120-second deadline. Wrapping arbitrary whitespace broke Lean layout
+in the ari-syqi control. Breaking the compact NUM878 output at
+existing semicolons cut profiled parsing from 59.9 s to 0.66 s in
+one run per variant, but that transformed compact module failed layout.
+These experiments did not change the shipped renderer.
+
+Breaking the original noncompact exports at existing semicolons preserved
+the whitespace-delimited token sequence of each file. The ari-syqi
+control retained its original axiom footprint. For both larger files,
+the default heartbeat budget still failed in `isDefEq`. With the
+one-million-heartbeat limit, Lean accepted the reformatted NUM878 and
+ari118 modules in 65.25 s and 124.81 s, respectively. Lean reported the
+single expected source axiom in each module. The unchanged original
+bytes of those two modules still lack external acceptance. The
+conjunctive and positive-instance modules remain open. One failed
+experimental run printed an axiom-free line after an earlier error.
+Axiom output earns credit only after successful tool exit and verification
+of the expected theorem and its dependencies.
+
+The required pinned-Lean run checked one module each for affine growth,
+counterexample covers and Euclidean residue. The native rerun on the
+restored renderer passed 14 tests across those three suites, including
+source, mutation and near-miss controls. The fast push gate runs those
+14 native tests and filters the three dedicated external tests. One
+release-only public kernel reconstruction test retains its existing ignore.
+The gate census reports 81 of 358 named suites and 276 unreviewed entries.
+Use the measured acceptance conditions when consuming these outcomes as
+diagnostic telemetry. No human preference labels were collected. See the
+[Lean phase profiles, commands and gate logs](../../../bench-results/solver-review-c/joint/quantified-lean-phase-audit.json.gz).
