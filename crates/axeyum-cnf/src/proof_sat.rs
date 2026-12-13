@@ -62,6 +62,9 @@ pub const DEFAULT_PROGRESS_CONFLICT_INTERVAL: usize = 5_000;
 /// conflict cadence (not a per-decision clock read) keeps the deadline test
 /// deterministic w.r.t. the search and cheap.
 const DEADLINE_CHECK_INTERVAL: usize = 1_024;
+// Theory assertions can each invoke a solver, so a single trail pass needs
+// a finer cancellation cadence than the Boolean search loop.
+const THEORY_ASSERT_DEADLINE_INTERVAL: usize = 64;
 
 /// Defense-in-depth ceiling on search-loop iterations **when a theory is
 /// attached**, ported from `CdclT`'s `DEFAULT_STEP_BUDGET`.
@@ -3823,7 +3826,7 @@ impl<'progress, S: DratSink, T: NativeTheory> Cdcl<'progress, S, T> {
                 // before `reduce_db` can ever run again, so a theory reason
                 // clause could not be deleted between being emitted and being
                 // used.
-                match self.theory_round() {
+                match self.theory_round(deadline) {
                     TheoryRound::Stop(outcome) => {
                         self.report_progress();
                         return Ok(outcome);
@@ -3849,7 +3852,12 @@ impl<'progress, S: DratSink, T: NativeTheory> Cdcl<'progress, S, T> {
                     // theory implication is propagated to fixpoint exactly like
                     // a Boolean one.
                     TheoryRound::Propagated => continue,
-                    TheoryRound::Fixpoint => {}
+                    TheoryRound::Fixpoint => {
+                        if T::HAS_THEORY && crate::interrupt::past_deadline(deadline) {
+                            self.report_progress();
+                            return Ok(SearchOutcome::Interrupted);
+                        }
+                    }
                 }
                 // No conflict: snapshot the target phase if this is the deepest
                 // conflict-free assignment yet (the "closest to a model" polarities),
@@ -3974,6 +3982,10 @@ impl<'progress, S: DratSink, T: NativeTheory> Cdcl<'progress, S, T> {
                     // `FinalCheckOutcome::Sat`, so `sat` is reported exactly
                     // where it was before.
                     match if T::HAS_THEORY {
+                        if crate::interrupt::past_deadline(deadline) {
+                            self.report_progress();
+                            return Ok(SearchOutcome::Interrupted);
+                        }
                         self.timed_final_check()
                     } else {
                         FinalCheckOutcome::Sat
@@ -5518,16 +5530,16 @@ impl<'progress, S: DratSink, T: NativeTheory> Cdcl<'progress, S, T> {
     // inlining heuristic. See the doc comment above for the measurement.
     #[allow(clippy::inline_always)]
     #[inline(always)]
-    fn theory_round(&mut self) -> TheoryRound {
+    fn theory_round(&mut self, deadline: Option<Instant>) -> TheoryRound {
         if !T::HAS_THEORY {
             return TheoryRound::Fixpoint;
         }
-        self.theory_round_body()
+        self.theory_round_body(deadline)
     }
 
     /// The body of [`Cdcl::theory_round`], reached only when a theory is
     /// actually attached. See that function for the contract.
-    fn theory_round_body(&mut self) -> TheoryRound {
+    fn theory_round_body(&mut self, deadline: Option<Instant>) -> TheoryRound {
         // Design B of the spike measurement: `HAS_THEORY` is an associated
         // CONST, so for `T = NullTheory` the compiler drops this whole function
         // — including the trail walk, which is the part design A could not
@@ -5535,10 +5547,26 @@ impl<'progress, S: DratSink, T: NativeTheory> Cdcl<'progress, S, T> {
         // +5.8% on `proof_sat_solve_php_6_7`; see the design memo. The gate that
         // makes this unreachable for `NullTheory` is in `theory_round`.
         debug_assert!(T::HAS_THEORY, "theory_round gates this on HAS_THEORY");
+        if crate::interrupt::past_deadline(deadline) {
+            return TheoryRound::Stop(SearchOutcome::Interrupted);
+        }
+
         // One clock pair around the whole assert run rather than one per
         // literal: the instrument times stage BOUNDARIES, never trail entries.
         let assert_started = self.collect_layer_stats.then(Instant::now);
+        let mut next_poll = self
+            .theory_qhead
+            .saturating_add(THEORY_ASSERT_DEADLINE_INTERVAL);
         while self.theory_qhead < self.trail.len() {
+            if self.theory_qhead == next_poll {
+                if crate::interrupt::past_deadline(deadline) {
+                    if let Some(started) = assert_started {
+                        self.time_theory_assert += started.elapsed();
+                    }
+                    return TheoryRound::Stop(SearchOutcome::Interrupted);
+                }
+                next_poll = next_poll.saturating_add(THEORY_ASSERT_DEADLINE_INTERVAL);
+            }
             let var = self.trail[self.theory_qhead];
             self.theory_qhead += 1;
             let value = self.assign[var] == Some(true);
@@ -5554,6 +5582,9 @@ impl<'progress, S: DratSink, T: NativeTheory> Cdcl<'progress, S, T> {
         if let Some(started) = assert_started {
             self.time_theory_assert += started.elapsed();
         }
+        if crate::interrupt::past_deadline(deadline) {
+            return TheoryRound::Stop(SearchOutcome::Interrupted);
+        }
         self.theory_queue.clear();
         if self.collect_layer_stats {
             let started = Instant::now();
@@ -5562,6 +5593,8 @@ impl<'progress, S: DratSink, T: NativeTheory> Cdcl<'progress, S, T> {
         } else {
             self.theory.propagate_into(&mut self.theory_queue);
         }
+        // Consume the proposals before yielding at a round boundary. The theory
+        // may have taken them out of its own queue during this callback.
         let mut propagated = false;
         let mut conflict: Option<(TheoryExplanation, CnfLit)> = None;
         // Taken out of the driver-owned queue so the enqueue loop below can
@@ -8273,6 +8306,51 @@ mod tests {
             let outcome = Cdcl::new_with_theory(f, &mut sink, theory)
                 .solve(None, DEFAULT_PROOF_SAT_CONFLICT_LIMIT);
             (outcome, sink.into_steps())
+        }
+
+        #[test]
+        fn expired_deadline_stops_before_native_theory_callbacks() {
+            let counts = Rc::new(RefCell::new(HookCounts::default()));
+            let f = formula(2, &[&[1], &[2]]);
+            let mut sink = VecProofSink::new();
+            let outcome = Cdcl::new_with_theory(&f, &mut sink, CountingTheory(Rc::clone(&counts)))
+                .solve(
+                    Some(crate::proof_sat::Instant::now()),
+                    DEFAULT_PROOF_SAT_CONFLICT_LIMIT,
+                );
+            assert_eq!(outcome, StreamingProofOutcome::Interrupted);
+            assert_eq!(*counts.borrow(), HookCounts::default());
+            assert!(sink.into_steps().is_empty());
+
+            let (outcome, _) = solve_with(&f, CountingTheory(Rc::clone(&counts)));
+            assert!(matches!(outcome, StreamingProofOutcome::Sat(_)));
+            assert_eq!(counts.borrow().asserts, 2);
+        }
+
+        #[test]
+        fn incremental_theory_retries_after_an_expired_round() {
+            use crate::proof_sat::TheorySolveOptions;
+            use crate::proof_sat::incremental::{IncrementalSolveOutcome, NativeIncrementalCdcl};
+
+            let counts = Rc::new(RefCell::new(HookCounts::default()));
+            let mut solver = NativeIncrementalCdcl::with_theory(
+                CountingTheory(Rc::clone(&counts)),
+                TheorySolveOptions::default(),
+            );
+            solver.add_clause(&[super::lit(1)]);
+            solver.add_clause(&[super::lit(2)]);
+
+            assert!(matches!(
+                solver.solve(&[], Some(crate::proof_sat::Instant::now()), usize::MAX),
+                IncrementalSolveOutcome::Interrupted
+            ));
+            assert_eq!(counts.borrow().asserts, 0);
+            assert!(matches!(
+                solver.solve(&[], None, usize::MAX),
+                IncrementalSolveOutcome::Sat(_)
+            ));
+            assert_eq!(counts.borrow().asserts, 2);
+            assert_eq!(counts.borrow().final_checks, 1);
         }
 
         /// A satisfiable instance reaches assert, push, propagate, the

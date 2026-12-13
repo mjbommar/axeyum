@@ -730,3 +730,17 @@ step and an arena side effect, with no observed improvement in the
 largest overrun. Next isolate the online driver's search and cleanup
 on arith_prp. Both decision-and-evidence integration tests and
 full-feature solver library Clippy pass.
+
+### Native theory callback deadline checks
+
+[ADR-8507](../../research/09-decisions/adr-8507-poll-deadlines-around-native-theory-callbacks.md)
+adds polls before a theory round, within long assertion batches,
+and before propagation and final checking. The driver consumes
+a returned propagation batch before yielding. This bounds when
+new callbacks can begin and leaves the Boolean-only polling cadence
+intact. A single callback still runs cooperatively.
+
+The expired one-shot control observes no theory callbacks or proof
+steps. Its untimed control reaches both unit assertions and returns
+SAT. The incremental control retries the interrupted input and
+reaches the final check on the untimed call.
