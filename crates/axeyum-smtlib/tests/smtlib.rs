@@ -7857,3 +7857,32 @@ fn string_digit_requires_one_ascii_code_point() {
         assert_eq!(eval_string_script(source, pack_str(word)), expected);
     }
 }
+
+#[test]
+fn source_nested_boolean_suffixes_need_matching_sorts_and_one_element() {
+    let source = include_str!(
+        "../../../corpus/regression/cvc5/seq/cvc5__cli__regress0__seq__nested-const-unsat.smt2"
+    );
+    let commands = axeyum_smtlib::read_all(source).unwrap();
+    let evidence =
+        axeyum_smtlib::string_rewrite_refutation(commands).expect("typed source witness");
+    assert!(evidence.check());
+    let script = parse_script(source).expect("source fallback for nested Boolean sequences");
+    assert!(script.source_string_semantic_unsat);
+    assert!(script.word_only_fallback.is_some());
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(1);
+    assert!(
+        axeyum_smtlib::parse_script_within(source, Some(deadline))
+            .unwrap()
+            .source_string_semantic_unsat
+    );
+    assert!(matches!(
+        axeyum_smtlib::parse_script_within(source, Some(std::time::Instant::now())),
+        Err(SmtError::DeadlineExceeded(_))
+    ));
+    let mismatched = source.replace("(Seq (Seq (Seq Bool)))", "(Seq (Seq Bool))");
+    assert!(
+        axeyum_smtlib::string_rewrite_refutation(axeyum_smtlib::read_all(&mismatched).unwrap())
+            .is_none()
+    );
+}

@@ -1241,3 +1241,30 @@ control remains undecided when the only model requires U+012C and
 returns SAT after popping the guarded assertion. An empty result with
 a source lower bound of 128 has a model only beyond `0x2FFFF`; the
 recorded packed witness satisfies that condition.
+
+The [221-input Unicode sweep](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-unicode-pairs.jsonl.gz)
+at `5ed82b129` recovered only the two code-point cases. The numeric
+fixture took 0.22–0.53 ms and the string fixture 10.2–13.7 ms across
+their four trials. All 219 other verdict and replay records matched.
+The sweep retained 19 errors and 17 unknowns.
+
+The [Unicode replay audit](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-unicode-unsat.jsonl.gz)
+verified all 106 prior refutations and rejected each changed-query
+control. All evidence kinds and trust fields matched.
+
+## Nested Boolean singleton suffixes
+
+The typed source rule needs a length-one premise and two incompatible
+singleton suffix claims for the same subject. It checks the nesting
+depth and the opposite Boolean leaf values before binding the evidence.
+A typed source contradiction can decide the original query after the
+packed parser declines its declaration, without building nested packed
+values. The source rule declines the empty, missing, disjunctive and
+multi-check length controls.
+
+The original nested suffix case now returns UNSAT in the session and
+evidence APIs. Retained and fresh source replay verify the refutation.
+The parser rejects the certificate when the element sorts differ. A
+supported shallow sequence with a length-zero common suffix returns
+SAT. The deadline-aware evidence parser now uses the same source
+fallback as the normal parser, with deadline checks around recovery.

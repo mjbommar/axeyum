@@ -3127,3 +3127,47 @@ fn regex_whole_subject_self_replacement_replays() {
         axeyum_solver::CheckResult::Sat(_)
     ));
 }
+
+#[test]
+fn nested_boolean_suffix_conflict_replays_with_the_length_premise() {
+    let source = include_str!(
+        "../../../corpus/regression/cvc5/seq/cvc5__cli__regress0__seq__nested-const-unsat.smt2"
+    );
+    let report = axeyum_solver::produce_evidence_smtlib_with_script(source, &config()).unwrap();
+    assert!(!report.arena_view_faithful);
+    assert_eq!(report.check_outcome().unwrap(), EvidenceCheck::Verified);
+    assert_eq!(
+        report.report.evidence.check_smtlib_outcome(source).unwrap(),
+        EvidenceCheck::Verified,
+    );
+    assert!(matches!(
+        axeyum_solver::solve_smtlib_incremental(source, &config())
+            .unwrap()
+            .as_slice(),
+        [axeyum_solver::CheckResult::Unsat]
+    ));
+    for changed in [
+        source.replace("(str.len x1) 1", "(str.len x1) 0"),
+        source.replace("(seq.unit true)", "(seq.unit false)"),
+        source.replace("(= (str.len x1) 1)", "(or (= (str.len x1) 1) true)"),
+        source.replace("(assert (= (str.len x1) 1))", ""),
+        source.replace("(check-sat)", "(check-sat) (check-sat)"),
+    ] {
+        assert_ne!(source, changed);
+        assert!(
+            axeyum_smtlib::string_rewrite_refutation(axeyum_smtlib::read_all(&changed).unwrap())
+                .is_none(),
+        );
+    }
+    let shallow = "(declare-const x (Seq Bool))
+        (assert (seq.suffixof x (seq.unit false)))
+        (assert (seq.suffixof x (seq.unit true)))
+        (assert (= (seq.len x) 0))
+        (check-sat)";
+    assert!(matches!(
+        axeyum_solver::solve_smtlib(shallow, &config())
+            .unwrap()
+            .result,
+        axeyum_solver::CheckResult::Sat(_)
+    ));
+}

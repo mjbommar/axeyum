@@ -24,7 +24,10 @@ The regex-search sweep recovered two original inputs while preserving the other 
 
 The replacement sweep recovered two inputs with the prior 219 verdict and replay results preserved. The original symbolic code-point inputs now return replayed SAT models, and the scoped packed guard preserves a Unicode-only query as undecided.
 
+The Unicode sweep recovered two SAT fixtures with 219 prior outcomes preserved. The original nested Boolean suffix contradiction now reaches a source-only session verdict.
+
 <!-- plan-section: landed-changes -->
+| 2026-12-13 | Nested Boolean suffixes | Check source nesting and the active length-one premise. |
 | 2026-12-13 | Symbolic code points | Check exact decimal observation, guarded packed conversion and scope rollback. |
 | 2026-12-13 | Fixed replacement matches | Replay the original symbolic replacement witness and whole-word self-replacement refutation. |
 | 2026-12-13 | Regex search from an index | Check earliest eligible matches and both original fixtures. |

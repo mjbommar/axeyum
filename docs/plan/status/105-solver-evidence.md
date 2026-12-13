@@ -20,7 +20,10 @@ The regex-search replay audit verifies all 105 original UNSAT sources and reject
 
 The replacement sweep now verifies 106 original UNSAT reports in retained and fresh replay. All 105 prior evidence kinds and trust fields match, and all changed subjects are rejected.
 
+The Unicode replay audit preserves all 106 refutations. The nested Boolean suffix fixture passes retained and fresh replay through the same source fallback on both timed and untimed ingestion.
+
 <!-- plan-section: landed-changes -->
+| 2026-12-13 | Nested suffix source evidence | Check the source premises and reject incompatible or missing lengths. |
 | 2026-12-13 | Replacement corpus audit | Retain 106 verified refutations with changed-subject controls. |
 | 2026-12-13 | Regex-search corpus audit | Verify the 105-source evidence population and compare the prior 104 subjects. |
 | 2026-12-13 | Regex start source evidence | Verify the active result equality and contradictory start bounds. |

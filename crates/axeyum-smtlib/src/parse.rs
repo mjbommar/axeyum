@@ -885,8 +885,8 @@ pub fn parse_script(input: &str) -> Result<Script, SmtError> {
 /// As [`parse_script`], plus [`SmtError::DeadlineExceeded`]. A caller must map
 /// both resource variants to `unknown` — neither is a verdict.
 pub fn parse_script_within(input: &str, deadline: Option<Instant>) -> Result<Script, SmtError> {
-    let (forms, _) = prepare_forms(input, deadline)?;
-    parse_script_bounded_inner(&forms, STRING_MAX_LEN, deadline, DistinctLinear::from_env())
+    let (forms, depth) = prepare_forms(input, deadline)?;
+    lower_query(&forms, depth, STRING_MAX_LEN, deadline)
 }
 
 /// [`parse_script`] with the ADR-2000 `distinct` lever given explicitly rather
@@ -1027,10 +1027,23 @@ fn lower_query(
         // Only a bounded-encoding decline is eligible for source-level recovery.
         // The fallback has recursive consumers, so bound its source nesting.
         Err(error @ (SmtError::Unsupported(_) | SmtError::Ir(_))) if source_depth <= MAX_DEPTH => {
-            if let Some(mut script) = single_query_forms(forms)
-                .and_then(|query| parse_word_only(query, bounded_capacity_decline(&error)))
-            {
-                record_source_commands(&mut script, forms)?;
+            check_deadline(deadline, "before source fallback")?;
+            let suffix_refutation = matches!(&error, SmtError::Unsupported(message)
+                if message.contains("has no sound fixed-width element packing"))
+                && single_query_forms(forms).is_some_and(source_bool_suffix_conflict);
+            let source_script = if suffix_refutation {
+                Some(Script {
+                    source_string_semantic_unsat: true,
+                    uses_bounded_strings: true,
+                    ..Script::default()
+                })
+            } else {
+                single_query_forms(forms)
+                    .and_then(|query| parse_word_only(query, bounded_capacity_decline(&error)))
+            };
+            if let Some(mut script) = source_script {
+                record_source_commands(&mut script, forms, suffix_refutation)?;
+                check_deadline(deadline, "after source fallback")?;
                 script.word_only_fallback = Some(error.to_string());
                 Ok(script)
             } else {
@@ -1553,7 +1566,7 @@ fn fallback_membership_symbols(
 /// they cannot resolve a reference with a later declaration or merge two
 /// declarations. The fallback supports only nullary `String`, `Bool`, `RegLan` and `Int`
 /// symbols. Decline ambiguous uses conservatively, including local shadowing.
-fn check_word_declarations(forms: &[SExpr]) -> Result<(), SmtError> {
+fn check_word_declarations(forms: &[SExpr], admit_boolean_sequences: bool) -> Result<(), SmtError> {
     let mut later = BTreeSet::new();
     for form in forms.iter().rev() {
         let Some(items) = form.list() else { continue };
@@ -1563,6 +1576,18 @@ fn check_word_declarations(forms: &[SExpr]) -> Result<(), SmtError> {
                     .or_else(|| declared_bool_var(form))
                     .or_else(|| declared_int_var(form))
                     .or_else(|| crate::regex_membership::declared_regex_var(form))
+                    .or_else(|| {
+                        if !admit_boolean_sequences {
+                            return None;
+                        }
+                        let (name, sort) = match items {
+                            [_, name, sort] => (name, sort),
+                            [_, name, params, sort] if params.list()?.is_empty() => (name, sort),
+                            _ => return None,
+                        };
+                        nested_bool_sequence_depth(sort)?;
+                        name.atom()
+                    })
                     .ok_or_else(|| SmtError::Unsupported("word-only declaration".to_owned()))?;
                 if !later.insert(name) {
                     return Err(SmtError::Unsupported(format!(
@@ -1591,8 +1616,12 @@ fn check_word_declarations(forms: &[SExpr]) -> Result<(), SmtError> {
 /// Preserve session ordering even when no packed terms were built. A request
 /// requiring those terms must get an explicit response instead of a fabricated
 /// model or proof of the empty conjunction.
-fn record_source_commands(script: &mut Script, forms: &[SExpr]) -> Result<(), SmtError> {
-    check_word_declarations(forms)?;
+fn record_source_commands(
+    script: &mut Script,
+    forms: &[SExpr],
+    admit_boolean_sequences: bool,
+) -> Result<(), SmtError> {
+    check_word_declarations(forms, admit_boolean_sequences)?;
     let mut mode = DefinitionMode::default();
     for form in forms {
         let items = form
@@ -17754,6 +17783,11 @@ enum StringRewriteWitness {
         length: usize,
         equality: usize,
     },
+    BooleanSuffixes {
+        length: usize,
+        positive: usize,
+        negative: usize,
+    },
     RegexStart {
         equality: usize,
         lower: usize,
@@ -17805,6 +17839,23 @@ impl StringRewriteRefutation {
                     .and_then(|part| conflicting_sequence_updates(part))
                     .is_some_and(|(other, index)| base == other && index < size)
             }
+            StringRewriteWitness::BooleanSuffixes {
+                length,
+                positive,
+                negative,
+            } if has_sequence => {
+                let Some((subject, depth, true)) = conjuncts
+                    .get(positive)
+                    .and_then(|part| bool_singleton_suffix(part))
+                else {
+                    return false;
+                };
+                conjuncts.get(length).and_then(|part| sequence_length(part)) == Some((subject, 1))
+                    && conjuncts
+                        .get(negative)
+                        .and_then(|part| bool_singleton_suffix(part))
+                        == Some((subject, depth, false))
+            }
             StringRewriteWitness::RegexStart {
                 equality,
                 lower,
@@ -17837,7 +17888,7 @@ pub fn string_rewrite_refutation(commands: Vec<SExpr>) -> Option<StringRewriteRe
     let (forms, has_sequence) = string_rewrite_context(&commands)?;
     let conjuncts = guaranteed_top_level_conjuncts(forms);
     let witness = if has_sequence {
-        sequence_update_witness(&conjuncts)
+        sequence_update_witness(&conjuncts).or_else(|| bool_suffix_witness(&conjuncts))
     } else {
         conjuncts
             .iter()
@@ -17970,6 +18021,91 @@ fn regex_start_witness(conjuncts: &[&SExpr]) -> Option<StringRewriteWitness> {
         }
     }
     None
+}
+
+fn nested_bool_sequence_depth(mut sort: &SExpr) -> Option<u8> {
+    let mut depth = 0u8;
+    while let Some([head, inner]) = sort.list() {
+        if head.atom() != Some("Seq") {
+            return None;
+        }
+        depth = depth.checked_add(1)?;
+        sort = inner;
+    }
+    (depth > 0 && sort.atom() == Some("Bool")).then_some(depth)
+}
+
+fn bool_singleton_suffix(term: &SExpr) -> Option<(&str, u8, bool)> {
+    let [head, subject, singleton] = term.list()? else {
+        return None;
+    };
+    let mut suffix = singleton;
+    (head.atom() == Some("seq.suffixof")).then_some(())?;
+    let mut depth = 0u8;
+    while let Some([head, inner]) = suffix.list() {
+        if head.atom() != Some("seq.unit") {
+            return None;
+        }
+        depth = depth.checked_add(1)?;
+        suffix = inner;
+    }
+    if depth == 0 {
+        return None;
+    }
+    let value = match suffix.atom()? {
+        "true" => true,
+        "false" => false,
+        _ => return None,
+    };
+    Some((subject.atom()?, depth, value))
+}
+
+// A length-one suffix of a singleton must equal the whole singleton.
+// Without the length premise, the empty suffix would satisfy both claims.
+fn bool_suffix_witness(conjuncts: &[&SExpr]) -> Option<StringRewriteWitness> {
+    let mut lengths = HashMap::new();
+    for (index, conjunct) in conjuncts.iter().enumerate() {
+        if let Some((subject, 1)) = sequence_length(conjunct) {
+            lengths.entry(subject).or_insert(index);
+        }
+    }
+
+    let mut positives = HashMap::new();
+    let mut negatives = HashMap::new();
+    for (index, conjunct) in conjuncts.iter().enumerate() {
+        let Some((subject, depth, value)) = bool_singleton_suffix(conjunct) else {
+            continue;
+        };
+        let Some(&length) = lengths.get(subject) else {
+            continue;
+        };
+        let key = (subject, depth);
+        let (same, opposite) = if value {
+            (&mut positives, &negatives)
+        } else {
+            (&mut negatives, &positives)
+        };
+        if let Some(&other) = opposite.get(&key) {
+            let (positive, negative) = if value {
+                (index, other)
+            } else {
+                (other, index)
+            };
+            return Some(StringRewriteWitness::BooleanSuffixes {
+                length,
+                positive,
+                negative,
+            });
+        }
+        same.entry(key).or_insert(index);
+    }
+    None
+}
+
+fn source_bool_suffix_conflict(commands: &[SExpr]) -> bool {
+    string_rewrite_context(commands).is_some_and(|(forms, has_sequence)| {
+        has_sequence && bool_suffix_witness(&guaranteed_top_level_conjuncts(forms)).is_some()
+    })
 }
 
 fn source_sequence_update_conflict(commands: &[SExpr]) -> bool {
@@ -18112,6 +18248,7 @@ enum StringRewriteSort {
     Int,
     String,
     IntSequence,
+    BoolSequence(u8),
     Regex,
 }
 
@@ -18167,7 +18304,10 @@ fn string_rewrite_context(commands: &[SExpr]) -> Option<(&[SExpr], bool)> {
         let unquoted = name.trim_matches('|');
         if unquoted.starts_with("str.")
             || unquoted.starts_with("re.")
-            || matches!(unquoted, "seq.len" | "seq.unit" | "seq.update")
+            || matches!(
+                unquoted,
+                "seq.len" | "seq.unit" | "seq.update" | "seq.suffixof"
+            )
             || matches!(
                 unquoted,
                 "=" | "distinct"
@@ -18197,7 +18337,10 @@ fn string_rewrite_context(commands: &[SExpr]) -> Option<(&[SExpr], bool)> {
                     has_sequence = true;
                     StringRewriteSort::IntSequence
                 }
-                _ => return None,
+                _ => {
+                    has_sequence = true;
+                    StringRewriteSort::BoolSequence(nested_bool_sequence_depth(sort)?)
+                }
             },
         );
     }
@@ -18217,7 +18360,7 @@ fn string_rewrite_sort(
     expression: &SExpr,
     sorts: &HashMap<&str, StringRewriteSort>,
 ) -> Option<StringRewriteSort> {
-    use StringRewriteSort::{Bool, Int, IntSequence, Regex, String as Word};
+    use StringRewriteSort::{Bool, BoolSequence, Int, IntSequence, Regex, String as Word};
 
     if let Some(atom) = expression.atom() {
         return match atom {
@@ -18244,7 +18387,10 @@ fn string_rewrite_sort(
         ("str.to_re", [Word]) | ("re.*", [Regex]) | ("re.++", [Regex, Regex, Regex]) => Some(Regex),
         ("str.indexof_re", [Word, Regex, Int])
         | ("str.indexof", [Word, Word, Int])
-        | ("str.len" | "seq.len", [IntSequence]) => Some(Int),
+        | ("str.len" | "seq.len", [IntSequence | BoolSequence(_)]) => Some(Int),
+        ("seq.unit", [Bool]) => Some(BoolSequence(1)),
+        ("seq.unit", [BoolSequence(depth)]) => Some(BoolSequence(depth.checked_add(1)?)),
+        ("seq.suffixof", [BoolSequence(left), BoolSequence(right)]) if left == right => Some(Bool),
         ("seq.unit", [Int]) | ("seq.update", [IntSequence, Int, IntSequence]) => Some(IntSequence),
         ("str.replace", [Word, Word, Word])
         | ("str.replace_re_all", [Word, Regex, Word])
