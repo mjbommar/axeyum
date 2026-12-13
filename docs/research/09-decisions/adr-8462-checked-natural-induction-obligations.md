@@ -20,8 +20,8 @@ certificate. The ground checker verifies each refutation against the
 obligation reconstructed in its own arena.
 
 Search uses private copies so temporary generated terms cannot affect
-the next obligation. Timed production uses a speculative budget of at most 250 ms and
-at most one tenth of the evidence time remaining. Both subchecks share that budget, and production verifies
+the next obligation. Timed production uses a speculative budget of at most one second and
+at most one third of the evidence time remaining. Both subchecks share that budget, and production verifies
 each proof against its unchanged obligation arena. Ground cases outside the arithmetic checker fall
 through to the existing evidence and decision routes.
 

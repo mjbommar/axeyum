@@ -2619,8 +2619,8 @@ fn produce_nat_induction(
     // Preserve time for the general decision routes if the proof probe declines.
     let deadline = deadline.and_then(|end| {
         let now = Instant::now();
-        let fraction = end.saturating_duration_since(now) / 10;
-        now.checked_add(fraction.min(Duration::from_millis(250)))
+        let fraction = end.saturating_duration_since(now) / 3;
+        now.checked_add(fraction.min(Duration::from_secs(1)))
     });
     let mut proofs = Vec::new();
     let result = crate::nat_induction::prove_in_scratch(
