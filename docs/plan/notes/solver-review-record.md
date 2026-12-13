@@ -92,8 +92,13 @@ timeout and 2.24 seconds for the December solution. This localizes the
 measured difference to search timing on this input. A clean before/after comparison of the phase-snapshot fix `60e23fa39`
 and its immediate parent returned watchdog-triggered unknown twice before
 the fix and SAT twice after it. The fixed runs spent 2.23 and 2.29 seconds
-in SAT search. This isolates the change for this input. The historical
-sweep continues.
+in SAT search. This isolates the change for this input. The completed 200-file QF_BV sweep recovered one decision, moving from
+186 to 187 decisions. The strict caller-wall PAR-2 fell from 4.0311 to
+3.5843 seconds. All 186 joint decisions agreed, and the median wall ratio
+on those decisions was 0.9731. There were 14 and 13 overruns respectively,
+with no late decisions. The [paired output](../../../bench-results/solver-review-c/joint/small-array-source-replay/historical-qfbv-september-december.jsonl.gz)
+and [verifier output](../../../bench-results/solver-review-c/joint/small-array-source-replay/historical-qfbv-summary.txt)
+record the complete result. QF_SLIA is running and QF_LIA is queued.
 
 The [catalog census](../../../bench-results/solver-review-c/joint/small-array-source-replay/smtlib-catalog-census.json)
 records the published table of 25 logic definitions and the separate
