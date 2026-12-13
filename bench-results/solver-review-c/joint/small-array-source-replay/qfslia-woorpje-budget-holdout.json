@@ -1,0 +1,185 @@
+{
+  "family": "20230329-woorpje-lu",
+  "family_files": 200,
+  "eligible": 200,
+  "selection": "first 24 distinct source hashes in ascending order after excluding the existing 600-input manifest",
+  "baseline_revision": "78818f436",
+  "candidate_patch_sha256": "b63c8de58204c29d391ad439e4597bc6a29956af1a7a8a223d91c6c829a7db84",
+  "acceptance": {
+    "opposing_verdicts": 0,
+    "lost_in_budget_decisions": 0,
+    "require_source_check_for_changed_decisions": true,
+    "require_strict_par2_improvement": true
+  },
+  "limitations": "Excluded from the three pinned lists by exact bytes and family name; earlier exposure elsewhere is unverified.",
+  "inputs": [
+    {
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-woorpje-lu/track05/05_track_184.smt2",
+      "sha256": "00b2a553d13d2c0362f121fa47c87db0cf3db7892062353041e12dba37e7285e",
+      "bytes": 1420,
+      "source_status": "unknown",
+      "index": 0
+    },
+    {
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-woorpje-lu/track05/05_track_154.smt2",
+      "sha256": "00d48483193c4514692c20471c0d77d2dfc8a328b92dde1922dd5385be56ecc6",
+      "bytes": 1145,
+      "source_status": "unknown",
+      "index": 1
+    },
+    {
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-woorpje-lu/track05/05_track_164.smt2",
+      "sha256": "0107cb9add657c12bd935ba319b84c453af4c8fcb5bb97870cd9c1776f22ae73",
+      "bytes": 1269,
+      "source_status": "unknown",
+      "index": 2
+    },
+    {
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-woorpje-lu/track05/05_track_117.smt2",
+      "sha256": "0175b8df58804cc6dae25374eaabe0d3666aa6f6241b77a7a955e7a300916969",
+      "bytes": 1557,
+      "source_status": "unknown",
+      "index": 3
+    },
+    {
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-woorpje-lu/track05/05_track_132.smt2",
+      "sha256": "03a76bdddc596fec2595fbd05ef93d0d40ffdca77797cb5e6994e8d116a1209d",
+      "bytes": 1241,
+      "source_status": "unknown",
+      "index": 4
+    },
+    {
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-woorpje-lu/track05/05_track_39.smt2",
+      "sha256": "062640aa35420f69353ed07e26c3097a89204879bac59a34783d01b056371e1a",
+      "bytes": 1214,
+      "source_status": "unknown",
+      "index": 5
+    },
+    {
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-woorpje-lu/track05/05_track_115.smt2",
+      "sha256": "0716f39ada991931ac0b96e0ca55e4b33f5ef57df9909c03486727743eb34320",
+      "bytes": 1213,
+      "source_status": "unknown",
+      "index": 6
+    },
+    {
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-woorpje-lu/track05/05_track_170.smt2",
+      "sha256": "074aadb04c6efd1125b0dd8a5fed43cb6ba750d8156fcc841816f8b3a6c96b04",
+      "bytes": 1203,
+      "source_status": "unknown",
+      "index": 7
+    },
+    {
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-woorpje-lu/track05/05_track_93.smt2",
+      "sha256": "0796461a7623e01ecd889758144ac4ea9ec0cb926b213ba04a083a64e186606c",
+      "bytes": 1224,
+      "source_status": "unknown",
+      "index": 8
+    },
+    {
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-woorpje-lu/track05/05_track_23.smt2",
+      "sha256": "08338fdefd89d8633a5cdb3bdc2a38324a7aeaeb647715b86ca86d201bd82719",
+      "bytes": 1244,
+      "source_status": "unknown",
+      "index": 9
+    },
+    {
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-woorpje-lu/track05/05_track_85.smt2",
+      "sha256": "08d5f9c07a58b71cb3f3093fe1529bc575cf6da657b8e398583a6d785f88cf57",
+      "bytes": 1275,
+      "source_status": "unknown",
+      "index": 10
+    },
+    {
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-woorpje-lu/track05/05_track_128.smt2",
+      "sha256": "0a2833b133521dabc3f98aa00b4bfa2b5647c46e94874bad2ca1164d4fcced30",
+      "bytes": 1188,
+      "source_status": "unknown",
+      "index": 11
+    },
+    {
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-woorpje-lu/track05/05_track_123.smt2",
+      "sha256": "0ac4ee25304d1037f5507cf26f5c3bd0aaa8088ba32b55ad7c5bf09601e15612",
+      "bytes": 1226,
+      "source_status": "unknown",
+      "index": 12
+    },
+    {
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-woorpje-lu/track05/05_track_14.smt2",
+      "sha256": "0b2160c5aa7c171ac49fa0a741ac8160806b5603a92a4c92a9407bd25d6a283a",
+      "bytes": 1300,
+      "source_status": "unknown",
+      "index": 13
+    },
+    {
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-woorpje-lu/track05/05_track_59.smt2",
+      "sha256": "0b9a6fba50ac60858a9e12e527d8ea9cad3962c564a31b438607092cddde948c",
+      "bytes": 1225,
+      "source_status": "unknown",
+      "index": 14
+    },
+    {
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-woorpje-lu/track05/05_track_166.smt2",
+      "sha256": "0c58fe3b57336d6ab09ac9a2f8dd6a0abc815ad35a6d96110ba563dd51d4d1cf",
+      "bytes": 1155,
+      "source_status": "unknown",
+      "index": 15
+    },
+    {
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-woorpje-lu/track05/05_track_83.smt2",
+      "sha256": "0d8c6fe767bd0c6e2b696680ae2045d2693b626fbe4186a7f1cbbcfbc587cbbe",
+      "bytes": 1390,
+      "source_status": "unknown",
+      "index": 16
+    },
+    {
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-woorpje-lu/track05/05_track_124.smt2",
+      "sha256": "0ee62b32e99948153c7f76f17093a4cedf23a779e8a141c464af442fdfb920fc",
+      "bytes": 1237,
+      "source_status": "unknown",
+      "index": 17
+    },
+    {
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-woorpje-lu/track05/05_track_129.smt2",
+      "sha256": "109db4a420bcb962faa371d3197fabb3b70388d73e58f99e1cd4b3d844cecbbc",
+      "bytes": 1103,
+      "source_status": "unknown",
+      "index": 18
+    },
+    {
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-woorpje-lu/track05/05_track_96.smt2",
+      "sha256": "129a1498e9b67f2414ffaaa716a304470a9b842ca264e6b0f863eeca22572752",
+      "bytes": 1117,
+      "source_status": "unknown",
+      "index": 19
+    },
+    {
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-woorpje-lu/track05/05_track_1.smt2",
+      "sha256": "12f3fbee442b34ff7d5be76adae1aefec46767225637f5c2ca47802136733ee9",
+      "bytes": 1166,
+      "source_status": "unknown",
+      "index": 20
+    },
+    {
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-woorpje-lu/track05/05_track_151.smt2",
+      "sha256": "14f5640946fad9271e176d56bd0af22e341d2405678fb26ccfacdf1c7308a44e",
+      "bytes": 1286,
+      "source_status": "unknown",
+      "index": 21
+    },
+    {
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-woorpje-lu/track05/05_track_168.smt2",
+      "sha256": "18688bbe12d604dd63f6586d6377b1b80807c4e9de1f4b96a800328f393fc867",
+      "bytes": 1312,
+      "source_status": "unknown",
+      "index": 22
+    },
+    {
+      "source": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_SLIA/20230329-woorpje-lu/track05/05_track_165.smt2",
+      "sha256": "193549e18bf88149f9488f06d71a0f25bb7978a0580d6510dd86cec7f0b49f84",
+      "bytes": 1228,
+      "source_status": "unknown",
+      "index": 23
+    }
+  ]
+}
