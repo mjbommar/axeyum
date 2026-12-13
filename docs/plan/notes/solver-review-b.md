@@ -1327,3 +1327,18 @@ verified retained and fresh source evidence and rejected changed queries
 for all 109 cases. The 108 prior subjects kept their evidence kinds,
 Alethe availability, replay outcomes and trust fields. The full-feature
 evidence suite passed all 83 tests.
+
+## Sequence prefixes through singleton elements
+
+The original `proj-issue559-unit-inj` fixture uses a sequence of
+strings and an outer sequence whose elements are themselves sequences.
+An asserted prefix between two explicit singletons equates their
+elements. Once the elements are equal, a prefix between them holds
+in either direction. In the original input the positive prefix appears
+as a Boolean inside a singleton suffix assertion. The checker requires
+that the suffix of the singleton proposition be the singleton true
+and that the contradictory prefix use those same two elements.
+
+The typed source fallback handles this refutation without encoding
+the strings or nested sequences. It validates the declared element
+sorts and checks each premise in the active conjunction.

@@ -3294,3 +3294,68 @@ fn singleton_sequence_read_checks_the_typed_word_and_index() {
         axeyum_solver::CheckResult::Sat(_)
     ));
 }
+
+#[test]
+fn singleton_prefix_requires_both_source_occurrences() {
+    let source = include_str!(
+        "../../../corpus/regression/cvc5/seq/cvc5__cli__regress0__seq__proj-issue559-unit-inj.smt2"
+    );
+    let report = axeyum_solver::produce_evidence_smtlib_with_script(source, &config()).unwrap();
+    assert!(!report.arena_view_faithful);
+    assert_eq!(report.check_outcome().unwrap(), EvidenceCheck::Verified);
+    assert_eq!(
+        report.report.evidence.check_smtlib_outcome(source).unwrap(),
+        EvidenceCheck::Verified
+    );
+    assert!(matches!(
+        axeyum_solver::solve_smtlib_incremental(source, &config())
+            .unwrap()
+            .as_slice(),
+        [axeyum_solver::CheckResult::Unsat]
+    ));
+    assert!(
+        axeyum_solver::solve_smtlib_get_proof(source, &config())
+            .unwrap()
+            .is_none()
+    );
+
+    let direct = "(declare-const x String)
+        (declare-const word (Seq String))
+        (assert (not (seq.prefixof word (seq.unit x))))
+        (assert (seq.prefixof (seq.unit word) (seq.unit (seq.unit x))))
+        (check-sat)";
+    let direct_report =
+        axeyum_solver::produce_evidence_smtlib_with_script(direct, &config()).unwrap();
+    assert_eq!(
+        direct_report.check_outcome().unwrap(),
+        EvidenceCheck::Verified
+    );
+
+    for changed in [
+        source.replace("(seq.unit true)", "(seq.unit false)"),
+        source.replace("false true))", "true false))"),
+        source.replace("(seq.unit (seq.unit x))", "(seq.unit (seq.unit \"y\"))"),
+        source.replace("(Seq String)", "(Seq Int)"),
+        source.replace("(check-sat)", "(check-sat) (check-sat)"),
+    ] {
+        assert_ne!(source, changed);
+        assert!(
+            axeyum_smtlib::string_rewrite_refutation(axeyum_smtlib::read_all(&changed).unwrap())
+                .is_none(),
+            "{changed}"
+        );
+    }
+
+    let outside = "(declare-const x (Seq Bool))
+        (assert (= x (seq.unit true)))
+        (assert (not (seq.prefixof (seq.unit false) x)))
+        (assert (seq.suffixof (seq.unit false)
+            (seq.unit (seq.prefixof x (seq.unit false)))))
+        (check-sat)";
+    assert!(matches!(
+        axeyum_solver::solve_smtlib(outside, &config())
+            .unwrap()
+            .result,
+        axeyum_solver::CheckResult::Sat(_)
+    ));
+}

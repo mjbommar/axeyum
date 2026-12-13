@@ -1195,3 +1195,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [8475](adr-8475-check-nested-boolean-suffix-conflicts.md) | Check nested Boolean suffix conflicts | accepted |
 | [8476](adr-8476-check-self-updates-by-sequence-read-congruence.md) | Check self-updates by sequence read congruence | accepted |
 | [8477](adr-8477-check-singleton-sequence-reads-at-source.md) | Check singleton sequence reads at source | accepted |
+| [8478](adr-8478-check-sequence-prefixes-through-singleton-injectivity.md) | Check sequence prefixes through singleton injectivity | accepted |

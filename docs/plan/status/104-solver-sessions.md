@@ -32,6 +32,8 @@ The original singleton-read fixture now decides from typed source premises with 
 
 The pinned singleton-read sweep changed only the original fixture, leaving 16 errors and 17 unknowns. The 83-test full-feature evidence suite passed.
 
+The singleton-prefix source rule handles the original nested sequence of strings, including its Boolean suffix premise and negated prefix.
+
 <!-- plan-section: landed-changes -->
 | 2026-12-13 | Sequence self-update congruence | Recheck both read operands over the original opaque sort. |
 | 2026-12-13 | Nested Boolean suffixes | Check source nesting and the active length-one premise. |

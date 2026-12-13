@@ -17818,6 +17818,10 @@ enum StringRewriteWitness {
         equality: usize,
         distinct: usize,
     },
+    SingletonPrefix {
+        positive: usize,
+        negative: usize,
+    },
     UpdateReadCongruence {
         equality: usize,
         distinct: usize,
@@ -17894,6 +17898,14 @@ impl StringRewriteRefutation {
                 .get(equality)
                 .zip(conjuncts.get(distinct))
                 .is_some_and(|(equality, distinct)| singleton_read_conflict(equality, distinct)),
+            StringRewriteWitness::SingletonPrefix { positive, negative } if has_sequence => {
+                conjuncts
+                    .get(positive)
+                    .zip(conjuncts.get(negative))
+                    .is_some_and(|(positive, negative)| {
+                        singleton_prefix_conflict(positive, negative)
+                    })
+            }
             StringRewriteWitness::UpdateReadCongruence { equality, distinct } if has_sequence => {
                 conjuncts
                     .get(equality)
@@ -17941,6 +17953,7 @@ pub fn string_rewrite_refutation(commands: Vec<SExpr>) -> Option<StringRewriteRe
             .or_else(|| bool_suffix_witness(&conjuncts))
             .or_else(|| update_read_congruence_witness(&conjuncts))
             .or_else(|| singleton_read_witness(&conjuncts))
+            .or_else(|| singleton_prefix_witness(&conjuncts))
     } else {
         conjuncts
             .iter()
@@ -18228,9 +18241,7 @@ fn singleton_binding(term: &SExpr) -> Option<(&SExpr, &SExpr)> {
     };
     (equality.atom() == Some("=")).then_some(())?;
     for (candidate, word) in [(left, right), (right, left)] {
-        if let Some([unit, element]) = candidate.list()
-            && unit.atom() == Some("seq.unit")
-        {
+        if let Some(element) = sequence_unit_element(candidate) {
             return Some((word, element));
         }
     }
@@ -18301,6 +18312,77 @@ fn singleton_read_witness(conjuncts: &[&SExpr]) -> Option<StringRewriteWitness> 
     None
 }
 
+fn sequence_unit_element(term: &SExpr) -> Option<&SExpr> {
+    let [head, element] = term.list()? else {
+        return None;
+    };
+    (head.atom() == Some("seq.unit")).then_some(element)
+}
+
+fn sequence_prefix_operands(term: &SExpr) -> Option<(&SExpr, &SExpr)> {
+    let [head, prefix, word] = term.list()? else {
+        return None;
+    };
+    (head.atom() == Some("seq.prefixof")).then_some((prefix, word))
+}
+
+fn negative_sequence_prefix(term: &SExpr) -> Option<(&SExpr, &SExpr)> {
+    match term.list()? {
+        [head, prefix] if head.atom() == Some("not") => sequence_prefix_operands(prefix),
+        [head, prefix, no, yes]
+            if head.atom() == Some("ite")
+                && no.atom() == Some("false")
+                && yes.atom() == Some("true") =>
+        {
+            sequence_prefix_operands(prefix)
+        }
+        _ => None,
+    }
+}
+
+fn singleton_prefix_equality(term: &SExpr) -> Option<(&SExpr, &SExpr)> {
+    // A true singleton suffix of a singleton Boolean word makes that Boolean
+    // element true. A prefix between singleton words then equates its elements.
+    let term = match term.list()? {
+        [head, flag, proposition]
+            if head.atom() == Some("seq.suffixof")
+                && sequence_unit_element(flag)?.atom() == Some("true") =>
+        {
+            sequence_unit_element(proposition)?
+        }
+        _ => term,
+    };
+    let (prefix, word) = sequence_prefix_operands(term)?;
+    Some((sequence_unit_element(prefix)?, sequence_unit_element(word)?))
+}
+
+fn singleton_prefix_conflict(positive: &SExpr, negative: &SExpr) -> bool {
+    singleton_prefix_equality(positive)
+        .zip(negative_sequence_prefix(negative))
+        .is_some_and(|(equal, (prefix, word))| equal == (prefix, word) || equal == (word, prefix))
+}
+
+fn singleton_prefix_witness(conjuncts: &[&SExpr]) -> Option<StringRewriteWitness> {
+    let positive: Vec<_> = conjuncts
+        .iter()
+        .enumerate()
+        .filter_map(|(index, term)| Some((index, singleton_prefix_equality(term)?)))
+        .collect();
+    let mut checks_left = 16_384usize;
+    for (negative, term) in conjuncts.iter().enumerate() {
+        let Some((prefix, word)) = negative_sequence_prefix(term) else {
+            continue;
+        };
+        for &(positive, equal) in &positive {
+            checks_left = checks_left.checked_sub(1)?;
+            if equal == (prefix, word) || equal == (word, prefix) {
+                return Some(StringRewriteWitness::SingletonPrefix { positive, negative });
+            }
+        }
+    }
+    None
+}
+
 fn source_sequence_identity_conflict(commands: &[SExpr]) -> bool {
     string_rewrite_context(commands).is_some_and(|(forms, has_sequence)| {
         if !has_sequence {
@@ -18310,6 +18392,7 @@ fn source_sequence_identity_conflict(commands: &[SExpr]) -> bool {
         bool_suffix_witness(&conjuncts).is_some()
             || update_read_congruence_witness(&conjuncts).is_some()
             || singleton_read_witness(&conjuncts).is_some()
+            || singleton_prefix_witness(&conjuncts).is_some()
     })
 }
 
@@ -18453,6 +18536,7 @@ enum StringRewriteSort {
     Int,
     String,
     IntSequence(u8),
+    StringSequence(u8),
     BoolSequence(u8),
     Opaque(usize),
     OpaqueSequence(usize),
@@ -18463,7 +18547,10 @@ impl StringRewriteSort {
     fn is_sequence(self) -> bool {
         matches!(
             self,
-            Self::IntSequence(_) | Self::BoolSequence(_) | Self::OpaqueSequence(_)
+            Self::IntSequence(_)
+                | Self::StringSequence(_)
+                | Self::BoolSequence(_)
+                | Self::OpaqueSequence(_)
         )
     }
 }
@@ -18479,6 +18566,7 @@ fn source_rewrite_reserved_name(name: &str) -> bool {
                 | "and"
                 | "or"
                 | "not"
+                | "ite"
                 | "true"
                 | "false"
                 | "<"
@@ -18495,6 +18583,7 @@ fn source_rewrite_declared_sort(
 ) -> Option<StringRewriteSort> {
     use StringRewriteSort::{
         Bool, BoolSequence, Int, IntSequence, Opaque, OpaqueSequence, String as Word,
+        StringSequence,
     };
     match (sort.atom(), sort.list()) {
         (Some("Bool"), _) => Some(Bool),
@@ -18504,9 +18593,12 @@ fn source_rewrite_declared_sort(
         (_, Some([head, element])) if head.atom() == Some("Seq") => {
             match element.atom().map(|name| name.trim_matches('|')) {
                 Some("Int") => Some(IntSequence(1)),
+                Some("String") => Some(StringSequence(1)),
                 Some("Bool") | None => {
                     if let Some(depth) = nested_sequence_depth(sort, "Int") {
                         Some(IntSequence(depth))
+                    } else if let Some(depth) = nested_sequence_depth(sort, "String") {
+                        Some(StringSequence(depth))
                     } else {
                         Some(BoolSequence(nested_bool_sequence_depth(sort)?))
                     }
@@ -18627,6 +18719,7 @@ fn string_rewrite_sort(
 ) -> Option<StringRewriteSort> {
     use StringRewriteSort::{
         Bool, BoolSequence, Int, IntSequence, Opaque, OpaqueSequence, Regex, String as Word,
+        StringSequence,
     };
 
     if let Some(atom) = expression.atom() {
@@ -18647,10 +18740,10 @@ fn string_rewrite_sort(
         ("and" | "or", [Bool, Bool, ..]) if args.iter().all(|&sort| sort == Bool) => Some(Bool),
         ("=" | "distinct", [first, _, ..]) if args.iter().all(|sort| sort == first) => Some(Bool),
         ("str.++", [Word, Word, ..]) if args.iter().all(|&sort| sort == Word) => Some(Word),
-        ("not", [Bool]) | ("str.prefixof" | "str.suffixof" | "str.contains", [Word, Word]) => {
-            Some(Bool)
-        }
-        ("<" | "<=" | ">" | ">=", [Int, Int]) => Some(Bool),
+        ("not", [Bool])
+        | ("ite", [Bool, Bool, Bool])
+        | ("str.prefixof" | "str.suffixof" | "str.contains", [Word, Word])
+        | ("<" | "<=" | ">" | ">=", [Int, Int]) => Some(Bool),
         ("str.to_re", [Word]) | ("re.*", [Regex]) | ("re.++", [Regex, Regex, Regex]) => Some(Regex),
         ("-", [Int] | [Int, Int])
         | ("str.indexof_re", [Word, Regex, Int])
@@ -18664,7 +18757,11 @@ fn string_rewrite_sort(
         }
         ("seq.unit", [Bool]) => Some(BoolSequence(1)),
         ("seq.unit", [BoolSequence(depth)]) => Some(BoolSequence(depth.checked_add(1)?)),
-        ("seq.suffixof", [BoolSequence(left), BoolSequence(right)]) if left == right => Some(Bool),
+        ("seq.prefixof" | "seq.suffixof", [left, right]) if left == right && left.is_sequence() => {
+            Some(Bool)
+        }
+        ("seq.unit", [Word]) => Some(StringSequence(1)),
+        ("seq.unit", [StringSequence(depth)]) => Some(StringSequence(depth.checked_add(1)?)),
         ("seq.unit", [Int]) => Some(IntSequence(1)),
         ("seq.unit", [IntSequence(depth)]) => Some(IntSequence(depth.checked_add(1)?)),
         ("seq.nth", [IntSequence(depth), Int]) => Some(IntSequence(depth.checked_sub(1)?)),

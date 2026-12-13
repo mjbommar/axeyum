@@ -14,6 +14,8 @@ The 221-input admission replay run preserves all 884 paired verdict and model re
 
 Online integer CDCL(T) now charges atom collection, Boolean encoding and theory initialization to the same deadline as search. A zero-budget control times out during collection and the untimed control returns a replayed model.
 
+The exact online LIA sweep preserves all 884 trial verdicts and replay fields. Across the full diagnostic set, deadline overruns rise from 13 to 16 trials. All 102 targeted tests and full-feature library Clippy pass.
+
 <!-- plan-section: landed-changes -->
 | 2026-12-12 | Nested array scaling | Measure insertion and typed admission through depth 16,384 and verify the shared solver feature scan. |
 | 2026-12-12 | Nested array sort admission | Cache component validity and reject malformed nested IDs through declarations and UF signatures. |

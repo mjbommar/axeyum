@@ -659,3 +659,13 @@ On `arith_prp-13-24`, overshoot dropped from 33.89–44.55 ms to
 from 12 to 13. The extra trial was an untraced
 `unguarded_recurrence_nonneg` run at 3.001 s. The four-worker timing
 isolates neither host contention nor whole-corpus causal speedup.
+
+The [online LIA repeat](../../../bench-results/solver-review-c/joint/small-array-source-replay/online-lia-paired-delta.json.gz)
+at `1e66194a1` includes atom discovery and Boolean encoding in the
+online search budget. All 102 targeted tests and full-feature solver
+library Clippy passed. The [221-input sweep](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-online-lia-pairs.jsonl.gz)
+preserves all 884 verdict and replay observations at `1ca7c3be1`.
+The arithmetic fixture overshoots by 6.76–12.00 ms across its four
+trials. Across all inputs, 16 trials exceed the deadline versus 13
+before. Diagnostic PAR-2 changes from 0.932 to 0.938 s. This measurement
+does not establish an overall speed improvement.

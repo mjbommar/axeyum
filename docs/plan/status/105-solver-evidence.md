@@ -32,6 +32,8 @@ The singleton-read audit verifies 109 UNSAT refutations with 19 Alethe exports, 
 
 The paired sweep comparator validates matched sources and schedules and records by-family verdict, replay, deadline and PAR-2 metrics. Corrupted digest, budget and population controls fail.
 
+The singleton-prefix witness cites two typed source conjuncts and checks equality of the singleton elements before refuting their negated prefix.
+
 <!-- plan-section: landed-changes -->
 | 2026-12-13 | Source-only proof availability | Preserve verified source evidence and report absence through the Alethe API. |
 | 2026-12-13 | Nested suffix source evidence | Check the source premises and reject incompatible or missing lengths. |
