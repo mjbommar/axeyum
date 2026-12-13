@@ -150,6 +150,47 @@ fn original_sequence_replacement_comparison_replays_on_decoded_elements() {
 }
 
 #[test]
+fn original_sequence_replace_all_replays_on_decoded_elements() {
+    use axeyum_ir::Value;
+    use axeyum_solver::{check_model, solve_smtlib_with_model};
+
+    let source = include_str!(
+        "../../../corpus/regression/cvc5/seq/cvc5__cli__regress0__seq__proj-issue747-cmi-len-split.smt2"
+    );
+    let solved = solve_smtlib_with_model(source, &config()).unwrap();
+    assert!(matches!(solved.outcome.result, CheckResult::Sat(_)));
+    let model = solved.model.as_ref().expect("packed sequence model");
+    assert!(check_model(&solved.script.arena, &solved.assertions, model).unwrap());
+    let decode = |name| {
+        let symbol = solved.script.arena.find_symbol(name).unwrap();
+        let Value::Bv { width: 12, value } = model.get(symbol).unwrap() else {
+            panic!("expected a packed Seq Bool");
+        };
+        (0..(value & 15))
+            .map(|index| value & (1 << (index + 4)) != 0)
+            .collect::<Vec<_>>()
+    };
+    let pattern = decode("x");
+    let input = decode("x1");
+    let replacement = [input.as_slice(), input.as_slice()]
+        .concat()
+        .ends_with(&input);
+    let mut replaced = Vec::new();
+    let mut cursor = 0;
+    while cursor < input.len() {
+        if !pattern.is_empty() && input[cursor..].starts_with(&pattern) {
+            replaced.push(replacement);
+            cursor += pattern.len();
+        } else {
+            replaced.push(input[cursor]);
+            cursor += 1;
+        }
+    }
+    assert!(pattern.ends_with(&replaced));
+    assert_ne!(pattern, [input.as_slice(), pattern.as_slice()].concat());
+}
+
+#[test]
 fn packed_concat_length_preserves_the_unbounded_verdict_gate() {
     let query = "(declare-const s (Seq Int))
                  (assert (= (seq.len (seq.++ s s)) 14))

@@ -3405,15 +3405,60 @@ fn seq_replace_grow_over_cap_declines() {
 }
 
 #[test]
-fn seq_replace_all_symbolic_declines() {
-    // `seq.replace_all` is wired for the GROUND case only; a symbolic operand
-    // declines cleanly (Unsupported), never a wrong/truncated sequence.
-    let err = parse_script(
-        "(declare-fun s () (Seq Int))\n\
-         (assert (= (seq.replace_all s (seq.unit 1) (seq.unit 2)) s))\n(check-sat)\n",
+fn seq_replace_all_symbolic_growth_declines() {
+    let error = parse_script(
+        "(declare-const s (Seq Int))
+         (assert (= (seq.replace_all s (seq.unit 1) (seq.++ (seq.unit 2) (seq.unit 3))) s))
+         (check-sat)",
     )
-    .expect_err("symbolic seq.replace_all declines");
-    assert!(matches!(err, SmtError::Unsupported(_)), "got {err:?}");
+    .expect_err("a growing symbolic replacement still exceeds the packed cap");
+    assert!(matches!(error, SmtError::Unsupported(_)));
+}
+
+#[test]
+fn seq_replace_all_symbolic_singleton_replays_nonoverlapping_matches() {
+    let parsed = parse_script(
+        "(declare-const s (Seq Int))
+         (declare-const pattern (Seq Int))
+         (declare-const expected (Seq Int))
+         (assert (= (seq.replace_all s pattern (seq.unit 9)) expected))
+         (check-sat)",
+    )
+    .unwrap();
+    let symbols = ["s", "pattern", "expected"].map(|name| parsed.arena.find_symbol(name).unwrap());
+    for (input, pattern, expected) in [
+        (&[1, 1, 1][..], &[1, 1][..], &[9, 1][..]),
+        (&[1, 1, 1, 1][..], &[1, 1][..], &[9, 9][..]),
+        (&[1, 2][..], &[][..], &[1, 2][..]),
+        (&[1, 2][..], &[2, 2][..], &[1, 2][..]),
+        (&[][..], &[1][..], &[][..]),
+    ] {
+        let mut assignment = Assignment::new();
+        for (symbol, elements) in symbols.into_iter().zip([input, pattern, expected]) {
+            assignment.set(
+                symbol,
+                Value::Bv {
+                    width: SEQ_INT_TOTAL,
+                    value: pack_seq_int(elements),
+                },
+            );
+        }
+        let accepts = |assignment: &Assignment| {
+            parsed
+                .assertions
+                .iter()
+                .all(|&root| eval(&parsed.arena, root, assignment).unwrap() == Value::Bool(true))
+        };
+        assert!(accepts(&assignment));
+        assignment.set(
+            symbols[2],
+            Value::Bv {
+                width: SEQ_INT_TOTAL,
+                value: pack_seq_int(&[7]),
+            },
+        );
+        assert!(!accepts(&assignment));
+    }
 }
 
 #[test]

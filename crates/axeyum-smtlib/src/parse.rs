@@ -8623,6 +8623,8 @@ enum Frame<'a> {
     ApplySeqConcatLength { count: usize },
     /// Check a two-part suffix without packing the joined part.
     ApplySeqConcatSuffix,
+    /// Check whether the terminal operand itself is a prefix or suffix.
+    ApplySeqConcatBoundary { prefix: bool },
     /// Compare a two-part concatenation with a sequence.
     ApplySeqConcatEquality {
         concat_on_left: bool,
@@ -8814,6 +8816,29 @@ fn parse_term<'a>(
             Frame::ApplySeqConcatSuffix => {
                 let operands = results.split_off(results.len() - 3);
                 results.push(seq_concat_suffix(arena, seq, lenabs, &operands)?);
+            }
+            Frame::ApplySeqConcatBoundary { prefix } => {
+                let operands = results.split_off(results.len() - 3);
+                let [part, left, right] = [operands[0], operands[1], operands[2]];
+                let boundary = if prefix { left } else { right };
+                let result = if part == boundary {
+                    let ew = seq_ew(arena, seq, part)?;
+                    if seq_ew(arena, seq, left)? != ew || seq_ew(arena, seq, right)? != ew {
+                        return Err(SmtError::Unsupported(
+                            "sequence concatenation requires matching element widths".to_owned(),
+                        ));
+                    }
+                    arena.bool_const(true)
+                } else {
+                    let whole = seq_concat_pair(arena, seq, left, right)?;
+                    if prefix {
+                        seq_prefixof(arena, seq, part, whole)?
+                    } else {
+                        seq_suffixof(arena, seq, part, whole)?
+                    }
+                };
+                lenabs.mark_used();
+                results.push(result);
             }
             Frame::ApplySeqConcatEquality {
                 concat_on_left,
@@ -9290,6 +9315,21 @@ fn queue_list_eval<'a>(
     {
         frames.push(Frame::ApplySeqConcatSuffix);
         frames.extend([&items[2], right, left].into_iter().map(Frame::Eval));
+    } else if let Some(op @ ("seq.prefixof" | "seq.suffixof")) = head.atom()
+        && !no_packed_sequences
+        && let [_, part, joined] = items
+        && arena.find_function(op).is_none()
+        && let Some([concat, left, right]) = joined.list()
+        && let Some(name @ ("seq.++" | "seq.concat")) = concat.atom()
+        && !macros.contains_key(name)
+        && arena.find_function(name).is_none()
+        && let Some(part_name) = part.atom()
+        && (if op == "seq.prefixof" { left } else { right }).atom() == Some(part_name)
+    {
+        frames.push(Frame::ApplySeqConcatBoundary {
+            prefix: op == "seq.prefixof",
+        });
+        frames.extend([right, left, part].into_iter().map(Frame::Eval));
     } else if let Some(op @ ("=" | "distinct")) = head.atom()
         && !no_packed_sequences
         && let [_, a, b] = items
@@ -20483,6 +20523,66 @@ fn seq_pack_const(
         .map_err(SmtError::Ir)
 }
 
+/// Build the replacement of each input suffix from the already-built later
+/// suffixes. Each step consumes at least one element and emits at most one.
+fn seq_replace_all_singleton(
+    arena: &mut TermArena,
+    s: TermId,
+    a: TermId,
+    b: TermId,
+    ew: u32,
+    ms: u32,
+    ma: u32,
+) -> Result<TermId, SmtError> {
+    let slen = seq_len_field(arena, s, ms)?;
+    let alen = seq_len_field(arena, a, ma)?;
+    let blen = seq_len_field(arena, b, 1)?;
+    let element = seq_elem_m(arena, b, 0, 1, ew)?;
+    let lw = len_width(ms);
+    let total = seq_total(ew, ms);
+    let one = arena.bv_const(lw, 1)?;
+    let one_bit = arena.bv_const(1, 1)?;
+    let b_nonempty = arena.eq(blen, one_bit)?;
+    let shift = arena.bv_const(total - lw, u128::from(ew))?;
+    let empty = arena.bv_const(total, 0)?;
+    let mut tails = vec![empty; ms as usize + 1];
+    let prepend = |arena: &mut TermArena, head, tail| -> Result<TermId, SmtError> {
+        let len = seq_len_field(arena, tail, ms)?;
+        let len = arena.bv_add(len, one)?;
+        let content = arena.extract(total - 1, lw, tail)?;
+        let shifted = arena.bv_shl(content, shift)?;
+        let head = arena.zero_ext(total - lw - ew, head)?;
+        let content = arena.bv_or(shifted, head)?;
+        Ok(arena.concat(content, len)?)
+    };
+    for start in (0..ms).rev() {
+        let current = seq_elem_m(arena, s, start, ms, ew)?;
+        let mut tail = prepend(arena, current, tails[(start + 1) as usize])?;
+        let mut prefix_matches = arena.bool_const(true);
+        for length in 1..=ma.min(ms - start) {
+            let last = length - 1;
+            let actual = seq_elem_m(arena, s, start + last, ms, ew)?;
+            let expected = seq_elem_m(arena, a, last, ma, ew)?;
+            let same = arena.eq(actual, expected)?;
+            prefix_matches = arena.and(prefix_matches, same)?;
+            let alen_expected = arena.bv_const(len_width(ma), u128::from(length))?;
+            let length_matches = arena.eq(alen, alen_expected)?;
+            let end = arena.bv_const(lw, u128::from(start + length))?;
+            let fits = arena.bv_ule(end, slen)?;
+            let aligned = arena.and(length_matches, fits)?;
+            let matches = arena.and(prefix_matches, aligned)?;
+            let remainder = tails[(start + length) as usize];
+            let with_element = prepend(arena, element, remainder)?;
+            let replaced = arena.ite(b_nonempty, with_element, remainder)?;
+            tail = arena.ite(matches, replaced, tail)?;
+        }
+        let offset = arena.bv_const(lw, u128::from(start))?;
+        let active = arena.bv_ult(offset, slen)?;
+        tails[start as usize] = arena.ite(active, tail, empty)?;
+    }
+    Ok(tails[0])
+}
+
 /// `(seq.replace_all s a b)` — replace **all** non-overlapping, left-to-right
 /// occurrences of the sub-sequence `a` in `s` with `b` (SMT-LIB Sequences total
 /// function), the element-wise analogue of [`string_replace_all`]. Corner cases
@@ -20493,8 +20593,8 @@ fn seq_pack_const(
 /// This slice wires the **fully-ground** case exactly (all of `s`, `a`, `b` are
 /// packed constants) by folding the replacement and re-packing the literal; the
 /// result must still fit the max length `m` for the element width (an over-bound
-/// ground result declines). A symbolic operand is **declined** (`Unsupported` →
-/// `unknown`), never truncated.
+/// ground result declines). Symbolic operands use the nonexpanding scan when
+/// the replacement fits in one slot.
 #[allow(clippy::similar_names)]
 fn seq_replace_all(
     arena: &mut TermArena,
@@ -20517,9 +20617,12 @@ fn seq_replace_all(
         seq_const_elems(arena, a, ma, ew),
         seq_const_elems(arena, b, mb, ew),
     ) else {
+        if mb == 1 {
+            return seq_replace_all_singleton(arena, s, a, b, ew, ms, ma);
+        }
         return Err(SmtError::Unsupported(
-            "seq.replace_all over a non-constant operand is outside the wired sound subset \
-             (a symbolic moving-cursor splice is bounded only for a concrete len(a); ADR-0029)"
+            "symbolic seq.replace_all requires a replacement with capacity at most one \
+             (ADR-0029)"
                 .to_owned(),
         ));
     };
@@ -20764,7 +20867,7 @@ fn apply_seq_op(
         }
         // `(seq.replace_all s a b)` — replace ALL non-overlapping occurrences of
         // `a` with `b` (`a = ε` is the identity; not found → `s`). Wired for the
-        // ground case; symbolic operands decline cleanly (ADR-0029 slice 5).
+        // ground case or a nonexpanding symbolic scan (ADR-0029).
         "seq.replace_all" => {
             need(3)?;
             seq_replace_all(arena, seq, args[0], args[1], args[2])?
@@ -21747,7 +21850,7 @@ fn apply_op(
         }
         // `(str.replace_all s a b)` — replace ALL non-overlapping occurrences of
         // `a` with `b` (`a = ""` is the identity; not found → `s`). Wired for the
-        // ground case; symbolic operands decline cleanly (ADR-0029 slice 5).
+        // ground case or a nonexpanding symbolic scan (ADR-0029).
         "str.replace_all" => {
             need(3)?;
             string_replace_all(arena, args[0], args[1], args[2])?

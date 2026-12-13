@@ -214,3 +214,22 @@ Both occurrences of the source identifier are evaluated in order and
 must resolve to the same term for this path. The operand bounds and
 the unbounded verdict gate still apply. A consumer that needs the
 replacement sequence still uses the packed construction and its cap.
+
+### Nonexpanding symbolic sequence replacement
+
+A symbolic `seq.replace_all` can use a replacement packed in at most one
+slot. Build the output of each input suffix in reverse order. At a match
+starting at the current position, emit the replacement and reuse the
+output at the position after the match. Otherwise, emit the current
+element and reuse the next position. A zero-length pattern takes the
+copy path. Each step consumes at least one input element and emits at
+most one, so the original input layout suffices. The scan uses at most
+quadratic work in the input capacity and keeps one state per suffix.
+Wider symbolic replacements still decline. Ground folding retains its
+existing result-cap check.
+
+The parser also recognizes a prefix or suffix formed by the corresponding
+operand of a builtin binary sequence concatenation, without constructing
+the joined contents. Both references must resolve to the same term and
+all the element widths must match. Operand evaluation order, packing
+limits and the bounded verdict gate continue to apply.
