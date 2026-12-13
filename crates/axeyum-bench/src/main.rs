@@ -4139,6 +4139,10 @@ mod run {
                 );
                 if !matches!(confirmed, Ok(CheckResult::Unsat)) {
                     record.outcome = "unknown";
+                    record.unknown_kind = Some(match confirmed {
+                        Ok(CheckResult::Unknown(reason)) => reason.kind,
+                        _ => UnknownKind::Incomplete,
+                    });
                     record.detail = Some(
                         "bounded-string unsat not confirmed bound-independent (P2.7 A.2 \
                          gate); reported unknown"
@@ -4637,6 +4641,12 @@ mod run {
         {
             obj.insert("oracle".to_owned(), oracle);
         }
+        if primary_solve.solve.outcome == "unknown"
+            && let Some(kind) = primary_solve.solve.unknown_kind
+            && let JsonValue::Object(obj) = &mut record
+        {
+            obj.insert("unknown_kind".to_owned(), json!(kind.wire_name()));
+        }
         if let Some(detail) = &primary_solve.solve.detail
             && let JsonValue::Object(obj) = &mut record
         {
@@ -4728,19 +4738,20 @@ mod run {
             }
             Err(error @ (SmtError::ResourceLimit(_) | SmtError::DeadlineExceeded(_))) => {
                 let (kind, detail) = match error {
-                    SmtError::ResourceLimit(detail) => ("ResourceLimit", detail),
-                    error => ("Timeout", error.to_string()),
+                    SmtError::ResourceLimit(detail) => (UnknownKind::ResourceLimit, detail),
+                    error => (UnknownKind::Timeout, error.to_string()),
                 };
                 summary.unknown += 1;
                 *summary
                     .blocker_buckets
-                    .entry(format!("unknown:{kind}"))
+                    .entry(format!("unknown:{kind:?}"))
                     .or_default() += 1;
                 summary.par2_seconds += 2.0 * timeout.as_secs_f64();
                 Err(json!({
                     "file": name,
                     "outcome": "unknown",
-                    "detail": format!("{kind}: {detail}"),
+                    "unknown_kind": kind.wire_name(),
+                    "detail": format!("{kind:?}: {detail}"),
                 }))
             }
             Err(e) => {
@@ -4884,6 +4895,7 @@ mod run {
 
     struct SolveRecord {
         outcome: &'static str,
+        unknown_kind: Option<UnknownKind>,
         detail: Option<String>,
         stats: SolveStats,
         model_replay: Duration,
@@ -4985,7 +4997,7 @@ mod run {
                 }
                 Ok(CheckResult::Unsat) => {
                     merge_stats(&mut self.total_stats, &stats);
-                    Some(self.finish("unsat", None, false, plan, round, "unsat-subset"))
+                    Some(self.finish(("unsat", None), None, false, plan, round, "unsat-subset"))
                 }
                 Ok(CheckResult::Unknown(reason)) => {
                     if reason.kind == UnknownKind::EncodingBudget
@@ -4996,7 +5008,7 @@ mod run {
                     } else {
                         merge_stats(&mut self.total_stats, &stats);
                         Some(self.finish(
-                            "unknown",
+                            ("unknown", Some(reason.kind)),
                             Some(format!("{:?}: {}", reason.kind, reason.detail)),
                             false,
                             plan,
@@ -5008,7 +5020,7 @@ mod run {
                 Err(SolverError::Unsupported(detail)) => {
                     merge_stats(&mut self.total_stats, &stats);
                     Some(self.finish(
-                        "unsupported",
+                        ("unsupported", None),
                         Some(detail),
                         false,
                         plan,
@@ -5019,7 +5031,7 @@ mod run {
                 Err(error) => {
                     merge_stats(&mut self.total_stats, &stats);
                     Some(self.finish(
-                        "solver-error",
+                        ("solver-error", None),
                         Some(error.to_string()),
                         false,
                         plan,
@@ -5050,7 +5062,7 @@ mod run {
                     exact_targets: self.exact_targets,
                 },
             ) {
-                Ok(()) => Some(self.finish("sat", None, false, plan, round, "replayed")),
+                Ok(()) => Some(self.finish(("sat", None), None, false, plan, round, "replayed")),
                 Err(failure) => self.handle_replay_failure(failure, plan, round),
             }
         }
@@ -5064,7 +5076,7 @@ mod run {
             self.replay_failures += 1;
             if failure.already_targeted {
                 return Some(self.finish(
-                    "model-replay-error",
+                    ("model-replay-error", None),
                     Some(format!(
                         "replay-refine failed on already-targeted assertion: {}",
                         failure.first.detail
@@ -5077,7 +5089,7 @@ mod run {
             }
             if round == self.max_rounds {
                 return Some(self.finish(
-                    "unknown",
+                    ("unknown", Some(UnknownKind::Incomplete)),
                     Some(format!(
                         "Incomplete: replay-refine stopped after {round} rounds; {}",
                         failure.first.detail
@@ -5112,7 +5124,7 @@ mod run {
 
         fn finish(
             &self,
-            outcome: &'static str,
+            result: (&'static str, Option<UnknownKind>),
             detail: Option<String>,
             model_replay_failure: bool,
             plan: QueryPlan,
@@ -5120,7 +5132,7 @@ mod run {
             stopped: &'static str,
         ) -> PlannedSolve {
             finish_refinement(
-                outcome,
+                result,
                 detail,
                 model_replay_failure,
                 self.total_stats.clone(),
@@ -5163,7 +5175,7 @@ mod run {
     ) -> SolveRecord {
         let result = backend.check(arena, solver_assertions, config);
         let stats = backend.last_stats().cloned().unwrap_or_default();
-        let (outcome, detail, model_replay_failure, model_replay) = classify_result(
+        let (outcome, detail, unknown_kind, model_replay_failure, model_replay) = classify_result(
             result,
             arena,
             replay_assertions,
@@ -5172,6 +5184,7 @@ mod run {
         );
         SolveRecord {
             outcome,
+            unknown_kind,
             detail,
             stats,
             model_replay,
@@ -5299,7 +5312,7 @@ mod run {
     }
 
     fn finish_refinement(
-        outcome: &'static str,
+        (outcome, unknown_kind): (&'static str, Option<UnknownKind>),
         detail: Option<String>,
         model_replay_failure: bool,
         stats: SolveStats,
@@ -5310,6 +5323,7 @@ mod run {
         PlannedSolve {
             solve: SolveRecord {
                 outcome,
+                unknown_kind,
                 detail,
                 stats,
                 model_replay,
@@ -5612,34 +5626,54 @@ mod run {
         replay_assertions: &[axeyum_ir::TermId],
         replay_failure_policy: ReplayFailurePolicy,
         reconstruct: Option<&ModelReconstructionTrail>,
-    ) -> (&'static str, Option<String>, bool, Duration) {
+    ) -> (
+        &'static str,
+        Option<String>,
+        Option<UnknownKind>,
+        bool,
+        Duration,
+    ) {
         match result {
             Ok(CheckResult::Sat(model)) => {
                 let replay_start = Instant::now();
                 match replay_model(arena, replay_assertions, &model, reconstruct) {
-                    Ok(()) => ("sat", None, false, replay_start.elapsed()),
+                    Ok(()) => ("sat", None, None, false, replay_start.elapsed()),
                     Err(e) if replay_failure_policy == ReplayFailurePolicy::DowngradeToUnknown => (
                         "unknown",
                         Some(format!(
                             "Incomplete: sliced sat model did not replay original query: {e}"
                         )),
+                        Some(UnknownKind::Incomplete),
                         false,
                         replay_start.elapsed(),
                     ),
-                    Err(e) => ("model-replay-error", Some(e), true, replay_start.elapsed()),
+                    Err(e) => (
+                        "model-replay-error",
+                        Some(e),
+                        None,
+                        true,
+                        replay_start.elapsed(),
+                    ),
                 }
             }
-            Ok(CheckResult::Unsat) => ("unsat", None, false, Duration::ZERO),
+            Ok(CheckResult::Unsat) => ("unsat", None, None, false, Duration::ZERO),
             Ok(CheckResult::Unknown(r)) => (
                 "unknown",
                 Some(format!("{:?}: {}", r.kind, r.detail)),
+                Some(r.kind),
                 false,
                 Duration::ZERO,
             ),
             Err(SolverError::Unsupported(detail)) => {
-                ("unsupported", Some(detail), false, Duration::ZERO)
+                ("unsupported", Some(detail), None, false, Duration::ZERO)
             }
-            Err(e) => ("solver-error", Some(e.to_string()), false, Duration::ZERO),
+            Err(e) => (
+                "solver-error",
+                Some(e.to_string()),
+                None,
+                false,
+                Duration::ZERO,
+            ),
         }
     }
 
@@ -5658,19 +5692,14 @@ mod run {
         if record.model_replay_failure && record.outcome != "model-replay-error" {
             summary.model_replay_failures += 1;
         }
-        // Root-cause bucket for every non-decided instance. For `unknown`, the
-        // precise `UnknownKind` is the prefix of the detail string (recorded as
-        // `"{:?}: {}"`, e.g. `"Timeout: ..."`); fall back to the bare outcome.
+        // Keep the existing bucket spellings, deriving them from the reason
+        // enum rather than splitting prose.
         if !matches!(record.outcome, "sat" | "unsat") {
             let key = if record.outcome == "unknown" {
-                let kind = record
-                    .detail
-                    .as_deref()
-                    .and_then(|d| d.split(':').next())
-                    .map(str::trim)
-                    .filter(|k| !k.is_empty())
-                    .unwrap_or("Unclassified");
-                format!("unknown:{kind}")
+                record.unknown_kind.map_or_else(
+                    || "unknown:Unclassified".to_owned(),
+                    |kind| format!("unknown:{kind:?}"),
+                )
             } else {
                 record.outcome.to_owned()
             };
@@ -8054,6 +8083,7 @@ mod run {
                 panic!("exhausted parse budget must return an unknown row");
             };
             assert_eq!(row["outcome"], "unknown");
+            assert_eq!(row["unknown_kind"], "timeout");
             assert!(row["detail"].as_str().unwrap().starts_with("Timeout:"));
             assert_eq!(summary.unknown, 1);
             assert_eq!(summary.errors, 0);
@@ -8240,21 +8270,21 @@ mod run {
 
         #[test]
         fn blocker_buckets_categorize_undecided_by_root_cause() {
-            fn rec(outcome: &'static str, detail: Option<&str>) -> SolveRecord {
+            fn rec(outcome: &'static str, unknown_kind: Option<UnknownKind>) -> SolveRecord {
                 SolveRecord {
                     outcome,
-                    detail: detail.map(str::to_owned),
+                    unknown_kind,
+                    detail: Some("a diagnostic unrelated to the reason name".to_owned()),
                     stats: SolveStats::default(),
                     model_replay: Duration::ZERO,
                     model_replay_failure: false,
                 }
             }
             let mut s = Summary::default();
-            // unknowns carry the UnknownKind as the detail prefix ("Kind: …").
-            accumulate_primary(&rec("unknown", Some("Timeout: ran out of time")), &mut s);
-            accumulate_primary(&rec("unknown", Some("Timeout: ran out of time")), &mut s);
-            accumulate_primary(&rec("unknown", Some("EncodingBudget: too big")), &mut s);
-            accumulate_primary(&rec("unsupported", Some("arrays")), &mut s);
+            accumulate_primary(&rec("unknown", Some(UnknownKind::Timeout)), &mut s);
+            accumulate_primary(&rec("unknown", Some(UnknownKind::Timeout)), &mut s);
+            accumulate_primary(&rec("unknown", Some(UnknownKind::EncodingBudget)), &mut s);
+            accumulate_primary(&rec("unsupported", None), &mut s);
             accumulate_primary(&rec("sat", None), &mut s); // decided → not a blocker
             accumulate_primary(&rec("unsat", None), &mut s);
 
@@ -8970,6 +9000,7 @@ mod run {
         fn requested_unsat_proof_replay_is_an_independent_gate() {
             let mut record = SolveRecord {
                 outcome: "unsat",
+                unknown_kind: None,
                 detail: None,
                 stats: SolveStats::default(),
                 model_replay: Duration::ZERO,

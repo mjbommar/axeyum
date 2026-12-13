@@ -997,3 +997,19 @@ iterator runs returned the deadline under 8 GiB in 5.35–5.36 s wall
 time. The successful original run took 5.51 s and had a lower peak
 RSS than either iterator run. This reproduces a robustness difference
 on the capped input but leaves general performance and memory costs open.
+
+### Preserve unknown reasons in benchmark rows
+
+The pinned 221-input solve archive contains 17 unknowns. Fourteen
+carry `Incomplete` and three carry `Timeout`. That archive exercises
+two of the seven reason variants. The Rust route serializer and the
+Python and Wasm responses share `UnknownKind::wire_name`.
+
+The benchmark now preserves the terminal reason enum through its
+solve record and emits the same wire name in `unknown_kind`. Its
+legacy blocker buckets use the enum instead of splitting diagnostic
+prose. Parse deadlines, encoding budgets, and replay-refinement
+exhaustion travel through their respective branches. The audit
+carries this field when present and accepts older artifacts without
+it. Process watchdogs, allocation failures, unsupported inputs and
+solver errors retain separate outcomes.
