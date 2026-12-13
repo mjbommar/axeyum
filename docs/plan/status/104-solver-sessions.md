@@ -6,7 +6,10 @@
 
 The packed parser now honors the cvc5 sequence length spelling on declared sequences. The original update-equality case reaches the solver and returns unknown. Both satisfiable controls decide, and the same-width bit-vector control is rejected.
 
+The original integer sequence update contradiction now decides from the asserted length and distinct singleton writes. The rule declines scoped or non-conjunctive premises.
+
 <!-- plan-section: landed-changes -->
+| 2026-12-13 | Sequence update semantics | Check an in-bounds singleton overwrite from source and retain satisfiable controls. |
 | 2026-12-13 | Sequence length spelling | Preserve declaration provenance and run the original sequence update and two controls. |
 | 2026-12-12 | Replacement length refutation | Confirm an original UNSAT verdict with a source-bound certificate and pinned Lean arithmetic replay. |
 | 2026-12-12 | Nonexpanding symbolic string replacement | Recheck three original SAT models on source strings and preserve two incomplete verdicts at the unbounded gate. |

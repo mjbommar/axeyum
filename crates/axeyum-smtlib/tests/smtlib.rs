@@ -7663,3 +7663,24 @@ fn sequence_length_alias_requires_a_source_sequence_declaration() {
         .replace("str.len x", "str.len bits");
     assert!(parse_script(&ordinary_bv).is_err());
 }
+
+#[test]
+fn sequence_update_certificate_requires_an_active_in_bounds_premise() {
+    let input = "
+        (declare-const x (Seq Int))
+        (assert (= (seq.len x) 1))
+        (assert (= (seq.update x 0 (seq.unit 1)) (seq.update x 0 (seq.unit 2))))
+        (check-sat)";
+    let certificate = |source: &str| {
+        axeyum_smtlib::string_rewrite_refutation(axeyum_smtlib::read_all(source).unwrap())
+    };
+    assert!(certificate(input).unwrap().check());
+    for changed in [
+        input.replace("(seq.len x) 1", "(seq.len x) 0"),
+        input.replace("(= (seq.len x) 1)", "(or (= (seq.len x) 1) true)"),
+        input.replace("(check-sat)", "(check-sat) (check-sat)"),
+        input.replace("(Seq Int)", "(_ BitVec 115)"),
+    ] {
+        assert!(certificate(&changed).is_none(), "{changed}");
+    }
+}

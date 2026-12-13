@@ -2964,3 +2964,47 @@ fn array_certificate_gaps_replay_original_sources() {
         }
     }
 }
+
+#[test]
+fn in_bounds_singleton_update_equality_replays_the_source_conflict() {
+    let source = include_str!(
+        "../../../corpus/regression/cvc5/seq/cvc5__cli__regress0__seq__update-eq-unsat.smt2"
+    );
+    for input in [
+        source.to_owned(),
+        source
+            .replace("(str.len x) 1", "3 (seq.len x)")
+            .replace(" x 0 ", " x 2 "),
+    ] {
+        let report = axeyum_solver::produce_evidence_smtlib_with_script(&input, &config()).unwrap();
+        assert!(matches!(
+            report.report.evidence,
+            Evidence::UnsatStringRewrite(_)
+        ));
+        assert_eq!(report.check_outcome().unwrap(), EvidenceCheck::Verified);
+        assert_eq!(
+            report.report.evidence.check_smtlib_outcome(&input).unwrap(),
+            EvidenceCheck::Verified,
+        );
+        for changed in [
+            input.replace("(seq.unit 2)", "(seq.unit 1)"),
+            input.replace(" x 0 ", " x 9 ").replace(" x 2 ", " x 9 "),
+        ] {
+            assert_ne!(input, changed);
+            assert_eq!(
+                report
+                    .report
+                    .evidence
+                    .check_smtlib_outcome(&changed)
+                    .unwrap(),
+                EvidenceCheck::Failed,
+            );
+            assert!(matches!(
+                axeyum_solver::solve_smtlib(&changed, &config())
+                    .unwrap()
+                    .result,
+                axeyum_solver::CheckResult::Sat(_)
+            ));
+        }
+    }
+}

@@ -1234,12 +1234,14 @@ fn parse_script_bounded_inner(
     if script.uses_bounded_strings
         && let Some(exprs) = single_query_forms(exprs)
     {
-        script.prefer_source_string_routes = split_replace_rejoin_count > 0;
+        let sequence_update_conflict = !seq.is_empty() && source_sequence_update_conflict(exprs);
+        script.prefer_source_string_routes =
+            split_replace_rejoin_count > 0 || sequence_update_conflict;
         // Derive source facts once per query. The skeleton takes ownership of
         // the pinned words and derived equalities after we record the conflict.
         check_deadline(deadline, "source_string_semantic_facts")?;
         let facts = source_string_semantic_facts(exprs);
-        script.source_string_semantic_unsat = facts.conflict;
+        script.source_string_semantic_unsat = facts.conflict || sequence_update_conflict;
         script.source_string_sat_problem =
             build_source_string_sat_problem(&mut script.arena, exprs);
         script.word_problem = build_word_problem(&mut script.arena, exprs);
@@ -17161,6 +17163,7 @@ pub struct StringRewriteRefutation {
 enum StringRewriteWitness {
     FalseConjunct(usize),
     ContainedFactor { positive: usize, negative: usize },
+    SequenceUpdate { length: usize, equality: usize },
 }
 
 impl StringRewriteRefutation {
@@ -17173,15 +17176,15 @@ impl StringRewriteRefutation {
     /// Rebuild the source environment and validate the cited conjuncts.
     #[must_use]
     pub fn check(&self) -> bool {
-        let Some(forms) = string_rewrite_context(&self.commands) else {
+        let Some((forms, has_sequence)) = string_rewrite_context(&self.commands) else {
             return false;
         };
         let conjuncts = guaranteed_top_level_conjuncts(forms);
         match self.witness {
-            StringRewriteWitness::FalseConjunct(index) => conjuncts
+            StringRewriteWitness::FalseConjunct(index) if !has_sequence => conjuncts
                 .get(index)
                 .is_some_and(|conjunct| exact_string_false_conjunct(conjunct)),
-            StringRewriteWitness::ContainedFactor { positive, negative } => {
+            StringRewriteWitness::ContainedFactor { positive, negative } if !has_sequence => {
                 let Some((subject, word)) = conjuncts
                     .get(positive)
                     .and_then(|part| literal_contains(part))
@@ -17196,6 +17199,18 @@ impl StringRewriteRefutation {
                 };
                 contained_factor_conflict(subject, &word, other, &factor)
             }
+            StringRewriteWitness::SequenceUpdate { length, equality } if has_sequence => {
+                let Some((base, size)) =
+                    conjuncts.get(length).and_then(|part| sequence_length(part))
+                else {
+                    return false;
+                };
+                conjuncts
+                    .get(equality)
+                    .and_then(|part| conflicting_sequence_updates(part))
+                    .is_some_and(|(other, index)| base == other && index < size)
+            }
+            _ => false,
         }
     }
 }
@@ -17204,17 +17219,103 @@ impl StringRewriteRefutation {
 /// invoking a bounded encoding or a solver.
 #[must_use]
 pub fn string_rewrite_refutation(commands: Vec<SExpr>) -> Option<StringRewriteRefutation> {
-    let forms = string_rewrite_context(&commands)?;
+    let (forms, has_sequence) = string_rewrite_context(&commands)?;
     let conjuncts = guaranteed_top_level_conjuncts(forms);
-    let witness = conjuncts
-        .iter()
-        .position(|conjunct| exact_string_false_conjunct(conjunct))
-        .map(StringRewriteWitness::FalseConjunct)
-        .or_else(|| contained_factor_witness(&conjuncts))?;
+    let witness = if has_sequence {
+        sequence_update_witness(&conjuncts)
+    } else {
+        conjuncts
+            .iter()
+            .position(|conjunct| exact_string_false_conjunct(conjunct))
+            .map(StringRewriteWitness::FalseConjunct)
+            .or_else(|| contained_factor_witness(&conjuncts))
+    }?;
     Some(StringRewriteRefutation {
         commands: commands.into_boxed_slice(),
         witness,
     })
+}
+
+fn source_sequence_update_conflict(commands: &[SExpr]) -> bool {
+    string_rewrite_context(commands).is_some_and(|(forms, has_sequence)| {
+        has_sequence && sequence_update_witness(&guaranteed_top_level_conjuncts(forms)).is_some()
+    })
+}
+
+// The output at an in-bounds index is exactly the replacement element
+// for a singleton update. Equality of the updated words requires equality
+// at that index, independent of every other element and of packed limits.
+fn sequence_update_witness(conjuncts: &[&SExpr]) -> Option<StringRewriteWitness> {
+    let mut lengths = HashMap::new();
+    for (position, conjunct) in conjuncts.iter().enumerate() {
+        if let Some((base, size)) = sequence_length(conjunct) {
+            let bound = lengths.entry(base).or_insert((size, position));
+            if size > bound.0 {
+                *bound = (size, position);
+            }
+        }
+    }
+    for (equality, conjunct) in conjuncts.iter().enumerate() {
+        if let Some((base, index)) = conflicting_sequence_updates(conjunct)
+            && let Some(&(size, length)) = lengths.get(base)
+            && index < size
+        {
+            return Some(StringRewriteWitness::SequenceUpdate { length, equality });
+        }
+    }
+    None
+}
+
+fn sequence_numeral(term: &SExpr) -> Option<u128> {
+    let atom = term.atom()?;
+    atom.bytes()
+        .all(|byte| byte.is_ascii_digit())
+        .then_some(())?;
+    atom.parse().ok()
+}
+
+fn sequence_length(term: &SExpr) -> Option<(&str, u128)> {
+    fn length(term: &SExpr) -> Option<&SExpr> {
+        let [head, base] = term.list()? else {
+            return None;
+        };
+        matches!(head.atom(), Some("seq.len" | "str.len")).then_some(())?;
+        Some(base)
+    }
+    let [head, left, right] = term.list()? else {
+        return None;
+    };
+    (head.atom() == Some("=")).then_some(())?;
+    if let Some(base) = length(left) {
+        Some((base.atom()?, sequence_numeral(right)?))
+    } else {
+        Some((length(right)?.atom()?, sequence_numeral(left)?))
+    }
+}
+
+fn singleton_update(term: &SExpr) -> Option<(&str, u128, u128)> {
+    let [update, base, index, replacement] = term.list()? else {
+        return None;
+    };
+    let [unit, element] = replacement.list()? else {
+        return None;
+    };
+    (update.atom() == Some("seq.update") && unit.atom() == Some("seq.unit")).then_some(())?;
+    Some((
+        base.atom()?,
+        sequence_numeral(index)?,
+        sequence_numeral(element)?,
+    ))
+}
+
+fn conflicting_sequence_updates(term: &SExpr) -> Option<(&str, u128)> {
+    let [head, left, right] = term.list()? else {
+        return None;
+    };
+    (head.atom() == Some("=")).then_some(())?;
+    let (base, index, element) = singleton_update(left)?;
+    let (other, other_index, other_element) = singleton_update(right)?;
+    (base == other && index == other_index && element != other_element).then_some((base, index))
 }
 
 fn literal_contains(expression: &SExpr) -> Option<(&SExpr, Vec<u32>)> {
@@ -17274,9 +17375,10 @@ enum StringRewriteSort {
     Bool,
     Int,
     String,
+    IntSequence,
 }
 
-fn string_rewrite_context(commands: &[SExpr]) -> Option<&[SExpr]> {
+fn string_rewrite_context(commands: &[SExpr]) -> Option<(&[SExpr], bool)> {
     use StringRewriteSort::{Bool, Int, String as Word};
 
     // Bound the retained subject and check its depth before any structural
@@ -17304,6 +17406,7 @@ fn string_rewrite_context(commands: &[SExpr]) -> Option<&[SExpr]> {
     let forms = single_query_forms(commands)?;
     let mut sorts = HashMap::new();
     let mut seen_assert = false;
+    let mut has_sequence = false;
     for form in forms {
         let (head, args) = form.list()?.split_first()?;
         let (name, sort) = match (head.atom()?, args) {
@@ -17326,6 +17429,7 @@ fn string_rewrite_context(commands: &[SExpr]) -> Option<&[SExpr]> {
         let name = name.atom()?;
         let unquoted = name.trim_matches('|');
         if unquoted.starts_with("str.")
+            || matches!(unquoted, "seq.len" | "seq.unit" | "seq.update")
             || matches!(
                 unquoted,
                 "=" | "distinct" | "and" | "or" | "not" | "true" | "false"
@@ -17336,15 +17440,21 @@ fn string_rewrite_context(commands: &[SExpr]) -> Option<&[SExpr]> {
         }
         sorts.insert(
             name,
-            match sort.atom()? {
-                "Bool" => Bool,
-                "Int" => Int,
-                "String" => Word,
+            match (sort.atom(), sort.list()) {
+                (Some("Bool"), _) => Bool,
+                (Some("Int"), _) => Int,
+                (Some("String"), _) => Word,
+                (_, Some([head, element]))
+                    if head.atom() == Some("Seq") && element.atom() == Some("Int") =>
+                {
+                    has_sequence = true;
+                    StringRewriteSort::IntSequence
+                }
                 _ => return None,
             },
         );
     }
-    Some(forms)
+    Some((forms, has_sequence))
 }
 
 fn exact_string_false_conjunct(conjunct: &SExpr) -> bool {
@@ -17359,7 +17469,7 @@ fn string_rewrite_sort(
     expression: &SExpr,
     sorts: &HashMap<&str, StringRewriteSort>,
 ) -> Option<StringRewriteSort> {
-    use StringRewriteSort::{Bool, Int, String as Word};
+    use StringRewriteSort::{Bool, Int, IntSequence, String as Word};
 
     if let Some(atom) = expression.atom() {
         return match atom {
@@ -17381,7 +17491,8 @@ fn string_rewrite_sort(
         ("not", [Bool]) | ("str.prefixof" | "str.suffixof" | "str.contains", [Word, Word]) => {
             Some(Bool)
         }
-        ("str.indexof", [Word, Word, Int]) => Some(Int),
+        ("str.indexof", [Word, Word, Int]) | ("str.len" | "seq.len", [IntSequence]) => Some(Int),
+        ("seq.unit", [Int]) | ("seq.update", [IntSequence, Int, IntSequence]) => Some(IntSequence),
         ("str.replace", [Word, Word, Word]) | ("str.at", [Word, Int]) | ("str.from_int", [Int]) => {
             Some(Word)
         }

@@ -1049,3 +1049,10 @@ With a 3-second limit, the session CLI now returns `unknown` for the original
 with a zero-length base both return `sat`. The original has a length-one base,
 so the two updates overwrite the sole element with distinct values. A checkable
 source derivation of that contradiction remains open.
+
+The follow-up source rule now decides the original as UNSAT and verifies the
+certificate from retained and freshly parsed source. It checks the same rule
+for length three and index two using the standard `seq.len` spelling. Equal
+writes and out-of-bounds writes produce SAT and reject the old certificate.
+The source checker also declines a disjunctive length premise, multiple checks,
+and a bit-vector declaration in place of the sequence.
