@@ -602,3 +602,12 @@ and [mode and proof evidence log](../../../bench-results/solver-review-c/joint/b
 | Results and evidence | SAT reconstructs graph potentials, fills Boolean leaves and replays the original assertions. The decision path verifies theory conflict explanations before learning them. It reports a verdict independently of the evidence rendering path. | Farkas replay rechecks the exact original relations. The large Boolean case can return bare UNSAT with an explicit trust step. Preserve that distinction in coverage and feedback. |
 | Tests and measurements | The 52-test release subset covered strict versus non-strict cycles, integer tightening, real strictness, admission timeout, a 100,000-node Boolean spine and the direct entry counter. The typed BV control removed one probe call. Int and Real difference-cycle controls still enter once and decide UNSAT. | Verified and nonnegative-cycle rejection tests cover the Farkas boundary. The focused suite includes large Boolean and conjunctive evidence controls. The pending paired comparison concerns overall solve cost and category parity. |
 | Decision | Retain the cheap feature gate subject to full regression parity. The call count measures eliminated work without interpreting a trace interval as exclusive time. | Audit allocation and deadline spill in the LIA shape preflight before changing it. Rework the scan interface only if the measured benefit justifies a separate read-only analysis path. |
+
+The direct scanner control at `c8b0a25a2` used `2x = y` over
+integers. Three calls on one arena all declined. The first interned
+two inequality nodes and one internal zero symbol. Later calls
+reused the nodes and added another internal zero symbol each. The
+LIA preflight invokes the same scanner and does not isolate these
+allocations. The evidence producer uses a scratch arena. This
+control establishes that the declined path mutates the arena.
+Its wall-time and memory impact on actual LIA workloads is open.
