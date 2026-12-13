@@ -233,3 +233,21 @@ operand of a builtin binary sequence concatenation, without constructing
 the joined contents. Both references must resolve to the same term and
 all the element widths must match. Operand evaluation order, packing
 limits and the bounded verdict gate continue to apply.
+
+### Symbolic singleton membership and regex nullability
+
+Direct membership in a symbolic `str.to_re` compares the subject with
+the singleton's string value. For a literal empty subject and a composite
+regex containing a symbolic singleton, compile the empty-word test into
+Boolean operations. Each symbolic singleton contributes an empty-string
+test, concatenation and intersection use conjunction, and union uses
+disjunction. Complement and difference use the corresponding Boolean
+operations. Star and option admit the empty word after validating their
+operand, and plus inherits its operand's empty-word test. Closed leaves
+and closed indexed subexpressions use the existing compiler.
+
+The parser checks string operands through the normal scoped term stack
+and retains the regex depth limit. Packed singleton tests are opaque in
+the unbounded relaxation, because the operand may depend on the packing
+bound. Composite symbolic matching on a general subject and the regex
+replacement consumers need their own encodings.

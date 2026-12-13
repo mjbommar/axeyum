@@ -353,7 +353,7 @@ const MAX_REGEX_SEXPR_DEPTH: usize = 1024;
 /// Whether `e` nests deeper than [`MAX_REGEX_SEXPR_DEPTH`].
 ///
 /// Measured with an explicit stack, so the guard itself cannot overflow.
-fn regex_sexpr_too_deep(e: &SExpr) -> bool {
+pub(crate) fn regex_sexpr_too_deep(e: &SExpr) -> bool {
     let mut work: Vec<(&SExpr, usize)> = vec![(e, 1)];
     while let Some((node, depth)) = work.pop() {
         if depth > MAX_REGEX_SEXPR_DEPTH {
@@ -1147,7 +1147,7 @@ fn packed_string_max_len(arena: &TermArena, s: TermId) -> Result<u32, SmtError> 
 /// resulting term **shallow** (depth `O(log k)`), so a large NFA cannot build a
 /// linear-depth `or` chain that overflows the stack of a downstream recursive
 /// traversal (the hard rule against adversarial-depth blow-ups).
-fn balanced_or(arena: &mut TermArena, terms: &[TermId]) -> Result<TermId, SmtError> {
+pub(crate) fn balanced_or(arena: &mut TermArena, terms: &[TermId]) -> Result<TermId, SmtError> {
     if terms.is_empty() {
         return Ok(arena.bool_const(false));
     }

@@ -191,6 +191,25 @@ fn original_sequence_replace_all_replays_on_decoded_elements() {
 }
 
 #[test]
+fn original_symbolic_regex_nullability_replays_on_decoded_word() {
+    use axeyum_smtlib::decode_packed_string_value;
+    use axeyum_solver::{check_model, solve_smtlib_with_model};
+
+    let source = include_str!(
+        "../../../corpus/regression/cvc5/qf_s/cvc5__cli__regress0__strings__issue4674-recomp-nf.smt2"
+    );
+    let solved = solve_smtlib_with_model(source, &config()).unwrap();
+    assert!(matches!(solved.outcome.result, CheckResult::Sat(_)));
+    let model = solved.model.as_ref().expect("packed string model");
+    assert!(check_model(&solved.script.arena, &solved.assertions, model).unwrap());
+    let symbol = solved.script.arena.find_symbol("a").unwrap();
+    let word = decode_packed_string_value(model.get_ref(symbol).unwrap()).unwrap();
+    // The complement of the one-character language contains the empty
+    // word, so the original concatenation contains it exactly if a is empty.
+    assert!(word.is_empty());
+}
+
+#[test]
 fn packed_concat_length_preserves_the_unbounded_verdict_gate() {
     let query = "(declare-const s (Seq Int))
                  (assert (= (seq.len (seq.++ s s)) 14))
@@ -2461,7 +2480,7 @@ fn regex_membership_ground_false_refutes_unsupported_dynamic_regex() {
 (set-logic QF_SLIA)
 (declare-const x String)
 (declare-const y String)
-(assert (str.in_re x (str.to_re (str.++ x y))))
+(assert (str.in_re x (re.++ (str.to_re (str.++ x y)) re.allchar)))
 (assert (= 0 6))
 (check-sat)
 ";
@@ -2476,7 +2495,7 @@ fn regex_membership_ground_false_refutes_unsupported_dynamic_regex() {
 (set-logic QF_SLIA)
 (declare-const x String)
 (declare-const y String)
-(assert (str.in_re x (str.to_re (str.++ x y))))
+(assert (str.in_re x (re.++ (str.to_re (str.++ x y)) re.allchar)))
 (assert (= 6 6))
 (check-sat)
 ";

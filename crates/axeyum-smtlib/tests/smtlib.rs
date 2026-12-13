@@ -5042,14 +5042,49 @@ fn regex_declined_constructs_are_clean_unsupported() {
     )
     .expect("re.loop decided by the membership route");
     assert!(re_loop.membership_problem.is_some());
-    // str.to_re of a non-literal (symbolic) string is declined.
+    // Nonempty-subject matching of a composite symbolic regex still declines.
     assert!(matches!(
         parse_script(
             "(declare-fun s () String)\n(declare-fun t () String)\n\
-             (assert (str.in_re s (str.to_re t)))\n(check-sat)\n"
+             (assert (str.in_re s (re.++ (str.to_re t) re.allchar)))\n(check-sat)\n"
         ),
         Err(SmtError::Unsupported(_))
     ));
+}
+
+#[test]
+fn symbolic_regex_singleton_and_empty_word_membership_replay() {
+    let singleton = "(declare-const s String)
+                     (declare-const t String)
+                     (assert (str.in_re s (str.to_re t)))
+                     (check-sat)";
+    assert!(eval_string_script_vars(
+        singleton,
+        &[("s", b"a"), ("t", b"a")]
+    ));
+    assert!(!eval_string_script_vars(
+        singleton,
+        &[("s", b"a"), ("t", b"b")]
+    ));
+
+    for (regex, empty, nonempty) in [
+        ("(re.++ (str.to_re s) (re.comp re.allchar))", true, false),
+        ("(re.diff re.all (str.to_re s))", false, true),
+        ("(re.inter re.all (re.+ (str.to_re s)))", true, false),
+        ("(re.union (re.* (str.to_re s)) re.none)", true, true),
+    ] {
+        let source =
+            format!("(declare-const s String)(assert (str.in_re \"\" {regex}))(check-sat)");
+        assert_eq!(eval_string_script(&source, pack_str(b"")), empty, "{regex}");
+        assert_eq!(
+            eval_string_script(&source, pack_str(b"a")),
+            nonempty,
+            "{regex}"
+        );
+    }
+
+    let ill_typed = "(assert (str.in_re \"\" (re.* (str.to_re 1))))(check-sat)";
+    assert!(parse_script(ill_typed).is_err());
 }
 
 /// The `ReDoS` corpus defines regexes through 0-ary `RegLan` aliases and finishes

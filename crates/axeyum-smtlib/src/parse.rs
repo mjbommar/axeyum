@@ -8614,17 +8614,29 @@ enum Frame<'a> {
     /// After the inner term of `(! t :named name)` is on the result stack, bind
     /// `name → t` in the scoped `:named` map (the term itself stays on
     /// the stack as the attributed term's value).
-    RegisterNamed { name: &'a str },
+    RegisterNamed {
+        name: &'a str,
+    },
     /// Pop `argc` results and apply the operator list.
-    Apply { items: &'a [SExpr], argc: usize },
+    Apply {
+        items: &'a [SExpr],
+        argc: usize,
+    },
     /// Compare evaluated scalar elements of two source sequence constructors.
-    ApplyExactSeqContains { count: usize, needle_start: usize },
+    ApplyExactSeqContains {
+        count: usize,
+        needle_start: usize,
+    },
     /// Sum the evaluated lengths of a source sequence concatenation.
-    ApplySeqConcatLength { count: usize },
+    ApplySeqConcatLength {
+        count: usize,
+    },
     /// Check a two-part suffix without packing the joined part.
     ApplySeqConcatSuffix,
     /// Check whether the terminal operand itself is a prefix or suffix.
-    ApplySeqConcatBoundary { prefix: bool },
+    ApplySeqConcatBoundary {
+        prefix: bool,
+    },
     /// Compare a two-part concatenation with a sequence.
     ApplySeqConcatEquality {
         concat_on_left: bool,
@@ -8635,16 +8647,31 @@ enum Frame<'a> {
         replace_on_left: bool,
         distinct: bool,
     },
+    /// Evaluate a regular language predicate on the empty word.
+    EvalNullableRegex(&'a SExpr),
+    ApplyNullableRegex {
+        op: &'a str,
+        count: usize,
+    },
+    /// Compare the subject with the sole word of a symbolic singleton.
+    ApplyRegexSingleton {
+        empty_subject: bool,
+    },
     /// Pop the evaluated string operand of `(str.in_re s R)` and encode the
     /// bounded regex match against the regex s-expression `re_expr` (which is
     /// **not** a term and so is compiled, not evaluated, by [`crate::regex`]).
-    ApplyInRe { re_expr: &'a SExpr },
+    ApplyInRe {
+        re_expr: &'a SExpr,
+    },
     /// Pop the two evaluated string operands `s` and `t` of
     /// `(str.replace_re s R t)` / `(str.replace_re_all s R t)` and apply the
     /// regex-driven replace against the regex s-expression `re_expr` (the middle
     /// `RegLan` argument, which is **compiled**, not evaluated as a term).
     /// `all` selects `str.replace_re_all` over `str.replace_re`.
-    ApplyReplaceRe { re_expr: &'a SExpr, all: bool },
+    ApplyReplaceRe {
+        re_expr: &'a SExpr,
+        all: bool,
+    },
     /// Pop `argc` results and apply a rounding-mode FP op. When `mode` is
     /// `Some(m)` the mode is a literal `RoundingMode` value parsed before queueing
     /// (the single-mode fast path) and only the operand children were queued. When
@@ -8667,9 +8694,15 @@ enum Frame<'a> {
     /// Restore the caller after checking the macro body.
     ReturnMacro(Box<MacroReturn<'a>>),
     /// Pop `argc` results and expand a parameterized `define-fun` body.
-    ApplyMacro { name: &'a str, argc: usize },
+    ApplyMacro {
+        name: &'a str,
+        argc: usize,
+    },
     /// Check the sort of the most recent result.
-    CheckSort { expected: Sort, context: &'a str },
+    CheckSort {
+        expected: Sort,
+        context: &'a str,
+    },
     /// Pop one binding scope after a `let` body finishes.
     PopScope,
     /// Pop `count` evaluated binding values, bind them, then queue the body.
@@ -8700,14 +8733,18 @@ enum Frame<'a> {
     /// (ADR-pending datatype `match`): plan per-case testers and binding scopes,
     /// queue each case body's evaluation under its scope, then a [`Frame::CombineMatch`]
     /// to fold the case results into a right-nested `ite`.
-    MatchScrutinee { cases: &'a [SExpr] },
+    MatchScrutinee {
+        cases: &'a [SExpr],
+    },
     /// Push a precomputed binding scope (a `match` case's pattern variables →
     /// selector terms); paired with a later [`Frame::PopScope`].
     PushScope(HashMap<&'a str, TermId>),
     /// Pop the `n = testers.len()` evaluated case-result terms and fold them into
     /// a right-nested `ite`: each `Some(t)` is the `is-C` guard for that case, and
     /// the final (innermost else) case carries `None` (unconditional, exhaustive).
-    CombineMatch { testers: Vec<Option<TermId>> },
+    CombineMatch {
+        testers: Vec<Option<TermId>>,
+    },
 }
 
 #[allow(clippy::too_many_lines)]
@@ -8866,6 +8903,47 @@ fn parse_term<'a>(
                 let equal =
                     seq_replace_equal(arena, seq, lenabs, text, pattern, replacement, other)?;
                 results.push(if distinct { arena.not(equal)? } else { equal });
+            }
+            Frame::EvalNullableRegex(expr) => {
+                queue_nullable_regex(arena, expr, &mut frames, &mut results)?;
+            }
+            Frame::ApplyNullableRegex { op, count } => {
+                let children = results.split_off(results.len() - count);
+                let atom = match op {
+                    "re.++" | "re.inter" => balanced_and(arena, children)?,
+                    "re.union" => crate::regex::balanced_or(arena, &children)?,
+                    "re.comp" => arena.not(children[0])?,
+                    "re.diff" => {
+                        let excluded = arena.not(children[1])?;
+                        arena.and(children[0], excluded)?
+                    }
+                    "re.+" => children[0],
+                    "re.*" | "re.opt" => arena.bool_const(true),
+                    _ => unreachable!("validated nullability operator"),
+                };
+                results.push(atom);
+            }
+            Frame::ApplyRegexSingleton { empty_subject } => {
+                let word = results.pop().expect("evaluated singleton word");
+                let capacity = string_max_len(arena, word)?;
+                let equal = if empty_subject {
+                    let length = string_len_field(arena, word, capacity)?;
+                    let zero = arena.bv_const(len_width(capacity), 0)?;
+                    arena.eq(length, zero)?
+                } else {
+                    let subject = results.pop().expect("evaluated regex subject");
+                    string_max_len(arena, subject)?;
+                    if arena.sort_of(subject) == arena.sort_of(word) {
+                        arena.eq(subject, word)?
+                    } else {
+                        string_equal(arena, subject, word)?
+                    }
+                };
+                lenabs.mark_used();
+                // A packed operand may itself be bound-sensitive. Leave
+                // singleton predicates free in the unbounded relaxation.
+                lenabs.note_atom_free(arena, equal)?;
+                results.push(equal);
             }
             Frame::ApplyInRe { re_expr } => {
                 let s = results
@@ -9190,6 +9268,23 @@ fn queue_list_eval<'a>(
         // it has a list head and is handled in [`apply_op`], not here.
         frames.push(Frame::Eval(&items[1]));
     } else if head.atom() == Some("str.in_re") && items.len() == 3 {
+        if let Some(word) = symbolic_regex_word(&items[2])
+            && !crate::regex::regex_sexpr_too_deep(&items[2])
+        {
+            frames.push(Frame::ApplyRegexSingleton {
+                empty_subject: false,
+            });
+            frames.push(Frame::Eval(word));
+            frames.push(Frame::Eval(&items[1]));
+            return Ok(());
+        }
+        if items[1].atom() == Some("\"\"")
+            && contains_symbolic_regex_word(&items[2])
+            && !crate::regex::regex_sexpr_too_deep(&items[2])
+        {
+            frames.push(Frame::EvalNullableRegex(&items[2]));
+            return Ok(());
+        }
         // `(str.in_re s R)`: the second argument `R` is a `RegLan` regex, which
         // has no term sort — it must be **compiled** (Thompson NFA → bounded
         // match), not evaluated as a term. Queue only the string operand for
@@ -9415,6 +9510,65 @@ fn queue_list_eval<'a>(
             },
         );
     }
+    Ok(())
+}
+
+fn symbolic_regex_word(expr: &SExpr) -> Option<&SExpr> {
+    let [head, word] = expr.list()? else {
+        return None;
+    };
+    (head.atom() == Some("str.to_re") && !word.atom().is_some_and(|atom| atom.starts_with('"')))
+        .then_some(word)
+}
+
+fn contains_symbolic_regex_word(expr: &SExpr) -> bool {
+    let mut pending = vec![expr];
+    while let Some(expr) = pending.pop() {
+        if symbolic_regex_word(expr).is_some() {
+            return true;
+        }
+        if let Some(items) = expr.list() {
+            pending.extend(items);
+        }
+    }
+    false
+}
+
+fn queue_nullable_regex<'a>(
+    arena: &mut TermArena,
+    expr: &'a SExpr,
+    frames: &mut Vec<Frame<'a>>,
+    results: &mut Vec<TermId>,
+) -> Result<(), SmtError> {
+    if let Some(word) = symbolic_regex_word(expr) {
+        frames.push(Frame::ApplyRegexSingleton {
+            empty_subject: true,
+        });
+        frames.push(Frame::Eval(word));
+        return Ok(());
+    }
+
+    if let Some((head, args)) = expr.list().and_then(<[SExpr]>::split_first)
+        && let Some(op) = head.atom()
+    {
+        let supported = match op {
+            "re.++" | "re.union" | "re.inter" => !args.is_empty(),
+            "re.*" | "re.+" | "re.opt" | "re.comp" => args.len() == 1,
+            "re.diff" => args.len() == 2,
+            _ => false,
+        };
+        if supported {
+            frames.push(Frame::ApplyNullableRegex {
+                op,
+                count: args.len(),
+            });
+            frames.extend(args.iter().rev().map(Frame::EvalNullableRegex));
+            return Ok(());
+        }
+    }
+
+    let nullable = crate::regex::compile_regex(expr)?.matches(&[]);
+    results.push(arena.bool_const(nullable));
     Ok(())
 }
 
