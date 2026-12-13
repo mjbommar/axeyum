@@ -1549,3 +1549,12 @@ contextual typing for Real sets. General function applications,
 array selections and pattern matches still need source elaboration.
 All 29 full-feature verdict tests, 449 SMT-LIB tests, one doctest
 and strict parser Clippy passed.
+
+The exact small-domain route also recognizes zero-argument
+`declare-fun` and simultaneous `let`. The scanner inspects the
+binding values and body and preserves its check for ordinary
+bit-vectors that could overlap the packed width. Boolean-set
+controls through both forms confirm the bounds of two members
+and four distinct subsets.
+All 30 full-feature verdict tests, 449 SMT-LIB tests, one doctest
+and strict parser Clippy passed.

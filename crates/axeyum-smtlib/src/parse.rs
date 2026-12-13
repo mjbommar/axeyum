@@ -7000,10 +7000,13 @@ fn small_set_domain(
 ) -> Result<Option<SmallSetDomain>, SmtError> {
     let mut domain = None;
     let mut source_bv_width = 0;
-    for (index, node) in exprs.iter().flat_map(SExpr::descendants).enumerate() {
-        if index.is_multiple_of(4096) {
+    let mut pending: Vec<_> = exprs.iter().rev().collect();
+    let mut visited = 0usize;
+    while let Some(node) = pending.pop() {
+        if visited.is_multiple_of(4096) {
             check_deadline(deadline, "small set domain scan")?;
         }
+        visited += 1;
         let Some(items) = node.list() else {
             if let Some(atom) = node.atom() {
                 let bits = atom.strip_prefix("#b").map(str::len).or_else(|| {
@@ -7036,14 +7039,42 @@ fn small_set_domain(
                 }
                 domain = Some(element_domain);
             }
-            "declare-const" => {
-                let [_, _, sort] = items else { return Ok(None) };
+            "declare-const" | "declare-fun" => {
+                let sort = match (head, items) {
+                    ("declare-const", [_, _, sort]) => sort,
+                    ("declare-fun", [_, _, params, sort]) if params.list() == Some(&[]) => sort,
+                    _ => return Ok(None),
+                };
                 if !matches!(sort.atom(), Some("Bool" | "Int"))
                     && indexed_set_bv_width(sort, "BitVec").is_none()
                     && !matches!(sort.list(), Some([head, _]) if head.atom() == Some("Set"))
                 {
                     return Ok(None);
                 }
+                pending.push(sort);
+                continue;
+            }
+            "let" => {
+                let [_, bindings, body] = items else {
+                    return Ok(None);
+                };
+                let Some(bindings) = bindings.list() else {
+                    return Ok(None);
+                };
+                pending.push(body);
+                for (index, binding) in bindings.iter().rev().enumerate() {
+                    if index.is_multiple_of(4096) {
+                        check_deadline(deadline, "small set domain scan")?;
+                    }
+                    let Some([name, value]) = binding.list() else {
+                        return Ok(None);
+                    };
+                    if name.atom().is_none() {
+                        return Ok(None);
+                    }
+                    pending.push(value);
+                }
+                continue;
             }
             "as" if matches!(items, [_, name, sort] if name.atom() == Some("set.empty")
                 && matches!(sort.list(), Some([head, _]) if head.atom() == Some("Set"))) => {}
@@ -7062,6 +7093,7 @@ fn small_set_domain(
             | "set.card" => {}
             _ => return Ok(None),
         }
+        pending.extend(items[1..].iter().rev());
     }
     Ok(domain.filter(|domain| source_bv_width < domain.cardinality()))
 }

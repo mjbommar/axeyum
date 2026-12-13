@@ -405,6 +405,30 @@ fn compound_set_operands_preserve_source_element_sorts() {
     );
 }
 
+#[test]
+fn exact_finite_sets_cover_zero_argument_declarations_and_lets() {
+    let mut declarations = String::new();
+    for name in ["s1", "s2", "s3", "s4", "s5"] {
+        writeln!(declarations, "(declare-fun {name} () (Set Bool))").unwrap();
+    }
+    let body = |expr| {
+        format!(
+            "{declarations}
+        (assert (let ((a s1) (b s2) (c s3) (d s4) (e s5)) {expr}))"
+        )
+    };
+    assert_sat("four subsets fit after let", &body("(distinct a b c d)"));
+    assert_unsat(
+        "five subsets do not fit after let",
+        &body("(distinct a b c d e)"),
+    );
+    assert_sat("two elements fit after let", &body("(= (set.card a) 2)"));
+    assert_unsat(
+        "three elements do not fit after let",
+        &body("(>= (set.card a) 3)"),
+    );
+}
+
 /// Threshold control below the old cliff: FOUR free sets fit in `2^(0+2) = 4`
 /// values, so this was `sat` even before the fix. It pins that the five-set
 /// test above is about the WIDTH — a change that broke set distinctness
