@@ -2,7 +2,7 @@
 
 <!-- plan-section: lane-status -->
 
-Three pinned release controls confirm that RDL returns unknown in 3.01 seconds under a 3-second deadline. The former quantified BV and AUFLIRA worker errors now return uncertified UNSAT in 25 and 59 ms. The full pinned proof sweep and certificate coverage follow-up remain open.
+Three pinned release controls confirm that RDL returns unknown in 3.01 seconds under a 3-second deadline. The former quantified BV and AUFLIRA worker errors now return uncertified UNSAT in 25 and 59 ms. The 66-input repeat preserves all 26 checked refutations with zero worker alarms. One earlier uncertified UNSAT returns unknown under the shared budget. Certificate coverage follow-up remains open.
 
 The pinned proof diagnostic returns 26 checked refutations, six with uncertified steps, plus 20 bare UNSAT, 17 unknown, two errors and one watchdog. Integer blast helper freshness and combined replay sharing address two observed failures; quantified BV lowering is still open.
 

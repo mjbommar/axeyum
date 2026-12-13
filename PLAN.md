@@ -341,7 +341,7 @@ The published checkpoint's Wasm build exposed deadline type mismatches at the S-
 
 Contextual `seq.empty` now performs its pattern check inside the list arm, where Rust 1.88 supports it. The locked workspace check, all 446 SMT-LIB tests and one doctest pass on Rust 1.88. The focused peer-sort regression also passes on the local nightly toolchain. The regression covers both operand positions, local shadowing and an invalid same-width bit-vector comparison.
 
-Three pinned release controls confirm that RDL returns unknown in 3.01 seconds under a 3-second deadline. The former quantified BV and AUFLIRA worker errors now return uncertified UNSAT in 25 and 59 ms. The full pinned proof sweep and certificate coverage follow-up remain open.
+Three pinned release controls confirm that RDL returns unknown in 3.01 seconds under a 3-second deadline. The former quantified BV and AUFLIRA worker errors now return uncertified UNSAT in 25 and 59 ms. The 66-input repeat preserves all 26 checked refutations with zero worker alarms. One earlier uncertified UNSAT returns unknown under the shared budget. Certificate coverage follow-up remains open.
 
 The pinned proof diagnostic returns 26 checked refutations, six with uncertified steps, plus 20 bare UNSAT, 17 unknown, two errors and one watchdog. Integer blast helper freshness and combined replay sharing address two observed failures; quantified BV lowering is still open.
 

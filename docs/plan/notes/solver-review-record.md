@@ -4140,3 +4140,13 @@ report uncertified UNSAT for the quantified BV and AUFLIRA inputs in
 25 and 59 ms, respectively. The RDL input returns unknown in 3.01 seconds
 of wall time under the 3-second report budget. These controls produce
 no additional certified refutations or human preference labels.
+
+The [full repeat at `be247d848`](../../../bench-results/solver-review-c/joint/small-array-source-replay/pinned-proof-deadline-reports.jsonl.gz)
+checks the same 66 source digests. All 26 verified refutations and
+their trust records match. The new total is 20 checked without
+uncertified steps, six checked with uncertified steps, 21 uncertified
+UNSAT and 19 unknown. All workers returned and the audit has zero
+alarms. One additional UF input,
+`x2015_09_10_17_05_03_974_2039882.smt_in.smt2`, moved from
+uncertified UNSAT to unknown at the 3-second budget. The repeat
+assigns zero preferences and grants no training approval.

@@ -835,11 +835,7 @@ pub(crate) fn certify_lra_dpll_unsat_within(
             CheckResult::Unsat => {
                 // Propositional refutation reached: the skeleton plus learned
                 // lemmas is unsatisfiable. Package and self-check the certificate.
-                let refutation = LraDpllRefutation {
-                    skeleton: skeleton.clone(),
-                    lemmas,
-                };
-                return finish_certified_unsat(arena, refutation, deadline);
+                return finish_certified_unsat(arena, skeleton, lemmas, deadline);
             }
             CheckResult::Unknown(reason) => return Ok(LraDpllOutcome::Unknown(reason)),
         };
@@ -917,9 +913,11 @@ pub(crate) fn certify_lra_dpll_unsat_within(
 /// Size-gates and self-verifies a freshly built refutation.
 fn finish_certified_unsat(
     arena: &TermArena,
-    refutation: LraDpllRefutation,
+    skeleton: Vec<TermId>,
+    lemmas: Vec<Vec<LemmaLiteral>>,
     deadline: Option<Instant>,
 ) -> Result<LraDpllOutcome, SolverError> {
+    let refutation = LraDpllRefutation { skeleton, lemmas };
     let bools = refutation.bool_symbols(arena);
     if bools.len() > MAX_CERTIFIABLE_BOOLS {
         return Ok(LraDpllOutcome::Unknown(UnknownReason {
