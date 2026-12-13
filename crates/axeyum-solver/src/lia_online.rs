@@ -2004,6 +2004,7 @@ fn check_terms_with_options(
 pub(crate) struct Encoder {
     pub(crate) term_var: HashMap<TermId, usize>,
     pub(crate) var_count: usize,
+    pub(crate) deadline: Option<Instant>,
 }
 
 impl Encoder {
@@ -2015,6 +2016,7 @@ impl Encoder {
         Self {
             term_var,
             var_count: atom_terms.len(),
+            deadline: None,
         }
     }
 
@@ -2036,7 +2038,13 @@ impl Encoder {
             return Some(v);
         }
         let mut pending = vec![(t, false)];
-        while let Some((current, children_ready)) = pending.pop() {
+        for step in 0usize.. {
+            let Some((current, children_ready)) = pending.pop() else {
+                break;
+            };
+            if step.is_multiple_of(256) && self.deadline.is_some_and(|end| Instant::now() >= end) {
+                return None;
+            }
             if self.term_var.contains_key(&current) {
                 continue;
             }
@@ -2129,7 +2137,8 @@ pub(crate) fn collect_lia_atoms(
     term: TermId,
     out: &mut Vec<TermId>,
     seen: &mut HashSet<TermId>,
-) {
+    deadline: Option<Instant>,
+) -> bool {
     // Memoize EVERY visited node, not just atoms. The assertion structure is a
     // shared DAG, so a subterm reachable by `k` distinct paths (e.g. a bounded
     // `str.replace` result feeding many `str.in_re` NFA positions) would be
@@ -2139,7 +2148,13 @@ pub(crate) fn collect_lia_atoms(
     // makes the walk linear in the DAG and is verdict-neutral: `out` still holds
     // exactly the distinct LIA atoms (each pushed on its first, now only, visit).
     let mut pending = vec![term];
-    while let Some(current) = pending.pop() {
+    for step in 0usize.. {
+        let Some(current) = pending.pop() else {
+            break;
+        };
+        if step.is_multiple_of(256) && deadline.is_some_and(|end| Instant::now() >= end) {
+            return false;
+        }
         if !seen.insert(current) {
             continue;
         }
@@ -2151,6 +2166,7 @@ pub(crate) fn collect_lia_atoms(
             pending.extend(args.iter().rev().copied());
         }
     }
+    true
 }
 
 /// Whether `term` is a linear-integer order atom (`<,<=,>,>=`) or an integer
@@ -2200,7 +2216,7 @@ pub fn check_qf_lia_online(
     let mut atom_terms: Vec<TermId> = Vec::new();
     let mut seen = HashSet::new();
     for &a in assertions {
-        collect_lia_atoms(arena, a, &mut atom_terms, &mut seen);
+        collect_lia_atoms(arena, a, &mut atom_terms, &mut seen, None);
     }
     if atom_terms.is_empty() {
         return Ok(CheckResult::Unknown(unknown(
@@ -2360,7 +2376,7 @@ fn run_online_diag(arena: &TermArena, assertions: &[TermId]) -> Option<OnlineDia
     let mut atom_terms: Vec<TermId> = Vec::new();
     let mut seen = HashSet::new();
     for &a in assertions {
-        collect_lia_atoms(arena, a, &mut atom_terms, &mut seen);
+        collect_lia_atoms(arena, a, &mut atom_terms, &mut seen, None);
     }
     if atom_terms.is_empty() {
         return None;
@@ -2465,7 +2481,7 @@ mod tests {
         }
 
         let mut atoms = Vec::new();
-        collect_lia_atoms(&arena, root, &mut atoms, &mut HashSet::new());
+        collect_lia_atoms(&arena, root, &mut atoms, &mut HashSet::new(), None);
         assert_eq!(atoms, vec![lower, upper]);
     }
 

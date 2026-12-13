@@ -164,12 +164,18 @@ pub fn check_qf_lia_online_cdclt(
     assertions: &[TermId],
     config: &SolverConfig,
 ) -> Result<CheckResult, SolverError> {
+    let deadline = config.timeout.and_then(|t| Instant::now().checked_add(t));
     // Distinct integer atoms — the theory's atom indices and the first `atom_count`
     // skeleton variables.
     let mut atom_terms: Vec<TermId> = Vec::new();
     let mut seen = HashSet::new();
     for &a in assertions {
-        collect_lia_atoms(arena, a, &mut atom_terms, &mut seen);
+        if !collect_lia_atoms(arena, a, &mut atom_terms, &mut seen, deadline) {
+            return Ok(setup_timeout("collecting atoms"));
+        }
+    }
+    if deadline.is_some_and(|end| Instant::now() >= end) {
+        return Ok(setup_timeout("collecting atoms"));
     }
     if atom_terms.is_empty() {
         return Ok(CheckResult::Unknown(unknown(
@@ -178,9 +184,13 @@ pub fn check_qf_lia_online_cdclt(
     }
 
     let mut enc = Encoder::new(&atom_terms);
+    enc.deadline = deadline;
     let mut clauses: Vec<Vec<Lit>> = Vec::new();
     for &assertion in assertions {
         let Some(top) = enc.encode(arena, assertion, &mut clauses) else {
+            if deadline.is_some_and(|end| Instant::now() >= end) {
+                return Ok(setup_timeout("encoding the Boolean skeleton"));
+            }
             return Ok(CheckResult::Unknown(unknown(
                 "boolean skeleton outside the online CDCL(T) LIA encoder",
             )));
@@ -193,22 +203,23 @@ pub fn check_qf_lia_online_cdclt(
 
     // The generic driver has its own literal type; the two are structurally
     // identical (var index + polarity).
-    let driver_clauses: Vec<Vec<CdcltLit>> = clauses
-        .iter()
-        .map(|clause| {
-            clause
-                .iter()
-                .map(|l| CdcltLit {
-                    var: l.var,
-                    positive: l.positive,
-                })
-                .collect()
-        })
-        .collect();
-
+    let mut driver_clauses = Vec::with_capacity(clauses.len());
+    for (index, clause) in clauses.iter().enumerate() {
+        if index.is_multiple_of(256) && deadline.is_some_and(|end| Instant::now() >= end) {
+            return Ok(setup_timeout("translating the Boolean clauses"));
+        }
+        driver_clauses.push(
+            clause.iter().map(|literal| CdcltLit {
+                var: literal.var,
+                positive: literal.positive,
+            }).collect(),
+        );
+    }
     let atom_count = atom_terms.len();
-    let deadline = config.timeout.and_then(|t| Instant::now().checked_add(t));
     let mut theory = CdcltLiaTheory::new(arena, &atom_terms, deadline);
+    if deadline.is_some_and(|end| Instant::now() >= end) {
+        return Ok(setup_timeout("initializing the theory"));
+    }
     // The NATIVE proof-producing core, not `CdclT` (plan slice S7b step 4, this
     // lane). Same watch scheme, same order heap, same clause minimizer -- S1 and
     // S1b ported all three into `CdclT` verbatim so this is a swap and not a
@@ -248,6 +259,13 @@ pub fn check_qf_lia_online_cdclt(
             }
         }
     }
+}
+
+fn setup_timeout(stage: &str) -> CheckResult {
+    CheckResult::Unknown(UnknownReason {
+        kind: UnknownKind::Timeout,
+        detail: format!("timeout in the online CDCL(T) LIA setup while {stage}"),
+    })
 }
 
 /// Injects each genuine Bool skeleton leaf (a skeleton variable that is not a
@@ -294,6 +312,29 @@ mod tests {
     fn ivar(arena: &mut TermArena, name: &str) -> TermId {
         let s = arena.declare(name, Sort::Int).expect("declare int");
         arena.var(s)
+    }
+
+    #[test]
+    fn online_lia_charges_atom_collection_to_the_caller() {
+        let mut arena = TermArena::new();
+        let x = ivar(&mut arena, "x");
+        let zero = arena.int_const(0);
+        let assertion = arena.int_ge(x, zero).unwrap();
+        let mut config = SolverConfig {
+            timeout: Some(std::time::Duration::ZERO),
+            ..SolverConfig::default()
+        };
+        let result = check_qf_lia_online_cdclt(&arena, &[assertion], &config).unwrap();
+        let CheckResult::Unknown(reason) = result else {
+            panic!("setup should exhaust the deadline: {result:?}");
+        };
+        assert_eq!(reason.kind, UnknownKind::Timeout);
+        assert!(reason.detail.contains("collecting atoms"));
+        config.timeout = None;
+        assert!(matches!(
+            check_qf_lia_online_cdclt(&arena, &[assertion], &config).unwrap(),
+            CheckResult::Sat(model) if replays_integer(&arena, &[assertion], &model)
+        ));
     }
 
     /// The wrapper must always fold the just-asserted (current-level) literal into a
@@ -487,7 +528,7 @@ mod tests {
             let mut atom_terms: Vec<TermId> = Vec::new();
             let mut seen = HashSet::new();
             for &a in &assertions {
-                collect_lia_atoms(&arena, a, &mut atom_terms, &mut seen);
+                collect_lia_atoms(&arena, a, &mut atom_terms, &mut seen, None);
             }
             let mut enc = Encoder::new(&atom_terms);
             let mut clauses: Vec<Vec<Lit>> = Vec::new();
@@ -558,7 +599,7 @@ mod tests {
         let mut atom_terms: Vec<TermId> = Vec::new();
         let mut seen = HashSet::new();
         for &a in &assertions {
-            collect_lia_atoms(&arena, a, &mut atom_terms, &mut seen);
+            collect_lia_atoms(&arena, a, &mut atom_terms, &mut seen, None);
         }
         let mut enc = Encoder::new(&atom_terms);
         let mut clauses: Vec<Vec<Lit>> = Vec::new();
