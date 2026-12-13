@@ -2,7 +2,7 @@
 
 <!-- plan-section: lane-status -->
 
-The constant-array front door checks source operands before a rewrite can erase them. All 303 parser integration tests and 61 native session tests pass. Release Python, Wasm and paired parse-cost checks are in progress.
+The constant-array front door checks source operands before a rewrite can erase them. All 303 parser integration tests and 61 native session tests pass. The rebuilt Python wheel rejects all four malformed controls and preserves eight tracked input outcomes. Node and Chromium each pass 32,937 Wasm checks. The four non-BV inputs take 23.41 microseconds of median parse CPU time per call, up from 13.09.
 
 A constant-array alias rewrite reversed SAT and UNSAT when a let shadowed a free name in the substituted definition. The parser now keeps aliases mentioned beneath binders for typed array solving. All 61 native session tests pass, including both wrong-answer reproducers and a fresh-name control. Both verdicts also correct in the rebuilt Python wheel. Eight tracked constant-array inputs retain their response categories. Node and Chromium each pass 32,936 runtime checks and the local playground passes 430.
 

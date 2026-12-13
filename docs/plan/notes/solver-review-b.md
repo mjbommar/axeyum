@@ -1675,3 +1675,17 @@ the rewrite runs. A failed check leaves the forms intact for the
 usual parse failure or fallback. All 303 parser integration tests and
 61 native session tests pass. The parser and session-parser regression
 also rejects an unused alias whose defining value is undeclared.
+
+The [paired runtime receipt](../../../bench-results/solver-review-c/joint/small-array-source-replay/constant-array-source-types-runtime.json)
+records four corrected parse errors and a well-typed SAT control. The
+eight tracked constant-array inputs retain their response categories.
+The Python audit still has 21 contract gaps, and all 48 string-core
+controls pass. Node and Chromium each pass 32,937 runtime checks,
+and the playground passes 430.
+
+In an eight-batch paired Python parse repeat, median process CPU time
+for the four non-BV array inputs rises from 13.09 to 23.41 microseconds
+per call. The four native BV inputs move from 10.77 to 11.15
+microseconds, and one non-array control moves from 3.41 to 3.57.
+These are ingest measurements on the pinned inputs. The extra pass
+has a measurable cost on the path it protects.
