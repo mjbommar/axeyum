@@ -1410,3 +1410,24 @@ constraints that prevent phantom elements, and infinite domains need
 the existing conservative witness bound. Keep the source sort
 through aliases and scopes, and require source-level replay before
 crediting the affected route.
+
+The pinned release binary also returns UNSAT in all four trials for
+two integer sets with `|a| = 5 * |b|` and `|b| = 3`. The source
+is satisfiable, for example with `a = {0, ..., 14}` and
+`b = {0, 1, 2}`. The multiplier-two control returns SAT and passes
+flat replay in all four trials. In the first script the syntax sum is
+eight, three cardinality occurrences add three, and the margin is
+two, so the modeled universe has 13 slots. The source requires 15.
+
+This is the converse failure of the same lowering. The sum of source
+numerals does not bound cardinality when arithmetic relates several
+counts. A replacement can allocate counts to membership patterns
+over the set variables. Named values contribute their own
+membership bits. Each unnamed pattern contributes a nonnegative
+integer count, finite element domains constrain the total, and
+`set.card` sums the patterns admitted by its operand. That leaves
+the original cardinality arithmetic intact. Admission and model
+lifting must bound the potentially exponential pattern count
+and check each witness against the original sorts and formulas.
+Use the two-point domains and both multiplier controls to distinguish
+over-allocation, under-allocation and a confirmed source decision.
