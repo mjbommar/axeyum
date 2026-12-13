@@ -753,3 +753,15 @@ not isolate time spent in Boolean search, theory callbacks or cleanup.
 All 77 native SAT unit tests pass, including one-shot expiry and
 incremental retry. Node and Chromium each pass 32,937 Wasm checks,
 and the playground passes 430.
+
+### Reused terms for cold integer equality probes
+
+[ADR-8508](../../research/09-decisions/adr-8508-cache-integer-equality-probe-terms.md)
+interns at most two strict branches per tracked equality. The LP
+fallback now uses the theory's owned arena for both directions and
+for deletion-minimized reasons. Both strict branches must still
+refute for a positive equality propagation.
+
+All 31 online LIA and 11 counter tests pass. The cold-path control
+refutes both branches under paired bounds, keeps a feasible branch
+open under one bound, and observes zero scratch arena clones.

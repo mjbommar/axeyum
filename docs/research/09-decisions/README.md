@@ -1225,3 +1225,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [8505](adr-8505-check-array-operands-before-source-reduction.md) | Check array operands before source reduction | proposed |
 | [8506](adr-8506-budget-arithmetic-difference-shape-admission.md) | Budget arithmetic difference-shape admission | proposed |
 | [8507](adr-8507-poll-deadlines-around-native-theory-callbacks.md) | Poll deadlines around native theory callbacks | proposed |
+| [8508](adr-8508-cache-integer-equality-probe-terms.md) | Cache integer equality probe terms | proposed |

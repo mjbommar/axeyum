@@ -287,8 +287,7 @@ pub struct LiaCounters {
     /// the deferred path's single check per propagate.
     pub theory_feasibility_checks: u64,
     /// `TermArena` clones the theory made to build polarity-applied live terms.
-    /// One per feasibility check that got past the warm filter, and one more per
-    /// propagation probe.
+    /// Excludes the single owned arena built at theory construction.
     pub arena_clones: u64,
     /// Arena nodes copied by those clones, summed. This is the actual cost:
     /// `arena_clone_nodes / arena_clones` is the mean arena size, and the
@@ -930,6 +929,7 @@ pub(crate) fn record_feasibility_check(live_literals: u64) {
 }
 
 /// One `TermArena` clone of `nodes` nodes made to build live polarity terms.
+#[cfg(test)]
 pub(crate) fn record_arena_clone(nodes: u64) {
     record(LiaCounterGroup::Theory, |c| {
         c.arena_clones = c.arena_clones.saturating_add(1);

@@ -276,7 +276,7 @@ fn the_clone_counter_still_fires_on_the_path_that_still_clones() {
     // now requires `arena_clones == 0` on the feasibility path. That assertion
     // alone would go on passing if `record_arena_clone` were deleted outright,
     // so the counter needs a live positive control: one call through the
-    // owned-arena builder that the equality-branch probe still needs, and the
+    // owned-arena test helper, and the
     // node total must be the arena's real size, not a placeholder.
     let mut arena = TermArena::new();
     let x = ivar(&mut arena, "x");

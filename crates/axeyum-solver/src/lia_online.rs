@@ -154,6 +154,9 @@ pub struct LiaTheory {
     /// feasibility check. The work stops being proportional to the *state* (the
     /// arena) and becomes proportional to the *delta* (the live literals).
     neg_terms: Vec<Option<TermId>>,
+    /// The two strict branches of each integer equality, interned in `arena`.
+    /// Empty when there are no equality atoms.
+    equality_branches: Vec<[Option<TermId>; 2]>,
     /// If set, [`TheorySolver::assert`] records assignments without re-solving the
     /// whole live conjunction. The next [`TheorySolver::propagate`] call performs
     /// one feasibility check and reports an infeasible core as a conflict
@@ -792,6 +795,21 @@ impl LiaTheory {
                 AtomKind::Unsupported => None,
             })
             .collect();
+        let equality_branches = if kinds.contains(&AtomKind::Equality) {
+            atom_terms
+                .iter()
+                .zip(&kinds)
+                .map(|(&term, &kind)| {
+                    if kind == AtomKind::Equality {
+                        Self::strict_equality_branches(&mut owned, term)
+                    } else {
+                        [None, None]
+                    }
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
         // The warm decider's literal table, keyed `2 * atom + value`, assembled
         // from the two tables above rather than from a third one of its own:
         // the positive form is the registered atom and the negative form is the
@@ -823,6 +841,7 @@ impl LiaTheory {
             trail: Vec::new(),
             arena: owned,
             neg_terms,
+            equality_branches,
             defer_feasibility_until_propagate: false,
             skip_entailment_propagation: false,
             allow_opaque_apps,
@@ -1008,10 +1027,10 @@ impl LiaTheory {
     /// so building polarity terms never mutates the theory's own arena across a
     /// feasibility check). `None` if a `BoolNot` build overflows the arena (never
     /// expected for well-formed atoms — degrades to `Unknown`).
+    #[cfg(test)]
     fn live_terms(&self, lits: &[TheoryLit]) -> Option<(TermArena, Vec<TermId>)> {
-        // Counted here rather than at the call sites because this is where the
-        // clone happens; `arena.len()` is the node count actually copied, which
-        // is the quantity the in-place path below stops paying.
+        // Explicit owned-arena test helper. The solver probes use the borrowed
+        // arena path; this keeps the clone counter's positive control live.
         lia_counters::record_arena_clone(self.arena.len() as u64);
         let arena = self.arena.clone();
         let terms = self.live_terms_in_place(lits)?;
@@ -1608,27 +1627,17 @@ impl LiaTheory {
         }
     }
 
-    /// Appends one strict disequality branch for an integer equality atom to the
-    /// provided scratch arena. `reverse=false` builds `lhs < rhs`; `reverse=true`
-    /// builds `rhs < lhs`.
-    fn strict_equality_branch(
-        &self,
-        arena: &mut TermArena,
-        atom: usize,
-        reverse: bool,
-    ) -> Option<TermId> {
-        let eq = self.atom_terms[atom];
-        let TermNode::App { op: Op::Eq, args } = self.arena.node(eq) else {
-            return None;
+    /// Builds the two alternatives to an integer equality: `lhs < rhs` and
+    /// `rhs < lhs`. The probes enable only one branch at a time.
+    fn strict_equality_branches(arena: &mut TermArena, eq: TermId) -> [Option<TermId>; 2] {
+        let TermNode::App { op: Op::Eq, args } = arena.node(eq) else {
+            return [None, None];
         };
-        if args.len() != 2 || !is_int(&self.arena, args[0]) || !is_int(&self.arena, args[1]) {
-            return None;
-        }
-        if reverse {
-            arena.int_lt(args[1], args[0]).ok()
-        } else {
-            arena.int_lt(args[0], args[1]).ok()
-        }
+        let [lhs, rhs] = args.as_ref() else {
+            return [None, None];
+        };
+        let (lhs, rhs) = (*lhs, *rhs);
+        [arena.int_lt(lhs, rhs).ok(), arena.int_lt(rhs, lhs).ok()]
     }
 
     /// Tests whether the live asserted set plus `atom` at `probe_value` is
@@ -1685,15 +1694,18 @@ impl LiaTheory {
         atom: usize,
         reverse: bool,
     ) -> bool {
-        let Some((arena, mut terms)) = self.live_terms(asserted) else {
+        if self.deadline_expired() {
+            return false;
+        }
+        let Some(extra) = self.equality_branches.get(atom)
+            .and_then(|branches| branches[usize::from(reverse)]) else {
             return false;
         };
-        let mut arena = arena;
-        let Some(extra) = self.strict_equality_branch(&mut arena, atom, reverse) else {
+        let Some(mut terms) = self.live_terms_in_place(asserted) else {
             return false;
         };
         terms.push(extra);
-        matches!(self.lp_relaxation(&arena, &terms), LpRelaxation::Infeasible)
+        matches!(self.lp_relaxation(&self.arena, &terms), LpRelaxation::Infeasible)
     }
 
     /// Deletion-minimizes the asserted-only reason behind an entailment: greedily
@@ -2684,6 +2696,30 @@ mod tests {
         assert!(theory.tracks(0) && theory.tracks(1));
         assert!(theory.assert(0, true).is_ok());
         assert!(theory.assert(1, true).is_err(), "x=3 and x<2 infeasible");
+    }
+
+    #[test]
+    fn cold_equality_branches_reuse_the_theory_arena() {
+        use crate::lia_counters::{LiaCountersGuard, last_lia_counters};
+
+        let mut arena = TermArena::new();
+        let x = ivar(&mut arena, "x");
+        let three = iconst(&mut arena, 3);
+        let ge = arena.int_ge(x, three).unwrap();
+        let le = arena.int_le(x, three).unwrap();
+        let eq = arena.eq(x, three).unwrap();
+        let theory = LiaTheory::new(&arena, &[ge, le, eq]);
+        let asserted = [
+            TheoryLit { atom: 0, value: true },
+            TheoryLit { atom: 1, value: true },
+        ];
+
+        let _guard = LiaCountersGuard::enable();
+        assert!(theory.probe_equality_branch_lp_infeasible(&asserted, 2, false));
+        assert!(theory.probe_equality_branch_lp_infeasible(&asserted, 2, true));
+        assert!(!theory.probe_equality_branch_lp_infeasible(&asserted[..1], 2, true));
+        let counters = last_lia_counters().unwrap();
+        assert_eq!(counters.arena_clones, 0);
     }
 
     #[test]
