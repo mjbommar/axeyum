@@ -1,0 +1,30 @@
+{
+  "pairs": 200,
+  "outcomes": {
+    "baseline": {
+      "sat": 119,
+      "unsat": 75,
+      "unknown": 6
+    },
+    "diagnostic": {
+      "sat": 119,
+      "unsat": 73,
+      "unknown": 8
+    }
+  },
+  "mean_par2_seconds": {
+    "baseline": 2.885298139635,
+    "diagnostic": 2.37382042511
+  },
+  "lost_in_budget_decisions": [
+    161,
+    169
+  ],
+  "new_in_budget_decisions": [
+    83,
+    84,
+    85,
+    86
+  ],
+  "opposing_verdicts": []
+}

@@ -161,6 +161,13 @@ The bounded source replay API declined all four. The two unverified
 SAT witnesses require triage before a routing change. The cap was tested on this selected cohort
 and remains outside the shipped policy.
 
+The [full 200-input intervention](../../../bench-results/solver-review-c/joint/small-array-source-replay/qfslia-full-string-budget-pairs.jsonl.gz)
+improved strict PAR-2 from 2.8853 to 2.3738 seconds. Four SAT decisions
+moved inside the wall budget, but two in-budget UNSAT decisions became
+unknown. There were no opposite decisions. The [summary](../../../bench-results/solver-review-c/joint/small-array-source-replay/qfslia-full-string-budget-summary.json)
+captures the losses and the recovered timing slots. The candidate fails
+decision retention. Keep the shipped source-probe policy.
+
 The [24-input Woorpje holdout](../../../bench-results/solver-review-c/joint/small-array-source-replay/qfslia-woorpje-budget-holdout.json)
 returned 23 matching SAT decisions and one matching unknown. The
 [paired output](../../../bench-results/solver-review-c/joint/small-array-source-replay/qfslia-woorpje-budget-pairs.jsonl.gz)
