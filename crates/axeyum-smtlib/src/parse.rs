@@ -7154,9 +7154,9 @@ fn try_card_compare_bv(
         _ => return None,
     };
     // Identify which side is `(set.card S)` and which is the literal `k`.
-    let (card_arg, lit) = match (card_inner(&items[1]), card_inner(&items[2])) {
-        (Some(s), None) => (s, &items[2]),
-        (None, Some(s)) => (s, &items[1]),
+    let (card_arg, lit, card_first) = match (card_inner(&items[1]), card_inner(&items[2])) {
+        (Some(s), None) => (s, &items[2], true),
+        (None, Some(s)) => (s, &items[1], false),
         // `(= (set.card a) (set.card b))` and the like are not the literal-compare
         // shape; fall through to the generic `Int` popcount path.
         _ => return None,
@@ -7179,7 +7179,8 @@ fn try_card_compare_bv(
         atom(&format!("bv{k}")),
         atom(&cw.to_string()),
     ]);
-    Some(SExpr::List(vec![atom(bv_cmp), pc, kbv]))
+    let (lhs, rhs) = if card_first { (pc, kbv) } else { (kbv, pc) };
+    Some(SExpr::List(vec![atom(bv_cmp), lhs, rhs]))
 }
 
 /// `Some(S)` if `e` is `(set.card S)`, else `None`.

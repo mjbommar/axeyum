@@ -4703,6 +4703,28 @@ fn set_card_singleton_and_empty() {
     );
 }
 
+#[test]
+fn set_card_comparison_preserves_operand_order() {
+    let card = "(set.card (set.singleton 1))";
+    for (op, card_first, literal_first) in [
+        ("<", true, false),
+        ("<=", true, false),
+        (">", false, true),
+        (">=", false, true),
+        ("=", false, false),
+    ] {
+        for (lhs, rhs, expected) in [(card, "2", card_first), ("2", card, literal_first)] {
+            let input = format!("(set-logic QF_UFLIAFS) (assert ({op} {lhs} {rhs}))");
+            let script = parse_script(&input).unwrap();
+            assert_eq!(
+                eval(&script.arena, script.assertions[0], &Assignment::new()).unwrap(),
+                Value::Bool(expected),
+                "{input}"
+            );
+        }
+    }
+}
+
 /// `|{1} ∪ {2}| = 2` (two distinct named elements) — a ground popcount, by `eval`.
 #[test]
 fn set_card_union_of_two_singletons() {

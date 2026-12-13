@@ -44,7 +44,10 @@ Finite-set and constant-array syntax discovery now polls by S-expression node co
 
 Finite-set operator validation and cardinality sizing now use iterative scans with the ingest deadline. A 32,768-level synthetic tree preserves the expected cardinality count and both scans return distinct timeout phases when expired. The finite-set rewrite and constant-array rewrites retain separate depth and deadline risks.
 
+The pure-BV set-cardinality lowering now preserves the source order when a literal precedes the cardinality expression. The regression demonstrated a wrong ground result before the fix and checks all five comparisons in both orders afterward. All 446 SMT-LIB tests and one doctest pass.
+
 <!-- plan-section: landed-changes -->
+| 2026-12-13 | Set-cardinality comparison | Preserve operand order and check the lowered result against explicit source truth values. |
 | 2026-12-13 | Iterative finite-set prepasses | Remove recursion from operator validation and cardinality sizing and verify deep syntax with the existing ingest clock. |
 | 2026-12-13 | Deadline-aware syntax discovery | Poll the ingest budget during finite-set and constant-array scans. |
 | 2026-12-13 | Sequence self-update congruence | Recheck both read operands over the original opaque sort. |
