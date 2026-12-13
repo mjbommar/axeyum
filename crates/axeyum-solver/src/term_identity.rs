@@ -288,8 +288,16 @@ mod tests {
             (assert (distinct (bvmul (bvadd y z) x)
                               (bvadd (bvmul z x) (bvmul x y))))
             (check-sat)";
-        let config = SolverConfig::default();
-        let changed = source.replace("(bvmul z x)", "(bvmul z y)");
+        let config = SolverConfig::new().with_timeout(std::time::Duration::from_secs(3));
+        let changed = source.replace("(bvmul z x)", "(bvmul z y)").replace(
+            "(check-sat)",
+            "(assert (= x #x00000001))
+                (assert (= y #x00000000))
+                (assert (= z #x00000001))
+                (check-sat)",
+        );
+        let parsed = axeyum_smtlib::parse_script(source).unwrap();
+        assert!(term_identity_refutation(&parsed.arena, &parsed.assertions).is_some());
         let report = crate::produce_evidence_smtlib_with_script(source, &config).unwrap();
         assert!(matches!(
             &report.report.evidence,
