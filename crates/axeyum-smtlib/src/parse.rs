@@ -8515,6 +8515,84 @@ fn pure_macro_head(items: &[SExpr], arena: &TermArena, result: TermId) -> bool {
     }
 }
 
+/// Explicit sequence constructors can be compared on their typed elements
+/// without introducing a packed sequence value or restricting any element.
+fn explicit_sequence<'a>(
+    source: &'a SExpr,
+    arena: &TermArena,
+    macros: &HashMap<String, MacroDef<'a>>,
+) -> Result<Option<Vec<&'a SExpr>>, SmtError> {
+    const CONSTRUCTOR_LIMIT: usize = 8192;
+    let mut elements = Vec::new();
+    let mut remaining = vec![source];
+    let mut visits_left = CONSTRUCTOR_LIMIT;
+    while let Some(expr) = remaining.pop() {
+        let Some((head, args)) = expr.list().and_then(|items| items.split_first()) else {
+            return Ok(None);
+        };
+        let Some(name) = head.atom() else {
+            return Ok(None);
+        };
+        if macros.contains_key(name) || arena.find_function(name).is_some() {
+            return Ok(None);
+        }
+        visits_left -= 1;
+        match (name, args) {
+            ("seq.unit", [item]) => elements.push(item),
+            ("seq.++" | "seq.concat", [_, _, ..]) => {
+                if args.len() > visits_left - remaining.len() {
+                    return Err(SmtError::ResourceLimit(
+                        "explicit sequence exceeds the constructor limit".to_owned(),
+                    ));
+                }
+                remaining.extend(args.iter().rev());
+            }
+            _ => return Ok(None),
+        }
+    }
+    Ok(Some(elements))
+}
+
+fn exact_sequence_contains(
+    arena: &mut TermArena,
+    elements: &[TermId],
+    needle_start: usize,
+) -> Result<TermId, SmtError> {
+    const COMPARISON_LIMIT: usize = 4096;
+    let mut sorts = elements.iter().map(|&element| arena.sort_of(element));
+    let first = sorts.next().expect("each explicit sequence has an element");
+    // Some theories share a packed BitVec carrier. Require scalar element sorts
+    // whose identity survives the term parser.
+    if !matches!(first, Sort::Bool | Sort::Int | Sort::Real) || sorts.any(|sort| sort != first) {
+        return Err(SmtError::Unsupported(
+            "explicit sequence containment requires one common Bool, Int or Real element sort"
+                .to_owned(),
+        ));
+    }
+    let (haystack, needle) = elements.split_at(needle_start);
+    if needle.len() > haystack.len() {
+        return Ok(arena.bool_const(false));
+    }
+    let windows = haystack.windows(needle.len());
+    if windows.len().saturating_mul(needle.len()) > COMPARISON_LIMIT {
+        return Err(SmtError::ResourceLimit(
+            "explicit sequence containment exceeds the comparison limit".to_owned(),
+        ));
+    }
+    let mut misses = Vec::with_capacity(windows.len());
+    for window in windows {
+        let equalities = window
+            .iter()
+            .zip(needle)
+            .map(|(&left, &right)| arena.eq(left, right))
+            .collect::<Result<Vec<_>, _>>()?;
+        let matches = balanced_and(arena, equalities)?;
+        misses.push(arena.not(matches)?);
+    }
+    let no_match = balanced_and(arena, misses)?;
+    Ok(arena.not(no_match)?)
+}
+
 /// One frame of the iterative term converter.
 enum Frame<'a> {
     /// Evaluate this expression (pushing children first when needed).
@@ -8525,6 +8603,8 @@ enum Frame<'a> {
     RegisterNamed { name: &'a str },
     /// Pop `argc` results and apply the operator list.
     Apply { items: &'a [SExpr], argc: usize },
+    /// Compare evaluated scalar elements of two source sequence constructors.
+    ApplyExactSeqContains { count: usize, needle_start: usize },
     /// Pop the evaluated string operand of `(str.in_re s R)` and encode the
     /// bounded regex match against the regex s-expression `re_expr` (which is
     /// **not** a term and so is compiled, not evaluated, by [`crate::regex`]).
@@ -8641,6 +8721,7 @@ fn parse_term<'a>(
                 }
                 Frame::Eval(_)
                 | Frame::Apply { .. }
+                | Frame::ApplyExactSeqContains { .. }
                 | Frame::ApplyMacro { .. }
                 | Frame::ReturnMacro(_)
                 | Frame::CheckSort { .. } => {}
@@ -8657,6 +8738,7 @@ fn parse_term<'a>(
                 named,
                 ff,
                 lenabs,
+                seq.is_empty(),
                 &mut scopes,
                 &mut frames,
                 &mut results,
@@ -8689,6 +8771,13 @@ fn parse_term<'a>(
                     memo.effects += 1;
                 }
                 results.push(result);
+            }
+            Frame::ApplyExactSeqContains {
+                count,
+                needle_start,
+            } => {
+                let elements = results.split_off(results.len() - count);
+                results.push(exact_sequence_contains(arena, &elements, needle_start)?);
             }
             Frame::ApplyInRe { re_expr } => {
                 let s = results
@@ -8893,6 +8982,7 @@ fn queue_eval<'a>(
     named: &HashMap<String, TermId>,
     ff: &FfInfo,
     lenabs: &LenAbs,
+    no_packed_sequences: bool,
     scopes: &mut TermScopes<'a>,
     frames: &mut Vec<Frame<'a>>,
     results: &mut Vec<TermId>,
@@ -8907,6 +8997,7 @@ fn queue_eval<'a>(
                 macros,
                 ff,
                 lenabs,
+                no_packed_sequences,
                 scopes,
                 frames,
                 results,
@@ -8925,6 +9016,7 @@ fn queue_list_eval<'a>(
     macros: &HashMap<String, MacroDef<'a>>,
     ff: &FfInfo,
     lenabs: &LenAbs,
+    no_packed_sequences: bool,
     scopes: &mut TermScopes<'a>,
     frames: &mut Vec<Frame<'a>>,
     results: &mut Vec<TermId>,
@@ -9110,6 +9202,21 @@ fn queue_list_eval<'a>(
                 argc: items.len() - 1,
             },
         );
+    } else if let Some(name @ ("seq.contains" | "str.contains")) = head.atom()
+        && no_packed_sequences
+        && items.len() == 3
+        && arena.find_function(name).is_none()
+        && let Some(mut haystack) = explicit_sequence(&items[1], arena, macros)?
+        && let Some(needle) = explicit_sequence(&items[2], arena, macros)?
+    {
+        // cvc5 corpus inputs also use str.contains on explicit sequences.
+        let needle_start = haystack.len();
+        haystack.extend(needle);
+        frames.push(Frame::ApplyExactSeqContains {
+            count: haystack.len(),
+            needle_start,
+        });
+        frames.extend(haystack.into_iter().rev().map(Frame::Eval));
     } else {
         queue_children(
             items,
@@ -18274,15 +18381,11 @@ impl SeqInfo {
         self.width_to_ew.is_empty()
     }
 
-    /// The single element width shared by every registered sequence sort, if the
-    /// script uses exactly one. `seq.unit`/`seq.empty` (whose element type is not
-    /// recoverable from the element/ascription alone in the post-parse dispatch)
-    /// use this; a script mixing two element widths makes them decline, which is
-    /// sound (never a wrong verdict).
-    fn sole_elem_width(&self) -> Option<u32> {
-        let mut it = self.width_to_ew.values().copied();
+    /// The common source element sort used by the packed unit constructor.
+    fn sole_elem_sort(&self) -> Option<SeqElemSort> {
+        let mut it = self.width_to_sort.values().copied();
         let first = it.next()?;
-        it.all(|w| w == first).then_some(first)
+        it.all(|sort| sort == first).then_some(first)
     }
 
     /// The element **sort** of a packed sequence operand of bit width `w` — both
@@ -20189,17 +20292,23 @@ fn apply_seq_op(
         }
         "seq.unit" => {
             need(1)?;
-            // The element type is not recoverable from the element alone (an `Int`
-            // element is just `Int`). Use the script's sole sequence element width
-            // (the common case); a script mixing element widths declines cleanly.
-            let ew = seq.sole_elem_width().ok_or_else(|| {
+            let element_sort = seq.sole_elem_sort().ok_or_else(|| {
                 SmtError::Unsupported(
-                    "seq.unit element width is not determined (the script declares no \
-                     single sequence element type); ADR-0029"
-                        .to_owned(),
+                    "seq.unit element sort is not determined (the script declares no single sequence element type); ADR-0029".to_owned(),
                 )
             })?;
-            let elem = seq_coerce_elem(arena, lenabs, args[0], ew)?;
+            let expected = match element_sort {
+                SeqElemSort::Bool => Sort::Bool,
+                SeqElemSort::Int => Sort::Int,
+                SeqElemSort::BitVec(width) => Sort::BitVec(width),
+            };
+            let actual = arena.sort_of(args[0]);
+            if actual != expected {
+                return Err(SmtError::Ir(axeyum_ir::IrError::SortsDiffer(
+                    expected, actual,
+                )));
+            }
+            let elem = seq_coerce_elem(arena, lenabs, args[0], element_sort.width())?;
             let r = seq_unit(arena, elem)?;
             lenabs.mark_used();
             let one = arena.int_const(1);

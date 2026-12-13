@@ -129,6 +129,23 @@ fn bvite_uses_the_active_guard_in_session_and_values() {
     );
 }
 
+#[test]
+fn explicit_sequence_containment_keeps_session_scopes_and_scalar_values() {
+    let source = "(set-option :produce-models true)
+                  (declare-const x Int)(assert (= x 65536))
+                  (push 1)(assert (seq.contains (seq.unit x) (seq.unit 0)))(check-sat)
+                  (pop 1)(check-sat)
+                  (get-value ((seq.contains (seq.++ (seq.unit 0) (seq.unit x)) (seq.unit x))))";
+    assert_eq!(
+        lines(source),
+        [
+            "unsat",
+            "sat",
+            "(((seq.contains (seq.++ (seq.unit 0) (seq.unit x)) (seq.unit x)) true))"
+        ]
+    );
+}
+
 /// z3 4.13.3 prints `((x 6) ((+ x 1) 7))` for this script [measured].
 #[test]
 fn get_value_echoes_the_term_as_written() {

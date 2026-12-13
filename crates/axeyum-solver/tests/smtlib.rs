@@ -22,6 +22,46 @@ fn run(text: &str) -> SmtLibOutcome {
 }
 
 #[test]
+fn original_explicit_sequence_containment_refutations_replay() {
+    use axeyum_ir::{Assignment, Value, eval};
+
+    for text in [
+        include_str!(
+            "../../../corpus/regression/cvc5/seq/cvc5__cli__regress0__seq__seq-eval-bug.smt2"
+        ),
+        include_str!(
+            "../../../corpus/regression/cvc5/seq/cvc5__cli__regress0__seq__seq-eval-contains.smt2"
+        ),
+    ] {
+        let script = parse_script(text).unwrap();
+        assert_eq!(script.assertions.len(), 1);
+        assert_eq!(
+            eval(&script.arena, script.assertions[0], &Assignment::new()).unwrap(),
+            Value::Bool(false),
+        );
+        assert!(matches!(run(text).result, CheckResult::Unsat));
+    }
+}
+
+#[test]
+fn explicit_sequence_comparison_budget_stays_a_resource_unknown() {
+    let haystack = "(seq.unit 0) ".repeat(128);
+    let needle = "(seq.unit 0) ".repeat(64);
+    let source =
+        format!("(assert (seq.contains (seq.++ {haystack}) (seq.++ {needle})))(check-sat)");
+    let result = run(&source).result;
+    let CheckResult::Unknown(reason) = result else {
+        panic!("over-limit containment returned {result:?}");
+    };
+    assert_eq!(reason.kind, UnknownKind::ResourceLimit);
+    assert!(
+        reason.detail.contains("comparison limit"),
+        "{}",
+        reason.detail
+    );
+}
+
+#[test]
 fn distinct_ingest_ceiling_is_a_first_class_resource_unknown() {
     let mut text = String::from("(set-logic QF_NIA)\n");
     for index in 0..363 {

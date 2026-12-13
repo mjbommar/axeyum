@@ -77,6 +77,72 @@ fn bvite_preserves_a_script_declared_function() {
 }
 
 #[test]
+fn explicit_sequence_containment_replays_contiguous_windows_without_narrowing() {
+    for spelling in ["seq.contains", "str.contains"] {
+        let source = format!(
+            "(declare-const a Int)(declare-const b Int)(declare-const c Int)
+             (declare-const d Int)(declare-const e Int)
+             (assert ({spelling} (seq.++ (seq.unit a) (seq.unit b) (seq.unit c))
+                                (seq.++ (seq.unit d) (seq.unit e))))"
+        );
+        let script = parse_script(&source).unwrap();
+        let symbols = ["a", "b", "c", "d", "e"].map(|name| script.arena.find_symbol(name).unwrap());
+        for mask in 0..32 {
+            let values = [0, 1, 2, 3, 4].map(|bit| if mask & (1 << bit) == 0 { 0 } else { 65_536 });
+            let mut assignment = Assignment::new();
+            for (symbol, value) in symbols.into_iter().zip(values) {
+                assignment.set(symbol, Value::Int(value));
+            }
+            let expected = values[..3].windows(2).any(|window| window == &values[3..]);
+            assert_eq!(
+                eval(&script.arena, script.assertions[0], &assignment).unwrap(),
+                Value::Bool(expected),
+                "{spelling} {values:?}",
+            );
+        }
+        let canonical = write_script(&script.arena, &script.assertions);
+        assert!(!canonical.contains("seq."));
+        assert!(parse_script(&canonical).is_ok());
+    }
+}
+
+#[test]
+fn explicit_sequence_containment_validates_elements_before_using_lengths() {
+    for input in [
+        "(seq.contains (seq.unit 0) (seq.++ (seq.unit 0) (seq.unit false)))",
+        "(str.contains (seq.unit true) (seq.unit 1))",
+        "(seq.contains (seq.unit 1) (seq.unit #b1))",
+    ] {
+        assert!(
+            parse_script(&format!("(assert {input})")).is_err(),
+            "{input}"
+        );
+    }
+}
+
+#[test]
+fn explicit_sequence_containment_bounds_comparison_work() {
+    let haystack = "(seq.unit 0) ".repeat(128);
+    let needle = "(seq.unit 0) ".repeat(64);
+    let script = format!("(assert (seq.contains (seq.++ {haystack}) (seq.++ {needle})))");
+    assert!(matches!(
+        parse_script(&script),
+        Err(SmtError::ResourceLimit(message)) if message.contains("comparison limit"),
+    ));
+}
+
+#[test]
+fn packed_sequence_unit_rejects_a_different_element_sort_of_the_same_width() {
+    for (declared, allowed, rejected) in [("Bool", "false", "0"), ("Int", "0", "#x0000")] {
+        let text = format!("(declare-const s (Seq {declared}))(assert (= s (seq.unit {allowed})))");
+        assert!(parse_script(&text).is_ok());
+        let text =
+            format!("(declare-const s (Seq {declared}))(assert (= s (seq.unit {rejected})))");
+        assert!(parse_script(&text).is_err());
+    }
+}
+
+#[test]
 fn let_bindings_shadow_and_share() {
     let text = r"
         (set-logic QF_BV)
