@@ -3617,3 +3617,30 @@ bound five and upper bound four. Relaxing one upper bound removes
 the refutation. All three checker tests, all 1,746 selected native
 solver unit tests, and all 30 parser verdict tests passed after the
 repair.
+
+The release evidence worker built from `b93ad4869` returned
+`unsat-set-cardinality` for the original `card-6` input. Retained
+and fresh verification both passed, and the changed subject was
+rejected. The relaxed upper-bound control returned a replayed SAT
+model. The dedicated set-cardinality report contains no uncertified
+trust steps. Alethe export is absent for this report.
+
+The [110 release reports on `b93ad4869`](../../../bench-results/solver-review-c/joint/small-array-source-replay/finite-set-repaired-release-unsat.jsonl.gz)
+passed all retained, fresh and changed-query controls. The report
+kinds and trust steps agree with the previous archive. Nineteen Alethe
+exports remain available. The nine uncertified steps in eight reports
+remain open.
+
+The hosted L0 trust-closure job at `cfbe2df4f` received a runner
+shutdown during setup. The job exited 143 before running
+`scripts/check-trust-closure.py`, so that result gives no closure
+verdict. [Hosted job](https://github.com/mjbommar/axeyum/actions/runs/49097312121/job/151027189147)
+
+The [repaired-release solve sweep](../../../bench-results/solver-review-c/joint/small-array-source-replay/finite-set-repaired-release-pairs.jsonl.gz)
+validated all 221 input blocks. All 884 verdict and replay fields
+agree with the published baseline. The worker exited 1 because
+its policy counts the 15 expected single-result input errors as
+failures. The archive validator accepted all blocks. The
+[same-revision feedback join](../../../bench-results/solver-review-c/joint/small-array-source-replay/finite-set-repaired-release-feedback.json.gz)
+has zero alarms and zero human preferences, and carries no training
+approval.
