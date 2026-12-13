@@ -1879,3 +1879,16 @@ The six suites are now in the full-feature hook, bringing the census
 to 60 of 358 named targets, including the focused attribution subset.
 There are 298 excuses and 297 unreviewed entries. See the
 [full-feature execution log](../../../bench-results/solver-review-c/joint/cross-lane-gate-audit.log.gz).
+
+The next full-feature pass reached 32 tests across automatic dispatch,
+finite quantified UF, regex emptiness, string front-door evidence and
+string length evidence. The original front-door run reproduced a reset
+fixture that referenced a retired local declaration. Its corrected
+fixture redeclares the name and verifies both the produced evidence and
+fresh source replay. All 32 tests passed after that repair. The hook now
+runs four complete suites and the focused string length control for future
+constraints leaking into the active query. The gate census counts 65 of
+358 named suites, including the focused subsets, with 292 unreviewed
+entries. Six progress-frontier controls also passed. The six measurement
+tests were filtered while other jobs shared the host. See the
+[dispatch and evidence log](../../../bench-results/solver-review-c/joint/dispatch-evidence-gate-audit.log.gz).

@@ -993,6 +993,8 @@ export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$GATE_ROOT/target}"
                distinct records smtlib strings \
                incremental incremental_bv incremental_stats incremental_trait \
                proof_export proof_step_grading \
+               auto evidence_finite_quant_uf_cert evidence_regex_emptiness_certified \
+               evidence_string_front_door \
                replay_pairing_soundness \
                additive_no_overflow_never_becomes_unsat \
                lra_opaque_real_apps decline_detail_typed \
@@ -1006,6 +1008,9 @@ export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$GATE_ROOT/target}"
     gated_test "dispatch/reason: $suite" \
       cargo test -p axeyum-solver --features full --quiet --test "$suite"
   done
+  gated_test "string length evidence active-query control" \
+    cargo test -p axeyum-solver --features full --quiet --test evidence_string_length_cert \
+      -- future_constraints_cannot_refute_the_current_length_query --exact
   gated_test "focused route attribution controls" \
     cargo test -p axeyum-solver --features full --quiet --test route_attribution \
       -- --skip attribution_does_not_change_any_verdict \

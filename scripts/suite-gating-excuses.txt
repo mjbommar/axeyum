@@ -27,7 +27,6 @@ array_valued_uf_online: unreviewed
 arrays: unreviewed
 aufbv: unreviewed
 aufbv_online_differential_fuzz: unreviewed
-auto: unreviewed
 bitblast_miter: unreviewed
 bounded_completeness_fuzz: unreviewed
 bounded_completeness_unsat: unreviewed
@@ -69,7 +68,6 @@ euf_egraph_diff: unreviewed
 euf_interpolant: unreviewed
 euf_online_arith_atoms: unreviewed
 euf_real: unreviewed
-evidence_finite_quant_uf_cert: unreviewed
 evidence_nra_algebraic_witness: unreviewed
 evidence_quant_affine_growth: unreviewed
 evidence_quant_bv_conjunctive_instance: unreviewed
@@ -82,9 +80,6 @@ evidence_quant_negated_exists: unreviewed
 evidence_quant_nested_xor: unreviewed
 evidence_quant_residue_cert: unreviewed
 evidence_quant_vacuous_exists_counterexample: unreviewed
-evidence_regex_emptiness_certified: unreviewed
-evidence_string_front_door: unreviewed
-evidence_string_length_cert: unreviewed
 evidence_uflia_cert: unreviewed
 faithfulness: unreviewed
 farkas_over_the_integers: unreviewed

@@ -216,7 +216,10 @@ fn non_string_evidence_and_fresh_replay_use_the_single_active_query() {
         ("(check-sat)(assert (not p))", "sat"),
         ("(push 1)(assert (not p))(pop 1)(check-sat)", "sat"),
         ("(check-sat-assuming ((not p)))", "unsat"),
-        ("(reset-assertions)(assert (not p))(check-sat)", "sat"),
+        (
+            "(reset-assertions)(declare-const p Bool)(assert (not p))(check-sat)",
+            "sat",
+        ),
     ] {
         let text = format!("(set-logic QF_BV)(declare-const p Bool)(assert p){commands}");
         let produced = produce_evidence_smtlib_with_script(&text, &cfg()).unwrap();

@@ -5,6 +5,7 @@
 **Solver review C (`WIP`, solver-evidence, 2026-12-12).** The [evidence review](../notes/solver-review-c.md) verifies 73/88 previously unchecked UNSAT paths with timed production and two more offline. Eight lack a faithful subject, one array remains bare and four induction claims have only residual checks. Keep export, replay and kernel admission separate. All 18 quantified labels occurred across regression and focused runs. The combined run still has unstable bug615, 55 errors and an untimed BV module timeout.
 
 <!-- plan-section: landed-changes -->
+| 2026-12-12 | Active-query evidence gate | Fix a local-reset fixture and gate dispatch, quantified UF, regex and source evidence controls. |
 | 2026-12-12 | Cross-lane regression gate | Run and gate 33 incremental solving, statistics, proof export and grading tests. Record the single-maintainer integration and publication protocol. |
 | 2026-12-12 | Solver gate execution | Run five previously uncovered suites, repair global reset fixtures, and share attribution corpus observations. |
 | 2026-12-12 | Solver suite gate coverage | Count executable hook targets and add the full-feature SMT-LIB session suite to the nonempty gate. |
