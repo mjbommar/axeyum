@@ -765,3 +765,18 @@ refute for a positive equality propagation.
 All 31 online LIA and 11 counter tests pass. The cold-path control
 refutes both branches under paired bounds, keeps a feasible branch
 open under one bound, and observes zero scratch arena clones.
+
+The [release receipt](../../../bench-results/solver-review-c/joint/small-array-source-replay/lia-equality-arena-reuse.json)
+records all 16 deadline outcomes as unknown. The largest observed
+arith_prp excess fell from 15.52 ms to 11.66 ms across the two
+calls per build. This is a caller-wall measurement on the pinned
+fixture. The 11-input regression slice matched six SAT with
+successful source replay, four UNSAT, and one timeout. Node and
+Chromium each passed 32,937 checks and the playground passed 430.
+
+The three debugger snapshots formerly found cloning or destruction
+inside the cold equality probe. The candidate snapshots land in
+simplex work. The cold LP entry passes no deadline to collection or
+simplex, which leaves each probe free to finish after the outer
+deadline. The snapshots identify a path for follow-up and do not
+estimate time attributed to that path.
