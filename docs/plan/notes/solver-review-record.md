@@ -168,7 +168,12 @@ and 86 passed. A diagnostic exposing the existing evaluator's
 tri-state outcome returned unsupported for indices 83 and 85.
 No evaluated source assertion was reported false. The bounded
 source replay API declined all four. The two unverified
-SAT witnesses require triage before a routing change. The cap was tested on this selected cohort
+SAT witnesses require triage before a routing change. A scratch diagnostic with a depth cap of
+1,024 and a 32 MiB process stack replayed all four decoded models
+against the original assertions. The shipped evaluator still stops
+at depth 256. The result isolates depth as the limitation of this
+diagnostic path and supplies no rationale to raise the production
+stack budget. The cap was tested on this selected cohort
 and remains outside the shipped policy.
 
 The [full 200-input intervention](../../../bench-results/solver-review-c/joint/small-array-source-replay/qfslia-full-string-budget-pairs.jsonl.gz)
@@ -188,8 +193,13 @@ inside the budget. The [completed 200-input repeat](../../../bench-results/solve
 retains all decisions and reproduces the four deadline recoveries.
 Its [summary](../../../bench-results/solver-review-c/joint/small-array-source-replay/qfslia-full-string-retry-summary.json)
 reports strict PAR-2 of 2.8831 versus 1.9449 seconds. The median
-wall ratio on jointly timely decisions is 0.9980. The parser-selected
-repeat and coverage audit continue before a policy decision.
+wall ratio on jointly timely decisions is 0.9980. The [50-input
+parser-selected repeat](../../../bench-results/solver-review-c/joint/small-array-source-replay/qfslia-source-route-retry-pairs.jsonl.gz)
+also retains all decisions and lowers strict PAR-2 from 11.3502 to
+10.6390 seconds. The [registered verifier](../../../bench-results/solver-review-c/joint/small-array-source-replay/qfslia-source-route-retry-summary.json)
+still declines to accept the run because 11 watchdog trails in each
+arm lack a completed source-string event. Those binaries predate the
+new route-entry marker.
 
 The [24-input Woorpje holdout](../../../bench-results/solver-review-c/joint/small-array-source-replay/qfslia-woorpje-budget-holdout.json)
 returned 23 matching SAT decisions and one matching unknown. The
