@@ -655,6 +655,7 @@ pub fn check_with_arith_dpll(
     assertions: &[TermId],
     config: &SolverConfig,
 ) -> Result<CheckResult, SolverError> {
+    let deadline = config.timeout.and_then(|timeout| Instant::now().checked_add(timeout));
     if contains_smtlib_unspecified_arith(arena, assertions) {
         return Err(SolverError::Unsupported(
             "lazy arithmetic: integer/real division or modulo with a divisor \
@@ -687,43 +688,43 @@ pub fn check_with_arith_dpll(
     // argued: it is only taken when the *whole* query is nonlinear-integer, and any
     // frontier movement means it is too aggressive.
     if crate::nia_linearize::has_nonlinear_int_product(arena, assertions) {
-        return Ok(run_arith_dpll(arena, assertions, config)?.result);
+        return Ok(run_arith_dpll(arena, assertions, &config_with_deadline(config, deadline))?.result);
     }
     // S2 dispatch-overrun fix: evaluate the pre-SAT skeleton size admission
     // BEFORE the online probe below spends its share of the caller's
     // reserve. See [`arith_dpll_admission_preflight`] for the measured
     // defect this closes.
-    if let Some(reason) = arith_dpll_admission_preflight(arena, assertions, config)? {
-        // S2-followup: a non-difference-logic oversized query still gets one
-        // bounded shot at the online probe before declining -- see
-        // [`oversized_admission_probe`] for why the gate is load-bearing.
-        if let Some(result) = oversized_admission_probe(arena, assertions, config)? {
+    let admission = arith_dpll_admission_preflight(arena, assertions, deadline)?;
+    let remaining = config_with_deadline(config, deadline);
+    if remaining.timeout == Some(Duration::ZERO) {
+        return Ok(CheckResult::Unknown(UnknownReason {
+            kind: UnknownKind::Timeout,
+            detail: "linear-arithmetic admission exhausted the caller's deadline".to_owned(),
+        }));
+    }
+    if let Some(reason) = admission {
+        // Non-difference-logic queries can still decide through the online
+        // probe within the caller's remaining time.
+        if let Some(result) = oversized_admission_probe(arena, assertions, config, deadline)? {
             return Ok(result);
         }
         return Ok(CheckResult::Unknown(reason));
     }
-    // Prefer the shared CDCL(T) spine for pure-integer arithmetic
-    // searches: it has 1-UIP learning, non-chronological backjumping, restarts,
-    // and theory propagation, whereas the legacy path below repeatedly launches
-    // a fresh SAT solve plus full simplex checks. With a configured wall-clock
-    // budget, the online route gets a bounded probe and the legacy fallback
-    // receives only the remaining time. Certification still uses
-    // `run_arith_dpll` directly, preserving its explicit refutation artifact.
-    let probe_started = Instant::now();
-    let probe_config = online_lia_probe_config(config);
-    match crate::lia_theory::check_qf_lia_online_cdclt(arena, assertions, &probe_config)? {
-        CheckResult::Sat(model) => return Ok(CheckResult::Sat(model)),
-        CheckResult::Unsat => return Ok(CheckResult::Unsat),
-        CheckResult::Unknown(reason) if budget_unknown_kind(reason.kind) => {
-            let Some(fallback_config) = remaining_config(config, probe_started) else {
-                return Ok(CheckResult::Unknown(reason));
-            };
-            return Ok(run_arith_dpll(arena, assertions, &fallback_config)?.result);
-        }
-        CheckResult::Unknown(_) => {}
+    // Certification calls run_arith_dpll directly for its refutation artifact.
+    let probe_config = online_lia_probe_config(&remaining);
+    let reason = match crate::lia_theory::check_qf_lia_online_cdclt(arena, assertions, &probe_config)? {
+        decided @ (CheckResult::Sat(_) | CheckResult::Unsat) => return Ok(decided),
+        CheckResult::Unknown(reason) => reason,
+    };
+    let fallback = config_with_deadline(config, deadline);
+    if fallback.timeout == Some(Duration::ZERO) {
+        let detail = format!("linear-arithmetic online probe exhausted the caller's deadline: {}", reason.detail);
+        return Ok(CheckResult::Unknown(UnknownReason {
+            kind: UnknownKind::Timeout,
+            detail,
+        }));
     }
-    let fallback_config = remaining_config(config, probe_started).unwrap_or_else(|| config.clone());
-    Ok(run_arith_dpll(arena, assertions, &fallback_config)?.result)
+    Ok(run_arith_dpll(arena, assertions, &fallback)?.result)
 }
 
 /// The share of the caller's wall clock the online CDCL(T) probe gets before the
@@ -752,7 +753,7 @@ pub fn check_with_arith_dpll(
 /// now declines *fast*: `LiaTheory` decides on a warm rational simplex first (see
 /// `crate::lia_online`), and a query outside its fragment gives up on arithmetic
 /// grounds in milliseconds, handing the unused time straight back through
-/// [`remaining_config`]. Measured on the `QF_IDL` residuals, where the probe
+/// [`config_with_deadline`]. Measured on the `QF_IDL` residuals, where the probe
 /// declines in 0.7 ms-334 ms and the whole division is unmoved by this constant.
 fn online_lia_probe_config(config: &SolverConfig) -> SolverConfig {
     let mut probe = config.clone();
@@ -761,16 +762,6 @@ fn online_lia_probe_config(config: &SolverConfig) -> SolverConfig {
         probe.timeout = Some(if share.is_zero() { timeout } else { share });
     }
     probe
-}
-
-fn remaining_config(config: &SolverConfig, started: Instant) -> Option<SolverConfig> {
-    let Some(timeout) = config.timeout else {
-        return Some(config.clone());
-    };
-    let remaining = timeout.checked_sub(started.elapsed())?;
-    let mut fallback = config.clone();
-    fallback.timeout = Some(remaining);
-    Some(fallback)
 }
 
 fn config_with_deadline(config: &SolverConfig, deadline: Option<Instant>) -> SolverConfig {
@@ -786,17 +777,6 @@ fn config_with_deadline(config: &SolverConfig, deadline: Option<Instant>) -> Sol
         None => remaining,
     });
     scoped
-}
-
-fn budget_unknown_kind(kind: UnknownKind) -> bool {
-    matches!(
-        kind,
-        UnknownKind::Timeout
-            | UnknownKind::ResourceLimit
-            | UnknownKind::MemoryLimit
-            | UnknownKind::NodeBudget
-            | UnknownKind::EncodingBudget
-    )
 }
 
 /// The lazy-SMT loop plus the trace needed to certify an `unsat` (the Boolean
@@ -1678,19 +1658,15 @@ fn pre_sat_skeleton_boundary_reason(
 /// constant compares against, and building it is the "t=0" moment the
 /// existing "declining before the first SAT round" message already assumes —
 /// it is cheap relative to the online probe's multi-second search, not free.
-/// So this builds the abstraction once, decides admission from its counts,
-/// and returns the caller's reserve untouched (`Ok(None)`) whenever the
-/// query is within bounds, letting [`check_with_arith_dpll`] proceed exactly
-/// as before. `Ok(None)` also covers a preflight build that itself exhausts
-/// the deadline (`ctx.timed_out`): that path is deliberately left to the
-/// existing call sites, which already report a timeout with full context,
-/// rather than duplicating that message here on an incomplete abstraction.
+/// The preflight builds the abstraction to compute those counts. Admission,
+/// the online probe and legacy search draw from the same caller deadline.
+/// A timed-out preflight leaves the boundary unknown. The caller then
+/// reports a timeout before starting the next phase.
 fn arith_dpll_admission_preflight(
     arena: &mut TermArena,
     assertions: &[TermId],
-    config: &SolverConfig,
+    deadline: Option<Instant>,
 ) -> Result<Option<UnknownReason>, SolverError> {
-    let deadline = config.timeout.and_then(|t| Instant::now().checked_add(t));
     let solver = IncrementalArithDpll::new_within(arena, assertions, deadline)?;
     if solver.ctx.timed_out {
         return Ok(None);
@@ -1763,12 +1739,14 @@ fn oversized_admission_probe(
     arena: &mut TermArena,
     assertions: &[TermId],
     config: &SolverConfig,
+    deadline: Option<Instant>,
 ) -> Result<Option<CheckResult>, SolverError> {
     if crate::dl_online::is_difference_logic_shape(arena, assertions) {
         return Ok(None);
     }
-    let mut probe_config = config.clone();
-    probe_config.timeout = Some(match config.timeout {
+    let mut probe_config = config_with_deadline(config, deadline);
+    probe_config.timeout = Some(match probe_config.timeout {
+        Some(caller) if caller.is_zero() => return Ok(None),
         Some(caller) => caller.min(OVERSIZED_ADMISSION_PROBE_BUDGET),
         None => OVERSIZED_ADMISSION_PROBE_BUDGET,
     });
@@ -1932,7 +1910,7 @@ fn pre_sat_boundary_rescue(
         }
         return Ok(None);
     }
-    let rescued = oversized_admission_probe(arena, assertions, config)?;
+    let rescued = oversized_admission_probe(arena, assertions, config, None)?;
     if pre_sat_probe_enabled() {
         let outcome = match &rescued {
             Some(CheckResult::Sat(_)) => "sat",
@@ -6033,12 +6011,33 @@ mod tests {
         let mut arena = TermArena::new();
         let assertion = non_dl_decidable_query(&mut arena);
         let decided =
-            oversized_admission_probe(&mut arena, &[assertion], &SolverConfig::default()).unwrap();
+            oversized_admission_probe(&mut arena, &[assertion], &SolverConfig::default(), None).unwrap();
         assert!(
             matches!(decided, Some(CheckResult::Unsat)),
             "fixture must be one the rescue DECIDES, or the polarity test cannot \
              fail; got {decided:?}"
         );
+    }
+
+    #[test]
+    fn exhausted_arithmetic_admission_starts_no_search() {
+        let mut arena = TermArena::new();
+        let assertion = non_dl_decidable_query(&mut arena);
+        let mut config = SolverConfig {
+            timeout: Some(Duration::ZERO),
+            ..SolverConfig::default()
+        };
+        let result = check_with_arith_dpll(&mut arena, &[assertion], &config).unwrap();
+        let CheckResult::Unknown(reason) = result else {
+            panic!("admission should exhaust the deadline: {result:?}");
+        };
+        assert_eq!(reason.kind, UnknownKind::Timeout);
+        assert!(reason.detail.contains("admission"));
+        config.timeout = None;
+        assert!(matches!(
+            check_with_arith_dpll(&mut arena, &[assertion], &config).unwrap(),
+            CheckResult::Unsat
+        ));
     }
 
     /// The rescue is offered ONCE per process. Without this bound the lever
