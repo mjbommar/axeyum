@@ -259,8 +259,6 @@ support_matrix_probes: unreviewed
 symbolic_execution: unreviewed
 symbolic_execution_memory: unreviewed
 test_only_module_labels: unreviewed
-trust_ledger: unreviewed
-trust_ledger_derivation: unreviewed
 uf_arith_dispatch_differential: unreviewed
 uf_arithmetic: unreviewed
 ufbv_online_differential_fuzz: unreviewed

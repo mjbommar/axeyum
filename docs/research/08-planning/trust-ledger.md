@@ -29,7 +29,7 @@ Trusted base: **10** reduction(s) remain trust holes.
 
 ## Coverage, and the routes it is folded from
 
-Of the 10 trust hole(s), **6** are *partially certified* — at least one evidence route re-derives the reduction and at least one does not — and **4** have no certified route at all. For a *given* `unsat`, read `TrustStep::certified` on the produced `EvidenceReport`, never this table.
+Of the 10 trust hole(s), **7** are *partially certified* — at least one evidence route re-derives the reduction and at least one does not — and **3** have no certified route at all. For a *given* `unsat`, read `TrustStep::certified` on the produced `EvidenceReport`, never this table.
 
 | Reduction | Coverage | Producer | Artifact | Checker | Re-derives it |
 |---|---|---|---|---|---|
@@ -40,7 +40,8 @@ Of the 10 trust hole(s), **6** are *partially certified* — at least one eviden
 | sat-refutation | partially certified | `drat_qf_bv_evidence` | Evidence::Unsat(Some(UnsatProof)) | `UnsatProof` | yes |
 | sat-refutation | partially certified | `drat_qf_bv_evidence` | Evidence::Unsat(None) | none | no |
 | sat-refutation-modulo-theory | trust hole | `theory_refutation_trust_step` | TheoryRefutation with theory_lemma_count() > 0 | none | no |
-| array-elim | trust hole | `reduction_unsat_certificate` | Evidence::Unsat(Some(UnsatProof)) | `export_qf_aufbv_unsat_proof_within` | no |
+| array-elim | partially certified | `reduction_unsat_certificate` | Evidence::Unsat(Some(UnsatProof)) | `export_qf_aufbv_unsat_proof_within` | no |
+| array-elim | partially certified | `small_array_proof` | Evidence::UnsatStoreValue | `equal_store_values` | yes |
 | ackermann | trust hole | `reduction_unsat_certificate` | Evidence::Unsat(Some(UnsatProof)) | `export_qf_aufbv_unsat_proof_within` | no |
 | int-blast | partially certified | `certify_bounded_int_blast` | Evidence::UnsatBoundedIntBlast | `BoundedIntBlastCertificate` | yes |
 | int-blast | partially certified | `prove_lia_unsat_alethe` | Evidence::UnsatArithAletheProof | `check_alethe_lra` | no |

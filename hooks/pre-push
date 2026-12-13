@@ -992,7 +992,7 @@ export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$GATE_ROOT/target}"
                distinct_linear_soundness parser_desugar_soundness smtlib_session \
                distinct records smtlib strings \
                incremental incremental_bv incremental_stats incremental_trait \
-               proof_export proof_step_grading \
+               proof_export proof_step_grading trust_ledger trust_ledger_derivation \
                auto evidence_finite_quant_uf_cert evidence_regex_emptiness_certified \
                evidence_string_front_door \
                evidence_nra_algebraic_witness evidence_quant_affine_growth \

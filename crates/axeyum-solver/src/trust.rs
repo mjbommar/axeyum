@@ -328,6 +328,14 @@ pub const EVIDENCE_ROUTES: &[EvidenceRoute] = &[
         certifies: false,
     },
     EvidenceRoute {
+        id: TrustId::ArrayElim,
+        producer: "small_array_proof",
+        evidence: "Evidence::UnsatStoreValue",
+        checker: "equal_store_values",
+        // Replay re-derives the forced equality from the original array conjunct.
+        certifies: true,
+    },
+    EvidenceRoute {
         id: TrustId::Ackermann,
         producer: "reduction_unsat_certificate",
         evidence: "Evidence::Unsat(Some(UnsatProof))",
