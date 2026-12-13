@@ -1056,3 +1056,24 @@ for length three and index two using the standard `seq.len` spelling. Equal
 writes and out-of-bounds writes produce SAT and reject the old certificate.
 The source checker also declines a disjunctive length premise, multiple checks,
 and a bit-vector declaration in place of the sequence.
+
+The full session and verdict-only APIs now use the sound source conflict at the
+single active check and skip packed search. In the session, `get-proof` reports
+the source route as unsupported by its Alethe output. The source certificate
+remains available through the evidence API. Moving the length assertion after
+the check or retracting it with `pop` yields SAT. All 55 session integration
+tests passed.
+
+The [221-input paired sweep](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-sequence-update-pairs.jsonl.gz)
+at `dd2518012` changed exactly one category relative to the integrated
+distributivity sweep. The update fixture moved from an error to
+`unsat-unchecked`. Its four release solves took 45–171 µs under the 3-second
+limit. All verdict and replay fields matched on the other 220 inputs. The run
+retained 30 parser errors and 17 unknowns. The runner exits nonzero for
+remaining error categories and retained all 221 blocks for audit.
+
+The [102-source replay audit](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-sequence-update-unsat.jsonl.gz)
+at the same revision verified every retained and fresh refutation and rejected
+every changed-query control. All 101 prior evidence kinds, outcomes, and trust
+fields matched. The new row carries an in-tree source rewrite certificate. All
+76 tests in the full-feature evidence suite passed before the session change.

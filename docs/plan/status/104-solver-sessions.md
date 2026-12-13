@@ -8,7 +8,10 @@ The packed parser now honors the cvc5 sequence length spelling on declared seque
 
 The original integer sequence update contradiction now decides from the asserted length and distinct singleton writes. The rule declines scoped or non-conjunctive premises.
 
+The session now uses the exact source contradiction on an eligible active check. All 55 session tests pass, including post-check and retracted-premise controls. The 221-input single-result sweep retained all baseline verdict and replay fields except the newly decided update fixture.
+
 <!-- plan-section: landed-changes -->
+| 2026-12-13 | Session source verdict | Reuse the exact active-prefix decision and check the proof and scope responses. |
 | 2026-12-13 | Sequence update semantics | Check an in-bounds singleton overwrite from source and retain satisfiable controls. |
 | 2026-12-13 | Sequence length spelling | Preserve declaration provenance and run the original sequence update and two controls. |
 | 2026-12-12 | Replacement length refutation | Confirm an original UNSAT verdict with a source-bound certificate and pinned Lean arithmetic replay. |

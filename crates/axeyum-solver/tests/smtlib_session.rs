@@ -1409,3 +1409,36 @@ fn get_value_and_get_model_agree_on_new_function_applications() {
         [axeyum_ir::Value::Bool(false), axeyum_ir::Value::Int(0)]
     );
 }
+
+#[test]
+fn source_sequence_conflict_drives_session_verdict_without_a_packed_proof() {
+    let source = include_str!(
+        "../../../corpus/regression/cvc5/seq/cvc5__cli__regress0__seq__update-eq-unsat.smt2"
+    );
+    let source = format!("(set-option :produce-proofs true)\n{source}\n(get-proof)");
+    let responses = session(&source);
+    assert!(matches!(
+        responses.as_slice(),
+        [
+            SmtLibResponse::CheckSat(CheckResult::Unsat),
+            SmtLibResponse::Unsupported { command, detail },
+        ] if command == "get-proof" && detail.contains("source-level")
+    ));
+    let verdicts = axeyum_solver::solve_smtlib_incremental(&source, &SolverConfig::new()).unwrap();
+    assert!(matches!(verdicts.as_slice(), [CheckResult::Unsat]));
+
+    let before_conflict =
+        source.replace("(assert (= (str.len x) 1))", "") + "\n(assert (= (str.len x) 1))";
+    assert!(matches!(
+        session(&before_conflict).first(),
+        Some(SmtLibResponse::CheckSat(CheckResult::Sat(_)))
+    ));
+    let scoped = source.replace(
+        "(assert (= (str.len x) 1))",
+        "(push 1) (assert (= (str.len x) 1)) (pop 1)",
+    );
+    assert!(matches!(
+        session(&scoped).first(),
+        Some(SmtLibResponse::CheckSat(CheckResult::Sat(_)))
+    ));
+}

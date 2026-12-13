@@ -6,7 +6,10 @@
 
 The source rewrite certificate now verifies the original cvc5 sequence update contradiction and an in-bounds nonzero-index control. Fresh and retained replay agree.
 
+The pinned source audit now verifies 102 refutations and rejects every changed-query control. All 101 prior evidence kinds, outcomes and trust fields match the baseline.
+
 <!-- plan-section: landed-changes -->
+| 2026-12-13 | Sequence replay audit | Verify all 102 source reports and check parity on the prior 101. |
 | 2026-12-13 | Sequence update evidence | Cite and check the original length and equality conjuncts without bounded packing. |
 | 2026-12-13 | Small array source evidence | Recheck all three remaining array subjects and verify all 101 reports in the pinned audit. |
 | 2026-12-13 | Exact source string evidence | Check typed string rewrite contradictions and literal containment implications on the seven original subjects. |

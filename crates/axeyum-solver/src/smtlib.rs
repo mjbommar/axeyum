@@ -4673,10 +4673,24 @@ fn run_session(
             }
             ScriptCommand::CheckSat => {
                 let started = crate::MonotonicInstant::now();
-                let result = solve(&mut script.arena, &stack, &effective)?;
-                let result = gate.confirm(&mut script.arena, &stack, &effective, result)?;
-                let proof_eligible = !gate.active || matches!(result, CheckResult::Unsat);
-                let result = apply_word_route_at_check(script, &effective, result, Some(&stack));
+                // The parser derives this fact only for the active prefix of
+                // a single unscoped check. A packed proof would certify a
+                // different subject, even when search could also refute it.
+                let deadline = effective.timeout.and_then(|budget| started.checked_add(budget));
+                let (result, proof_eligible) = if script.source_string_semantic_unsat
+                    && !axeyum_ir::stop::stop_requested()
+                    && !axeyum_ir::stop::past_deadline(deadline)
+                {
+                    let result = CheckResult::Unsat;
+                    record_front_door_result(front_door_stage::SOURCE_STRING_SEMANTIC_UNSAT, &result);
+                    (result, false)
+                } else {
+                    let result = solve(&mut script.arena, &stack, &effective)?;
+                    let result = gate.confirm(&mut script.arena, &stack, &effective, result)?;
+                    let proof_eligible = !gate.active || matches!(result, CheckResult::Unsat);
+                    let result = apply_word_route_at_check(script, &effective, result, Some(&stack));
+                    (result, proof_eligible)
+                };
                 let mut result =
                     session_model_preference(script, index, &stack, &effective, result, started);
                 restrict_query_model(script, index, &mut result, None);
