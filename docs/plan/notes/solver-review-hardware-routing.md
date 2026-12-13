@@ -75,3 +75,19 @@ inapplicable to UNSAT certification. Peak RSS was captured for all six
 processes. A synthetic full-size trial log also verified the summary's
 handling of a late verdict, contradictory decisions, missing proof and
 truncated trial matrix. The controls do not enter the cohort totals.
+
+### Ridecore allocation failure
+
+The 2,044,326,719-byte Ridecore source aborted in both solve arms
+and the separate proof arm. All five logs show a failed 128-byte
+allocation. Peak RSS ranges from 7,849,156 to 7,849,960 KiB and wall
+time from 9.39 to 9.53 s. No run emitted a benchmark artifact, so
+the failing phase remains unassigned.
+
+The benchmark CLI reads the entire source and calls the untimed
+parser before it reaches either backend. The parser also exposes
+a deadline-aware entry point, with documented gaps for an expensive
+single lexer pass or phase. The standalone follow-up will hold the
+8 GiB address-space limit fixed, mark completion of the file read,
+and compare untimed ingestion with a three-second parser deadline.
+It will run after the timing and correctness queues complete.
