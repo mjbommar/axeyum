@@ -113,3 +113,13 @@ watchdog kills. Lazy routing fails the registered acceptance
 criterion because it increases mean PAR-2 for Wolf fmbench. Keep
 the default routing and use the generated evaluation for the
 separate synthetic comparison.
+
+The [isolated ingest comparison](../../../bench-results/solver-review-c/joint/hardware-routing/ridecore-ingest/observations.json)
+completed both source reads before aborting. Plain and three-second
+deadline parsing both failed a 128-byte allocation near the 8 GiB
+limit, with no solver invoked. In the current source,
+`prepare_forms` checks the deadline after `read_all_with_depth`,
+so the parser deadline cannot stop that first pass. This narrows
+the failure to ingestion. A deadline check inside the reader still
+needs validation, including its rate of deadline polling and the
+remaining memory cost before a poll.

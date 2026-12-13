@@ -58,3 +58,10 @@ the registered criterion. Keep the default route. These are
 raw-query results with rewriting off, so exercise the product
 front door before using the multiplication timeouts to justify
 a rewrite change.
+
+The [production-front-door repeat](frontdoor.json) returned a
+structured timeout on all three multiplication refutations at the
+same three-second limit. Source evidence also returned undecided.
+This confirms a product-route gap on these particular identities.
+It does not determine whether a prospective word rewrite would be
+cheaper than alternate encodings after accounting for proof replay.

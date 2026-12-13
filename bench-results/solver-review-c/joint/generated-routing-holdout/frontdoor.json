@@ -1,0 +1,68 @@
+{
+  "revision": "c8b0a25a2a0e421f7078613bfd1f3d17c223881f",
+  "timeout_ms": 3000,
+  "executable_sha256": "ba26fb234d7d8afef1916b76df678cbc75c84af49b3cfe3d9bd144b0166510a4",
+  "probe_sha256": "b10605dce57c676b80a67bf38aba99e0639c0c6e202d824b0436f0093af6c985",
+  "rows": [
+    {
+      "path": "inputs/multiplication-distribution/16-unsat.smt2",
+      "sha256": "460677d6566a4415bc8be923324f1f620344e2aecbaf2ce2d02b43d8db1093e3",
+      "solve": {
+        "kind": "unknown",
+        "elapsed_ns": 3016549249,
+        "details": [
+          "SmtLibOutcome { result: Unknown(UnknownReason { kind: Timeout, detail: \"preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] combined-theory timeout after scalar backend\" }), logic: Some(\"QF_BV\"), expected_status: Some(\"unsat\") }"
+        ]
+      },
+      "evidence": {
+        "kind": "unknown",
+        "elapsed_ns": 3024009487,
+        "details": [
+          "Ok(NothingToCheck(Undecided))",
+          "Ok(NothingToCheck(Undecided))",
+          "Ok(NothingToCheck(Undecided))"
+        ]
+      }
+    },
+    {
+      "path": "inputs/multiplication-distribution/32-unsat.smt2",
+      "sha256": "f7bebdaf838d79a1a901164d3102a42ae28466c408dd8a8613d571bd5162ba59",
+      "solve": {
+        "kind": "unknown",
+        "elapsed_ns": 3013986748,
+        "details": [
+          "SmtLibOutcome { result: Unknown(UnknownReason { kind: Timeout, detail: \"preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] combined-theory timeout after scalar backend\" }), logic: Some(\"QF_BV\"), expected_status: Some(\"unsat\") }"
+        ]
+      },
+      "evidence": {
+        "kind": "unknown",
+        "elapsed_ns": 3015710948,
+        "details": [
+          "Ok(NothingToCheck(Undecided))",
+          "Ok(NothingToCheck(Undecided))",
+          "Ok(NothingToCheck(Undecided))"
+        ]
+      }
+    },
+    {
+      "path": "inputs/multiplication-distribution/8-unsat.smt2",
+      "sha256": "23696a47e17f03f8445121d32b625c21ae3986e54235fbddcb7235cdb4c750b0",
+      "solve": {
+        "kind": "unknown",
+        "elapsed_ns": 3018222999,
+        "details": [
+          "SmtLibOutcome { result: Unknown(UnknownReason { kind: Timeout, detail: \"preprocessed dispatch timeout after reduced solve; the reduced solve's own reason was [Timeout] combined-theory timeout after scalar backend\" }), logic: Some(\"QF_BV\"), expected_status: Some(\"unsat\") }"
+        ]
+      },
+      "evidence": {
+        "kind": "unknown",
+        "elapsed_ns": 3012179062,
+        "details": [
+          "Ok(NothingToCheck(Undecided))",
+          "Ok(NothingToCheck(Undecided))",
+          "Ok(NothingToCheck(Undecided))"
+        ]
+      }
+    }
+  ]
+}
