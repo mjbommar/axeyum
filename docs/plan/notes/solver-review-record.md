@@ -3073,3 +3073,11 @@ is preserved. Its elapsed value is a recording interval that can include
 preceding feature work, so compare the direct DL entry counter separately
 from the trace timing. Mixed and arithmetic queries still use the
 existing admission, solving and evidence routes.
+
+At `c8b0a25a2`, the locked full-feature release run passed all 52
+`dl_online::tests`, including the typed BV control with zero measured
+difference-logic calls, source-bound real certificates, and the
+100,000-node Boolean-spine admission control. The pre-change release
+reported one difference-logic call on the same BV equality control.
+The call count verifies the removed work. The full solve comparison
+is pending.
