@@ -375,8 +375,8 @@ pub mod proofs {
     #[cfg(feature = "full")]
     pub mod evidence {
         pub use crate::evidence::{
-            Evidence, EvidenceCheck, EvidenceReport, EvidenceWithScript, LayerVersions,
-            NoCheckReason, ProofOutcome, Provenance, SEMANTICS_VERSION,
+            BvMiterProof, Evidence, EvidenceCheck, EvidenceReport, EvidenceWithScript,
+            LayerVersions, NoCheckReason, ProofOutcome, Provenance, SEMANTICS_VERSION,
             produce_diophantine_evidence, produce_evidence, produce_evidence_minimized,
             produce_evidence_minimized_with_objectives, produce_evidence_smtlib,
             produce_evidence_smtlib_with_script,
@@ -1209,8 +1209,8 @@ macro_rules! full_exports {
         };
         #[doc(hidden)]
         pub use evidence::{
-            Evidence, EvidenceCheck, EvidenceReport, EvidenceWithScript, LayerVersions,
-            NoCheckReason, ProofOutcome, Provenance, SEMANTICS_VERSION,
+            BvMiterProof, Evidence, EvidenceCheck, EvidenceReport, EvidenceWithScript,
+            LayerVersions, NoCheckReason, ProofOutcome, Provenance, SEMANTICS_VERSION,
             produce_diophantine_evidence, produce_evidence, produce_evidence_minimized,
             produce_evidence_minimized_with_objectives, produce_evidence_smtlib,
             produce_evidence_smtlib_with_script,

@@ -340,7 +340,7 @@ The published checkpoint's Wasm build exposed deadline type mismatches at the S-
 
 Contextual `seq.empty` now performs its pattern check inside the list arm, where Rust 1.88 supports it. The locked workspace check, all 446 SMT-LIB tests and one doctest pass on Rust 1.88. The focused peer-sort regression also passes on the local nightly toolchain. The regression covers both operand positions, local shadowing and an invalid same-width bit-vector comparison.
 
-End-to-end benchmark replay now regenerates both CNFs for the active query and rejects independently valid proofs substituted from a different query. The plain BV DRAT fallback now retains a query-bound miter when the bounded attempt succeeds. The array store-value reports still need a miter over their lifted obligation.
+End-to-end benchmark replay now regenerates both CNFs for the active query and rejects independently valid proofs substituted from a different query. The plain BV DRAT fallback now retains a query-bound miter when the bounded attempt succeeds. The plain-BV release rerun upgrades two reports while retaining all 110 replay controls. The store-value route also attaches a miter to its re-derived equality, with targeted source and mutation replay passing on both original inputs.
 
 Hosted Wasm and MSRV passed on `cfbe2df4f`. An isolated historical-byte control restored the Lean U2 contract check and all 12 dependency tests. The live runner differs from the frozen contract and remains unqualified by it.
 

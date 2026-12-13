@@ -38,3 +38,10 @@ receive no credit from this raw BV route.
 
 Re-running the query proof search would duplicate already checked work.
 Storing a trust flag alone would provide no replayable reduction proof.
+
+The store-value route may also retain the miter over the re-derived
+scalar equality. Its array-elimination step still establishes why
+the equality follows. The miter cannot replace that source check.
+The replay first verifies the original array conjunct and derives its
+last-write value equality. It then binds both BV proof subjects to
+the equality before checking their refutations.

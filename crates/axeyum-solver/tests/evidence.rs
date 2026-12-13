@@ -2967,6 +2967,16 @@ fn array_certificate_gaps_replay_original_sources() {
             "{case}"
         );
         let mut evidence = produced.report.evidence;
+        if case != "boolean array" {
+            assert!(
+                produced
+                    .report
+                    .trusted_steps
+                    .iter()
+                    .any(|step| step.id == TrustId::BitBlast && step.certified),
+                "{case}"
+            );
+        }
         match (&mut evidence, case) {
             (Evidence::UnsatBoolArrayEnum, "boolean array")
             | (Evidence::UnsatStoreValue { .. }, "symbolic store index" | "literal store index") => {
@@ -2988,7 +2998,24 @@ fn array_certificate_gaps_replay_original_sources() {
             let negated = arena.not(*conjunct).unwrap();
             assert!(!evidence.check(&arena, &[negated]).unwrap());
         }
-        if let Evidence::UnsatStoreValue { proof, .. } = &mut evidence {
+        if let Evidence::UnsatStoreValue { miter, .. } = &mut evidence {
+            let miter = miter
+                .as_mut()
+                .expect("the store-value miter must be retained");
+            let original = std::mem::replace(&mut miter.dimacs, "p cnf 0 0\n".into());
+            assert_eq!(
+                evidence.check_smtlib_outcome(source).unwrap(),
+                EvidenceCheck::Failed
+            );
+            let Evidence::UnsatStoreValue {
+                miter: Some(miter),
+                proof,
+                ..
+            } = &mut evidence
+            else {
+                unreachable!();
+            };
+            miter.dimacs = original;
             proof.dimacs = "p cnf 0 0\n".into();
             assert_eq!(
                 evidence.check_smtlib_outcome(source).unwrap(),

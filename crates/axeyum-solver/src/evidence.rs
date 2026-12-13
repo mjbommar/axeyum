@@ -372,6 +372,15 @@ impl EvidenceCheck {
     }
 }
 
+/// A refuted miter comparing production and reference BV lowering.
+#[derive(Debug, Clone)]
+pub struct BvMiterProof {
+    /// DIMACS of the independent-reference bit-blast miter.
+    pub dimacs: String,
+    /// DRAT refutation of the miter.
+    pub drat: String,
+}
+
 /// A decided (or undecided) result together with its checkable justification.
 #[derive(Debug, Clone)]
 pub enum Evidence {
@@ -715,6 +724,8 @@ pub enum Evidence {
         conjunct: TermId,
         /// Refutation of the equality of the stored scalar values.
         proof: Box<UnsatProof>,
+        /// Optional bit-blast proof for the re-derived equality.
+        miter: Option<Box<BvMiterProof>>,
     },
     /// Unsatisfiable (`QF_AX`): same-index reciprocal store equalities force a
     /// base-array equality that contradicts an asserted array disequality. The
@@ -1232,7 +1243,7 @@ impl Evidence {
             Evidence::UnsatLraDpll(refutation) => refutation.verify_for(arena, assertions),
             Evidence::UnsatArithDpll(refutation) => refutation.verify_for(arena, assertions),
             Evidence::UnsatBoolArrayEnum => Ok(crate::array_finite::bool_array_enumeration_refutes(arena, assertions, None)),
-            Evidence::UnsatStoreValue { conjunct, proof } => {
+            Evidence::UnsatStoreValue { conjunct, proof, miter } => {
                 if !assertion_dag_within(arena, assertions, 256)
                     || !crate::array_finite::array_equality_conjuncts(arena, assertions).contains(conjunct)
                 {
@@ -1243,7 +1254,13 @@ impl Evidence {
                 };
                 let mut scratch = arena.clone();
                 let equality = scratch.eq(left, right)?;
-                check_store_value_proof(&scratch, equality, proof)
+                if let Some(miter) = miter {
+                    recheck_bv_miter_against(
+                        &scratch, &[equality], &miter.dimacs, &miter.drat, proof
+                    )
+                } else {
+                    check_store_value_proof(&scratch, equality, proof)
+                }
             }
             Evidence::UnsatNatInduction(proofs) => check_nat_induction(arena, assertions, proofs),
             // Degree-2 SOS/PSD refutation: re-validate the self-contained
@@ -2233,10 +2250,13 @@ fn small_array_proof(
         let equality = scratch.eq(left, right)?;
         match crate::proof::export_qf_bv_unsat_proof_within(&scratch, &[equality], deadline) {
             Ok(UnsatProofOutcome::Proved(proof)) if !axeyum_ir::stop::past_deadline(deadline) => {
+                let miter = try_bv_miter(&scratch, &[equality], deadline)?;
+                let bitblast_certified = miter.is_some();
                 return Ok(Some(EvidenceReport {
                     evidence: Evidence::UnsatStoreValue {
                         conjunct,
                         proof: Box::new(proof),
+                        miter: miter.map(Box::new),
                     },
                     provenance: Provenance {
                         prove_unsat: true,
@@ -2244,7 +2264,7 @@ fn small_array_proof(
                     },
                     trusted_steps: trust_steps(&[
                         (TrustId::ArrayElim, true),
-                        (TrustId::BitBlast, false),
+                        (TrustId::BitBlast, bitblast_certified),
                         (TrustId::Tseitin, true),
                         (TrustId::SatRefutation, true),
                     ]),
@@ -2598,34 +2618,12 @@ fn attach_bv_miter(
     proof: UnsatProof,
     deadline: Option<Instant>,
 ) -> Result<(Evidence, Vec<TrustStep>), SolverError> {
-    const METERED_CLAUSE_ESTIMATE: u64 = 20_000;
-    const METERED_PROOF_SEARCH: Duration = Duration::from_millis(25);
-    let now = Instant::now();
-    let search_deadline = now + METERED_PROOF_SEARCH;
-    let limit = deadline.map_or(search_deadline, |caller| caller.min(search_deadline));
-    let miter = if now < limit
-        && crate::sat_bv_backend::estimate_blast_clauses(arena, assertions)
-            <= METERED_CLAUSE_ESTIMATE
-        && Instant::now() < limit
-    {
-        match certify_bitblast_by_miter_within(arena, assertions, Some(limit))? {
-            BitblastMiterOutcome::Certified { dimacs, drat } => Some((dimacs, drat)),
-            BitblastMiterOutcome::Diverged => {
-                return Err(SolverError::Backend(
-                    "soundness alarm: production bit-blasting diverges from the independent reference"
-                        .to_owned(),
-                ));
-            }
-            BitblastMiterOutcome::Inconclusive | BitblastMiterOutcome::NotCertifiable => None,
-        }
-    } else {
-        None
-    };
+    let miter = try_bv_miter(arena, assertions, deadline)?;
     let certified = miter.is_some();
     let evidence = match miter {
-        Some((faithfulness_dimacs, faithfulness_drat)) => Evidence::UnsatBvMiter {
-            faithfulness_dimacs,
-            faithfulness_drat,
+        Some(miter) => Evidence::UnsatBvMiter {
+            faithfulness_dimacs: miter.dimacs,
+            faithfulness_drat: miter.drat,
             unsat: Box::new(proof),
         },
         None => Evidence::Unsat(Some(proof)),
@@ -2638,6 +2636,36 @@ fn attach_bv_miter(
             (TrustId::SatRefutation, true),
         ]),
     ))
+}
+
+fn try_bv_miter(
+    arena: &TermArena,
+    assertions: &[TermId],
+    deadline: Option<Instant>,
+) -> Result<Option<BvMiterProof>, SolverError> {
+    const METERED_CLAUSE_ESTIMATE: u64 = 20_000;
+    const METERED_PROOF_SEARCH: Duration = Duration::from_millis(25);
+    let now = Instant::now();
+    let search_deadline = now + METERED_PROOF_SEARCH;
+    let limit = deadline.map_or(search_deadline, |caller| caller.min(search_deadline));
+    if now < limit
+        && crate::sat_bv_backend::estimate_blast_clauses(arena, assertions)
+            <= METERED_CLAUSE_ESTIMATE
+        && Instant::now() < limit
+    {
+        match certify_bitblast_by_miter_within(arena, assertions, Some(limit))? {
+            BitblastMiterOutcome::Certified { dimacs, drat } => {
+                Ok(Some(BvMiterProof { dimacs, drat }))
+            }
+            BitblastMiterOutcome::Diverged => Err(SolverError::Backend(
+                "soundness alarm: production bit-blasting diverges from the independent reference"
+                    .to_owned(),
+            )),
+            BitblastMiterOutcome::Inconclusive | BitblastMiterOutcome::NotCertifiable => Ok(None),
+        }
+    } else {
+        Ok(None)
+    }
 }
 
 /// Runs the exact-rational conjunctive `QF_LRA` pipeline on `assertions` and

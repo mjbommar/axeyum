@@ -3703,3 +3703,22 @@ Clippy, 84 selected evidence integration tests, 35 evidence unit
 tests, five standalone miter tests and both trust-ledger tests
 passed. The integration invocation excluded the external Lean
 module wrapper, as the native pre-push evidence gate does.
+
+The [release reports at `db2611c9e`](../../../bench-results/solver-review-c/joint/small-array-source-replay/bv-miter-release-unsat.jsonl.gz)
+passed all 110 retained, fresh and changed-query controls. The
+query-bound miter replaced two plain DRAT reports, for
+`bv-term-small-rw-228` and `extract-concat`. Uncertified steps
+fell from nine to seven, affecting six reports. Nineteen Alethe
+exports remain available. The padded 65-bit multiplication case
+still uses plain DRAT under the report policy. The isolated miter
+covered it, so report admission and proof coverage must be measured
+separately.
+
+The store-value report now retains a miter over the reconstructed
+equality of the two final scalar writes. It uses the same bounded
+miter attempt, reusing the existing full-query DRAT for that
+equality. The consumer re-derives the array implication from the
+source conjunct before validating the two BV CNFs. On both original
+store-value controls, retained and fresh replay pass, changed
+source queries fail, and independently damaging the miter or the
+query CNF fails.

@@ -334,6 +334,13 @@ pub const EVIDENCE_ROUTES: &[EvidenceRoute] = &[
         certifies: false,
     },
     EvidenceRoute {
+        id: TrustId::BitBlast,
+        producer: "small_array_proof",
+        evidence: "Evidence::UnsatStoreValue",
+        checker: "recheck_bv_miter_against",
+        certifies: true,
+    },
+    EvidenceRoute {
         id: TrustId::ArrayElim,
         producer: "small_array_proof",
         evidence: "Evidence::UnsatStoreValue",
