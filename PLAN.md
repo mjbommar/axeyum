@@ -379,6 +379,8 @@ Contextual `seq.empty` now performs its pattern check inside the list arm, where
 
 The release wheel decides 19 of 22 nonempty controls for 11 catalog gaps, with all nine SAT models replayed and three Alethe exports. Both QF_EIA controls report unsupported binary exponentiation. The quantified SAT UFLRA control returns incomplete. Python session outcomes and typed reasons agree on all 22 controls.
 
+The historical SMT-LIB comparison uses September 11 and December 13 release builds and the ledger’s pinned QF_BV, QF_SLIA, and QF_LIA lists. The paired runner is active. The verifier requires full input coverage and rejects conflicting SAT and UNSAT decisions.
+
 The SMT-LIB catalog census covers 25 published logic definitions, nine theory names and 1,702 tracked input files. The release session accepts all 25 catalog logic names on empty queries. Seven catalog names have no tracked declaration and seven have no matching pinned population. The cross-logic family screen remains a lead for held-out selection.
 
 The combined record reconciles 2,358 Rust paths and 17 session command variants. Its denominator check rejects stale or missing rows. The release command matrix verifies 96 observations with two pinned get-option changes. Strict route replay of the 221-input presolve archive observes 30 registered labels and 20 unregistered labels. Producer and consumer review remains open.
