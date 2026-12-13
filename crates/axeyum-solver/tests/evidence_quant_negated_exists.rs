@@ -122,6 +122,15 @@ fn three_public_rows_gain_genuine_typed_lean_reconstruction() {
             "{name}"
         );
         assert!(!direct.contains("sorryAx"), "{name}");
+        let computational = name != "ari-syqi";
+        assert_eq!(
+            direct.contains("set_option maxHeartbeats 1000000\n"),
+            computational,
+            "{name}: checker budget follows the witness encoding"
+        );
+        if computational {
+            assert!(direct.contains(";\n    "), "{name}: long lets are wrapped");
+        }
         assert_eq!(
             scan_proof_fragment(&script.arena, &assertions),
             ProofFragment::NegatedExistentialWitness,

@@ -152,7 +152,7 @@ fn decline(detail: impl Into<String>) -> ReconstructError {
 /// Render Bool/BV witness types as real flat inductives when the proof relies
 /// on their recursors computing in official Lean. The in-tree kernel already
 /// checks the same iota reductions; opaque axiom rendering would erase them.
-fn render_typed_ctx_module(ctx: &mut ReconstructCtx, proof: ExprId) -> String {
+fn render_typed_ctx_module(ctx: &mut ReconstructCtx, proof: ExprId, wrap_lets: bool) -> String {
     let false_ = ctx.kernel.const_(ctx.prelude.false_, vec![]);
     let mut inductives = ctx
         .bv_value_types
@@ -160,14 +160,28 @@ fn render_typed_ctx_module(ctx: &mut ReconstructCtx, proof: ExprId) -> String {
         .map(|datatype| datatype.ind)
         .collect::<Vec<_>>();
     inductives.push(ctx.prelude.bool_);
-    ctx.kernel
-        .render_lean_module_with_inductives(LEAN_MODULE_THEOREM, false_, proof, &inductives)
+    if wrap_lets {
+        let source = ctx.kernel.render_lean_module_with_wrapped_lets(
+            LEAN_MODULE_THEOREM,
+            false_,
+            proof,
+            &inductives,
+        );
+        with_lean_module_option(source, "maxHeartbeats", 1_000_000)
+    } else {
+        ctx.kernel.render_lean_module_with_inductives(
+            LEAN_MODULE_THEOREM,
+            false_,
+            proof,
+            &inductives,
+        )
+    }
 }
 
-fn with_lean_max_rec_depth(mut source: String, depth: u32) -> String {
+fn with_lean_module_option(mut source: String, option: &str, value: u32) -> String {
     let marker = "set_option linter.unusedVariables false\n";
     let offset = source.find(marker).map_or(0, |index| index + marker.len());
-    source.insert_str(offset, &format!("set_option maxRecDepth {depth}\n"));
+    source.insert_str(offset, &format!("set_option {option} {value}\n"));
     source
 }
 
@@ -3132,7 +3146,7 @@ pub fn reconstruct_bv_closed_universal_counterexample_to_lean_module(
     )?;
     let proof = ctx.kernel.app(evaluated.proof, positive);
     require_infers_false(&mut ctx, proof)?;
-    Ok(render_typed_ctx_module(&mut ctx, proof))
+    Ok(render_typed_ctx_module(&mut ctx, proof, false))
 }
 
 /// Reconstructs an ADR-0128 Bool/BV universal counterexample below a vacuous
@@ -3236,7 +3250,7 @@ fn reconstruct_bv_vacuous_exists_universal_counterexample_to_lean_module_impl(
         source,
     )?;
     require_infers_false(&mut ctx, proof)?;
-    Ok(render_typed_ctx_module(&mut ctx, proof))
+    Ok(render_typed_ctx_module(&mut ctx, proof, false))
 }
 
 /// Reconstructs an ADR-0124/0125 source-bound counterexample to a closed
@@ -3463,7 +3477,13 @@ pub fn reconstruct_negated_existential_witness_to_lean_module(
     )?;
     let proof = ctx.kernel.app(source, witness);
     require_infers_false(&mut ctx, proof)?;
-    Ok(render_typed_ctx_module(&mut ctx, proof))
+    // Large computational witnesses emit long let chains. Deliver the
+    // measured Lean layout and a finite elaboration budget in the module.
+    Ok(render_typed_ctx_module(
+        &mut ctx,
+        proof,
+        matches!(encoding, WitnessLeanEncoding::Computational),
+    ))
 }
 
 /// Reconstructs an ADR-0134 instance-set certificate to a kernel-checked Lean
@@ -3581,7 +3601,7 @@ pub fn reconstruct_bv_positive_universal_instance_set_to_lean_module(
     // This measured source-instance module exceeds official Lean's default
     // elaborator recursion bound. A command-line-only override would leave the
     // exported artifact non-self-contained, so record the bound in the module.
-    Ok(with_lean_max_rec_depth(source, 100_000))
+    Ok(with_lean_module_option(source, "maxRecDepth", 100_000))
 }
 
 /// Reconstructs an ADR-0127 source-bound conjunctive universal instance to a

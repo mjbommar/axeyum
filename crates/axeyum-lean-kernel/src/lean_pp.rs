@@ -154,11 +154,63 @@ impl<'a> ShareView<'a> {
 
 trait LeanModuleOutput: std::fmt::Write {
     fn append_owned(&mut self, text: String);
+
+    fn write_let_separator(&mut self) {
+        let _ = self.write_str("; ");
+    }
 }
 
 impl LeanModuleOutput for String {
     fn append_owned(&mut self, text: String) {
         self.push_str(&text);
+    }
+}
+
+#[derive(Default)]
+struct WrappedLetOutput {
+    source: String,
+    separators: Vec<usize>,
+}
+
+impl std::fmt::Write for WrappedLetOutput {
+    fn write_str(&mut self, value: &str) -> std::fmt::Result {
+        self.source.push_str(value);
+        Ok(())
+    }
+}
+
+impl LeanModuleOutput for WrappedLetOutput {
+    fn append_owned(&mut self, text: String) {
+        self.source.push_str(&text);
+    }
+
+    fn write_let_separator(&mut self) {
+        self.separators.push(self.source.len());
+        self.source.push_str("; ");
+    }
+}
+
+impl WrappedLetOutput {
+    fn finish(self) -> String {
+        const LONG_LINE_BYTES: usize = 512;
+        let mut out = String::with_capacity(self.source.len() + 4 * self.separators.len());
+        let mut separators = self.separators.into_iter().peekable();
+        let mut start = 0;
+        for line in self.source.split_inclusive('\n') {
+            let end = start + line.len();
+            let wrap = line.trim_end_matches('\n').len() > LONG_LINE_BYTES;
+            let mut segment_start = start;
+            while let Some(separator) = separators.next_if(|&separator| separator < end) {
+                if wrap {
+                    out.push_str(&self.source[segment_start..separator]);
+                    out.push_str(";\n    ");
+                    segment_start = separator + 2;
+                }
+            }
+            out.push_str(&self.source[segment_start..end]);
+            start = end;
+        }
+        out
     }
 }
 
@@ -572,6 +624,22 @@ impl Kernel {
         real_inductives: &[NameId],
     ) -> String {
         self.render_lean_module_impl(theorem_name, goal, proof, real_inductives, false)
+    }
+
+    /// Render a self-contained module with long let chains split at their
+    /// explicit separators. The terms and real inductive selection are the
+    /// same as in [`Self::render_lean_module_with_inductives`].
+    #[must_use]
+    pub fn render_lean_module_with_wrapped_lets(
+        &self,
+        theorem_name: &str,
+        goal: ExprId,
+        proof: ExprId,
+        real_inductives: &[NameId],
+    ) -> String {
+        let mut out = WrappedLetOutput::default();
+        self.write_lean_module_impl(&mut out, theorem_name, goal, proof, real_inductives, false);
+        out.finish()
     }
 
     /// Compact counterpart of [`Self::render_lean_module_with_inductives`].
@@ -2259,7 +2327,7 @@ impl Kernel {
             let name = &view.names[&key];
             let _ = write!(out, "let {name} := ");
             self.write_expr_with_shares(out, key.0, binders, at_consts, view.expanding(key));
-            let _ = out.write_str("; ");
+            out.write_let_separator();
         }
     }
 
@@ -2424,7 +2492,7 @@ impl Kernel {
                 self.write_expr_with_shares(out, *ty, binders, at_consts, view);
                 let _ = out.write_str(" := ");
                 self.write_expr_with_shares(out, *value, binders, at_consts, view);
-                let _ = out.write_str("; ");
+                out.write_let_separator();
                 binders.push(binder.clone());
                 let inner = view.at(self.body_scope(expression, view.scope));
                 self.write_expr_with_shares(out, *body, binders, at_consts, inner);
@@ -2594,7 +2662,26 @@ impl Kernel {
 mod tests {
     use std::collections::BTreeSet;
 
-    use super::{ROOT_SCOPE, ScopeId};
+    use super::{LeanModuleOutput, ROOT_SCOPE, ScopeId, WrappedLetOutput};
+
+    #[test]
+    fn wrapped_lets_break_long_lines_only_at_recorded_separators() {
+        use std::fmt::Write as _;
+
+        let mut out = WrappedLetOutput::default();
+        out.write_str("let short := 0").unwrap();
+        out.write_let_separator();
+        out.write_str("short\n").unwrap();
+        let literal = "é; ".repeat(180);
+        write!(out, "let long := \"{literal}\"").unwrap();
+        out.write_let_separator();
+        out.write_str("long\n").unwrap();
+
+        assert_eq!(
+            out.finish(),
+            format!("let short := 0; short\nlet long := \"{literal}\";\n    long\n"),
+        );
+    }
     use crate::{ExprId, Kernel};
 
     /// `fun (p : Prop) => p` renders to readable Lean with the de Bruijn variable

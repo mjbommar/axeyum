@@ -2112,3 +2112,39 @@ The gate census reports 81 of 358 named suites and 276 unreviewed entries.
 Use the measured acceptance conditions when consuming these outcomes as
 diagnostic telemetry. No human preference labels were collected. See the
 [Lean phase profiles, commands and gate logs](../../../bench-results/solver-review-c/joint/quantified-lean-phase-audit.json.gz).
+
+### Self-contained export for computational BV witnesses
+
+The negated-existential reconstruction route now emits the measured layout
+and a finite one-million-heartbeat budget for computational witnesses.
+The Lean writer records the byte offsets of actual let separators as it
+prints them. On lines longer than 512 bytes it inserts breaks at those
+offsets. The writer leaves short lines and delimiter-like text inside
+literals alone. The change leaves formula admission, native replay,
+witness construction and kernel proof inference on their existing paths.
+
+For NUM878 and ari118-bv-2occ-x, removing only the heartbeat setting from
+the new export yields the bytes of the previously accepted layout
+experiment. The old and new exports have the same whitespace-delimited
+proof tokens after removing that setting. The public router emits exactly
+the same bytes as the evidence-specific entry point for both sources.
+The logical ari-syqi export is byte-identical to its prior output.
+The longest line fell from 1,772,560 to 1,908 bytes for NUM878 and from
+4,771,436 to 2,820 bytes for ari118.
+
+Pinned Lean checked the exact emitted modules with trust level zero and
+the module's own heartbeat configuration. NUM878 passed in 61.28 s
+with 1,062,856 KiB peak RSS. Ari118 passed in 140.52 s with 2,156,788 KiB
+peak RSS. Profiled parsing took 1.70 s and 4.42 s, respectively.
+Each theorem depended on exactly the expected input hypothesis. The
+mutated NUM878 proof failed when its theorem referenced a missing
+hypothesis. These are individual elapsed measurements under a 190-second
+process limit and a 12 GiB address-space cap. They establish acceptance
+within those limits and do not estimate a solver speedup.
+
+The kernel printer suite passed 28 tests. The native negated-existential
+suite passed seven regular tests and its explicit public corpus
+reconstruction stress test. The positive-universal instance set and
+conjunctive source-instance Lean checks remain open. There are no human
+preference judgments in these records. See the
+[exact export hashes, checks and controls](../../../bench-results/solver-review-c/joint/quantified-lean-export-layout.json.gz).
