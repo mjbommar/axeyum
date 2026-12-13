@@ -91,10 +91,8 @@ use crate::MonotonicInstant as Instant;
 
 use axeyum_ir::{Op, TermArena, TermId, TermNode};
 
-use crate::euf_egraph::{
-    EufTheory, ExplanationId, FinalCheckOutcome, PropagationQueue, TheoryLit, TheoryProp,
-    TheorySolver,
-};
+use crate::theory_interface::{ExplanationId, FinalCheckOutcome, PropagationQueue, TheoryLit, TheoryProp, TheorySolver};
+use crate::euf_egraph::{EufTheory};
 use crate::lia_online::LiaTheory;
 
 /// Whether `term` is an atom shape the `LIA` sub-theory can host as a real

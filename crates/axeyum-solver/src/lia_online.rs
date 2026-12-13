@@ -74,7 +74,7 @@ use axeyum_ir::{
 };
 
 use crate::backend::{CheckResult, SolverConfig, SolverError, UnknownKind, UnknownReason};
-use crate::euf_egraph::{TheoryLit, TheoryProp, TheorySolver};
+use crate::theory_interface::{TheoryLit, TheoryProp, TheorySolver};
 use crate::lia_counters;
 #[cfg(test)]
 use crate::lra::check_with_lia_simplex;

@@ -244,6 +244,7 @@ macro_rules! full_modules {
         mod term_identity;
         mod term_walk;
         mod theory_combination;
+        mod theory_interface;
         mod toy_bv_vm;
         pub mod trust;
         mod uf_arith;
@@ -763,13 +764,13 @@ pub mod theories {
         pub use crate::aufbv::check_with_arrays_and_functions;
         pub use crate::combined::check_with_all_theories;
         pub use crate::euf::{check_with_uf_arithmetic, check_with_uf_arithmetic_lazy};
-        pub use crate::euf_egraph::{
-            ExplanationId, FinalCheckOutcome, PropagationQueue, TheoryExplanation, TheoryLit,
-            TheoryProp, TheorySolver,
-        };
         pub use crate::theory_combination::{
             InterfaceStatus, classify_interface_equalities, combination_conflict, interface_th_eqs,
             propose_interface_equalities, shared_terms,
+        };
+        pub use crate::theory_interface::{
+            ExplanationId, FinalCheckOutcome, PropagationQueue, TheoryExplanation, TheoryLit,
+            TheoryProp, TheorySolver,
         };
         pub use crate::ufbv_online::{check_qf_aufbv_online_cdclt, check_qf_ufbv_online_cdclt};
         pub use crate::uflia_online::check_qf_uflia_online;
@@ -1197,11 +1198,10 @@ macro_rules! full_exports {
         #[doc(hidden)]
         pub use euf_egraph::{
             EufConflict, EufOnlineAtomPolicy, EufOnlineAtomPolicyGuard, EufOnlineAtomStats,
-            EufOnlineAtomStatsGuard, EufTheory, ExplanationId, FinalCheckOutcome, PropagationQueue,
-            TheoryExplanation, TheoryLit, TheoryProp, TheorySolver, check_qf_uf,
-            check_qf_uf_online_cdclt, check_qf_uf_with_config, euf_online_atom_policy,
-            last_euf_online_atom_stats, prove_unsat_by_congruence, prove_unsat_lazy,
-            prove_unsat_qf_uf_online, solve_qf_uf_online,
+            EufOnlineAtomStatsGuard, EufTheory, check_qf_uf, check_qf_uf_online_cdclt,
+            check_qf_uf_with_config, euf_online_atom_policy, last_euf_online_atom_stats,
+            prove_unsat_by_congruence, prove_unsat_lazy, prove_unsat_qf_uf_online,
+            solve_qf_uf_online,
         };
         #[doc(hidden)]
         pub use euf_interpolant::{
@@ -1460,6 +1460,11 @@ macro_rules! full_exports {
             AffineSkolemWitness, QuantifiedSkolemSatCertificate, check_quantified_skolem_sat,
         };
         pub use quant_sat_cert::{check_model, check_model_with_assignment};
+        #[doc(hidden)]
+        pub use theory_interface::{
+            ExplanationId, FinalCheckOutcome, PropagationQueue, TheoryExplanation, TheoryLit,
+            TheoryProp, TheorySolver,
+        };
 
         /// Run the ADR-2121 single-cell CAD route DIRECTLY, bypassing the
         /// `AXEYUM_NRA_CAD` dispatch gate.

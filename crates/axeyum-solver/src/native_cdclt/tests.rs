@@ -24,10 +24,7 @@ use std::collections::BTreeSet;
 
 use super::{NativeSolveOutcome, solve_native};
 use crate::cdclt::{CdclT, Lit, Outcome};
-use crate::euf_egraph::{
-    ExplanationId, FinalCheckOutcome, PropagationQueue, TheoryExplanation, TheoryLit, TheoryProp,
-    TheorySolver,
-};
+use crate::theory_interface::{ExplanationId, FinalCheckOutcome, PropagationQueue, TheoryExplanation, TheoryLit, TheoryProp, TheorySolver};
 
 /// A deterministic linear-congruential PRNG (MMIX constants) — the house
 /// convention; no clock, no entropy, fully reproducible per seed.
@@ -632,7 +629,7 @@ fn the_channel_reset_scopes_the_count_to_one_dispatch() {
     );
 }
 
-/// Every field of [`crate::euf_egraph::TheoryEngineCounters`] must reach the
+/// Every field of [`crate::theory_interface::TheoryEngineCounters`] must reach the
 /// `--trace` line, and this test derives that field list from the struct rather
 /// than from a literal.
 ///
@@ -680,8 +677,8 @@ fn every_engine_counter_reaches_the_trace_line() {
 
 /// Every counter at a **distinct** value, so a forward that copies the wrong
 /// source field fails as loudly as one that copies nothing.
-fn distinct_engine_counters() -> crate::euf_egraph::TheoryEngineCounters {
-    crate::euf_egraph::TheoryEngineCounters {
+fn distinct_engine_counters() -> crate::theory_interface::TheoryEngineCounters {
+    crate::theory_interface::TheoryEngineCounters {
         simplex_pivots: 1,
         simplex_checks: 2,
         simplex_cold_restarts: 3,
@@ -733,9 +730,9 @@ fn distinct_engine_counters() -> crate::euf_egraph::TheoryEngineCounters {
 #[allow(clippy::too_many_lines)]
 fn forwarding_table(
     stats: &crate::layers::TheoryLayerStats,
-    counters: &crate::euf_egraph::TheoryEngineCounters,
+    counters: &crate::theory_interface::TheoryEngineCounters,
 ) -> [(&'static str, Option<u64>, u64); 35] {
-    let &crate::euf_egraph::TheoryEngineCounters {
+    let &crate::theory_interface::TheoryEngineCounters {
         simplex_pivots,
         simplex_checks,
         simplex_cold_restarts,

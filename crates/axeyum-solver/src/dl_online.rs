@@ -92,7 +92,7 @@ use axeyum_ir::{Op, Rational, Sort, SymbolId, TermArena, TermId, TermNode, Value
 
 use crate::backend::{CheckResult, SolverConfig, UnknownKind, UnknownReason};
 use crate::cdclt::Lit as CdcltLit;
-use crate::euf_egraph::{ExplanationId, PropagationQueue, TheoryLit, TheoryProp, TheorySolver};
+use crate::theory_interface::{ExplanationId, PropagationQueue, TheoryLit, TheoryProp, TheorySolver};
 use crate::lra::{FarkasAtom, FarkasCertificate};
 use crate::lra_online::{Encoder, Lit};
 use crate::model::Model;

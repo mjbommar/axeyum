@@ -77,9 +77,7 @@ use std::cell::Cell;
 use std::collections::VecDeque;
 use std::time::Duration;
 
-use crate::euf_egraph::{
-    ExplanationId, FinalCheckOutcome, PropagationQueue, TheoryExplanation, TheoryLit, TheorySolver,
-};
+use crate::theory_interface::{ExplanationId, FinalCheckOutcome, PropagationQueue, TheoryExplanation, TheoryLit, TheorySolver};
 use crate::layers::TheoryLayerStats;
 
 thread_local! {
@@ -2507,7 +2505,7 @@ mod termination_tests {
     //! the forbidden-cube semantics — a wrong `Sat`/`Unsat` is a hard failure.
 
     use super::{Cause, CdclT, Lit, Outcome, luby};
-    use crate::euf_egraph::{TheoryLit, TheoryProp, TheorySolver};
+    use crate::theory_interface::{TheoryLit, TheoryProp, TheorySolver};
 
     /// A deterministic linear-congruential PRNG (MMIX constants) — the house
     /// convention; no clock, no entropy, fully reproducible per seed.
@@ -3633,10 +3631,7 @@ mod adr1701_tests {
     //! mid-search and then conflicts on the atom it grew.
 
     use super::{CdclT, Lit, Outcome};
-    use crate::euf_egraph::{
-        ExplanationId, FinalCheckOutcome, PropagationQueue, TheoryExplanation, TheoryLit,
-        TheoryProp, TheorySolver,
-    };
+    use crate::theory_interface::{ExplanationId, FinalCheckOutcome, PropagationQueue, TheoryExplanation, TheoryLit, TheoryProp, TheorySolver};
 
     /// A backtrackable record of what the search has asserted, shared by the
     /// mocks below.
@@ -4164,9 +4159,7 @@ mod adr1701_tests {
 #[cfg(test)]
 mod lazy_propagation_conflict_tests {
     use super::{CdclT, Outcome};
-    use crate::euf_egraph::{
-        ExplanationId, FinalCheckOutcome, PropagationQueue, TheoryLit, TheoryProp, TheorySolver,
-    };
+    use crate::theory_interface::{ExplanationId, FinalCheckOutcome, PropagationQueue, TheoryLit, TheoryProp, TheorySolver};
 
     /// A theory that propagates `x1` with a **deferred** reason and then
     /// refuses the very assertion its own propagation caused.

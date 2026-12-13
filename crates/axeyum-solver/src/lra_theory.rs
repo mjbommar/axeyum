@@ -68,9 +68,7 @@ use axeyum_ir::{Sort, TermArena, TermId, TermNode, Value};
 
 use crate::backend::{CheckResult, SolverConfig, SolverError, UnknownKind, UnknownReason};
 use crate::cdclt::Lit as CdcltLit;
-use crate::euf_egraph::{
-    FinalCheckOutcome, PropagationQueue, TheoryEngineCounters, TheoryLit, TheoryProp, TheorySolver,
-};
+use crate::theory_interface::{FinalCheckOutcome, PropagationQueue, TheoryEngineCounters, TheoryLit, TheoryProp, TheorySolver};
 use crate::lazy_smt_counters::OnlineProbe;
 use crate::lra_online::{
     Encoder, Lit, LraOnlineLevers, LraTheory, LraTheoryBuildStop, collect_lra_atoms, replays,

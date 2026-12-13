@@ -283,7 +283,7 @@ fn the_clone_counter_still_fires_on_the_path_that_still_clones() {
     let zero = iconst(&mut arena, 0);
     let atom = arena.int_lt(zero, x).expect("0 < x");
     let mut theory = crate::lia_online::LiaTheory::new(&arena, &[atom]);
-    crate::euf_egraph::TheorySolver::assert(&mut theory, 0, false)
+    crate::theory_interface::TheorySolver::assert(&mut theory, 0, false)
         .expect("`x <= 0` alone is feasible");
 
     let guard = LiaCountersGuard::enable();

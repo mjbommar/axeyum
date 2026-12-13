@@ -80,7 +80,8 @@ use crate::abv::{
 };
 use crate::backend::{CheckResult, SolverConfig, SolverError, UnknownKind, UnknownReason};
 use crate::cdclt::{CdclT, Lit as CdcltLit, Outcome};
-use crate::euf_egraph::{Encoder, EufTheory, TheoryLit, TheoryProp, TheorySolver};
+use crate::theory_interface::{TheoryLit, TheoryProp, TheorySolver};
+use crate::euf_egraph::{Encoder, EufTheory};
 use crate::incremental::IncrementalBvSolver;
 use crate::model::Model;
 use crate::sat_bv_backend::{ABSOLUTE_CLAUSE_CEILING, estimate_new_blast_clauses};
@@ -3344,7 +3345,7 @@ mod tests {
     };
     use crate::cdclt::{CdclT, Outcome};
     use crate::euf_egraph::EufTheory;
-    use crate::euf_egraph::{TheoryLit, TheoryProp};
+    use crate::theory_interface::{TheoryLit, TheoryProp};
 
     /// The shipped numbers, pinned as literals.
     ///

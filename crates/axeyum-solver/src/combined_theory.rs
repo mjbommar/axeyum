@@ -37,7 +37,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use axeyum_ir::{TermArena, TermId};
 
 use crate::backend::{CheckResult, UnknownKind, UnknownReason};
-use crate::euf_egraph::{EufTheory, TheoryLit, TheoryProp, TheorySolver};
+use crate::theory_interface::{TheoryLit, TheoryProp, TheorySolver};
+use crate::euf_egraph::{EufTheory};
 use crate::lra_online::LraTheory;
 use crate::theory_combination::{InterfaceStatus, classify_interface_equalities};
 use crate::uflra_online::{

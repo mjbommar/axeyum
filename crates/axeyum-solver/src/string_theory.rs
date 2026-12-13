@@ -78,9 +78,8 @@ use axeyum_strings::{
 
 use crate::backend::{CheckResult, SolverConfig, UnknownKind, UnknownReason};
 use crate::cdclt::Lit as CdcltLit;
-use crate::euf_egraph::{
-    Encoder, Lit, TheoryLit, TheoryProp, TheorySolver, collect_eq_atoms, replays,
-};
+use crate::theory_interface::{TheoryLit, TheoryProp, TheorySolver};
+use crate::euf_egraph::{Encoder, Lit, collect_eq_atoms, replays};
 use crate::model::Model;
 use crate::native_cdclt::{NativeModel, NativeSolveOutcome};
 

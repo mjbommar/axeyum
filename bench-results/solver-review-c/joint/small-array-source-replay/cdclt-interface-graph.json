@@ -1,0 +1,395 @@
+{
+  "after": {
+    "cycles": [
+      {
+        "lines": 97137,
+        "modules": [
+          "abv",
+          "auto",
+          "combined",
+          "combined_theory",
+          "combined_theory_lia",
+          "datatype_elim",
+          "datatype_native",
+          "dpll_t",
+          "euf",
+          "euf_egraph",
+          "incremental",
+          "int_real_relax",
+          "lazy_bv",
+          "nra",
+          "preprocess",
+          "qinst_egraph",
+          "qinst_session_theory",
+          "quant_bool_model_sat",
+          "quant_bv_alternation_search",
+          "quant_bv_instance_set_cert",
+          "quant_bv_model_sat_search",
+          "quant_counterexample_cover",
+          "quant_exists_witness",
+          "quant_negated_exists_search",
+          "quant_sat_cert",
+          "quant_vacuous_exists_counterexample_search",
+          "quant_valid_universal",
+          "uf_fmf",
+          "ufbv_online",
+          "uflia_online",
+          "uflra_online"
+        ],
+        "size": 31
+      },
+      {
+        "lines": 54949,
+        "modules": [
+          "array_bv_abs",
+          "evidence",
+          "int_reconstruct",
+          "lex_reconstruct",
+          "reconstruct",
+          "regex_reconstruct",
+          "smtlib",
+          "word_reconstruct"
+        ],
+        "size": 8
+      },
+      {
+        "lines": 3082,
+        "modules": [
+          "bv_interpolant",
+          "interpolant",
+          "lia_interpolant",
+          "uflia_interpolant",
+          "uflra_interpolant"
+        ],
+        "size": 5
+      },
+      {
+        "lines": 13063,
+        "modules": [
+          "nra_clause_cert",
+          "nra_clause_loop",
+          "nra_real_root",
+          "nra_single_cell"
+        ],
+        "size": 4
+      },
+      {
+        "lines": 2560,
+        "modules": [
+          "cas_certificate",
+          "cas_poly"
+        ],
+        "size": 2
+      },
+      {
+        "lines": 9891,
+        "modules": [
+          "dl_online",
+          "lra"
+        ],
+        "size": 2
+      },
+      {
+        "lines": 11602,
+        "modules": [
+          "dpll_lia",
+          "nia_linearize"
+        ],
+        "size": 2
+      },
+      {
+        "lines": 9650,
+        "modules": [
+          "lra_online",
+          "lra_route"
+        ],
+        "size": 2
+      }
+    ],
+    "edge_count": 1815,
+    "edges_from_largest_cycle_into_evidence_layer": [],
+    "edges_into_evidence_layer": [
+      "lex_reconstruct -> reconstruct",
+      "lia_interpolant -> reconstruct",
+      "solver -> reconstruct",
+      "uflia_interpolant -> int_reconstruct",
+      "uflia_interpolant -> reconstruct"
+    ],
+    "evidence_layer": [
+      "array_bv_abs",
+      "evidence",
+      "int_reconstruct",
+      "reconstruct",
+      "regex_reconstruct",
+      "smtlib",
+      "word_reconstruct"
+    ],
+    "evidence_layer_fanout": {
+      "array_bv_abs": 1,
+      "evidence": 79,
+      "int_reconstruct": 9,
+      "reconstruct": 60,
+      "regex_reconstruct": 0,
+      "smtlib": 14,
+      "word_reconstruct": 0
+    },
+    "facade_items": 880,
+    "files_scanned": 220,
+    "largest_cycle_lines": 97137,
+    "modules": 192,
+    "modules_in_cycles": [
+      "abv",
+      "array_bv_abs",
+      "auto",
+      "bv_interpolant",
+      "cas_certificate",
+      "cas_poly",
+      "combined",
+      "combined_theory",
+      "combined_theory_lia",
+      "datatype_elim",
+      "datatype_native",
+      "dl_online",
+      "dpll_lia",
+      "dpll_t",
+      "euf",
+      "euf_egraph",
+      "evidence",
+      "incremental",
+      "int_real_relax",
+      "int_reconstruct",
+      "interpolant",
+      "lazy_bv",
+      "lex_reconstruct",
+      "lia_interpolant",
+      "lra",
+      "lra_online",
+      "lra_route",
+      "nia_linearize",
+      "nra",
+      "nra_clause_cert",
+      "nra_clause_loop",
+      "nra_real_root",
+      "nra_single_cell",
+      "preprocess",
+      "qinst_egraph",
+      "qinst_session_theory",
+      "quant_bool_model_sat",
+      "quant_bv_alternation_search",
+      "quant_bv_instance_set_cert",
+      "quant_bv_model_sat_search",
+      "quant_counterexample_cover",
+      "quant_exists_witness",
+      "quant_negated_exists_search",
+      "quant_sat_cert",
+      "quant_vacuous_exists_counterexample_search",
+      "quant_valid_universal",
+      "reconstruct",
+      "regex_reconstruct",
+      "smtlib",
+      "uf_fmf",
+      "ufbv_online",
+      "uflia_interpolant",
+      "uflia_online",
+      "uflra_interpolant",
+      "uflra_online",
+      "word_reconstruct"
+    ],
+    "test_files_skipped": 15
+  },
+  "after_parent_revision": "9ab614597",
+  "analysis": "scripts/analyze_solver_module_graph.py",
+  "before": {
+    "cycles": [
+      {
+        "lines": 141526,
+        "modules": [
+          "abv",
+          "auto",
+          "cdclt",
+          "combined",
+          "combined_theory",
+          "combined_theory_lia",
+          "datatype_elim",
+          "datatype_native",
+          "dl_online",
+          "dpll_lia",
+          "dpll_t",
+          "euf",
+          "euf_egraph",
+          "incremental",
+          "int_real_relax",
+          "lazy_bv",
+          "lia_online",
+          "lia_theory",
+          "lra",
+          "lra_online",
+          "lra_route",
+          "lra_theory",
+          "mbp",
+          "native_cdclt",
+          "nia_linearize",
+          "nra",
+          "preprocess",
+          "qinst_egraph",
+          "qinst_session_theory",
+          "quant_bool_model_sat",
+          "quant_bv_alternation_search",
+          "quant_bv_instance_set_cert",
+          "quant_bv_model_sat_search",
+          "quant_counterexample_cover",
+          "quant_exists_witness",
+          "quant_negated_exists_search",
+          "quant_sat_cert",
+          "quant_vacuous_exists_counterexample_search",
+          "quant_valid_universal",
+          "uf_fmf",
+          "ufbv_online",
+          "uflia_online",
+          "uflra_online"
+        ],
+        "size": 43
+      },
+      {
+        "lines": 54915,
+        "modules": [
+          "array_bv_abs",
+          "evidence",
+          "int_reconstruct",
+          "lex_reconstruct",
+          "reconstruct",
+          "regex_reconstruct",
+          "smtlib",
+          "word_reconstruct"
+        ],
+        "size": 8
+      },
+      {
+        "lines": 3082,
+        "modules": [
+          "bv_interpolant",
+          "interpolant",
+          "lia_interpolant",
+          "uflia_interpolant",
+          "uflra_interpolant"
+        ],
+        "size": 5
+      },
+      {
+        "lines": 13063,
+        "modules": [
+          "nra_clause_cert",
+          "nra_clause_loop",
+          "nra_real_root",
+          "nra_single_cell"
+        ],
+        "size": 4
+      },
+      {
+        "lines": 2560,
+        "modules": [
+          "cas_certificate",
+          "cas_poly"
+        ],
+        "size": 2
+      }
+    ],
+    "edge_count": 1806,
+    "edges_from_largest_cycle_into_evidence_layer": [],
+    "edges_into_evidence_layer": [
+      "lex_reconstruct -> reconstruct",
+      "lia_interpolant -> reconstruct",
+      "solver -> reconstruct",
+      "uflia_interpolant -> int_reconstruct",
+      "uflia_interpolant -> reconstruct"
+    ],
+    "evidence_layer": [
+      "array_bv_abs",
+      "evidence",
+      "int_reconstruct",
+      "reconstruct",
+      "regex_reconstruct",
+      "smtlib",
+      "word_reconstruct"
+    ],
+    "evidence_layer_fanout": {
+      "array_bv_abs": 1,
+      "evidence": 79,
+      "int_reconstruct": 9,
+      "reconstruct": 60,
+      "regex_reconstruct": 0,
+      "smtlib": 14,
+      "word_reconstruct": 0
+    },
+    "facade_items": 880,
+    "files_scanned": 219,
+    "largest_cycle_lines": 141526,
+    "modules": 191,
+    "modules_in_cycles": [
+      "abv",
+      "array_bv_abs",
+      "auto",
+      "bv_interpolant",
+      "cas_certificate",
+      "cas_poly",
+      "cdclt",
+      "combined",
+      "combined_theory",
+      "combined_theory_lia",
+      "datatype_elim",
+      "datatype_native",
+      "dl_online",
+      "dpll_lia",
+      "dpll_t",
+      "euf",
+      "euf_egraph",
+      "evidence",
+      "incremental",
+      "int_real_relax",
+      "int_reconstruct",
+      "interpolant",
+      "lazy_bv",
+      "lex_reconstruct",
+      "lia_interpolant",
+      "lia_online",
+      "lia_theory",
+      "lra",
+      "lra_online",
+      "lra_route",
+      "lra_theory",
+      "mbp",
+      "native_cdclt",
+      "nia_linearize",
+      "nra",
+      "nra_clause_cert",
+      "nra_clause_loop",
+      "nra_real_root",
+      "nra_single_cell",
+      "preprocess",
+      "qinst_egraph",
+      "qinst_session_theory",
+      "quant_bool_model_sat",
+      "quant_bv_alternation_search",
+      "quant_bv_instance_set_cert",
+      "quant_bv_model_sat_search",
+      "quant_counterexample_cover",
+      "quant_exists_witness",
+      "quant_negated_exists_search",
+      "quant_sat_cert",
+      "quant_vacuous_exists_counterexample_search",
+      "quant_valid_universal",
+      "reconstruct",
+      "regex_reconstruct",
+      "smtlib",
+      "uf_fmf",
+      "ufbv_online",
+      "uflia_interpolant",
+      "uflia_online",
+      "uflra_interpolant",
+      "uflra_online",
+      "word_reconstruct"
+    ],
+    "test_files_skipped": 15
+  },
+  "before_revision": "b3d680cbe"
+}

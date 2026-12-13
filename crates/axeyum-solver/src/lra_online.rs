@@ -66,10 +66,7 @@ use axeyum_ir::{
 };
 
 use crate::backend::{CheckResult, SolverConfig, SolverError, UnknownKind, UnknownReason};
-use crate::euf_egraph::{
-    FinalCheckOutcome, PropagationQueue, TheoryEngineCounters, TheoryExplanation, TheoryLit,
-    TheoryProp, TheorySolver,
-};
+use crate::theory_interface::{FinalCheckOutcome, PropagationQueue, TheoryEngineCounters, TheoryExplanation, TheoryLit, TheoryProp, TheorySolver};
 use crate::model::Model;
 use crate::simplex;
 
@@ -9233,7 +9230,7 @@ mod step_budget_termination_tests {
     //! that the belt is strictly additive (never changes a verdict it does not trip).
 
     use super::{Dpll, Lit};
-    use crate::euf_egraph::{TheoryLit, TheoryProp, TheorySolver};
+    use crate::theory_interface::{TheoryLit, TheoryProp, TheorySolver};
 
     /// A trivial theory that accepts every atom: no conflicts, no propagations. Lets
     /// the driver run as a pure Boolean CDCL search so the belt is tested against a

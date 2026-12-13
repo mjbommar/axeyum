@@ -65,7 +65,8 @@ use axeyum_ir::{
 };
 
 use crate::backend::{CheckResult, SolverConfig, SolverError, UnknownKind, UnknownReason};
-use crate::euf_egraph::{EufTheory, TheorySolver};
+use crate::theory_interface::{TheorySolver};
+use crate::euf_egraph::{EufTheory};
 use crate::lra_online::LraTheory;
 use crate::model::Model;
 use crate::theory_combination::{InterfaceStatus, classify_interface_equalities};
@@ -1770,7 +1771,7 @@ struct Metrics {
 /// asserted, `lit` asserted at the *opposite* polarity) this clause is falsified — the
 /// theory-conflict clause the search learns and backtracks on (and once the conflict is
 /// resolved it remains a valid implication, forcing `lit` whenever its reason holds).
-fn reason_clause(prop: &crate::euf_egraph::TheoryProp) -> Vec<BoolLit> {
+fn reason_clause(prop: &crate::theory_interface::TheoryProp) -> Vec<BoolLit> {
     let mut clause: Vec<BoolLit> = prop
         .reason
         .iter()

@@ -3,7 +3,7 @@
 //!
 //! ## Why this module exists
 //!
-//! `QF_LRA` got engine counters ([`crate::euf_egraph::TheoryEngineCounters`]) and
+//! `QF_LRA` got engine counters ([`crate::theory_interface::TheoryEngineCounters`]) and
 //! the first thing they did was refute the plan's stated cause
 //! (`simplex_cold_restarts = 0` across 6,571 checks). The integer routes had
 //! **nothing**: [`crate::lia_online::LiaTheory`] does not implement

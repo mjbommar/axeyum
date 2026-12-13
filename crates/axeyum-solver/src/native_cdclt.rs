@@ -57,10 +57,7 @@ use axeyum_cnf::{
 };
 
 use crate::cdclt::Lit;
-use crate::euf_egraph::{
-    ExplanationId, FinalCheckOutcome, PropagationQueue, TheoryEngineCounters, TheoryExplanation,
-    TheoryLit, TheorySolver,
-};
+use crate::theory_interface::{ExplanationId, FinalCheckOutcome, PropagationQueue, TheoryEngineCounters, TheoryExplanation, TheoryLit, TheorySolver};
 use crate::layers::TheoryLayerStats;
 use crate::live_instruments::{LiveInstruments, LiveSample, Sampled, instrument, publish_live};
 
@@ -1112,7 +1109,7 @@ fn configured_search_profile() -> SearchProfile {
 /// "zero".
 fn theory_layer_stats(
     native: &axeyum_cnf::NativeLayerStats,
-    engine: Option<&crate::euf_egraph::TheoryEngineCounters>,
+    engine: Option<&crate::theory_interface::TheoryEngineCounters>,
 ) -> crate::layers::TheoryLayerStats {
     crate::layers::TheoryLayerStats {
         boolean_propagate: native.boolean_propagate,

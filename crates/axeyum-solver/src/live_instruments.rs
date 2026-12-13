@@ -75,7 +75,7 @@ pub mod instrument {
     /// search writes to. Sampled through `crate::live_theory_layer_stats`,
     /// which resolves it against [`THEORY_LAYER`] and hands back one answer.
     pub const THEORY_LAYER_MIRROR: &str = "theory-layer-mirror";
-    /// The theory-side `crate::euf_egraph::TheoryEngineCounters` a running
+    /// The theory-side `crate::theory_interface::TheoryEngineCounters` a running
     /// search's adapter mirrors; the native core cannot read them itself,
     /// because the theory is mutably borrowed by the search at the flush point.
     pub const THEORY_ENGINE_MIRROR: &str = "theory-engine-mirror";
