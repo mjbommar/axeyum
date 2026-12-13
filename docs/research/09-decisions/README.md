@@ -1182,3 +1182,4 @@ What becomes easier, what becomes harder, what gets revisited and when.
 | [8462](adr-8462-checked-natural-induction-obligations.md) | Check natural induction through source-derived obligations | accepted |
 | [8463](adr-8463-exact-literal-sequence-replacement-comparison.md) | Compare literal sequence replacements without packing | accepted |
 | [8464](adr-8464-source-string-rewrite-refutations.md) | Check exact string rewrites against source | accepted |
+| [8465](adr-8465-small-array-refutation-evidence.md) | Recheck small array refutations at the source | accepted |

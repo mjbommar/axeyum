@@ -693,6 +693,15 @@ pub enum Evidence {
     /// read, contradicting an asserted disequality. The checker re-scans the
     /// original assertions and re-matches the exact certificate.
     UnsatStoreChainReadback(StoreChainReadbackCertificate),
+    /// Term-level enumeration over a small Boolean array domain.
+    UnsatBoolArrayEnum,
+    /// A clausal refutation of the equality forced by matching last writes.
+    UnsatStoreValue {
+        /// Source conjunct equating the store terms.
+        conjunct: TermId,
+        /// Refutation of the equality of the stored scalar values.
+        proof: Box<UnsatProof>,
+    },
     /// Unsatisfiable (`QF_AX`): same-index reciprocal store equalities force a
     /// base-array equality that contradicts an asserted array disequality. The
     /// checker re-scans the original assertions and re-matches the exact
@@ -1005,6 +1014,8 @@ impl Evidence {
             Evidence::UnsatArrayAxiom(_) => "unsat-array-axiom",
             Evidence::UnsatConstArrayDefaultMismatch(_) => "unsat-const-array-default-mismatch",
             Evidence::UnsatStoreChainReadback(_) => "unsat-store-chain-readback",
+            Evidence::UnsatBoolArrayEnum => "unsat-bool-array-enum",
+            Evidence::UnsatStoreValue { .. } => "unsat-store-value-drat",
             Evidence::UnsatCrossStoreArrayDisequality(_) => "unsat-cross-store-array-disequality",
             Evidence::UnsatTermIdentity(_) => "unsat-term-identity",
             Evidence::UnsatBoolSimplification(_) => "unsat-bool-simplification",
@@ -1197,6 +1208,18 @@ impl Evidence {
             Evidence::UnsatFarkas(certificate) => Ok(certificate.verify_for(arena, assertions)),
             Evidence::UnsatLraDpll(refutation) => refutation.verify_for(arena, assertions),
             Evidence::UnsatArithDpll(refutation) => refutation.verify_for(arena, assertions),
+            Evidence::UnsatBoolArrayEnum => Ok(crate::array_finite::bool_array_enumeration_refutes(arena, assertions, None)),
+            Evidence::UnsatStoreValue { conjunct, proof } => {
+                if !crate::array_finite::array_equality_conjuncts(arena, assertions).contains(conjunct) {
+                    return Ok(false);
+                }
+                let Some((left, right)) = crate::array_finite::equal_store_values(arena, *conjunct) else {
+                    return Ok(false);
+                };
+                let mut scratch = arena.clone();
+                let equality = scratch.eq(left, right)?;
+                check_store_value_proof(&scratch, equality, proof)
+            }
             Evidence::UnsatNatInduction(proofs) => check_nat_induction(arena, assertions, proofs),
             // Degree-2 SOS/PSD refutation: re-validate the self-contained
             // certificate (rebuilds the Gram matrix from its own terms and confirms
@@ -1457,6 +1480,8 @@ impl Evidence {
                 | Evidence::UnsatArrayAxiom(_)
                 | Evidence::UnsatConstArrayDefaultMismatch(_)
                 | Evidence::UnsatStoreChainReadback(_)
+                | Evidence::UnsatBoolArrayEnum
+                | Evidence::UnsatStoreValue { .. }
                 | Evidence::UnsatCrossStoreArrayDisequality(_)
                 | Evidence::UnsatTermIdentity(_)
                 | Evidence::UnsatBoolSimplification(_)
@@ -2139,6 +2164,71 @@ fn check_clausal_evidence(
         return proof.recheck_for_bool_terms(&scratch, &terms);
     }
     Ok(false)
+}
+
+fn check_store_value_proof(
+    arena: &TermArena,
+    equality: TermId,
+    proof: &UnsatProof,
+) -> Result<bool, SolverError> {
+    match proof.recheck_for_source(arena, &[equality]) {
+        Err(SolverError::Unsupported(_)) => Ok(false),
+        result => result,
+    }
+}
+
+fn small_array_proof(
+    arena: &TermArena,
+    assertions: &[TermId],
+    deadline: Option<Instant>,
+    provenance: &Provenance,
+) -> Result<Option<EvidenceReport>, SolverError> {
+    // This is an optional evidence upgrade, with a shared bounded probe for
+    // all candidates when the caller gave the query a time budget.
+    let deadline = deadline.and_then(|end| {
+        let now = Instant::now();
+        now.checked_add((end.saturating_duration_since(now) / 3).min(Duration::from_millis(250)))
+    });
+    if crate::array_finite::bool_array_enumeration_refutes(arena, assertions, deadline) {
+        return Ok(Some(EvidenceReport {
+            evidence: Evidence::UnsatBoolArrayEnum,
+            provenance: provenance.clone(),
+            trusted_steps: trust_steps(&[(TrustId::TermLevelEnum, true)]),
+        }));
+    }
+    for conjunct in crate::array_finite::array_equality_conjuncts(arena, assertions) {
+        if axeyum_ir::stop::past_deadline(deadline) {
+            break;
+        }
+        let Some((left, right)) = crate::array_finite::equal_store_values(arena, conjunct) else {
+            continue;
+        };
+        let mut scratch = arena.clone();
+        let equality = scratch.eq(left, right)?;
+        match crate::proof::export_qf_bv_unsat_proof_within(&scratch, &[equality], deadline) {
+            Ok(UnsatProofOutcome::Proved(proof)) if !axeyum_ir::stop::past_deadline(deadline) => {
+                return Ok(Some(EvidenceReport {
+                    evidence: Evidence::UnsatStoreValue {
+                        conjunct,
+                        proof: Box::new(proof),
+                    },
+                    provenance: Provenance {
+                        prove_unsat: true,
+                        ..provenance.clone()
+                    },
+                    trusted_steps: trust_steps(&[
+                        (TrustId::ArrayElim, true),
+                        (TrustId::BitBlast, false),
+                        (TrustId::Tseitin, true),
+                        (TrustId::SatRefutation, true),
+                    ]),
+                }));
+            }
+            Ok(_) | Err(SolverError::Unsupported(_)) => {}
+            Err(error) => return Err(error),
+        }
+    }
+    Ok(None)
 }
 
 fn check_sos_evidence(
@@ -4053,6 +4143,11 @@ fn produce_evidence_with_deadline(
                 finite
             } else if let Some(direct) = direct_structural_unsat_evidence(arena, assertions) {
                 direct
+            } else if assertion_dag_within(arena, assertions, 256)
+                && let Some(report) =
+                    small_array_proof(arena, assertions, evidence_deadline, &provenance)?
+            {
+                return Ok(report);
             } else if let Some(bounded) = bounded_int_blast_evidence(arena, assertions)? {
                 bounded
             } else if let Some(certificate) =
@@ -5162,6 +5257,8 @@ pub fn prove(
         | Evidence::UnsatArrayAxiom(_)
         | Evidence::UnsatConstArrayDefaultMismatch(_)
         | Evidence::UnsatStoreChainReadback(_)
+        | Evidence::UnsatBoolArrayEnum
+        | Evidence::UnsatStoreValue { .. }
         | Evidence::UnsatCrossStoreArrayDisequality(_)
         | Evidence::UnsatTermIdentity(_)
         | Evidence::UnsatBoolSimplification(_)

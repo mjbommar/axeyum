@@ -2897,3 +2897,65 @@ fn literal_sequence_replacement_refutation_replays_the_original_source() {
         axeyum_solver::CheckResult::Sat(_)
     ));
 }
+
+#[test]
+fn array_certificate_gaps_replay_original_sources() {
+    for (case, source, old, replacement) in [
+        (
+            "boolean array",
+            include_str!(
+                "../../../corpus/regression/cvc5/qf_abv/cvc5__cli__regress0__arrays__issue5925.smt2"
+            ),
+            "(assert d)",
+            "(assert (not d))",
+        ),
+        (
+            "symbolic store index",
+            include_str!(
+                "../../../corpus/regression/cvc5/qf_abv/cvc5__cli__regress0__bv__issue8274.smt2"
+            ),
+            "(bvadd b #x1111111111111111)",
+            "(bvneg b)",
+        ),
+        (
+            "literal store index",
+            include_str!(
+                "../../../corpus/regression/cvc5/qf_abv/cvc5__cli__regress0__bv__issue9518_2.smt2"
+            ),
+            "(bvor #x1111111111111111 b)",
+            "(bvand #x0000000000000000 b)",
+        ),
+    ] {
+        let produced =
+            axeyum_solver::produce_evidence_smtlib_with_script(source, &config()).unwrap();
+        assert_eq!(
+            produced.check_outcome().unwrap(),
+            EvidenceCheck::Verified,
+            "{case}"
+        );
+        let mut evidence = produced.report.evidence;
+        match (&mut evidence, case) {
+            (Evidence::UnsatBoolArrayEnum, "boolean array")
+            | (Evidence::UnsatStoreValue { .. }, "symbolic store index" | "literal store index") => {
+            }
+            (actual, _) => panic!("{case}: unexpected {}", actual.kind_label()),
+        }
+        assert_eq!(
+            evidence.check_smtlib_outcome(source).unwrap(),
+            EvidenceCheck::Verified
+        );
+        let changed = source.replace(old, replacement);
+        assert_ne!(changed, source);
+        assert_eq!(
+            evidence.check_smtlib_outcome(&changed).unwrap(),
+            EvidenceCheck::Failed
+        );
+        if let Evidence::UnsatStoreValue { proof, .. } = &mut evidence {
+            proof.dimacs = "p cnf 0 0\n".into();
+            assert_eq!(
+                evidence.check_smtlib_outcome(source).unwrap(),
+                EvidenceCheck::Failed
+            );
+        }
+    }
+}

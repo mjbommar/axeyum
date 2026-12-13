@@ -208,6 +208,8 @@ fn evidence_kind(evidence: &Evidence) -> &'static str {
         Evidence::UnsatArrayAxiom(_) => "array-axiom-unsat",
         Evidence::UnsatConstArrayDefaultMismatch(_) => "const-array-default-mismatch-unsat",
         Evidence::UnsatStoreChainReadback(_) => "store-chain-readback-unsat",
+        Evidence::UnsatBoolArrayEnum => "bool-array-enum-unsat",
+        Evidence::UnsatStoreValue { .. } => "store-value-drat-unsat",
         Evidence::UnsatCrossStoreArrayDisequality(_) => "cross-store-array-disequality-unsat",
         Evidence::UnsatTermIdentity(_) => "term-identity-unsat",
         Evidence::UnsatBoolSimplification(_) => "bool-simplification-unsat",

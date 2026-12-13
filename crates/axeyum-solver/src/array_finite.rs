@@ -6,11 +6,140 @@
 //! shape where the two concrete reads of one array are asserted equal but two
 //! arbitrary reads of that array are asserted unequal.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use std::time::Instant;
 
-use axeyum_ir::{ArraySortKey, Op, Sort, TermArena, TermId, TermNode};
+use axeyum_ir::{
+    ArraySortKey, Assignment, GenericArrayValue, Op, Sort, TermArena, TermId, TermNode, Value, eval,
+};
 
 use crate::term_walk::collect_top_binary_conjuncts as collect_top_conjuncts;
+
+/// Refute a small Boolean-array query by evaluating every total assignment.
+pub(crate) fn bool_array_enumeration_refutes(
+    arena: &TermArena,
+    assertions: &[TermId],
+    deadline: Option<Instant>,
+) -> bool {
+    let array_sort = Sort::Array {
+        index: ArraySortKey::Bool,
+        element: ArraySortKey::Bool,
+    };
+    let mut pending = assertions.to_vec();
+    let mut seen = BTreeSet::new();
+    let mut symbols = BTreeMap::new();
+    let mut has_array = false;
+    while let Some(term) = pending.pop() {
+        if !seen.insert(term) {
+            continue;
+        }
+        if seen.len() > 256 || axeyum_ir::stop::past_deadline(deadline) {
+            return false;
+        }
+        let sort = arena.sort_of(term);
+        if sort != Sort::Bool && sort != array_sort {
+            return false;
+        }
+        has_array |= sort == array_sort;
+        match arena.node(term) {
+            TermNode::Symbol(symbol) => {
+                symbols.insert(*symbol, sort == array_sort);
+            }
+            TermNode::App {
+                op: Op::Apply(_) | Op::Forall(_) | Op::Exists(_),
+                ..
+            } => return false,
+            TermNode::App { args, .. } => pending.extend(args.iter().copied()),
+            _ => {}
+        }
+    }
+    let bits: usize = symbols
+        .values()
+        .map(|&array| if array { 2 } else { 1 })
+        .sum();
+    if !has_array || bits > 10 {
+        return false;
+    }
+    let arrays = [0_u8, 1, 2, 3].map(|code| {
+        let low = Value::Bool(code & 1 != 0);
+        let high = Value::Bool(code & 2 != 0);
+        Value::GenericArray(
+            GenericArrayValue::constant(ArraySortKey::Bool, ArraySortKey::Bool, low)
+                .store(Value::Bool(true), high),
+        )
+    });
+    for mut code in 0..(1usize << bits) {
+        if axeyum_ir::stop::past_deadline(deadline) {
+            return false;
+        }
+        let mut assignment = Assignment::new();
+        for (&symbol, &array) in &symbols {
+            let value = if array {
+                let value = arrays[code & 3].clone();
+                code >>= 2;
+                value
+            } else {
+                let value = Value::Bool(code & 1 != 0);
+                code >>= 1;
+                value
+            };
+            assignment.set(symbol, value);
+        }
+        if !assertions
+            .iter()
+            .any(|&term| matches!(eval(arena, term, &assignment), Ok(Value::Bool(false))))
+        {
+            return false;
+        }
+    }
+    true
+}
+
+/// Visit only positive conjunction leaves. Repeated shared nodes need one check.
+pub(crate) fn array_equality_conjuncts(arena: &TermArena, assertions: &[TermId]) -> Vec<TermId> {
+    let mut pending = assertions.to_vec();
+    let mut seen = BTreeSet::new();
+    let mut equalities = Vec::new();
+    while let Some(term) = pending.pop() {
+        if !seen.insert(term) {
+            continue;
+        }
+        if let TermNode::App { op, args } = arena.node(term) {
+            match *op {
+                Op::BoolAnd => pending.extend(args.iter().copied()),
+                Op::Eq if matches!(arena.sort_of(args[0]), Sort::Array { .. }) => {
+                    equalities.push(term)
+                }
+                _ => {}
+            }
+        }
+    }
+    equalities
+}
+
+/// Equal arrays with a common last-write index must have equal last values.
+pub(crate) fn equal_store_values(arena: &TermArena, assertion: TermId) -> Option<(TermId, TermId)> {
+    let TermNode::App { op: Op::Eq, args } = arena.node(assertion) else {
+        return None;
+    };
+    let [left, right] = args.as_ref() else {
+        return None;
+    };
+    let write = |term| {
+        let TermNode::App {
+            op: Op::Store,
+            args,
+        } = arena.node(term)
+        else {
+            return None;
+        };
+        Some((args[1], args[2]))
+    };
+    let (left_index, left_value) = write(*left)?;
+    let (right_index, right_value) = write(*right)?;
+    (left_index == right_index && matches!(arena.sort_of(left_value), Sort::Bool | Sort::BitVec(_)))
+        .then_some((left_value, right_value))
+}
 
 /// Keep the first certificate slice small enough to be readable in Lean and cheap
 /// in dominance audits.
