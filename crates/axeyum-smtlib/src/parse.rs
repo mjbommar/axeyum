@@ -9,11 +9,6 @@
 //! (ADR-0009 lifecycle). Term conversion is iterative, so deep benchmark terms
 //! cannot overflow the stack.
 
-#[cfg(not(target_arch = "wasm32"))]
-use std::time::Instant;
-#[cfg(target_arch = "wasm32")]
-use web_time::Instant;
-
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use axeyum_fp::{FloatFormat, RoundingMode};
@@ -23,8 +18,8 @@ use axeyum_ir::{
 };
 use axeyum_strings::regex::Regex;
 
-use crate::SmtError;
 use crate::sexpr::{SExpr, read_all_with_depth};
+use crate::{Instant, SmtError};
 
 /// Maximum number of pairwise disequalities materialized for one SMT-LIB
 /// `distinct` application.

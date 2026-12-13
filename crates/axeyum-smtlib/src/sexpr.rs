@@ -3,8 +3,7 @@
 //! Both passes are loop-based with explicit stacks, so adversarially deep
 //! benchmark files cannot overflow the call stack (hard rule).
 
-use crate::SmtError;
-use std::time::Instant;
+use crate::{Instant, SmtError};
 
 /// A parsed s-expression.
 #[derive(Debug, Clone, PartialEq, Eq)]

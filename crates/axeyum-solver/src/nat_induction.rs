@@ -51,8 +51,8 @@
 //! variable supplies the instantiation points, which is the whole reason this
 //! route can be a single bounded pass instead of a saturation loop.
 
+use crate::MonotonicInstant as Instant;
 use std::collections::{HashMap, HashSet};
-use std::time::Instant;
 
 use axeyum_ir::{Op, Sort, TermArena, TermId, TermNode};
 use axeyum_rewrite::replace_subterms;

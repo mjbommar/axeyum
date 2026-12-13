@@ -223,6 +223,10 @@ export function checkRuntime(wasm) {
       (declare-const p (_ BitVec 8192)) (declare-const q (_ BitVec 8192))
       (assert (= (bvmul p q) (_ bv1 8192)))
       (assert (bvugt p (_ bv1 8192))) (assert (bvugt q (_ bv1 8192))) (check-sat)`, 'unknown'],
+    ['literal-first set cardinality refutation', `(set-logic QF_UFLIAFS)
+      (assert (< 2 (set.card (set.singleton 1)))) (check-sat)`, 'unsat'],
+    ['literal-first set cardinality witness', `(set-logic QF_UFLIAFS)
+      (assert (> 2 (set.card (set.singleton 1)))) (check-sat)`, 'sat'],
     ['malformed input', '(assert', 'error'],
   ]) solve(label, script, expected);
   const zero = JSON.parse(wasm.solve_smtlib_json('(declare-const x Int) (assert (> x 0)) (check-sat)', 0));

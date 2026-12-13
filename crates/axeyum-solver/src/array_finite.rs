@@ -6,8 +6,8 @@
 //! shape where the two concrete reads of one array are asserted equal but two
 //! arbitrary reads of that array are asserted unequal.
 
+use crate::MonotonicInstant as Instant;
 use std::collections::{BTreeMap, BTreeSet};
-use std::time::Instant;
 
 use axeyum_ir::{
     ArraySortKey, Assignment, GenericArrayValue, Op, Sort, TermArena, TermId, TermNode, Value, eval,

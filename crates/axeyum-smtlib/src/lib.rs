@@ -39,6 +39,11 @@ mod regex_membership;
 mod sexpr;
 mod write;
 
+#[cfg(not(target_arch = "wasm32"))]
+use std::time::Instant;
+#[cfg(target_arch = "wasm32")]
+use web_time::Instant;
+
 pub use bounded_completeness::is_bounded_complete;
 pub use ingest_stats::{IngestStats, IngestStatsGuard, last_ingest_stats};
 pub use parse::{
