@@ -18,6 +18,9 @@ def timely_decision(row):
 def main(registration_path, observation_path):
     registration = json.loads(registration_path.read_text())
     required_route = registration.get("required_trace")
+    trace_prefixes = ("; route-trail ",)
+    if registration.get("accept_partial_trace"):
+        trace_prefixes += ("; partial route-trail ",)
     if required_route:
         inputs = [entry for entry in registration["all_screened"]
                   if entry["parser_class"] == "source-first"]
@@ -50,9 +53,9 @@ def main(registration_path, observation_path):
             result = timely_decision(row)
             par2[arm] += row["elapsed_ns"] if result else 2 * DEADLINE_NS
             if required_route:
-                trail = next((json.loads(line.removeprefix("; route-trail "))
+                trail = next((json.loads(line.removeprefix(prefix))
                               for line in row["stdout"].splitlines()
-                              if line.startswith("; route-trail ")), None)
+                              for prefix in trace_prefixes if line.startswith(prefix)), None)
                 if not trail or not any(attempt["route"] == required_route
                                         for attempt in trail["attempts"]):
                     missing_route_coverage.append((index, arm))
