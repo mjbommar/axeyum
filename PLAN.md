@@ -293,7 +293,7 @@ The over-cap UF pre-LIA unit control now checks route selection and the refutati
 
 Lazy UF refinement now checks its inherited deadline before abstraction, pre-seeding and refinement, and samples it during the congruence-pair scan. Unsupported arithmetic attempts recalculate the remaining budget before falling back. The expired-deadline control and strict library Clippy passed. Individual abstraction and replay calls can still overrun their surrounding checks.
 
-Full sessions expose seven effective option values at the command point. All 59 native session tests pass. The rebuilt Python audit checks 107 prefixes and 48 string cores, and its strict comparison identifies 32 remaining category gaps.
+Full sessions expose seven effective option values at the command point. All 59 native session tests pass. The rebuilt Python audit checks 107 prefixes and 48 string cores, and its strict comparison identifies 32 remaining category gaps. Node and Chromium each pass 32,934 Wasm runtime checks, and the local playground passes 430 checks.
 
 Full sessions acknowledge successful push, pop and reset-assertions when print-success is enabled. All 58 native session tests pass. The Python repeat checks all 107 prefixes and 48 cores, leaving 34 strict contract gaps. Node and Chromium each pass 32,933 runtime checks.
 

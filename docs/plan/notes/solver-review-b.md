@@ -1611,3 +1611,8 @@ All 59 native session tests pass, including a timeout ceiling control and
 an unknown key. The rebuilt Python audit checks 107 prefixes and 48
 string cores. Two historical unsupported responses now return the active
 produce-models values. Strict comparison exits 1 with 32 category gaps.
+
+The [option replay receipt](../../../bench-results/solver-review-c/joint/small-array-source-replay/session-option-runtime.json)
+records the wheel and Wasm digests plus the 32 remaining fixture gaps.
+Node and Chromium each pass 32,934 runtime checks on the same Wasm
+binary. The local playground passes 430 checks.

@@ -1,0 +1,258 @@
+{
+  "revision": "2f77536fac004c447b8b8c3169f98eac80e50bd9",
+  "native_session_tests": 59,
+  "python_contract": {
+    "category_gaps": 32,
+    "changed_from_archive": 15,
+    "checked_prefixes": 107,
+    "checked_string_cores": 48,
+    "extension_sha256": "0e990b78558d4344d988421b965490ef258c67469407255dc3d273bb4b8a5211",
+    "prototype_points": 106,
+    "training_approved": false
+  },
+  "python_strict_exit": 1,
+  "wheel_sha256": "06f9636525d7ff560322f0cc2ed16ba8b945b7f9d5bc7b56faf133f8803ddfa8",
+  "wasm_sha256": "e8dddf52d284e93857cafd2dba02a7b899d158f8aacf4833830ae46d40162b74",
+  "wasm_runtime_node_checks": 32934,
+  "wasm_browser": {
+    "browser": "Chrome/148.0.7778.97",
+    "results": [
+      {
+        "suite": "runtime",
+        "status": "passed",
+        "checks": 32934
+      },
+      {
+        "suite": "playground",
+        "status": "passed",
+        "checks": 430
+      }
+    ]
+  },
+  "remaining_contract_gaps": [
+    {
+      "fixture": "regular-channel-immediate",
+      "index": 1,
+      "command": "(set-option :regular-output-channel \"stderr\")",
+      "expected": "success",
+      "observed": "unsupported"
+    },
+    {
+      "fixture": "default-declaration-scope",
+      "index": 3,
+      "command": "(declare-const x Bool)",
+      "expected": "success",
+      "observed": "none"
+    },
+    {
+      "fixture": "default-declaration-scope",
+      "index": 5,
+      "command": "(assert x)",
+      "expected": "error",
+      "observed": "batch-error"
+    },
+    {
+      "fixture": "default-declaration-scope",
+      "index": 6,
+      "command": "(assert true)",
+      "expected": "success",
+      "observed": "batch-error"
+    },
+    {
+      "fixture": "global-declaration-scope",
+      "index": 4,
+      "command": "(declare-const x Bool)",
+      "expected": "success",
+      "observed": "none"
+    },
+    {
+      "fixture": "global-declaration-scope",
+      "index": 6,
+      "command": "(assert x)",
+      "expected": "success",
+      "observed": "none"
+    },
+    {
+      "fixture": "reset-assertions-default-scope",
+      "index": 2,
+      "command": "(declare-const x Bool)",
+      "expected": "success",
+      "observed": "none"
+    },
+    {
+      "fixture": "reset-assertions-default-scope",
+      "index": 4,
+      "command": "(assert x)",
+      "expected": "error",
+      "observed": "batch-error"
+    },
+    {
+      "fixture": "reset-assertions-global-scope",
+      "index": 3,
+      "command": "(declare-const x Bool)",
+      "expected": "success",
+      "observed": "none"
+    },
+    {
+      "fixture": "reset-assertions-global-scope",
+      "index": 5,
+      "command": "(assert x)",
+      "expected": "success",
+      "observed": "none"
+    },
+    {
+      "fixture": "full-reset-epoch",
+      "index": 1,
+      "command": "(set-option :regular-output-channel \"stderr\")",
+      "expected": "success",
+      "observed": "unsupported"
+    },
+    {
+      "fixture": "full-reset-epoch",
+      "index": 3,
+      "command": "(reset)",
+      "expected": "success",
+      "observed": "batch-error"
+    },
+    {
+      "fixture": "full-reset-epoch",
+      "index": 4,
+      "command": "(get-option :print-success)",
+      "expected": "option=false",
+      "observed": "batch-error"
+    },
+    {
+      "fixture": "full-reset-epoch",
+      "index": 5,
+      "command": "(get-option :regular-output-channel)",
+      "expected": "option=\"stdout\"",
+      "observed": "batch-error"
+    },
+    {
+      "fixture": "pop-underflow-atomic",
+      "index": 3,
+      "command": "(assert true)",
+      "expected": "success",
+      "observed": "none"
+    },
+    {
+      "fixture": "model-option-gate",
+      "index": 2,
+      "command": "(get-model)",
+      "expected": "error",
+      "observed": "model"
+    },
+    {
+      "fixture": "model-option-gate",
+      "index": 3,
+      "command": "(get-info :error-behavior)",
+      "expected": "info=continued-execution",
+      "observed": "unsupported"
+    },
+    {
+      "fixture": "ordered-multi-query-snapshots",
+      "index": 3,
+      "command": "(declare-const x Bool)",
+      "expected": "success",
+      "observed": "none"
+    },
+    {
+      "fixture": "ordered-multi-query-snapshots",
+      "index": 7,
+      "command": "(assert false)",
+      "expected": "success",
+      "observed": "none"
+    },
+    {
+      "fixture": "later-check-replaces-query",
+      "index": 6,
+      "command": "(get-proof)",
+      "expected": "proof",
+      "observed": "unsupported"
+    },
+    {
+      "fixture": "proof-after-assumptions",
+      "index": 1,
+      "command": "(set-option :produce-unsat-assumptions true)",
+      "expected": "none",
+      "observed": "unsupported"
+    },
+    {
+      "fixture": "proof-after-assumptions",
+      "index": 5,
+      "command": "(get-unsat-assumptions)",
+      "expected": "unsat-assumptions",
+      "observed": "unsupported"
+    },
+    {
+      "fixture": "start-only-option-atomic",
+      "index": 1,
+      "command": "(set-option :produce-models true)",
+      "expected": "error",
+      "observed": "none"
+    },
+    {
+      "fixture": "start-only-option-atomic",
+      "index": 3,
+      "command": "(get-model)",
+      "expected": "error",
+      "observed": "model"
+    },
+    {
+      "fixture": "unknown-enters-sat-mode",
+      "index": 3,
+      "command": "(get-value (x))",
+      "expected": "values",
+      "observed": "error"
+    },
+    {
+      "fixture": "exit-terminates",
+      "index": 2,
+      "command": "(exit)",
+      "expected": "success",
+      "observed": "none"
+    },
+    {
+      "fixture": "unsupported-is-atomic",
+      "index": 2,
+      "command": "(future-command)",
+      "expected": "unsupported",
+      "observed": "batch-error"
+    },
+    {
+      "fixture": "unsupported-is-atomic",
+      "index": 3,
+      "command": "(assert true)",
+      "expected": "success",
+      "observed": "batch-error"
+    },
+    {
+      "fixture": "assertion-snapshots",
+      "index": 0,
+      "command": "(set-option :produce-assertions true)",
+      "expected": "none",
+      "observed": "unsupported"
+    },
+    {
+      "fixture": "duplicate-declaration-atomic",
+      "index": 2,
+      "command": "(declare-const x Bool)",
+      "expected": "success",
+      "observed": "none"
+    },
+    {
+      "fixture": "duplicate-declaration-atomic",
+      "index": 3,
+      "command": "(declare-const x Bool)",
+      "expected": "error",
+      "observed": "none"
+    },
+    {
+      "fixture": "duplicate-declaration-atomic",
+      "index": 4,
+      "command": "(assert x)",
+      "expected": "success",
+      "observed": "none"
+    }
+  ]
+}
