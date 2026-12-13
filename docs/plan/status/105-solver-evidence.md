@@ -2,6 +2,8 @@
 
 <!-- plan-section: lane-status -->
 
+The final RC release returns six solver timeouts with zero watchdog exits. A frozen pinned proof diagnostic adds 66 subjects across 34 existing lists for fresh replay and trust measurement.
+
 RC-15 now returns a simplex deadline in release. RC-09 still hit the watchdog after bound proving. A stack capture located the late polynomial fallback. The fallback now shares the deadline, with an early capped identity probe preserving the nonlinear regression.
 
 Integer-box bound proving and Diophantine row reduction now poll the existing deadline. Verdict-only row reduction omits certificate provenance. RC-09 and RC-11 return solver timeouts. RC-15 exposed a second deadline omission in simplex, now addressed inside each branch-and-bound node. The previous revision passes all 110 release evidence controls.

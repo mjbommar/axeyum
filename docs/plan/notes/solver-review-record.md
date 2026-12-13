@@ -4086,3 +4086,24 @@ bounds the fallback and moves its no-target check ahead of the pair
 scan. An early capped nonlinear probe preserves the identity
 refutation that main dispatch used to starve. All five
 integer-algebraic integration controls pass.
+
+The [final RC release controls](../../../bench-results/solver-review-c/joint/small-array-source-replay/integer-algebraic-deadline-rc-controls.jsonl.gz)
+at `a0e4bc884` return solver timeouts in all six trials, with
+process wall times of 3.03–3.13 seconds under the 3-second setting.
+RC-09 and RC-11 stop in integer-box bound proving. RC-15 stops in
+branch-and-bound. None of these six runs required a watchdog exit.
+
+The [pinned proof diagnostic membership](../../../bench-results/solver-review-c/joint/small-array-source-replay/pinned-proof-diagnostic-membership.json)
+freezes 66 byte-distinct inputs from 34 of the 37 existing lists.
+It selects up to two per list by source digest among typed,
+single-check inputs no larger than 128 KiB and nominated UNSAT
+by corpus metadata. It excludes release regression digests.
+The FP, FP-fullspan and QF_SLIA lists contribute no subjects under
+these filters. Nomination is separate from a checked Axeyum verdict,
+and the pinned lists are established development populations.
+
+Run `python3 scripts/solver-review-pinned-proofs.py` with the
+membership file as its argument. The locked release worker retains
+production and check times, fresh and changed-query outcomes,
+worker status and trust steps. The probe supplies no route credit,
+human preferences or training approval.

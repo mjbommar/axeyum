@@ -1,0 +1,624 @@
+{
+  "counts": {
+    "ABV": {
+      "eligible": 1,
+      "selected": 1
+    },
+    "ALIA": {
+      "eligible": 3,
+      "selected": 2
+    },
+    "AUFBV": {
+      "eligible": 1,
+      "selected": 1
+    },
+    "AUFDTLIRA": {
+      "eligible": 174,
+      "selected": 2
+    },
+    "AUFLIA": {
+      "eligible": 147,
+      "selected": 2
+    },
+    "AUFLIRA": {
+      "eligible": 197,
+      "selected": 2
+    },
+    "AUFNIRA": {
+      "eligible": 141,
+      "selected": 2
+    },
+    "BV": {
+      "eligible": 164,
+      "selected": 2
+    },
+    "FP": {
+      "eligible": 0,
+      "selected": 0
+    },
+    "FP-fullspan": {
+      "eligible": 0,
+      "selected": 0
+    },
+    "LRA": {
+      "eligible": 132,
+      "selected": 2
+    },
+    "NRA": {
+      "eligible": 198,
+      "selected": 2
+    },
+    "QF_ABV": {
+      "eligible": 59,
+      "selected": 2
+    },
+    "QF_ABVFP": {
+      "eligible": 48,
+      "selected": 2
+    },
+    "QF_AUFLIA": {
+      "eligible": 114,
+      "selected": 2
+    },
+    "QF_BV": {
+      "eligible": 109,
+      "selected": 2
+    },
+    "QF_BVFP": {
+      "eligible": 41,
+      "selected": 2
+    },
+    "QF_DT": {
+      "eligible": 113,
+      "selected": 2
+    },
+    "QF_FP": {
+      "eligible": 99,
+      "selected": 2
+    },
+    "QF_IDL": {
+      "eligible": 41,
+      "selected": 2
+    },
+    "QF_LIA": {
+      "eligible": 45,
+      "selected": 2
+    },
+    "QF_LRA": {
+      "eligible": 63,
+      "selected": 2
+    },
+    "QF_NIA": {
+      "eligible": 25,
+      "selected": 2
+    },
+    "QF_NRA": {
+      "eligible": 85,
+      "selected": 2
+    },
+    "QF_RDL": {
+      "eligible": 68,
+      "selected": 2
+    },
+    "QF_S": {
+      "eligible": 28,
+      "selected": 2
+    },
+    "QF_SLIA": {
+      "eligible": 0,
+      "selected": 0
+    },
+    "QF_UF": {
+      "eligible": 113,
+      "selected": 2
+    },
+    "QF_UFBV": {
+      "eligible": 29,
+      "selected": 2
+    },
+    "QF_UFLIA": {
+      "eligible": 53,
+      "selected": 2
+    },
+    "QF_UFLRA": {
+      "eligible": 61,
+      "selected": 2
+    },
+    "UF": {
+      "eligible": 92,
+      "selected": 2
+    },
+    "UFDT": {
+      "eligible": 62,
+      "selected": 2
+    },
+    "UFDTLIRA": {
+      "eligible": 152,
+      "selected": 2
+    },
+    "UFDTNIRA": {
+      "eligible": 132,
+      "selected": 2
+    },
+    "UFLIA": {
+      "eligible": 142,
+      "selected": 2
+    },
+    "UFNIA": {
+      "eligible": 32,
+      "selected": 2
+    }
+  },
+  "excluded_regression_sha256": "a56e6edc89222574e56a7bb8a1a1db07f04a8dddeeb801798c94757edb270d32",
+  "expected_trial_budget_ms": 3000,
+  "inventory": "bench-results/solver-review-c/joint/small-array-source-replay/typed-inputs-60s.jsonl.gz",
+  "inventory_sha256": "570c97d5acb4812bbd2ecd47343608b2da3f136882f7ca650912215c99a18859",
+  "max_bytes": 131072,
+  "method": "First two eligible unique content digests per sorted pinned list, ordered by SHA-256 and path; exclude the release regression digests",
+  "status_usage": "Corpus-declared UNSAT nominates a subject only",
+  "subjects": [
+    {
+      "bytes": 4808,
+      "logic": "ABV",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/ABV/20190429-UltimateAutomizerSvcomp2019/dancing_true-unreach-call_false-valid-memtrack.i_0.smt2",
+      "population": "ABV",
+      "sha256": "769c57a79641bec7718dba00fa36fa690c600a24310a389adea38143cf3b2ea6"
+    },
+    {
+      "bytes": 4005,
+      "logic": "ALIA",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/ALIA/piVC/piVC_ffb7db.smt2",
+      "population": "ALIA",
+      "sha256": "55241cdf1daa98b47df9dafdf85bd566ddc848b8267f8b128e50b78b7456cf71"
+    },
+    {
+      "bytes": 3985,
+      "logic": "ALIA",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/ALIA/piVC/piVC_5581bd.smt2",
+      "population": "ALIA",
+      "sha256": "afdca3453bcad3439fb5591cf1176456c4abfb829d2b129f32ea30936b62c6f2"
+    },
+    {
+      "bytes": 26860,
+      "logic": "AUFBV",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/AUFBV/20231002-nysm/aes_ctr_loop_inductive_invariantLoopInductive.smt2",
+      "population": "AUFBV",
+      "sha256": "26e9b45ab64c2663667a60ab17068b39d9a923dad8d0f82e9439923adfe84483"
+    },
+    {
+      "bytes": 10218,
+      "logic": "AUFDTLIRA",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/AUFDTLIRA/20200306-Kanig/spark2014bench/LB28-004__loop_variant__p.adb_10_12_index_check___00.smt2",
+      "population": "AUFDTLIRA",
+      "sha256": "00a49a2820de457ed22192211127376601105c2e68f07339c93c9293f398083f"
+    },
+    {
+      "bytes": 21472,
+      "logic": "AUFDTLIRA",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/AUFDTLIRA/20200306-Kanig/spark2014bench/P518-021__frame_for_max__frame_condition.adb_218_46_frame_condition.adb_233_7_index_check___00.smt2",
+      "population": "AUFDTLIRA",
+      "sha256": "02cbd0dda82b90fb51f970cdb93c935336f751a24752aebbb614b35d81006ed6"
+    },
+    {
+      "bytes": 6209,
+      "logic": "AUFLIA",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/AUFLIA/20170829-Rodin/smt4143999369475534694.smt2",
+      "population": "AUFLIA",
+      "sha256": "00f4589e3020c108454faa44b8739b69252c7fce8c6e801eb535be094655b592"
+    },
+    {
+      "bytes": 38962,
+      "logic": "AUFLIA",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/AUFLIA/20170829-Rodin/smt3279639694205666193.smt2",
+      "population": "AUFLIA",
+      "sha256": "01f22f39227697e5449ba00be6066cb3837fd116cd3e8b520a512928cc2c277f"
+    },
+    {
+      "bytes": 7932,
+      "logic": "AUFLIRA",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/AUFLIRA/nasa/fol_simplify_array_only/thruster_symm_0769.fof.smt2",
+      "population": "AUFLIRA",
+      "sha256": "000489fc9daa8d55780ab619ea869cc49f6cf5125a6fce55204b0746f4ec433a"
+    },
+    {
+      "bytes": 7307,
+      "logic": "AUFLIRA",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/AUFLIRA/nasa/fol_simplify_array_only/thruster_inuse_0664.fof.smt2",
+      "population": "AUFLIRA",
+      "sha256": "00924c6a2405f9726c0ff7bf3adfa1ccb7c3b7ec23b6bbe9fb79a807f8994fa5"
+    },
+    {
+      "bytes": 28975,
+      "logic": "AUFNIRA",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/AUFNIRA/FFT/z3.625933.smt2",
+      "population": "AUFNIRA",
+      "sha256": "001df54c4e66b25b5fde3a51d0115a03e480f9fadcaff099d6acc03d31ab426b"
+    },
+    {
+      "bytes": 8443,
+      "logic": "AUFNIRA",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/AUFNIRA/nasa/fol_simplify_array_only/quaternion_ds1_symm_1330.fof.smt2",
+      "population": "AUFNIRA",
+      "sha256": "01260ef6b037ceddc143865356a6e4d4c9ec690ab6b2e22f64e01e82d082c768"
+    },
+    {
+      "bytes": 1012,
+      "logic": "BV",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/BV/2018-Preiner-cav18/check_bvuge_bvconcat1_4_4bit.smt2",
+      "population": "BV",
+      "sha256": "00af63cd963f34abbb3577c5b2e83e386489fc6f4493daca99e659a8d133152e"
+    },
+    {
+      "bytes": 3106,
+      "logic": "BV",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/BV/2017-Preiner-keymaera/intersection-example-simple.proof-node136847.smt2",
+      "population": "BV",
+      "sha256": "036dd413f16bc033b58507ab7c6e3162d9b36daf4572a44952571555f09a6ac2"
+    },
+    {
+      "bytes": 9390,
+      "logic": "LRA",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/LRA/2010-Monniaux-QE/mjollnir4/formula_265.smt2",
+      "population": "LRA",
+      "sha256": "022e09cdcc70daf208a45123ba54db845394299d69de675a45e0ab25d1aec299"
+    },
+    {
+      "bytes": 6232,
+      "logic": "LRA",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/LRA/2010-Monniaux-QE/mjollnir3/formula_173.smt2",
+      "population": "LRA",
+      "sha256": "0757e71e3c151cae6d2aecd3bf6bb1e5901a485a2a9a2083bb4282a80cd6825a"
+    },
+    {
+      "bytes": 2390,
+      "logic": "NRA",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/NRA/keymaera/intersection-example-simple.proof-node698239.smt2",
+      "population": "NRA",
+      "sha256": "03d65b1de0fa1f15f70fcc85a26d1a7446722559fd26b6316591f2625dcf7541"
+    },
+    {
+      "bytes": 2412,
+      "logic": "NRA",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/NRA/keymaera/intersection-example-simple.proof-node684143.smt2",
+      "population": "NRA",
+      "sha256": "05569b4190fc588d9ccd7c6e2a0f4c732d643e42567db552cc05d36427ad3919"
+    },
+    {
+      "bytes": 2256,
+      "logic": "QF_ABV",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_ABV/egt/egt-1482.smt2",
+      "population": "QF_ABV",
+      "sha256": "022f8c46dc24d79cae76184a15128f555d54ac397c3e7042d5caef9b72432927"
+    },
+    {
+      "bytes": 20942,
+      "logic": "QF_ABV",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_ABV/dwp_formulas/try5_small_difret_functions_dwp_cut.quoting_options_from_style.il.dwp.smt2",
+      "population": "QF_ABV",
+      "sha256": "0471435af96b32fc8fbead8509ea393985ec4d1061c891fd3c6337dd74eece64"
+    },
+    {
+      "bytes": 7496,
+      "logic": "QF_ABVFP",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_ABVFP/20170428-Liew-KLEE/imperial_gsl_benchmarks_sort_smallest_klee.x86_64/query.1069.smt2",
+      "population": "QF_ABVFP",
+      "sha256": "11ed42562019fe7822b468c23e15ea1826603d62e2d2f1ab370832f0d8fd47bd"
+    },
+    {
+      "bytes": 24050,
+      "logic": "QF_ABVFP",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_ABVFP/20170428-Liew-KLEE/imperial_svcomp_float-benchs_svcomp_rlim_invariant.x86_64/query.708.smt2",
+      "population": "QF_ABVFP",
+      "sha256": "1f60747b234b090fc0d2ff5451887050dfe51146976346ec6fac01408db77e70"
+    },
+    {
+      "bytes": 1901,
+      "logic": "QF_AUFLIA",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_AUFLIA/swap/swap_t1_pp_sf_ai_00003_002.cvc.smt2",
+      "population": "QF_AUFLIA",
+      "sha256": "00f3f896eb62ebb86d05522f1346f38c0d80738a8e863a3b4373ad0628555d70"
+    },
+    {
+      "bytes": 44115,
+      "logic": "QF_AUFLIA",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_AUFLIA/storecomm/storecomm_t3_pp_sf_ai_00050_003.cvc.smt2",
+      "population": "QF_AUFLIA",
+      "sha256": "0195d8906d0cf0f5abad50849b95073ae6ab53125f5dc6bac6841e8aa3efd1b1"
+    },
+    {
+      "bytes": 20973,
+      "logic": "QF_BV",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_BV/bruttomesso/simple_processor/simple_processors_008_006_0004.smt2",
+      "population": "QF_BV",
+      "sha256": "005b7a9af4ed6890af773f6e52035a0fd1c75d2f7cddc6a627b27a45a924c2eb"
+    },
+    {
+      "bytes": 7415,
+      "logic": "QF_BV",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_BV/sage/app12/bench_5458.smt2",
+      "population": "QF_BV",
+      "sha256": "01666582ba79ec41dc0878b14b1059d09ef0eb54a038211ce92d91b45cfc1d42"
+    },
+    {
+      "bytes": 8653,
+      "logic": "QF_BVFP",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_BVFP/20170428-Liew-KLEE/imperial_svcomp_float-benchs_svcomp_rlim_invariant.x86_64/query.509.smt2",
+      "population": "QF_BVFP",
+      "sha256": "085fdbee12127c43984650a6e73fff72cc4d39e4435b9b15f297b37df7886c93"
+    },
+    {
+      "bytes": 2586,
+      "logic": "QF_BVFP",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_BVFP/20170428-Liew-KLEE/imperial_gsl_benchmarks_sort_smallest_klee.x86_64/query.2359.smt2",
+      "population": "QF_BVFP",
+      "sha256": "0c061bfc4cee00c6bb93f4495fa684679cd9b27a6772a97e076520bcbbf5482b"
+    },
+    {
+      "bytes": 1178,
+      "logic": "QF_DT",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_DT/20172804-Barrett/barrett-jsat/tests/v2/v2l70094.cvc.smt2",
+      "population": "QF_DT",
+      "sha256": "00cc8f07975c27b1c05bf15762fc319cc77611f181d6b373415bc56ba7223d9b"
+    },
+    {
+      "bytes": 1535,
+      "logic": "QF_DT",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_DT/20172804-Barrett/barrett-jsat/typed/v5/typed_v5l60098.cvc.smt2",
+      "population": "QF_DT",
+      "sha256": "016eea8b3e2a79334fc5af7f0abaffde30bb0dfe9767a533c54598245659140f"
+    },
+    {
+      "bytes": 955,
+      "logic": "QF_FP",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_FP/wintersteiger/eq/eq-has-no-other-solution-17662.smt2",
+      "population": "QF_FP",
+      "sha256": "082d3b6837d1d17d716ed2fb00ec0f4670d23944ec375c6008f17ba59df1e737"
+    },
+    {
+      "bytes": 966,
+      "logic": "QF_FP",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_FP/wintersteiger/gt/gt-has-no-other-solution-4987.smt2",
+      "population": "QF_FP",
+      "sha256": "13ba5cd22b995fc83e8398e3a6e1377607dedd2871b7fbd5a4c308203d0fc545"
+    },
+    {
+      "bytes": 21902,
+      "logic": "QF_IDL",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_IDL/RTCL/b01_tf_20/ckt_PROP0_tf_20.smt2",
+      "population": "QF_IDL",
+      "sha256": "00bc9701f1f2f1233e0512d0c5b31502db5c7ff04e5f1f44ca4a703a223d0a61"
+    },
+    {
+      "bytes": 5775,
+      "logic": "QF_IDL",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_IDL/diamonds/diamonds.18.2.i.a.u.smt2",
+      "population": "QF_IDL",
+      "sha256": "04fd5fb90fd8db158f200e3ed13da567b435e00b89382ef0ce64015fa8a7304b"
+    },
+    {
+      "bytes": 2448,
+      "logic": "QF_LIA",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_LIA/20220307-SMPT/RobotManipulation-PT-00500/RF-03.smt2",
+      "population": "QF_LIA",
+      "sha256": "07b2bd97659490e2119540bc8c51edaf8d6e9adc461cdf577d2760076f1242ff"
+    },
+    {
+      "bytes": 3209,
+      "logic": "QF_LIA",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_LIA/20220307-SMPT/HouseConstruction-PT-00005/RC-10.smt2",
+      "population": "QF_LIA",
+      "sha256": "0a1986268c112193a99929a1025f63c4268162b8e96933e0cd02ce39a930c3ce"
+    },
+    {
+      "bytes": 879,
+      "logic": "QF_LRA",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_LRA/meti-tarski/polypaver/bench-exp-3d/polypaver-bench-exp-3d-chunk-0019.smt2",
+      "population": "QF_LRA",
+      "sha256": "00df1763e027259aac70092394c8502c72efe6fb57e05637c428fd5fde997769"
+    },
+    {
+      "bytes": 15567,
+      "logic": "QF_LRA",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_LRA/sc/sc-7.base.cvc.smt2",
+      "population": "QF_LRA",
+      "sha256": "0c67b3337cef83a8a60718f98010dce24b1d47909d3f496d7675c102c48f9f17"
+    },
+    {
+      "bytes": 2416,
+      "logic": "QF_NIA",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_NIA/AProVE/aproveSMT7795667227375240089.smt2",
+      "population": "QF_NIA",
+      "sha256": "01222ddd294393dd48d052f6de3049dadad92f6d541f5541a3707e28aae5a07f"
+    },
+    {
+      "bytes": 1184,
+      "logic": "QF_NIA",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_NIA/20230328-sqrtmodinv-hoenicke/sqrtStep6a.smt2",
+      "population": "QF_NIA",
+      "sha256": "09dd03278caf06d7ae58028bde0f9bbbcd00db01b74545e4b36e04a6c74acb91"
+    },
+    {
+      "bytes": 1420,
+      "logic": "QF_NRA",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_NRA/meti-tarski/CMOS/CMOS-opamp-chunk-0146.smt2",
+      "population": "QF_NRA",
+      "sha256": "0d94fbaed21e1767e21621cb2d9df25d1548b0c5d50e27945b1e8999aa998b08"
+    },
+    {
+      "bytes": 1041,
+      "logic": "QF_NRA",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_NRA/meti-tarski/Chua/1/IL/L/Chua-1-IL-L-chunk-0065.smt2",
+      "population": "QF_NRA",
+      "sha256": "0f309a77713a0e9646ab2e33aede7efe9e637d624ab515a44e2b6b07c97f9427"
+    },
+    {
+      "bytes": 72878,
+      "logic": "QF_RDL",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_RDL/sal/fischer6-mutex-8.smt2",
+      "population": "QF_RDL",
+      "sha256": "0011196d352575412446db084908dbd9b1dc668a6e81a2974c9178085ddb8eeb"
+    },
+    {
+      "bytes": 33256,
+      "logic": "QF_RDL",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_RDL/scheduling/orb06_1000.smt2",
+      "population": "QF_RDL",
+      "sha256": "00cd888d4293e13d6a425ecfc1a24641d477c00b3c13e4b551dd91bd6fdd980f"
+    },
+    {
+      "bytes": 1537,
+      "logic": "QF_S",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_S/20230329-automatark-lu/instance14413.smt2",
+      "population": "QF_S",
+      "sha256": "1aca6f7ecee2f2c4b38edad5196980e17fcbe83c683a55f68616b80c25e64235"
+    },
+    {
+      "bytes": 2662,
+      "logic": "QF_S",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_S/20230329-automatark-lu/instance15353.smt2",
+      "population": "QF_S",
+      "sha256": "225c31f57bab4c8b2942c7f2fb2e0d427b06e26a56239d034cba5c72b35d6126"
+    },
+    {
+      "bytes": 13018,
+      "logic": "QF_UF",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_UF/2018-Goel-hwbench/QF_UF_sw_sym_ex_v_ab_reg_max.smt2",
+      "population": "QF_UF",
+      "sha256": "0250a213f7c70d3e64574265a99e4473797c11198391548b9d9b8aa5041c8824"
+    },
+    {
+      "bytes": 45822,
+      "logic": "QF_UF",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_UF/QG-classification/qg7/iso_brn022.smt2",
+      "population": "QF_UF",
+      "sha256": "06346277c6cbe8819900106a34f9434a2037b85aafda4a7de1d2adfed5b7b1b7"
+    },
+    {
+      "bytes": 11814,
+      "logic": "QF_UFBV",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_UFBV/2018-Goel-hwbench/QF_UFBV_bv8_bv_h_Vlunc_ab_reg_max.smt2",
+      "population": "QF_UFBV",
+      "sha256": "0b0175bbe7bdf2e9bb07c31c49680ea708b26f25e8932154bd168a97c27cce34"
+    },
+    {
+      "bytes": 62354,
+      "logic": "QF_UFBV",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_UFBV/2018-Goel-hwbench/QF_UFBV_bv_bv_cache_coherence_three_ab_reg_max.smt2",
+      "population": "QF_UFBV",
+      "sha256": "0b74d8d8fa8c75a5623034202afe0fbb3d335195ae6a700113ecd7d2ea50acc0"
+    },
+    {
+      "bytes": 12155,
+      "logic": "QF_UFLIA",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_UFLIA/mathsat/Hash/hash_uns_04_20.smt2",
+      "population": "QF_UFLIA",
+      "sha256": "04649e40590fdafc61c8c8e827578b6604b5514ce2a230601ec0f3f5d2d12b62"
+    },
+    {
+      "bytes": 3674,
+      "logic": "QF_UFLIA",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_UFLIA/mathsat/EufLaArithmetic/medium/medium9.smt2",
+      "population": "QF_UFLIA",
+      "sha256": "09afb27c93d6acabbc1c233b9cb4e6b14fb324460213615b7e089560f5e6a98a"
+    },
+    {
+      "bytes": 21617,
+      "logic": "QF_UFLRA",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_UFLRA/mathsat/RandomDecoupled/pb_real_30_75_45_10.smt2",
+      "population": "QF_UFLRA",
+      "sha256": "015fa9d6a8825bd28c73383f1c3ed3f22f3986a659c5b37df416e2d2e642ef8d"
+    },
+    {
+      "bytes": 21733,
+      "logic": "QF_UFLRA",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/QF_UFLRA/mathsat/RandomDecoupled/pb_real_30_75_45_94.smt2",
+      "population": "QF_UFLRA",
+      "sha256": "05610effc4be4885378ce397558c84972aac0e370d5010aa2818035438ee6518"
+    },
+    {
+      "bytes": 80357,
+      "logic": "UF",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/UF/sledgehammer/Arrow_Order/uf.704291.smt2",
+      "population": "UF",
+      "sha256": "03626656be95ecce88276bf499020a8853e668bc8f20590a788cd1aa4011908c"
+    },
+    {
+      "bytes": 67711,
+      "logic": "UF",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/UF/20170428-Barrett/cdt-cade2015/nada/afp/coinductive_list/x2015_09_10_17_05_03_974_2039882.smt_in.smt2",
+      "population": "UF",
+      "sha256": "060ad47422f13c814fb768b725fc4c89173a5cb6b7dbb978800382400520e4eb"
+    },
+    {
+      "bytes": 65161,
+      "logic": "UFDT",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/UFDT/20170428-Barrett/cdt-cade2015/data/afp/llist2/x2015_09_10_16_56_05_426_1308962.smt_in.smt2",
+      "population": "UFDT",
+      "sha256": "05a2ceb200e1a4998afe058314c3f455918730ee4183243479a74430762aff7d"
+    },
+    {
+      "bytes": 91156,
+      "logic": "UFDT",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/UFDT/20170428-Barrett/cdt-cade2015/data/afp/coinductive_list/x2015_09_10_17_16_03_091_2754904.smt_in.smt2",
+      "population": "UFDT",
+      "sha256": "073ab3ae36c9720846852d7222e7970e78093e5ca854d21313c18b186a9a4f11"
+    },
+    {
+      "bytes": 3169,
+      "logic": "UFDTLIRA",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/UFDTLIRA/20200306-Kanig/spark2014bench/TU__loop_related_legal__loop_related_legal.adb_26_36_loop_invariant_init___00.smt2",
+      "population": "UFDTLIRA",
+      "sha256": "00a30cf2d5cff8481d000c81ee3be30d357a5ba4c359e68a0453dc5b222e0e01"
+    },
+    {
+      "bytes": 26675,
+      "logic": "UFDTLIRA",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/UFDTLIRA/20200306-Kanig/spark2014bench/N628-005__replace_map__a-cforma.ads_947_20_replacement.ads_9_4_precondition___00.smt2",
+      "population": "UFDTLIRA",
+      "sha256": "03801a83fe8d12284ade95d96d4575e2eaa002a9056efbfa39e12e23fbb2a61d"
+    },
+    {
+      "bytes": 46035,
+      "logic": "UFDTNIRA",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/UFDTNIRA/20200306-Kanig/spark2014bench/R509-011__higher_order_proof__why_c8b93d_sparkmnhigher_ordermnfold-T-defqtvc__00.smt2",
+      "population": "UFDTNIRA",
+      "sha256": "00b57c2f19766abf7d195c63271ac04c3d734d8a63bb7ef43677fb086412c0f5"
+    },
+    {
+      "bytes": 8914,
+      "logic": "UFDTNIRA",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/UFDTNIRA/20200306-Kanig/spark2014bench/P405-006__arithmetic_lemmas__test_arith.adb_121_7_precondition___00.smt2",
+      "population": "UFDTNIRA",
+      "sha256": "01594a4117fb5f3ad750496bc097b65c51854c6839f788b820801bc0de8cbeeb"
+    },
+    {
+      "bytes": 29838,
+      "logic": "UFLIA",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/UFLIA/tokeneer/keystore/init-8.smt2",
+      "population": "UFLIA",
+      "sha256": "00370ce00d72142b3562fdd26727de790ba12af908088fc5e4e0424a8328acc6"
+    },
+    {
+      "bytes": 36465,
+      "logic": "UFLIA",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/UFLIA/tokeneer/usertoken/addauthcert-19.smt2",
+      "population": "UFLIA",
+      "sha256": "05516e48259788fc4a772218331ce345a619d067931eb29ebb64e129f323eb76"
+    },
+    {
+      "bytes": 56228,
+      "logic": "UFNIA",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/UFNIA/sledgehammer/Fundamental_Theorem_Algebra/z3.1242461.smt2",
+      "population": "UFNIA",
+      "sha256": "036731c08db7f5bc1c7266912488539bbc7be36da09a22cec8423a907a5c867c"
+    },
+    {
+      "bytes": 39555,
+      "logic": "UFNIA",
+      "path": "/nas3/data/axeyum/corpus/smtlib-2024/non-incremental/non-incremental/UFNIA/sledgehammer/TwoSquares/z3.647259.smt2",
+      "population": "UFNIA",
+      "sha256": "08620115c4a7d5456a69022963d657bba9a6a90d97355b9ca5af155d56387914"
+    }
+  ],
+  "workers": 3
+}
