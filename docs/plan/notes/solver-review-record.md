@@ -3557,11 +3557,27 @@ execution authority binds earlier bytes of `scripts/mem-run.sh`,
 which was changed by `b548367ff` to preserve inherited lower hard
 limits. The authority check rejects the drift before the negative
 controls reach their targeted checks. The failed run cannot establish
-Lean U2 authority for the current runner. A new authority receipt
-requires an execution bound to the current runner bytes.
+Lean U2 authority for the current runner. Any executed outcome
+credited to the current runner requires an execution bound to its
+bytes.
 
 The [hosted CI run on the same commit](https://github.com/mjbommar/axeyum/actions/runs/49095959019)
 passed the wasm32 multi-theory runtime, the micro benchmark, and the
 real Lean kernel and solver-proof cross-check. The overall run still
 had failed jobs, including MSRV and L0 trust closure, whose local
 repair commits were still awaiting publication at this observation.
+
+A paired offline check at `cfbe2df4f` isolated the runner byte drift.
+With the shipped runner, the contract and generated-output check
+exited 1. With only the runner replaced by the bytes from
+`b548367ff^` in an isolated archive, the contract, five synthetic
+controls, generated outputs and all 12 dependency unit tests passed.
+The preregistered execution authority carries zero observed outcomes.
+This experiment therefore restores verification of the historical
+contract. It supplies no execution or parity credit for the current
+runner. The next contract repair needs an explicit binding for the
+current runner and propagation through the frozen dependent contracts.
+
+The [hosted CI run at `cfbe2df4f`](https://github.com/mjbommar/axeyum/actions/runs/49097312121)
+passed both Rust 1.88 and the wasm32 runtime. Trust closure was still
+running at this observation.
