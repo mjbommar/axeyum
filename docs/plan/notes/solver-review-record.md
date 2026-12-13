@@ -3845,3 +3845,17 @@ and the BV script returned UNSAT on both checks. The CLI separately
 reported unsupported options. These session verdicts are diagnostics
 pending per-check model or proof replay.
 [Session controls](../../../bench-results/solver-review-c/joint/small-array-source-replay/session-multiple-check-controls.txt)
+
+Per-check replay now covers the three scripts above. The audit kept
+the original declaration and assertion order and removed only earlier
+plain `check-sat` commands to reach each single-result replay subject.
+All four array SAT checks produced models that passed flat replay.
+The session-rendered array definitions also made the negation of
+each active assertion conjunction UNSAT. Substituting an all-zero
+array made each negation SAT. These rendered-model controls use the
+Axeyum solver. Both BV checks produced array-axiom certificates that
+passed retained and fresh replay and rejected a changed satisfiable
+query. The session's portable proof request returned unsupported for
+both checks.
+[Per-check replay](../../../bench-results/solver-review-c/joint/small-array-source-replay/session-active-check-replay.jsonl.gz) ·
+[Rendered model controls](../../../bench-results/solver-review-c/joint/small-array-source-replay/session-rendered-model-controls.jsonl.gz)
