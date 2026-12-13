@@ -3330,3 +3330,14 @@ The [exact deadline revision's source audit](../../../bench-results/solver-revie
 verifies 110 retained and fresh refutations and rejects every changed
 source. The same-revision feedback join preserves all 221 source
 classifications and the 110 reports' trust and export fields.
+
+The quantified ground refutation retry now admits an unsupported-fragment
+decline when a quantifier-free subset exists. The retry boundary preserves
+backend failures, parse errors and invalid assertion errors even with that
+subset available. A focused control exercises all four error classes
+and the missing-subset case.
+
+The incremental arithmetic SAT loop now reports wall-clock expiry as
+a timeout before starting another round. Resource-limit status continues
+to identify the core-size and skeleton-size guards. An expired-clock
+control verifies that the SAT loop starts zero rounds.

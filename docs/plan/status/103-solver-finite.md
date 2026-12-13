@@ -16,6 +16,8 @@ Online integer CDCL(T) now charges atom collection, Boolean encoding and theory 
 
 The exact online LIA sweep preserves all 884 trial verdicts and replay fields. Across the full diagnostic set, deadline overruns rise from 13 to 16 trials. All 102 targeted tests and full-feature library Clippy pass.
 
+Incremental arithmetic now classifies clock expiry as timeout at SAT-round entry. The expired control starts zero rounds.
+
 <!-- plan-section: landed-changes -->
 | 2026-12-12 | Nested array scaling | Measure insertion and typed admission through depth 16,384 and verify the shared solver feature scan. |
 | 2026-12-12 | Nested array sort admission | Cache component validity and reject malformed nested IDs through declarations and UF signatures. |

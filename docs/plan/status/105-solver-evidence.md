@@ -40,6 +40,8 @@ Quantified e-matching clock exits now report a typed timeout. The final ground c
 
 The 221-input repeat preserves all verdict and replay fields and confirms distinct interleaved and final ground-check timeouts in six traced trials. The singleton-prefix census observes 30 of 45 registered labels, and three more appear in focused SMT-LIB controls.
 
+Ground refutation retries preserve operational errors when a quantified conjunction has a quantifier-free subset. Only an unsupported-fragment error takes the subset retry.
+
 <!-- plan-section: landed-changes -->
 | 2026-12-13 | Source-only proof availability | Preserve verified source evidence and report absence through the Alethe API. |
 | 2026-12-13 | Nested suffix source evidence | Check the source premises and reject incompatible or missing lengths. |

@@ -3100,20 +3100,10 @@ fn quantifier_qf_refutation_check_impl(
     cache: &mut QuantifierTermCache,
 ) -> Result<CheckResult, SolverError> {
     let subset = cache.quantifier_free_subset(arena, ground);
-    let full = match quantifier_qf_check(arena, ground, config, deadline, stats) {
-        Ok(result) => result,
-        // Some routes *reject* a quantified conjunct outright rather than
-        // declining it, and that must not abort the loop: `unknown` is a first
-        // class result here and the quantifier-free subset below is still a
-        // sound refutation attempt. Narrow on purpose — with no quantified
-        // conjunct there is no subset to retry, and the error propagates exactly
-        // as it always has.
-        Err(_) if subset.is_some() => CheckResult::Unknown(UnknownReason {
-            kind: UnknownKind::Incomplete,
-            detail: "ground check declined a quantified conjunct".to_owned(),
-        }),
-        Err(error) => return Err(error),
-    };
+    let full = ground_check_or_fragment_decline(
+        quantifier_qf_check(arena, ground, config, deadline, stats),
+        subset.is_some(),
+    )?;
     if matches!(full, CheckResult::Unsat) {
         return Ok(full);
     }
@@ -3124,6 +3114,21 @@ fn quantifier_qf_refutation_check_impl(
         return Ok(full);
     }
     quantifier_qf_check(arena, &subset, config, deadline, stats)
+}
+
+fn ground_check_or_fragment_decline(
+    result: Result<CheckResult, SolverError>,
+    has_quantifier_free_subset: bool,
+) -> Result<CheckResult, SolverError> {
+    match result {
+        Err(SolverError::Unsupported(detail)) if has_quantifier_free_subset => {
+            Ok(CheckResult::Unknown(UnknownReason {
+                kind: UnknownKind::Incomplete,
+                detail: format!("ground check declined a quantified conjunct: {detail}"),
+            }))
+        }
+        result => result,
+    }
 }
 
 /// A tighter deadline reserving `1/divisor` of the remaining budget: mid-loop
@@ -11426,6 +11431,31 @@ mod tests {
     /// against the constants, because asserting `instantiation_cadence() ==
     /// MAX_INSTANTIATION_ROUNDS` alone still passes if both are edited to 4 —
     /// which is exactly the edit an A/B is tempted to make permanent.
+    #[test]
+    fn ground_check_only_retries_a_fragment_decline() {
+        let unsupported = SolverError::Unsupported("quantifier outside the ground backend".to_owned());
+        assert!(matches!(
+            ground_check_or_fragment_decline(Err(unsupported.clone()), true).unwrap(),
+            CheckResult::Unknown(reason) if reason.kind == UnknownKind::Incomplete
+                && reason.detail.ends_with("quantifier outside the ground backend")
+        ));
+        assert_eq!(
+            ground_check_or_fragment_decline(Err(unsupported.clone()), false).unwrap_err(),
+            unsupported
+        );
+
+        let backend = SolverError::Backend("solver did not return its model".to_owned());
+        let parse = SolverError::Parse("unexpected text in backend response".to_owned());
+        let mut arena = TermArena::new();
+        let term = arena.int_const(0);
+        for error in [backend, parse, SolverError::NonBooleanAssertion(term)] {
+            assert_eq!(
+                ground_check_or_fragment_decline(Err(error.clone()), true).unwrap_err(),
+                error
+            );
+        }
+    }
+
     #[test]
     fn final_ground_timeout_remains_visible_after_a_fixpoint() {
         let mut arena = TermArena::new();

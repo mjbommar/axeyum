@@ -1338,7 +1338,7 @@ impl IncrementalArithDpll {
             }
             if crate::portfolio::stop_or_past_deadline(deadline) {
                 return Ok(CheckResult::Unknown(UnknownReason {
-                    kind: UnknownKind::ResourceLimit,
+                    kind: UnknownKind::Timeout,
                     detail: format!(
                         "lazy linear arithmetic exhausted the configured timeout after {round} \
                          rounds this solve (solve_calls={}, total_rounds={}, atoms={}, \
@@ -5889,6 +5889,24 @@ mod tests {
         assert!(summary.contains("core_src_lp=1"));
         assert!(summary.contains("core_src_minimized=0"));
         assert!(summary.contains("core_src_large=1"));
+    }
+
+    #[test]
+    fn incremental_arithmetic_clock_expiry_reports_timeout() {
+        let mut arena = TermArena::new();
+        let assertion = arena.bool_const(true);
+        let mut solver = IncrementalArithDpll::new(&mut arena, &[assertion]).unwrap();
+        let config = SolverConfig {
+            timeout: Some(Duration::ZERO),
+            ..SolverConfig::default()
+        };
+        let result = solver.solve(&mut arena, &[assertion], &config).unwrap();
+        let CheckResult::Unknown(reason) = result else {
+            panic!("the expired deadline must stop the SAT loop, got {result:?}");
+        };
+        assert_eq!(reason.kind, UnknownKind::Timeout);
+        assert!(reason.detail.contains("after 0 rounds"));
+        assert_eq!(solver.total_rounds, 0);
     }
 
     #[test]
