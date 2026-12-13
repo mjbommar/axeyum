@@ -7,15 +7,39 @@ import json
 from pathlib import Path
 import re
 import runpy
+import subprocess
 
 
-def trust_steps(value):
+def registered_trust_ids(revision):
+    registry = subprocess.check_output(
+        ["git", "show", f"{revision}:crates/axeyum-solver/src/trust.rs"], text=True
+    )
+    _, start, tail = registry.partition("pub const ALL_TRUST_IDS: &[TrustId] = &[")
+    body, end, _ = tail.partition("];")
+    if not start or not end:
+        raise ValueError("missing trust registry at evidence revision")
+    lines = body.strip().splitlines()
+    names = []
+    for line in lines:
+        match = re.fullmatch(r"TrustId::([A-Za-z][A-Za-z0-9_]*),", line.strip())
+        if match is None:
+            raise ValueError("unrecognized trust registry layout")
+        names.append(match[1])
+    if not names or len(names) != len(set(names)):
+        raise ValueError("empty or repeated trust registry")
+    return set(names)
+
+
+def trust_steps(value, registered):
     # The archived reviewer emits the Rust Debug list. Reject unknown layouts
     # so a parse failure cannot silently turn a trust-bearing report into [].
     steps = re.findall(r"TrustStep \{ id: (\w+), certified: (true|false) \}", value)
     rendered = ", ".join(f"TrustStep {{ id: {name}, certified: {flag} }}" for name, flag in steps)
     if value != f"[{rendered}]":
         raise ValueError("unrecognized trust-step encoding")
+    unknown = {name for name, _ in steps} - registered
+    if unknown:
+        raise ValueError(f"unregistered trust IDs: {', '.join(sorted(unknown))}")
     return [dict(id=name, certified=flag == "true") for name, flag in steps]
 
 
@@ -36,6 +60,7 @@ def summarize(solve_archive, evidence_population, reports):
     revision = solve[0]["revision"]
     if {row["revision"] for row in evidence.values()} != {revision}:
         raise ValueError("solve and certificate revisions disagree")
+    registered = registered_trust_ids(revision)
     counts = Counter()
     alethe_counts = Counter()
     records = []
@@ -53,7 +78,7 @@ def summarize(solve_archive, evidence_population, reports):
             alethe = row["proof"]["status"]
             alethe_counts[alethe] += 1
             proof_kind = report["kind"]
-            trust = trust_steps(report["trust"])
+            trust = trust_steps(report["trust"], registered)
             if (report["retained"], report["fresh"], report["changed"]) == (
                 "Ok(Verified)", "Ok(Verified)", "Ok(Failed)"
             ):

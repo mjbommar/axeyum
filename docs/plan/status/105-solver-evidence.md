@@ -44,6 +44,8 @@ Ground refutation retries preserve operational errors when a quantified conjunct
 
 The feedback audit excludes a copied trial block or a source absent from a compared run from its stable replay diagnostic. Three verified archives yield 68 diagnostics and zero human preferences. The single-block copy control is flagged.
 
+The evidence join checks each observed trust ID against the registry at the pinned solver revision. An injected unregistered reduction fails the join and all genuine archived trust records still validate.
+
 <!-- plan-section: landed-changes -->
 | 2026-12-13 | Source-only proof availability | Preserve verified source evidence and report absence through the Alethe API. |
 | 2026-12-13 | Nested suffix source evidence | Check the source premises and reject incompatible or missing lengths. |

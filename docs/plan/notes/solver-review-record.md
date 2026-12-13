@@ -3358,3 +3358,24 @@ these archives. Replacing one SAT block in the last archive with its
 earlier trial rows passes archive validation and flags exactly that
 source in the feedback audit. The report assigns zero human
 preferences, route credit, or training approval.
+
+The evidence join verifies every observed trust ID against
+`ALL_TRUST_IDS` in the report's pinned solver revision. The
+110-source quantified-timeout audit generates the same report
+under this check. An otherwise valid archive modified to claim
+a certified, unregistered reduction fails the join.
+
+### Ground retry and incremental clock repeat
+
+The [paired comparison](../../../bench-results/solver-review-c/joint/small-array-source-replay/ground-errors-paired-delta.json.gz)
+at `d409727d5` preserves all 884 verdict and replay observations from
+the preceding 221-input run. All four recurrence trials report a
+typed timeout in the reduced solver's cause. Three carry the
+incremental arithmetic round-expiry detail. Over-budget counts agree
+at 16. The [raw observations](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-ground-errors-pairs.jsonl.gz)
+remain training diagnostics.
+
+All [110 exact source refutations](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-ground-errors-unsat.jsonl.gz)
+passed retained and fresh replay and rejected a changed source. The
+same-revision join matches every prior classification, proof export
+status, and trust field.

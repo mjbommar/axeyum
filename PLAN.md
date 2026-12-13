@@ -333,6 +333,8 @@ Ground refutation retries preserve operational errors when a quantified conjunct
 
 The feedback audit excludes a copied trial block or a source absent from a compared run from its stable replay diagnostic. Three verified archives yield 68 diagnostics and zero human preferences. The single-block copy control is flagged.
 
+The evidence join checks each observed trust ID against the registry at the pinned solver revision. An injected unregistered reduction fails the join and all genuine archived trust records still validate.
+
 **Rules-as-code (`WIP`, rules-as-code, 2026-11-09).** 18 U.S.C. § 1030 is lifted
 from GovInfo (`scripts/uscode_lift.py`: 104 provisions, 49 resolved reference
 targets) and compiled through the provision-keyed rule IR (`scripts/rules_ir.py`:

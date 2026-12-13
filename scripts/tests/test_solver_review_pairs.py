@@ -174,6 +174,16 @@ class FeedbackAudit(unittest.TestCase):
         changed["rows"][0]["solve_ns"] = 77
         self.assertNotEqual(identity([block]), identity([changed]))
 
+    def test_unregistered_trust_step_fails_the_evidence_join(self):
+        script = Path(__file__).parents[1] / "solver-review-feedback-evidence.py"
+        parse = runpy.run_path(str(script))["trust_steps"]
+        self.assertEqual(
+            parse("[TrustStep { id: BitBlast, certified: false }]", {"BitBlast"}),
+            [{"id": "BitBlast", "certified": False}],
+        )
+        with self.assertRaisesRegex(ValueError, "unregistered trust IDs: FutureReduction"):
+            parse("[TrustStep { id: FutureReduction, certified: true }]", {"BitBlast"})
+
     def test_replay_is_never_a_preference(self):
         base = self.block()
         repeat = deepcopy(base)
