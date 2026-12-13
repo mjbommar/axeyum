@@ -2831,3 +2831,31 @@ and leaves the source-bound induction proof open. Keep the original-query
 binding and foreign-source controls when addressing this failure.
 
 [Ground controls and replay outcomes](../../../bench-results/solver-review-c/joint/induction-obligation-budget/parity-ground-controls.jsonl).
+
+### Fresh replay of arithmetic DPLL parity obligations
+
+At `8893fcf03`, the evidence dispatcher confines speculative Alethe
+lowering to scratch arenas. Both the zero-trust ladder and the mixed
+UF/arithmetic ladder can intern terms while declining. Before the fix,
+those terms shifted the allocation of the subsequent arithmetic DPLL
+certificate. A retained arena included the speculative allocations and
+passed replay. A fresh parse did not include them and rejected the
+same-source certificate.
+
+The parity base and step controls now pass both retained and fresh
+replay. A changed arithmetic premise remains rejected. The Alethe
+certificates own their serialized terms and replay from source. The
+change isolates their staging allocations and leaves arithmetic DPLL
+certificates tied to the deterministic arena construction used by the
+producer and checker.
+
+In paired fresh processes, both old ground reports failed same-source
+replay twice. Both new reports passed twice. All eight runs verified
+the retained certificate and rejected the changed query. The unscanned
+101-subject rerun matched every report kind, trust entry, fresh and
+retained replay result, changed-query control, and export availability.
+The 15 certificate gaps in that population remain. The controls cover the two ground obligations. The source-bound
+induction proof remains open.
+
+[Paired ground rerun](../../../bench-results/solver-review-c/joint/arith-dpll-fresh-replay/parity-pairs.jsonl)
+and [full source rerun](../../../bench-results/solver-review-c/joint/arith-dpll-fresh-replay/unsat.jsonl).
