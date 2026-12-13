@@ -36,6 +36,7 @@ def observation(row, trial_directory):
     proof_status = None
     elapsed_ms = None
     expected = None
+    unknown_kind = None
     if row["artifact"] is not None:
         require(Path(row["artifact"]).parent.name == trial_directory.name, "wrong trial artifact")
         raw = (trial_directory / "bench.json").read_bytes()
@@ -60,16 +61,20 @@ def observation(row, trial_directory):
         expected = instance.get("expected")
         proof_status = instance.get("end_to_end_unsat", {}).get("status")
         detail = instance.get("detail")
+        unknown_kind = instance.get("unknown_kind")
     else:
         require(row["artifact_sha256"] is None, "missing artifact with recorded digest")
         outcome, detail = process_failure(row, trial_directory)
     decided = (row["exit_code"] == 0 and outcome in VERDICTS
                and elapsed_ms is not None and 0 <= elapsed_ms <= BUDGET_MS)
-    return dict(arm=row["arm"], outcome=outcome, detail=detail, expected=expected,
+    record = dict(arm=row["arm"], outcome=outcome, detail=detail, expected=expected,
                 on_budget=decided, late=outcome in VERDICTS and elapsed_ms is not None
                 and elapsed_ms > BUDGET_MS, par2_ms=elapsed_ms if decided else 2 * BUDGET_MS,
                 cold_ms=elapsed_ms, wall_ns=row["wall_ns"], peak_rss_kib=row["peak_rss_kib"],
                 exit_code=row["exit_code"], proof_status=proof_status)
+    if unknown_kind is not None:
+        record["unknown_kind"] = unknown_kind
+    return record
 
 
 def summarize(directory, membership=MEMBERSHIP):
