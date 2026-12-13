@@ -89,8 +89,11 @@ December evidence run replayed the model against a fresh source parse.
 The trace repeat emitted the same 2,431,260 CNF variables and 9,253,921
 clauses in both arms. SAT search used 19.11 seconds before the September
 timeout and 2.24 seconds for the December solution. This localizes the
-measured difference to search timing on this input. The causal code
-change has yet to be isolated. The historical sweep continues.
+measured difference to search timing on this input. A clean before/after comparison of the phase-snapshot fix `60e23fa39`
+and its immediate parent returned watchdog-triggered unknown twice before
+the fix and SAT twice after it. The fixed runs spent 2.23 and 2.29 seconds
+in SAT search. This isolates the change for this input. The historical
+sweep continues.
 
 The [catalog census](../../../bench-results/solver-review-c/joint/small-array-source-replay/smtlib-catalog-census.json)
 records the published table of 25 logic definitions and the separate

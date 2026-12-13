@@ -77,5 +77,94 @@
         "sat"
       ]
     }
+  },
+  "phase_snapshot_intervention": {
+    "option": "--trace",
+    "runs": [
+      {
+        "arm": "before",
+        "revision": "b11264ebe9de3cea3be4ed230bf8a95e13e21a59",
+        "binary_sha256": "11a374017af6f773d7216a9a9b24e29516a673387df940cd728b1b4e44ad1aaf",
+        "completion_ns": 1797173110320758881,
+        "stdout": [
+          "; give-up kind=Watchdog detail=watchdog fired before the worker thread returned",
+          "; partial at=watchdog-kill recovered=8 sampled=config:in-flight,front-door:complete,dl-online:complete,bv-layer:in-flight,lia:in-flight,lazy-smt:in-flight,route:in-flight,phase:in-flight reason: watchdog fired before the worker thread returned",
+          "; partial config digest=684da301ab43d8d8 entries=531 dated=135 undated=396",
+          "; partial front-door parse_ms=16",
+          "; partial dl-online total_ms=0",
+          "; partial bv-stage in=solve pending=model_lift,model_replay",
+          "; partial bv-layer bit_blast_ms=834 cnf_encode_ms=2242 cnf_inprocess_ms=0 solve_ms=0 model_lift_ms=0 model_replay_ms=0 total_ms=3077 bit_demand_analysis_nested_in_bit_blast_ms=0 range_demand_admission_nested_in_bit_blast_ms=0 aig_nodes=5748712 cnf_variables=2431260 cnf_clauses=9253921",
+          "; theory-layer unavailable: watchdog fired before the worker thread returned",
+          "; partial lia offline=not-reached offline_calls=0 offline_constraints=0 offline_early_exits=0 tightened=0 gomory_calls=0 gomory_decided=0 gomory_rounds=0 gomory_cuts=0 gomory_pivots=0 gomory_rows=0 gomory_columns=0 bnb_roots=0 bnb_nodes=0 bnb_budget_exhausted=0 simplex_solves=0 simplex_pivots=0 simplex_rows=0 simplex_columns=0 simplex_declines=0 lp_relaxations=0 theory=not-reached theory_asserts=0 feasibility_checks=0 arena_clones=0 arena_clone_nodes=0 live_literals=0 filter_refuted=0 filter_integral=0 filter_inconclusive=0 filter_skipped=0 core_minimizations=0 core_minimization_probes=0 propagation=not-reached propagate_calls=0 propagate_atoms=0 propagate_probes=0 propagations_offered=0 warm=not-reached warm_checks=0 warm_updates=0 warm_rebuilds=0 warm_unchanged=0 warm_extended=0 warm_shortened=0 warm_diverged=0 warm_cold_start=0 warm_policy_cold=0 warm_delta_added=0 warm_delta_removed=0 warm_delta_kept=0 warm_literal_collections=0 warm_literal_cache_hits=0 warm_literal_cache_evicted=0 warm_constraints_copied=0",
+          "; partial lazy-smt reading=not-reached lra_entries=0 lra_rounds=0 nra_entries=0 nra_rounds=0 nia_entries=0 nia_rounds=0 lra_hist=- lra_max_ms=0 lra_max_round=0 nra_hist=- nra_max_ms=0 nra_max_round=0 nia_hist=- nia_max_ms=0 nia_max_round=0 pending_round_ms=0 skeleton_ms=0 skeleton_sat=0 skeleton_unsat=0 skeleton_unknown=0 theory_ms=0 theory_sat=0 theory_unsat=0 theory_unknown=0 core_ms=0 blocking_clauses=0 blocking_literals=0 atoms=0 cores_reused=0 cores_rederived=0 cores_rederived_absent=0 cores_rederived_stale=0 cores_rederived_unverified=0 cores_full_assignment=0 accounted_ms=0 cube_flips=0 cube_identical=0 cube_decisions=0 cube_collect_ms=0 cube_fm_ms=0 cube_fm_declines=0 cube_simplex_ms=0 cube_simplex_calls=0 cube_matrices=0 simplex_cold_builds=0 simplex_cold_build_ms=0 simplex_cold_ms=0 simplex_cold_pivots=0 warm_cube_checks=0 warm_cube_declines=0 warm_cube_retractions=0 warm_cube_assertions=0 warm_cube_cold_restarts=0 warm_cube_fill_peak=0 warm_cube_entry_nnz=0 warm_cube_solve_ms=0 warm_cube_sync_ms=0 warm_cube_build=off online_probe=not-probed",
+          "; partial route decided_by=none bound_by=dl-online last=dl-online bound_ms=2175 total_ms=2193 attempts=3",
+          "; partial route-trail {\"schema_version\":3,\"partial\":true,\"in_flight_after\":\"dl-online\",\"open_segment_ns\":22805117054,\"features\":\"BvOrFloat\",\"attempts\":[{\"route\":\"fd:parse\",\"outcome\":\"probe\",\"detail\":\"string_bound=12\",\"elapsed_ns\":16419878},{\"route\":\"probe\",\"outcome\":\"probe\",\"detail\":\"fragment {bv}\",\"elapsed_ns\":1596385},{\"route\":\"dl-online\",\"outcome\":\"declined\",\"reason\":\"not-applicable\",\"elapsed_ns\":2175829369}]}",
+          "; partial route-open ms=22805 after=dl-online attributed_ms=2193 note: bound_by is NOT the answer: most of the budget is in the open segment",
+          "; partial phase stack=none depth=0 in=none in_ms=na deepest=dl-online:check enters=dl-online:check:1",
+          "; features BvOrFloat",
+          "unknown"
+        ]
+      },
+      {
+        "arm": "after",
+        "revision": "60e23fa393b04eef3e55a4608e8663e2654b80eb",
+        "binary_sha256": "00369509381533a6770eda3b6f30d76eded2f233c3b550534cc95602bcbce66a",
+        "completion_ns": 1797173118552754196,
+        "stdout": [
+          "; config digest=684da301ab43d8d8 entries=531 dated=135 undated=396",
+          "; front-door parse_ms=21",
+          "; dl-online total_ms=0",
+          "; bv-layer bit_blast_ms=864 cnf_encode_ms=2407 cnf_inprocess_ms=0 solve_ms=2226 model_lift_ms=54 model_replay_ms=1 total_ms=5555 bit_demand_analysis_nested_in_bit_blast_ms=0 range_demand_admission_nested_in_bit_blast_ms=0 aig_nodes=5748712 cnf_variables=2431260 cnf_clauses=9253921",
+          "; lia offline=not-reached offline_calls=0 offline_constraints=0 offline_early_exits=0 tightened=0 gomory_calls=0 gomory_decided=0 gomory_rounds=0 gomory_cuts=0 gomory_pivots=0 gomory_rows=0 gomory_columns=0 bnb_roots=0 bnb_nodes=0 bnb_budget_exhausted=0 simplex_solves=0 simplex_pivots=0 simplex_rows=0 simplex_columns=0 simplex_declines=0 lp_relaxations=0 theory=not-reached theory_asserts=0 feasibility_checks=0 arena_clones=0 arena_clone_nodes=0 live_literals=0 filter_refuted=0 filter_integral=0 filter_inconclusive=0 filter_skipped=0 core_minimizations=0 core_minimization_probes=0 propagation=not-reached propagate_calls=0 propagate_atoms=0 propagate_probes=0 propagations_offered=0 warm=not-reached warm_checks=0 warm_updates=0 warm_rebuilds=0 warm_unchanged=0 warm_extended=0 warm_shortened=0 warm_diverged=0 warm_cold_start=0 warm_policy_cold=0 warm_delta_added=0 warm_delta_removed=0 warm_delta_kept=0 warm_literal_collections=0 warm_literal_cache_hits=0 warm_literal_cache_evicted=0 warm_constraints_copied=0",
+          "; lazy-smt reading=not-reached lra_entries=0 lra_rounds=0 nra_entries=0 nra_rounds=0 nia_entries=0 nia_rounds=0 lra_hist=- lra_max_ms=0 lra_max_round=0 nra_hist=- nra_max_ms=0 nra_max_round=0 nia_hist=- nia_max_ms=0 nia_max_round=0 pending_round_ms=0 skeleton_ms=0 skeleton_sat=0 skeleton_unsat=0 skeleton_unknown=0 theory_ms=0 theory_sat=0 theory_unsat=0 theory_unknown=0 core_ms=0 blocking_clauses=0 blocking_literals=0 atoms=0 cores_reused=0 cores_rederived=0 cores_rederived_absent=0 cores_rederived_stale=0 cores_rederived_unverified=0 cores_full_assignment=0 accounted_ms=0 cube_flips=0 cube_identical=0 cube_decisions=0 cube_collect_ms=0 cube_fm_ms=0 cube_fm_declines=0 cube_simplex_ms=0 cube_simplex_calls=0 cube_matrices=0 simplex_cold_builds=0 simplex_cold_build_ms=0 simplex_cold_ms=0 simplex_cold_pivots=0 warm_cube_checks=0 warm_cube_declines=0 warm_cube_retractions=0 warm_cube_assertions=0 warm_cube_cold_restarts=0 warm_cube_fill_peak=0 warm_cube_entry_nnz=0 warm_cube_solve_ms=0 warm_cube_sync_ms=0 warm_cube_build=off online_probe=not-probed",
+          "; route decided_by=qf-bv bound_by=qf-bv last=qf-bv bound_ms=5723 total_ms=8015 attempts=4",
+          "; route-trail {\"schema_version\":3,\"partial\":false,\"features\":\"BvOrFloat\",\"attempts\":[{\"route\":\"fd:parse\",\"outcome\":\"probe\",\"detail\":\"string_bound=12\",\"elapsed_ns\":21280630},{\"route\":\"probe\",\"outcome\":\"probe\",\"detail\":\"fragment {bv}\",\"elapsed_ns\":1604239},{\"route\":\"dl-online\",\"outcome\":\"declined\",\"reason\":\"not-applicable\",\"elapsed_ns\":2269378892},{\"route\":\"qf-bv\",\"outcome\":\"decided\",\"verdict\":\"sat\",\"elapsed_ns\":5723480561}]}",
+          "; features BvOrFloat",
+          "sat"
+        ]
+      },
+      {
+        "arm": "after",
+        "revision": "60e23fa393b04eef3e55a4608e8663e2654b80eb",
+        "binary_sha256": "00369509381533a6770eda3b6f30d76eded2f233c3b550534cc95602bcbce66a",
+        "completion_ns": 1797173126740749536,
+        "stdout": [
+          "; config digest=684da301ab43d8d8 entries=531 dated=135 undated=396",
+          "; front-door parse_ms=21",
+          "; dl-online total_ms=0",
+          "; bv-layer bit_blast_ms=834 cnf_encode_ms=2537 cnf_inprocess_ms=0 solve_ms=2289 model_lift_ms=58 model_replay_ms=1 total_ms=5721 bit_demand_analysis_nested_in_bit_blast_ms=0 range_demand_admission_nested_in_bit_blast_ms=0 aig_nodes=5748712 cnf_variables=2431260 cnf_clauses=9253921",
+          "; lia offline=not-reached offline_calls=0 offline_constraints=0 offline_early_exits=0 tightened=0 gomory_calls=0 gomory_decided=0 gomory_rounds=0 gomory_cuts=0 gomory_pivots=0 gomory_rows=0 gomory_columns=0 bnb_roots=0 bnb_nodes=0 bnb_budget_exhausted=0 simplex_solves=0 simplex_pivots=0 simplex_rows=0 simplex_columns=0 simplex_declines=0 lp_relaxations=0 theory=not-reached theory_asserts=0 feasibility_checks=0 arena_clones=0 arena_clone_nodes=0 live_literals=0 filter_refuted=0 filter_integral=0 filter_inconclusive=0 filter_skipped=0 core_minimizations=0 core_minimization_probes=0 propagation=not-reached propagate_calls=0 propagate_atoms=0 propagate_probes=0 propagations_offered=0 warm=not-reached warm_checks=0 warm_updates=0 warm_rebuilds=0 warm_unchanged=0 warm_extended=0 warm_shortened=0 warm_diverged=0 warm_cold_start=0 warm_policy_cold=0 warm_delta_added=0 warm_delta_removed=0 warm_delta_kept=0 warm_literal_collections=0 warm_literal_cache_hits=0 warm_literal_cache_evicted=0 warm_constraints_copied=0",
+          "; lazy-smt reading=not-reached lra_entries=0 lra_rounds=0 nra_entries=0 nra_rounds=0 nia_entries=0 nia_rounds=0 lra_hist=- lra_max_ms=0 lra_max_round=0 nra_hist=- nra_max_ms=0 nra_max_round=0 nia_hist=- nia_max_ms=0 nia_max_round=0 pending_round_ms=0 skeleton_ms=0 skeleton_sat=0 skeleton_unsat=0 skeleton_unknown=0 theory_ms=0 theory_sat=0 theory_unsat=0 theory_unknown=0 core_ms=0 blocking_clauses=0 blocking_literals=0 atoms=0 cores_reused=0 cores_rederived=0 cores_rederived_absent=0 cores_rederived_stale=0 cores_rederived_unverified=0 cores_full_assignment=0 accounted_ms=0 cube_flips=0 cube_identical=0 cube_decisions=0 cube_collect_ms=0 cube_fm_ms=0 cube_fm_declines=0 cube_simplex_ms=0 cube_simplex_calls=0 cube_matrices=0 simplex_cold_builds=0 simplex_cold_build_ms=0 simplex_cold_ms=0 simplex_cold_pivots=0 warm_cube_checks=0 warm_cube_declines=0 warm_cube_retractions=0 warm_cube_assertions=0 warm_cube_cold_restarts=0 warm_cube_fill_peak=0 warm_cube_entry_nnz=0 warm_cube_solve_ms=0 warm_cube_sync_ms=0 warm_cube_build=off online_probe=not-probed",
+          "; route decided_by=qf-bv bound_by=qf-bv last=qf-bv bound_ms=5894 total_ms=8035 attempts=4",
+          "; route-trail {\"schema_version\":3,\"partial\":false,\"features\":\"BvOrFloat\",\"attempts\":[{\"route\":\"fd:parse\",\"outcome\":\"probe\",\"detail\":\"string_bound=12\",\"elapsed_ns\":21571283},{\"route\":\"probe\",\"outcome\":\"probe\",\"detail\":\"fragment {bv}\",\"elapsed_ns\":1592097},{\"route\":\"dl-online\",\"outcome\":\"declined\",\"reason\":\"not-applicable\",\"elapsed_ns\":2118549340},{\"route\":\"qf-bv\",\"outcome\":\"decided\",\"verdict\":\"sat\",\"elapsed_ns\":5894104969}]}",
+          "; features BvOrFloat",
+          "sat"
+        ]
+      },
+      {
+        "arm": "before",
+        "revision": "b11264ebe9de3cea3be4ed230bf8a95e13e21a59",
+        "binary_sha256": "11a374017af6f773d7216a9a9b24e29516a673387df940cd728b1b4e44ad1aaf",
+        "completion_ns": 1797173151873735232,
+        "stdout": [
+          "; give-up kind=Watchdog detail=watchdog fired before the worker thread returned",
+          "; partial at=watchdog-kill recovered=8 sampled=config:in-flight,front-door:complete,dl-online:complete,bv-layer:in-flight,lia:in-flight,lazy-smt:in-flight,route:in-flight,phase:in-flight reason: watchdog fired before the worker thread returned",
+          "; partial config digest=684da301ab43d8d8 entries=531 dated=135 undated=396",
+          "; partial front-door parse_ms=17",
+          "; partial dl-online total_ms=0",
+          "; partial bv-stage in=solve pending=model_lift,model_replay",
+          "; partial bv-layer bit_blast_ms=889 cnf_encode_ms=2352 cnf_inprocess_ms=0 solve_ms=0 model_lift_ms=0 model_replay_ms=0 total_ms=3242 bit_demand_analysis_nested_in_bit_blast_ms=0 range_demand_admission_nested_in_bit_blast_ms=0 aig_nodes=5748712 cnf_variables=2431260 cnf_clauses=9253921",
+          "; theory-layer unavailable: watchdog fired before the worker thread returned",
+          "; partial lia offline=not-reached offline_calls=0 offline_constraints=0 offline_early_exits=0 tightened=0 gomory_calls=0 gomory_decided=0 gomory_rounds=0 gomory_cuts=0 gomory_pivots=0 gomory_rows=0 gomory_columns=0 bnb_roots=0 bnb_nodes=0 bnb_budget_exhausted=0 simplex_solves=0 simplex_pivots=0 simplex_rows=0 simplex_columns=0 simplex_declines=0 lp_relaxations=0 theory=not-reached theory_asserts=0 feasibility_checks=0 arena_clones=0 arena_clone_nodes=0 live_literals=0 filter_refuted=0 filter_integral=0 filter_inconclusive=0 filter_skipped=0 core_minimizations=0 core_minimization_probes=0 propagation=not-reached propagate_calls=0 propagate_atoms=0 propagate_probes=0 propagations_offered=0 warm=not-reached warm_checks=0 warm_updates=0 warm_rebuilds=0 warm_unchanged=0 warm_extended=0 warm_shortened=0 warm_diverged=0 warm_cold_start=0 warm_policy_cold=0 warm_delta_added=0 warm_delta_removed=0 warm_delta_kept=0 warm_literal_collections=0 warm_literal_cache_hits=0 warm_literal_cache_evicted=0 warm_constraints_copied=0",
+          "; partial lazy-smt reading=not-reached lra_entries=0 lra_rounds=0 nra_entries=0 nra_rounds=0 nia_entries=0 nia_rounds=0 lra_hist=- lra_max_ms=0 lra_max_round=0 nra_hist=- nra_max_ms=0 nra_max_round=0 nia_hist=- nia_max_ms=0 nia_max_round=0 pending_round_ms=0 skeleton_ms=0 skeleton_sat=0 skeleton_unsat=0 skeleton_unknown=0 theory_ms=0 theory_sat=0 theory_unsat=0 theory_unknown=0 core_ms=0 blocking_clauses=0 blocking_literals=0 atoms=0 cores_reused=0 cores_rederived=0 cores_rederived_absent=0 cores_rederived_stale=0 cores_rederived_unverified=0 cores_full_assignment=0 accounted_ms=0 cube_flips=0 cube_identical=0 cube_decisions=0 cube_collect_ms=0 cube_fm_ms=0 cube_fm_declines=0 cube_simplex_ms=0 cube_simplex_calls=0 cube_matrices=0 simplex_cold_builds=0 simplex_cold_build_ms=0 simplex_cold_ms=0 simplex_cold_pivots=0 warm_cube_checks=0 warm_cube_declines=0 warm_cube_retractions=0 warm_cube_assertions=0 warm_cube_cold_restarts=0 warm_cube_fill_peak=0 warm_cube_entry_nnz=0 warm_cube_solve_ms=0 warm_cube_sync_ms=0 warm_cube_build=off online_probe=not-probed",
+          "; partial route decided_by=none bound_by=dl-online last=dl-online bound_ms=2333 total_ms=2352 attempts=3",
+          "; partial route-trail {\"schema_version\":3,\"partial\":true,\"in_flight_after\":\"dl-online\",\"open_segment_ns\":22646609030,\"features\":\"BvOrFloat\",\"attempts\":[{\"route\":\"fd:parse\",\"outcome\":\"probe\",\"detail\":\"string_bound=12\",\"elapsed_ns\":17425876},{\"route\":\"probe\",\"outcome\":\"probe\",\"detail\":\"fragment {bv}\",\"elapsed_ns\":1628719},{\"route\":\"dl-online\",\"outcome\":\"declined\",\"reason\":\"not-applicable\",\"elapsed_ns\":2333338568}]}",
+          "; partial route-open ms=22646 after=dl-online attributed_ms=2352 note: bound_by is NOT the answer: most of the budget is in the open segment",
+          "; partial phase stack=none depth=0 in=none in_ms=na deepest=dl-online:check enters=dl-online:check:1",
+          "; features BvOrFloat",
+          "unknown"
+        ]
+      }
+    ]
   }
 }
