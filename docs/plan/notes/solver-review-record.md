@@ -3081,3 +3081,9 @@ difference-logic calls, source-bound real certificates, and the
 reported one difference-logic call on the same BV equality control.
 The call count verifies the removed work. The full solve comparison
 is pending.
+
+Two additional typed controls retained an original numeric difference
+cycle through dispatch. The release candidate returned UNSAT and
+recorded one DL probe call for each of the Int and Real cycles.
+A single bound on an integer is solved after it has been reduced to
+a nonnumeric residual, so it is unsuitable as the positive probe control.
