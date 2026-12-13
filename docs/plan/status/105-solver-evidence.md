@@ -34,6 +34,8 @@ The paired sweep comparator validates matched sources and schedules and records 
 
 The singleton-prefix witness cites two typed source conjuncts and checks equality of the singleton elements before refuting their negated prefix.
 
+The online LIA audit preserves all 109 checked UNSAT records. The singleton-prefix audit verifies 110 with 19 Alethe exports, 91 absent exports, eight reports with an uncertified trust step and zero human preferences.
+
 <!-- plan-section: landed-changes -->
 | 2026-12-13 | Source-only proof availability | Preserve verified source evidence and report absence through the Alethe API. |
 | 2026-12-13 | Nested suffix source evidence | Check the source premises and reject incompatible or missing lengths. |

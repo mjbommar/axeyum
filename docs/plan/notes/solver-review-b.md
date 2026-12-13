@@ -1342,3 +1342,9 @@ and that the contradictory prefix use those same two elements.
 The typed source fallback handles this refutation without encoding
 the strings or nested sequences. It validates the declared element
 sorts and checks each premise in the active conjunction.
+
+The [221-input singleton-prefix sweep](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-singleton-prefix-pairs.jsonl.gz)
+at `99d97d762` changes only the original fixture from error to
+UNSAT. The 220 other inputs match on all four verdict and replay
+observations. The added refutation verifies on the retained
+and fresh source, and the changed proposition is rejected.

@@ -3245,3 +3245,14 @@ at `1ca7c3be1` verified all 109 retained and fresh refutations and
 rejected every changed query. The same-revision join preserved all 221
 source classifications, proof export states and trust fields from the
 singleton-read baseline.
+
+The [online LIA evidence repeat](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-online-lia-unsat.jsonl.gz)
+checks all 109 reports at `1e66194a1` and preserves the previous
+classifications, export availability and trust fields. The
+[singleton-prefix paired comparison](../../../bench-results/solver-review-c/joint/small-array-source-replay/singleton-prefix-paired-delta.json.gz)
+finds one additional UNSAT subject. The
+[110-source replay](../../../bench-results/solver-review-c/joint/small-array-source-replay/integrated-singleton-prefix-unsat.jsonl.gz)
+at `99d97d762` verifies all retained and fresh checks and rejects
+all changed-query controls. The [feedback join](../../../bench-results/solver-review-c/joint/small-array-source-replay/singleton-prefix-feedback-join.json.gz)
+records 19 returned and 91 absent Alethe exports, eight refutations
+with an uncertified trust step, and zero human preferences.
