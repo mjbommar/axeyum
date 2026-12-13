@@ -2026,3 +2026,40 @@ continues to N=40 and retains SAT decisions at N=38 and N=40. The increase
 reflects the sampling rule. This series does not estimate a solver speed
 change or supply preference labels. No baselines were changed. See the
 [accounting controls and raw curves](../../../bench-results/solver-review-c/joint/progress-frontier-accounting.json.gz).
+
+### External Lean validation of quantified corpus modules
+
+The external audit used the repository's `lean-toolchain` pin. The
+[official Lean 4.34.0-rc1 release](https://github.com/leanprover/lean4/releases/tag/v4.34.0-rc1)
+archive was checked against its published SHA-256, and the executable
+reported commit `3447a668783dbce1a8fdb97101dd067687b2b418`. The required
+`lean_module_fixtures` gate passed three tests, including acceptance of
+all 16 committed modules and rejection of one mutated fixture.
+
+The release-optimized Axeyum exporter regenerated all five corpus modules
+from unchanged SMT-LIB inputs. The three negated-existential rows used
+their direct evidence-specific reconstruction entry point, and the
+conjunctive and positive-instance rows used the public routing entry
+point. The initial external launches failed while creating threads under
+the 6 GiB address-space cap. The final validation used one pinned CPU per
+case, trust level zero, one Lean worker, a 64 MiB Lean thread stack,
+an 8 GiB Lean memory setting, a 12 GiB address-space cap and a 120-second
+process deadline.
+
+| Corpus module | Export bytes | Export seconds | External validation | Checker peak RSS |
+|---|---:|---:|---|---:|
+| ari-syqi | 187,204 | 0.06 | Accepted in 0.95 s | 181 MiB |
+| NUM878 | 3,533,888 | 1.36 | 120 s deadline | 594 MiB |
+| ari118-bv-2occ-x | 7,018,351 | 1.33 | 120 s deadline | 755 MiB |
+| cond-var-elim-binary | 61,313,381 | 109.88 | 120 s deadline | 4.96 GiB |
+| psyco-107-bv | 10,820,899 | 15.80 | 120 s deadline | 4.77 GiB |
+
+For ari-syqi, Lean reported exactly one axiom, the declared input
+hypothesis `axeyum.reconstruct.hyp._64`. A separate deliberate type
+mismatch after the theorem made Lean fail. The four timed-out corpus rows
+remain unverified by external Lean. Keep render success, native evidence
+checking, external acceptance and axiom footprint distinct when consuming
+these records. The runs supply no human preferences. The
+[evidence archive](../../../bench-results/solver-review-c/joint/quantified-external-lean-audit.json.gz)
+contains the accepted module, source and module hashes, replay commands,
+exporter source, and raw diagnostics.
