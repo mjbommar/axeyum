@@ -3456,3 +3456,20 @@ match the preceding length-evidence run in both source counts and
 occurrence counts. Aggregate parity still permits a change in the order
 of attempts on an individual source. The older route census remains
 bound to its original revision.
+
+### Parser scan repeat and timing-sensitive gate
+
+The 221-input run at `50aa7cb74` produced one
+[invalid ABBA block](../../../bench-results/solver-review-c/joint/small-array-source-replay/parser-scan-unstable-block.jsonl.gz).
+On the same input it returned two incomplete outcomes at roughly 3.08
+and 3.11 seconds and two source-replayed SAT outcomes at roughly 2.55
+and 2.58 seconds. The remaining blocks contain 110 unchecked UNSAT,
+72 flat-replayed SAT, six source-replayed SAT, 17 unknowns and 15 errors.
+The whole-run validator rejected the archive, so the same-revision UNSAT
+join has no accepted solve archive from this run.
+
+The `7077c0b36` pre-push unit sweep passed 1,744 tests and failed the
+time-bounded over-cap UF pre-LIA probe. Its result was a decline where
+the test expected UNSAT. The same built test passed in isolated repeats.
+The next integration attempt caps the test harness at four threads and
+retains the existing corpus and evidence gates.
