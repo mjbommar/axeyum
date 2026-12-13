@@ -2,6 +2,8 @@
 
 <!-- plan-section: lane-status -->
 
+All 110 release reports retain their replay and export controls after SMT-LIB proof budget sharing. A stable Wasm check exposed six new clock-type errors across three proof modules. The modules now use the platform clock and the Wasm compile check passes.
+
 The LRAT release audit preserves all 110 replay and export controls. SMT-LIB proof export shares its ingest deadline and declines late emitter starts. The targeted BV export no longer reaches the array/EUF emitter after expiry, while its wall time stays near 3.2 seconds.
 
 LRAT elaboration checks the deadline within RUP and RAT clause scans. All 26 LRAT tests pass. The matched BV proof export still returns absent with similar wall time in the targeted repeat. The end-to-end overrun remains open.
@@ -119,6 +121,7 @@ The published `b9afe7998` release sweep and same-revision evidence join verify a
 The trust-ledger derivation test exposed a missing entry for the store-value array evidence route. The ledger now records checked array elimination for that route and partial coverage for the reduction overall. Both ledger suites pass and are named in the integration gate.
 
 <!-- plan-section: landed-changes -->
+| 2026-12-13 | Wasm deadline compatibility | Use the same clock at the evidence producers and callers, and retain the 110 native proof controls. |
 | 2026-12-13 | SMT-LIB export deadline | Bind ingest and proof-stage admission to one deadline and retain the residual overrun measurement. |
 | 2026-12-13 | LRAT interruption | Poll inside clause scans and retain a reproduction of the remaining export overrun. |
 | 2026-12-13 | Feedback timing reconciliation | Join same-revision solve and proof reports, validate stage costs, and preserve the historical replay path. |

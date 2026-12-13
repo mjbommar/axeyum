@@ -8,7 +8,10 @@
 //! congruence closes the contradiction.
 
 use std::collections::{BTreeMap, BTreeSet};
+#[cfg(not(target_arch = "wasm32"))]
 use std::time::Instant;
+#[cfg(target_arch = "wasm32")]
+use web_time::Instant;
 
 use axeyum_ir::{Assignment, Op, Sort, SymbolId, TermArena, TermId, TermNode, Value, eval};
 
@@ -667,7 +670,7 @@ impl CongruenceClosure {
 mod tests {
     use axeyum_smtlib::parse_script;
 
-    use super::{BvUfLocalRefutationKind, bv_uf_local_refutation, bv_uf_local_refutation_within};
+    use super::{BvUfLocalRefutationKind, Instant, bv_uf_local_refutation, bv_uf_local_refutation_within};
 
     #[test]
     fn recognizes_qf_ufff_congruent_disequality_row() {
@@ -679,7 +682,7 @@ mod tests {
             .expect("local BV+UF refutes row");
         assert_eq!(cert.kind, BvUfLocalRefutationKind::CongruentDisequality);
         assert!(!cert.derived_equalities.is_empty());
-        let now = std::time::Instant::now();
+        let now = Instant::now();
         assert!(bv_uf_local_refutation_within(&script.arena, &script.assertions, Some(now)).is_none());
         assert_eq!(
             bv_uf_local_refutation_within(

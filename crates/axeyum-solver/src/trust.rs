@@ -23,6 +23,11 @@
 //! [`trust_ledger_markdown`] is golden-tested against
 //! `docs/research/08-planning/trust-ledger.md`, so the doc cannot drift.
 
+#[cfg(not(target_arch = "wasm32"))]
+use std::time::Instant;
+#[cfg(target_arch = "wasm32")]
+use web_time::Instant;
+
 use core::fmt;
 use core::fmt::Write as _;
 
@@ -825,7 +830,7 @@ pub fn theory_refutation_trust_step(refutation: &axeyum_cnf::TheoryRefutation) -
 
 pub(crate) fn theory_refutation_trust_step_within(
     refutation: &axeyum_cnf::TheoryRefutation,
-    deadline: Option<std::time::Instant>,
+    deadline: Option<Instant>,
 ) -> TrustStep {
     if refutation.theory_lemma_count() != 0 {
         // Even successful Boolean replay would leave these lemmas undischarged.
@@ -836,7 +841,7 @@ pub(crate) fn theory_refutation_trust_step_within(
     }
 
     let certified = if let Some(deadline) = deadline {
-        std::time::Instant::now() < deadline
+        Instant::now() < deadline
             && refutation.lemmas().is_empty()
             && refutation.cnf().clauses() == refutation.extended().clauses()
             && matches!(
@@ -861,7 +866,7 @@ pub(crate) fn theory_refutation_trust_step_within(
 
 #[cfg(test)]
 mod tests {
-    use super::{ALL_TRUST_IDS, TrustId, theory_refutation_trust_step, theory_refutation_trust_step_within};
+    use super::{Instant, ALL_TRUST_IDS, TrustId, theory_refutation_trust_step, theory_refutation_trust_step_within};
     use axeyum_cnf::{CnfClause, CnfFormula, CnfLit, CnfVar, DratStep, TheoryRefutation};
 
     fn lit(value: i64) -> CnfLit {
@@ -915,7 +920,7 @@ mod tests {
         let step = theory_refutation_trust_step(&artifact);
         assert_eq!(step.id, TrustId::SatRefutation);
         assert!(step.certified);
-        let now = std::time::Instant::now();
+        let now = Instant::now();
         let expired = theory_refutation_trust_step_within(&artifact, Some(now));
         assert_eq!(expired.id, TrustId::SatRefutation);
         assert!(!expired.certified);

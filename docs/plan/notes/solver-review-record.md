@@ -4301,3 +4301,15 @@ The [eight matched export probes](../../../bench-results/solver-review-c/joint/s
 return absent in both arms. Wall time is 3.19–3.22 seconds before and
 3.18–3.20 after. The stage admission change removes the late attempt.
 The main residual cost remains unresolved.
+
+The [110 release reports at d264a9172](../../../bench-results/solver-review-c/joint/small-array-source-replay/proof-export-deadline-release-unsat.jsonl.gz)
+match the earlier replay, certificate, trust and Alethe availability
+records. All seven SMT-LIB proof tests pass, including an expired
+request on a source that normally returns a checkable proof.
+
+A stable Wasm check then found six clock-type errors across dispatch
+trust grading, the local BV/UF certificate and closed-universal
+evidence. Each now uses the same platform clock as its caller. The
+stable Wasm compile check passes. The pending native-only publication
+was stopped before the remote update so the corrected descendant can
+ship with the review evidence.
