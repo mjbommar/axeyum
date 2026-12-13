@@ -2396,3 +2396,33 @@ population.
 [Paired observations](../../../bench-results/solver-review-c/joint/seq-concat-suffix/regression-pairs.jsonl.gz)
 [Feedback audit](../../../bench-results/solver-review-c/joint/seq-concat-suffix/feedback.json)
 [CLI, tests, and arena counts](../../../bench-results/solver-review-c/joint/seq-concat-suffix/controls.log)
+
+### Equality with a two-part sequence concatenation
+
+At `fe137cb0c`, a binary equality or distinctness comparison can use a
+prefix check, suffix check and exact length sum for a two-part
+concatenation that exceeds the packed result limit. The length sum uses
+an extra bit, and all three operands retain their existing packing
+limits. The parser preserves operand evaluation order and validates
+element widths. Fitting concatenations still take the packed route. A
+Boolean-unit control used 147 arena nodes both through direct comparison
+and through a let-bound packed comparison, after retaining that route.
+
+The original `issue5547-small-seq-len-unit` now returns SAT. The test
+checks the flat model and separately decodes the model's `a` and `b` to
+test the source identity `a = b ++ [len(b) + 1]`. It rejects a changed
+appended element. Adding `len(b) = 7` to the original yields unknown.
+A source witness would need an eight-element `a`, outside its declared
+packing capacity. The parser tests compare both equality orientations,
+distinctness and the prior suffix matcher on 343 concrete triples each.
+
+All 221 source hashes matched the preceding diagnostic. This was the
+only category change and all four observations passed flat replay. The
+comparison recorded 40 errors, 15 unknowns, 59 flat SAT replays, seven
+source-word SAT replays and 100 unchecked UNSAT verdicts. The feedback
+audit found no contradiction or replay failure and collected no human
+preferences. Two packed-length refusals remain. The node counts apply
+to the single control and supply no wall-time claim.
+[Paired observations](../../../bench-results/solver-review-c/joint/seq-concat-equality/regression-pairs.jsonl.gz)
+[Feedback audit](../../../bench-results/solver-review-c/joint/seq-concat-equality/feedback.json)
+[Controls](../../../bench-results/solver-review-c/joint/seq-concat-equality/controls.log)

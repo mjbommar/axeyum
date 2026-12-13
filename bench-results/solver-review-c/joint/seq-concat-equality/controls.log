@@ -1,0 +1,15 @@
+fe137cb0ca7536f884d664f99bfa12d7d94a0104
+42eaff30850a1aae830decf95e570bc1680e4442351746eef2aacf94ba72b4ee  target/release/axeyum
+packed let binding: 147 arena nodes
+(declare-const p Bool)(declare-const q Bool)(declare-const s (Seq Bool))(assert (let ((cat (seq.++ (seq.unit p) (seq.unit q)))) (= cat s)))(check-sat)
+direct comparison: 147 arena nodes
+(declare-const p Bool)(declare-const q Bool)(declare-const s (Seq Bool))(assert (= (seq.++ (seq.unit p) (seq.unit q)) s))(check-sat)
+988719951348f0594a7d6953196c02d7e911f8bdd319eb79193591e81d8edae5  corpus/regression/cvc5/seq/cvc5__cli__regress0__seq__issue5547-small-seq-len-unit.smt2
+sat
+Control: source witness would need an eight-element a
+unknown
+/tmp/axe-seq-eq-solver-final:test original_sequence_concat_equality_replays_on_decoded_elements ... ok
+/tmp/axe-seq-eq-solver-final:test result: ok. 113 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.32s
+/tmp/axe-seq-eq-solver-final:test result: ok. 54 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.39s
+/tmp/axe-seq-eq-parser-verified:test seq_concat_relations_match_concrete_sequences ... ok
+/tmp/axe-seq-eq-parser-verified:test result: ok. 283 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
