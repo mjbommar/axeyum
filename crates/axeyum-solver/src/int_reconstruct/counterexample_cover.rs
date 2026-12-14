@@ -3,12 +3,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use axeyum_ir::{Assignment, Op, Sort, SymbolId, TermArena, TermId, TermNode, Value, eval};
 use axeyum_lean_kernel::{BinderInfo, Declaration, ExprId};
 
+use crate::error::ReconstructError;
 use crate::quant_bool_model_sat::admitted_free_booleans;
 use crate::quant_counterexample_cover::{
     QuantifiedCounterexampleCoverCase, QuantifiedCounterexampleCoverCertificate,
     check_quantified_counterexample_cover,
 };
-use crate::reconstruct::ReconstructError;
 
 use super::{
     IntReconstructCtx, ground_int_term_fits_proof_unit_budget, int_values_fit_proof_unit_budget,

@@ -70,7 +70,7 @@ use axeyum_lean_kernel::{
 use axeyum_strings::Membership;
 use axeyum_strings::regex::{Closure, Regex, canon, derivative, derivative_closure, nullable};
 
-use crate::reconstruct::ReconstructError;
+use crate::error::ReconstructError;
 
 /// The rendered theorem name for a regex-emptiness refutation module. Matches the
 /// shared `axeyum_refutation` audit name the real-Lean cross-check greps for in

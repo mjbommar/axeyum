@@ -1,10 +1,10 @@
 use axeyum_ir::{Op, Sort, TermArena, TermId, TermNode};
 use axeyum_lean_kernel::BinderInfo;
 
+use crate::error::ReconstructError;
 use crate::quant_residue_cert::{
     IntEuclideanResidueRefutationCertificate, int_euclidean_residue_refutation,
 };
-use crate::reconstruct::ReconstructError;
 
 use super::{DIO_UNIT_MAX, IntReconstructCtx, peel_closed_foralls};
 

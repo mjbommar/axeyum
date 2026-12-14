@@ -3,10 +3,10 @@ use std::collections::BTreeMap;
 use axeyum_ir::{Sort, SymbolId, TermArena, TermId};
 use axeyum_lean_kernel::{BinderInfo, ExprId};
 
+use crate::error::ReconstructError;
 use crate::quant_affine_growth_cert::{
     IntAffineGrowthRefutationCertificate, int_affine_growth_refutation,
 };
-use crate::reconstruct::ReconstructError;
 
 use super::{DIO_UNIT_MAX, IntReconstructCtx, peel_closed_foralls};
 

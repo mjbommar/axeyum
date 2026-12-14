@@ -43,11 +43,11 @@ use axeyum_lean_kernel::{
 };
 use axeyum_rewrite::replace_subterms;
 
+use crate::error::ReconstructError;
 use crate::quant_closed_counterexample_cert::{
     ClosedUniversalCounterexampleCertificate, check_closed_universal_counterexample,
 };
 use crate::quant_nested_xor_cert::{IntNestedXorRefutationCertificate, int_nested_xor_refutation};
-use crate::reconstruct::ReconstructError;
 
 /// A signed unit **generator** of the integer additive normal form: a bare
 /// variable `±xⱼ` (dense index) or the unit `±1`. The canonical form of a linear

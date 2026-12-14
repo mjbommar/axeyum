@@ -49,7 +49,7 @@ use axeyum_lean_kernel::{
 };
 use axeyum_strings::{RefuteOutcome, SearchBudget, refute_word_equations};
 
-use crate::reconstruct::ReconstructError;
+use crate::error::ReconstructError;
 
 /// The rendered theorem name for a word-clash refutation module. Matches the
 /// shared `axeyum_refutation` audit name the real-Lean cross-check greps for in

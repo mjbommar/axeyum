@@ -3,10 +3,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use axeyum_ir::{Assignment, Op, Sort, SymbolId, TermArena, TermId, TermNode, Value, eval};
 use axeyum_lean_kernel::{BinderInfo, ExprId};
 
+use crate::error::ReconstructError;
 use crate::quant_eq_partition_cert::{
     EqualityPartitionRefutationCertificate, check_equality_partition_refutation,
 };
-use crate::reconstruct::ReconstructError;
 
 use super::{IntReconstructCtx, int_values_fit_proof_unit_budget};
 

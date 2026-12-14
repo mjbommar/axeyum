@@ -6,8 +6,8 @@ use std::collections::BTreeMap;
 use axeyum_ir::{SymbolId, TermArena, TermId};
 use axeyum_lean_kernel::{BinderInfo, ExprId};
 
+use crate::error::ReconstructError;
 use crate::lia_gcd::{DiophantineCertificate, Equality, prove_lia_unsat_by_diophantine_certified};
-use crate::reconstruct::ReconstructError;
 
 use super::{
     DIO_UNIT_MAX, IGen, IntReconstructCtx, ZExpr, intlit_zexpr, lin_to_canon_gens, lin_to_zexpr,

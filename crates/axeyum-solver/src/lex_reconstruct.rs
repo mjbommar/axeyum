@@ -64,7 +64,7 @@ use axeyum_lean_kernel::{
 };
 use axeyum_strings::{LexAtom, LexFormula, LexOutcome, LexProblem, Seg, refute_lex};
 
-use crate::reconstruct::ReconstructError;
+use crate::error::ReconstructError;
 
 /// The rendered theorem name for a lexicographic-order refutation module. Matches
 /// the shared `axeyum_refutation` audit name the real-Lean cross-check greps for in
