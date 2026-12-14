@@ -35,8 +35,8 @@ use axeyum_ir::{
 use crate::backend::{CheckResult, SolverConfig, SolverError, UnknownKind, UnknownReason};
 use crate::lra::{
     check_with_lia_opaque_apps, check_with_lia_opaque_apps_within_node_cap,
-    check_with_lia_simplex_within, check_with_lra, check_with_lra_within,
-    lia_lp_relaxation_unsat_core,
+    check_with_lia_opaque_apps_within_nodes, check_with_lia_simplex_within, check_with_lra,
+    check_with_lra_within, lia_lp_relaxation_unsat_core,
 };
 use crate::model::Model;
 use crate::proof::{UnsatProof, UnsatProofOutcome, export_qf_bv_unsat_proof};
@@ -450,8 +450,23 @@ impl ArithDpllRefutation {
         Ok(())
     }
 
-    /// Verifies this refutation and binds its propositional skeleton to the
-    /// exact source assertions by independently rebuilding the abstraction.
+    /// Verifies this refutation **as evidence for `assertions`** (ADR-2170): it
+    /// independently rebuilds the Boolean abstraction of `assertions` and
+    /// requires
+    ///
+    /// 1. the carried skeleton to be exactly that abstraction, and
+    /// 2. every lemma literal to be the literal of *its own proposition's* atom
+    ///    in that abstraction — same atom term, same polarity, same theory —
+    ///
+    /// and only then runs [`Self::verify`].
+    ///
+    /// Both bindings are needed. [`Self::verify`] alone never reads the
+    /// assertions. The skeleton alone is not enough either: propositions are
+    /// named by first-seen order, so `[x >= 1, x <= 0]` and `[x >= 1, y <= 0]`
+    /// abstract to the same skeleton, and the first one's lemma (theory-unsat
+    /// over `1 <= x, x <= 0`) would close the second one's skeleton. Condition 2
+    /// is what makes the propositional clause `¬p0 ∨ ¬p1` a consequence of the
+    /// checked problem rather than of some other one.
     ///
     /// # Errors
     ///
@@ -2051,6 +2066,28 @@ fn int_theory_oracle(
     check_with_lia_opaque_apps_within_node_cap(arena, conj, deadline)
 }
 
+/// Branch-and-bound node budget for one deletion-minimization trial.
+///
+/// A trial asks whether the core minus one literal is still `unsat`; `unknown`
+/// keeps the literal, so a smaller budget only ever costs core quality, never
+/// soundness. Dropping a literal often removes the only bound on a column, and
+/// the remainder is then an LP-feasible, integer-infeasible slab over unbounded
+/// columns that branch-and-bound cannot close at any budget: measured on the
+/// `usc-t2-s6314` readings-differ obligation, every such trial spent the full
+/// 50,000-node theory budget (about 1 s each) before saying `unknown`, and the
+/// trials were 90% of a 30 s solve.
+const MINIMIZATION_TRIAL_BNB_NODES: u64 = 2_000;
+
+/// The integer oracle for deletion-minimization trials: [`int_theory_oracle`]
+/// under [`MINIMIZATION_TRIAL_BNB_NODES`].
+fn int_minimization_trial_oracle(
+    arena: &TermArena,
+    conj: &[TermId],
+    deadline: Option<Instant>,
+) -> Result<CheckResult, SolverError> {
+    check_with_lia_opaque_apps_within_nodes(arena, conj, deadline, MINIMIZATION_TRIAL_BNB_NODES)
+}
+
 /// The integer oracle used for **sat-model reconstruction**: the plain conjunctive
 /// `QF_LIA` decision (which returns a model), deadline-bounded. Distinct from
 /// [`int_theory_oracle`], which tolerates opaque UF applications and therefore
@@ -2122,6 +2159,8 @@ fn past_deadline(deadline: Option<Instant>) -> bool {
 struct TheoryProbe {
     theory: Theory,
     oracle: DeadlinedTheoryOracle,
+    /// The oracle a deletion-minimization trial asks (see [`minimize_core`]).
+    trial_oracle: DeadlinedTheoryOracle,
     enable_affine_bound_cores: bool,
     deadline: Option<Instant>,
 }
@@ -2132,6 +2171,7 @@ impl TheoryProbe {
         Self {
             theory: Theory::Int,
             oracle: int_theory_oracle,
+            trial_oracle: int_minimization_trial_oracle,
             enable_affine_bound_cores,
             deadline,
         }
@@ -2142,6 +2182,7 @@ impl TheoryProbe {
         Self {
             theory: Theory::Real,
             oracle: real_theory_oracle,
+            trial_oracle: real_theory_oracle,
             enable_affine_bound_cores,
             deadline,
         }
@@ -2175,6 +2216,7 @@ fn theory_conflicts_for_indices(
     let TheoryProbe {
         theory,
         oracle,
+        trial_oracle,
         enable_affine_bound_cores,
         deadline,
     } = probe;
@@ -2245,7 +2287,7 @@ fn theory_conflicts_for_indices(
     }
     Ok(vec![ArithConflictCore::new(
         ArithCoreSource::Minimized,
-        minimize_core(arena, &indices, lits, oracle, deadline, budget)?,
+        minimize_core(arena, &indices, lits, trial_oracle, deadline, budget)?,
     )])
 }
 
@@ -5206,6 +5248,61 @@ fn is_known_nonzero_real(arena: &TermArena, term: TermId) -> bool {
 mod tests {
     use super::*;
     use crate::lra::check_with_lia_simplex;
+
+    /// ADR-2170: the lemma theory picks the decider that re-checks the lemma,
+    /// and an integer decider refutes `0 < x < 1` where a real one does not.
+    /// A real lemma relabelled `Int` must not verify for the satisfiable real
+    /// problem it was forged against; the identical lemma labelled `Real` is
+    /// the control (it fails only because it is theory-satisfiable).
+    ///
+    /// Not a mutation guard for the `theory` comparison in `verify_for`: with
+    /// that comparison deleted this still passes, because the integer decider
+    /// declines real-sorted literals on its own. The comparison is kept so the
+    /// rejection does not rest on that decider's input check.
+    #[test]
+    fn verify_for_binds_the_lemma_theory_to_the_atom() {
+        let mut arena = TermArena::new();
+        let x = arena.declare("x", Sort::Real).unwrap();
+        let x = arena.var(x);
+        let zero = arena.real_const(axeyum_ir::Rational::integer(0));
+        let one = arena.real_const(axeyum_ir::Rational::integer(1));
+        let x_gt_0 = arena.real_gt(x, zero).unwrap();
+        let x_lt_1 = arena.real_lt(x, one).unwrap();
+        let assertions = vec![x_gt_0, x_lt_1];
+
+        let mut scratch = arena.clone();
+        let mut abstractor = ArithAbstractor::default();
+        let skeleton = assertions
+            .iter()
+            .map(|&a| abstractor.abstract_term(&mut scratch, a).unwrap())
+            .collect::<Vec<_>>();
+        assert_eq!(abstractor.atoms.len(), 2);
+        let forged = |arena: &mut TermArena, theory: Theory| ArithDpllRefutation {
+            skeleton: skeleton.clone(),
+            lemmas: vec![
+                abstractor
+                    .atoms
+                    .iter()
+                    .map(|atom| ArithLemmaLiteral {
+                        prop: atom.prop,
+                        truth: false,
+                        literal: arena.not(atom.term).unwrap(),
+                        theory,
+                    })
+                    .collect(),
+            ],
+            propositional_proof: None,
+        };
+        let honest_label = forged(&mut scratch, Theory::Real);
+        let relabelled = forged(&mut scratch, Theory::Int);
+        assert!(!honest_label.verify_for(&scratch, &assertions).unwrap());
+        assert!(
+            !relabelled
+                .verify_for(&scratch, &assertions)
+                .unwrap_or(false),
+            "an Int-labelled lemma over real atoms must not refute a satisfiable real problem"
+        );
+    }
 
     #[test]
     fn abstractor_survives_a_deep_boolean_spine() {

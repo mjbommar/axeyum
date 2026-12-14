@@ -2908,6 +2908,19 @@ pub(crate) fn check_with_lia_opaque_apps_within_node_cap(
     lia_simplex_capped(arena, assertions, deadline, true, MAX_LIA_BNB_NODES)
 }
 
+/// [`check_with_lia_opaque_apps_within_node_cap`] with an explicit
+/// branch-and-bound node budget, for callers whose question is cheaper than a
+/// full decision (a deletion-minimization trial, where `unknown` just keeps the
+/// candidate in the core).
+pub(crate) fn check_with_lia_opaque_apps_within_nodes(
+    arena: &TermArena,
+    assertions: &[TermId],
+    deadline: Option<Instant>,
+    node_cap: u64,
+) -> Result<CheckResult, SolverError> {
+    lia_simplex_capped(arena, assertions, deadline, true, node_cap)
+}
+
 fn lia_simplex_within(
     arena: &TermArena,
     assertions: &[TermId],
@@ -2996,7 +3009,274 @@ fn tighten_strict_integer_constraints(constraints: &mut [Constraint]) -> u64 {
 /// group's entry counter, and a warm path that decided systems without
 /// recording would make that counter read zero on exactly the queries it was
 /// built to measure.
+///
+/// When every engine ran out of branch-and-bound nodes on a full decision
+/// budget (`node_cap >= MAX_LIA_BNB_NODES`), one more Gomory pass runs with
+/// [`MAX_GOMORY_EXTENDED_ROUNDS`] (see there for why it is a fallback and not a
+/// larger first-pass cap). A caller that chose a smaller budget asked a cheaper
+/// question, where `unknown` is an acceptable answer: a deletion-minimization
+/// trial (`MINIMIZATION_TRIAL_BNB_NODES` in `dpll_lia.rs`, 2,000 nodes) keeps its
+/// literal on `unknown`. Measured on the `usc-t2-s6314` readings-differ
+/// obligation (release): running the pass in those trials too doubled the
+/// evidence time, 0.164 s to 0.314 s, for a `sat` answer the trials cannot
+/// change.
 fn decide_int_constraints(
+    constraints: &mut Vec<Constraint>,
+    nvars: usize,
+    node_cap: u64,
+    deadline: Option<Instant>,
+) -> LiaBnb {
+    let outcome = decide_int_constraints_eliminating(constraints, nvars, node_cap, deadline);
+    if let LiaBnb::Unknown(cause) = &outcome
+        && *cause == BNB_NODE_BUDGET_EXHAUSTED
+        && node_cap >= MAX_LIA_BNB_NODES
+        && !past_deadline(deadline)
+        && let Some(decided) =
+            lia_gomory_cuts_within_rounds(constraints, nvars, deadline, MAX_GOMORY_EXTENDED_ROUNDS)
+    {
+        return decided;
+    }
+    outcome
+}
+
+/// [`decide_int_constraints`] before the extended Gomory fallback: unit-equality
+/// elimination, then the bounded Gomory round and branch-and-bound.
+fn decide_int_constraints_eliminating(
+    constraints: &mut Vec<Constraint>,
+    nvars: usize,
+    node_cap: u64,
+    deadline: Option<Instant>,
+) -> LiaBnb {
+    // Unit-coefficient equality elimination first (see
+    // [`eliminate_unit_int_equalities`]). Without it the engines below search
+    // the equalities' auxiliary columns as independent integers: a strict
+    // `a5 > b5` over `a5 = 100000·a2`, `b5 = 100000·a4 + 100000` is tightened
+    // only to `a5 - b5 ≥ 1`, the LP relaxation keeps the thin slab
+    // `1 < a2 - a4 < 2` open, and branch-and-bound walks it node by node (the
+    // `usc-t2-s6314` readings-differ obligation ran for 40 minutes). After
+    // substitution the same row is `100000·(a2 - a4) > 100000`, which the gcd
+    // tightening closes to `a2 - a4 ≥ 2` and the relaxation refutes at once.
+    if let Some(reduced) = eliminate_unit_int_equalities(constraints) {
+        let UnitEqualityElimination {
+            constraints: mut system,
+            definitions,
+            infeasible,
+        } = reduced;
+        if infeasible {
+            return LiaBnb::Unsat;
+        }
+        tighten_strict_integer_constraints(&mut system);
+        tighten_nonstrict_integer_constraints(&mut system);
+        match decide_int_constraints_direct(&mut system, nvars, node_cap, deadline) {
+            LiaBnb::Unsat => return LiaBnb::Unsat,
+            LiaBnb::Sat(mut values) => {
+                // Reverse order: a definition only mentions columns still live
+                // when it was made, which were eliminated (if at all) LATER.
+                let mut reconstructed = true;
+                for (column, definition) in definitions.iter().rev() {
+                    match eval_lin_expr(definition, &values) {
+                        Some(value) if value.is_integer() => values[*column] = value,
+                        _ => {
+                            reconstructed = false;
+                            break;
+                        }
+                    }
+                }
+                if reconstructed {
+                    return LiaBnb::Sat(values);
+                }
+            }
+            // A search that ran out of nodes or clock on the reduced system is
+            // not retried on the larger original one (that only doubles the
+            // grind); any other decline (an `i128` overflow the substitution's
+            // larger coefficients provoked) falls back to the unreduced system.
+            LiaBnb::Unknown(cause) => {
+                if past_deadline(deadline) || cause == BNB_NODE_BUDGET_EXHAUSTED {
+                    return LiaBnb::Unknown(cause);
+                }
+            }
+        }
+    }
+    decide_int_constraints_direct(constraints, nvars, node_cap, deadline)
+}
+
+/// The `LiaBnb::Unknown` cause [`lia_branch_and_bound`] reports when its node
+/// budget runs out.
+const BNB_NODE_BUDGET_EXHAUSTED: &str = "node budget exhausted";
+
+/// What [`eliminate_unit_int_equalities`] produced.
+struct UnitEqualityElimination {
+    /// The system with every eliminated column substituted away.
+    constraints: Vec<Constraint>,
+    /// `(column, definition)` in elimination order: `column = definition`.
+    definitions: Vec<(usize, LinExpr)>,
+    /// A constant row the substitution produced is false.
+    infeasible: bool,
+}
+
+/// Bound on equality eliminations per call; above it the remaining equalities
+/// simply stay in the system (sound, only less reduced).
+const MAX_UNIT_EQUALITY_ELIMINATIONS: usize = 256;
+
+/// Integer Gaussian elimination restricted to unit pivots.
+///
+/// An equality is a pair of non-strict rows `e ≤ 0`, `-e ≤ 0` (the collector
+/// emits every `=` that way). When `e = c·x + R` has integral coefficients and
+/// constant and `c = ±1`, then `x = -c·R` is an integer at every integer point of
+/// the remaining columns, so substituting it everywhere and dropping the pair is
+/// a bijection between the integer solutions of the two systems: `unsat`
+/// transfers, and a solution of the reduced system extends to the original by
+/// evaluating the definitions. No non-unit pivot is ever taken (that would need
+/// the Omega test's divisibility bookkeeping), so the reduction introduces no
+/// new integrality conditions.
+///
+/// `None` when no equality was eliminated, or when an `i128` overflow stopped
+/// the substitution: the caller then decides the unreduced system unchanged.
+fn eliminate_unit_int_equalities(constraints: &[Constraint]) -> Option<UnitEqualityElimination> {
+    let integral =
+        |expr: &LinExpr| expr.constant.is_integer() && expr.coeffs.values().all(|c| c.is_integer());
+    let mut system: Vec<Constraint> = constraints.to_vec();
+    let mut definitions: Vec<(usize, LinExpr)> = Vec::new();
+    while definitions.len() < MAX_UNIT_EQUALITY_ELIMINATIONS {
+        // The first (in row order) non-strict integral row with a unit column
+        // whose exact negation is also a non-strict row. Rows are compared by a
+        // canonical key so the pairing is linear-time per round.
+        let mut by_key: HashMap<Vec<(usize, i128, i128)>, usize> = HashMap::new();
+        let key = |expr: &LinExpr| -> Vec<(usize, i128, i128)> {
+            let mut key: Vec<(usize, i128, i128)> = expr
+                .coeffs
+                .iter()
+                .filter(|(_, c)| !c.is_zero())
+                .map(|(&i, c)| (i, c.numerator(), c.denominator()))
+                .collect();
+            key.push((
+                usize::MAX,
+                expr.constant.numerator(),
+                expr.constant.denominator(),
+            ));
+            key
+        };
+        for (index, row) in system.iter().enumerate() {
+            if !row.strict && integral(&row.expr) {
+                by_key.entry(key(&row.expr)).or_insert(index);
+            }
+        }
+        let mut chosen: Option<(usize, usize, usize, Rational)> = None;
+        for (index, row) in system.iter().enumerate() {
+            if row.strict || !integral(&row.expr) {
+                continue;
+            }
+            let Some((&column, &coeff)) = row
+                .expr
+                .coeffs
+                .iter()
+                .find(|(_, c)| c.numerator().abs() == 1 && c.denominator() == 1)
+            else {
+                continue;
+            };
+            let Some(negated) = row.expr.neg() else {
+                continue;
+            };
+            if let Some(&partner) = by_key.get(&key(&negated))
+                && partner != index
+            {
+                chosen = Some((index, partner, column, coeff));
+                break;
+            }
+        }
+        let Some((index, partner, column, coeff)) = chosen else {
+            break;
+        };
+        // `coeff·x + R = 0` ⟹ `x = -coeff·R` (`coeff = ±1`, so `1/coeff = coeff`).
+        let mut rest = system[index].expr.clone();
+        rest.coeffs.remove(&column);
+        let definition = rest.scale(coeff.checked_neg()?)?;
+        let mut next = Vec::with_capacity(system.len() - 2);
+        for (row_index, mut row) in system.into_iter().enumerate() {
+            if row_index == index || row_index == partner {
+                continue;
+            }
+            if let Some(a) = row.expr.coeffs.remove(&column) {
+                row.expr = row.expr.add(&definition.scale(a)?)?;
+            }
+            next.push(row);
+        }
+        system = next;
+        definitions.push((column, definition));
+    }
+    if definitions.is_empty() {
+        return None;
+    }
+    // Constant rows decide themselves; keep only rows that still mention a column.
+    let mut infeasible = false;
+    system.retain(|row| {
+        if !row.expr.is_constant() {
+            return true;
+        }
+        let c = row.expr.constant;
+        let holds = if row.strict {
+            c < Rational::zero()
+        } else {
+            c <= Rational::zero()
+        };
+        infeasible |= !holds;
+        false
+    });
+    Some(UnitEqualityElimination {
+        constraints: system,
+        definitions,
+        infeasible,
+    })
+}
+
+/// `expr` at `values`, `None` on overflow or a column outside `values`.
+fn eval_lin_expr(expr: &LinExpr, values: &[Rational]) -> Option<Rational> {
+    let mut total = expr.constant;
+    for (&column, &coeff) in &expr.coeffs {
+        total = total.checked_add(coeff.checked_mul(*values.get(column)?)?)?;
+    }
+    Some(total)
+}
+
+/// The non-strict companion of [`tighten_strict_integer_constraints`]: an
+/// integral row `L + c0 ≤ 0` whose variable part `L` is a multiple of
+/// `g = gcd(coefficients)` holds at an integer point iff `L ≤ g·⌊-c0/g⌋`. Used
+/// only on the reduced system of [`decide_int_constraints`], where substitution
+/// produces rows like `100000·a2 - 100000·a4 - 150000 ≤ 0` whose rounding
+/// (`a2 - a4 ≤ 1`) the relaxation otherwise never sees.
+fn tighten_nonstrict_integer_constraints(constraints: &mut [Constraint]) {
+    for constraint in constraints {
+        if constraint.strict
+            || !constraint.expr.constant.is_integer()
+            || !constraint.expr.coeffs.values().all(|r| r.is_integer())
+        {
+            continue;
+        }
+        let c0 = constraint.expr.constant.numerator();
+        if c0.abs() >= TIGHTEN_COEFF_LIMIT
+            || constraint
+                .expr
+                .coeffs
+                .values()
+                .any(|r| r.numerator().abs() >= TIGHTEN_COEFF_LIMIT)
+        {
+            continue;
+        }
+        let g = constraint
+            .expr
+            .coeffs
+            .values()
+            .fold(0i128, |g, r| gcd_i128(g, r.numerator()));
+        if g <= 1 {
+            continue;
+        }
+        constraint.expr.constant = Rational::integer(-g * (-c0).div_euclid(g));
+    }
+}
+
+/// [`decide_int_constraints`] without the equality elimination: the bounded
+/// Gomory round, then branch-and-bound.
+fn decide_int_constraints_direct(
     constraints: &mut Vec<Constraint>,
     nvars: usize,
     node_cap: u64,
@@ -3359,72 +3639,204 @@ enum LiaBnb {
 }
 
 /// Branch-and-bound over the simplex relaxation. `constraints` is used as a
-/// backtracking stack: branch constraints are pushed and popped around the
-/// recursive calls.
+/// backtracking stack: branch constraints are pushed and popped around each
+/// branch it explores.
+///
+/// At most ONE upper and one lower branch row exists per column at any depth:
+/// a deeper branch on a column that already carries a branch bound on that side
+/// tightens the existing row in place (and restores it on the way back) instead
+/// of pushing another. The feasible set is identical — the LP point satisfies
+/// the old bound, so `x ≤ ⌊v⌋` implies `x ≤ g` and `x ≥ ⌊v⌋+1` implies `x ≥ h`
+/// — but the simplex at depth `d` no longer carries `d` rows. Measured on the
+/// `usc-t2-s6314` readings-differ obligation: an unbounded thin-slab core walked
+/// one column down 50,000 levels, each node re-solving a simplex over every
+/// bound above it, and a single 50,000-node theory check ran past 100 s.
+///
+/// The search is an explicit stack, not native recursion: once nodes are cheap
+/// a one-column walk reaches depth 50,000 within a second, and the recursive
+/// form overflowed a worker thread's stack there (an abort, not an `unknown`).
 fn lia_branch_and_bound(
     constraints: &mut Vec<Constraint>,
     nvars: usize,
     budget: &mut u64,
     deadline: Option<Instant>,
 ) -> LiaBnb {
+    let mut upper_rows: Vec<Option<usize>> = vec![None; nvars];
+    let mut lower_rows: Vec<Option<usize>> = vec![None; nvars];
+    let mut stack: Vec<BranchFrame> = Vec::new();
+    loop {
+        let result = match lia_branch_and_bound_node(constraints, nvars, budget, deadline) {
+            BnbNode::Leaf(result) => result,
+            BnbNode::Branch {
+                var,
+                neg_floor,
+                next,
+            } => {
+                // Left branch first: x_i <= floor, i.e. `1*x_i + (-floor) <= 0`.
+                let undo = apply_branch_bound(
+                    constraints,
+                    &mut upper_rows,
+                    &mut lower_rows,
+                    var,
+                    true,
+                    neg_floor,
+                );
+                stack.push(BranchFrame {
+                    var,
+                    next,
+                    right_taken: false,
+                    undo,
+                });
+                continue;
+            }
+        };
+        // Unwind: a `Sat`/`Unknown` left branch answers its parent; an `Unsat`
+        // left branch sends the parent to its right branch; a right branch's
+        // verdict is the parent's.
+        loop {
+            let Some(frame) = stack.last_mut() else {
+                return result;
+            };
+            undo_branch_bound(constraints, &mut upper_rows, &mut lower_rows, frame.undo);
+            if !frame.right_taken && matches!(result, LiaBnb::Unsat) {
+                // Right branch: x_i >= floor+1, i.e. `-1*x_i + (floor+1) <= 0`.
+                frame.right_taken = true;
+                frame.undo = apply_branch_bound(
+                    constraints,
+                    &mut upper_rows,
+                    &mut lower_rows,
+                    frame.var,
+                    false,
+                    frame.next,
+                );
+                break;
+            }
+            // This frame is closed; `result` is its verdict, handed to its parent.
+            stack.pop();
+        }
+    }
+}
+
+/// One open branch point of [`lia_branch_and_bound`].
+struct BranchFrame {
+    var: usize,
+    /// The right branch's constant, `floor + 1`.
+    next: i128,
+    right_taken: bool,
+    undo: BranchUndo,
+}
+
+/// How to retract the branch bound a frame applied.
+#[derive(Clone, Copy)]
+enum BranchUndo {
+    /// The bound tightened an existing branch row; restore its constant.
+    Restore { row: usize, previous: Rational },
+    /// The bound was pushed as a new row for `var` on side `upper`.
+    Pop { var: usize, upper: bool },
+}
+
+/// Applies the branch bound `±x_var + constant ≤ 0` (`+` when `upper`),
+/// tightening the column's existing branch row on that side when there is one.
+fn apply_branch_bound(
+    constraints: &mut Vec<Constraint>,
+    upper_rows: &mut [Option<usize>],
+    lower_rows: &mut [Option<usize>],
+    var: usize,
+    upper: bool,
+    constant: i128,
+) -> BranchUndo {
+    let rows = if upper { upper_rows } else { lower_rows };
+    if let Some(row) = rows[var] {
+        let previous = constraints[row].expr.constant;
+        constraints[row].expr.constant = Rational::integer(constant);
+        return BranchUndo::Restore { row, previous };
+    }
+    let coeff = if upper { 1 } else { -1 };
+    constraints.push(bound_constraint(
+        var,
+        Rational::integer(coeff),
+        Rational::integer(constant),
+    ));
+    rows[var] = Some(constraints.len() - 1);
+    BranchUndo::Pop { var, upper }
+}
+
+fn undo_branch_bound(
+    constraints: &mut Vec<Constraint>,
+    upper_rows: &mut [Option<usize>],
+    lower_rows: &mut [Option<usize>],
+    undo: BranchUndo,
+) {
+    match undo {
+        BranchUndo::Restore { row, previous } => constraints[row].expr.constant = previous,
+        BranchUndo::Pop { var, upper } => {
+            if upper {
+                upper_rows[var] = None;
+            } else {
+                lower_rows[var] = None;
+            }
+            constraints.pop();
+        }
+    }
+}
+
+/// What one branch-and-bound node decided.
+enum BnbNode {
+    Leaf(LiaBnb),
+    Branch {
+        var: usize,
+        neg_floor: i128,
+        next: i128,
+    },
+}
+
+fn lia_branch_and_bound_node(
+    constraints: &[Constraint],
+    nvars: usize,
+    budget: &mut u64,
+    deadline: Option<Instant>,
+) -> BnbNode {
     // A 2-variable unbounded difference constraint (e.g. `c > y ∧ c < y+1`) is
     // integer-infeasible but real-feasible, and branch-and-bound keeps finding
-    // shifted fractional points — grinding toward the node budget with each node's
-    // simplex over an ever-deeper constraint stack. The wall-clock deadline keeps it
-    // honoring `config.timeout` (the node budget alone is the deterministic backstop).
+    // shifted fractional points — grinding toward the node budget. The
+    // wall-clock deadline keeps it honoring `config.timeout` (the node budget
+    // alone is the deterministic backstop).
     if *budget == 0 {
-        return LiaBnb::Unknown("node budget exhausted");
+        return BnbNode::Leaf(LiaBnb::Unknown(BNB_NODE_BUDGET_EXHAUSTED));
     }
     if past_deadline(deadline) {
-        return LiaBnb::Unknown(LIA_BNB_DEADLINE);
+        return BnbNode::Leaf(LiaBnb::Unknown(LIA_BNB_DEADLINE));
     }
     *budget -= 1;
 
     let values = match simplex_feasible_lia(constraints, nvars, deadline) {
         Some(SimplexOutcome::Sat(values)) => values,
-        Some(SimplexOutcome::Unsat(_)) => return LiaBnb::Unsat,
-        None if past_deadline(deadline) => return LiaBnb::Unknown(LIA_BNB_DEADLINE),
+        Some(SimplexOutcome::Unsat(_)) => return BnbNode::Leaf(LiaBnb::Unsat),
+        None if past_deadline(deadline) => return BnbNode::Leaf(LiaBnb::Unknown(LIA_BNB_DEADLINE)),
         None => {
-            return LiaBnb::Unknown(
+            return BnbNode::Leaf(LiaBnb::Unknown(
                 "exact-rational simplex declined (i128 overflow or iteration backstop)",
-            );
+            ));
         }
     };
-    let Some(branch_var) = (0..nvars).find(|&i| !values[i].is_integer()) else {
-        return LiaBnb::Sat(values);
+    let Some(var) = (0..nvars).find(|&i| !values[i].is_integer()) else {
+        return BnbNode::Leaf(LiaBnb::Sat(values));
     };
-    let floor = values[branch_var]
+    let floor = values[var]
         .numerator()
-        .div_euclid(values[branch_var].denominator());
+        .div_euclid(values[var].denominator());
 
     // `-floor` and `floor + 1` are the branch constants; an out-of-range floor
     // (a colossal fractional coordinate) makes them overflow `i128`. Degrade to a
     // graceful `unknown` rather than panic (never a wrong verdict).
     let (Some(neg_floor), Some(next)) = (floor.checked_neg(), floor.checked_add(1)) else {
-        return LiaBnb::Unknown("branch constant out of i128 range");
+        return BnbNode::Leaf(LiaBnb::Unknown("branch constant out of i128 range"));
     };
-
-    // Left branch: x_i <= floor, i.e. `1*x_i + (-floor) <= 0`.
-    constraints.push(bound_constraint(
-        branch_var,
-        Rational::integer(1),
-        Rational::integer(neg_floor),
-    ));
-    let left = lia_branch_and_bound(constraints, nvars, budget, deadline);
-    constraints.pop();
-    if let LiaBnb::Sat(_) | LiaBnb::Unknown(_) = left {
-        return left;
+    BnbNode::Branch {
+        var,
+        neg_floor,
+        next,
     }
-
-    // Right branch: x_i >= floor+1, i.e. `-1*x_i + (floor+1) <= 0`.
-    constraints.push(bound_constraint(
-        branch_var,
-        Rational::integer(-1),
-        Rational::integer(next),
-    ));
-    let right = lia_branch_and_bound(constraints, nvars, budget, deadline);
-    constraints.pop();
-    right
 }
 
 /// A non-strict bound `coeff * x_i + constant <= 0`.
@@ -3477,6 +3889,28 @@ fn bound_constraint(index: usize, coeff: Rational, constant: Rational) -> Constr
 
 /// Maximum number of cut-and-re-solve rounds before declining to `unknown`.
 const MAX_GOMORY_ROUNDS: usize = 16;
+
+/// Round cap of the second Gomory pass [`decide_int_constraints`] runs only
+/// after branch-and-bound exhausted its node budget.
+///
+/// Why the first pass declined on the thin slabs, measured: on the
+/// `usc-t2-s6314` readings-differ core and its deletion-trial remainder (an
+/// LP-feasible, integer-infeasible slab `1 < a2 - b4 < 2` over unbounded
+/// columns, see `unit_equality_and_branch_row_tests`), the cut loop reaches an
+/// infeasible tableau after 26 to 32 rounds whichever fractional row it cuts
+/// (first, last or most fractional; 34 to 113 pivots, every coefficient well
+/// inside [`GOMORY_MAGNITUDE_LIMIT`]). [`MAX_GOMORY_ROUNDS`] stops it at 16, so
+/// the pass declined on its round cap, not on a guard or a fault, and
+/// branch-and-bound then walked the slab to its node budget.
+///
+/// A fallback rather than a larger first-pass cap because the first pass runs
+/// on EVERY offline integer decision, including the many inside DPLL(T) loops
+/// that branch-and-bound settles in a few nodes; multiplying the cut work there
+/// would be paid by queries that never needed it. Here it is paid only by a
+/// decision that would otherwise return `unknown`. Each round still adds one
+/// row, so [`MAX_GOMORY_ROWS`], [`MAX_GOMORY_COLS`], the magnitude guard and the
+/// deadline bound this pass exactly as they bound the first.
+const MAX_GOMORY_EXTENDED_ROUNDS: usize = 128;
 
 /// Maximum number of rows (constraints) the Gomory tableau will admit; above
 /// this we decline (`unknown`) rather than risk a large dense pivot blow-up.
@@ -3811,13 +4245,24 @@ fn lia_gomory_cuts(
     nvars: usize,
     deadline: Option<Instant>,
 ) -> Option<LiaBnb> {
+    lia_gomory_cuts_within_rounds(constraints, nvars, deadline, MAX_GOMORY_ROUNDS)
+}
+
+/// [`lia_gomory_cuts`] with an explicit round cap (the extended fallback pass
+/// of [`decide_int_constraints`] uses [`MAX_GOMORY_EXTENDED_ROUNDS`]).
+fn lia_gomory_cuts_within_rounds(
+    constraints: &[Constraint],
+    nvars: usize,
+    deadline: Option<Instant>,
+    max_rounds: usize,
+) -> Option<LiaBnb> {
     // Work is accumulated in a local and recorded ONCE, after the inner
     // function returns, so counting adds nothing to the pivot loop and no exit
     // path can forget to report. A call that never builds a tableau is not
     // recorded at all: it ran no rounds, and counting it would put a structural
     // zero into `gomory_rounds / gomory_calls`.
     let mut work = GomoryWork::default();
-    let outcome = lia_gomory_cuts_counting(constraints, nvars, deadline, &mut work);
+    let outcome = lia_gomory_cuts_counting(constraints, nvars, deadline, max_rounds, &mut work);
     if work.built {
         lia_counters::record_gomory_work(
             outcome.is_some(),
@@ -3861,6 +4306,7 @@ fn lia_gomory_cuts_counting(
     constraints: &[Constraint],
     nvars: usize,
     deadline: Option<Instant>,
+    max_rounds: usize,
     work: &mut GomoryWork,
 ) -> Option<LiaBnb> {
     if past_deadline(deadline) {
@@ -3871,7 +4317,7 @@ fn lia_gomory_cuts_counting(
     work.rows = t.body.len() as u64;
     work.columns = t.nonbasic.len() as u64;
 
-    for _round in 0..MAX_GOMORY_ROUNDS {
+    for _round in 0..max_rounds {
         if past_deadline(deadline) {
             return None;
         }
@@ -6680,5 +7126,210 @@ mod opaque_real_guard_tests {
             parse_opaque_real_apps_lever(Some("off")),
             "a typo is ON, not OFF"
         );
+    }
+}
+
+/// The `usc-t2-s6314` readings-differ regressions (unit-equality elimination,
+/// one branch row per column side, the iterative search). Every test here is
+/// bounded by a node budget, never by a clock: without the fixes each one
+/// either returns the wrong kind of answer at that budget or aborts on stack
+/// overflow, so it fails fast instead of hanging.
+#[cfg(all(test, feature = "full"))]
+mod unit_equality_and_branch_row_tests {
+    use super::*;
+
+    /// The 6314 thin-slab core: `a1 = 6p`, `1e6·a2 - 999999 ≤ a1`,
+    /// `a5 = 1e5·a2`, `b3 = 6q`, `b3 ≤ 1e6·b4 + 999999`, `b5 = 1e5·b4 + 1e5`,
+    /// `p = q`, `a5 > b5`. Unsat over the integers (`a2 - b4 ≥ 2` against
+    /// `a2 - b4 < 2`) but LP-feasible over unbounded columns.
+    const READINGS_DIFFER_CORE: &str = "
+        (declare-const p Int) (declare-const q Int)
+        (declare-const a1 Int) (declare-const a2 Int) (declare-const a5 Int)
+        (declare-const b3 Int) (declare-const b4 Int) (declare-const b5 Int)
+        (assert (= a1 (+ (* 5 p) p)))
+        (assert (<= (+ (* 1000000 a2) (- 999999)) a1))
+        (assert (= a5 (* 100000 a2)))
+        (assert (= b3 (+ (* 5 q) q)))
+        (assert (<= b3 (+ (* 1000000 b4) 999999)))
+        (assert (= b5 (+ (* 100000 b4) 100000)))
+        (assert (= p q))
+        (assert (> a5 b5))";
+
+    /// As [`READINGS_DIFFER_CORE`] with the equality `a5 = 1e5·a2` weakened to
+    /// `a5 ≤ 1e5·a2` (what a deletion-minimization trial sees): still unsat, no
+    /// longer closable by elimination, and an endless one-column walk for
+    /// branch-and-bound.
+    const SLAB_WALK: &str = "
+        (declare-const p Int) (declare-const q Int)
+        (declare-const a1 Int) (declare-const a2 Int) (declare-const a5 Int)
+        (declare-const b3 Int) (declare-const b4 Int) (declare-const b5 Int)
+        (assert (<= a1 (* 6 p)))
+        (assert (<= (+ (* 1000000 a2) (- 999999)) a1))
+        (assert (<= a5 (* 100000 a2)))
+        (assert (= b3 (* 6 q)))
+        (assert (<= b3 (+ (* 1000000 b4) 999999)))
+        (assert (= b5 (+ (* 100000 b4) 100000)))
+        (assert (= p q))
+        (assert (<= (+ b5 1) a5))";
+
+    fn system(source: &str) -> (Vec<Constraint>, usize) {
+        let script = axeyum_smtlib::parse_script(source).expect("fixture parses");
+        let system = cold_int_system(&script.arena, &script.assertions, false)
+            .expect("conjunctive linear integer fixture");
+        (system.constraints, system.nvars)
+    }
+
+    #[test]
+    fn unit_equality_elimination_closes_the_readings_differ_core() {
+        let (mut constraints, nvars) = system(READINGS_DIFFER_CORE);
+        // Without the elimination the same budget is spent walking the slab.
+        let mut direct = constraints.clone();
+        assert!(matches!(
+            decide_int_constraints_direct(&mut direct, nvars, 1_000, None),
+            LiaBnb::Unknown(BNB_NODE_BUDGET_EXHAUSTED)
+        ));
+        let reduced = eliminate_unit_int_equalities(&constraints).expect("unit pivots exist");
+        assert_eq!(
+            reduced.definitions.len(),
+            5,
+            "a1, a5, b3, b5 and one of p/q"
+        );
+        assert!(matches!(
+            decide_int_constraints(&mut constraints, nvars, 1_000, None),
+            LiaBnb::Unsat
+        ));
+    }
+
+    #[test]
+    fn unit_equality_elimination_reconstructs_eliminated_columns() {
+        // The `<` reading of the same core is satisfiable; every eliminated
+        // column must come back integral and the model must satisfy the
+        // ORIGINAL rows, not just the reduced ones.
+        let source = READINGS_DIFFER_CORE.replace("(assert (> a5 b5))", "(assert (< a5 b5))");
+        let (mut constraints, nvars) = system(&source);
+        let original = constraints.clone();
+        let LiaBnb::Sat(values) = decide_int_constraints(&mut constraints, nvars, 1_000, None)
+        else {
+            panic!("the `<` reading is satisfiable");
+        };
+        for row in &original {
+            let value = eval_lin_expr(&row.expr, &values).expect("no overflow");
+            assert!(value.is_integer());
+            if row.strict {
+                assert!(value < Rational::zero(), "violated strict row {row:?}");
+            } else {
+                assert!(value <= Rational::zero(), "violated row {row:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn unit_equality_elimination_refuses_non_unit_pivots() {
+        // `2x = 2y + 1` has no unit column: eliminating it would need a
+        // divisibility side condition, so the pass must decline and leave the
+        // gcd tightening to refute it.
+        let (constraints, _) = system(
+            "(declare-const x Int) (declare-const y Int)
+             (assert (= (* 2 x) (+ (* 2 y) 1)))",
+        );
+        assert!(eliminate_unit_int_equalities(&constraints).is_none());
+    }
+
+    #[test]
+    fn branch_rows_are_tightened_in_place_not_stacked() {
+        let (mut constraints, nvars) = system(SLAB_WALK);
+        let base = constraints.len();
+        let mut upper = vec![None; nvars];
+        let mut lower = vec![None; nvars];
+        let first = apply_branch_bound(&mut constraints, &mut upper, &mut lower, 0, true, -5);
+        let second = apply_branch_bound(&mut constraints, &mut upper, &mut lower, 0, true, -3);
+        let third = apply_branch_bound(&mut constraints, &mut upper, &mut lower, 0, false, 2);
+        assert_eq!(constraints.len(), base + 2, "one row per column side");
+        assert_eq!(constraints[base].expr.constant, Rational::integer(-3));
+        undo_branch_bound(&mut constraints, &mut upper, &mut lower, third);
+        undo_branch_bound(&mut constraints, &mut upper, &mut lower, second);
+        assert_eq!(constraints[base].expr.constant, Rational::integer(-5));
+        undo_branch_bound(&mut constraints, &mut upper, &mut lower, first);
+        assert_eq!(constraints.len(), base);
+        assert!(upper.iter().chain(&lower).all(Option::is_none));
+    }
+
+    #[test]
+    fn extended_gomory_pass_closes_the_slab_branch_and_bound_cannot() {
+        let (constraints, nvars) = system(SLAB_WALK);
+        // The first pass declines on its round cap (the loop needs 26-32
+        // rounds here), not on a guard: the same tableau with the extended cap
+        // reaches an infeasible row.
+        assert!(lia_gomory_cuts(&constraints, nvars, None).is_none());
+        assert!(matches!(
+            lia_gomory_cuts_within_rounds(&constraints, nvars, None, MAX_GOMORY_EXTENDED_ROUNDS),
+            Some(LiaBnb::Unsat)
+        ));
+        // Branch-and-bound alone walks the slab to any budget ...
+        let mut walked = constraints.clone();
+        assert!(matches!(
+            decide_int_constraints_eliminating(&mut walked, nvars, 1_000, None),
+            LiaBnb::Unknown(BNB_NODE_BUDGET_EXHAUSTED)
+        ));
+        // ... and on a full decision budget the decider's fallback pass refutes
+        // it, leaving the caller's system as it found it.
+        let mut decided = constraints.clone();
+        assert!(matches!(
+            decide_int_constraints(&mut decided, nvars, MAX_LIA_BNB_NODES, None),
+            LiaBnb::Unsat
+        ));
+        assert_eq!(decided, constraints);
+        // Below that budget the pass does not run.
+        let mut capped = constraints.clone();
+        assert!(matches!(
+            decide_int_constraints(&mut capped, nvars, 1_000, None),
+            LiaBnb::Unknown(BNB_NODE_BUDGET_EXHAUSTED)
+        ));
+    }
+
+    #[test]
+    fn the_fallback_pass_runs_on_a_full_decision_budget_only() {
+        let script = axeyum_smtlib::parse_script(SLAB_WALK).expect("fixture parses");
+        // A full decision (the default 50,000-node cap): branch-and-bound walks
+        // the slab to its budget, then the extended pass refutes it. Before the
+        // pass this was `unknown`.
+        assert_eq!(
+            check_with_lia_opaque_apps(&script.arena, &script.assertions)
+                .expect("conjunctive linear integer fixture"),
+            CheckResult::Unsat
+        );
+        // A deletion-minimization trial's budget is a cheaper question: it stays
+        // `unknown` (the trial keeps its literal) rather than pay for the pass.
+        assert!(matches!(
+            check_with_lia_opaque_apps_within_nodes(&script.arena, &script.assertions, None, 2_000)
+                .expect("conjunctive linear integer fixture"),
+            CheckResult::Unknown(_)
+        ));
+    }
+
+    #[test]
+    fn a_deep_branch_walk_neither_recurses_nor_stacks_rows() {
+        // 5,000 nodes down one column on a 256 KiB stack: the recursive search
+        // overflowed here (an abort that takes the test binary with it), and
+        // the row-stacking search re-solved a simplex over every bound above
+        // the node. The budget is the only stop, and it must be what fired.
+        let (mut constraints, nvars) = system(SLAB_WALK);
+        let base = constraints.len();
+        let outcome = std::thread::Builder::new()
+            .stack_size(256 * 1024)
+            .spawn(move || {
+                let mut budget = 5_000u64;
+                let outcome = lia_branch_and_bound(&mut constraints, nvars, &mut budget, None);
+                (outcome, budget, constraints.len())
+            })
+            .expect("spawn")
+            .join()
+            .expect("no stack overflow");
+        assert!(matches!(
+            outcome.0,
+            LiaBnb::Unknown(BNB_NODE_BUDGET_EXHAUSTED)
+        ));
+        assert_eq!(outcome.1, 0);
+        assert_eq!(outcome.2, base, "every branch row was retracted");
     }
 }

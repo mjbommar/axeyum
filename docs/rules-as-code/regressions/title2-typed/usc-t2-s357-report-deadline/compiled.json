@@ -1,0 +1,485 @@
+{
+  "schema": "axeyum.rules-ir.compiled/v2",
+  "generated_by": "python3 scripts/rules_ir.py",
+  "rules": "docs/rules-as-code/regressions/title2-typed/usc-t2-s357-report-deadline/rules.json",
+  "lifted": "docs/rules-as-code/regressions/title2-typed/usc-t2-s357-report-deadline/lifted.json",
+  "quantities": {
+    "path": "quantities.json",
+    "source": {
+      "kind": "manual",
+      "by": "rules-IR regression fixtures (ADR-2160)",
+      "note": "listed by hand from the provision text; moved out of lifted.json so lifted.json carries only lifter output"
+    }
+  },
+  "source_sha256": "4153d36e4cbcd636ec5b00296d3a5072a036878c5bceb4cf463e6640e989ed82",
+  "counts": {
+    "facts": 6,
+    "choices": 1,
+    "predicates": 4,
+    "implementations": 0,
+    "anchored_quotes": 11,
+    "literal_checks": 1,
+    "dependency_edges": 3,
+    "cross_provision_edges": 0,
+    "references_checked": 0,
+    "obligations": 3,
+    "smt2_files": 36,
+    "cases": 6,
+    "sidecar_quantities": 1,
+    "sidecar_only_literals": 1,
+    "exceptions": 0,
+    "gaps": 0,
+    "deadline_met": 1,
+    "time_limited": 0,
+    "partial_rules": 0,
+    "gate_obligations": 9,
+    "gate_warnings": 0
+  },
+  "rules_summary": [
+    {
+      "name": "review_fiscal_year",
+      "sort": "Year",
+      "needs": []
+    },
+    {
+      "name": "statutory_deadline",
+      "sort": "Date",
+      "needs": []
+    },
+    {
+      "name": "report_deadline",
+      "sort": "Date",
+      "needs": []
+    },
+    {
+      "name": "report_submission_duty_satisfied",
+      "sort": "Bool",
+      "needs": [],
+      "deadline_met": true,
+      "depends_on": [
+        "submission_date",
+        "spanning_review_fiscal_year"
+      ]
+    }
+  ],
+  "dependency_edges": [
+    {
+      "from": "statutory_deadline",
+      "to": "review_fiscal_year",
+      "from_provision": "/us/usc/t2/s357",
+      "to_provision": "/us/usc/t2/s357",
+      "justification": "structure"
+    },
+    {
+      "from": "report_deadline",
+      "to": "statutory_deadline",
+      "from_provision": "/us/usc/t2/s357",
+      "to_provision": "/us/usc/t2/s357",
+      "justification": "structure"
+    },
+    {
+      "from": "report_submission_duty_satisfied",
+      "to": "report_deadline",
+      "from_provision": "/us/usc/t2/s357",
+      "to_provision": "/us/usc/t2/s357",
+      "justification": "structure"
+    }
+  ],
+  "references": [],
+  "literal_provenance": [
+    {
+      "predicate": "statutory_deadline",
+      "provision": "/us/usc/t2/s357",
+      "literal": "month-day 12-15",
+      "grounds": [
+        {
+          "from": "sidecar",
+          "source": "manual",
+          "index": 0,
+          "quote": "not later than December 15 next following",
+          "comparator": "le"
+        }
+      ],
+      "sidecar_only": true
+    }
+  ],
+  "obligations": [
+    {
+      "id": "audit-2029-submission-unsat",
+      "expected": "unsat",
+      "files": [
+        {
+          "smt2": "smt2/audit-2029-submission-unsat.smt2",
+          "expected": "unsat"
+        }
+      ],
+      "provisions": [
+        "/us/usc/t2/s357"
+      ]
+    },
+    {
+      "id": "deadline-is-76-days-after-close-unsat",
+      "expected": "unsat",
+      "files": [
+        {
+          "smt2": "smt2/deadline-is-76-days-after-close-unsat.smt2",
+          "expected": "unsat"
+        }
+      ],
+      "provisions": [
+        "/us/usc/t2/s357"
+      ]
+    },
+    {
+      "id": "late-by-a-day-never-timely-unsat",
+      "expected": "unsat",
+      "files": [
+        {
+          "smt2": "smt2/late-by-a-day-never-timely-unsat.smt2",
+          "expected": "unsat"
+        }
+      ],
+      "provisions": [
+        "/us/usc/t2/s357"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "audit-fy2024-report-in-2029",
+      "outputs": {
+        "review_fiscal_year": 2024,
+        "statutory_deadline": "2024-12-15",
+        "report_submission_duty_satisfied": false
+      }
+    },
+    {
+      "id": "on-december-15",
+      "outputs": {
+        "report_submission_duty_satisfied": true
+      }
+    },
+    {
+      "id": "review-in-october-is-next-fiscal-year",
+      "outputs": {
+        "review_fiscal_year": 2025,
+        "statutory_deadline": "2025-12-15",
+        "report_submission_duty_satisfied": true
+      }
+    },
+    {
+      "id": "spanning-review-readings-differ",
+      "outputs": {
+        "statutory_deadline": "2024-12-15",
+        "report_submission_duty_satisfied": false
+      }
+    },
+    {
+      "id": "spanning-review-second-reading",
+      "outputs": {
+        "statutory_deadline": "2025-12-15",
+        "report_submission_duty_satisfied": true
+      }
+    },
+    {
+      "id": "president-designates-earlier",
+      "outputs": {
+        "report_deadline": "2024-11-01",
+        "report_submission_duty_satisfied": false
+      }
+    }
+  ],
+  "semantic_gates": [
+    {
+      "gate": "vacuity",
+      "predicate": "review_fiscal_year",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "review_fiscal_year",
+      "input": "review_end_date",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "review_fiscal_year",
+      "input": "review_start_date",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "review_fiscal_year",
+      "input": "spanning_review_fiscal_year",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "vacuity",
+      "predicate": "statutory_deadline",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "statutory_deadline",
+      "input": "review_end_date",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "statutory_deadline",
+      "input": "review_start_date",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "statutory_deadline",
+      "input": "spanning_review_fiscal_year",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "vacuity",
+      "predicate": "report_deadline",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "report_deadline",
+      "input": "president_designated",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "report_deadline",
+      "input": "president_designated_date",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "report_deadline",
+      "input": "review_end_date",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "report_deadline",
+      "input": "review_start_date",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "report_deadline",
+      "input": "spanning_review_fiscal_year",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "vacuity",
+      "predicate": "report_submission_duty_satisfied",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "report_submission_duty_satisfied",
+      "input": "submission_date",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "report_submission_duty_satisfied",
+      "input": "spanning_review_fiscal_year",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "report_submission_duty_satisfied",
+      "input": "president_designated",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "report_submission_duty_satisfied",
+      "input": "president_designated_date",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "report_submission_duty_satisfied",
+      "input": "report_submitted",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "report_submission_duty_satisfied",
+      "input": "review_end_date",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "report_submission_duty_satisfied",
+      "input": "review_start_date",
+      "by": "witness",
+      "verdict": "sat"
+    }
+  ],
+  "gate_warnings": [],
+  "differential": {
+    "seed": 357,
+    "samples": 12,
+    "files": [
+      "smt2/differential-01-consistent.smt2",
+      "smt2/differential-01-agree.smt2",
+      "smt2/differential-02-consistent.smt2",
+      "smt2/differential-02-agree.smt2",
+      "smt2/differential-03-consistent.smt2",
+      "smt2/differential-03-agree.smt2",
+      "smt2/differential-04-consistent.smt2",
+      "smt2/differential-04-agree.smt2",
+      "smt2/differential-05-consistent.smt2",
+      "smt2/differential-05-agree.smt2",
+      "smt2/differential-06-consistent.smt2",
+      "smt2/differential-06-agree.smt2",
+      "smt2/differential-07-consistent.smt2",
+      "smt2/differential-07-agree.smt2",
+      "smt2/differential-08-consistent.smt2",
+      "smt2/differential-08-agree.smt2",
+      "smt2/differential-09-consistent.smt2",
+      "smt2/differential-09-agree.smt2",
+      "smt2/differential-10-consistent.smt2",
+      "smt2/differential-10-agree.smt2",
+      "smt2/differential-11-consistent.smt2",
+      "smt2/differential-11-agree.smt2",
+      "smt2/differential-12-consistent.smt2",
+      "smt2/differential-12-agree.smt2"
+    ],
+    "rows": [
+      {
+        "report_submitted": true,
+        "review_start_date": "1995-08-13",
+        "review_end_date": "1995-08-13",
+        "president_designated": false,
+        "president_designated_date": "1995-08-13",
+        "submission_date": "2012-12-15",
+        "spanning_review_fiscal_year": 1
+      },
+      {
+        "report_submitted": false,
+        "review_start_date": "2010-01-31",
+        "review_end_date": "2010-01-31",
+        "president_designated": true,
+        "president_designated_date": "2023-12-24",
+        "submission_date": "2023-12-24",
+        "spanning_review_fiscal_year": 1
+      },
+      {
+        "report_submitted": false,
+        "review_start_date": "1993-09-30",
+        "review_end_date": "1993-09-30",
+        "president_designated": true,
+        "president_designated_date": "1993-09-29",
+        "submission_date": "2031-12-15",
+        "spanning_review_fiscal_year": 2
+      },
+      {
+        "report_submitted": true,
+        "review_start_date": "2028-09-30",
+        "review_end_date": "2028-10-01",
+        "president_designated": true,
+        "president_designated_date": "2028-10-02",
+        "submission_date": "2017-09-18",
+        "spanning_review_fiscal_year": 2
+      },
+      {
+        "report_submitted": false,
+        "review_start_date": "1990-12-14",
+        "review_end_date": "1998-12-14",
+        "president_designated": true,
+        "president_designated_date": "2013-07-05",
+        "submission_date": "2037-09-30",
+        "spanning_review_fiscal_year": 1
+      },
+      {
+        "report_submitted": true,
+        "review_start_date": "1995-02-28",
+        "review_end_date": "2034-03-31",
+        "president_designated": false,
+        "president_designated_date": "1995-02-28",
+        "submission_date": "1995-03-01",
+        "spanning_review_fiscal_year": 2
+      },
+      {
+        "report_submitted": true,
+        "review_start_date": "2002-02-28",
+        "review_end_date": "2025-02-28",
+        "president_designated": false,
+        "president_designated_date": "2025-02-28",
+        "submission_date": "2035-02-28",
+        "spanning_review_fiscal_year": 2
+      },
+      {
+        "report_submitted": false,
+        "review_start_date": "1992-02-29",
+        "review_end_date": "2017-03-06",
+        "president_designated": false,
+        "president_designated_date": "1992-02-29",
+        "submission_date": "2002-03-31",
+        "spanning_review_fiscal_year": 2
+      },
+      {
+        "report_submitted": false,
+        "review_start_date": "2034-10-01",
+        "review_end_date": "2034-10-01",
+        "president_designated": false,
+        "president_designated_date": "2011-10-24",
+        "submission_date": "2018-03-31",
+        "spanning_review_fiscal_year": 2
+      },
+      {
+        "report_submitted": true,
+        "review_start_date": "2023-11-29",
+        "review_end_date": "2023-11-29",
+        "president_designated": false,
+        "president_designated_date": "2039-06-14",
+        "submission_date": "2030-02-24",
+        "spanning_review_fiscal_year": 2
+      },
+      {
+        "report_submitted": false,
+        "review_start_date": "2031-02-28",
+        "review_end_date": "2031-02-28",
+        "president_designated": true,
+        "president_designated_date": "2031-02-27",
+        "submission_date": "2031-02-28",
+        "spanning_review_fiscal_year": 2
+      },
+      {
+        "report_submitted": true,
+        "review_start_date": "1991-02-14",
+        "review_end_date": "1993-02-28",
+        "president_designated": true,
+        "president_designated_date": "2035-10-23",
+        "submission_date": "2014-11-08",
+        "spanning_review_fiscal_year": 2
+      }
+    ]
+  }
+}

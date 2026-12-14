@@ -1,0 +1,52 @@
+{
+  "schema": "axeyum.uscode.lifted/v1",
+  "generated_by": "hand-built excerpt for rules-IR regression fixtures (provision text verbatim from the OLRC release); quantities are scripts/uscode_lift.py extract_quantities() over this text, and the statutory quantities it does not extract are in the pack's quantities.json",
+  "source": {
+    "publisher": "Office of the Law Revision Counsel (uscode.house.gov)",
+    "edition": "United States Code, release point 118-41 (2024-03-08)",
+    "current_through": "2024-03-08",
+    "file": "PRELIMusc02.htm",
+    "sha256": "4153d36e4cbcd636ec5b00296d3a5072a036878c5bceb4cf463e6640e989ed82"
+  },
+  "section": {
+    "id": "/us/usc/t2/s1151",
+    "citation": "2 U.S.C. § 1151",
+    "heading": "Congressional Office for International Leadership",
+    "top_level": [
+      "/us/usc/t2/s1151/j"
+    ]
+  },
+  "provisions": [
+    {
+      "id": "/us/usc/t2/s1151/j",
+      "parent": "/us/usc/t2/s1151",
+      "level": "subsection",
+      "enumerator": "j",
+      "citation": "2 U.S.C. § 1151(j)",
+      "text": "In this section, the term \"eligible foreign state\" means—",
+      "footnotes": [],
+      "children": [
+        "/us/usc/t2/s1151/j/3"
+      ]
+    },
+    {
+      "id": "/us/usc/t2/s1151/j/3",
+      "parent": "/us/usc/t2/s1151/j",
+      "level": "paragraph",
+      "enumerator": "3",
+      "citation": "2 U.S.C. § 1151(j)(3)",
+      "text": "any other country that is designated by the Board, except that the Board shall notify the Committees on Appropriations of the Senate and the House of Representatives of the designation at least 90 days before the designation is to take effect.",
+      "footnotes": [],
+      "children": []
+    }
+  ],
+  "cross_references": [],
+  "definitions": [],
+  "term_uses": [],
+  "quantities": [],
+  "summary": {
+    "provisions": 2,
+    "quantities": 0,
+    "excerpt": true
+  }
+}

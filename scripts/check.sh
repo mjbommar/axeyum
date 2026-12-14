@@ -1556,6 +1556,13 @@ step external-sat-referee scripts/check-external-sat-referee.sh
 step uscode-lift-fresh python3 scripts/uscode_lift.py docs/rules-as-code/uscode/sources/USCODE-2023-title18-partI-chap47-sec1030.htm docs/rules-as-code/uscode/lifted/usc-t18-s1030.json --check
 step rules-ir-cfaa-fresh python3 scripts/rules_ir.py docs/rules-as-code/examples/cfaa-1030-v0/rules.json --check
 step uscode-query-cited-by python3 scripts/uscode_query.py docs/rules-as-code/uscode/lifted/usc-t18-s1030.json cited-by c/4/A/i
+# USLM lift (scripts/uscode_uslm.py): the committed § 1030 excerpt of the OLRC
+# release point lifts to the committed v2 JSON, the GovInfo/USLM diff is fresh,
+# and the gates (status, tables, footnotes, whitelist, notes, Act map, refs)
+# have tests; mutation controls: `mutation_controls.py uscode-uslm`.
+step uscode-uslm-lift-fresh python3 scripts/uscode_lift.py docs/rules-as-code/uscode/sources/usc18@119-142-s1030.xml docs/rules-as-code/uscode/lifted/usc-t18-s1030.uslm.json --check
+step uscode-uslm-diff-fresh python3 scripts/uscode_uslm.py diff docs/rules-as-code/uscode/lifted/usc-t18-s1030.json docs/rules-as-code/uscode/lifted/usc-t18-s1030.uslm.json --out docs/rules-as-code/uscode/lifted/usc-t18-s1030.diff.json --check
+step uscode-uslm-tests python3 -m unittest scripts.tests.test_uscode_uslm
 step rules-as-code-generate python3 scripts/gen-rules-as-code-dashboard.py
 step rules-as-code-validate python3 scripts/validate-rules-as-code.py
 step rules-as-code-query-summary python3 scripts/query-rules-as-code.py summary

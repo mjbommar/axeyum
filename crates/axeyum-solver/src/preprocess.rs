@@ -32,7 +32,7 @@
 use crate::MonotonicInstant as Instant;
 use std::time::Duration;
 
-use axeyum_ir::{Assignment, TermArena, TermId, Value, eval};
+use axeyum_ir::{Assignment, Op, TermArena, TermId, TermNode, Value, eval};
 use axeyum_rewrite::{
     DEFAULT_SOLVE_EQS_FUEL, ModelReconstructionTrail, canonicalize_terms, elim_unconstrained,
     propagate_values, solve_eqs_bounded,
@@ -197,9 +197,14 @@ pub(crate) fn reduce_to_fixpoint(
     if past_deadline(deadline) {
         return Ok(None);
     }
-    let mut reduced = canonicalize_terms(arena, assertions)
+    let canonical = canonicalize_terms(arena, assertions)
         .map_err(|error| SolverError::Backend(format!("canonicalize failed: {error}")))?
         .terms;
+    // Split top-level conjunctions into separate assertions (see
+    // [`flatten_top_level_conjunctions`]): the passes below only see a
+    // TOP-LEVEL `x = c` / `x = t`, so a goal emitted as one
+    // `(assert (and (= a b) (= r 1) …))` otherwise gets none of them.
+    let mut reduced = flatten_top_level_conjunctions(arena, &canonical);
     let mut trail = ModelReconstructionTrail::new();
     for _round in 0..max_rounds {
         if past_deadline(deadline) {
@@ -249,11 +254,15 @@ pub(crate) fn reduce_to_fixpoint(
         // substituted into `(not (= s1 s2))` reintroduces un-normalized operator trees
         // that AC-normalize here so the equality folds. Denotation- and
         // symbol-preserving ⇒ no trail.
-        reduced = canonicalize_terms(arena, &after_unconstrained)
+        let recanonical = canonicalize_terms(arena, &after_unconstrained)
             .map_err(|error| {
                 SolverError::Backend(format!("post-solve canonicalize failed: {error}"))
             })?
             .terms;
+        // Substitution can fold a guard to `true` and expose a conjunction
+        // (`(=> (= r 1) (and …))` with `r := 1`); split it for the next round
+        // and for the dispatcher.
+        reduced = flatten_top_level_conjunctions(arena, &recanonical);
         if past_deadline(deadline) {
             return Ok(None);
         }
@@ -265,6 +274,51 @@ pub(crate) fn reduce_to_fixpoint(
         }
     }
     Ok(Some((reduced, trail)))
+}
+
+/// The top-level conjuncts of `assertions`, each a separate assertion: every
+/// `(and a b …)` root is replaced by its arguments, recursively, in order; the
+/// literal `true` is dropped and a repeated conjunct is kept once.
+///
+/// The asserted set is a conjunction, so this is an identity on models: an
+/// assignment satisfies the output iff it satisfies the input. Hence `unsat`
+/// transfers both ways, and a `sat` model of the output is a model of the
+/// original assertions, which [`replay_preprocessed_model`] still checks
+/// against the ORIGINAL list (never the flattened one). No symbol is
+/// eliminated, so no trail entry is needed.
+///
+/// Why it exists, measured: `propagate_values` and `solve_eqs` only pin or
+/// substitute an equality that is itself an assertion. The
+/// `usc-t2-s6314-equals-limit` readings-differ obligation states its goal as
+/// one `(assert (and (= p1 p2) (= r1 1) (= r2 2) (distinct l1 l2)))`. Measured
+/// in release on 2026-11-26: 0.160 s as written without this split, 0.001 s
+/// with the four conjuncts asserted separately, 0.002 s as written with it.
+pub(crate) fn flatten_top_level_conjunctions(
+    arena: &TermArena,
+    assertions: &[TermId],
+) -> Vec<TermId> {
+    let mut out = Vec::with_capacity(assertions.len());
+    let mut seen: std::collections::HashSet<TermId> = std::collections::HashSet::new();
+    // An explicit stack: a left-nested `and` spine can be arbitrarily deep.
+    let mut work: Vec<TermId> = Vec::new();
+    for &assertion in assertions.iter().rev() {
+        work.push(assertion);
+    }
+    while let Some(term) = work.pop() {
+        match arena.node(term) {
+            TermNode::App {
+                op: Op::BoolAnd,
+                args,
+            } => work.extend(args.iter().rev().copied()),
+            TermNode::BoolConst(true) => {}
+            _ => {
+                if seen.insert(term) {
+                    out.push(term);
+                }
+            }
+        }
+    }
+    out
 }
 
 /// Whether `deadline` (if set) has passed.
@@ -362,4 +416,121 @@ pub(crate) fn replay_preprocessed_model(
         }
     }
     Ok(CheckResult::Sat(out))
+}
+
+#[cfg(test)]
+mod top_level_conjunction_tests {
+    use super::*;
+    use axeyum_ir::Sort;
+
+    fn bool_var(arena: &mut TermArena, name: &str) -> TermId {
+        let symbol = arena.declare(name, Sort::Bool).unwrap();
+        arena.var(symbol)
+    }
+
+    fn int_var(arena: &mut TermArena, name: &str) -> TermId {
+        let symbol = arena.declare(name, Sort::Int).unwrap();
+        arena.var(symbol)
+    }
+
+    #[test]
+    fn flattening_splits_nested_conjunctions_in_order() {
+        let mut arena = TermArena::new();
+        let p = bool_var(&mut arena, "p");
+        let q = bool_var(&mut arena, "q");
+        let r = bool_var(&mut arena, "r");
+        let s = bool_var(&mut arena, "s");
+        let pq = arena.and(p, q).unwrap();
+        let pq_r = arena.and(pq, r).unwrap();
+        let root = arena.and(pq_r, p).unwrap();
+        let truth = arena.bool_const(true);
+        let flat = flatten_top_level_conjunctions(&arena, &[root, truth, s, q]);
+        assert_eq!(
+            flat,
+            vec![p, q, r, s],
+            "order kept, `true` and repeats dropped"
+        );
+        // A conjunction under another connective is not top level.
+        let nested = arena.or(pq, r).unwrap();
+        assert_eq!(
+            flatten_top_level_conjunctions(&arena, &[nested]),
+            vec![nested]
+        );
+    }
+
+    #[test]
+    fn flattening_survives_a_deep_and_spine() {
+        let mut arena = TermArena::new();
+        let mut leaves = Vec::new();
+        let mut acc = bool_var(&mut arena, "b0");
+        leaves.push(acc);
+        for i in 1..100_000 {
+            let leaf = bool_var(&mut arena, &format!("b{i}"));
+            leaves.push(leaf);
+            acc = arena.and(acc, leaf).unwrap();
+        }
+        assert_eq!(flatten_top_level_conjunctions(&arena, &[acc]), leaves);
+    }
+
+    /// The point of the flattening: `propagate_values` and `solve_eqs` only see
+    /// a top-level equality, so a goal written as one `(and …)` assertion was
+    /// reduced not at all. Deleting the flattening call in
+    /// [`reduce_to_fixpoint`] makes this test fail (the trail stays empty).
+    #[test]
+    fn reduction_pins_and_substitutes_equalities_inside_a_conjunction() {
+        let mut arena = TermArena::new();
+        let r = int_var(&mut arena, "r");
+        let a = int_var(&mut arena, "a");
+        let b = int_var(&mut arena, "b");
+        let one = arena.int_const(1);
+        let r_is_one = arena.eq(r, one).unwrap();
+        let a_is_b = arena.eq(a, b).unwrap();
+        let b_plus_r = arena.int_add(b, r).unwrap();
+        let a_gt = arena.int_gt(a, b_plus_r).unwrap();
+        let left = arena.and(r_is_one, a_is_b).unwrap();
+        let goal = arena.and(left, a_gt).unwrap();
+
+        let (reduced, trail) = reduce_to_fixpoint(&mut arena, &[goal], None, 1)
+            .unwrap()
+            .expect("no deadline");
+        assert!(trail.len() >= 2, "r pinned and a (or b) substituted");
+        assert!(
+            reduced.iter().all(|&t| !matches!(
+                arena.node(t),
+                TermNode::App {
+                    op: Op::BoolAnd,
+                    ..
+                }
+            )),
+            "no top-level conjunction survives"
+        );
+    }
+
+    /// Evidence still refers to the ORIGINAL assertion: a model found on the
+    /// flattened, reduced query is reconstructed and replayed against the single
+    /// unflattened `(and …)` assertion, and the emitted model satisfies it.
+    #[test]
+    fn a_reduced_model_replays_against_the_unflattened_assertion() {
+        let mut arena = TermArena::new();
+        let r = int_var(&mut arena, "r");
+        let a = int_var(&mut arena, "a");
+        let b = int_var(&mut arena, "b");
+        let one = arena.int_const(1);
+        let r_is_one = arena.eq(r, one).unwrap();
+        let a_is_b = arena.eq(b, a).unwrap();
+        let a_gt = arena.int_gt(a, r).unwrap();
+        let left = arena.and(r_is_one, a_is_b).unwrap();
+        let goal = arena.and(left, a_gt).unwrap();
+
+        let CheckResult::Sat(model) =
+            crate::check_auto(&mut arena, &[goal], &SolverConfig::default()).unwrap()
+        else {
+            panic!("satisfiable");
+        };
+        assert_eq!(
+            eval(&arena, goal, &model.to_assignment()).unwrap(),
+            Value::Bool(true)
+        );
+        assert!(crate::check_model(&arena, &[goal], &model).unwrap());
+    }
 }

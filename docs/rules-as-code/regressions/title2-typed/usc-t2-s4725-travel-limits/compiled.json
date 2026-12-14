@@ -1,0 +1,443 @@
+{
+  "schema": "axeyum.rules-ir.compiled/v2",
+  "generated_by": "python3 scripts/rules_ir.py",
+  "rules": "docs/rules-as-code/regressions/title2-typed/usc-t2-s4725-travel-limits/rules.json",
+  "lifted": "docs/rules-as-code/regressions/title2-typed/usc-t2-s4725-travel-limits/lifted.json",
+  "quantities": {
+    "path": "quantities.json",
+    "source": {
+      "kind": "manual",
+      "by": "rules-IR regression fixtures (ADR-2160)",
+      "note": "listed by hand from the provision text; moved out of lifted.json so lifted.json carries only lifter output"
+    }
+  },
+  "source_sha256": "4153d36e4cbcd636ec5b00296d3a5072a036878c5bceb4cf463e6640e989ed82",
+  "counts": {
+    "facts": 5,
+    "choices": 0,
+    "predicates": 3,
+    "implementations": 0,
+    "anchored_quotes": 9,
+    "literal_checks": 2,
+    "dependency_edges": 2,
+    "cross_provision_edges": 0,
+    "references_checked": 0,
+    "obligations": 3,
+    "smt2_files": 41,
+    "cases": 4,
+    "sidecar_quantities": 2,
+    "sidecar_only_literals": 2,
+    "exceptions": 1,
+    "gaps": 0,
+    "deadline_met": 1,
+    "time_limited": 1,
+    "partial_rules": 0,
+    "gate_obligations": 6,
+    "gate_warnings": 0
+  },
+  "rules_summary": [
+    {
+      "name": "period_over_limit",
+      "sort": "Bool",
+      "needs": [],
+      "deadline_met": true
+    },
+    {
+      "name": "is_necessary_expense_for_travel_limits",
+      "sort": "Bool",
+      "needs": [],
+      "time_limited": "period_over_limit"
+    },
+    {
+      "name": "overlong_travel_excluded_from_necessary_expenses",
+      "sort": "Bool",
+      "needs": [],
+      "depends_on": [
+        "continuous_period"
+      ]
+    }
+  ],
+  "dependency_edges": [
+    {
+      "from": "overlong_travel_excluded_from_necessary_expenses",
+      "to": "period_over_limit",
+      "from_provision": "/b",
+      "to_provision": "/b",
+      "justification": "structure"
+    },
+    {
+      "from": "is_necessary_expense_for_travel_limits",
+      "to": "period_over_limit",
+      "from_provision": "/b",
+      "to_provision": "/b",
+      "justification": "structure"
+    }
+  ],
+  "references": [],
+  "literal_provenance": [
+    {
+      "predicate": "period_over_limit",
+      "provision": "/b",
+      "literal": "(days 3)",
+      "comparators": [
+        ">"
+      ],
+      "grounds": [
+        {
+          "from": "sidecar",
+          "source": "manual",
+          "index": 0,
+          "quote": "in excess of 3 days",
+          "comparator": "gt"
+        }
+      ],
+      "sidecar_only": true
+    },
+    {
+      "predicate": "period_over_limit",
+      "provision": "/b",
+      "literal": "(days 7)",
+      "comparators": [
+        ">"
+      ],
+      "grounds": [
+        {
+          "from": "sidecar",
+          "source": "manual",
+          "index": 1,
+          "quote": "in excess of 3 days exclusive of travel time within the United States or 7 days",
+          "comparator": "gt"
+        }
+      ],
+      "sidecar_only": true
+    }
+  ],
+  "obligations": [
+    {
+      "id": "audit-one-day-excluded-unsat",
+      "expected": "unsat",
+      "files": [
+        {
+          "smt2": "smt2/audit-one-day-excluded-unsat.smt2",
+          "expected": "unsat"
+        }
+      ],
+      "provisions": [
+        "/b"
+      ]
+    },
+    {
+      "id": "exclusion-and-necessity-disjoint-unsat",
+      "expected": "unsat",
+      "files": [
+        {
+          "smt2": "smt2/exclusion-and-necessity-disjoint-unsat.smt2",
+          "expected": "unsat"
+        }
+      ],
+      "provisions": [
+        "/b"
+      ]
+    },
+    {
+      "id": "four-to-seven-days-foreign-sat",
+      "expected": "sat",
+      "files": [
+        {
+          "smt2": "smt2/four-to-seven-days-foreign-sat.smt2",
+          "expected": "sat"
+        }
+      ],
+      "provisions": [
+        "/b"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "audit-one-day-domestic",
+      "outputs": {
+        "overlong_travel_excluded_from_necessary_expenses": false,
+        "is_necessary_expense_for_travel_limits": true
+      }
+    },
+    {
+      "id": "four-days-domestic",
+      "outputs": {
+        "overlong_travel_excluded_from_necessary_expenses": true,
+        "is_necessary_expense_for_travel_limits": false
+      }
+    },
+    {
+      "id": "four-days-foreign",
+      "outputs": {
+        "overlong_travel_excluded_from_necessary_expenses": false,
+        "is_necessary_expense_for_travel_limits": true
+      }
+    },
+    {
+      "id": "ten-days-domestic-approved",
+      "outputs": {
+        "overlong_travel_excluded_from_necessary_expenses": false,
+        "is_necessary_expense_for_travel_limits": true
+      }
+    }
+  ],
+  "semantic_gates": [
+    {
+      "gate": "vacuity",
+      "predicate": "period_over_limit",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "period_over_limit",
+      "input": "continuous_period",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "period_over_limit",
+      "input": "within_united_states",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "vacuity",
+      "predicate": "overlong_travel_excluded_from_necessary_expenses",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "overlong_travel_excluded_from_necessary_expenses",
+      "input": "continuous_period",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "overlong_travel_excluded_from_necessary_expenses",
+      "input": "ethics_committee_approval",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "overlong_travel_excluded_from_necessary_expenses",
+      "input": "within_united_states",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "vacuity",
+      "predicate": "is_necessary_expense_for_travel_limits",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "is_necessary_expense_for_travel_limits",
+      "input": "connected_to_sponsor",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "is_necessary_expense_for_travel_limits",
+      "input": "continuous_period",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "is_necessary_expense_for_travel_limits",
+      "input": "ethics_committee_approval",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "is_necessary_expense_for_travel_limits",
+      "input": "reasonable_expense",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "input",
+      "predicate": "is_necessary_expense_for_travel_limits",
+      "input": "within_united_states",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "exception",
+      "exception": "ethics_approval_waiver",
+      "predicate": "overlong_travel_excluded_from_necessary_expenses",
+      "by": "witness",
+      "verdict": "sat"
+    },
+    {
+      "gate": "exception",
+      "exception": "ethics_approval_waiver",
+      "predicate": "is_necessary_expense_for_travel_limits",
+      "by": "witness",
+      "verdict": "sat"
+    }
+  ],
+  "gate_warnings": [],
+  "differential": {
+    "seed": 4725,
+    "samples": 16,
+    "files": [
+      "smt2/differential-01-consistent.smt2",
+      "smt2/differential-01-agree.smt2",
+      "smt2/differential-02-consistent.smt2",
+      "smt2/differential-02-agree.smt2",
+      "smt2/differential-03-consistent.smt2",
+      "smt2/differential-03-agree.smt2",
+      "smt2/differential-04-consistent.smt2",
+      "smt2/differential-04-agree.smt2",
+      "smt2/differential-05-consistent.smt2",
+      "smt2/differential-05-agree.smt2",
+      "smt2/differential-06-consistent.smt2",
+      "smt2/differential-06-agree.smt2",
+      "smt2/differential-07-consistent.smt2",
+      "smt2/differential-07-agree.smt2",
+      "smt2/differential-08-consistent.smt2",
+      "smt2/differential-08-agree.smt2",
+      "smt2/differential-09-consistent.smt2",
+      "smt2/differential-09-agree.smt2",
+      "smt2/differential-10-consistent.smt2",
+      "smt2/differential-10-agree.smt2",
+      "smt2/differential-11-consistent.smt2",
+      "smt2/differential-11-agree.smt2",
+      "smt2/differential-12-consistent.smt2",
+      "smt2/differential-12-agree.smt2",
+      "smt2/differential-13-consistent.smt2",
+      "smt2/differential-13-agree.smt2",
+      "smt2/differential-14-consistent.smt2",
+      "smt2/differential-14-agree.smt2",
+      "smt2/differential-15-consistent.smt2",
+      "smt2/differential-15-agree.smt2",
+      "smt2/differential-16-consistent.smt2",
+      "smt2/differential-16-agree.smt2"
+    ],
+    "rows": [
+      {
+        "reasonable_expense": false,
+        "connected_to_sponsor": true,
+        "within_united_states": false,
+        "continuous_period": "3 days",
+        "ethics_committee_approval": true
+      },
+      {
+        "reasonable_expense": true,
+        "connected_to_sponsor": true,
+        "within_united_states": true,
+        "continuous_period": "21 days",
+        "ethics_committee_approval": false
+      },
+      {
+        "reasonable_expense": true,
+        "connected_to_sponsor": false,
+        "within_united_states": true,
+        "continuous_period": "56 days",
+        "ethics_committee_approval": true
+      },
+      {
+        "reasonable_expense": true,
+        "connected_to_sponsor": true,
+        "within_united_states": true,
+        "continuous_period": "6 days",
+        "ethics_committee_approval": false
+      },
+      {
+        "reasonable_expense": false,
+        "connected_to_sponsor": true,
+        "within_united_states": false,
+        "continuous_period": "7 days",
+        "ethics_committee_approval": true
+      },
+      {
+        "reasonable_expense": false,
+        "connected_to_sponsor": false,
+        "within_united_states": true,
+        "continuous_period": "6 days",
+        "ethics_committee_approval": false
+      },
+      {
+        "reasonable_expense": false,
+        "connected_to_sponsor": true,
+        "within_united_states": false,
+        "continuous_period": "6 days",
+        "ethics_committee_approval": false
+      },
+      {
+        "reasonable_expense": true,
+        "connected_to_sponsor": true,
+        "within_united_states": false,
+        "continuous_period": "2 days",
+        "ethics_committee_approval": false
+      },
+      {
+        "reasonable_expense": true,
+        "connected_to_sponsor": false,
+        "within_united_states": true,
+        "continuous_period": "2 days",
+        "ethics_committee_approval": true
+      },
+      {
+        "reasonable_expense": true,
+        "connected_to_sponsor": false,
+        "within_united_states": true,
+        "continuous_period": "21 days",
+        "ethics_committee_approval": false
+      },
+      {
+        "reasonable_expense": true,
+        "connected_to_sponsor": true,
+        "within_united_states": false,
+        "continuous_period": "2 days",
+        "ethics_committee_approval": true
+      },
+      {
+        "reasonable_expense": false,
+        "connected_to_sponsor": false,
+        "within_united_states": false,
+        "continuous_period": "4 days",
+        "ethics_committee_approval": true
+      },
+      {
+        "reasonable_expense": false,
+        "connected_to_sponsor": true,
+        "within_united_states": false,
+        "continuous_period": "4 days",
+        "ethics_committee_approval": false
+      },
+      {
+        "reasonable_expense": false,
+        "connected_to_sponsor": true,
+        "within_united_states": false,
+        "continuous_period": "6 days",
+        "ethics_committee_approval": true
+      },
+      {
+        "reasonable_expense": false,
+        "connected_to_sponsor": false,
+        "within_united_states": false,
+        "continuous_period": "27 days",
+        "ethics_committee_approval": true
+      },
+      {
+        "reasonable_expense": false,
+        "connected_to_sponsor": true,
+        "within_united_states": true,
+        "continuous_period": "22 days",
+        "ethics_committee_approval": false
+      }
+    ]
+  }
+}

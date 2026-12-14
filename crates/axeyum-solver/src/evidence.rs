@@ -27,9 +27,11 @@
 //!   independent [`FarkasCertificate::verify`] (the exact-arithmetic dual of the
 //!   DRAT route).
 //! - Boolean-structured pure-real `unsat` carries an [`LraDpllRefutation`];
-//!   `check` re-runs [`LraDpllRefutation::verify`].
+//!   `check` re-runs [`LraDpllRefutation::verify_for`] (bound to the checked
+//!   assertions, ADR-2170).
 //! - Boolean-structured linear-arithmetic `unsat` carries an
-//!   [`ArithDpllRefutation`]; `check` re-runs [`ArithDpllRefutation::verify`].
+//!   [`ArithDpllRefutation`]; `check` re-runs [`ArithDpllRefutation::verify_for`]
+//!   (bound to the checked assertions, ADR-2170).
 //! - a **bare `unsat`** ([`Evidence::Unsat(None)`](Evidence::Unsat)) and an
 //!   `unknown` carry **nothing to check**.
 //!
@@ -562,11 +564,11 @@ pub enum Evidence {
     UnsatFarkas(FarkasCertificate),
     /// Unsatisfiable (Boolean-structured pure-real `QF_LRA`): a lazy-SMT
     /// refutation (skeleton + Farkas-certified theory lemmas) whose
-    /// [`LraDpllRefutation::verify`] is the evidence.
+    /// [`LraDpllRefutation::verify_for`] is the evidence.
     UnsatLraDpll(LraDpllRefutation),
     /// Unsatisfiable (Boolean-structured `QF_LIA`/`QF_LRA`): a lazy-SMT
     /// refutation (Boolean skeleton plus exact-theory checked lemmas) whose
-    /// [`ArithDpllRefutation::verify`] is the evidence.
+    /// [`ArithDpllRefutation::verify_for`] is the evidence.
     UnsatArithDpll(ArithDpllRefutation),
     /// Natural induction over a guarded integer universal. The checker rebuilds
     /// the base and step from the original assertions and verifies these proofs

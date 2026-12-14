@@ -15067,5 +15067,59 @@ SUITES['native-homology-coefficient-population'] = (
     [('complete outer coefficient population', '    if claimed_dimension != expected_dimension\n        || !rank_f2.keys().copied().eq(0..boundaries)\n        || !rank_q.keys().copied().eq(0..boundaries)\n        || !betti_f2.keys().copied().eq(0..degrees)\n        || !betti_q.keys().copied().eq(0..degrees)\n    {', '    if false {')],
 )
 
+
+# USLM lift of the U.S. Code (`scripts/uscode_uslm.py`), plus the GovInfo
+# inline-element whitelist in `scripts/uscode_lift.py`. One mutation per gate;
+# each removes the gate and must kill a test in `test_uscode_uslm`.
+SUITES["uscode-uslm"] = (
+    "scripts/uscode_uslm.py",
+    "scripts.tests.test_uscode_uslm",
+    [
+        ("status read from @status", '    status = el.get("status") or "current"', '    status = "current"'),
+        (
+            "transfer targets only from codification notes",
+            '            if note["topic"] == "codification":',
+            "            if True:",
+        ),
+        ("statute tables kept as rows", '    if tag in ("table", "layout", "toc"):', "    if False:"),
+        (
+            "footnoteRef markers removed from text",
+            '    if tag == "ref" and el.get("class") == "footnoteRef":',
+            "    if False:",
+        ),
+        ("repeated <sup> footnote markers removed", "        if marker in ctx.footnote_by_marker:", "        if False:"),
+        ("typeset-fraction numerator kept", "        if id(el) in ctx.fraction_sups:", "        if False:"),
+        (
+            "unknown element reported",
+            '        ctx.report("unknown_element", where, element=tag, namespace=namespace(el))',
+            "        pass",
+        ),
+        (
+            "unknown inline class reported",
+            '        if tag in INLINE_CLASSES and el.get("class") not in INLINE_CLASSES[tag]:',
+            "        if False:",
+        ),
+        ("DTD/entity declarations refused", '    if b"<!DOCTYPE" in head or b"<!ENTITY" in data:', "    if False:"),
+        ("dangling same-title refs flagged", '            ref["exists"] = exists(href)', '            ref["exists"] = True'),
+        (
+            "range sections cover their members",
+            "        return section_of(href) == href and self.find(href) is not None",
+            "        return False",
+        ),
+        ("note group from crossHeading", '                    group = note.get("topic")', "                    group = None"),
+        (
+            "enacting Act from the first credited law",
+            '    if credit and credit["laws"] and credit["laws"][0]["act"]:',
+            "    if False:",
+        ),
+        (
+            "GovInfo unknown inline element fails the lift",
+            "    if unknown:\n        raise LiftError(",
+            "    if False:\n        raise LiftError(",
+            "scripts/uscode_lift.py",
+        ),
+    ],
+)
+
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv))

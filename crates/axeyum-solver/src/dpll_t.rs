@@ -835,7 +835,7 @@ pub(crate) fn certify_lra_dpll_unsat_within(
             CheckResult::Unsat => {
                 // Propositional refutation reached: the skeleton plus learned
                 // lemmas is unsatisfiable. Package and self-check the certificate.
-                return finish_certified_unsat(arena, skeleton, lemmas, deadline);
+                return finish_certified_unsat(arena, assertions, skeleton, lemmas, deadline);
             }
             CheckResult::Unknown(reason) => return Ok(LraDpllOutcome::Unknown(reason)),
         };
@@ -913,6 +913,7 @@ pub(crate) fn certify_lra_dpll_unsat_within(
 /// Size-gates and self-verifies a freshly built refutation.
 fn finish_certified_unsat(
     arena: &TermArena,
+    assertions: &[TermId],
     skeleton: Vec<TermId>,
     lemmas: Vec<Vec<LemmaLiteral>>,
     deadline: Option<Instant>,
@@ -928,7 +929,7 @@ fn finish_certified_unsat(
             ),
         }));
     }
-    let Some(verified) = refutation.verify_within(arena, deadline)? else {
+    let Some(verified) = refutation.verify_for_within(arena, assertions, deadline)? else {
         return Ok(LraDpllOutcome::Unknown(UnknownReason::interrupted(
             "lra-dpll certificate: wall-clock timeout during self-check",
         )));
@@ -942,29 +943,72 @@ fn finish_certified_unsat(
 }
 
 impl LraDpllRefutation {
-    /// Check both the Boolean shape and what each learned literal denotes.
-    pub(crate) fn verify_for(
+    /// Verifies this refutation **as evidence for `assertions`** (ADR-2170).
+    ///
+    /// [`Self::verify`] re-checks the refutation's internal consistency and
+    /// never reads the assertions. This independently rebuilds the Boolean
+    /// abstraction of `assertions` and requires (1) the carried skeleton to be
+    /// exactly that abstraction and (2) every lemma literal to be the literal of
+    /// its own proposition's atom there (same atom term, same polarity) before
+    /// running [`Self::verify`]. Condition (2) is not implied by (1): atom
+    /// propositions are named by first-seen order, so two problems with the same
+    /// Boolean shape over different atoms share a skeleton, and a lemma about
+    /// one problem's atoms would otherwise close the other's.
+    ///
+    /// Assertions outside the pure Boolean/real fragment the certificate covers
+    /// are a clean `Ok(false)`.
+    ///
+    /// # Errors
+    ///
+    /// The same errors as [`Self::verify`], or [`SolverError`] from the
+    /// abstraction.
+    pub fn verify_for(
         &self,
         arena: &TermArena,
         assertions: &[TermId],
     ) -> Result<bool, SolverError> {
+        Ok(self
+            .verify_for_within(arena, assertions, None)?
+            .unwrap_or(false))
+    }
+
+    fn verify_for_within(
+        &self,
+        arena: &TermArena,
+        assertions: &[TermId],
+        deadline: Option<Instant>,
+    ) -> Result<Option<bool>, SolverError> {
+        for &assertion in assertions {
+            if past_deadline(deadline) {
+                return Ok(None);
+            }
+            if !is_pure_bool_real(arena, assertion) {
+                return Ok(Some(false));
+            }
+        }
         let mut scratch = arena.clone();
-        let mut ctx = Abstractor::with_deadline(None);
-        if ctx.abstract_assertions(&mut scratch, assertions)?.as_ref() != Some(&self.skeleton) {
-            return Ok(false);
+        let mut ctx = Abstractor::with_deadline(deadline);
+        let Some(expected) = ctx.abstract_assertions(&mut scratch, assertions)? else {
+            return Ok(None);
+        };
+        if expected != self.skeleton {
+            return Ok(Some(false));
         }
         ctx.intern_negative_literals(&mut scratch)?;
         let atoms: HashMap<_, _> = ctx.atoms.iter().map(|a| (a.prop, a.term)).collect();
         for lit in self.lemmas.iter().flatten() {
+            if past_deadline(deadline) {
+                return Ok(None);
+            }
             let Some(&term) = atoms.get(&lit.prop) else {
-                return Ok(false);
+                return Ok(Some(false));
             };
             let expected = if lit.truth { term } else { scratch.not(term)? };
             if expected != lit.literal {
-                return Ok(false);
+                return Ok(Some(false));
             }
         }
-        self.verify(&scratch)
+        self.verify_within(&scratch, deadline)
     }
 
     /// The Boolean symbols (atom propositions and original Boolean variables)

@@ -89,7 +89,12 @@
       "required": ["name", "sort"],
       "properties": {
         "name": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
-        "sort": {"type": "string", "minLength": 1}
+        "sort": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Bool, Int, Real, Enum(...), or a typed rules-IR sort (Date, Year, Money, Duration with `unit`); see rules-ir.schema.json and ADR-2160."
+        },
+        "unit": {"enum": ["seconds", "minutes", "hours", "days", "weeks", "months", "years"]}
       }
     }
   }

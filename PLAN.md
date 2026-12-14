@@ -253,6 +253,10 @@ measured after it are **not ledger entries** and are listed separately:
 | 2026-12-12 | `ee75bd092`, `c5b683572`, `dd7c98191` | Reconcile the finite review suite and guard lowered multipliers before building projected proof terms. |
 | 2026-12-12 | `bd221d038`, `592bc8ba5` | Check arithmetic universals on original assignments and combine the declaration, core and evidence changes. |
 | 2026-12-12 | `416d809a7`, `706db44c6` | Publish joint evidence, integrate session controls and reconcile variant coverage in the [combined record](docs/plan/notes/solver-review-record.md). |
+| 2026-11-27 | `94f9d37ee` | USLM lifter (`scripts/uscode_uslm.py`): § 1030 v2 lift and GovInfo diff, Title 2 summary, 18 tests, 14 mutation guards. |
+| 2026-11-27 | `aa4fc941c` | Typed rules IR v2 (ADR-2160): dates, units, money, unknown; six Title 2 regression packs decided with checked evidence. |
+| 2026-11-27 | `d33ec68a4` | LIA: top-level `and` flattening, unit-equality elimination, extended Gomory, bounded minimization trials (s6314 31 s to 0.17 s). |
+| 2026-11-27 | `a50579397` | Lazy-SMT unsat evidence bound to the checked assertions (ADR-2170): a refutation of P no longer certifies Q. |
 | 2026-11-09 | `d0db9a442` | Real-statute rules-as-code: § 1030 lift, provision-keyed rule IR, CFAA pack with 8 checked obligations. |
 
 Rows come from active lane files; with none active the table is empty. The
@@ -521,6 +525,43 @@ order: lift the OLRC USLM XML for Title 18 and diff it against the GovInfo lift;
 model § 1030(b) and the attempt clauses; model the (g) limitations period as date
 arithmetic; lift § 1029 and check a rule spanning both sections. Detail:
 [`docs/rules-as-code/ROADMAP.md`](docs/rules-as-code/ROADMAP.md).
+
+**USLM lift (`WIP`, uscode-lift-uslm, 2026-11-27).** `scripts/uscode_uslm.py`
+lifts USLM sections and whole titles into `axeyum.uscode.lifted/v2` from markup
+only (status and transfer redirects, tables, footnote anchors, typed notes,
+source credit, enacting Act, linked references). 18 U.S.C. § 1030 agrees with
+the GovInfo lift on all 104 provisions (15 texts differ in quote style only);
+Title 2 at release point 119-142 is summarized (1,612 sections). Gates: 18
+tests, 14 mutation guards, two check.sh freshness steps. Next: resolve
+Act-relative words ("this title", "this Act") to the recorded enacting Act's
+unit. Not covered: the 29 internal references v1 resolves from prose carry no
+USLM markup, so v1 stays their source. Detail:
+[`docs/rules-as-code/uscode/README.md`](docs/rules-as-code/uscode/README.md#lifting-from-uslm-olrc-release-points).
+
+**Typed rules IR (`WIP`, rules-ir-typed, 2026-11-27).** `scripts/rules_ir.py`
+compiles `axeyum.rules-ir/v2` (ADR-2160, proposed): dates, durations with units,
+money in cents and exact rationals lowered exactly to QF_LIA, Kleene
+three-valued rules with a known/value dual rail, and code and semantic gates
+settled by a witness or a checked `unsat`. Six Title 2 regression packs and
+three vacuous packs are committed; `rules_as_code_examples` decides every
+emitted obligation with checked evidence. Solver work those obligations needed:
+top-level `and` flattening in preprocessing, unit-equality elimination and an
+extended Gomory pass in integer decisions, and a 2,000-node budget for
+deletion-minimization trials. Still open: the 3 s evidence on 357 comes from
+arith-DPLL search (10,412 lemmas), not preprocessing; 4579 Diophantine evidence
+takes 5 s; unbounded slabs still spend the full 50k-node budget first. Detail:
+[`docs/rules-as-code/typed-ir.md`](docs/rules-as-code/typed-ir.md).
+
+**Evidence binding (`WIP`, evidence-verify, 2026-11-27).** `Evidence::check`
+for `UnsatArithDpll` and `UnsatLraDpll` now runs `verify_for`: the carried
+skeleton must equal the rebuilt abstraction of the checked assertions, and every
+lemma literal must be its own proposition's atom (term, polarity, theory).
+Before, a refutation of P was accepted for any satisfiable Q in the same arena
+(ADR-2170, proposed; 7 tests in `tests/evidence_assertion_binding.rs`, 5 failed
+before). Next, still unbound to the checked assertions: DRAT `Unsat(Some)` (a
+bound `recheck_for_bool_terms` exists), Alethe and arith-Alethe `assume` steps,
+`UnsatFarkas` atoms, and Sos/Diophantine evidence without a Lean module. Detail:
+[ADR-2170](docs/research/09-decisions/adr-2170-lazy-smt-evidence-is-bound-to-the-checked-assertions.md).
 
 ### WASM — all relevant Rust workflows (`PAUSED`, 2026-12-12)
 

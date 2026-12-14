@@ -1,0 +1,60 @@
+{
+  "schema": "axeyum.rules-ir/v2",
+  "id": "usc_t2_s904_ignored_branch_rejected",
+  "title": "Rejected: 2 U.S.C. § 904(c)(3)(C) percentage content rule whose Medicare branch cannot matter (audited encoding B)",
+  "lifted": "docs/rules-as-code/regressions/title2-vacuous/usc-t2-s904-ignored-branch/lifted.json",
+  "scope": "Rejected regression fixture (must not compile). Encoder B's rule for 2/904 preview_paygo_percentage_requirement_satisfied (high) reads whether the sequestration percentage exceeds the Medicare maximum only as (ite medicare_multiple_percentages adjustment_and_amounts adjustment_and_amounts): both branches are the same, so the fact the text turns on can never change the answer. The rule is well typed and not constant; the input-sensitivity gate rejects it because the fact carries a declared role.",
+  "facts": [
+    {
+      "name": "report_issued",
+      "sort": "Bool",
+      "role": "existence",
+      "provision": "/b",
+      "anchor": "on the day it is issued",
+      "description": "The report was issued."
+    },
+    {
+      "name": "report_item_content",
+      "sort": "Bool",
+      "role": "performance",
+      "provision": "/c/3",
+      "anchor": "The preview reports shall set forth",
+      "description": "The report sets forth the items (c)(3) lists."
+    },
+    {
+      "name": "medicare_percentage_comparison",
+      "sort": "Bool",
+      "role": "circumstance",
+      "provision": "/c/3/C",
+      "anchor": "the required sequestration percentage is greater than the maximum allowable percentage for medicare",
+      "description": "The required sequestration percentage exceeds the maximum allowable percentage for Medicare."
+    },
+    {
+      "name": "adjustment_and_amounts",
+      "sort": "Bool",
+      "role": "circumstance",
+      "provision": "/c/3/C",
+      "anchor": "percentages necessary to eliminate a deficit increase",
+      "description": "The report states the percentage (or percentages) and amounts."
+    }
+  ],
+  "predicates": [
+    {
+      "name": "medicare_multiple_percentages",
+      "sort": "Bool",
+      "provision": "/c/3/C",
+      "anchor": "if the required sequestration percentage is greater than the maximum allowable percentage for medicare",
+      "expr": "medicare_percentage_comparison",
+      "description": "Multiple percentages are required rather than one."
+    },
+    {
+      "name": "preview_paygo_percentage_requirement_satisfied",
+      "sort": "Bool",
+      "provision": "/c/3/C",
+      "anchor": "The sequestration percentage or (if the required sequestration percentage is greater than the maximum allowable percentage for medicare) percentages necessary to eliminate a deficit increase",
+      "expr": "(and report_issued report_item_content (ite medicare_multiple_percentages adjustment_and_amounts adjustment_and_amounts))",
+      "description": "Encoder B's audited rule, converted by experiments/0005-axeyum-bridge/bridge_v2.py."
+    }
+  ],
+  "obligations": []
+}

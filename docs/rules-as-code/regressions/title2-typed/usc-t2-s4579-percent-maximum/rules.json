@@ -1,0 +1,49 @@
+{
+  "schema": "axeyum.rules-ir/v2",
+  "id": "usc_t2_s4579_percent_maximum",
+  "title": "2 U.S.C. § 4579(g)-(h): the 2.5 percent maximum amount and the allocation of funds",
+  "lifted": "docs/rules-as-code/regressions/title2-typed/usc-t2-s4579-percent-maximum/lifted.json",
+  "quantities": "quantities.json",
+  "scope": "Regression fixture for the Title 2 audit (2/4579 is_maximum_amount and candidate_office_allocation_owed, high): both rules ignored the amounts, so any candidate was 'the maximum' and any allocation was owed. Models the 2.5 percent maximum exactly (no rounding: the text states an amount equal to 2.5 percent), the sufficiency test as a sum over the offices' maxima, and the proportional share as an unknown gap (it multiplies two variables, which QF_LIA cannot state exactly). Three offices stand in for all employing offices.",
+  "facts": [
+    {"name": "appropriated_salaries", "sort": "Money", "provision": "/h/1/A", "anchor": "the total sums appropriated for the fiscal year involved", "domain": {"min": "$0", "max": "$100000000"}, "description": "Salary appropriations for the office for the fiscal year."},
+    {"name": "candidate_maximum_amount", "sort": "Money", "provision": "/g/1", "anchor": "the term \"maximum amount\"", "domain": {"min": "$0", "max": "$100000000"}, "description": "An amount claimed to be the office's maximum amount."},
+    {"name": "total_program_funding", "sort": "Money", "provision": "/g/2", "anchor": "the total amount made available to carry out this section for a fiscal year", "domain": {"min": "$0", "max": "$100000000"}, "description": "Total made available for the fiscal year."},
+    {"name": "office_maximum", "sort": "Money", "provision": "/g/2/A", "anchor": "the maximum amount for that employing office for that fiscal year", "domain": {"min": "$0", "max": "$10000000"}, "description": "This office's maximum amount."},
+    {"name": "other_office_maximum_1", "sort": "Money", "provision": "/g/2/B", "anchor": "the total of the maximum amounts for all employing offices", "domain": {"min": "$0", "max": "$10000000"}, "description": "Another office's maximum amount."},
+    {"name": "other_office_maximum_2", "sort": "Money", "provision": "/g/2/B", "anchor": "the total of the maximum amounts for all employing offices", "domain": {"min": "$0", "max": "$10000000"}, "description": "Another office's maximum amount."},
+    {"name": "candidate_office_allocation", "sort": "Money", "provision": "/g/2", "anchor": "there shall be allocated to each employing office for that fiscal year", "domain": {"min": "$0", "max": "$10000000"}, "description": "An allocation claimed to be owed to this office."}
+  ],
+  "lists": [
+    {"name": "all_office_maxima", "sort": "Money", "items": ["office_maximum", "other_office_maximum_1", "other_office_maximum_2"], "description": "The maximum amounts of every employing office (three in this fixture)."}
+  ],
+  "gaps": [
+    {"name": "proportional_share", "why": "(g)(2)(B) allocates total x office maximum / sum of maxima: a product of two variables with no stated rounding; QF_LIA cannot state it exactly, so the model answers unknown rather than approximate."}
+  ],
+  "predicates": [
+    {"name": "is_maximum_amount", "sort": "Bool", "depends_on": ["candidate_maximum_amount", "appropriated_salaries"], "provision": "/h/1/A", "anchor": "an amount equal to 2.5 percent of the total sums appropriated", "expr": "(= candidate_maximum_amount (percent_of appropriated_salaries 2.5))", "description": "The candidate equals 2.5 percent of the appropriation, compared exactly."},
+    {"name": "funding_insufficient", "sort": "Bool", "provision": "/g/2/B", "anchor": "if the total amount is not sufficient to provide the maximum amount to each employing office", "expr": "(< total_program_funding (sum all_office_maxima))", "description": "The total cannot cover every office's maximum."},
+    {"name": "candidate_office_allocation_owed", "sort": "Bool", "depends_on": ["candidate_office_allocation", "office_maximum"], "needs": ["proportional_share"], "provision": "/g/2", "anchor": "there shall be allocated to each employing office for that fiscal year", "expr": "(ite funding_insufficient (unknown proportional_share) (= candidate_office_allocation office_maximum))", "description": "The candidate is the allocation owed: the maximum when funding suffices; unknown otherwise."}
+  ],
+  "cases": [
+    {"id": "audit-999-of-1000", "facts": {"appropriated_salaries": "$1000", "candidate_maximum_amount": "$999", "total_program_funding": "$100000", "office_maximum": "$25", "other_office_maximum_1": "$25000", "other_office_maximum_2": "$24975", "candidate_office_allocation": "$25"},
+     "expect": {"is_maximum_amount": false},
+     "audit": {"section": "2/4579", "outcome": "is_maximum_amount", "rule_value": true, "old_expr": "true"}},
+    {"id": "exact-2.5-percent", "facts": {"appropriated_salaries": "$1000", "candidate_maximum_amount": "$25", "total_program_funding": "$100000", "office_maximum": "$25", "other_office_maximum_1": "$25000", "other_office_maximum_2": "$24975", "candidate_office_allocation": "$25"},
+     "expect": {"is_maximum_amount": true, "candidate_office_allocation_owed": true}},
+    {"id": "fractional-cent-maximum", "facts": {"appropriated_salaries": "$0.99", "candidate_maximum_amount": "$0.02", "total_program_funding": "$100000", "office_maximum": "$25", "other_office_maximum_1": "$25000", "other_office_maximum_2": "$24975", "candidate_office_allocation": "$25"},
+     "expect": {"is_maximum_amount": false}},
+    {"id": "audit-allocation-5-of-25", "facts": {"appropriated_salaries": "$1000", "candidate_maximum_amount": "$25", "total_program_funding": "$100000", "office_maximum": "$25", "other_office_maximum_1": "$25000", "other_office_maximum_2": "$24975", "candidate_office_allocation": "$5"},
+     "expect": {"funding_insufficient": false, "candidate_office_allocation_owed": false},
+     "audit": {"section": "2/4579", "outcome": "candidate_office_allocation_owed", "rule_value": true, "old_expr": "true"}},
+    {"id": "insufficient-funding-is-unknown", "facts": {"appropriated_salaries": "$1000", "candidate_maximum_amount": "$25", "total_program_funding": "$40000", "office_maximum": "$25", "other_office_maximum_1": "$25000", "other_office_maximum_2": "$24975", "candidate_office_allocation": "$20"},
+     "expect": {"funding_insufficient": true, "candidate_office_allocation_owed": "unknown"}}
+  ],
+  "obligations": [
+    {"id": "audit-999-is-maximum-unsat", "expected": "unsat", "question": "With $1,000 appropriated, can $999 be the maximum amount?", "provisions": ["/h/1/A"], "given": {"appropriated_salaries": "$1000", "candidate_maximum_amount": "$999"}, "assert": "is_maximum_amount"},
+    {"id": "audit-allocation-5-unsat", "expected": "unsat", "question": "With sufficient funding and a $25 maximum, can $5 be the allocation owed? (The rule can be unknown, so this is decided on both rails.)", "provisions": ["/g/2"], "given": {"total_program_funding": "$100000", "office_maximum": "$25", "other_office_maximum_1": "$25000", "other_office_maximum_2": "$24975", "candidate_office_allocation": "$5"}, "assert": "candidate_office_allocation_owed"},
+    {"id": "insufficient-funding-allocation-unknown", "expected": "unknown", "question": "When funding is insufficient, is a $20 allocation (of a $25 maximum) the one owed? The proportional share is a gap, so the solver must not answer either way.", "provisions": ["/g/2/B"], "given": {"total_program_funding": "$40000", "office_maximum": "$25", "other_office_maximum_1": "$25000", "other_office_maximum_2": "$24975", "candidate_office_allocation": "$20"}, "assert": "candidate_office_allocation_owed"},
+    {"id": "maximum-is-one-fortieth-unsat", "expected": "unsat", "question": "Is there a maximum amount whose forty-fold differs from the appropriation?", "provisions": ["/h/1/A"], "assert": "(and is_maximum_amount (distinct (* 40 candidate_maximum_amount) appropriated_salaries))"}
+  ],
+  "differential": {"seed": 4579, "samples": 16, "per_file": 1}
+}

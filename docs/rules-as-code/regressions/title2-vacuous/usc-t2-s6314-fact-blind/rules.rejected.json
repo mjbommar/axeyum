@@ -1,0 +1,27 @@
+{
+  "schema": "axeyum.rules-ir/v2",
+  "id": "usc_t2_s6314_fact_blind_rejected",
+  "title": "Rejected: 2 U.S.C. § 6314(b)(1) 'equals the limit' blind to every amount (audited encoding)",
+  "lifted": "docs/rules-as-code/regressions/title2-typed/usc-t2-s6314-equals-limit/lifted.json",
+  "quantities": "../../title2-typed/usc-t2-s6314-equals-limit/quantities.json",
+  "scope": "Rejected regression fixture (must not compile). The audited rule for 2/6314 calendar_limit_equals_candidate (both encoders, high) was (>= calendar_year (year_number 1977)), i.e. limit_applies: it type-checks and is not constant, yet any candidate 'equals the limit'. The outcome declares depends_on the candidate and the prior authorizations, so the depends_on gate rejects it (it never reads either).",
+  "facts": [
+    {"name": "calendar_year", "sort": "Year", "provision": "/b/1/A", "anchor": "for calendar year 1977 or any calendar year thereafter", "domain": {"min": 1970, "max": 2040}, "description": "The calendar year whose limit is asked."},
+    {"name": "prior_state_authorizations", "sort": "Money", "provision": "/b/1/A", "anchor": "the sum of the amounts authorized to be paid under this section on the day before August 5, 1977, to or on behalf of both of the Senators from the State which he represents", "domain": {"min": "$0", "max": "$10000000"}, "description": "The sum authorized on August 4, 1977 for both Senators from the State."},
+    {"name": "term_covers_whole_year", "sort": "Bool", "provision": "/b/1/B", "anchor": "In the event that the term of office of a Senator begins after the first month of any such calendar year or ends", "description": "The Senator's term covers every month of the year (so (B) does not prorate)."},
+    {"name": "candidate_limit", "sort": "Money", "provision": "/b/1/A", "anchor": "shall not exceed for calendar year 1977 or any calendar year thereafter an amount equal to", "domain": {"min": "$0", "max": "$10000000"}, "description": "An amount claimed to be the limit."}
+  ],
+  "choices": [
+    {"name": "next_higher_multiple_reading", "kind": "selector", "provision": "/b/1/A", "anchor": "rounded to the next higher multiple of $1,000", "readings": ["the least multiple of $1,000 not below the amount (an exact multiple stays)", "the least multiple of $1,000 strictly above the amount"], "description": "Whether an amount that already is a multiple of $1,000 is rounded up to the next one."}
+  ],
+  "gaps": [
+    {"name": "proration_rounding", "why": "(b)(1)(B) divides the limit by 12 and multiplies by the months served without stating how to round the division; the model answers unknown for a partial-year term."}
+  ],
+  "predicates": [
+    {"name": "limit_applies", "sort": "Bool", "provision": "/b/1/A", "anchor": "for calendar year 1977 or any calendar year thereafter", "expr": "(>= calendar_year (year_number 1977))", "description": "The (b)(1)(A) limit governs this year."},
+    {"name": "full_year_limit", "sort": "Money", "provision": "/b/1/A", "anchor": "increased by an amount equal to twenty percent thereof and rounded to the next higher multiple of $1,000", "expr": "(ite (= next_higher_multiple_reading 1) (round_up_multiple (+ (scale prior_state_authorizations 1 2) (percent_of (scale prior_state_authorizations 1 2) 20)) (usd 1000)) (+ (round_down_multiple (+ (scale prior_state_authorizations 1 2) (percent_of (scale prior_state_authorizations 1 2) 20)) (usd 1000)) (usd 1000)))", "description": "One-half of the prior authorizations, plus twenty percent of that half, rounded per the selected reading (exact rational arithmetic until the rounding)."},
+    {"name": "calendar_limit", "sort": "Money", "needs": ["proration_rounding"], "provision": "/b/1/B", "anchor": "divided by 12, and multiplied by the number of months in such year which are included in the Senator's term of office", "expr": "(ite term_covers_whole_year full_year_limit (unknown proration_rounding Money))", "justify": {"full_year_limit": "(b)(1)(B) prorates 'the aggregate amount computed under paragraph (1)', i.e. the (b)(1)(A) amount"}, "description": "The year's limit: the full amount for a whole-year term, unknown when prorated."},
+    {"name": "calendar_limit_equals_candidate", "sort": "Bool", "provision": "/b/1/B", "anchor": "the aggregate amount available to such Senator for such year", "expr": "limit_applies", "justify": {"limit_applies": "(b)(1)(B) applies to 'any such calendar year' of (b)(1)(A)"}, "description": "The audited rule: true for any candidate in any year since 1977.", "depends_on": ["candidate_limit", "prior_state_authorizations"]}
+  ],
+  "obligations": []
+}
