@@ -452,15 +452,12 @@ fn decide_typed_fixture(fixture: &str, min_files: usize) {
         if name.starts_with("differential-") {
             differential += 1;
         }
-        match expected_status(&label, &text) {
-            "sat" => {
-                assert_rule_sat_model(&label, &text);
-                sat += 1;
-            }
-            _ => {
-                assert_rule_unsat_evidence(&label, &text);
-                unsat += 1;
-            }
+        if expected_status(&label, &text) == "sat" {
+            assert_rule_sat_model(&label, &text);
+            sat += 1;
+        } else {
+            assert_rule_unsat_evidence(&label, &text);
+            unsat += 1;
         }
     }
     assert!(

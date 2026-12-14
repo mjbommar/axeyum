@@ -67,14 +67,14 @@ fn int_problems() -> IntProblems {
     let zero = arena.int_const(0);
     let one = arena.int_const(1);
     let five = arena.int_const(5);
-    let x_ge_1 = arena.int_ge(x, one).unwrap();
-    let x_le_0 = arena.int_le(x, zero).unwrap();
+    let at_least_one = arena.int_ge(x, one).unwrap();
+    let at_most_zero = arena.int_le(x, zero).unwrap();
     let y_le_0 = arena.int_le(y, zero).unwrap();
     let x_ge_5 = arena.int_ge(x, five).unwrap();
-    let x_le_0_or_y_le_0 = arena.or(x_le_0, y_le_0).unwrap();
+    let x_le_0_or_y_le_0 = arena.or(at_most_zero, y_le_0).unwrap();
     IntProblems {
-        p: vec![x_ge_1, x_le_0],
-        q_same_skeleton: vec![x_ge_1, y_le_0],
+        p: vec![at_least_one, at_most_zero],
+        q_same_skeleton: vec![at_least_one, y_le_0],
         q_other_shape: vec![x_ge_5, x_le_0_or_y_le_0],
         arena,
     }
@@ -139,14 +139,14 @@ fn real_problems() -> RealProblems {
     let zero = arena.real_const(Rational::integer(0));
     let one = arena.real_const(Rational::integer(1));
     let five = arena.real_const(Rational::integer(5));
-    let x_ge_1 = arena.real_ge(x, one).unwrap();
-    let x_le_0 = arena.real_le(x, zero).unwrap();
+    let at_least_one = arena.real_ge(x, one).unwrap();
+    let at_most_zero = arena.real_le(x, zero).unwrap();
     let y_le_0 = arena.real_le(y, zero).unwrap();
     let x_ge_5 = arena.real_ge(x, five).unwrap();
-    let x_le_0_or_y_le_0 = arena.or(x_le_0, y_le_0).unwrap();
+    let x_le_0_or_y_le_0 = arena.or(at_most_zero, y_le_0).unwrap();
     RealProblems {
-        p: vec![x_ge_1, x_le_0],
-        q_same_skeleton: vec![x_ge_1, y_le_0],
+        p: vec![at_least_one, at_most_zero],
+        q_same_skeleton: vec![at_least_one, y_le_0],
         q_other_shape: vec![x_ge_5, x_le_0_or_y_le_0],
         arena,
     }

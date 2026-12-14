@@ -5266,9 +5266,9 @@ mod tests {
         let x = arena.var(x);
         let zero = arena.real_const(axeyum_ir::Rational::integer(0));
         let one = arena.real_const(axeyum_ir::Rational::integer(1));
-        let x_gt_0 = arena.real_gt(x, zero).unwrap();
-        let x_lt_1 = arena.real_lt(x, one).unwrap();
-        let assertions = vec![x_gt_0, x_lt_1];
+        let above_zero = arena.real_gt(x, zero).unwrap();
+        let below_one = arena.real_lt(x, one).unwrap();
+        let assertions = vec![above_zero, below_one];
 
         let mut scratch = arena.clone();
         let mut abstractor = ArithAbstractor::default();

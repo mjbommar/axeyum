@@ -20,6 +20,8 @@ use axeyum_ir::Value;
 use axeyum_smtlib::parse_script;
 use axeyum_solver::{Evidence, SolverConfig, produce_evidence};
 
+// One linear script per input file; splitting it would only move the lines.
+#[allow(clippy::too_many_lines)]
 fn main() -> ExitCode {
     let paths: Vec<String> = std::env::args().skip(1).collect();
     if paths.is_empty() {
