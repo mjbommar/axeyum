@@ -102,6 +102,9 @@ measured after it are **not ledger entries** and are listed separately:
 
 | Date | Commit | Result |
 |---|---|---|
+| 2026-12-14 | `a9ab91e93` | Rechecked all 104 provisions against GovInfo and passed all 18 USLM tests. |
+| 2026-12-14 | `a9ab91e93` | Integrated the arithmetic changes with iterative search and deadline handling. All 95 rules tests passed. |
+| 2026-12-14 | `a9ab91e93` | Retained assertion checks from main and propagated deadlines through LRA verification. All seven binding tests passed. |
 | 2026-12-13 | `b9afe7998` | Publish and verify the combined A/B/C checkpoint. |
 | 2026-12-13 | Lazy UF refinement deadline | Share one deadline across preparation checkpoints, pair scanning and arithmetic fallbacks. |
 | 2026-12-13 | Over-cap UF probe control | Verify dispatch and refutation independently of scheduler contention. |
@@ -526,7 +529,7 @@ model § 1030(b) and the attempt clauses; model the (g) limitations period as da
 arithmetic; lift § 1029 and check a rule spanning both sections. Detail:
 [`docs/rules-as-code/ROADMAP.md`](docs/rules-as-code/ROADMAP.md).
 
-**USLM lift (`WIP`, uscode-lift-uslm, 2026-11-27).** `scripts/uscode_uslm.py`
+**USLM lift (`WIP`, uscode-lift-uslm, 2026-12-14).** `scripts/uscode_uslm.py`
 lifts USLM sections and whole titles into `axeyum.uscode.lifted/v2` from markup
 only (status and transfer redirects, tables, footnote anchors, typed notes,
 source credit, enacting Act, linked references). 18 U.S.C. § 1030 agrees with
@@ -538,7 +541,7 @@ unit. Not covered: the 29 internal references v1 resolves from prose carry no
 USLM markup, so v1 stays their source. Detail:
 [`docs/rules-as-code/uscode/README.md`](docs/rules-as-code/uscode/README.md#lifting-from-uslm-olrc-release-points).
 
-**Typed rules IR (`WIP`, rules-ir-typed, 2026-11-27).** `scripts/rules_ir.py`
+**Typed rules IR (`WIP`, rules-ir-typed, 2026-12-14).** `scripts/rules_ir.py`
 compiles `axeyum.rules-ir/v2` (ADR-2160, proposed): dates, durations with units,
 money in cents and exact rationals lowered exactly to QF_LIA, Kleene
 three-valued rules with a known/value dual rail, and code and semantic gates
@@ -552,15 +555,16 @@ arith-DPLL search (10,412 lemmas), not preprocessing; 4579 Diophantine evidence
 takes 5 s; unbounded slabs still spend the full 50k-node budget first. Detail:
 [`docs/rules-as-code/typed-ir.md`](docs/rules-as-code/typed-ir.md).
 
-**Evidence binding (`WIP`, evidence-verify, 2026-11-27).** `Evidence::check`
+**Evidence binding (`WIP`, evidence-verify, 2026-12-14).** `Evidence::check`
 for `UnsatArithDpll` and `UnsatLraDpll` now runs `verify_for`: the carried
 skeleton must equal the rebuilt abstraction of the checked assertions, and every
 lemma literal must be its own proposition's atom (term, polarity, theory).
 Before, a refutation of P was accepted for any satisfiable Q in the same arena
 (ADR-2170, proposed; 7 tests in `tests/evidence_assertion_binding.rs`, 5 failed
-before). Next, still unbound to the checked assertions: DRAT `Unsat(Some)` (a
-bound `recheck_for_bool_terms` exists), Alethe and arith-Alethe `assume` steps,
-`UnsatFarkas` atoms, and Sos/Diophantine evidence without a Lean module. Detail:
+before). Main also checks Farkas certificates against the assertions and
+rechecks Boolean DRAT proofs against reconstructed terms. Next, audit the
+remaining proof formats for assertion binding and add negative controls for
+each distinct replay path. Detail:
 [ADR-2170](docs/research/09-decisions/adr-2170-lazy-smt-evidence-is-bound-to-the-checked-assertions.md).
 
 ### WASM — all relevant Rust workflows (`PAUSED`, 2026-12-12)

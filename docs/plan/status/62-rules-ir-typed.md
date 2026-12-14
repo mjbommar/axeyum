@@ -2,7 +2,7 @@
 
 <!-- plan-section: lane-status -->
 
-**Typed rules IR (`WIP`, rules-ir-typed, 2026-11-27).** `scripts/rules_ir.py`
+**Typed rules IR (`WIP`, rules-ir-typed, 2026-12-14).** `scripts/rules_ir.py`
 compiles `axeyum.rules-ir/v2` (ADR-2160, proposed): dates, durations with units,
 money in cents and exact rationals lowered exactly to QF_LIA, Kleene
 three-valued rules with a known/value dual rail, and code and semantic gates
@@ -18,5 +18,6 @@ takes 5 s; unbounded slabs still spend the full 50k-node budget first. Detail:
 
 <!-- plan-section: landed-changes -->
 
+| 2026-12-14 | `a9ab91e93` | Integrated the arithmetic changes with iterative search and deadline handling. All 95 rules tests passed. |
 | 2026-11-27 | `aa4fc941c` | Typed rules IR v2 (ADR-2160): dates, units, money, unknown; six Title 2 regression packs decided with checked evidence. |
 | 2026-11-27 | `d33ec68a4` | LIA: top-level `and` flattening, unit-equality elimination, extended Gomory, bounded minimization trials (s6314 31 s to 0.17 s). |

@@ -16,14 +16,14 @@ gives line numbers in `auto.rs`. The script compares exact spellings and
 multiplicity using current Rust formatting. Changes in syntax, macro expansion,
 conditional compilation, nonliteral labels and wrappers require source review.
 The independent section 11 snippet also returned 27 crates and 2,351 baseline files and 2,353 after adding both diagnostics. The two C examples bring the inventory to 2,355. A adds `tests/finite_review.rs` for 2,356. The current inventory
-reconciles 2,358 Rust paths and 17 session command variants. The
+reconciles 2,360 Rust paths and 17 session command variants. The
 checker also validates this table’s named denominators and bounds
 the reviewed numerators by those counts.
 
 | Inventory | Names matched | Fully reviewed |
 |---|---:|---:|
 | DispatchRoute | 12/12 | 0/12 |
-| route | 45/45 | 0/45 |
+| route | 46/46 | 0/46 |
 | Construct | 11/11 | 0/11 |
 | CheckResult | 3/3 | 0/3 |
 | UnknownKind | 7/7 | 0/7 |
@@ -47,10 +47,10 @@ the reviewed numerators by those counts.
 | PortableArtifact | 2/2 | 0/2 |
 | population | 37/37 | 0/37 |
 | crate | 27/27 | 0/27 |
-| file | 2358/2358 | 0/2358 |
+| file | 2360/2360 | 0/2360 |
 
-The 12 DispatchRoute members are included in the 45 wire labels. The remaining
-33 come from declare_routes!. Another 36 string literals appear directly in
+The 12 DispatchRoute members are included in the 46 wire labels. The remaining
+34 come from declare_routes!. Another 36 string literals appear directly in
 recording calls in auto.rs. This lower bound on extra names misses, for example,
 `aufbv-online-cdclt` exercised by the route_trace integration test.
 Dropping everything outside Route::ALL would discard real decisions.

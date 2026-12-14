@@ -423,7 +423,7 @@ The 37 lists under `bench-results/parity-lists/` are distinct populations. Keep 
 
 ## 11. Workspace file inventory
 
-The root workspace has 27 crates and 2,358 Rust files including the review diagnostics. Each path below is relative to its crate. Expand a crate to see the list. Review solver implementations wherever they live. For unrelated files, record the boundary and justification. Tests, examples, fixtures and benches can contain independent implementations or witnesses. A file may contain multiple algorithms.
+The root workspace has 27 crates and 2,360 Rust files including the review diagnostics. Each path below is relative to its crate. Expand a crate to see the list. Review solver implementations wherever they live. For unrelated files, record the boundary and justification. Tests, examples, fixtures and benches can contain independent implementations or witnesses. A file may contain multiple algorithms.
 
 | Crate | src | tests | examples | benches |
 |---|---:|---:|---:|---:|
@@ -449,7 +449,7 @@ The root workspace has 27 crates and 2,358 Rust files including the review diagn
 | `axeyum-scenarios` | 38 | 0 | 0 | 0 |
 | `axeyum-search` | 18 | 3 | 23 | 0 |
 | `axeyum-smtlib` | 10 | 4 | 4 | 1 |
-| `axeyum-solver` | 237 | 362 | 20 | 3 |
+| `axeyum-solver` | 237 | 364 | 20 | 3 |
 | `axeyum-strings` | 14 | 19 | 0 | 0 |
 | `axeyum-verify` | 30 | 59 | 1 | 0 |
 | `axeyum-verify-macros` | 2 | 0 | 0 | 0 |
@@ -480,7 +480,7 @@ print(len(members), "crates,", len(actual), "Rust files accounted for")
 ```
 
 <details>
-<summary>crates/axeyum-solver (622 files)</summary>
+<summary>crates/axeyum-solver (624 files)</summary>
 
 - [ ] `src/abduct.rs`
 - [ ] `src/abv.rs`
@@ -800,6 +800,7 @@ print(len(members), "crates,", len(actual), "Rust files accounted for")
 - [ ] `tests/euf_online_arith_atoms.rs`
 - [ ] `tests/euf_real.rs`
 - [ ] `tests/evidence.rs`
+- [ ] `tests/evidence_assertion_binding.rs`
 - [ ] `tests/evidence_bv2nat_cert.rs`
 - [ ] `tests/evidence_finite_quant_uf_cert.rs`
 - [ ] `tests/evidence_lia_cert.rs`
@@ -1051,6 +1052,7 @@ print(len(members), "crates,", len(actual), "Rust files accounted for")
 - [ ] `tests/symbolic_execution.rs`
 - [ ] `tests/symbolic_execution_memory.rs`
 - [ ] `tests/test_only_module_labels.rs`
+- [ ] `tests/top_level_conjunction_flattening.rs`
 - [ ] `tests/trust_ledger.rs`
 - [ ] `tests/trust_ledger_derivation.rs`
 - [ ] `tests/uf_arith_dispatch_differential.rs`

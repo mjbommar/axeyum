@@ -2,7 +2,7 @@
 
 <!-- plan-section: lane-status -->
 
-**USLM lift (`WIP`, uscode-lift-uslm, 2026-11-27).** `scripts/uscode_uslm.py`
+**USLM lift (`WIP`, uscode-lift-uslm, 2026-12-14).** `scripts/uscode_uslm.py`
 lifts USLM sections and whole titles into `axeyum.uscode.lifted/v2` from markup
 only (status and transfer redirects, tables, footnote anchors, typed notes,
 source credit, enacting Act, linked references). 18 U.S.C. § 1030 agrees with
@@ -16,4 +16,5 @@ USLM markup, so v1 stays their source. Detail:
 
 <!-- plan-section: landed-changes -->
 
+| 2026-12-14 | `a9ab91e93` | Rechecked all 104 provisions against GovInfo and passed all 18 USLM tests. |
 | 2026-11-27 | `94f9d37ee` | USLM lifter (`scripts/uscode_uslm.py`): § 1030 v2 lift and GovInfo diff, Title 2 summary, 18 tests, 14 mutation guards. |
